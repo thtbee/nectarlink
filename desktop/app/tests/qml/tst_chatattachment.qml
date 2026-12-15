@@ -27,6 +27,7 @@ Item {
     SignalSpy { id: openSpy; target: attachment; signalName: "openRequested" }
     SignalSpy { id: folderSpy; target: attachment; signalName: "showInFolderRequested" }
     SignalSpy { id: removeSpy; target: attachment; signalName: "removeRequested" }
+    SignalSpy { id: menuSpy; target: attachment; signalName: "menuRequested" }
 
     TestCase {
         name: "ChatAttachment"
@@ -50,6 +51,7 @@ Item {
             openSpy.clear()
             folderSpy.clear()
             removeSpy.clear()
+            menuSpy.clear()
         }
 
         function test_sent_files_are_on_the_right_and_received_ones_on_the_left() {
@@ -179,6 +181,13 @@ Item {
             const plain = attachment.height
             attachment.dayLabel = "Today"
             verify(attachment.height > plain)
+        }
+
+        function test_right_click_asks_for_the_context_menu() {
+            const bubble = findChild(attachment, "bubble")
+            mouseClick(bubble, bubble.width / 2, bubble.height / 2, Qt.RightButton)
+            compare(menuSpy.count, 1)
+            compare(openSpy.count, 0, "right-click opens the menu, not the file")
         }
     }
 }

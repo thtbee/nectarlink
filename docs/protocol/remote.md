@@ -13,6 +13,7 @@ controller for a paired PC.
 | `input.inject` | desktop | Accepts pointer, keyboard, and presentation input from a paired phone |
 | `input.gamepad` | desktop | Also plugs in a game controller for a phone's `pad` input (§3.1); offered with `input.inject` |
 | `input.gestures` | desktop | Also does touchpad `gesture` input (§3.2); offered with `input.inject` on Windows and Linux |
+| `input.magnifier` | desktop | Also zooms its screen with its magnifier for `magnify` input (§3.3); offered with `input.inject` on Windows, and on Linux under GNOME or KDE Plasma |
 
 Input is governed by the `remote_input` per-device toggle on the PC, which is
 **off by default**. While `remote_input` is off for a phone:
@@ -88,6 +89,7 @@ Input =
   | { type: "pad",    pad: Pad }
   | { type: "pad_off" }
   | { type: "gesture", gesture: Gesture }
+  | { type: "magnify", action: "in" | "out" | "off" }
 
 Button       = "left" | "right" | "middle"
 ButtonAction = "down" | "up" | "click"
@@ -178,6 +180,37 @@ and the PC does what its own touchpad would:
 The first `switcher_*` opens the app switcher and holds it open; the PC lets
 go of Alt on `switcher_done`, after 8 seconds without a `switcher_*`, when
 the link drops, or when `remote_input` is turned off.
+
+### 3.3 Screen magnifier (`magnify`)
+
+Only to a PC that offers `input.magnifier`, under the same `remote_input`
+toggle as the rest; control stream only. The whole of the PC's screen is
+zoomed around the pointer, as a desk-side "zoom the monitor" remote does;
+it isn't the zoom inside a mirror view.
+
+| `action` | What the PC does |
+|---|---|
+| `in` | Zooms in one step (1.5x, 2x, 3x, 4x, 6x, 8x), turning the magnifier on |
+| `out` | Zooms out one step; the last step turns it off |
+| `off` | Back to normal size at once |
+
+While zoomed, the view follows the pointer, so `move` input pans it.
+
+- **Windows:** the Magnification API's full-screen transform, eased
+  between steps and kept on the pointer. Where the API is refused, the PC
+  steps Windows' Magnifier with its keys (Win+Plus, Win+Minus, Win+Esc).
+- **Linux:** GNOME's magnifier (`org.gnome.desktop.a11y.magnifier`
+  `mag-factor`, and `org.gnome.desktop.a11y.applications`
+  `screen-magnifier-enabled`), or KWin's Zoom effect through its own
+  shortcuts (`view_zoom_in`, `view_zoom_out`, `view_actual_size`). Not
+  offered on other desktops.
+- **macOS:** not offered (a Mac takes no remote input yet).
+
+A PC that offers it but can't zoom right now (KWin's Zoom effect off)
+answers `UNSUPPORTED`; a phone says the magnifier isn't available on that
+PC rather than doing nothing. A phone sends `magnify` only to a PC that
+offers it: a PC from before it would refuse the whole input. The PC puts
+its screen back to normal size when it quits.
 
 ## 4. Validation and rate limiting
 

@@ -3,6 +3,8 @@
 > **NectarLink** connects Android phones and Windows PCs. It's one open-source app that replaces Phone Link, KDE Connect, scrcpy, LocalSend and Intel Unison.
 > *Bees carry nectar back to the hive. NectarLink carries everything between your phone and your PC.*
 > Status: **in active development (Qt Quick + Rust on Windows 11, Kotlin + Jetpack Compose on Android, shared Rust core).** Phase 1 and most of Phases 2 to 3 work end to end; see §3 for per-feature status. Last updated 2026-10-09.
+>
+> **Historical note:** This document is the original product and engineering plan (last updated 2026-10-09) and is kept as the roadmap and decision log. Several early assumptions below — including Windows-11-only desktop scope, unverified USB auto-pair/Bluetooth link notes, and a named-pipe local API — have evolved in the current implementation. For how NectarLink works today, see [`docs/technical/architecture.md`](technical/architecture.md), [`docs/technical/security-model.md`](technical/security-model.md), and [`docs/technical/protocol-overview.md`](technical/protocol-overview.md).
 
 ---
 
@@ -700,7 +702,9 @@ Each phase ends with a usable, releasable product. Phase sizes are relative; act
 - **Still to do before any announcement:** official trademark searches (USPTO, TMview, IP India), register the domain, X handle, and reserve `nectar-link` as a redirect.
 - History: "Hive" (folder codename) and "Waggle" were dropped. Hive collides with Centrica's smart-home brand; WAGGLE is a **registered, active US trademark** (Nimble Wireless, class 9, reg. 9 May 2023) that covers "software for transmission of voice, data, images, audio, and video between devices". Dozens of other candidates were checked and rejected (Honeylink, Tandem, Skein, Wingbeat, Murmur and others).
 
-### 10.2 License (done) | Part | License | Why |
+### 10.2 License (done)
+
+| Part | License | Why |
 |---|---|---|
 | Desktop + Android apps | **GPL-3.0-or-later**, plus an *additional permission* (GPLv3 §7) allowing distribution via app stores with conflicting terms | Anyone who ships a modified app must publish the source, which stops closed, ad-stuffed rebrands. It's compatible with code from Sefirah (GPL-3.0) and KDE Connect (GPL-2.0-or-later) if we ever borrow, and with scrcpy (Apache-2.0) and Qt (LGPL-3.0, dynamically linked; GPL-only Qt modules avoided, see §5.1). The app-store permission keeps a future App Store (iPhone/Mac) release legally clean, and it only works if it's there from the very first commit |
 | Core crates (`nectarlink-core`, protocol, adb, localsend) | **MPL-2.0** | File-level copyleft: improvements to *our files* must stay open, but anyone can link the core. That grows the ecosystem without letting someone fork it closed |

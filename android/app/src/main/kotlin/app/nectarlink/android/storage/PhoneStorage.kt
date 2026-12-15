@@ -7,9 +7,14 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Point
 import android.media.MediaScannerConnection
+import android.media.ThumbnailUtils
 import android.net.Uri
 import android.os.Build
+import android.os.CancellationSignal
 import android.os.Environment
 import android.os.FileObserver
 import android.os.storage.StorageManager
@@ -17,7 +22,13 @@ import android.os.storage.StorageVolume
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.Settings
+import android.util.Size
 import androidx.core.content.ContextCompat
+import app.nectarlink.android.BuildConfig
+import app.nectarlink.android.photos.MAX_THUMB_BYTES
+import app.nectarlink.android.photos.THUMB_PX
+import app.nectarlink.android.photos.encodeJpegThumbnail
+import app.nectarlink.android.photos.sampleSizeFor
 import app.nectarlink.core.FileToSend
 import app.nectarlink.core.StorageEntry
 import app.nectarlink.core.StorageFailure
@@ -29,6 +40,13 @@ import java.io.FileOutputStream
 import java.nio.file.Files
 import java.text.Normalizer
 import java.util.Locale
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.Callable
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 /**
  * Exposes this phone's shared storage (or user-picked SAF folders when full
@@ -50,6 +68,7 @@ class PhoneStorage(
 ) {
     private val context = context.applicationContext
     private val observers = LinkedHashMap<String, FileObserver>()
+    private var watchEpoch = 0L
 
     /** Lists entries in `path` (`""` for the root). */
     fun list(path: String): List<StorageEntry> {
@@ -57,12 +76,13 @@ class PhoneStorage(
             throw StorageFailure.Invalid("invalid directory path")
         }
         if (hasAllFilesAccess(context)) {
+            val epoch = currentWatchEpoch()
             val volumes = removableVolumes()
             val (root, rel) = locate(volumes, path)
             val blocked = blockedDirs(context, root)
             val dir = resolveExistingInRoot(root, blocked, rel, allowRoot = true)
             if (!dir.isDirectory) throw StorageFailure.NotFound()
-            watchDirectory(path, dir)
+            watchDirectory(path, dir, epoch)
             val children = dir.listFiles() ?: throw StorageFailure.Denied()
             val canonRoot = runCatching { root.canonicalFile }.getOrElse { throw StorageFailure.NotFound() }
             val out = ArrayList<StorageEntry>(children.size + volumes.size)
@@ -276,6 +296,147 @@ class PhoneStorage(
     }
 
     /**
+     * Returns a small JPEG thumbnail (<= 32 KiB, ~256 px) for a photo or video
+     * at `path` (`storage.thumb`). Photo and video extensions only; runs on a
+     * bounded worker pool with a per-request timeout.
+     */
+    fun thumb(path: String): ByteArray {
+        if (!isValidPath(path)) {
+            throw StorageFailure.Invalid("invalid file path")
+        }
+        val isVideo = when {
+            isPhotoExtension(path) -> false
+            isVideoExtension(path) -> true
+            else -> throw StorageFailure.Unsupported()
+        }
+        if (hasAllFilesAccess(context)) {
+            val (root, rel) = locate(removableVolumes(), path)
+            val file = resolveExistingInRoot(root, blockedDirs(context, root), rel, allowRoot = false)
+            if (!file.isFile) throw StorageFailure.NotFound()
+            return runThumbTask { signal ->
+                val loaded = loadMediaStoreThumb(file, isVideo, signal)
+                    ?: loadFileThumb(file, isVideo, signal)
+                    ?: return@runThumbTask null
+                encodeJpegThumbnail(loaded, THUMB_PX, MAX_THUMB_BYTES)
+            }
+        }
+        val folders = safFolders(context)
+        if (folders.isEmpty()) throw StorageFailure.Unsupported()
+        val (folder, sub) = splitSafPath(folders, path)
+        if (sub.isEmpty()) throw StorageFailure.NotFound()
+        val docId = resolveSafDocId(folder.uri, sub)
+        val meta = querySafDocMeta(folder.uri, docId)
+        if (meta.isDir) throw StorageFailure.NotFound()
+        val docUri = DocumentsContract.buildDocumentUriUsingTree(folder.uri, docId)
+        return runThumbTask { signal ->
+            val loaded = runCatching {
+                DocumentsContract.getDocumentThumbnail(
+                    context.contentResolver,
+                    docUri,
+                    Point(THUMB_PX, THUMB_PX),
+                    signal,
+                )
+            }.getOrNull() ?: return@runThumbTask null
+            encodeJpegThumbnail(loaded, THUMB_PX, MAX_THUMB_BYTES)
+        }
+    }
+
+    private fun runThumbTask(block: (CancellationSignal) -> ByteArray?): ByteArray {
+        val signal = CancellationSignal()
+        val future = try {
+            thumbPool.submit(Callable { block(signal) })
+        } catch (_: RejectedExecutionException) {
+            throw StorageFailure.Failed("thumbnail queue full")
+        }
+        return try {
+            future.get(THUMB_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                ?: throw StorageFailure.NotFound()
+        } catch (_: TimeoutException) {
+            signal.cancel()
+            future.cancel(true)
+            throw StorageFailure.Failed("thumbnail timed out")
+        } catch (_: InterruptedException) {
+            signal.cancel()
+            future.cancel(true)
+            Thread.currentThread().interrupt()
+            throw StorageFailure.Failed("thumbnail interrupted")
+        } catch (e: ExecutionException) {
+            val cause = e.cause
+            if (cause is StorageFailure) throw cause
+            if (cause is Error) throw cause
+            throw StorageFailure.Failed("thumbnail failed")
+        }
+    }
+
+    private fun loadMediaStoreThumb(file: File, isVideo: Boolean, signal: CancellationSignal): Bitmap? {
+        val collection = if (isVideo) {
+            MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+        } else {
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        }
+        val projection = arrayOf(MediaStore.MediaColumns._ID)
+        @Suppress("DEPRECATION")
+        val selection = "${MediaStore.MediaColumns.DATA} = ?"
+        val mediaId = runCatching {
+            context.contentResolver.query(collection, projection, selection, arrayOf(file.absolutePath), null)
+                ?.use { c -> if (c.moveToFirst()) c.getLong(0) else null }
+        }.getOrNull() ?: return null
+        val uri = ContentUris.withAppendedId(collection, mediaId)
+        return runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                context.contentResolver.loadThumbnail(uri, Size(THUMB_PX, THUMB_PX), signal)
+            } else {
+                @Suppress("DEPRECATION")
+                if (isVideo) {
+                    MediaStore.Video.Thumbnails.getThumbnail(
+                        context.contentResolver,
+                        mediaId,
+                        MediaStore.Video.Thumbnails.MINI_KIND,
+                        null,
+                    )
+                } else {
+                    MediaStore.Images.Thumbnails.getThumbnail(
+                        context.contentResolver,
+                        mediaId,
+                        MediaStore.Images.Thumbnails.MINI_KIND,
+                        null,
+                    )
+                }
+            }
+        }.getOrNull()
+    }
+
+    private fun loadFileThumb(file: File, isVideo: Boolean, signal: CancellationSignal): Bitmap? =
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val size = Size(THUMB_PX, THUMB_PX)
+                if (isVideo) {
+                    ThumbnailUtils.createVideoThumbnail(file, size, signal)
+                } else {
+                    ThumbnailUtils.createImageThumbnail(file, size, signal)
+                }
+            } else if (isVideo) {
+                @Suppress("DEPRECATION")
+                ThumbnailUtils.createVideoThumbnail(
+                    file.absolutePath,
+                    MediaStore.Images.Thumbnails.MINI_KIND,
+                )
+            } else {
+                decodeDownsampledBitmap(file, THUMB_PX)
+            }
+        }.getOrNull()
+
+    private fun decodeDownsampledBitmap(file: File, targetPx: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight, targetPx)
+        }
+        return BitmapFactory.decodeFile(file.absolutePath, opts)
+    }
+
+    /**
      * Mounted SD cards and USB drives, each with its name at the root. A name
      * that a folder in internal storage already has gets a number after it.
      */
@@ -306,6 +467,7 @@ class PhoneStorage(
 
     @Synchronized
     fun stopWatching() {
+        watchEpoch++
         for (obs in observers.values) {
             obs.stopWatching()
         }
@@ -313,8 +475,12 @@ class PhoneStorage(
     }
 
     @Synchronized
-    private fun watchDirectory(relPath: String, dir: File) {
-        if (observers.containsKey(relPath)) return
+    private fun currentWatchEpoch(): Long = watchEpoch
+
+    /** A listing begun before [stopWatching] adds no watcher after it. */
+    @Synchronized
+    private fun watchDirectory(relPath: String, dir: File, epoch: Long) {
+        if (epoch != watchEpoch || observers.containsKey(relPath)) return
         if (observers.size >= MAX_WATCHED_DIRS) {
             val eldest = observers.entries.iterator().next()
             eldest.value.stopWatching()
@@ -328,7 +494,7 @@ class PhoneStorage(
         @Suppress("DEPRECATION")
         val observer = object : FileObserver(dir.absolutePath, mask) {
             override fun onEvent(event: Int, file: String?) {
-                if (file != null && file.startsWith(".nectarlink")) return
+                if (!isFolderChange(event, mask, file)) return
                 onChanged(relPath)
             }
         }
@@ -580,30 +746,45 @@ class PhoneStorage(
         if (srcFolder.uri != dstFolder.uri || srcSub.isEmpty() || dstSub.isEmpty()) {
             throw StorageFailure.Unsupported()
         }
-        if (srcSub.dropLast(1) != dstSub.dropLast(1)) {
-            throw StorageFailure.Unsupported()
+        val treeUri = srcFolder.uri
+        val docId = resolveSafDocId(treeUri, srcSub)
+        // Only the very same path is nothing to do: one that differs only in
+        // case is a rename (Photo.jpg to photo.jpg), as on all-files storage.
+        if (srcSub == dstSub) return
+        if (safPathWithin(dstSub, srcSub)) {
+            throw StorageFailure.Invalid("cannot move a folder into itself")
         }
-        val docId = resolveSafDocId(srcFolder.uri, srcSub)
-        val docUri = DocumentsContract.buildDocumentUriUsingTree(srcFolder.uri, docId)
-        // A shared folder can't rename over a file: with [replace], a file at
-        // `to` goes first, never a folder. Names ignore case there, so `to` may
-        // find the file being renamed itself, which stays.
-        if (replace) {
-            val parentId = resolveSafDocId(dstFolder.uri, dstSub.dropLast(1))
-            val existing = findChildSafDoc(dstFolder.uri, parentId, dstSub.last())
-            if (existing != null && existing.docId != docId) {
-                val moving = findChildSafDoc(srcFolder.uri, parentId, srcSub.last())
-                if (existing.isDir || moving == null || moving.isDir) {
-                    throw StorageFailure.Failed("a file or folder with that name already exists")
-                }
-                val existingUri = DocumentsContract.buildDocumentUriUsingTree(dstFolder.uri, existing.docId)
-                if (!DocumentsContract.deleteDocument(context.contentResolver, existingUri)) {
-                    throw StorageFailure.Failed("SAF delete failed")
-                }
+        val moving = querySafDocMeta(treeUri, docId)
+        val srcParentId = resolveSafDocId(treeUri, srcSub.dropLast(1))
+        val dstParentId = ensureSafDir(treeUri, dstSub.dropLast(1))
+        // Anything at `to` refuses the move. With [replace], only a file at
+        // `to` goes first, and only for a file being moved; never a folder.
+        val existing = findChildSafDoc(treeUri, dstParentId, dstSub.last())
+        if (existing != null && existing.docId != docId) {
+            if (!(replace && !existing.isDir && !moving.isDir)) {
+                throw StorageFailure.Failed("a file or folder with that name already exists")
+            }
+            val existingUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, existing.docId)
+            if (!DocumentsContract.deleteDocument(context.contentResolver, existingUri)) {
+                throw StorageFailure.Failed("SAF delete failed")
             }
         }
-        DocumentsContract.renameDocument(context.contentResolver, docUri, dstSub.last())
-            ?: throw StorageFailure.Failed("SAF rename failed")
+
+        var docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
+        if (srcParentId != dstParentId) {
+            val srcParentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, srcParentId)
+            val dstParentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, dstParentId)
+            docUri = DocumentsContract.moveDocument(
+                context.contentResolver,
+                docUri,
+                srcParentUri,
+                dstParentUri,
+            ) ?: throw StorageFailure.Failed("SAF move failed")
+        }
+        if (moving.name != dstSub.last()) {
+            DocumentsContract.renameDocument(context.contentResolver, docUri, dstSub.last())
+                ?: throw StorageFailure.Failed("SAF rename failed")
+        }
     }
 
     private fun deleteSaf(folders: List<SafFolder>, path: String) {
@@ -622,7 +803,36 @@ class PhoneStorage(
         private const val PREFS_NAME = "nectarlink_storage_saf"
         private const val KEY_TREES = "trees"
         private const val MAX_WATCHED_DIRS = 16
+
+        /**
+         * Whether a folder watcher's event is a change to report. Android also delivers
+         * events outside the mask, such as IGNORED when a watcher stops: reporting that one
+         * had the PC list the folder again, which pushed out the next watcher, and so on.
+         * NectarLink's own temporary files don't count either.
+         */
+        internal fun isFolderChange(event: Int, mask: Int, file: String?): Boolean =
+            (event and mask) != 0 && !(file != null && file.startsWith(".nectarlink"))
+        private const val THUMB_POOL_THREADS = 4
+        private const val THUMB_MAX_QUEUED = 8
+        private const val THUMB_TIMEOUT_MS = 5_000L
         const val TOGGLE_NAME = "storage"
+
+        private val thumbPool = ThreadPoolExecutor(
+            THUMB_POOL_THREADS,
+            THUMB_POOL_THREADS,
+            30L,
+            TimeUnit.SECONDS,
+            ArrayBlockingQueue(THUMB_MAX_QUEUED),
+            { r -> Thread(r, "nectarlink-storage-thumb").apply { isDaemon = true } },
+        ).apply { allowCoreThreadTimeOut(true) }
+
+        private val PHOTO_EXTENSIONS = setOf(
+            "jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "bmp", "avif", "dng",
+        )
+
+        private val VIDEO_EXTENSIONS = setOf(
+            "mp4", "mov", "mkv", "webm", "avi", "3gp", "m4v", "wmv", "ts",
+        )
 
         private val MEDIA_EXTENSIONS = setOf(
             "jpg", "jpeg", "png", "webp", "gif", "heic", "heif",
@@ -632,10 +842,26 @@ class PhoneStorage(
 
         fun sharedRoot(): File = Environment.getExternalStorageDirectory()
 
+        internal fun offersAllFiles(play: Boolean, sdk: Int, legacy: Boolean): Boolean =
+            !play && (sdk != Build.VERSION_CODES.Q || legacy)
+
+        fun offersAllFiles(): Boolean = offersAllFiles(
+            BuildConfig.PLAY,
+            Build.VERSION.SDK_INT,
+            Build.VERSION.SDK_INT != Build.VERSION_CODES.Q || Environment.isExternalStorageLegacy(),
+        )
+
         /** Whether full shared-storage access (`MANAGE_EXTERNAL_STORAGE` on Android 11+) is granted. */
         fun hasAllFilesAccess(context: Context): Boolean =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // The Play build never has it, even with an app-op left over from the GitHub
+            // build it was installed over, or (Android 8 and 9) with the storage
+            // permission Photos brings along.
+            if (BuildConfig.PLAY) {
+                false
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 Environment.isExternalStorageManager()
+            } else if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q && !Environment.isExternalStorageLegacy()) {
+                false
             } else {
                 ContextCompat.checkSelfPermission(
                     context,
@@ -653,10 +879,19 @@ class PhoneStorage(
 
         /** Capabilities offered by this phone's storage service when access is granted. */
         fun capabilities(context: Context): List<String> =
-            if (hasAnyAccess(context)) listOf("storage.read", "storage.write") else emptyList()
+            if (hasAnyAccess(context)) listOf("storage.read", "storage.write", "storage.thumb") else emptyList()
 
-        /** Intent to open Android's "All files access" settings screen for NectarLink. */
+        /**
+         * Intent to open Android's "All files access" settings screen for NectarLink. Where
+         * All files access isn't offered ([offersAllFiles]: the Play build, which Play keeps
+         * from it, and Android 10's scoped storage) it opens the folder picker instead
+         * ([PickFolderActivity]).
+         */
         fun allFilesAccessIntent(context: Context): Intent {
+            if (!offersAllFiles()) {
+                return Intent(context, PickFolderActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val perApp = Intent(
                     Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
@@ -792,26 +1027,61 @@ class PhoneStorage(
         internal fun nameKey(name: String): String =
             Normalizer.normalize(name.lowercase(Locale.ROOT), Normalizer.Form.NFC)
 
+        /** Whether [child] is strictly inside [parent], as shared storage compares names. */
+        internal fun safPathWithin(child: List<String>, parent: List<String>): Boolean =
+            child.size > parent.size && parent.indices.all { nameKey(child[it]) == nameKey(parent[it]) }
+
         internal fun isMediaFile(file: File): Boolean =
             file.extension.lowercase() in MEDIA_EXTENSIONS
 
+        internal fun fileExtension(pathOrName: String): String {
+            val name = pathOrName.substringAfterLast('/')
+            val dot = name.lastIndexOf('.')
+            if (dot <= 0 || dot == name.lastIndex) return ""
+            return name.substring(dot + 1).lowercase(Locale.ROOT)
+        }
+
+        internal fun isPhotoExtension(pathOrName: String): Boolean =
+            fileExtension(pathOrName) in PHOTO_EXTENSIONS
+
+        internal fun isVideoExtension(pathOrName: String): Boolean =
+            fileExtension(pathOrName) in VIDEO_EXTENSIONS
+
+        internal fun isThumbnailable(pathOrName: String): Boolean =
+            isPhotoExtension(pathOrName) || isVideoExtension(pathOrName)
+
         /** Validates a single path segment (no `/`, `\`, `..`, `.`, NUL, or control chars). */
         internal fun isValidName(name: String): Boolean {
-            if (name.isEmpty() || name.length > 255 || name == "." || name == "..") return false
+            if (name.isEmpty() || name.toByteArray(Charsets.UTF_8).size > 255 || name == "." || name == "..") return false
             return name.all { c -> c != '/' && c != '\\' && c != '\u0000' && !c.isISOControl() }
         }
 
         /** Validates a non-empty relative path (`a/b/c`). */
         internal fun isValidPath(path: String): Boolean {
-            if (path.isEmpty() || path.length > 1024 || path.startsWith('/') || path.endsWith('/')) {
+            if (path.isEmpty() || path.toByteArray(Charsets.UTF_8).size > 1024 || path.startsWith('/') || path.endsWith('/')) {
                 return false
             }
-            return path.split('/').all(::isValidName)
+            val segments = path.split('/')
+            return segments.size <= 32 && segments.all(::isValidName)
         }
 
         /** Validates a directory path (`""` for the root or a valid relative path). */
         internal fun isValidDirPath(path: String): Boolean =
             path.isEmpty() || isValidPath(path)
+
+        /** Normalized path segments via [nameKey] for consistent comparison on case-insensitive storage. */
+        private fun pathKeys(path: String): List<String> {
+            val sep = File.separatorChar
+            val hasLeadingSep = path.startsWith(sep)
+            val segments = path.split(sep).filter { it.isNotEmpty() }.map(::nameKey)
+            return if (hasLeadingSep) listOf("") + segments else segments
+        }
+
+        /** Whether [path] is [ancestor] itself or inside it, comparing normalized segments. */
+        private fun isSameOrDescendant(path: List<String>, ancestor: List<String>): Boolean =
+            ancestor.isNotEmpty() &&
+                path.size >= ancestor.size &&
+                ancestor.indices.all { path[it] == ancestor[it] }
 
         internal fun isInsideRoot(canonRoot: File, blocked: List<File>, candidate: File): Boolean {
             val rootPath = canonRoot.path
@@ -819,9 +1089,10 @@ class PhoneStorage(
             val underRoot = candPath == rootPath ||
                 candPath.startsWith(if (rootPath.endsWith(File.separator)) rootPath else "$rootPath${File.separator}")
             if (!underRoot) return false
+            val candKeys = pathKeys(candPath)
             for (b in blocked) {
                 val bp = runCatching { b.canonicalPath }.getOrDefault(b.absolutePath)
-                if (candPath == bp || candPath.startsWith("$bp${File.separator}")) {
+                if (isSameOrDescendant(candKeys, pathKeys(bp))) {
                     return false
                 }
             }
@@ -834,10 +1105,10 @@ class PhoneStorage(
         /** True when `candidate` is or contains any directory in `blocked` (e.g. `Android` contains `Android/data`). */
         internal fun containsBlockedDir(candidate: File, blocked: List<File>): Boolean {
             val candPath = runCatching { candidate.canonicalPath }.getOrDefault(candidate.absolutePath)
-            val prefix = if (candPath.endsWith(File.separator)) candPath else "$candPath${File.separator}"
+            val candKeys = pathKeys(candPath)
             for (b in blocked) {
                 val bp = runCatching { b.canonicalPath }.getOrDefault(b.absolutePath)
-                if (bp == candPath || bp.startsWith(prefix)) {
+                if (isSameOrDescendant(pathKeys(bp), candKeys)) {
                     return true
                 }
             }

@@ -31,6 +31,7 @@ Item {
     signal openRequested
     signal showInFolderRequested
     signal removeRequested
+    signal menuRequested(Item source, real x, real y)
 
     readonly property real maxWidth: Math.min(width * 0.72, 420)
     readonly property bool hasThumb: thumbUrl.length > 0 && thumb.status === Image.Ready
@@ -146,7 +147,9 @@ Item {
         // A picture or video, large.
         Item {
             id: preview
-            x: 4; y: 4
+            anchors.left: parent.left
+            anchors.leftMargin: 4
+            y: 4
             visible: attachment.inPlace
             width: attachment.previewWidth
             height: attachment.inPlace ? attachment.previewHeight : 0
@@ -182,9 +185,10 @@ Item {
                     color: Qt.rgba(0, 0, 0, 0.6)
                     Icon {
                         anchors.centerIn: parent
-                        anchors.horizontalCenterOffset: 2
-                        width: 24; height: 24
-                        path: Icons.play
+                        size: Theme.iconLg
+                        name: Icons.play
+                        filled: true
+                        opticalX: 1
                         color: "#ffffff"
                     }
                 }
@@ -192,8 +196,8 @@ Item {
                     anchors.left: parent.left
                     anchors.bottom: parent.bottom
                     anchors.margins: 12
-                    width: 18; height: 18
-                    path: Icons.video
+                    size: 20
+                    name: Icons.video
                     color: Theme.surfaceContentVariant
                 }
             }
@@ -202,7 +206,8 @@ Item {
         // The image itself, or what kind of file it is.
         Item {
             id: leading
-            x: 8
+            anchors.left: parent.left
+            anchors.leftMargin: 8
             anchors.verticalCenter: parent.verticalCenter
             visible: !attachment.inPlace
             width: attachment.inPlace ? 0 : 48
@@ -226,8 +231,8 @@ Item {
                 color: attachment.mine ? Theme.surfaceContainerLow : Theme.surfaceContainerHighest
                 Icon {
                     anchors.centerIn: parent
-                    width: 20; height: 20
-                    path: attachment.iconFor(attachment.kind, attachment.title)
+                    size: 24
+                    name: attachment.iconFor(attachment.kind, attachment.title)
                     color: Theme.primary
                 }
             }
@@ -282,8 +287,26 @@ Item {
         text: attachment.timeText
     }
 
+    // Right-click, or press and hold on a touch screen, opens the menu,
+    // leaving left-clicks for opening the attachment.
+    Item {
+        id: pointer
+        anchors.fill: parent
+        anchors.topMargin: day.height
+        z: 1
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            onTapped: (point) => attachment.menuRequested(pointer, point.position.x, point.position.y)
+        }
+        TapHandler {
+            acceptedDevices: PointerDevice.TouchScreen
+            onLongPressed: attachment.menuRequested(pointer, point.position.x, point.position.y)
+        }
+    }
+
     Row {
         objectName: "actions"
+        z: 2
         anchors.verticalCenter: bubble.verticalCenter
         anchors.right: attachment.mine ? bubble.left : undefined
         anchors.left: attachment.mine ? undefined : bubble.right

@@ -10,6 +10,7 @@ Item {
     id: root
     width: 600
     height: 1400
+    LayoutMirroring.childrenInherit: true
 
     CallAudioTestCard { id: card; width: 540 }
 
@@ -41,6 +42,19 @@ Item {
             PhoneCall.callAudioTest = "{}"
             PhoneCall.testStarts = 0
             PhoneCall.testStops = 0
+        }
+
+        function test_mirrored_call_heading_clears_the_live_status() {
+            PhoneCall.callAudioTest = JSON.stringify(root.loopback)
+            const title = root.find(card, "Test call")
+            const status = root.find(card, "Live ·")
+            verify(title && status)
+            root.LayoutMirroring.enabled = true
+            try {
+                tryVerify(() => title.x >= status.x + status.width)
+            } finally {
+                root.LayoutMirroring.enabled = false
+            }
         }
 
         function test_says_it_is_a_test_and_starts_one() {

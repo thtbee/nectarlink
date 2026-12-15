@@ -3,6 +3,8 @@
 //! texture for Qt's scene graph (`cpp/video_view.cpp`), avoiding per-frame
 //! CPU readback and color conversion on the decoder thread.
 
+#![allow(unsafe_code)]
+
 use std::{
     mem::ManuallyDrop,
     sync::atomic::{AtomicU64, Ordering},
@@ -23,9 +25,9 @@ use windows::{
                 D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC_0, D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC,
                 D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC_0, D3D11_VIDEO_PROCESSOR_STREAM,
                 D3D11_VIDEO_USAGE_PLAYBACK_NORMAL, D3D11_VPIV_DIMENSION_TEXTURE2D,
-                D3D11_VPOV_DIMENSION_TEXTURE2D, ID3D11Device, ID3D11Multithread, ID3D11Texture2D,
-                ID3D11VideoContext, ID3D11VideoContext1, ID3D11VideoDevice, ID3D11VideoProcessor,
-                ID3D11VideoProcessorEnumerator, ID3D11VideoProcessorOutputView,
+                D3D11_VPOV_DIMENSION_TEXTURE2D, ID3D11Device, ID3D11DeviceContext, ID3D11Multithread,
+                ID3D11Texture2D, ID3D11VideoContext, ID3D11VideoContext1, ID3D11VideoDevice,
+                ID3D11VideoProcessor, ID3D11VideoProcessorEnumerator, ID3D11VideoProcessorOutputView,
             },
             Dxgi::{
                 Common::{
@@ -102,14 +104,29 @@ impl Drop for SharedOutput {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct StreamConfig {
+    visible: (u32, u32),
+    dst_size: (u32, u32),
+    bt601: bool,
+    full_range: bool,
+}
+
 struct ProcessorState {
     device_raw: usize,
     input: (u32, u32),
     output: (u32, u32),
     output_epoch: u64,
+    video: ID3D11VideoDevice,
+    immediate: ID3D11DeviceContext,
+    video_ctx: ID3D11VideoContext,
+    video_ctx1: Option<ID3D11VideoContext1>,
     enumerator: ID3D11VideoProcessorEnumerator,
     processor: ID3D11VideoProcessor,
     output_view: ID3D11VideoProcessorOutputView,
+    /// Last per-frame stream config applied to `processor`, so unchanged
+    /// frames skip redundant D3D11 video-context state calls.
+    last_stream_cfg: Option<StreamConfig>,
 }
 
 /// Converts and scales decoder-owned NV12 GPU surfaces into a persistent shared
@@ -117,6 +134,9 @@ struct ProcessorState {
 pub struct GpuVideoPublisher {
     output: Option<SharedOutput>,
     processor: Option<ProcessorState>,
+    /// How long `publish` waits for the window to let go of the shared
+    /// texture; 0 gives up at once.
+    mutex_wait_ms: u32,
 }
 
 impl std::fmt::Debug for GpuVideoPublisher {
@@ -136,7 +156,13 @@ impl Default for GpuVideoPublisher {
 
 impl GpuVideoPublisher {
     pub fn new() -> Self {
-        Self { output: None, processor: None }
+        Self { output: None, processor: None, mutex_wait_ms: 0 }
+    }
+
+    /// How long the next `publish` calls wait while the window is copying the
+    /// shared texture, before they give up and return `Ok(None)`.
+    pub fn set_mutex_wait(&mut self, ms: u32) {
+        self.mutex_wait_ms = ms;
     }
 
     /// Returns a screenshot reader for the current shared output texture, if any.
@@ -204,15 +230,15 @@ impl GpuVideoPublisher {
             }
 
             let device = source.GetDevice()?;
-            if let Ok(multithread) = device.cast::<ID3D11Multithread>() {
-                let _ = multithread.SetMultithreadProtected(true);
-            }
             let device_raw = device.as_raw() as usize;
 
             let output_matches = self.output.as_ref().is_some_and(|o| {
                 o.device.as_raw() as usize == device_raw && (o.width, o.height) == (dst_w, dst_h)
             });
             if !output_matches {
+                if let Ok(multithread) = device.cast::<ID3D11Multithread>() {
+                    let _ = multithread.SetMultithreadProtected(true);
+                }
                 self.processor = None;
                 self.output = Some(create_shared_output(&device, dst_w, dst_h)?);
             }
@@ -234,14 +260,18 @@ impl GpuVideoPublisher {
                     }
                 }
             }
-            let proc_state = self.processor.as_ref().ok_or(E_FAIL)?;
+            let proc_state = self.processor.as_mut().ok_or(E_FAIL)?;
 
-            if !acquire_mutex_nowait(&output.mutex)? {
+            let acquired = if self.mutex_wait_ms == 0 {
+                acquire_mutex_nowait(&output.mutex)?
+            } else {
+                acquire_mutex_wait(&output.mutex, self.mutex_wait_ms)?
+            };
+            if !acquired {
                 return Ok(None);
             }
 
             let blit_result = blit_surface(
-                &device,
                 proc_state,
                 source,
                 &src_desc,
@@ -332,21 +362,54 @@ unsafe fn create_processor(
         )?;
     }
     let output_view = output_view.ok_or(E_FAIL)?;
+    let immediate = unsafe { device.GetImmediateContext()? };
+    let video_ctx: ID3D11VideoContext = immediate.cast()?;
+    let video_ctx1 = video_ctx.cast::<ID3D11VideoContext1>().ok();
+    // Apply static output/stream settings once per processor instead of every frame.
+    unsafe {
+        video_ctx.VideoProcessorSetStreamAutoProcessingMode(&processor, 0, false);
+        video_ctx.VideoProcessorSetOutputAlphaFillMode(
+            &processor,
+            D3D11_VIDEO_PROCESSOR_ALPHA_FILL_MODE_OPAQUE,
+            0,
+        );
+        video_ctx.VideoProcessorSetOutputBackgroundColor(
+            &processor,
+            false,
+            &D3D11_VIDEO_COLOR {
+                Anonymous: D3D11_VIDEO_COLOR_0 {
+                    RGBA: D3D11_VIDEO_COLOR_RGBA { R: 0.0, G: 0.0, B: 0.0, A: 1.0 },
+                },
+            },
+        );
+        if let Some(colors) = &video_ctx1 {
+            colors.VideoProcessorSetOutputColorSpace1(&processor, DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709);
+        } else {
+            video_ctx.VideoProcessorSetOutputColorSpace(
+                &processor,
+                &D3D11_VIDEO_PROCESSOR_COLOR_SPACE { _bitfield: 0 },
+            );
+        }
+    }
     Ok(ProcessorState {
         device_raw: device.as_raw() as usize,
         input,
         output: output_size,
         output_epoch: output.epoch,
+        video,
+        immediate,
+        video_ctx,
+        video_ctx1,
         enumerator,
         processor,
         output_view,
+        last_stream_cfg: None,
     })
 }
 
 #[allow(clippy::too_many_arguments)]
 unsafe fn blit_surface(
-    device: &ID3D11Device,
-    proc_state: &ProcessorState,
+    proc_state: &mut ProcessorState,
     source: &ID3D11Texture2D,
     src_desc: &D3D11_TEXTURE2D_DESC,
     index: u32,
@@ -355,14 +418,10 @@ unsafe fn blit_surface(
     bt601: bool,
     full_range: bool,
 ) -> windows::core::Result<()> {
-    let video: ID3D11VideoDevice = device.cast()?;
-    let immediate = unsafe { device.GetImmediateContext()? };
-    let video_ctx: ID3D11VideoContext = immediate.cast()?;
-
     let mip_levels = src_desc.MipLevels.max(1);
     let mut input_view = None;
     unsafe {
-        video.CreateVideoProcessorInputView(
+        proc_state.video.CreateVideoProcessorInputView(
             source,
             &proc_state.enumerator,
             &D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC {
@@ -379,51 +438,46 @@ unsafe fn blit_surface(
         )?;
     }
 
-    let source_rect = RECT { left: 0, top: 0, right: visible.0 as i32, bottom: visible.1 as i32 };
-    let target_rect = RECT { left: 0, top: 0, right: dst_size.0 as i32, bottom: dst_size.1 as i32 };
+    let cfg = StreamConfig { visible, dst_size, bt601, full_range };
     unsafe {
-        video_ctx.VideoProcessorSetStreamSourceRect(&proc_state.processor, 0, true, Some(&source_rect));
-        video_ctx.VideoProcessorSetStreamDestRect(&proc_state.processor, 0, true, Some(&target_rect));
-        video_ctx.VideoProcessorSetOutputTargetRect(&proc_state.processor, true, Some(&target_rect));
-        video_ctx.VideoProcessorSetStreamAutoProcessingMode(&proc_state.processor, 0, false);
-        video_ctx.VideoProcessorSetOutputAlphaFillMode(
-            &proc_state.processor,
-            D3D11_VIDEO_PROCESSOR_ALPHA_FILL_MODE_OPAQUE,
-            0,
-        );
-        video_ctx.VideoProcessorSetOutputBackgroundColor(
-            &proc_state.processor,
-            false,
-            &D3D11_VIDEO_COLOR {
-                Anonymous: D3D11_VIDEO_COLOR_0 {
-                    RGBA: D3D11_VIDEO_COLOR_RGBA { R: 0.0, G: 0.0, B: 0.0, A: 1.0 },
-                },
-            },
-        );
-        if let Ok(colors) = video_ctx.cast::<ID3D11VideoContext1>() {
-            let input_cs = match (bt601, full_range) {
-                (false, false) => DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709,
-                (false, true) => DXGI_COLOR_SPACE_YCBCR_FULL_G22_LEFT_P709,
-                (true, false) => DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P601,
-                (true, true) => DXGI_COLOR_SPACE_YCBCR_FULL_G22_LEFT_P601,
-            };
-            colors.VideoProcessorSetStreamColorSpace1(&proc_state.processor, 0, input_cs);
-            colors.VideoProcessorSetOutputColorSpace1(
-                &proc_state.processor,
-                DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709,
-            );
-        } else {
-            let ycbcr_matrix = u32::from(!bt601) << 2;
-            let nominal_range = (if full_range { 2u32 } else { 1u32 }) << 4;
-            video_ctx.VideoProcessorSetStreamColorSpace(
+        if proc_state.last_stream_cfg != Some(cfg) {
+            let source_rect = RECT { left: 0, top: 0, right: visible.0 as i32, bottom: visible.1 as i32 };
+            let target_rect = RECT { left: 0, top: 0, right: dst_size.0 as i32, bottom: dst_size.1 as i32 };
+            proc_state.video_ctx.VideoProcessorSetStreamSourceRect(
                 &proc_state.processor,
                 0,
-                &D3D11_VIDEO_PROCESSOR_COLOR_SPACE { _bitfield: ycbcr_matrix | nominal_range },
+                true,
+                Some(&source_rect),
             );
-            video_ctx.VideoProcessorSetOutputColorSpace(
+            proc_state.video_ctx.VideoProcessorSetStreamDestRect(
                 &proc_state.processor,
-                &D3D11_VIDEO_PROCESSOR_COLOR_SPACE { _bitfield: 0 },
+                0,
+                true,
+                Some(&target_rect),
             );
+            proc_state.video_ctx.VideoProcessorSetOutputTargetRect(
+                &proc_state.processor,
+                true,
+                Some(&target_rect),
+            );
+            if let Some(colors) = &proc_state.video_ctx1 {
+                let input_cs = match (bt601, full_range) {
+                    (false, false) => DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709,
+                    (false, true) => DXGI_COLOR_SPACE_YCBCR_FULL_G22_LEFT_P709,
+                    (true, false) => DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P601,
+                    (true, true) => DXGI_COLOR_SPACE_YCBCR_FULL_G22_LEFT_P601,
+                };
+                colors.VideoProcessorSetStreamColorSpace1(&proc_state.processor, 0, input_cs);
+            } else {
+                let ycbcr_matrix = u32::from(!bt601) << 2;
+                let nominal_range = (if full_range { 2u32 } else { 1u32 }) << 4;
+                proc_state.video_ctx.VideoProcessorSetStreamColorSpace(
+                    &proc_state.processor,
+                    0,
+                    &D3D11_VIDEO_PROCESSOR_COLOR_SPACE { _bitfield: ycbcr_matrix | nominal_range },
+                );
+            }
+            proc_state.last_stream_cfg = Some(cfg);
         }
 
         let mut stream = D3D11_VIDEO_PROCESSOR_STREAM {
@@ -431,7 +485,7 @@ unsafe fn blit_surface(
             pInputSurface: ManuallyDrop::new(input_view),
             ..Default::default()
         };
-        let result = video_ctx.VideoProcessorBlt(
+        let result = proc_state.video_ctx.VideoProcessorBlt(
             &proc_state.processor,
             &proc_state.output_view,
             0,
@@ -439,7 +493,7 @@ unsafe fn blit_surface(
         );
         drop(ManuallyDrop::take(&mut stream.pInputSurface));
         result?;
-        immediate.Flush();
+        proc_state.immediate.Flush();
     }
     Ok(())
 }
@@ -551,7 +605,7 @@ fn read_texture_bgra(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::win::h264::{Decoder, video_adapters};
+    use crate::platform::h264::{Decoder, video_adapters};
     use windows::Win32::Graphics::{
         Direct3D::D3D_DRIVER_TYPE_UNKNOWN,
         Direct3D11::{D3D11_CREATE_DEVICE_VIDEO_SUPPORT, D3D11_SDK_VERSION, D3D11CreateDevice},

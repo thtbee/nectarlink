@@ -51,12 +51,16 @@ ShaderEffect {
 
     // Its own clock: seconds carried across pauses, so it picks up where it
     // stopped rather than jumping.
+    readonly property bool windowShown: Window.window !== null
+        && Window.window.visible
+        && Window.window.visibility !== Window.Hidden
+        && Window.window.visibility !== Window.Minimized
     property real _base: 0
     property double _since: 0
     Timer {
         interval: hive.frameMs
         repeat: true
-        running: hive.ownClock && hive.animate && !hive.paused && hive.visible && hive.width > 0
+        running: hive.ownClock && hive.animate && !hive.paused && hive.visible && hive.windowShown && hive.width > 0
         onRunningChanged: {
             if (running)
                 hive._since = Date.now()

@@ -5,9 +5,13 @@
 //! them here and nowhere else.
 
 /// How long the beacon has to be weak or silent before the phone counts as
-/// away. A pocket or a body in the way for a moment isn't leaving. A relay
-/// path counts as away at once.
+/// away. A pocket or a body in the way for a moment isn't leaving.
 pub const AWAY_DELAY_MS: u64 = 30_000;
+
+/// How long the session has to stay off this network (a relay, or no path
+/// picked yet) before the phone counts as away. A Wi-Fi roam or a path being
+/// picked again after a network change takes a few seconds and isn't leaving.
+pub const REMOTE_DELAY_MS: u64 = 10_000;
 
 /// Readings older than this don't count.
 pub const READINGS_WINDOW_MS: u64 = 15_000;
@@ -37,6 +41,15 @@ pub const OVERRIDE_MS: u64 = 60 * 60 * 1000;
 
 /// The phone's "Allow once?" prompt waits this long for an answer.
 pub const ALLOW_ONCE_TIMEOUT_MS: u64 = 60_000;
+
+/// After "Allow once?" goes unallowed (Not now, swiped away, no answer, or
+/// nowhere to ask), the phone asks that PC nothing for this long and refuses
+/// its trusted requests as away. Two minutes: long enough that a burst of
+/// reads, a retrying mounted drive or someone trying again at the PC can't
+/// bring the question straight back (asking until someone taps Allow is
+/// what this guards against), short enough that an owner who said no by
+/// mistake isn't kept waiting. The phone being near ends it sooner.
+pub const ALLOW_ONCE_QUIET_MS: u64 = 2 * 60 * 1000;
 
 /// "Lock PC" never runs within this many seconds of keyboard or mouse use on
 /// the PC: someone is at it, whatever the phone says.

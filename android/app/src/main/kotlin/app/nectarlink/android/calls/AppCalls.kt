@@ -39,6 +39,8 @@ internal class AppCalls(private val context: Context, private val onChange: (Cal
         val app: String,
         var answered: Boolean = false,
         var declinedHere: Boolean = false,
+        /** Whether Do Not Disturb keeps it from ringing, as it rang (#1058). */
+        var quiet: Boolean? = null,
     )
 
     private val byPkg = HashMap<String, Tracked>()
@@ -91,10 +93,17 @@ internal class AppCalls(private val context: Context, private val onChange: (Cal
 
     /**
      * A call notification was posted or updated. [caller] and [photo] are read
-     * by the notification reader; [app] is the app's name.
+     * by the notification reader; [app] is the app's name; [quiet] is whether
+     * Do Not Disturb keeps it from ringing ([CallDnd.quietByRanking]).
      */
     @Synchronized
-    fun posted(sbn: StatusBarNotification, caller: String?, photo: () -> ByteArray?, app: String) {
+    fun posted(
+        sbn: StatusBarNotification,
+        caller: String?,
+        photo: () -> ByteArray?,
+        app: String,
+        quiet: Boolean? = null,
+    ) {
         lastSeen[sbn.packageName] = android.os.SystemClock.elapsedRealtime()
         val n = sbn.notification
         val callType = callType(n)
@@ -113,6 +122,7 @@ internal class AppCalls(private val context: Context, private val onChange: (Cal
                 name = caller,
                 app = app,
                 answered = phase == CallPhase.ACTIVE,
+                quiet = quiet,
             )
             byPkg[sbn.packageName] = call
             report(call, if (phase == CallPhase.RINGING) photo() else null)
@@ -120,6 +130,7 @@ internal class AppCalls(private val context: Context, private val onChange: (Cal
         }
         known.key = sbn.key
         if (caller != null) known.name = caller
+        if (phase == CallPhase.RINGING && quiet != null) known.quiet = quiet
         if (phase != known.phase) {
             known.phase = phase
             if (phase == CallPhase.ACTIVE) {
@@ -150,6 +161,7 @@ internal class AppCalls(private val context: Context, private val onChange: (Cal
         if (n.`when` in 1..System.currentTimeMillis()) n.`when` else System.currentTimeMillis()
 
     private fun report(call: Tracked, photo: ByteArray?, ended: Boolean = false) {
+        val missed = ended && call.incoming && !call.answered && !call.declinedHere
         onChange(
             Call(
                 id = call.id,
@@ -158,10 +170,11 @@ internal class AppCalls(private val context: Context, private val onChange: (Cal
                 number = null,
                 name = call.name?.let { PhoneCalls.truncateUtf8(it, MAX_TEXT_BYTES) }?.takeIf { it.isNotEmpty() },
                 photo = photo,
-                missed = ended && call.incoming && !call.answered && !call.declinedHere,
+                missed = missed,
                 since = call.since.takeIf { !ended && call.phase == CallPhase.ACTIVE },
                 controls = null,
                 app = PhoneCalls.truncateUtf8(call.app, MAX_TEXT_BYTES),
+                quiet = call.quiet.takeIf { if (ended) missed else call.phase == CallPhase.RINGING },
             ),
         )
     }

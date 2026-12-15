@@ -4,7 +4,7 @@ import app.nectarlink
 
 // A modal dialog over the window: a scrim and a card that springs in.
 // Escape or a click on the scrim closes it (unless `dismissable` is false).
-Item {
+ModalLayer {
     id: sheet
     property bool opened: false
     property bool dismissable: true
@@ -12,20 +12,43 @@ Item {
     default property alias content: body.data
     signal dismissed
 
-    function open() {
-        opened = true
-        if (!sheet.activeFocus)
-            sheet.forceActiveFocus(Qt.OtherFocusReason)
-    }
+    function open() { opened = true }
     function close() { opened = false }
+
+    Accessible.role: Accessible.Dialog
+    Accessible.focusable: topmost
+    Accessible.focused: topmost && activeFocus
+    modalActive: opened && visible
+
+    function collectStops(parentItem, stops) {
+        for (const child of parentItem.children) {
+            if (!child.visible || !child.enabled)
+                continue
+            if (child.activeFocusOnTab)
+                stops.push(child)
+            collectStops(child, stops)
+        }
+    }
+
+    function traverse(forward) {
+        const stops = []
+        collectStops(body, stops)
+        const index = stops.indexOf(sheet.Window.window.activeFocusItem)
+        const next = index < 0 ? (forward ? 0 : stops.length - 1)
+                              : (index + (forward ? 1 : -1) + stops.length) % stops.length
+        const target = stops[next] || sheet
+        target.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason)
+    }
 
     anchors.fill: parent
     visible: opened || fade.running
     z: 100
 
+    // Not while its page is hidden (pages are kept alive): Esc belongs to
+    // the page on screen.
     Shortcut {
         sequence: "Esc"
-        enabled: sheet.opened && sheet.dismissable
+        enabled: sheet.topmost && sheet.dismissable
         onActivated: {
             sheet.close()
             sheet.dismissed()
@@ -38,6 +61,15 @@ Item {
         acceptedButtons: Qt.NoButton
         hoverEnabled: true
         onWheel: (wheel) => wheel.accepted = true
+    }
+    // A press goes past that MouseArea to the pointer handlers of the page under the sheet, so a
+    // click on a row, the card or the scrim was also a click on the Home card under it (#1309).
+    // Taking the press for the sheet cancels theirs; the sheet's own handlers and buttons, above
+    // this one, still get it first.
+    TapHandler {
+        enabled: sheet.opened
+        acceptedButtons: Qt.AllButtons
+        gesturePolicy: TapHandler.WithinBounds
     }
 
     Rectangle {
@@ -57,14 +89,36 @@ Item {
         }
     }
 
+    // Glass: outer 1 px dark contact keyline around the floating modal sheet.
+    Rectangle {
+        visible: Theme.glass
+        anchors.centerIn: card
+        width: card.width + 2
+        height: card.height + 2
+        radius: card.radius + 1
+        color: "transparent"
+        border.width: 1
+        border.color: Theme.dark ? Qt.rgba(0, 0, 0, 0.46) : Qt.rgba(0, 0, 0, 0.12)
+        opacity: card.opacity
+        scale: card.scale
+    }
+
     Rectangle {
         id: card
+        objectName: "sheetCard"
+        readonly property real pad: 24
+        // Keep room inside the Flickable's clip around `body` so a button's
+        // Hive halo (4 px), Graphite shadow (3 px) or focus ring (3 px) on
+        // the right or bottom edge isn't sliced off.
+        readonly property real bleed: 8
         anchors.centerIn: parent
         width: Math.min(sheet.cardWidth, parent.width - 48)
-        height: Math.min(body.childrenRect.height + 48, parent.height - 48)
+        height: Math.min(body.childrenRect.height + pad * 2, parent.height - 48)
         radius: Theme.radiusXl
-        color: Theme.surface
-        border.width: 1
+        color: Theme.glass
+            ? Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, Theme.amoled ? 0.86 : (Theme.dark ? 0.82 : 0.90))
+            : Theme.surface
+        border.width: Theme.glass ? 0 : 1
         border.color: Theme.outlineVariant
         opacity: sheet.opened ? 1 : 0
         scale: sheet.opened || Theme.reduceMotion ? 1 : 0.95
@@ -72,24 +126,50 @@ Item {
         Behavior on scale { enabled: !Theme.reduceMotion; SpringAnimation { spring: Theme.springStandard; damping: Theme.dampingStandard } }
         clip: true
 
+        GlassRim {
+            radius: card.radius
+            strength: 1.15
+            sheen: 0.9
+            elevated: false
+        }
+
         ScrollRail { flick: sheetFlick }
         Flickable {
             id: sheetFlick
+            objectName: "sheetFlick"
             anchors.fill: parent
-            anchors.margins: 24
+            anchors.margins: card.pad - card.bleed
             contentWidth: width
-            contentHeight: body.childrenRect.height
+            contentHeight: body.childrenRect.height + card.bleed * 2
             interactive: contentHeight > height
             boundsBehavior: Flickable.StopAtBounds
             clip: true
             Item {
                 id: body
-                width: parent.width
+                objectName: "sheetBody"
+                x: card.bleed
+                y: card.bleed
+                width: Math.max(0, sheetFlick.width - card.bleed * 2)
                 height: childrenRect.height
             }
         }
     }
 
-    focus: opened
-    Keys.onEscapePressed: if (sheet.dismissable) { sheet.close(); sheet.dismissed() }
+    // A tall card can reach the top bar: there it's the card, not a drag handle.
+    CaptionHole { target: card }
+
+    // Qt can move focus out of the card before Tab bubbles up to its parent.
+    Shortcut {
+        sequence: "Tab"
+        enabled: sheet.topmost
+        onActivated: sheet.traverse(true)
+    }
+    Shortcut {
+        sequences: ["Shift+Tab", "Backtab"]
+        enabled: sheet.topmost
+        onActivated: sheet.traverse(false)
+    }
+    Keys.onTabPressed: if (topmost) traverse(true)
+    Keys.onBacktabPressed: if (topmost) traverse(false)
+    Keys.onEscapePressed: if (topmost && dismissable) { close(); dismissed() }
 }

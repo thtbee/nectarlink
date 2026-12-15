@@ -1,8 +1,8 @@
 # Translating NectarLink
 
 NectarLink's Android and desktop apps can be translated into any language.
-Simplified Chinese, German, Spanish, Japanese, Polish, Turkish, Brazilian
-Portuguese, Vietnamese, Russian, Ukrainian and Indonesian are complete today.
+Simplified Chinese, Traditional Chinese, German, Spanish, Japanese, Polish, Turkish,
+Brazilian Portuguese, Vietnamese, Russian, Ukrainian, Indonesian, Korean, Arabic and French are complete today.
 
 ## How to help
 
@@ -16,7 +16,7 @@ tools or Git needed.
   `values-de/strings.xml` or `values-pt-rBR/strings.xml`. Copy the entries
   from `values/strings.xml` and translate their text. Keep placeholders such as
   `%1$s` and `%2$d` exactly as they are; their order in the sentence can change.
-- Windows: `desktop/app/i18n/nectarlink_<language>.ts`, for example
+- PC app (Windows, macOS and Linux): `desktop/app/i18n/nectarlink_<language>.ts`, for example
   `nectarlink_de.ts`. Start a new language by copying
   `desktop/app/i18n/template/nectarlink.ts` (every string, none translated),
   then fill in the `<translation>` elements with Qt Linguist or a text editor.
@@ -32,6 +32,9 @@ A few things that keep translations consistent:
   "tryb Elevated", "в Timeline"). Where the English uses the word in its
   ordinary sense ("a stable connection"), translate it as usual.
 - Short UI labels stay short; the English text is already written to fit.
+- Right-to-left languages (Arabic): when a translation starts with a placeholder or a Latin
+  word ("%1 متصل"), begin it with a right-to-left mark (U+200F), or a device name like "Pixel"
+  turns the whole line left to right.
 - If a string's meaning isn't clear from its context, ask in the pull request
   or on [Discussions](https://github.com/thtbee/nectarlink/discussions).
 
@@ -45,8 +48,8 @@ language keeps showing English rather than a mix.
   `android/app/src/main/res/xml/locales_config.xml` (`localeFilters` in
   `android/app/build.gradle.kts` reads that file). Android lint doesn't fail
   on missing translations (`android/app/lint.xml`).
-- Windows: the installer only compiles the catalogues for languages in
-  `i18n::LANGUAGES` (`desktop/app/src/i18n.rs`; `scripts/package.ps1` reads it).
+- PC app: the packages only compile the catalogues for languages in
+  `i18n::LANGUAGES` (`desktop/app/src/i18n.rs`; `scripts/package.ps1` and the Linux and Mac build scripts read it).
 
 ## Shipping a finished language
 
@@ -56,7 +59,7 @@ When a language is complete:
    `AppLanguage.languages` (`ui/AppLanguage.kt`), with its name in its own
    language. `LocalesTest` checks that the two match and that every offered
    language has every string.
-2. Windows: add it to `i18n::LANGUAGES` with its name in its own language. A
+2. PC app: add it to `i18n::LANGUAGES` with its name in its own language. A
    test checks that every offered catalogue has no unfinished strings.
 3. Add a line to `CHANGELOG.md` crediting the translators.
 
@@ -64,7 +67,7 @@ When a language is complete:
 
 Android strings live in `values/strings.xml`; nothing else to run.
 
-On Windows, after adding or changing text in QML or in Rust (`tr!`), update
+In the PC app, after adding or changing text in QML or in Rust (`tr!`), update
 the generated header and every catalogue, the template included:
 
 ```bash
@@ -84,7 +87,7 @@ the test above fails otherwise.
 push to a fork and open pull requests rather than push to `main`. Then add
 two components:
 
-| Setting | Android app | Windows app |
+| Setting | Android app | PC app |
 |---|---|---|
 | File format | Android String Resource | Qt Linguist translation file |
 | File mask | `android/app/src/main/res/values-*/strings.xml` | `desktop/app/i18n/nectarlink_*.ts` |

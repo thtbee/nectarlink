@@ -47,6 +47,11 @@ class PullRequests(unittest.TestCase):
         self.assertEqual(result["core_os"], ["ubuntu-latest"])
         self.assertEqual(result["linux_arch"], [])
 
+    def test_the_store_recipes_build_the_android_app(self):
+        # The F-Droid recipe and the store texts go with the app's store builds.
+        self.assertEqual(ran(pr("metadata/app.nectarlink.yml")), {"code", "android", "fast_profile"})
+        self.assertEqual(ran(pr("fastlane/metadata/android/en-US/full_description.txt")), {"code", "android", "fast_profile"})
+
     def test_desktop_only(self):
         result = pr("desktop/app/qml/Home.qml")
         self.assertEqual(ran(result), {"code", "desktop", "fast_profile"})
@@ -54,6 +59,11 @@ class PullRequests(unittest.TestCase):
 
     def test_a_shared_core_crate_reaches_both_apps(self):
         result = pr("core/nectarlink-core/src/files.rs")
+        self.assertTrue({"core", "desktop", "android"} <= ran(result))
+        self.assertEqual(result["core_os"], ["ubuntu-latest", "windows-latest"])
+
+    def test_feed_signature_reaches_both_apps(self):
+        result = pr("core/nectarlink-feed-signature/src/lib.rs")
         self.assertTrue({"core", "desktop", "android"} <= ran(result))
         self.assertEqual(result["core_os"], ["ubuntu-latest", "windows-latest"])
 
@@ -73,7 +83,13 @@ class PullRequests(unittest.TestCase):
         self.assertNotIn("desktop", ran(result))
 
     def test_mac_code_runs_the_macos_release_build(self):
-        for path in ("desktop/app/src/mac/share.rs", "desktop/app/cpp/mac_window.mm", "desktop/packaging/macos/build-dmg.sh"):
+        for path in (
+            "desktop/app/src/mac/share.rs",
+            "desktop/app/cpp/mac_window.mm",
+            "desktop/packaging/macos/build-dmg.sh",
+            "desktop/vcam/macos/NectarLinkCamera/main.swift",
+            "desktop/vcam/macos/HostApp.entitlements",
+        ):
             self.assertIn("macos_release", ran(pr(path)), path)
         self.assertNotIn("macos_release", ran(pr("desktop/app/src/main.rs")))
 
@@ -84,16 +100,31 @@ class PullRequests(unittest.TestCase):
         self.assertEqual(pr("desktop/app/src/win/tray.rs")["linux_arch"], ["x64"])
 
     def test_linux_packaging(self):
-        result = pr("desktop/packaging/linux/build-deb.sh")
+        result = pr("desktop/packaging/linux/build-rpm.sh")
         self.assertEqual(ran(result), {"code", "linux_pkg", "fast_profile"})
         self.assertIn("linux_pkg", ran(pr("desktop/app/i18n/nectarlink_de.ts")))
+
+    def test_the_bundled_qt_runs_the_linux_release_build(self):
+        # It packages the real app and checks every library finds what it links.
+        for path in ("desktop/packaging/linux/build-deb.sh", "desktop/packaging/linux/qt-bundle.sh"):
+            result = pr(path)
+            self.assertEqual(ran(result), {"code", "linux_pkg", "linux_release", "fast_profile"}, path)
+            self.assertEqual(result["linux_arch"], [], path)
 
     def test_report_service(self):
         self.assertEqual(ran(pr("tools/report-worker/src/index.ts")), {"code", "worker", "fast_profile"})
 
+    def test_powertoys_helper(self):
+        self.assertEqual(ran(pr("tools/powertoys-extension/src/main.rs")), {"code", "powertoys", "fast_profile"})
+        self.assertIn("powertoys", ran(classify([], "all")))
+
     def test_xtask_is_core_and_desktop(self):
-        # The Windows installers run `cargo xtask notices`.
-        self.assertTrue({"core", "desktop"} <= ran(pr("tools/xtask/src/notices.rs")))
+        # Every desktop package runs `cargo xtask notices`, which reads the
+        # bill of materials of the Qt it bundles.
+        for path in ("tools/xtask/src/notices.rs", "tools/xtask/src/qt_sbom.rs"):
+            result = pr(path)
+            self.assertTrue({"core", "desktop", "macos_release", "linux_release"} <= ran(result), path)
+        self.assertNotIn("linux_release", ran(pr("tools/xtask/src/main.rs")))
 
     def test_design_tokens_are_core(self):
         # nectarlink-core embeds tokens.json and its tests and xtask's read it.
@@ -118,11 +149,9 @@ class PullRequests(unittest.TestCase):
 
     def test_the_changelog_runs_the_core_tests(self):
         # whats_new.rs embeds CHANGELOG.md and tests it.
-        result = pr("CHANGELOG.md", "android/app/build.gradle.kts")
-        self.assertTrue({"core", "android"} <= ran(result))
-        self.assertNotIn("desktop", ran(result))
-        self.assertIn("core", ran(pr("CHANGELOG.md")))
-        self.assertEqual(ran(classify(["CHANGELOG.md"], "push")), set())
+        for paths in (["CHANGELOG.md"], ["CHANGELOG.md", "android/app/build.gradle.kts"]):
+            self.assertTrue({"core", "android", "desktop"} <= ran(pr(*paths)))
+        self.assertEqual(classify(["CHANGELOG.md"], "push"), classify([], "all"))
 
     def test_checks_only(self):
         for path in ("docs/design/README-colors.txt", ".github/dependabot.yml", "deny.toml", "rustfmt.toml"):

@@ -15,6 +15,12 @@ Item {
 
     visible: active
 
+    Binding {
+        target: TimelineModel
+        property: "pageActive"
+        value: page.active
+    }
+
     Shortcut {
         sequence: "Esc"
         enabled: page.active && (page.deviceMenuOpen || page.confirmClearAll)
@@ -148,10 +154,11 @@ Item {
 
                 Icon {
                     id: searchIcon
-                    x: 14
+                    anchors.left: parent.left
+                    anchors.leftMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 16; height: 16
-                    path: Icons.search
+                    size: 18
+                    name: Icons.search
                     color: Theme.surfaceContentVariant
                 }
                 TextInput {
@@ -162,7 +169,9 @@ Item {
                     anchors.rightMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
                     font.family: Theme.fontUi
-                    font.pixelSize: 14
+                    font.variableAxes: Theme.fieldAxes
+                    font.pixelSize: Theme.textPx(14)
+                    renderType: Theme.textRenderType
                     color: Theme.surfaceContent
                     selectionColor: Theme.primaryContainer
                     selectedTextColor: Theme.primaryContainerContent
@@ -290,8 +299,8 @@ Item {
                     spacing: 6
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 14; height: 14
-                        path: Icons.phone
+                        size: 16
+                        name: Icons.phone
                         color: deviceBtnLabel.color
                     }
                     Txt {
@@ -307,8 +316,8 @@ Item {
                     }
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 12; height: 12
-                        path: Icons.chevronDown
+                        size: 16
+                        name: Icons.chevronDown
                         color: deviceBtnLabel.color
                     }
                 }
@@ -330,7 +339,8 @@ Item {
 
             Item {
                 id: confirmRow
-                x: 14
+                anchors.left: parent.left
+                anchors.leftMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 28
                 height: Math.max(confirmLabel.height, confirmBtns.height)
@@ -388,8 +398,8 @@ Item {
             border.color: Theme.outlineVariant
             Icon {
                 anchors.centerIn: parent
-                width: 22; height: 22
-                path: Icons.history
+                size: 24
+                name: Icons.history
                 color: Theme.surfaceContentVariant
             }
         }
@@ -424,6 +434,8 @@ Item {
         x: headerCol.x
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        reuseItems: true
+        cacheBuffer: 640
         spacing: 8
         model: TimelineModel
         visible: TimelineModel.count > 0
@@ -492,7 +504,8 @@ Item {
                 // Leading thumbnail or kind icon
                 Item {
                     id: leading
-                    x: 14
+                    anchors.left: parent.left
+                    anchors.leftMargin: 14
                     anchors.verticalCenter: head.verticalCenter
                     width: 40; height: 40
 
@@ -515,8 +528,8 @@ Item {
                         border.color: Theme.outlineVariant
                         Icon {
                             anchors.centerIn: parent
-                            width: 18; height: 18
-                            path: page.iconForRow(rowRoot.kind, rowRoot.title)
+                            size: 20
+                            name: page.iconForRow(rowRoot.kind, rowRoot.title)
                             color: Theme.primary
                         }
                     }
@@ -636,7 +649,9 @@ Item {
                     wrapMode: TextEdit.Wrap
                     textFormat: TextEdit.PlainText
                     font.family: Theme.fontUi
-                    font.pixelSize: 13
+                    font.variableAxes: Theme.fieldAxes
+                    font.pixelSize: Theme.textPx(13)
+                    renderType: Theme.textRenderType
                     color: Theme.surfaceContent
                     selectionColor: Theme.primary
                     selectedTextColor: Theme.primaryContent
@@ -674,7 +689,9 @@ Item {
         visible: page.deviceMenuOpen && TimelineModel.hasAny && DeviceList.count > 1
         width: Math.max(deviceDropdownBtn.width, 200)
         height: deviceMenuCol.height + 10
-        x: headerCol.x + headerCol.width - width
+        // Under the device button, at the header's end (its left end in a
+        // right-to-left language).
+        x: LayoutMirroring.enabled ? headerCol.x : headerCol.x + headerCol.width - width
         y: headerCol.y + filterBar.y + filterBar.height + 6
         radius: Theme.radiusMd
         color: Theme.graphite ? Theme.surface : Theme.surfaceContainerHighest
@@ -683,7 +700,8 @@ Item {
 
         Column {
             id: deviceMenuCol
-            x: 5
+            anchors.left: parent.left
+            anchors.leftMargin: 5
             y: 5
             width: parent.width - 10
             spacing: 2
@@ -712,13 +730,14 @@ Item {
                 }
 
                 Row {
-                    x: 10
+                    anchors.left: parent.left
+                    anchors.leftMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 8
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 14; height: 14
-                        path: Icons.phone
+                        size: 16
+                        name: Icons.phone
                         color: TimelineModel.deviceFilter === "" ? Theme.primary : Theme.surfaceContentVariant
                     }
                     Txt {
@@ -735,8 +754,8 @@ Item {
                     anchors.right: parent.right
                     anchors.rightMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 14; height: 14
-                    path: Icons.check
+                    size: 16
+                    name: Icons.check
                     color: Theme.primary
                 }
                 HoverHandler { id: allDevHover; cursorShape: Qt.PointingHandCursor }
@@ -778,13 +797,14 @@ Item {
                     }
 
                     Row {
-                        x: 10
+                        anchors.left: parent.left
+                        anchors.leftMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 8
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 14; height: 14
-                            path: kind === "desktop" || kind === "laptop" ? Icons.laptop : Icons.phone
+                            size: 16
+                            name: kind === "desktop" || kind === "laptop" || kind === "server" ? Icons.laptop : Icons.phone
                             color: isCurrent ? Theme.primary : Theme.surfaceContentVariant
                         }
                         Txt {
@@ -801,8 +821,8 @@ Item {
                         anchors.right: parent.right
                         anchors.rightMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 14; height: 14
-                        path: Icons.check
+                        size: 16
+                        name: Icons.check
                         color: Theme.primary
                     }
                     HoverHandler { id: devOptHover; cursorShape: Qt.PointingHandCursor }

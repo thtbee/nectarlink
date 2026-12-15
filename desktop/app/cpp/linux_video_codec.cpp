@@ -159,14 +159,16 @@ std::vector<std::string> video_devices(AVHWDeviceType type)
 {
     std::vector<std::string> devices;
     if (type == AV_HWDEVICE_TYPE_CUDA) {
-        Library driver{dlopen("libcuda.so.1", RTLD_NOW | RTLD_LOCAL)};
+        // Keep the driver loaded after cuInit. A stub must not rule out other backends.
+        static void* const driver = dlopen("libcuda.so.1", RTLD_NOW | RTLD_LOCAL);
         if (driver) {
-            const auto initialize = symbol<int (*)(unsigned int)>(driver.get(), "cuInit");
-            const auto count_devices = symbol<int (*)(int*)>(driver.get(), "cuDeviceGetCount");
+            const auto initialize = reinterpret_cast<int (*)(unsigned int)>(dlsym(driver, "cuInit"));
+            const auto count_devices = reinterpret_cast<int (*)(int*)>(dlsym(driver, "cuDeviceGetCount"));
             int count = 0;
-            if (initialize(0) == 0 && count_devices(&count) == 0)
+            if (initialize && count_devices && initialize(0) == 0 && count_devices(&count) == 0)
                 for (int i = 0; i < count; ++i) devices.push_back(std::to_string(i));
         }
+        return devices;
     } else if (type == AV_HWDEVICE_TYPE_VAAPI || type == AV_HWDEVICE_TYPE_QSV) {
         std::error_code error;
         std::filesystem::directory_iterator entries("/dev/dri", error), end;

@@ -1,15 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- The NectarLink mark for notifications: flat white, inside the 20dp live area. -->
+<!-- The NectarLink mark for notifications: flat white Waggle Dance knockout C (drop 7, gap 5) inside the 20dp live area. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp" android:viewportWidth="100" android:viewportHeight="100">
-    <group android:pivotX="50" android:pivotY="50" android:scaleX="0.96" android:scaleY="0.96" android:rotation="-25">
-        <path android:pathData="M41.5,42.5C26,24 13.5,31 13.5,50C13.5,69 26,76 41.5,57.5"
-            android:strokeColor="#FFFFFFFF" android:strokeWidth="11.4" android:strokeLineCap="round"
-            android:fillColor="#00000000" />
-        <path android:pathData="M58.5,42.5C74,24 86.5,31 86.5,50C86.5,69 74,76 58.5,57.5"
-            android:strokeColor="#FFFFFFFF" android:strokeWidth="11.4" android:strokeLineCap="round"
-            android:fillColor="#00000000" />
-        <path android:pathData="M50,41.2a8.8,8.8 0,1 1,0 17.6a8.8,8.8 0,1 1,0 -17.6z" android:fillColor="#FFFFFFFF" />
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <group
+        android:pivotX="50"
+        android:pivotY="50"
+        android:scaleX="0.96"
+        android:scaleY="0.96"
+        android:rotation="-25">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M45.8,38.76C42.98,35.41 40.18,32.72 37.34,30.66C34.51,28.61 31.62,27.16 28.64,26.45C25.66,25.74 22.54,25.82 19.73,26.83C16.93,27.85 14.54,29.74 12.78,32.05C11.01,34.37 9.79,37.1 8.99,40.1C8.19,43.11 7.8,46.42 7.8,50C7.8,53.58 8.19,56.89 8.99,59.9C9.79,62.9 11.01,65.63 12.78,67.95C14.54,70.26 16.93,72.15 19.73,73.17C22.54,74.18 25.66,74.26 28.64,73.55C31.62,72.84 34.51,71.39 37.34,69.34C40.18,67.28 42.98,64.59 45.8,61.24A12,12 0 0,1 38.32,52.77A5.7,5.7 0 0,0 37.13,53.84C34.78,56.64 32.59,58.69 30.69,60.08C28.78,61.47 27.18,62.18 26.02,62.46C24.85,62.74 24.17,62.65 23.61,62.45C23.04,62.24 22.49,61.88 21.84,61.03C21.19,60.18 20.5,58.83 20,56.97C19.51,55.11 19.2,52.75 19.2,50C19.2,47.25 19.51,44.89 20,43.03C20.5,41.17 21.19,39.82 21.84,38.97C22.49,38.12 23.04,37.76 23.61,37.55C24.17,37.35 24.85,37.26 26.02,37.54C27.18,37.82 28.78,38.53 30.69,39.92C32.59,41.31 34.78,43.36 37.13,46.16A5.7,5.7 0 0,0 38.32,47.23A12,12 0 0,1 45.8,38.76Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M54.2,38.76C57.02,35.41 59.82,32.72 62.66,30.66C65.49,28.61 68.38,27.16 71.36,26.45C74.34,25.74 77.46,25.82 80.27,26.83C83.07,27.85 85.46,29.74 87.22,32.05C88.99,34.37 90.21,37.1 91.01,40.1C91.81,43.11 92.2,46.42 92.2,50C92.2,53.58 91.81,56.89 91.01,59.9C90.21,62.9 88.99,65.63 87.22,67.95C85.46,70.26 83.07,72.15 80.27,73.17C77.46,74.18 74.34,74.26 71.36,73.55C68.38,72.84 65.49,71.39 62.66,69.34C59.82,67.28 57.02,64.59 54.2,61.24A12,12 0 0,0 61.68,52.77A5.7,5.7 0 0,1 62.87,53.84C65.22,56.64 67.41,58.69 69.31,60.08C71.22,61.47 72.82,62.18 73.98,62.46C75.15,62.74 75.83,62.65 76.39,62.45C76.96,62.24 77.51,61.88 78.16,61.03C78.81,60.18 79.5,58.83 80,56.97C80.49,55.11 80.8,52.75 80.8,50C80.8,47.25 80.49,44.89 80,43.03C79.5,41.17 78.81,39.82 78.16,38.97C77.51,38.12 76.96,37.76 76.39,37.55C75.83,37.35 75.15,37.26 73.98,37.54C72.82,37.82 71.22,38.53 69.31,39.92C67.41,41.31 65.22,43.36 62.87,46.16A5.7,5.7 0 0,1 61.68,47.23A12,12 0 0,0 54.2,38.76Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M50,43a7,7 0,1 1,0 14a7,7 0,1 1,0 -14z" />
     </group>
 </vector>

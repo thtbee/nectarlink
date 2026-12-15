@@ -7,6 +7,8 @@
 //! callback and spawns the `"media-controls"` worker thread; [`show`] updates
 //! or clears the currently displayed phone media session.
 
+#![allow(unsafe_code)]
+
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;

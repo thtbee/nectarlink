@@ -2,6 +2,8 @@
 //! Linux Virtual Camera (`v4l2loopback`) discovery, registration, and
 //! shared-memory-to-V4L2 YUYV frame output for `"NectarLink Webcam"`.
 
+#![allow(unsafe_code)]
+
 use std::{
     fs::{self, OpenOptions},
     io::Write,
@@ -18,10 +20,9 @@ use std::{
 
 use nectarlink_vcam::{
     DEFAULT_MAPPING_NAME, LOCAL_MAPPING_NAME, MAX_HEIGHT, MAX_WIDTH, SharedFrameMapping,
-    render_placeholder_bgrx,
+    render_placeholder_bgrx, shm::LiveFrame,
 };
 
-pub const CLSID_STR: &str = "{8E6C3B74-5D4A-4B9E-9A12-7C8F1E2D3A40}";
 pub const FRIENDLY_NAME: &str = "NectarLink Webcam";
 pub const REGISTER_ARG: &str = "--register-vcam";
 pub const UNREGISTER_ARG: &str = "--unregister-vcam";
@@ -165,14 +166,6 @@ pub fn dll_path() -> Option<PathBuf> {
 /// Returns `true` if `v4l2loopback` is currently loaded in the kernel or exposes a loopback node.
 pub fn is_registered() -> bool {
     find_v4l2loopback_device().is_some() || PathBuf::from("/sys/module/v4l2loopback").exists()
-}
-
-/// Ensures `v4l2loopback` is registered, attempting `register_hklm()` when not already active.
-pub fn ensure_registered() -> bool {
-    if is_registered() {
-        return true;
-    }
-    register_hklm().is_ok() && is_registered()
 }
 
 fn run_modprobe(args: &[&str]) -> Result<(), String> {
@@ -570,6 +563,53 @@ impl Frames {
     }
 }
 
+/// How often `/proc` is scanned for a reader while feeding the idle placeholder.
+const IDLE_CONSUMER_CHECK: Duration = Duration::from_millis(500);
+/// Poll interval while the virtual camera is idle and no application has it open.
+const IDLE_WAIT: Duration = Duration::from_millis(100);
+
+/// Decides whether the v4l2 worker needs to write an idle placeholder frame.
+///
+/// Always writes at least one frame after opening the device (or after a live
+/// stream ends) so apps probing `v4l2loopback` see a valid frame immediately,
+/// then pauses idle writes while no other process has the device open.
+struct IdleFeedGate {
+    seeded: bool,
+    consumer_open: bool,
+    next_check: Option<Instant>,
+}
+
+impl IdleFeedGate {
+    fn new() -> Self {
+        Self { seeded: false, consumer_open: false, next_check: None }
+    }
+
+    fn reset(&mut self) {
+        self.seeded = false;
+        self.consumer_open = false;
+        self.next_check = None;
+    }
+
+    fn mark_live(&mut self) {
+        self.reset();
+    }
+
+    fn mark_idle_written(&mut self) {
+        self.seeded = true;
+    }
+
+    fn should_write(&mut self, now: Instant, in_use: impl FnOnce() -> Option<bool>) -> bool {
+        if !self.seeded {
+            return true;
+        }
+        if self.next_check.is_none_or(|at| now >= at) {
+            self.consumer_open = in_use() != Some(false);
+            self.next_check = Some(now + IDLE_CONSUMER_CHECK);
+        }
+        self.consumer_open
+    }
+}
+
 fn v4l2_worker_loop(stop: &AtomicBool) {
     let mut mapping: Option<SharedFrameMapping> = None;
     let mut device: Option<(fs::File, PathBuf)> = None;
@@ -580,6 +620,7 @@ fn v4l2_worker_loop(stop: &AtomicBool) {
     let mut waiting: Option<(u32, u32)> = None;
     let mut next_resize = Instant::now();
     let mut last_live_ts = None;
+    let mut idle_gate = IdleFeedGate::new();
 
     while !stop.load(Ordering::Acquire) {
         if mapping.is_none() {
@@ -605,6 +646,7 @@ fn v4l2_worker_loop(stop: &AtomicBool) {
             }
             device = Some((file, dev_path));
             last_live_ts = None;
+            idle_gate.reset();
             next_resize = Instant::now() + RESIZE_RETRY;
         }
 
@@ -636,22 +678,35 @@ fn v4l2_worker_loop(stop: &AtomicBool) {
             }
         }
 
-        let (Some(map), Some((dev, _)), Some(frames)) = (mapping.as_ref(), device.as_mut(), frames.as_mut())
+        let (Some(map), Some((dev, dev_path)), Some(frames)) =
+            (mapping.as_ref(), device.as_mut(), frames.as_mut())
         else {
             thread::sleep(Duration::from_millis(50));
             continue;
         };
 
         let (w, h) = frames.size;
-        let live_ts = map.read_live_bgrx(w, h, &mut frames.bgrx);
-        let live = live_ts.is_some();
-        if live && live_ts == last_live_ts {
-            thread::sleep(Duration::from_millis(8));
-            continue;
-        }
-        last_live_ts = live_ts;
+        let live = match map.read_live_bgrx_if_changed(w, h, last_live_ts, &mut frames.bgrx) {
+            LiveFrame::Frame(ts) => {
+                last_live_ts = Some(ts);
+                true
+            }
+            LiveFrame::Unchanged => {
+                thread::sleep(Duration::from_millis(8));
+                continue;
+            }
+            LiveFrame::Idle => {
+                last_live_ts = None;
+                if !idle_gate.should_write(Instant::now(), || camera_in_use(dev_path)) {
+                    thread::sleep(IDLE_WAIT);
+                    continue;
+                }
+                false
+            }
+        };
 
         let yuyv = if live {
+            idle_gate.mark_live();
             bgrx_to_yuyv(&frames.bgrx, w, h, &mut frames.yuyv);
             frames.yuyv.as_slice()
         } else {
@@ -659,8 +714,10 @@ fn v4l2_worker_loop(stop: &AtomicBool) {
         };
         if dev.write_all(yuyv).is_err() {
             device = None;
+            idle_gate.reset();
             thread::sleep(Duration::from_millis(50));
         } else if !live {
+            idle_gate.mark_idle_written();
             thread::sleep(Duration::from_millis(33));
         }
     }
@@ -930,6 +987,45 @@ mod tests {
 
         let found = find_v4l2loopback_in_sysfs(&sysfs, &dev);
         assert_eq!(found, Some(dev.join("video1")));
+    }
+
+    #[test]
+    fn idle_feed_gate_seeds_once_then_waits_for_consumer() {
+        let mut gate = IdleFeedGate::new();
+        let t0 = Instant::now();
+
+        let mut probes = 0;
+        assert!(gate.should_write(t0, || {
+            probes += 1;
+            Some(false)
+        }));
+        assert_eq!(probes, 0, "first idle frame seeds the loopback device without scanning /proc");
+        gate.mark_idle_written();
+
+        assert!(!gate.should_write(t0, || {
+            probes += 1;
+            Some(false)
+        }));
+        assert_eq!(probes, 1);
+
+        assert!(!gate.should_write(t0 + Duration::from_millis(100), || {
+            probes += 1;
+            Some(true)
+        }));
+        assert_eq!(probes, 1, "consumer check is throttled until IDLE_CONSUMER_CHECK elapses");
+
+        assert!(gate.should_write(t0 + IDLE_CONSUMER_CHECK, || {
+            probes += 1;
+            Some(true)
+        }));
+        assert_eq!(probes, 2);
+
+        // When /proc cannot be read, keep feeding placeholder frames rather than stalling consumers.
+        assert!(gate.should_write(t0 + IDLE_CONSUMER_CHECK * 2, || None));
+
+        // Ending a live stream writes a fresh placeholder immediately.
+        gate.mark_live();
+        assert!(gate.should_write(t0 + IDLE_CONSUMER_CHECK * 2, || Some(false)));
     }
 
     #[test]

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.elevated
 
+import app.nectarlink.android.BuildConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -9,6 +10,32 @@ import org.junit.Test
 
 /** What the helper runs for the app: the app's own commands and nothing else. */
 class InputServerCommandsTest {
+    @Test
+    fun olderAndroidWorkProfileMustBeOwnedActiveAndUnlocked() {
+        val users = """
+            Users:
+              UserInfo{10:Work:30} serialNo=10
+                State: RUNNING_UNLOCKED
+              UserInfo{11:Paused work:b0} serialNo=11
+                State: RUNNING_UNLOCKED
+              UserInfo{12:Locked work:30} serialNo=12
+                State: RUNNING_LOCKED
+              UserInfo{13:Another user's work:30} serialNo=13
+                State: RUNNING_UNLOCKED
+              UserInfo{14:Unknown parent:30} serialNo=14
+                State: RUNNING_UNLOCKED
+              UserInfo{15:Conflicting parent:30} serialNo=15 parentId=20
+                State: RUNNING_UNLOCKED
+              UserInfo{16:Secondary user:10} serialNo=16
+                State: RUNNING_UNLOCKED
+        """.trimIndent()
+        val parents = mapOf(10 to 0, 11 to 0, 12 to 0, 13 to 20, 15 to 0, 16 to 0)
+        assertEquals(
+            listOf(InputServer.OwnedProfile(10, "work")),
+            InputServer.parseOwnedSecondaryProfiles(users, ownerUserId = 0, profileParentId = parents::get),
+        )
+    }
+
     @Test
     fun theAppsOwnCommandsRun() {
         assertTrue(InputServer.isAllowedCommand("svc wifi enable"))
@@ -41,8 +68,9 @@ class InputServerCommandsTest {
 
     @Test
     fun aPcMayUninstallOtherAppsButNeverNectarLink() {
-        assertTrue(InputServer.isAllowedCommand("pm uninstall com.example.app"))
-        assertTrue(InputServer.isAllowedCommand("pm uninstall org.Some_App.v2"))
+        // The Google Play build never uninstalls through the shell: Android's own dialog asks.
+        assertEquals(!BuildConfig.PLAY, InputServer.isAllowedCommand("pm uninstall com.example.app"))
+        assertEquals(!BuildConfig.PLAY, InputServer.isAllowedCommand("pm uninstall org.Some_App.v2"))
         assertFalse(InputServer.isAllowedCommand("pm uninstall app.nectarlink"))
         assertFalse(InputServer.isAllowedCommand("pm uninstall app.nectarlink.dev"))
         assertFalse(InputServer.isAllowedCommand("pm uninstall sn.nectarlink.services"))
@@ -50,6 +78,68 @@ class InputServerCommandsTest {
         assertFalse(InputServer.isAllowedCommand("pm uninstall --user 0 com.example.app"))
         assertFalse(InputServer.isAllowedCommand("pm uninstall com"))
         assertFalse(InputServer.isAllowedCommand("pm uninstall "))
+    }
+
+    @Test
+    fun theGooglePlayBuildLeavesOutWhatPlayWouldReadAsWorkingAroundAndroid() {
+        val pkg = BuildConfig.APPLICATION_ID
+        val github = InputServer.startGrants(play = false, sdk = 35).map { it.toList() }
+        val play = InputServer.startGrants(play = true, sdk = 35).map { it.toList() }
+        val sensitive = listOf("appops", "set", pkg, "RECEIVE_SENSITIVE_NOTIFICATIONS", "allow")
+        val secure = listOf("pm", "grant", pkg, "android.permission.WRITE_SECURE_SETTINGS")
+        // The GitHub and F-Droid builds grant both; the Play build's code can't grant the first at all.
+        assertEquals(!BuildConfig.PLAY, sensitive in github)
+        assertTrue(secure in github)
+        // Play: no self-grant of Android 15's sensitive-notification access, and the secure
+        // settings only through the app, once the user turned on what writes them.
+        assertFalse(sensitive in play)
+        assertFalse(secure in play)
+        // It sets one a GitHub build granted before back to Android's rule instead.
+        val reset = listOf("appops", "set", pkg, "android:receive_sensitive_notifications", "default")
+        assertTrue(reset in play)
+        assertFalse(reset in github)
+        // Sharing the screen without Android's prompt: allowed outside Play, set back to
+        // Android's rule in the Play build on every Android, so a GitHub build's goes too.
+        val projectMedia = listOf("appops", "set", pkg, "PROJECT_MEDIA", "allow")
+        val projectMediaReset = listOf("appops", "set", pkg, "PROJECT_MEDIA", "default")
+        assertEquals(projectMediaReset, InputServer.PROJECT_MEDIA_RESET.toList())
+        assertTrue(projectMedia in github)
+        assertFalse(projectMediaReset in github)
+        assertFalse(projectMedia in play)
+        assertTrue(projectMediaReset in play)
+        for (sdk in listOf(26, 30, 34)) {
+            val older = InputServer.startGrants(play = true, sdk = sdk).map { it.toList() }
+            assertTrue(projectMediaReset in older)
+            assertFalse(projectMedia in older)
+        }
+        assertEquals(
+            github.filterNot { it == sensitive || it == secure || it == projectMedia },
+            play.filterNot { it == reset || it == projectMediaReset },
+        )
+        // Before Android 15 there's nothing sensitive to grant or reset in either.
+        assertFalse(sensitive in InputServer.startGrants(play = false, sdk = 34).map { it.toList() })
+        assertFalse(reset in InputServer.startGrants(play = true, sdk = 34).map { it.toList() })
+        // The one secure-settings grant the Play build's app may ask the helper for later,
+        // and giving it back once nothing needs it.
+        assertEquals(BuildConfig.PLAY, InputServer.isAllowedCommand(InputServer.SECURE_SETTINGS_GRANT))
+        assertEquals(secure.joinToString(" "), InputServer.SECURE_SETTINGS_GRANT)
+        assertEquals(BuildConfig.PLAY, InputServer.isAllowedCommand(InputServer.SECURE_SETTINGS_REVOKE))
+        assertEquals("pm revoke $pkg android.permission.WRITE_SECURE_SETTINGS", InputServer.SECURE_SETTINGS_REVOKE)
+    }
+
+    /** The Play build doesn't write the phone's messages as the shell: not read, unread or deleted. */
+    @Test
+    fun thePlayBuildDoesntWriteThePhonesMessages() {
+        if (!BuildConfig.PLAY) return
+        assertFalse(Elevated.markSmsRead(42))
+        assertFalse(Elevated.markSmsUnread(mms = false, id = 7))
+        assertFalse(Elevated.deleteSms(42, emptyList(), before = 1_000L))
+    }
+
+    @Test
+    fun aPcStartsTheCameraOrMicrophoneWithoutATapOnlyOutsidePlay() {
+        assertEquals(!BuildConfig.PLAY, InputServer.isAllowedCommand(app.nectarlink.android.service.PcAutoStart.OPEN_COMMAND))
+        assertEquals(!BuildConfig.PLAY, app.nectarlink.android.service.PcAutoStart.available)
     }
 
     @Test
@@ -96,29 +186,44 @@ class InputServerCommandsTest {
     }
 
     @Test
-    fun deletingAConversationIsScopedToItsNumberInBothStores() {
-        val commands = InputServer.smsDeleteCommands(42, null, "ignore").map { it.toList() }
+    fun deletingAConversationIsScopedToItsNumberInBothStoresAndToTheDateThePcShowed() {
+        val upto = InputServer.SmsDeleteTarget.Upto(1_700_000_123_456)
+        // The texts' dates keep their milliseconds while the conversation's is rounded down to
+        // the second, so the bound is the end of that second; the picture messages' are in seconds.
         assertEquals(
             listOf(
                 listOf("appops", "set", "com.android.shell", "WRITE_SMS", "allow"),
-                listOf("content", "delete", "--uri", "content://sms", "--where", "thread_id=42"),
-                listOf("content", "delete", "--uri", "content://mms", "--where", "thread_id=42"),
+                listOf("content", "delete", "--uri", "content://sms", "--where", "thread_id=42 AND date<=1700000123999"),
+                listOf("content", "delete", "--uri", "content://mms", "--where", "thread_id=42 AND date<=1700000123"),
                 listOf("appops", "set", "com.android.shell", "WRITE_SMS", "ignore"),
             ),
-            commands,
+            InputServer.smsDeleteCommands(42, upto, "ignore").map { it.toList() },
         )
         assertEquals(
             listOf(
-                listOf("content", "query", "--uri", "content://sms", "--projection", "_id", "--where", "thread_id=42"),
-                listOf("content", "query", "--uri", "content://mms", "--projection", "_id", "--where", "thread_id=42"),
+                listOf("content", "query", "--uri", "content://sms", "--projection", "_id", "--where", "thread_id=42 AND date<=1700000123999"),
+                listOf("content", "query", "--uri", "content://mms", "--projection", "_id", "--where", "thread_id=42 AND date<=1700000123"),
             ),
-            InputServer.smsDeleteChecks(42, null).map { it.toList() },
+            InputServer.smsDeleteChecks(42, upto).map { it.toList() },
         )
     }
 
     @Test
+    fun theNewestTextIsInsideTheBoundEvenWhenTheConversationsDateIsRoundedDown() {
+        // The conversation list says 12:00:00.000; its newest text is dated 12:00:00.734.
+        val listed = 1_700_000_000_000L
+        val newest = listed + 734
+        assertTrue(newest <= InputServer.smsDateBound("sms", listed))
+        // A text a second later, which the PC never showed, stays.
+        assertTrue(listed + 1_000 > InputServer.smsDateBound("sms", listed))
+        // A bound already in milliseconds (the newest message the open conversation showed) keeps its second.
+        assertEquals(1_700_000_000_999L, InputServer.smsDateBound("sms", newest))
+        assertEquals(1_700_000_000L, InputServer.smsDateBound("mms", newest))
+    }
+
+    @Test
     fun deletingMessagesNamesOnlyThoseNumbersAndOnlyTheStoresTheyAreIn() {
-        val ids = InputServer.parseSmsIds("sms:5,sms:6,mms:7")!!
+        val ids = InputServer.SmsDeleteTarget.Only(InputServer.parseSmsIds("sms:5,sms:6,mms:7")!!)
         assertEquals(
             listOf(
                 listOf("appops", "set", "com.android.shell", "WRITE_SMS", "allow"),
@@ -128,7 +233,7 @@ class InputServerCommandsTest {
             ),
             InputServer.smsDeleteCommands(42, ids, "default").map { it.toList() },
         )
-        val onlyPictures = InputServer.parseSmsIds("mms:7")!!
+        val onlyPictures = InputServer.SmsDeleteTarget.Only(InputServer.parseSmsIds("mms:7")!!)
         assertEquals(
             listOf(listOf("content", "delete", "--uri", "content://mms", "--where", "thread_id=42 AND _id IN (7)")),
             InputServer.smsDeleteCommands(42, onlyPictures, "default").map { it.toList() }.drop(1).dropLast(1),
@@ -149,15 +254,114 @@ class InputServerCommandsTest {
         for (bad in listOf("", "3 mms", "3 sms 9 9", "x sms 9", "3 wap 9", "3 sms 0", "3 sms 9;reboot", "3 sms -9")) {
             assertNull(bad, InputServer.parseSmsUnreadRequest(bad))
         }
-        val whole = InputServer.parseSmsDeleteRequest("4 42")!!
-        assertEquals(Pair(4L, 42L), Pair(whole.seq, whole.thread))
-        assertNull(whole.ids)
-        val some = InputServer.parseSmsDeleteRequest("4 42 sms:5,mms:6")!!
-        assertEquals(listOf(5L), some.ids!!.sms)
-        assertEquals(listOf(6L), some.ids!!.mms)
-        // A list that doesn't parse deletes nothing, not the conversation.
-        for (bad in listOf("", "4", "4 0", "4 x", "4 42 sms:5;reboot", "4 42 5", "4 42 sms:5 sms:6")) {
+        val bounded = InputServer.parseSmsDeleteRequest("4 42 @1700000123456")!!
+        assertEquals(Pair(4L, 42L), Pair(bounded.seq, bounded.thread))
+        assertEquals(1_700_000_123_456L, (bounded.target as InputServer.SmsDeleteTarget.Upto).before)
+        val some = InputServer.parseSmsDeleteRequest("4 42 sms:5,mms:6")!!.target as InputServer.SmsDeleteTarget.Only
+        assertEquals(listOf(5L), some.ids.sms)
+        assertEquals(listOf(6L), some.ids.mms)
+        // A conversation without its date, or a list that doesn't parse, deletes nothing.
+        for (bad in listOf("", "4", "4 42", "4 0 @5", "4 x @5", "4 42 sms:5;reboot", "4 42 5", "4 42 sms:5 sms:6", "4 42 @", "4 42 @0", "4 42 @-5", "4 42 @x", "4 42 @5;reboot", "4 42 @5 sms:1")) {
             assertNull(bad, InputServer.parseSmsDeleteRequest(bad))
+        }
+    }
+
+    @Test
+    fun aClipboardWriteTheAppWaitsOnCarriesItsNumber() {
+        // As the app sends it: text, no HTML (two spaces), not sensitive.
+        assertEquals(Pair(7L, "aGk=  0"), InputServer.parseClipboardWrite("7 aGk=  0"))
+        assertEquals(Pair(8L, "aGk= PGI+aGk8L2I+ 1"), InputServer.parseClipboardWrite("8 aGk= PGI+aGk8L2I+ 1"))
+        for (bad in listOf("", "7", "7 ", "x aGk=  0", "-7 aGk=  0", " 7 aGk=  0", "1234567890123456789 aGk=  0")) {
+            assertNull(bad, InputServer.parseClipboardWrite(bad))
+        }
+    }
+
+    @Test
+    fun aClipboardWriteOnlyTookWhenItReadsBack() {
+        assertTrue(InputServer.clipboardTook("hello", "hello"))
+        // Windows line ends read back as they were written, or as Android's.
+        assertTrue(InputServer.clipboardTook("a\r\nb", "a\nb"))
+        // The shell can't read the clipboard: setPrimaryClip took it, nothing says otherwise.
+        assertTrue(InputServer.clipboardTook("hello", null))
+        // The phone kept what was there before, or nothing with text (#1049).
+        assertFalse(InputServer.clipboardTook("hello", "an older copy"))
+        assertFalse(InputServer.clipboardTook("hello", ""))
+    }
+
+    @Test
+    fun aClipboardReadCarriesItsSequenceAndRoundTripsThroughTheAppParser() {
+        assertEquals(12L, InputServer.parseClipboardRead("12"))
+        assertEquals(12L, InputServer.parseClipboardRead(" 12 "))
+        for (bad in listOf("", " ", "x", "-1", "12 34", "1234567890123456789")) {
+            assertNull(bad, InputServer.parseClipboardRead(bad))
+        }
+
+        val emptyLine = InputServer.formatClipboardReadReply(
+            seq = 3L,
+            text = null,
+            html = null,
+            sensitive = false,
+            own = false,
+            timestampMs = 0L,
+        )
+        assertEquals(Pair(3L, Elevated.ClipboardRead.Empty), Elevated.parseClipboardReadReply(emptyLine))
+
+        val blankLine = InputServer.formatClipboardReadReply(
+            seq = 4L,
+            text = "  \n ",
+            html = null,
+            sensitive = false,
+            own = false,
+            timestampMs = 5_000L,
+        )
+        assertEquals(Pair(4L, Elevated.ClipboardRead.Empty), Elevated.parseClipboardReadReply(blankLine))
+
+        val richLine = InputServer.formatClipboardReadReply(
+            seq = 5L,
+            text = "你好, world",
+            html = "<b>你好</b>",
+            sensitive = false,
+            own = false,
+            timestampMs = 1_700_000_123_456L,
+        )
+        assertEquals(
+            Pair(
+                5L,
+                Elevated.ClipboardRead.Clip(
+                    text = "你好, world",
+                    html = "<b>你好</b>",
+                    sensitive = false,
+                    own = false,
+                    timestampMs = 1_700_000_123_456L,
+                ),
+            ),
+            Elevated.parseClipboardReadReply(richLine),
+        )
+
+        val sensitiveOwnLine = InputServer.formatClipboardReadReply(
+            seq = 6L,
+            text = "secret",
+            html = null,
+            sensitive = true,
+            own = true,
+            timestampMs = -5L,
+        )
+        assertEquals(
+            Pair(
+                6L,
+                Elevated.ClipboardRead.Clip(
+                    text = "secret",
+                    html = null,
+                    sensitive = true,
+                    own = true,
+                    timestampMs = 0L,
+                ),
+            ),
+            Elevated.parseClipboardReadReply(sensitiveOwnLine),
+        )
+
+        for (malformed in listOf("", "SW 1 ok", "CR\t1", "CR\tx\tempty", "CR\t1\tclip\tshort", "CR\t1\tclip\t!!!notb64!!!\t\t0\t0\t1")) {
+            assertNull(malformed, Elevated.parseClipboardReadReply(malformed))
         }
     }
 
@@ -349,6 +553,40 @@ class InputServerCommandsTest {
             InputServer.parseOwnedSecondaryProfiles("  UserInfo{0:Owner:c13} serialNo=0 isPrimary=true\n    State: RUNNING_UNLOCKED"),
         )
 
+        // Captured from Honor MagicOS (HONOR MLY-AN00, Android 17, #896/#1152): App Twin uses
+        // `android.os.usertype.full.SECONDARY` with `parentId=0` and `CLONED_PROFILE` (0x04000000) without `FLAG_PROFILE`.
+        val honorAppTwinDumpsys = """
+            Users:
+              UserInfo{0:Owner:4c13} serialNo=0 isPrimary=true
+                Type: android.os.usertype.full.SYSTEM
+                Flags: 19475 (ADMIN|FULL|INITIALIZED|MAIN|PRIMARY|SYSTEM)
+                State: RUNNING_UNLOCKED
+              UserInfo{128:分身应用:4000410} serialNo=10 isPrimary=false parentId=0
+                Type: android.os.usertype.full.SECONDARY
+                Flags: 67109904 (CLONED_PROFILE|FULL|INITIALIZED)
+                State: RUNNING_UNLOCKED
+              UserInfo{129:LockedTwin:4000410} serialNo=11 isPrimary=false parentId=0
+                Type: android.os.usertype.full.SECONDARY
+                Flags: 67109904 (CLONED_PROFILE|FULL|INITIALIZED)
+                State: RUNNING_LOCKED
+              UserInfo{130:UnownedTwin:4000410} serialNo=12 isPrimary=false
+                Type: android.os.usertype.full.SECONDARY
+                Flags: 67109904 (CLONED_PROFILE|FULL|INITIALIZED)
+                State: RUNNING_UNLOCKED
+              UserInfo{131:FullNonClone:410} serialNo=13 isPrimary=false parentId=0
+                Type: android.os.usertype.full.SECONDARY
+                Flags: 1040 (FULL|INITIALIZED)
+                State: RUNNING_UNLOCKED
+              UserInfo{132:GuestTwin:4000404} serialNo=14 isPrimary=false parentId=0
+                Type: android.os.usertype.full.GUEST
+                Flags: 67109892 (CLONED_PROFILE|FULL|GUEST)
+                State: RUNNING_UNLOCKED
+        """.trimIndent()
+        assertEquals(
+            listOf(InputServer.OwnedProfile(128, "clone")),
+            InputServer.parseOwnedSecondaryProfiles(honorAppTwinDumpsys, ownerUserId = 0),
+        )
+
         // Captured from `adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER --user 999`.
         val activities = """
             1 activities found:
@@ -390,5 +628,94 @@ class InputServerCommandsTest {
         assertFalse(InputServer.isAllowedCommand("settings put global adb_enabled 1"))
         assertFalse(InputServer.isAllowedCommand("reboot"))
         assertFalse(InputServer.isAllowedCommand(""))
+    }
+
+    @Test
+    fun aPcsRequestForAnAppRunsItsOneCommandAndSaysHowItWent() {
+        val ran = mutableListOf<List<String>>()
+        fun answer(request: String, exitCode: Int = 0, output: String = "") =
+            InputServer.manageAnswer(request, play = false) { command -> ran += command; exitCode to output }
+
+        assertEquals(InputServer.MANAGE_DONE, answer("MANAGE clear_data com.example.chat", output = "Success\n"))
+        assertEquals(listOf("pm", "clear", "--user", "0", "com.example.chat"), ran.single())
+        assertEquals(
+            InputServer.MANAGE_DONE,
+            answer("MANAGE off com.example.chat", output = "Package com.example.chat new state: disabled-user\n"),
+        )
+        assertEquals(InputServer.MANAGE_FAILED, answer("MANAGE clear_data com.example.chat", output = "Failed\n"))
+        assertEquals(InputServer.MANAGE_FAILED, answer("MANAGE force_stop com.example.chat", exitCode = 255))
+        // A command that didn't finish in time.
+        assertEquals(InputServer.MANAGE_FAILED, InputServer.manageAnswer("MANAGE on com.example.chat", play = false) { null })
+
+        // The helper checks again: nothing runs for these.
+        ran.clear()
+        for (request in listOf(
+            "MANAGE off com.android.shell",
+            "MANAGE clear_data app.nectarlink.android",
+            "MANAGE off sn.nectarlink.services",
+            "MANAGE clear_cache com.example.chat",
+            "MANAGE remove com.android.systemui",
+            "MANAGE remove_keep_data app.nectarlink.android",
+            "MANAGE off com.example.chat --user 10",
+            "MANAGE off com.example.chat;reboot",
+            "MANAGE off",
+            "MANAGE  off com.example.chat",
+            "MANAGEoff com.example.chat",
+        )) {
+            assertEquals(request, InputServer.MANAGE_REFUSED, answer(request, output = "Success\n"))
+        }
+        assertTrue(ran.isEmpty())
+        // App info opens for a protected app too: it changes nothing.
+        assertEquals(InputServer.MANAGE_DONE, answer("MANAGE info com.android.settings"))
+
+        // Removing, keeping the data or not, and restoring (#762): each its one command.
+        ran.clear()
+        assertEquals(InputServer.MANAGE_DONE, answer("MANAGE remove com.example.bloat", output = "Success\n"))
+        assertEquals(InputServer.MANAGE_DONE, answer("MANAGE remove_keep_data com.example.chat", output = "Success\n"))
+        assertEquals(
+            InputServer.MANAGE_DONE,
+            answer("MANAGE restore com.example.bloat", output = "Package com.example.bloat installed for user: 0\n"),
+        )
+        assertEquals(
+            listOf(
+                listOf("pm", "uninstall", "--user", "0", "com.example.bloat"),
+                listOf("pm", "uninstall", "-k", "--user", "0", "com.example.chat"),
+                listOf("cmd", "package", "install-existing", "--user", "0", "com.example.bloat"),
+            ),
+            ran,
+        )
+        assertEquals(
+            InputServer.MANAGE_FAILED,
+            answer("MANAGE remove com.example.bloat", exitCode = 1, output = "Failure [DELETE_FAILED_INTERNAL_ERROR]\n"),
+        )
+    }
+
+    /** The Play build: a PC doesn't stop, clear or turn off other apps (#762 is GitHub and F-Droid only). */
+    @Test
+    fun thePlayBuildsHelperRefusesToLookAfterApps() {
+        val ran = mutableListOf<List<String>>()
+        for (request in listOf("MANAGE force_stop com.example.chat", "MANAGE clear_data com.example.chat", "MANAGE off com.example.chat", "MANAGE info com.example.chat")) {
+            assertEquals(request, InputServer.MANAGE_REFUSED, InputServer.manageAnswer(request, play = true) { command -> ran += command; 0 to "Success\n" })
+        }
+        assertTrue(ran.isEmpty())
+    }
+
+    @Test
+    fun theAppReadsTheHelpersAnswer() {
+        assertEquals(Elevated.ManageReply.DONE, Elevated.parseManageReply(InputServer.MANAGE_DONE))
+        assertEquals(Elevated.ManageReply.DONE, Elevated.parseManageReply("OK\r"))
+        assertEquals(Elevated.ManageReply.REFUSED, Elevated.parseManageReply(InputServer.MANAGE_REFUSED))
+        assertEquals(Elevated.ManageReply.FAILED, Elevated.parseManageReply(InputServer.MANAGE_FAILED))
+        // The helper went away before answering.
+        assertEquals(Elevated.ManageReply.FAILED, Elevated.parseManageReply(null))
+        assertEquals(Elevated.ManageReply.FAILED, Elevated.parseManageReply("OKAY"))
+    }
+
+    @Test
+    fun aPcsRequestsForAppsAreNotGeneralCommands() {
+        assertFalse(InputServer.isAllowedCommand("pm disable-user --user 0 com.example.chat"))
+        assertFalse(InputServer.isAllowedCommand("pm clear --user 0 com.example.chat"))
+        assertFalse(InputServer.isAllowedCommand("am force-stop --user 0 com.example.chat"))
+        assertFalse(InputServer.isAllowedCommand("pm enable --user 0 com.example.chat"))
     }
 }

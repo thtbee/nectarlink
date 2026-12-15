@@ -317,6 +317,9 @@ pub enum PowerAction {
     Shutdown,
     /// Restarts the PC and lets apps with unsaved work stop it.
     Restart,
+    /// Turns the PC's screens off and nothing else; the mouse or keyboard
+    /// turns them back on.
+    ScreenOff,
 }
 
 impl PowerAction {
@@ -327,6 +330,7 @@ impl PowerAction {
             PowerAction::Hibernate => "hibernate",
             PowerAction::Shutdown => "shutdown",
             PowerAction::Restart => "restart",
+            PowerAction::ScreenOff => "screen_off",
         }
     }
 
@@ -337,6 +341,7 @@ impl PowerAction {
             "hibernate" => Some(PowerAction::Hibernate),
             "shutdown" => Some(PowerAction::Shutdown),
             "restart" => Some(PowerAction::Restart),
+            "screen_off" => Some(PowerAction::ScreenOff),
             _ => None,
         }
     }
@@ -377,6 +382,7 @@ pub(crate) async fn pc_power(shared: &Arc<Shared>, session: &Session, action: Po
         PowerAction::Hibernate => Some(nectarlink_protocol::messages::pc_power::HIBERNATE),
         PowerAction::Shutdown => Some(nectarlink_protocol::messages::pc_power::SHUTDOWN),
         PowerAction::Restart => Some(crate::PC_RESTART),
+        PowerAction::ScreenOff => Some(crate::PC_SCREEN_OFF),
         PowerAction::Lock | PowerAction::Sleep => None,
     };
     if let Some(capability) = needs
@@ -565,6 +571,35 @@ pub(crate) async fn task_notify(
     }
 }
 
+/// The extra capability a `pc.power` action needs beyond [`POWER`], if any,
+/// paired with the error message returned when this device doesn't offer it.
+fn power_action_requirement(action: PowerAction) -> Option<(&'static str, &'static str)> {
+    match action {
+        PowerAction::Shutdown => Some((crate::PC_SHUTDOWN, "this device doesn't shut down on request")),
+        PowerAction::Hibernate => Some((crate::PC_HIBERNATE, "this device doesn't hibernate on request")),
+        PowerAction::Restart => Some((crate::PC_RESTART, "this device doesn't restart on request")),
+        PowerAction::ScreenOff => {
+            Some((crate::PC_SCREEN_OFF, "this device doesn't turn its screen off on request"))
+        }
+        PowerAction::Lock | PowerAction::Sleep => None,
+    }
+}
+
+fn check_power_action(
+    action: &str,
+    offers: impl Fn(&str) -> bool,
+) -> std::result::Result<PowerAction, Envelope> {
+    let Some(action) = PowerAction::parse(action) else {
+        return Err(Envelope::error(ErrorCode::Unsupported, "unknown action"));
+    };
+    if let Some((cap, msg)) = power_action_requirement(action)
+        && !offers(cap)
+    {
+        return Err(Envelope::error(ErrorCode::Unsupported, msg));
+    }
+    Ok(action)
+}
+
 /// Handles `pc.power`, `pc.wake_info`, `pc.beacon_key`, `link.open`, and `task.notify`. Returns false for other types.
 pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &Envelope) -> Result<bool> {
     let peer = session.peer;
@@ -595,12 +630,32 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             } else if !shared.toggle_on(&peer, POWER_TOGGLE) {
                 Envelope::error(ErrorCode::Denied, "PC actions are off for this device")
             } else {
-                match PowerAction::parse(&action) {
-                    None => Envelope::error(ErrorCode::Unsupported, "unknown action"),
-                    Some(PowerAction::Restart) if !shared.we_offer(crate::PC_RESTART) => {
-                        Envelope::error(ErrorCode::Unsupported, "this device doesn't restart on request")
+                match check_power_action(&action, |cap| shared.we_offer(cap)) {
+                    Err(err) => err,
+                    // Locking and turning the screen off leave the connection
+                    // up, so the answer says whether it worked: a phone used
+                    // to show "locked" for a lock Windows didn't do (#1160).
+                    Ok(action @ (PowerAction::Lock | PowerAction::ScreenOff)) => {
+                        let platform = shared.platform.clone();
+                        match tokio::task::spawn_blocking(move || platform.power(action))
+                            .await
+                            .unwrap_or_else(|e| Err(e.to_string()))
+                        {
+                            Ok(()) => Envelope::empty(types::OK),
+                            Err(reason) => {
+                                tracing::warn!(reason, action = action.as_str(), "power action failed");
+                                Envelope::error(
+                                    ErrorCode::Internal,
+                                    if action == PowerAction::Lock {
+                                        "the PC couldn't lock"
+                                    } else {
+                                        "the PC couldn't turn its screen off"
+                                    },
+                                )
+                            }
+                        }
                     }
-                    Some(action) => {
+                    Ok(action) => {
                         let platform = shared.platform.clone();
                         // Sleeping cuts the connection: answer first.
                         let reply = Envelope::empty(types::OK).reply_to(env.id);
@@ -737,10 +792,45 @@ mod tests {
             PowerAction::Hibernate,
             PowerAction::Shutdown,
             PowerAction::Restart,
+            PowerAction::ScreenOff,
         ] {
             assert_eq!(PowerAction::parse(action.as_str()), Some(action));
         }
         assert_eq!(PowerAction::parse("reboot"), None);
+        assert_eq!(PowerAction::parse("monitor_off"), None);
+    }
+
+    #[test]
+    fn power_actions_require_their_advertised_capabilities() {
+        let none = |_: &str| false;
+        assert_eq!(check_power_action("lock", none).unwrap(), PowerAction::Lock);
+        assert_eq!(check_power_action("sleep", none).unwrap(), PowerAction::Sleep);
+
+        for (action, cap) in [
+            ("shutdown", crate::PC_SHUTDOWN),
+            ("hibernate", crate::PC_HIBERNATE),
+            ("restart", crate::PC_RESTART),
+            ("screen_off", crate::PC_SCREEN_OFF),
+        ] {
+            let err = check_power_action(action, none).unwrap_err();
+            assert!(
+                matches!(
+                    err.expect(types::OK),
+                    Err(nectarlink_protocol::ProtocolError::Remote { code: ErrorCode::Unsupported, .. })
+                ),
+                "{action} without {cap} should be Unsupported"
+            );
+            assert_eq!(
+                check_power_action(action, |c| c == cap).unwrap(),
+                PowerAction::parse(action).unwrap()
+            );
+        }
+
+        let err = check_power_action("unknown", |_| true).unwrap_err();
+        assert!(matches!(
+            err.expect(types::OK),
+            Err(nectarlink_protocol::ProtocolError::Remote { code: ErrorCode::Unsupported, .. })
+        ));
     }
 
     #[test]

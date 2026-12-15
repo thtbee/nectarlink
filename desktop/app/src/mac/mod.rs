@@ -17,6 +17,7 @@ pub mod h264;
 pub mod http;
 pub mod image;
 pub mod input;
+pub mod island_aware;
 pub mod jumplist;
 pub mod media_sessions;
 #[path = "../linux/mp4.rs"]
@@ -37,8 +38,21 @@ pub mod vcam;
 pub mod wallpaper;
 pub mod widget;
 pub mod wifi;
-pub mod window_capture;
 pub mod wol;
+
+/// Spawns `cmd` with null stdio and reaps the child in a background thread so
+/// terminated subprocesses never remain as `<defunct>` zombies.
+pub(crate) fn spawn_and_reap(mut cmd: std::process::Command) -> std::io::Result<()> {
+    let mut child = cmd
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()?;
+    let _ = std::thread::Builder::new().name("child-reaper".into()).spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
+}
 
 /// Machine GUID on macOS: derived from IOPlatformSerialNumber.
 pub fn machine_guid() -> Option<String> {
@@ -79,27 +93,32 @@ pub fn on_battery() -> bool {
         .is_ok_and(|out| String::from_utf8_lossy(&out.stdout).contains("'Battery Power'"))
 }
 
-/// Whether the session is locked, so nothing the phone sends should pop up on
-/// this Mac.
+/// Whether CoreGraphics says this session is locked, or `None` when the
+/// session dictionary can't be read.
 ///
 /// `CGSessionCopyCurrentDictionary` is the public CoreGraphics view of the
 /// current login session. Measured on macOS 26.6: while the screen is locked the
 /// dictionary carries `CGSSessionScreenIsLocked = true`; when it is unlocked the
 /// key is absent entirely, and `kCGSSessionOnConsoleKey` stays true throughout,
 /// so only the screen-lock key can answer this.
-///
-/// A dictionary that can't be read counts as unlocked, like Linux when
-/// `LockedHint` is missing: better to show a notification than to hide every one.
 #[allow(unsafe_code)]
-pub fn session_locked() -> bool {
+pub fn session_lock_state() -> Option<bool> {
     let dictionary = unsafe { CGSessionCopyCurrentDictionary() };
     if dictionary.is_null() {
-        return false;
+        return None;
     }
     let screen_locked = dictionary_bool(dictionary, "CGSSessionScreenIsLocked");
     // SAFETY: CGSessionCopyCurrentDictionary returns one reference we own.
     unsafe { CFRelease(dictionary) };
-    is_locked(screen_locked)
+    Some(is_locked(screen_locked))
+}
+
+/// Whether the session is locked, so nothing the phone sends should pop up on
+/// this Mac. A dictionary that can't be read counts as unlocked, like Linux
+/// when `LockedHint` is missing: better to show a notification than to hide
+/// every one.
+pub fn session_locked() -> bool {
+    session_lock_state().unwrap_or(false)
 }
 
 /// The lock decision on its own, so it can be tested without CoreFoundation.
@@ -209,7 +228,23 @@ unsafe extern "C" {
     pub(crate) fn nl_mac_work_area(x: *mut i32, y: *mut i32, width: *mut i32, height: *mut i32) -> bool;
     /// `mac_window.mm`: makes the window titled `title` an overlay (above
     /// others, on every Space, kept when the app isn't active).
-    pub(crate) fn nl_mac_style_overlay_window(title: *const std::ffi::c_char);
+    pub(crate) fn nl_mac_style_overlay_window(title: *const std::ffi::c_char, non_activating: bool);
+    /// `mac_status_item.mm`: what the menu bar item shows while something is
+    /// live (`glyph` is a `menu_bar_island::Glyph`), and its tooltip.
+    pub(crate) fn nl_mac_status_item_set_live(
+        glyph: i32,
+        full: *const std::ffi::c_char,
+        short_text: *const std::ffi::c_char,
+        tooltip: *const std::ffi::c_char,
+        cap: f64,
+    );
+    /// `mac_status_item.mm`: the item, its screen and that screen below the
+    /// menu bar, 12 values in points; false while not known.
+    pub(crate) fn nl_mac_status_item_anchor(out: *mut f64) -> bool;
+    /// `mac_status_item.mm`: whether the item can be seen.
+    pub(crate) fn nl_mac_status_item_in_sight() -> bool;
+    /// `mac_status_item.mm`: the Island's card is open under the item.
+    pub(crate) fn nl_mac_status_item_set_panel_open(open: bool);
 }
 
 /// The primary display's work area, the screen minus the menu bar and the
@@ -294,5 +329,11 @@ mod tests {
     fn reads_this_machines_session_without_panicking() {
         // Whatever this machine's state, the call must answer, not crash.
         let _ = session_locked();
+    }
+
+    #[test]
+    fn spawn_and_reap_runs_and_reports_missing_binary() {
+        assert!(spawn_and_reap(std::process::Command::new("/usr/bin/true")).is_ok());
+        assert!(spawn_and_reap(std::process::Command::new("/nonexistent/nectarlink/helper")).is_err());
     }
 }

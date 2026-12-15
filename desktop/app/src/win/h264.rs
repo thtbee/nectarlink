@@ -4,6 +4,8 @@
 //! installed), in low-latency mode: each access unit in, its picture out
 //! right away, as NV12.
 
+#![allow(unsafe_code)]
+
 use std::{mem::ManuallyDrop, sync::Mutex, time::Duration};
 
 use windows::{
@@ -329,6 +331,11 @@ impl Decoder {
     /// Whether this decoder runs on the GPU.
     pub fn on_gpu(&self) -> bool {
         self.gpu.is_some()
+    }
+
+    /// [`Decoder::on_gpu`] for the log: known as soon as the decoder is made.
+    pub fn gpu_known(&self) -> Option<bool> {
+        Some(self.on_gpu())
     }
 
     /// Whether a hardware decoder for `codec` can be created on any adapter.

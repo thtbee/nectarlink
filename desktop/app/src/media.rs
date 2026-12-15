@@ -19,8 +19,8 @@ use nectarlink_core::{DeviceId, Error, MediaAction, NodeEvent};
 use crate::{
     bridge::app::{describe, show_message},
     core_host,
+    platform::smtc,
     state::PlayerView,
-    win::smtc,
 };
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -52,7 +52,7 @@ pub fn scheme_for_path(path: &std::path::Path) -> String {
     if let Some(existing) = lock(&ART_SCHEMES).as_ref().and_then(|m| m.get(path)).cloned() {
         return existing;
     }
-    let json = crate::win::wallpaper::artwork_scheme_from_path(path).unwrap_or_default();
+    let json = crate::platform::wallpaper::artwork_scheme_from_path(path).unwrap_or_default();
     let mut cache = lock(&ART_SCHEMES);
     let map = cache.get_or_insert_default();
     if map.len() > 64 {
@@ -73,13 +73,19 @@ fn cached_or_async_scheme(path: &std::path::Path) -> String {
         return String::new();
     }
     let path_owned = path.to_path_buf();
-    std::thread::spawn(move || {
+    let spawned = nectarlink_core::threads::spawn("media-art-scheme", move || {
         let _ = scheme_for_path(&path_owned);
         if let Some(pending) = lock(&PENDING).as_mut() {
             pending.remove(&path_owned);
         }
         core_host::host().hub.changed(crate::state::Changes::MEDIA);
     });
+    if spawned.is_none()
+        && let Some(pending) = lock(&PENDING).as_mut()
+    {
+        // The next refresh asks again.
+        pending.remove(path);
+    }
     String::new()
 }
 
@@ -202,6 +208,7 @@ pub fn update_flyout() {
 
 /// What the flyout or the keyboard's media keys asked for.
 pub fn on_flyout(device: DeviceId, player: String, action: MediaAction, position: Option<u64>) {
+    choose(device, &player);
     send(device, player, action, position, false);
 }
 
@@ -221,6 +228,8 @@ fn exclusive_playback() -> bool {
 
 /// The players to pause before `target` plays, with Play one at a time on:
 /// every other one that's playing and can pause, on the phones and this PC.
+/// A player on this PC is paused even when it doesn't offer Pause: some
+/// offer only a play/pause toggle, which pausing falls back to (#1157).
 fn players_to_pause(
     target: (DeviceId, &str),
     phones: &[PlayerView],
@@ -229,28 +238,83 @@ fn players_to_pause(
     phones
         .iter()
         .chain(locals)
-        .filter(|p| p.player.playing && p.player.actions.iter().any(|a| a == "pause"))
+        .filter(|p| {
+            p.player.playing && (p.device == LOCAL_DEVICE || p.player.actions.iter().any(|a| a == "pause"))
+        })
         .filter(|p| (p.device, p.player.id.as_str()) != target)
         .map(|p| (p.device, p.player.id.clone()))
         .collect()
 }
 
+/// This PC's players that play now, by ID: as their sessions say at this
+/// moment when that can be told (`fresh`), among the players shown, else as
+/// last seen. A player doesn't always say at once that it started or
+/// stopped (#1157).
+fn playing_locals(locals: &[PlayerView], fresh: Option<&[String]>) -> Vec<String> {
+    locals
+        .iter()
+        .filter(|p| match fresh {
+            Some(ids) => ids.contains(&p.player.id),
+            None => p.player.playing,
+        })
+        .map(|p| p.player.id.clone())
+        .collect()
+}
+
+/// The player last played, paused or skipped in NectarLink, or picked in Now
+/// playing, or that last started playing on its own (#1083). With nothing
+/// playing, the tray acts on it, so Play resumes what the user paused and not
+/// another paused player.
+static REMEMBERED: Mutex<Option<(DeviceId, String)>> = Mutex::new(None);
+
+/// Makes `player` the remembered one; true if that changed it.
+fn remember(device: DeviceId, player: &str) -> bool {
+    let mut remembered = lock(&REMEMBERED);
+    if remembered.as_ref().is_some_and(|(d, p)| *d == device && p == player) {
+        return false;
+    }
+    *remembered = Some((device, player.to_owned()));
+    true
+}
+
+/// The remembered player (#1083), if any; it may have gone since.
+pub fn remembered() -> Option<(DeviceId, String)> {
+    lock(&REMEMBERED).clone()
+}
+
+/// Picked in Now playing (#1083): the tray acts on it too.
+pub fn choose(device: DeviceId, player: &str) {
+    if remember(device, player) {
+        core_host::host().hub.changed(crate::state::Changes::MEDIA);
+    }
+}
+
+/// The first of `players` that plays and wasn't among `was_playing` (the IDs
+/// of those that played before): one that started playing.
+fn started_playing<'a>(
+    was_playing: &[String],
+    players: &'a [nectarlink_core::MediaPlayer],
+) -> Option<&'a str> {
+    players.iter().find(|p| p.playing && !was_playing.contains(&p.id)).map(|p| p.id.as_str())
+}
+
 /// Runs a command on a phone's player (or this PC's local player if `device == LOCAL_DEVICE`); says so if it didn't work.
 pub fn command(device: DeviceId, player: String, action: MediaAction, position: Option<u64>) {
-    let others = if action == MediaAction::Play && exclusive_playback() {
+    choose(device, &player);
+    let location = if device == LOCAL_DEVICE { "pc" } else { "phone" };
+    let exclusive = action == MediaAction::Play && exclusive_playback();
+    tracing::debug!(kind = action.as_str(), location, exclusive, "media command");
+    if exclusive {
+        // Play one at a time: the others pause first, off this thread. This
+        // PC's players are asked again there whether they play.
         let phones = core_host::host().hub.read(|s| s.media.clone());
-        players_to_pause((device, &player), &phones, &local_views())
-    } else {
-        Vec::new()
-    };
-    if !others.is_empty() {
-        // Play one at a time: the others pause first, off this thread.
+        let others = players_to_pause((device, &player), &phones, &local_views());
         core_host::spawn(play_after_pauses(std::sync::Arc::new(Live), (device, player), others, PAUSE_WAIT));
         return;
     }
     if device == LOCAL_DEVICE {
         // This PC's sessions block for a moment, so they're driven off this thread.
-        std::thread::spawn(move || Live.run_local(&player, action, position));
+        nectarlink_core::threads::spawn("media-command", move || Live.run_local(&player, action, position));
         return;
     }
     send(device, player, action, position, true);
@@ -265,6 +329,11 @@ const PAUSE_WAIT: std::time::Duration = std::time::Duration::from_millis(1250);
 trait MediaTargets: Send + Sync + 'static {
     /// Runs a command on one of this PC's sessions; blocks until it's done.
     fn run_local(&self, player: &str, action: MediaAction, position: Option<u64>);
+    /// This PC's players that play now, asked again (blocks for a moment):
+    /// one may not have said yet that it plays.
+    fn playing_here(&self) -> Vec<String> {
+        Vec::new()
+    }
     /// Runs a command on a phone's player; done when the phone has answered.
     /// `tell` shows the user a failure.
     fn run_phone(
@@ -282,9 +351,13 @@ struct Live;
 
 impl MediaTargets for Live {
     fn run_local(&self, player: &str, action: MediaAction, position: Option<u64>) {
-        if let Err(e) = crate::win::media_sessions::command(player, action, position) {
+        if let Err(e) = crate::platform::media_sessions::command(player, action, position) {
             tracing::debug!(error = ?e, "media command on this PC failed");
         }
+    }
+
+    fn playing_here(&self) -> Vec<String> {
+        playing_locals(&local_views(), crate::platform::media_sessions::playing_now().as_deref())
     }
 
     fn run_phone(
@@ -312,10 +385,18 @@ async fn play_after_pauses<T: MediaTargets>(
     let (local, phones): (Vec<_>, Vec<_>) = others.into_iter().partition(|(d, _)| *d == LOCAL_DEVICE);
     let waiting = local.len() + phones.len();
     let mut pauses = tokio::task::JoinSet::new();
-    if !local.is_empty() {
+    {
         let targets = targets.clone();
+        let target_here = (target.0 == LOCAL_DEVICE).then(|| target.1.clone());
         pauses.spawn_blocking(move || {
-            for (_, id) in local {
+            let mut local: Vec<String> = local.into_iter().map(|(_, id)| id).collect();
+            // One that plays now though it hadn't said so.
+            for id in targets.playing_here() {
+                if target_here.as_ref() != Some(&id) && !local.contains(&id) {
+                    local.push(id);
+                }
+            }
+            for id in local {
                 targets.run_local(&id, MediaAction::Pause, None);
             }
         });
@@ -340,7 +421,7 @@ async fn play_after_pauses<T: MediaTargets>(
 
 /// Whether opening/focusing a local PC player's source application is supported on this OS (#868).
 pub fn can_open_app() -> bool {
-    crate::win::media_sessions::CAN_OPEN_APP
+    crate::platform::media_sessions::CAN_OPEN_APP
 }
 
 /// Opens or brings to the foreground the application owning a local PC media session (#868).
@@ -348,24 +429,40 @@ pub fn open_app(device: DeviceId, player: String, title: String) {
     if device != LOCAL_DEVICE || player.trim().is_empty() {
         return;
     }
-    std::thread::spawn(move || {
-        let _ = crate::win::media_sessions::open_app(&player, &title);
+    nectarlink_core::threads::spawn("media-open-app", move || {
+        let _ = crate::platform::media_sessions::open_app(&player, &title);
     });
 }
 
-/// Picks the player that tray actions target: a playing phone first, then a
-/// playing PC player, then a paused phone, then a paused PC player.
-fn pick_current_player(
-    phone_players: &[PlayerView],
-    local_players: &[PlayerView],
-) -> Option<(DeviceId, String, bool)> {
-    phone_players
-        .iter()
-        .find(|p| p.player.playing)
+/// Picks the player that tray actions target: the remembered one (#1083) if
+/// it plays, then a playing phone, then a playing PC player, then the
+/// remembered one while it's still there, then a paused phone, then a paused
+/// PC player.
+fn pick_current_view<'a>(
+    phone_players: &'a [PlayerView],
+    local_players: &'a [PlayerView],
+    remembered: Option<(DeviceId, &str)>,
+) -> Option<&'a PlayerView> {
+    let is_remembered =
+        |p: &PlayerView| remembered.is_some_and(|(device, id)| p.device == device && p.player.id == id);
+    let all = || phone_players.iter().chain(local_players);
+    all()
+        .find(|p| p.player.playing && is_remembered(p))
+        .or_else(|| phone_players.iter().find(|p| p.player.playing))
         .or_else(|| local_players.iter().find(|p| p.player.playing))
+        .or_else(|| all().find(|p| is_remembered(p)))
         .or_else(|| phone_players.first())
         .or_else(|| local_players.first())
-        .map(|p| (p.device, p.player.id.clone(), p.player.playing))
+}
+
+/// The player tray actions target right now (on a phone or this PC), which
+/// the media tray icon shows (#911).
+pub fn current_player() -> Option<PlayerView> {
+    let phones = core_host::host().hub.read(|s| s.media.clone());
+    let locals = local_views();
+    let remembered = remembered();
+    pick_current_view(&phones, &locals, remembered.as_ref().map(|(device, id)| (*device, id.as_str())))
+        .cloned()
 }
 
 /// Moves a percentage volume by `steps` notches of `step_size`, clamped to `0..=100`.
@@ -375,20 +472,46 @@ fn step_volume(current: u8, steps: i32, step_size: i32) -> u8 {
 
 /// Toggles play or pause on the current active player (phone or this PC).
 pub fn toggle_play_pause_current() {
-    let phones = core_host::host().hub.read(|s| s.media.clone());
-    let locals = local_views();
-    let Some((device, player_id, playing)) = pick_current_player(&phones, &locals) else {
+    let Some(current) = current_player() else { return };
+    toggle_play_pause(current);
+}
+
+/// Play or Pause, whichever comes next for a player that plays (`playing`)
+/// or doesn't.
+fn play_or_pause(playing: bool) -> MediaAction {
+    if playing { MediaAction::Pause } else { MediaAction::Play }
+}
+
+/// Plays or pauses `player`, whichever comes next. One on this PC goes by
+/// what its session says at this moment, off this thread: a player that
+/// didn't say it paused (AIMP, Spotifast) was paused again by a second
+/// press instead of played (#1157).
+pub fn toggle_play_pause(player: PlayerView) {
+    if player.device != LOCAL_DEVICE {
+        command(player.device, player.player.id, play_or_pause(player.player.playing), None);
         return;
-    };
-    let action = if playing { MediaAction::Pause } else { MediaAction::Play };
-    command(device, player_id, action, None);
+    }
+    let spawned = std::thread::Builder::new().name("media-play-pause".into()).spawn(move || {
+        let now = crate::platform::media_sessions::is_playing(&player.player.id);
+        let playing = now.unwrap_or(player.player.playing);
+        tracing::debug!(
+            asked_again = now.is_some(),
+            was = player.player.playing,
+            playing,
+            "play or pause on this PC"
+        );
+        command(LOCAL_DEVICE, player.player.id, play_or_pause(playing), None);
+    });
+    if let Err(e) = spawned {
+        tracing::debug!(error = %e, "can't play or pause on this PC");
+    }
 }
 
 /// Sets a player's volume: this PC's speakers, or the phone's media volume.
 pub fn set_volume(device: DeviceId, level: u8) {
     let level = level.min(100);
     if device == LOCAL_DEVICE {
-        let _ = crate::win::audio::set_speaker_volume(level);
+        let _ = crate::platform::audio::set_speaker_volume(level);
         crate::deck::broadcast_live_state();
         return;
     }
@@ -410,8 +533,7 @@ pub fn adjust_volume_current(steps: i32) {
     if steps == 0 {
         return;
     }
-    let phones = core_host::host().hub.read(|s| s.media.clone());
-    let Some((device, _, _)) = pick_current_player(&phones, &local_views()) else { return };
+    let Some(device) = current_player().map(|p| p.device) else { return };
     if device != LOCAL_DEVICE {
         let Some(current) = core_host::host().hub.read(|s| s.toggles.get(&device).map(|t| t.volume)) else {
             return;
@@ -425,20 +547,22 @@ pub fn adjust_volume_current(steps: i32) {
     // The audio endpoint calls can block for a moment, so they stay off the tray
     // thread. One worker at a time applies the notches in order: two reading the
     // same level at once would drop a notch, or set an older level last.
-    if PC_WHEEL.push(steps) {
-        std::thread::spawn(|| PC_WHEEL.drain(step_speaker_volume));
+    if PC_WHEEL.push(steps)
+        && nectarlink_core::threads::spawn("speaker-volume", || PC_WHEEL.drain(step_speaker_volume)).is_none()
+    {
+        PC_WHEEL.no_worker();
     }
 }
 
 /// Moves this PC's speaker volume by `steps` notches of 5%, unmuting on the way up.
 fn step_speaker_volume(steps: i32) {
-    let Some((current, muted)) = crate::win::audio::speaker_state() else { return };
+    let Some((current, muted)) = crate::platform::audio::speaker_state() else { return };
     let next = step_volume(current, steps, 5);
     if next != current {
         set_volume(LOCAL_DEVICE, next);
     }
     if steps > 0 && muted {
-        let _ = crate::win::audio::set_speaker_mute(false);
+        let _ = crate::platform::audio::set_speaker_mute(false);
         crate::deck::broadcast_live_state();
     }
 }
@@ -467,6 +591,14 @@ impl WheelQueue {
         let mut state = lock(&self.state);
         state.steps = state.steps.saturating_add(steps);
         !std::mem::replace(&mut state.working, true)
+    }
+
+    /// The worker [`push`](Self::push) asked for couldn't start: its notches
+    /// are dropped, and the next notch starts one again.
+    fn no_worker(&self) {
+        let mut state = lock(&self.state);
+        state.steps = 0;
+        state.working = false;
     }
 
     /// The worker's loop: applies everything added since the last batch until
@@ -529,6 +661,17 @@ pub fn view(device: DeviceId, mut player: nectarlink_core::MediaPlayer, art: Opt
 pub fn on_event(event: &NodeEvent) {
     let changed = match event {
         NodeEvent::MediaChanged { device, players } => {
+            let was_playing: Vec<String> = core_host::host().hub.read(|s| {
+                s.media
+                    .iter()
+                    .filter(|p| p.device == *device && p.player.playing)
+                    .map(|p| p.player.id.clone())
+                    .collect()
+            });
+            // A phone's player that started playing takes over (#1083).
+            if let Some(id) = started_playing(&was_playing, players) {
+                remember(*device, id);
+            }
             let art = save_art(event);
             let views = players.iter().map(|p| view(*device, p.clone(), art.get(&p.id).cloned())).collect();
             core_host::host().hub.update(|s| s.set_media(*device, views));
@@ -587,7 +730,16 @@ pub fn local_playback_position_secs() -> Option<u32> {
 pub fn local_changed(players: Vec<nectarlink_core::MediaPlayer>) {
     let now_sys = std::time::SystemTime::now();
     let now = std::time::Instant::now();
-    *lock(&LOCAL_PLAYERS) = players.iter().cloned().map(|p| (p, now_sys, now)).collect();
+    {
+        let mut local = lock(&LOCAL_PLAYERS);
+        let was_playing: Vec<String> =
+            local.iter().filter(|(p, ..)| p.playing).map(|(p, ..)| p.id.clone()).collect();
+        // One of this PC's players that started playing takes over (#1083).
+        if let Some(id) = started_playing(&was_playing, &players) {
+            remember(LOCAL_DEVICE, id);
+        }
+        *local = players.iter().cloned().map(|p| (p, now_sys, now)).collect();
+    }
     let mut per_player_art = HashMap::new();
     for p in &players {
         if let Some(bytes) = p.art.as_ref() {
@@ -610,7 +762,7 @@ pub fn local_changed(players: Vec<nectarlink_core::MediaPlayer>) {
     if CHANGES.fetch_add(1, std::sync::atomic::Ordering::Relaxed).is_multiple_of(LOCAL_ART_TIDY_EVERY) {
         let in_use: Vec<PathBuf> = per_player_art.values().cloned().collect();
         let dir = art_dir();
-        std::thread::spawn(move || {
+        nectarlink_core::threads::spawn("media-art-prune", move || {
             let removed = prune_local_art(&dir, KEPT_LOCAL_ART, &in_use);
             if removed > 0 {
                 tracing::debug!(removed, "old artwork of this PC's players removed");
@@ -655,6 +807,18 @@ mod tests {
         });
         assert_eq!(applied, [3, -1]);
         assert!(queue.push(1), "once drained, the next notch starts a worker again");
+    }
+
+    #[test]
+    fn a_wheel_worker_that_never_started_doesnt_hold_up_the_next_notch() {
+        let queue = WheelQueue::new();
+        assert!(queue.push(2));
+        // The system couldn't start the thread (#1222).
+        queue.no_worker();
+        assert!(queue.push(1), "the next notch starts a worker again");
+        let mut applied = Vec::new();
+        queue.drain(|steps| applied.push(steps));
+        assert_eq!(applied, [1], "the lost notches aren't applied late");
     }
 
     #[test]
@@ -762,14 +926,25 @@ mod tests {
         log: Mutex<Vec<String>>,
         local_pause: std::time::Duration,
         phone_pause: Option<std::time::Duration>,
+        /// What this PC's sessions say plays, asked again.
+        here: Vec<String>,
     }
 
     impl Slow {
         fn new(local_pause_ms: u64, phone_pause_ms: Option<u64>) -> std::sync::Arc<Self> {
+            Self::with_here(local_pause_ms, phone_pause_ms, &[])
+        }
+
+        fn with_here(
+            local_pause_ms: u64,
+            phone_pause_ms: Option<u64>,
+            here: &[&str],
+        ) -> std::sync::Arc<Self> {
             std::sync::Arc::new(Self {
                 log: Mutex::new(Vec::new()),
                 local_pause: std::time::Duration::from_millis(local_pause_ms),
                 phone_pause: phone_pause_ms.map(std::time::Duration::from_millis),
+                here: here.iter().map(|id| (*id).to_owned()).collect(),
             })
         }
 
@@ -784,6 +959,10 @@ mod tests {
                 std::thread::sleep(self.local_pause);
             }
             lock(&self.log).push(format!("{action:?} {player}"));
+        }
+
+        fn playing_here(&self) -> Vec<String> {
+            self.here.clone()
         }
 
         fn run_phone(
@@ -880,9 +1059,48 @@ mod tests {
     }
 
     #[test]
-    fn players_to_pause_skips_players_that_cannot_pause() {
-        let locals = [player(LOCAL_DEVICE, "radio", true, &["next"])];
-        assert!(players_to_pause((LOCAL_DEVICE, "aimp"), &[], &locals).is_empty());
+    fn players_to_pause_skips_phone_players_that_cannot_pause() {
+        let phones = [player(PHONE, "radio", true, &["next"])];
+        assert!(players_to_pause((LOCAL_DEVICE, "aimp"), &phones, &[]).is_empty());
+        // This PC's are paused anyway: pausing falls back to their play/pause toggle.
+        let locals = [player(LOCAL_DEVICE, "spotifast", true, &["next"])];
+        assert_eq!(
+            players_to_pause((LOCAL_DEVICE, "aimp"), &[], &locals),
+            [(LOCAL_DEVICE, "spotifast".to_owned())]
+        );
+    }
+
+    #[test]
+    fn this_pcs_players_that_play_now_go_by_what_their_sessions_say_now() {
+        let locals = [
+            player(LOCAL_DEVICE, "aimp", false, &["play"]),
+            player(LOCAL_DEVICE, "spotifast", true, &["pause"]),
+            player(LOCAL_DEVICE, "vlc", false, &["play"]),
+        ];
+        // Asked again: AIMP plays though it hadn't said so, Spotifast paused.
+        let fresh = ["aimp".to_owned(), "nectarlink-own".to_owned()];
+        assert_eq!(playing_locals(&locals, Some(fresh.as_slice())), ["aimp"]);
+        // Can't be asked: as last seen.
+        assert_eq!(playing_locals(&locals, None), ["spotifast"]);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn play_one_at_a_time_pauses_a_player_that_plays_without_having_said_so() {
+        // AIMP plays, but NectarLink last saw it paused; VLC is the one pressed.
+        let slow = Slow::with_here(0, Some(0), &["aimp", "vlc"]);
+        play_after_pauses(slow.clone(), (LOCAL_DEVICE, "vlc".into()), Vec::new(), LONG).await;
+        assert_eq!(slow.log(), ["Pause aimp", "Play vlc"], "the one pressed isn't paused");
+        // Listed and found again: paused once.
+        let slow = Slow::with_here(0, Some(0), &["aimp"]);
+        let others = vec![(LOCAL_DEVICE, "aimp".to_owned())];
+        play_after_pauses(slow.clone(), (PHONE, "music".into()), others, LONG).await;
+        assert_eq!(slow.log(), ["Pause aimp", "Play music"]);
+    }
+
+    #[test]
+    fn play_or_pause_is_the_other_one() {
+        assert_eq!(play_or_pause(true), MediaAction::Pause);
+        assert_eq!(play_or_pause(false), MediaAction::Play);
     }
 
     #[test]
@@ -913,47 +1131,123 @@ mod tests {
         );
     }
 
+    /// [`pick_current_view`]'s device, player ID and whether it plays.
+    fn pick(
+        phones: &[PlayerView],
+        locals: &[PlayerView],
+        remembered: Option<(DeviceId, &str)>,
+    ) -> Option<(DeviceId, String, bool)> {
+        pick_current_view(phones, locals, remembered)
+            .map(|p| (p.device, p.player.id.clone(), p.player.playing))
+    }
+
     #[test]
     fn tray_media_helpers_pick_active_player_and_clamp_volume() {
-        let phone = DeviceId([7; 32]);
-        let make = |device: DeviceId, id: &str, playing: bool| PlayerView {
-            device,
-            player: nectarlink_core::MediaPlayer {
-                id: id.into(),
-                app: id.into(),
-                title: Some("Track".into()),
-                artist: None,
-                album: None,
-                playing,
-                duration: None,
-                position: None,
-                actions: Vec::new(),
-                art_key: None,
-                art: None,
-            },
-            art: None,
-            at: std::time::UNIX_EPOCH,
-        };
-
         // Playing PC player beats a paused phone player.
         let picked =
-            pick_current_player(&[make(phone, "p1", false)], &[make(LOCAL_DEVICE, "pc1", true)]).unwrap();
-        assert_eq!(picked, (LOCAL_DEVICE, "pc1".into(), true));
+            pick(&[player(PHONE, "p1", false, &[])], &[player(LOCAL_DEVICE, "pc1", true, &[])], None);
+        assert_eq!(picked, Some((LOCAL_DEVICE, "pc1".into(), true)));
 
         // Playing phone player beats a playing PC player.
-        let picked =
-            pick_current_player(&[make(phone, "p1", true)], &[make(LOCAL_DEVICE, "pc1", true)]).unwrap();
-        assert_eq!(picked, (phone, "p1".into(), true));
+        let picked = pick(&[player(PHONE, "p1", true, &[])], &[player(LOCAL_DEVICE, "pc1", true, &[])], None);
+        assert_eq!(picked, Some((PHONE, "p1".into(), true)));
 
         // Paused phone player is picked when nothing is playing.
         let picked =
-            pick_current_player(&[make(phone, "p1", false)], &[make(LOCAL_DEVICE, "pc1", false)]).unwrap();
-        assert_eq!(picked, (phone, "p1".into(), false));
+            pick(&[player(PHONE, "p1", false, &[])], &[player(LOCAL_DEVICE, "pc1", false, &[])], None);
+        assert_eq!(picked, Some((PHONE, "p1".into(), false)));
 
-        assert!(pick_current_player(&[], &[]).is_none());
+        assert!(pick(&[], &[], None).is_none());
 
         assert_eq!(step_volume(50, 1, 5), 55);
         assert_eq!(step_volume(98, 2, 5), 100);
         assert_eq!(step_volume(3, -1, 5), 0);
+    }
+
+    #[test]
+    fn with_nothing_playing_the_tray_acts_on_the_player_last_controlled() {
+        // #1083: YouTube was paused earlier, then Spotify was paused from the tray.
+        let locals =
+            [player(LOCAL_DEVICE, "youtube", false, &[]), player(LOCAL_DEVICE, "spotify", false, &[])];
+        assert_eq!(
+            pick(&[], &locals, Some((LOCAL_DEVICE, "spotify"))),
+            Some((LOCAL_DEVICE, "spotify".into(), false))
+        );
+        // It beats a paused phone player too, and a phone's can be remembered.
+        let phones = [player(PHONE, "com.music", false, &[]), player(PHONE, "com.podcasts", false, &[])];
+        assert_eq!(
+            pick(&phones, &locals, Some((LOCAL_DEVICE, "spotify"))),
+            Some((LOCAL_DEVICE, "spotify".into(), false))
+        );
+        assert_eq!(
+            pick(&phones, &locals, Some((PHONE, "com.podcasts"))),
+            Some((PHONE, "com.podcasts".into(), false))
+        );
+    }
+
+    #[test]
+    fn a_playing_player_still_takes_over_from_a_paused_remembered_one() {
+        let phones = [player(PHONE, "com.music", true, &[])];
+        let locals =
+            [player(LOCAL_DEVICE, "youtube", true, &[]), player(LOCAL_DEVICE, "spotify", false, &[])];
+        assert_eq!(
+            pick(&[], &locals, Some((LOCAL_DEVICE, "spotify"))),
+            Some((LOCAL_DEVICE, "youtube".into(), true))
+        );
+        assert_eq!(
+            pick(&phones, &locals, Some((LOCAL_DEVICE, "spotify"))),
+            Some((PHONE, "com.music".into(), true))
+        );
+    }
+
+    #[test]
+    fn the_remembered_player_wins_among_those_playing() {
+        let phones = [player(PHONE, "com.music", true, &[])];
+        let locals = [player(LOCAL_DEVICE, "youtube", true, &[]), player(LOCAL_DEVICE, "spotify", true, &[])];
+        assert_eq!(
+            pick(&phones, &locals, Some((LOCAL_DEVICE, "spotify"))),
+            Some((LOCAL_DEVICE, "spotify".into(), true))
+        );
+    }
+
+    #[test]
+    fn a_remembered_player_that_closed_is_passed_over() {
+        let locals = [player(LOCAL_DEVICE, "youtube", false, &[])];
+        assert_eq!(
+            pick(&[], &locals, Some((LOCAL_DEVICE, "spotify"))),
+            Some((LOCAL_DEVICE, "youtube".into(), false))
+        );
+        // The same player ID on another device is another player.
+        let phones = [player(PHONE, "com.music", false, &[])];
+        let other_phone = DeviceId([8; 32]);
+        assert_eq!(
+            pick(&phones, &locals, Some((other_phone, "com.music"))),
+            Some((PHONE, "com.music".into(), false))
+        );
+    }
+
+    #[test]
+    fn a_player_that_starts_playing_is_found() {
+        let now = |list: &[(&str, bool)]| -> Vec<nectarlink_core::MediaPlayer> {
+            list.iter().map(|(id, playing)| player(LOCAL_DEVICE, id, *playing, &[]).player).collect()
+        };
+        let was = vec!["youtube".to_owned()];
+        assert_eq!(started_playing(&was, &now(&[("youtube", true), ("spotify", true)])), Some("spotify"));
+        assert_eq!(
+            started_playing(&was, &now(&[("youtube", true), ("spotify", false)])),
+            None,
+            "still playing"
+        );
+        assert_eq!(started_playing(&[], &now(&[("spotify", false)])), None, "paused");
+        assert_eq!(started_playing(&[], &now(&[("vlc", true)])), Some("vlc"), "a new player, playing");
+    }
+
+    #[test]
+    fn remembering_says_when_it_changed() {
+        // The one test that touches the shared slot.
+        assert!(remember(PHONE, "com.music"));
+        assert!(!remember(PHONE, "com.music"), "the same player again");
+        assert!(remember(LOCAL_DEVICE, "com.music"), "the same ID on this PC is another player");
+        assert_eq!(remembered(), Some((LOCAL_DEVICE, "com.music".to_owned())));
     }
 }

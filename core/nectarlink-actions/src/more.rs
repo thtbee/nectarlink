@@ -7,7 +7,7 @@
 //! Pictures go out as `_images: [{ mime, data }]` (base64); the MCP server
 //! turns them into image content, HTTP and CLI callers get the JSON.
 
-use std::{io::Write, time::Duration};
+use std::time::Duration;
 
 use nectarlink_core::{
     PhoneToggleSet, PhoneToggleValue, PowerAction, TimelineEntry, TimelineKind, TimelineQuery,
@@ -16,6 +16,7 @@ use nectarlink_protocol::messages::{is_valid_storage_path, toggle_ids};
 use schemars::JsonSchema;
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
+use tokio::io::AsyncWriteExt;
 
 use crate::{
     def::{Access, Grant, HandlerFuture, Scope},
@@ -32,7 +33,7 @@ const IMAGE_BUDGET: usize = 3 * 1024 * 1024;
 const TEXT_MAX: u64 = 256 * 1024;
 /// The largest phone file `storage.save` copies to the PC.
 const SAVE_MAX: u64 = 2 * 1024 * 1024 * 1024;
-const SAVE_CHUNK: u64 = 4 * 1024 * 1024;
+const SAVE_READ_CHUNK: usize = 64 * 1024;
 
 fn parse<T: DeserializeOwned>(args: Value) -> Result<T, ActionError> {
     serde_json::from_value(args).map_err(|e| ActionError::invalid(format!("Invalid arguments: {e}")))
@@ -467,46 +468,105 @@ handler!(storage_save, StoragePathArgs, |ctx, a| {
     let device = ctx.device()?;
     let node = ctx.node()?;
     let dir = ctx.host.save_dir().ok_or_else(|| ActionError::new(Code::Unsupported, UNSUPPORTED))?;
-    std::fs::create_dir_all(&dir).map_err(|e| ActionError::internal(e.to_string()))?;
+    let (meta, recv) = node.storage_read_stream(device, path.clone(), 0, Some(SAVE_MAX)).await?;
+    if meta.size > SAVE_MAX {
+        return Err(ActionError::invalid("That file is too big to copy this way."));
+    }
+    let total = meta.size;
+    tokio::fs::create_dir_all(&dir).await.map_err(|e| ActionError::internal(e.to_string()))?;
     // A part file of its own, so two copies at once never share one, then
     // saved the way received files are.
     let partial =
         dir.join(format!(".{}.nectarlink-part", data_encoding::HEXLOWER.encode(&rand::random::<[u8; 8]>())));
-    let mut file = std::fs::OpenOptions::new()
+    let mut file = tokio::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(&partial)
+        .await
         .map_err(|e| ActionError::internal(e.to_string()))?;
-    let mut offset = 0u64;
+    // Gone however this ends, the action's time limit included; once saved
+    // it has been moved away and there's nothing left to remove.
+    let _part = PartFile(partial.clone());
     let result: Result<u64, ActionError> = async {
+        let mut written = 0u64;
+        let mut first = Some((meta, recv));
         loop {
-            let (meta, data) = node.storage_read(device, path.clone(), offset, Some(SAVE_CHUNK)).await?;
+            let (meta, mut recv) = match first.take() {
+                Some(stream) => stream,
+                None => {
+                    let remaining = total.saturating_sub(written);
+                    node.storage_read_stream(device, path.clone(), written, Some(remaining)).await?
+                }
+            };
             if meta.size > SAVE_MAX {
                 return Err(ActionError::invalid("That file is too big to copy this way."));
             }
-            file.write_all(&data).map_err(|e| ActionError::internal(e.to_string()))?;
-            offset += data.len() as u64;
-            if data.is_empty() || offset >= meta.size {
-                return Ok(meta.size);
+            let remaining = total.saturating_sub(written);
+            if meta.length > remaining {
+                return Err(ActionError::from(nectarlink_core::Error::Protocol(
+                    "phone sent more bytes than length".into(),
+                )));
+            }
+            let mut stream_written = 0u64;
+            while let Some(chunk) = recv
+                .read_chunk(SAVE_READ_CHUNK)
+                .await
+                .map_err(|_| ActionError::from(nectarlink_core::Error::Offline))?
+            {
+                let next = stream_written
+                    .checked_add(chunk.len() as u64)
+                    .ok_or_else(|| ActionError::internal("file size overflow"))?;
+                if next > meta.length {
+                    return Err(ActionError::from(nectarlink_core::Error::Protocol(
+                        "phone sent more bytes than length".into(),
+                    )));
+                }
+                file.write_all(&chunk).await.map_err(|e| ActionError::internal(e.to_string()))?;
+                stream_written = next;
+            }
+            if stream_written != meta.length {
+                return Err(ActionError::from(nectarlink_core::Error::Offline));
+            }
+            written += stream_written;
+            if written == total {
+                file.flush().await.map_err(|e| ActionError::internal(e.to_string()))?;
+                return Ok(total);
+            }
+            if stream_written == 0 {
+                return Err(ActionError::from(nectarlink_core::Error::Offline));
             }
         }
     }
     .await;
     drop(file);
     match result {
-        Ok(size) => match nectarlink_core::save_received(&dir, name_of(&path), &partial) {
-            Ok(target) => Ok(json!({ "saved": target.to_string_lossy(), "size": size })),
-            Err(e) => {
-                let _ = std::fs::remove_file(&partial);
-                Err(ActionError::internal(e.to_string()))
+        Ok(size) => {
+            let save_dir = dir.clone();
+            let save_name = name_of(&path).to_owned();
+            let save_partial = partial.clone();
+            let saved = tokio::task::spawn_blocking(move || {
+                nectarlink_core::save_received(&save_dir, &save_name, &save_partial)
+            })
+            .await
+            .map_err(|e| e.to_string())
+            .and_then(|r| r.map_err(|e| e.to_string()));
+            match saved {
+                Ok(target) => Ok(json!({ "saved": target.to_string_lossy(), "size": size })),
+                Err(e) => Err(ActionError::internal(e)),
             }
-        },
-        Err(e) => {
-            let _ = std::fs::remove_file(&partial);
-            Err(e)
         }
+        Err(e) => Err(e),
     }
 });
+
+/// A part file that is removed when dropped.
+struct PartFile(std::path::PathBuf);
+
+impl Drop for PartFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
 
 handler!(storage_upload, StorageUploadArgs, |ctx, a| {
     let source = crate::paths::checked(&a.source)?;
@@ -655,6 +715,7 @@ handler!(timeline_list, TimelineArgs, |ctx, a| {
     };
     let node = ctx.node()?;
     let see_clips = ctx.holds(Grant::new(Scope::Clipboard, Access::Read));
+    let see_messages = ctx.holds(Grant::new(Scope::Messages, Access::Read));
     let query = search_query(a.query.as_deref());
     let wanted = limit(a.limit);
     let mut entries = Vec::new();
@@ -674,8 +735,15 @@ handler!(timeline_list, TimelineArgs, |ctx, a| {
             if !ctx.may_see(e.device_id, Scope::Files) || entries.len() >= wanted as usize {
                 continue;
             }
-            let hidden_clip = e.kind == TimelineKind::Clip && !see_clips;
-            if query.as_deref().is_some_and(|q| !timeline_matches(e, q, hidden_clip, ctx.show_codes)) {
+            let hidden_clip =
+                e.kind == TimelineKind::Clip && !(see_clips && ctx.may_see(e.device_id, Scope::Clipboard));
+            let hidden_detail = hidden_clip
+                || (e.kind == TimelineKind::Message
+                    && !(see_messages && ctx.may_see(e.device_id, Scope::Messages)));
+            if query
+                .as_deref()
+                .is_some_and(|q| !timeline_matches(e, q, hidden_clip, hidden_detail, ctx.show_codes))
+            {
                 continue;
             }
             let title = if hidden_clip {
@@ -709,14 +777,25 @@ const TIMELINE_TITLE_MAX: usize = 300;
 /// agent sees it. The database matched the raw text, so without this a search
 /// would reveal a hidden clip or one-time code from which entries come back.
 /// A hidden clip matches only by its device's name.
-fn timeline_matches(e: &TimelineEntry, query: &str, hidden_clip: bool, show_codes: bool) -> bool {
+fn timeline_matches(
+    e: &TimelineEntry,
+    query: &str,
+    hidden_clip: bool,
+    hidden_detail: bool,
+    show_codes: bool,
+) -> bool {
     clean(&e.device_name, 80).to_lowercase().contains(query)
-        || (!hidden_clip
-            && (shown_contains(&e.title, TIMELINE_TITLE_MAX, show_codes, query)
-                || shown_contains(&e.detail, FIELD_MAX, show_codes, query)))
+        || (!hidden_clip && shown_contains(&e.title, TIMELINE_TITLE_MAX, show_codes, query))
+        || (!hidden_detail && shown_contains(&e.detail, FIELD_MAX, show_codes, query))
 }
 
 handler!(transfer_accept, TransferIdArgs, |ctx, a| {
+    if ctx.devices.is_some() {
+        return Err(ActionError::new(
+            Code::DeviceNotAllowed,
+            "This agent is limited to specific paired devices.",
+        ));
+    }
     ctx.node()?.accept_transfer(&a.id);
     Ok(ok())
 });
@@ -771,6 +850,7 @@ handler!(events_wait, EventsArgs, |ctx, a| {
         a.kinds.as_ref().is_none_or(|k| k.iter().any(|k| k == e.kind))
             && ctx.holds(Grant::new(e.scope, Access::Read))
             && e.device.is_none_or(|d| ctx.may_see(d, e.scope))
+            && notification_event_allowed(&ctx, e)
     };
     let (found, missed) = log.wait(since, wait, limit(a.limit) as usize, keep).await;
     let next = found.last().map(|e| e.seq).unwrap_or(since);
@@ -782,25 +862,99 @@ handler!(events_wait, EventsArgs, |ctx, a| {
     }))
 });
 
+/// Re-checks notification-derived buffered events (`sms.changed` for `chat:`
+/// threads, `notification.posted`, and `notification.removed`) against the
+/// current `notifications` device toggle and `AppRule::Hidden` rules.
+fn notification_event_allowed(ctx: &Ctx, e: &Event) -> bool {
+    match e.kind {
+        "sms.changed" => {
+            let Some(app) = e
+                .data
+                .get("thread")
+                .and_then(Value::as_str)
+                .and_then(|t| t.strip_prefix("chat:"))
+                .and_then(|rest| rest.split_once(':'))
+                .map(|(app, _)| app)
+                .filter(|app| !app.is_empty())
+            else {
+                return true;
+            };
+            e.device.is_none_or(|d| ctx.may_see(d, Scope::Notifications)) && !ctx.host.is_app_hidden(app)
+        }
+        "notification.posted" => {
+            let app_hidden = e
+                .data
+                .get("app")
+                .and_then(Value::as_str)
+                .filter(|app| !app.is_empty())
+                .is_some_and(|app| ctx.host.is_app_hidden(app));
+            if app_hidden {
+                return false;
+            }
+            let key_hidden = e
+                .device
+                .zip(e.data.get("key").and_then(Value::as_str))
+                .is_some_and(|(device, key)| ctx.host.is_notification_hidden(device, key));
+            !key_hidden
+        }
+        "notification.removed" => {
+            let Some((device, key)) = e.device.zip(e.data.get("key").and_then(Value::as_str)) else {
+                return true;
+            };
+            !ctx.host.is_notification_hidden(device, key)
+        }
+        _ => true,
+    }
+}
+
 fn event_json(e: &Event, show_codes: bool) -> Value {
     let mut data = e.data.clone();
-    if let Value::Object(m) = &mut data {
-        for (k, v) in m.iter_mut() {
-            if let Value::String(s) = v {
-                *v = Value::String(if matches!(k.as_str(), "title" | "body") {
-                    clean_message(s, 500, show_codes)
-                } else {
-                    clean(s, 200)
-                });
+    clean_event_value(&mut data, None, show_codes);
+    json!({ "seq": e.seq, "time": e.ts, "kind": e.kind, "device": e.device.map(|d| d.to_string()), "data": data })
+}
+
+fn clean_event_value(value: &mut Value, key: Option<&str>, show_codes: bool) {
+    match value {
+        Value::String(s) => {
+            *s = if matches!(key, Some("title" | "body")) {
+                clean_message(s, 500, show_codes)
+            } else {
+                clean(s, 200)
+            };
+        }
+        Value::Array(items) => {
+            for item in items {
+                clean_event_value(item, None, show_codes);
             }
         }
+        Value::Object(map) => {
+            for (k, v) in map.iter_mut() {
+                clean_event_value(v, Some(k.as_str()), show_codes);
+            }
+        }
+        _ => {}
     }
-    json!({ "seq": e.seq, "time": e.ts, "kind": e.kind, "device": e.device.map(|d| d.to_string()), "data": data })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_copy_cut_short_leaves_no_part_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let partial = dir.path().join(".0011223344556677.nectarlink-part");
+        let copy = {
+            let partial = partial.clone();
+            async move {
+                tokio::fs::write(&partial, b"half a file").await.unwrap();
+                let _part = PartFile(partial);
+                std::future::pending::<()>().await;
+            }
+        };
+        assert!(tokio::time::timeout(Duration::from_millis(50), copy).await.is_err());
+        assert!(!partial.exists(), "the part file goes with the cancelled copy");
+    }
 
     #[test]
     fn phone_paths_stay_inside_shared_storage() {
@@ -831,15 +985,16 @@ mod tests {
         };
         let q = |s: &str| search_query(Some(s)).unwrap();
         let clip = entry(TimelineKind::Clip, "my password hunter2", "text");
-        assert!(timeline_matches(&clip, &q("hunter"), false, false), "with clipboard:read");
-        assert!(!timeline_matches(&clip, &q("hunter"), true, false), "a hidden clip's text");
-        assert!(!timeline_matches(&clip, &q("text"), true, false), "nor its detail");
-        assert!(timeline_matches(&clip, &q("pixel"), true, false), "its device's name is shown");
-        // A chat note keeps its text in `detail`.
+        assert!(timeline_matches(&clip, &q("hunter"), false, false, false), "with clipboard:read");
+        assert!(!timeline_matches(&clip, &q("hunter"), true, true, false), "a hidden clip's text");
+        assert!(!timeline_matches(&clip, &q("text"), true, true, false), "nor its detail");
+        assert!(timeline_matches(&clip, &q("pixel"), true, true, false), "its device's name is shown");
+        // A chat note keeps its text in `detail`, searchable only when messages:read is allowed.
         let note = entry(TimelineKind::Message, "", "Your login code is 482913");
-        assert!(!timeline_matches(&note, &q("4829"), false, false), "a hidden code");
-        assert!(timeline_matches(&note, &q("4829"), false, true), "codes allowed");
-        assert!(timeline_matches(&note, &q("LOGIN"), false, false));
+        assert!(!timeline_matches(&note, &q("4829"), false, false, false), "a hidden code");
+        assert!(timeline_matches(&note, &q("4829"), false, false, true), "codes allowed");
+        assert!(timeline_matches(&note, &q("LOGIN"), false, false, false));
+        assert!(!timeline_matches(&note, &q("LOGIN"), false, true, false), "messages hidden");
     }
 
     #[test]
@@ -856,5 +1011,98 @@ mod tests {
         assert_eq!(out["data"]["title"], "Bank");
         assert!(!out["data"]["body"].as_str().unwrap().contains("482913"));
         assert!(event_json(&e, true)["data"]["body"].as_str().unwrap().contains("482913"));
+    }
+
+    #[test]
+    fn event_array_and_nested_strings_are_cleaned() {
+        let long_name = format!("{}.txt", "a".repeat(250));
+        let e = Event {
+            seq: 4,
+            ts: 2,
+            kind: "transfer.started",
+            scope: Scope::Files,
+            device: None,
+            data: json!({
+                "names": [
+                    "photo\u{202E}gpj.exe\u{E0041}\u{0007}",
+                    long_name,
+                ],
+                "nested": { "title": "Note\u{200B}", "body": "Code 482913" },
+            }),
+        };
+        let out = event_json(&e, false);
+        let names = out["data"]["names"].as_array().unwrap();
+        assert_eq!(names[0], "photogpj.exe");
+        assert!(names[1].as_str().unwrap().ends_with(" [cut]"));
+        assert_eq!(out["data"]["nested"]["title"], "Note");
+        assert!(!out["data"]["nested"]["body"].as_str().unwrap().contains("482913"));
+    }
+
+    #[test]
+    fn notification_posted_events_respect_hidden_rules() {
+        use std::{collections::BTreeSet, sync::Arc};
+
+        use nectarlink_core::DeviceId;
+        use nectarlink_protocol::messages::{MediaPlayer, Notification};
+
+        use crate::host::{ActionHost, BoxFuture, ConfirmRequest, Decision};
+
+        #[derive(Debug)]
+        struct FilterHost {
+            hidden_app: &'static str,
+            hidden_key: (DeviceId, &'static str),
+        }
+
+        impl ActionHost for FilterHost {
+            fn confirm(&self, _: ConfirmRequest, _: u64) -> BoxFuture<Decision> {
+                Box::pin(async { Decision::Deny })
+            }
+            fn notifications(&self) -> Vec<(DeviceId, Notification)> {
+                Vec::new()
+            }
+            fn is_app_hidden(&self, app: &str) -> bool {
+                app == self.hidden_app
+            }
+            fn is_notification_hidden(&self, device: DeviceId, key: &str) -> bool {
+                device == self.hidden_key.0 && key == self.hidden_key.1
+            }
+            fn media_players(&self) -> Vec<(Option<DeviceId>, MediaPlayer)> {
+                Vec::new()
+            }
+            fn pc_clipboard_read(&self) -> Result<String, String> {
+                Err(UNSUPPORTED.into())
+            }
+            fn pc_clipboard_write(&self, _: &str) -> Result<(), String> {
+                Err(UNSUPPORTED.into())
+            }
+            fn pc_lock(&self) -> Result<(), String> {
+                Err(UNSUPPORTED.into())
+            }
+            fn transfers(&self) -> Vec<Value> {
+                Vec::new()
+            }
+            fn calls(&self) -> Vec<(DeviceId, Value)> {
+                Vec::new()
+            }
+        }
+
+        let dev_a = DeviceId([1; 32]);
+        let dev_b = DeviceId([2; 32]);
+        let host = Arc::new(FilterHost { hidden_app: "com.hidden.app", hidden_key: (dev_a, "hidden-key") });
+        let ctx = Ctx::for_test(host, None, BTreeSet::new());
+
+        let posted = |device, app, key| Event {
+            seq: 1,
+            ts: 1,
+            kind: "notification.posted",
+            scope: Scope::Notifications,
+            device: Some(device),
+            data: json!({ "app": app, "key": key, "title": "t", "body": "b" }),
+        };
+
+        assert!(!notification_event_allowed(&ctx, &posted(dev_a, "com.hidden.app", "ok-key")));
+        assert!(!notification_event_allowed(&ctx, &posted(dev_a, "com.visible.app", "hidden-key")));
+        assert!(notification_event_allowed(&ctx, &posted(dev_a, "com.visible.app", "ok-key")));
+        assert!(notification_event_allowed(&ctx, &posted(dev_b, "com.visible.app", "hidden-key")));
     }
 }

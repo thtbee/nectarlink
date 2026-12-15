@@ -24,19 +24,50 @@ use serde_json::json;
 use crate::{
     bridge::app::{describe, open_dialer, show_message, show_message_with_action},
     core_host,
+    platform::clipboard::{self, Clip},
     state::Changes,
-    win::clipboard::{self, Clip},
 };
 
 /// Toast group and action ID for smart clipboard context chips.
 pub const TOAST_GROUP: &str = "clipboard";
 pub const ACTION_CLIP_SUGGESTION: &str = "clip_action";
 
+/// An app entry shown in Settings' clipboard exclusion editor (#1279).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExcludedAppEntry {
+    /// Executable file name (e.g. `"KeePassXC.exe"`), used for matching and storage.
+    pub exe: String,
+    /// Display name shown in the UI (e.g. `"KeePassXC"` or `"Google Chrome"`).
+    pub name: String,
+    /// `data:image/png;base64,...` icon if cheaply available, or empty.
+    pub icon: String,
+    /// Exclusion mode for listed apps: `"excluded"` or `"history_only"` (empty
+    /// for running-app picker candidates).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub mode: String,
+}
+
+/// Fallback display name when no executable metadata is available: strips a
+/// trailing `.exe` (case-insensitive) from `exe`.
+pub fn display_name_from_exe(exe: &str) -> String {
+    let trimmed = exe.trim();
+    let bytes = trimmed.as_bytes();
+    if bytes.len() > 4 && bytes[bytes.len() - 4..].eq_ignore_ascii_case(b".exe") {
+        trimmed[..bytes.len() - 4].to_owned()
+    } else {
+        trimmed.to_owned()
+    }
+}
+
 /// The "Send what you copy to your phone" preference.
 static AUTO_SEND: AtomicBool = AtomicBool::new(true);
 
 /// The "Keep clipboard history" preference.
 static HISTORY_ENABLED: AtomicBool = AtomicBool::new(true);
+
+/// The "Move a copied item to the top" preference (#1293).
+static MOVE_TO_TOP: AtomicBool = AtomicBool::new(true);
 
 /// The "Suggest actions for copied text" preference.
 static SUGGEST_ACTIONS: AtomicBool = AtomicBool::new(true);
@@ -96,7 +127,7 @@ pub fn set_suggest_actions(on: bool) {
     SUGGEST_ACTIONS.store(on, Ordering::Relaxed);
     if !on {
         *LAST_SUGGESTION.lock().unwrap_or_else(|e| e.into_inner()) = None;
-        crate::win::toast::remove_device(TOAST_GROUP);
+        crate::platform::toast::remove_device(TOAST_GROUP);
     }
 }
 
@@ -108,8 +139,16 @@ pub fn set_history_enabled(on: bool) {
     core_host::host().hub.changed(Changes::CLIPBOARD);
 }
 
+pub fn set_move_to_top(on: bool) {
+    MOVE_TO_TOP.store(on, Ordering::Relaxed);
+    if let Some(node) = core_host::node() {
+        let _ = node.set_clipboard_history_move_to_top(on);
+    }
+}
+
 pub fn apply_history_setting(node: &Node) {
     let _ = node.set_clipboard_history_enabled(HISTORY_ENABLED.load(Ordering::Relaxed));
+    let _ = node.set_clipboard_history_move_to_top(MOVE_TO_TOP.load(Ordering::Relaxed));
     core_host::host().hub.changed(Changes::CLIPBOARD);
 }
 
@@ -141,23 +180,32 @@ pub fn history_json() -> String {
     let items: Vec<serde_json::Value> = entries
         .into_iter()
         .map(|entry| {
-            let kind = match entry.kind {
-                ClipboardItemKind::Text => "text",
-                ClipboardItemKind::Image => "image",
-            };
-            json!({
-                "id": entry.id,
-                "kind": kind,
-                "text": entry.text,
-                "imageDataUrl": cached.get(&entry.id).cloned().unwrap_or_default(),
-                "deviceName": entry.device_name,
-                "incoming": entry.incoming,
-                "timestamp": entry.timestamp,
-                "pinned": entry.pinned,
-            })
+            let image_data_url = cached.get(&entry.id).cloned().unwrap_or_default();
+            history_item_json(entry, image_data_url)
         })
         .collect();
     serde_json::Value::Array(items).to_string()
+}
+
+/// One clip of the history, as QML reads it.
+fn history_item_json(
+    entry: nectarlink_core::ClipboardHistoryEntry,
+    image_data_url: String,
+) -> serde_json::Value {
+    let kind = match entry.kind {
+        ClipboardItemKind::Text => "text",
+        ClipboardItemKind::Image => "image",
+    };
+    json!({
+        "id": entry.id,
+        "kind": kind,
+        "text": entry.text,
+        "imageDataUrl": image_data_url,
+        "deviceName": entry.device_name,
+        "incoming": entry.incoming,
+        "timestamp": entry.timestamp,
+        "pinned": entry.pinned,
+    })
 }
 
 /// Decrypts and shrinks the given history images on a worker thread, then
@@ -169,14 +217,15 @@ fn make_thumbs(node: Node, ids: Vec<String>) {
         THUMBS_ASKED.store(true, Ordering::Release);
         return;
     }
-    std::thread::spawn(move || {
+    let spawned = nectarlink_core::threads::spawn("clipboard-thumbs", move || {
         let mut made = false;
         for id in ids {
             let url = node
                 .clipboard_history_image(&id)
-                .and_then(|(_, bytes)| crate::win::image::decode(&bytes).ok())
+                .and_then(|(_, bytes)| crate::platform::image::decode(&bytes).ok())
                 .and_then(|bitmap| {
-                    crate::win::image::encode_png(&crate::win::image::scale_to(&bitmap, THUMB_SIZE)).ok()
+                    crate::platform::image::encode_png(&crate::platform::image::scale_to(&bitmap, THUMB_SIZE))
+                        .ok()
                 })
                 .map(|png| format!("data:image/png;base64,{}", BASE64.encode(&png)))
                 .unwrap_or_default();
@@ -194,19 +243,57 @@ fn make_thumbs(node: Node, ids: Vec<String>) {
             core_host::host().hub.changed(Changes::CLIPBOARD | Changes::TIMELINE);
         }
     });
+    if spawned.is_none() {
+        // The next refresh asks again.
+        MAKING_THUMBS.store(false, Ordering::Release);
+    }
 }
 
-pub fn copy_history_item(id: &str) {
-    let Some(node) = core_host::node() else { return };
+pub fn copy_history_item(id: &str) -> bool {
+    let Some(node) = core_host::node() else { return false };
     match node.copy_clipboard_history(id) {
-        Ok(()) => show_message(tr!("Clipboard", "Copied to clipboard")),
-        Err(e) => show_message(describe(&e)),
+        Ok(()) => {
+            show_message(tr!("Clipboard", "Copied to clipboard"));
+            true
+        }
+        Err(e) => {
+            show_message(describe(&e));
+            false
+        }
     }
 }
 
 pub fn pin_history_item(id: &str, pinned: bool) {
     if let Some(node) = core_host::node() {
         let _ = node.pin_clipboard_history(id, pinned);
+    }
+}
+
+pub fn move_pinned_history_item(id: &str, before_id: Option<&str>) {
+    let Some(node) = core_host::node() else { return };
+    if let Err(error) = node.move_pinned_clipboard_history(id, before_id) {
+        show_message(describe(&error));
+    }
+}
+
+pub fn edit_history_text(id: &str, text: &str) {
+    let Some(node) = core_host::node() else { return };
+    if let Err(error) = node.edit_clipboard_history_text(id, text) {
+        show_message(describe(&error));
+    }
+}
+
+pub fn clear_history_range(minutes: i32) {
+    let Some(node) = core_host::node() else { return };
+    if minutes <= 0 {
+        return;
+    }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_secs() as i64);
+    let cutoff = now.saturating_sub(i64::from(minutes) * 60);
+    if let Err(error) = node.clear_clipboard_history_since(Some(cutoff)) {
+        show_message(describe(&error));
     }
 }
 
@@ -217,8 +304,21 @@ pub fn delete_history_item(id: &str) {
 }
 
 pub fn clear_history() {
-    if let Some(node) = core_host::node() {
-        let _ = node.clear_clipboard_history();
+    if let Some(node) = core_host::node()
+        && let Err(error) = node.clear_clipboard_history()
+    {
+        show_message(describe(&error));
+    }
+}
+
+/// Clears clipboard history but keeps pinned clips: what every Clear history
+/// does (Home, the Shelf, Settings). Pins go only when the Shelf's Clear all
+/// history is told to remove them too (#1303).
+pub fn clear_unpinned_history() {
+    if let Some(node) = core_host::node()
+        && let Err(error) = node.clear_recent_clipboard_history()
+    {
+        show_message(describe(&error));
     }
 }
 
@@ -253,13 +353,16 @@ fn receivers() -> Vec<DeviceId> {
 }
 
 /// The user copied text or an image on this PC.
-fn on_copy(clip: Clip) {
+fn on_copy(clip: Clip, no_history: bool) {
     if !AUTO_SEND.load(Ordering::Relaxed) {
         return;
     }
     let Some(node) = core_host::node() else { return };
     let devices = receivers();
     if devices.is_empty() {
+        return;
+    }
+    if matches!(clip, Clip::Excluded) {
         return;
     }
     if matches!(clip, Clip::Private) {
@@ -276,11 +379,12 @@ fn on_copy(clip: Clip) {
         });
         return;
     }
+    let skip_history = node.clipboard_history_policy().0;
     core_host::spawn(async move {
         let Some(content) = Content::from_clip(clip).await else { return };
         for device in devices {
             // Automatic: nothing to tell the user if a phone can't take it.
-            if let Err(e) = content.send(&node, device).await {
+            if let Err(e) = content.send(&node, device, skip_history, no_history).await {
                 tracing::debug!(device = %device.short(), error = %e, "clipboard not sent");
             }
         }
@@ -306,17 +410,40 @@ impl Content {
                 }
                 Err(_) => None,
             },
-            Clip::Private | Clip::Empty => None,
+            Clip::Private | Clip::Excluded | Clip::Empty => None,
         }
     }
 
-    async fn send(&self, node: &Node, device: DeviceId) -> Result<(), Error> {
+    async fn send(
+        &self,
+        node: &Node,
+        device: DeviceId,
+        skip_history: bool,
+        no_history: bool,
+    ) -> Result<(), Error> {
         match self {
             Content::Text { text, html, rtf } => {
-                node.send_clipboard_rich(device, text.clone(), html.clone(), rtf.clone()).await
+                node.send_clipboard_rich_with_options(
+                    device,
+                    text.clone(),
+                    html.clone(),
+                    rtf.clone(),
+                    skip_history,
+                    no_history,
+                )
+                .await
             }
             Content::Png(png) if png.len() as u64 > CLIP_MAX_IMAGE_BYTES => Err(Error::TooLarge),
-            Content::Png(png) => node.send_clipboard_image(device, "image/png".into(), png.clone()).await,
+            Content::Png(png) => {
+                node.send_clipboard_image_with_options(
+                    device,
+                    "image/png".into(),
+                    png.clone(),
+                    skip_history,
+                    no_history,
+                )
+                .await
+            }
         }
     }
 }
@@ -329,9 +456,15 @@ pub fn send_now(device: DeviceId) {
         let online = s.device(&device).is_some_and(|d| matches!(d.link, LinkState::Online { .. }));
         (name, online)
     });
-    let clip = clipboard::read();
+    let (clip, no_history) = clipboard::read_for_sync();
     let image = matches!(clip, Clip::Image(_));
     match clip {
+        Clip::Excluded => {
+            return show_message(tr!(
+                "Clipboard",
+                "What you copied came from an excluded app, so it wasn't sent."
+            ));
+        }
         Clip::Private => {
             let Some(text) = crate::settings::sync_passwords().then(clipboard::read_private_text).flatten()
             else {
@@ -363,11 +496,12 @@ pub fn send_now(device: DeviceId) {
         }
         Clip::Text { .. } | Clip::Image(_) => {}
     }
+    let skip_history = node.clipboard_history_policy().0;
     core_host::spawn(async move {
         let Some(content) = Content::from_clip(clip).await else {
             return show_message(tr!("Clipboard", "That image can't be read."));
         };
-        match content.send(&node, device).await {
+        match content.send(&node, device, skip_history, no_history).await {
             Ok(()) => {
                 if !crate::bridge::app::show_offline_queued_toast(device, None) {
                     show_message(tr!("Clipboard", "Sent to %1.", name));
@@ -433,7 +567,7 @@ pub fn on_event(event: &NodeEvent) {
             let label = suggestion.action_label();
             *LAST_SUGGESTION.lock().unwrap_or_else(|e| e.into_inner()) = Some((*device, suggestion));
             show_message_with_action(tr!("Clipboard", "Copied from %1.", name), label);
-            crate::win::toast::show(crate::win::toast::Toast {
+            crate::platform::toast::show(crate::platform::toast::Toast {
                 device: TOAST_GROUP.into(),
                 key: "clip_suggestion".into(),
                 title: tr!("Clipboard", "Copied from %1", name),
@@ -446,6 +580,7 @@ pub fn on_event(event: &NodeEvent) {
                 silent: true,
                 progress: None,
                 call: false,
+                persistent: false,
             });
         } else {
             *LAST_SUGGESTION.lock().unwrap_or_else(|e| e.into_inner()) = None;
@@ -460,20 +595,96 @@ pub fn run_last_suggestion() {
     let Some((device, suggestion)) = LAST_SUGGESTION.lock().unwrap_or_else(|e| e.into_inner()).clone() else {
         return;
     };
-    crate::win::toast::remove(TOAST_GROUP, "clip_suggestion");
+    crate::platform::toast::remove(TOAST_GROUP, "clip_suggestion");
     let result = match suggestion.kind {
-        ClipKind::WebLink => crate::win::shell::open_url(&suggestion.target),
-        ClipKind::StreetAddress => crate::win::shell::open_maps(&suggestion.target),
+        ClipKind::WebLink => crate::platform::shell::open_url(&suggestion.target),
+        ClipKind::StreetAddress => crate::platform::shell::open_maps(&suggestion.target),
         ClipKind::PhoneNumber => {
             open_dialer(Some(device), &suggestion.target);
             Ok(())
         }
         ClipKind::TrackingNumber => {
-            crate::win::shell::open_url(&nectarlink_core::tracking_search_url(&suggestion.target))
+            crate::platform::shell::open_url(&nectarlink_core::tracking_search_url(&suggestion.target))
         }
-        ClipKind::Email => crate::win::shell::open_mailto(&suggestion.target),
+        ClipKind::Email => crate::platform::shell::open_mailto(&suggestion.target),
     };
     if let Err(e) = result {
         tracing::debug!(kind = ?suggestion.kind, error = %e, "clipboard suggestion action failed");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use nectarlink_core::ClipboardHistoryEntry;
+
+    use super::*;
+
+    fn entry(
+        id: &str,
+        kind: ClipboardItemKind,
+        text: &str,
+        incoming: bool,
+        pinned: bool,
+    ) -> ClipboardHistoryEntry {
+        ClipboardHistoryEntry {
+            id: id.into(),
+            kind,
+            text: text.into(),
+            mime: (kind == ClipboardItemKind::Image).then(|| "image/png".into()),
+            device_name: "Pixel 9".into(),
+            device_id: None,
+            incoming,
+            timestamp: 1_700_000_000,
+            pinned,
+        }
+    }
+
+    // What Home's clipboard card and the history sheet read from
+    // AppController.clipboardHistory: field names and types stay put.
+    #[test]
+    fn history_items_keep_the_shape_qml_reads() {
+        assert_eq!(
+            history_item_json(entry("c1", ClipboardItemKind::Text, "hello", true, true), String::new()),
+            json!({
+                "id": "c1",
+                "kind": "text",
+                "text": "hello",
+                "imageDataUrl": "",
+                "deviceName": "Pixel 9",
+                "incoming": true,
+                "timestamp": 1_700_000_000,
+                "pinned": true,
+            })
+        );
+        assert_eq!(
+            history_item_json(
+                entry("c2", ClipboardItemKind::Image, "", false, false),
+                "data:image/png;base64,AAAA".into()
+            ),
+            json!({
+                "id": "c2",
+                "kind": "image",
+                "text": "",
+                "imageDataUrl": "data:image/png;base64,AAAA",
+                "deviceName": "Pixel 9",
+                "incoming": false,
+                "timestamp": 1_700_000_000,
+                "pinned": false,
+            })
+        );
+    }
+
+    #[test]
+    fn history_is_an_empty_list_without_a_node() {
+        assert_eq!(history_json(), "[]");
+    }
+
+    #[test]
+    fn display_name_strips_exe_and_handles_unicode() {
+        assert_eq!(display_name_from_exe("KeePassXC.exe"), "KeePassXC");
+        assert_eq!(display_name_from_exe("NOTEPAD.EXE"), "NOTEPAD");
+        assert_eq!(display_name_from_exe(".exe"), ".exe");
+        assert_eq!(display_name_from_exe("アプリ.exe"), "アプリ");
+        assert_eq!(display_name_from_exe("アプリa"), "アプリa");
     }
 }

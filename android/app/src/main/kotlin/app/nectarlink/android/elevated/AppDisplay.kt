@@ -12,6 +12,7 @@ import android.media.MediaFormat
 import android.os.Build
 import android.os.Looper
 import android.view.Surface
+import app.nectarlink.android.mirror.EncoderSize
 import java.io.DataOutputStream
 import java.io.OutputStream
 
@@ -42,10 +43,13 @@ class AppDisplay(
     /** Counts as use of the phone's own screen while it's woken for windows, every few seconds. */
     private val keepPhoneActive: () -> Unit = {},
 ) {
+    /** An encoder at [width] x [height]: the size asked for, or less if that's all it takes (#1225). */
     private data class EncodedSurface(
         val codecName: String,
         val codec: MediaCodec,
         val surface: Surface,
+        val width: Int,
+        val height: Int,
     )
 
     @Volatile private var running = true
@@ -57,6 +61,8 @@ class AppDisplay(
     /** The display's size and density now, to turn it with its app. */
     @Volatile private var size = Triple(width, height, dpi)
     private var lastRotationCheck = 0L
+    /** Whether the display may turn to its app's shape now. */
+    private val turns = AppTurns()
     private var display: VirtualDisplay? = null
     /** Owns [display] when it has one; closed after it. */
     private var device: VirtualDevice? = null
@@ -66,11 +72,16 @@ class AppDisplay(
         private set
 
     /** Streams until [stop] or until [out] fails; starts [pkg] on the display first (or mirrors the main screen when `pkg == "-"`). */
-    fun run(pkg: String, out: OutputStream, userId: Int = 0) {
+    fun run(pkg: String, out: OutputStream, userId: Int = 0, cloned: Boolean = false) {
         val fullScreen = pkg == "-"
+        // The size last asked for, and the one the encoder took for it.
+        var askedW = width
+        var askedH = height
         var curW = width
         var curH = height
         var curDpi = dpi
+        // Whether this window forced its display's density, to take it off at the end.
+        var densityForced = false
         var codec: MediaCodec? = null
         var surface: Surface? = null
         val data = DataOutputStream(out.buffered(1 shl 16))
@@ -78,6 +89,9 @@ class AppDisplay(
             val first = createEncoder(curW, curH)
             codec = first.codec
             surface = first.surface
+            curW = first.width
+            curH = first.height
+            size = Triple(curW, curH, curDpi)
             val made = if (fullScreen) {
                 createMirrorDisplay(curW, curH, curDpi, first.surface)
             } else {
@@ -91,10 +105,17 @@ class AppDisplay(
             codecForKeyframes = first.codec
             writeConfig(data, curW, curH, displayId, first.codecName)
             if (!fullScreen) {
-                launch(pkg, displayId, userId)
+                stayInteractive(displayId)
+                // An app doesn't come up on a display that's asleep: wake the
+                // phone (its own screen kept dark) before starting it (#1221).
+                // A plain display's window woke it when the display was made.
+                val phone = if (sleepsWithPhone) phoneInteractive?.invoke() else null
+                if (WindowWake.wakeToStart(displayInteractive?.invoke(), phone, sleepsWithPhone, plainDisplay = device == null)) {
+                    wakePhone()
+                }
+                launch(pkg, displayId, userId, cloned)
                 watchActivities(displayId)
                 keepActive(displayId)
-                stayInteractive(displayId)
             }
             while (running) {
                 val activeCodec = codec ?: break
@@ -102,12 +123,12 @@ class AppDisplay(
                 if (!running) break
                 val (newW, newH, newDpi) = nextSize ?: continue
                 nextSize = null
-                if (newW == curW && newH == curH && newDpi == curDpi) continue
-                if (newW == curW && newH == curH) {
+                if (newW == askedW && newH == askedH && newDpi == curDpi) continue
+                if (newW == askedW && newH == askedH) {
                     // Only the density (the PC's zoom): the picture's size
                     // stays, so the encoder does too, and nothing restarts.
                     made.resize(curW, curH, newDpi)
-                    forceDensity(fullScreen, displayId, newDpi)
+                    if (forceDensity(fullScreen, displayId, newDpi)) densityForced = true
                     curDpi = newDpi
                     size = Triple(curW, curH, curDpi)
                     continue
@@ -122,10 +143,12 @@ class AppDisplay(
                 codec = next.codec
                 surface = next.surface
                 codecForKeyframes = next.codec
-                made.resize(newW, newH, newDpi)
+                made.resize(next.width, next.height, newDpi)
                 made.surface = next.surface
-                curW = newW
-                curH = newH
+                askedW = newW
+                askedH = newH
+                curW = next.width
+                curH = next.height
                 curDpi = newDpi
                 size = Triple(curW, curH, curDpi)
                 writeConfig(data, curW, curH, displayId, next.codecName)
@@ -137,7 +160,11 @@ class AppDisplay(
                 }
             }
         } finally {
-            forceDensity(fullScreen, displayId, null)
+            if (mayForceDensity(fullScreen, displayId) &&
+                resetDensityAtEnd(densityForced, WindowDensity.shared.densityOf(displayId), curDpi)
+            ) {
+                forceDensity(fullScreen, displayId, null)
+            }
             running = false
             codecForKeyframes = null
             runCatching { codec?.stop() }
@@ -159,7 +186,8 @@ class AppDisplay(
      * window, #126) turns the display (it rotates with its content). The
      * picture then came out on its side and taps landed elsewhere, so the
      * display takes the app's shape instead: the same size the other way
-     * round, which the PC's window follows.
+     * round, which the PC's window follows. Once per size ([AppTurns]), so
+     * it can't flip back and forth (#1040).
      */
     private fun followAppOrientation() {
         // Not the phone's own screen (mirroring it uses this loop too).
@@ -168,10 +196,10 @@ class AppDisplay(
         if (now - lastRotationCheck < ROTATION_CHECK_MS) return
         lastRotationCheck = now
         val rotation = runCatching { display?.display?.rotation }.getOrNull() ?: return
-        if (rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270) {
-            val (w, h, d) = size
-            nextSize = Triple(h, w, d)
-        }
+        val sideways = rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270
+        val (w, h, d) = size
+        val (turnedW, turnedH) = turns.next(w, h, sideways) ?: return
+        nextSize = Triple(turnedW, turnedH, d)
     }
 
     fun resize(w: Int, h: Int, newDpi: Int) {
@@ -179,10 +207,13 @@ class AppDisplay(
     }
 
     @Volatile private var codecForKeyframes: MediaCodec? = null
+    private val keyframeAsks = app.nectarlink.android.mirror.KeyframeAsks()
 
     /** The PC's decoder lost its place: a keyframe next. */
     fun requestKeyframe() {
         val codec = codecForKeyframes ?: return
+        // Every frame dropped on a slow link asks again; the next one asked after the interval goes through.
+        if (!keyframeAsks.take(android.os.SystemClock.elapsedRealtime())) return
         runCatching {
             codec.setParameters(android.os.Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) })
         }
@@ -198,8 +229,13 @@ class AppDisplay(
         else -> MediaFormat.MIMETYPE_VIDEO_AVC
     }
 
-    private fun createEncoderForCodec(name: String, w: Int, h: Int): EncodedSurface {
+    private fun createEncoderForCodec(name: String, askedW: Int, askedH: Int): EncodedSurface {
         val mime = mimeForCodec(name)
+        val codec = MediaCodec.createEncoderByType(mime)
+        val (w, h) = EncoderSize.fit(askedW, askedH, EncoderSize.limits(codec, mime))
+        if (w != askedW || h != askedH) {
+            android.util.Log.i("AppDisplay", "${codec.name} can't take ${askedW}x$askedH; encoding at ${w}x$h")
+        }
         val format = MediaFormat.createVideoFormat(mime, w, h).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
@@ -221,13 +257,12 @@ class AppDisplay(
                 setInteger(MediaFormat.KEY_LATENCY, 1)
             }
         }
-        val codec = MediaCodec.createEncoderByType(mime)
         var surface: Surface? = null
         try {
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             surface = codec.createInputSurface()
             codec.start()
-            return EncodedSurface(name, codec, surface)
+            return EncodedSurface(name, codec, surface, w, h)
         } catch (error: Exception) {
             runCatching { surface?.release() }
             runCatching { codec.release() }
@@ -400,17 +435,13 @@ class AppDisplay(
      */
     /**
      * Forces (or with `null` resets) the density of an app window's own
-     * display. Never the phone's screen: `wm density` on it would stay after
-     * the window, and after a restart.
+     * display. Never the phone's screen: a forced density on it would stay
+     * after the window, and after a restart. [WindowDensity] watches the
+     * phone's screen while it does this, and stops for good if it changes
+     * (#1421). Whether it was applied.
      */
-    private fun forceDensity(fullScreen: Boolean, display: Int, dpi: Int?) {
-        if (!mayForceDensity(fullScreen, display)) return
-        runCatching {
-            Runtime.getRuntime()
-                .exec(arrayOf("wm", "density", dpi?.toString() ?: "reset", "-d", display.toString()))
-                .waitFor()
-        }.onFailure { System.err.println("can't set the density of display $display: $it") }
-    }
+    private fun forceDensity(fullScreen: Boolean, display: Int, dpi: Int?): Boolean =
+        mayForceDensity(fullScreen, display) && WindowDensity.shared.force(display, dpi)
 
     /** Hides the soft keyboard on this virtual display so typing from the PC never pops it up on the phone. */
     private fun hideIme(display: Int) {
@@ -429,16 +460,8 @@ class AppDisplay(
         }
     }
 
-    private fun launch(pkg: String, display: Int, userId: Int = 0) {
-        // By its launcher activity's name: a package-only launcher intent isn't resolved on some
-        // phones (Samsung's One UI answers "intent not resolved"), and nothing would open.
-        val target = launcherActivity(pkg, userId)?.let { arrayOf("-n", it) }
-            ?: userId.takeIf { it > 0 }?.let { launcherActivity(pkg, 0)?.let { act -> arrayOf("-n", act) } }
-            ?: arrayOf("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", pkg)
-        val userArgs = if (userId > 0) arrayOf("--user", userId.toString()) else emptyArray()
-        val command = arrayOf("am", "start") + userArgs +
-            arrayOf("--display", display.toString(), "--windowingMode", "1") + target +
-            arrayOf("-f", (FLAG_NEW_TASK or FLAG_MULTIPLE_TASK).toString())
+    private fun launch(pkg: String, display: Int, userId: Int, cloned: Boolean) {
+        val command = launchCommand(pkg, display, userId, cloned, ::launcherActivity)
         val process = Runtime.getRuntime().exec(command)
         val said = process.inputStream.bufferedReader().readText() + process.errorStream.bufferedReader().readText()
         process.waitFor()
@@ -449,7 +472,7 @@ class AppDisplay(
     }
 
     /** `pkg/.Activity` for the package's launcher activity in [userId], or null. */
-    private fun launcherActivity(pkg: String, userId: Int = 0): String? = runCatching {
+    private fun launcherActivity(pkg: String, userId: Int): String? = runCatching {
         val process = Runtime.getRuntime().exec(
             arrayOf(
                 "cmd", "package", "resolve-activity", "--brief", "--user", userId.toString(),
@@ -586,6 +609,32 @@ class AppDisplay(
     }.getOrDefault(true)
 
     companion object {
+        /**
+         * `am start` for [pkg] on [display] in [userId]'s profile. By its launcher
+         * activity's name ([resolveActivity] asks for it in a user): a package-only
+         * launcher intent isn't resolved on some phones (Samsung's One UI answers
+         * "intent not resolved"), and nothing would open.
+         */
+        internal fun launchCommand(
+            pkg: String,
+            display: Int,
+            userId: Int,
+            cloned: Boolean = false,
+            resolveActivity: (String, Int) -> String?,
+        ): Array<String> {
+            // A work app by its own profile's activity: the same app in the
+            // personal profile can be another version. Some OEM clone profiles
+            // only resolve their launcher in the owner.
+            val activity = resolveActivity(pkg, userId)
+                ?: if (cloned) resolveActivity(pkg, 0) else null
+            val target = activity?.let { arrayOf("-n", it) }
+                ?: arrayOf("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", pkg)
+            val userArgs = if (userId > 0) arrayOf("--user", userId.toString()) else emptyArray()
+            return arrayOf("am", "start") + userArgs +
+                arrayOf("--display", display.toString(), "--windowingMode", "1") + target +
+                arrayOf("-f", (FLAG_NEW_TASK or FLAG_MULTIPLE_TASK).toString())
+        }
+
         const val KIND_CONFIG = 0
         const val KIND_FRAME = 1
         const val KIND_KEYFRAME = 2
@@ -642,6 +691,17 @@ class AppDisplay(
          * the phone's own screen, and a display not made yet is -1.
          */
         fun mayForceDensity(fullScreen: Boolean, display: Int): Boolean = !fullScreen && display > 0
+
+        /**
+         * Whether a window's display has its forced density taken off as the
+         * window ends: when the window forced one ([forced]), or when the
+         * display is drawn at a [density] other than the [dpi] it was given,
+         * one left on it by an earlier window of the same name that never got
+         * to take it off. A window that never zoomed, on a display at its own
+         * density, leaves the window manager alone (#1421).
+         */
+        fun resetDensityAtEnd(forced: Boolean, density: Int?, dpi: Int): Boolean =
+            forced || (density != null && density != dpi)
     }
 }
 
@@ -722,9 +782,18 @@ internal object UserActivity {
     /**
      * A call that counts as activity on [display] (false once Android refuses
      * it), or null if there is none. Before Android 12 activity is for the
-     * whole device.
+     * whole device. The screen may still dim.
      */
-    fun forDisplay(display: Int): (() -> Boolean)? {
+    fun forDisplay(display: Int): (() -> Boolean)? = call(display, EVENT_OTHER, NO_CHANGE_LIGHTS)
+
+    /**
+     * Like [forDisplay], but as a touch: a dimmed screen lights up again, as
+     * it would for a finger on it (#528). Like any activity, it doesn't wake
+     * a screen that's asleep.
+     */
+    fun touchOn(display: Int): (() -> Boolean)? = call(display, EVENT_TOUCH, 0)
+
+    private fun call(display: Int, event: Int, flags: Int): (() -> Boolean)? {
         val manager = power ?: return null
         val perDisplay = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
         val int = Int::class.javaPrimitiveType
@@ -740,9 +809,9 @@ internal object UserActivity {
             val now = android.os.SystemClock.uptimeMillis()
             runCatching {
                 if (perDisplay) {
-                    method.invoke(manager, display, now, EVENT_OTHER, NO_CHANGE_LIGHTS)
+                    method.invoke(manager, display, now, event, flags)
                 } else {
-                    method.invoke(manager, now, EVENT_OTHER, NO_CHANGE_LIGHTS)
+                    method.invoke(manager, now, event, flags)
                 }
             }.onFailure { System.err.println("user activity: $it") }.isSuccess
         }
@@ -770,6 +839,9 @@ internal object UserActivity {
 
     /** PowerManager.USER_ACTIVITY_EVENT_OTHER. */
     private const val EVENT_OTHER = 0
+
+    /** PowerManager.USER_ACTIVITY_EVENT_TOUCH. */
+    private const val EVENT_TOUCH = 2
 
     /** PowerManager.USER_ACTIVITY_FLAG_NO_CHANGE_LIGHTS: the screen may still dim. */
     private const val NO_CHANGE_LIGHTS = 1

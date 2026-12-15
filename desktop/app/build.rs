@@ -10,6 +10,8 @@ use std::{
 };
 
 use cxx_qt_build::{CxxQtBuilder, QmlFile, QmlModule};
+#[cfg(windows)]
+use windows::{Win32::Graphics::Direct3D::Fxc::D3DCompile, core::s};
 
 // The mark the app draws at runtime, rendered here for the .exe's icon.
 #[path = "src/mark.rs"]
@@ -17,6 +19,8 @@ mod mark;
 
 const QML: &[&str] = &[
     "qml/App.qml",
+    "qml/CameraWindow.qml",
+    "qml/EdgeDropWindow.qml",
     "qml/IslandWindow.qml",
     "qml/LaserOverlay.qml",
     "qml/MainWindow.qml",
@@ -28,63 +32,111 @@ const QML: &[&str] = &[
     "qml/components/AppsSheet.qml",
     "qml/components/Avatar.qml",
     "qml/components/Badge.qml",
+    "qml/components/BatteryPillText.qml",
     "qml/components/Button.qml",
     "qml/components/CallAudioTestCard.qml",
     "qml/components/CallCard.qml",
+    "qml/components/ChargeTargetPicker.qml",
     "qml/components/ChatAttachment.qml",
     "qml/components/ChatNote.qml",
     "qml/components/PictureViewer.qml",
     "qml/components/ZoomImage.qml",
     "qml/components/CaptionButtons.qml",
+    "qml/components/CaptionHole.qml",
     "qml/components/Card.qml",
     "qml/components/Chip.qml",
+    "qml/components/ClipboardExcludedAppsRow.qml",
+    "qml/components/ClipboardExcludedAppsSheet.qml",
     "qml/components/ContextMenu.qml",
     "qml/components/CodeDigits.qml",
     "qml/components/CommandPalette.qml",
+    "qml/components/ModalLayer.qml",
     "qml/components/DeckBadge.qml",
     "qml/components/Divider.qml",
     "qml/components/GlassRim.qml",
+    "qml/components/HdcControl.qml",
+    "qml/components/PageHost.qml",
     "qml/components/DoctorSheet.qml",
+    "qml/components/WebShareSheet.qml",
     "qml/components/WhatsNewPanel.qml",
     "qml/components/HistoryItem.qml",
+    "qml/components/HomeCardFrame.qml",
+    "qml/components/HomeChooseSheet.qml",
+    "qml/components/HomeDeviceLayout.qml",
+    "qml/components/HomeEditBar.qml",
+    "qml/components/HomeGallerySheet.qml",
+    "qml/components/HomeGrid.qml",
+    "qml/components/HomeLayoutController.qml",
+    "qml/components/HomePlayerPanel.qml",
     "qml/components/Icon.qml",
+    "qml/components/PathIcon.qml",
+    "qml/components/StrokeIcon.qml",
+    "qml/components/SettingsIcon.qml",
     "qml/components/IconButton.qml",
+    "qml/components/ToolbarIconButton.qml",
+    "qml/components/KeymapEditor.qml",
+    "qml/components/KeymapOverlay.qml",
+    "qml/components/LayerGate.qml",
     "qml/components/ListRow.qml",
+    "qml/components/MediaTrayRows.qml",
+    "qml/components/MediaHandoffToggles.qml",
+    "qml/components/PhoneControlsSections.qml",
     "qml/components/LockChip.qml",
     "qml/components/NavItem.qml",
     "qml/components/NewPill.qml",
+    "qml/components/NotificationAppRow.qml",
     "qml/components/NotificationAppSheet.qml",
     "qml/components/NotificationImageSheet.qml",
     "qml/components/NotificationItem.qml",
     "qml/components/NotificationUndoBar.qml",
     "qml/components/NowPlaying.qml",
     "qml/components/NowPlayingSelection.qml",
+    "qml/components/OpenLinkSheet.qml",
+    "qml/components/PhoneFilesPane.qml",
+    "qml/components/PhoneFolderBrowser.qml",
     "qml/components/PhoneFront.qml",
+    "qml/components/PhonePictureRow.qml",
     "qml/components/PhoneInstallPane.qml",
     "qml/components/PhonePickerSheet.qml",
+    "qml/components/PickerOpener.qml",
+    "qml/components/MirrorDragTray.qml",
     "qml/components/QrCode.qml",
+    "qml/components/QuickActionStrip.qml",
+    "qml/components/QuickActionTile.qml",
+    "qml/components/QuickToggleButton.qml",
     "qml/components/QuitFlow.qml",
     "qml/components/QuitRow.qml",
     "qml/components/QuitSheet.qml",
     "qml/components/FirstCloseSheet.qml",
     "qml/components/CloseChoiceRow.qml",
+    "qml/components/TrayClickRows.qml",
+    "qml/components/TrayActionSheet.qml",
+    "qml/components/CallMediaRows.qml",
     "qml/components/RelaySheet.qml",
     "qml/components/ReportSheet.qml",
     "qml/components/YourReportsSheet.qml",
     "qml/components/CrashCard.qml",
     "qml/components/DeviceMenu.qml",
+    "qml/components/DeviceMenuRow.qml",
+    "qml/components/DevicePillBar.qml",
+    "qml/components/RailDevice.qml",
+    "qml/components/RailDeviceStack.qml",
     "qml/components/RoundedImage.qml",
     "qml/components/Segmented.qml",
     "qml/components/ScrollRail.qml",
     "qml/components/Selection.qml",
     "qml/components/Sheet.qml",
+    "qml/components/ShelfDevicePicker.qml",
+    "qml/components/ShelfEdgeIndicator.qml",
     "qml/components/Spinner.qml",
     "qml/components/SyncModel.qml",
     "qml/components/StarPrompt.qml",
+    "qml/components/DiscordPresenceRow.qml",
     "qml/components/DiscordPrompt.qml",
     "qml/components/StatusDot.qml",
     "qml/components/Toast.qml",
     "qml/components/Toggle.qml",
+    "qml/components/MotionSpring.qml",
     "qml/components/TransferItem.qml",
     "qml/components/ValueSlider.qml",
     "qml/components/WheelScroll.qml",
@@ -97,8 +149,12 @@ const QML: &[&str] = &[
     "qml/components/RelatedLink.qml",
     "qml/components/SettingsFolds.qml",
     "qml/components/SettingsLogic.qml",
+    "qml/components/SettingsNav.qml",
     "qml/components/SettingsSection.qml",
+    "qml/components/SettingsBody.qml",
+    "qml/components/OnDemand.qml",
     "qml/components/StatusChip.qml",
+    "qml/components/UnlockExtra.qml",
     "qml/pages/AppsPage.qml",
     "qml/pages/CallsPage.qml",
     "qml/pages/ChatPage.qml",
@@ -120,11 +176,26 @@ const QML: &[&str] = &[
 ];
 
 /// QML singletons.
-const QML_SINGLETONS: &[&str] = &["qml/Tokens.qml", "qml/Theme.qml", "qml/Icons.qml", "qml/Links.qml"];
+const QML_SINGLETONS: &[&str] = &[
+    "qml/Tokens.qml",
+    "qml/Theme.qml",
+    "qml/Icons.qml",
+    "qml/StrokeIcons.qml",
+    "qml/Links.qml",
+    "qml/NotificationList.qml",
+    "qml/ModalStack.qml",
+];
 
-/// Bundled fonts (in `assets/fonts`), compiled in under `:/fonts/`.
-const FONTS: &[&str] =
-    &["Figtree.ttf", "InstrumentSerif-Regular.ttf", "SpaceMono-Regular.ttf", "SpaceMono-Bold.ttf"];
+/// Bundled fonts (under `assets`), compiled in under `:/fonts/`: the text
+/// faces, and the icon font `cargo xtask icons` cuts from Material Symbols.
+const FONTS: &[&str] = &[
+    "fonts/Figtree.ttf",
+    "fonts/InstrumentSerif-Regular.ttf",
+    "fonts/SpaceMono-Regular.ttf",
+    "fonts/SpaceMono-Bold.ttf",
+    ICON_FONT,
+];
+const ICON_FONT: &str = "icons/MaterialSymbolsRounded-NL.ttf";
 
 fn write_if_changed(path: &Path, content: impl AsRef<[u8]>) {
     let bytes = content.as_ref();
@@ -136,14 +207,20 @@ fn write_if_changed(path: &Path, content: impl AsRef<[u8]>) {
 /// Writes a resource file listing the fonts (they live outside this crate,
 /// so each needs an alias) and returns its path.
 fn fonts_qrc() -> PathBuf {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
     let mut qrc = String::from("<RCC>\n  <qresource prefix=\"/fonts\">\n");
     for font in FONTS {
-        let path = dir.join(font).canonicalize().unwrap_or_else(|e| panic!("missing font {font}: {e}"));
+        let path = dir.join(font).canonicalize().unwrap_or_else(|e| {
+            if *font == ICON_FONT {
+                panic!("missing the icon font assets/{font} ({e}): run `cargo xtask icons`")
+            }
+            panic!("missing font {font}: {e}")
+        });
         println!("cargo::rerun-if-changed={}", path.display());
         // rcc takes forward slashes; strip the verbatim prefix canonicalize adds.
         let path = path.display().to_string().trim_start_matches(r"\\?\").replace('\\', "/");
-        qrc.push_str(&format!("    <file alias=\"{font}\">{path}</file>\n"));
+        let alias = font.rsplit('/').next().unwrap_or(font);
+        qrc.push_str(&format!("    <file alias=\"{alias}\">{path}</file>\n"));
     }
     qrc.push_str("  </qresource>\n</RCC>\n");
     let out = PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR")).join("fonts.qrc");
@@ -151,16 +228,40 @@ fn fonts_qrc() -> PathBuf {
     out
 }
 
-/// Icon sizes in the .exe: what Explorer, the taskbar and Start ask for at
-/// 100–200% scale.
-const ICON_SIZES: &[u32] = &[16, 20, 24, 32, 40, 48, 64, 256];
+/// Windows only: the Qt Quick Controls style, as `:/qtquickcontrols2.conf`.
+/// The app draws no Controls itself; only QtQuick.Dialogs' own dialog does,
+/// when Windows' file picker can't be used. Qt would pick FluentWinUI3 on
+/// Windows 11 and Windows on 10, which the package leaves out
+/// (scripts/package.ps1), so the dialog uses Basic, which it keeps.
+fn controls_conf_qrc() -> PathBuf {
+    let out = PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR"));
+    let conf = out.join("qtquickcontrols2.conf");
+    write_if_changed(&conf, "[Controls]\nStyle=Basic\n");
+    let path = conf.display().to_string().replace('\\', "/");
+    let qrc = format!(
+        "<RCC>\n  <qresource prefix=\"/\">\n    \
+         <file alias=\"qtquickcontrols2.conf\">{path}</file>\n  </qresource>\n</RCC>\n"
+    );
+    let qrc_path = out.join("controls.qrc");
+    write_if_changed(&qrc_path, qrc);
+    qrc_path
+}
 
-/// An .ico file with the mark at every size, as 32-bit bitmaps (alpha used,
-/// AND mask empty).
+/// Icon sizes in the .exe: every size Explorer, the taskbar, Start and
+/// Alt+Tab ask for at 100 to 200% scale. Windows takes an exact match, or
+/// scales down the next size up, so each missing one comes out soft.
+const ICON_SIZES: &[u32] = &[16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 128, 256];
+
+/// An .ico file with the mark at every size: 32-bit bitmaps (alpha used,
+/// AND mask empty), and the 256 px frame as a PNG, which Windows reads since
+/// Vista and which keeps the file small.
 fn icon_file() -> Vec<u8> {
     let images: Vec<Vec<u8>> = ICON_SIZES
         .iter()
         .map(|&size| {
+            if size >= 256 {
+                return mark::render_png(size as usize);
+            }
             let rgba = mark::render(size as usize);
             let mask_row = size.div_ceil(32) * 4;
             let mut image = Vec::new();
@@ -406,9 +507,199 @@ fn compile_translations() {
     }
 }
 
+#[cfg(target_os = "linux")]
+fn qmake_query(prop: &str) -> Option<PathBuf> {
+    let qmake = std::env::var("QMAKE").unwrap_or_else(|_| "qmake6".into());
+    let out = std::process::Command::new(&qmake)
+        .args(["-query", prop])
+        .output()
+        .or_else(|_| std::process::Command::new("qmake").args(["-query", prop]).output())
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    (!s.is_empty()).then(|| PathBuf::from(s))
+}
+
+#[cfg(target_os = "linux")]
+fn detect_linux_layer_shell() -> Option<(PathBuf, PathBuf)> {
+    for var in [
+        "NECTARLINK_DISABLE_LAYER_SHELL",
+        "CPATH",
+        "CPLUS_INCLUDE_PATH",
+        "LIBRARY_PATH",
+        "CMAKE_PREFIX_PATH",
+        "NIX_CFLAGS_COMPILE",
+        "NIX_LDFLAGS",
+    ] {
+        println!("cargo:rerun-if-env-changed={var}");
+    }
+    if matches!(
+        std::env::var("NECTARLINK_DISABLE_LAYER_SHELL").as_deref(),
+        Ok("1" | "true" | "TRUE" | "yes" | "YES")
+    ) {
+        return None;
+    }
+
+    let mut include_dirs = Vec::new();
+    if let Ok(flags) = std::env::var("NIX_CFLAGS_COMPILE") {
+        let mut iter = flags.split_whitespace();
+        while let Some(tok) = iter.next() {
+            if tok == "-isystem" || tok == "-I" {
+                if let Some(dir) = iter.next() {
+                    include_dirs.push(PathBuf::from(dir));
+                }
+            } else if let Some(dir) = tok.strip_prefix("-I")
+                && !dir.is_empty()
+            {
+                include_dirs.push(PathBuf::from(dir));
+            }
+        }
+    }
+    for var in ["CPATH", "CPLUS_INCLUDE_PATH"] {
+        if let Ok(paths) = std::env::var(var) {
+            include_dirs.extend(std::env::split_paths(&paths));
+        }
+    }
+    if let Ok(prefixes) = std::env::var("CMAKE_PREFIX_PATH") {
+        for prefix in std::env::split_paths(&prefixes) {
+            include_dirs.push(prefix.join("include"));
+        }
+    }
+    if let Some(qt_inc) = qmake_query("QT_INSTALL_HEADERS") {
+        include_dirs.push(qt_inc);
+    }
+    include_dirs.extend(["/usr/include", "/usr/local/include"].into_iter().map(PathBuf::from));
+
+    let inc_dir = include_dirs.into_iter().find(|d| d.join("LayerShellQt/window.h").is_file())?;
+
+    let mut lib_dirs = Vec::new();
+    if let Ok(flags) = std::env::var("NIX_LDFLAGS") {
+        let mut iter = flags.split_whitespace();
+        while let Some(tok) = iter.next() {
+            if tok == "-L" {
+                if let Some(dir) = iter.next() {
+                    lib_dirs.push(PathBuf::from(dir));
+                }
+            } else if let Some(dir) = tok.strip_prefix("-L")
+                && !dir.is_empty()
+            {
+                lib_dirs.push(PathBuf::from(dir));
+            }
+        }
+    }
+    if let Ok(paths) = std::env::var("LIBRARY_PATH") {
+        lib_dirs.extend(std::env::split_paths(&paths));
+    }
+    if let Ok(prefixes) = std::env::var("CMAKE_PREFIX_PATH") {
+        for prefix in std::env::split_paths(&prefixes) {
+            lib_dirs.push(prefix.join("lib"));
+            lib_dirs.push(prefix.join("lib64"));
+        }
+    }
+    if let Some(qt_lib) = qmake_query("QT_INSTALL_LIBS") {
+        lib_dirs.push(qt_lib);
+    }
+    lib_dirs.extend(
+        [
+            "/usr/lib",
+            "/usr/lib64",
+            "/usr/local/lib",
+            "/usr/lib/x86_64-linux-gnu",
+            "/usr/lib/aarch64-linux-gnu",
+        ]
+        .into_iter()
+        .map(PathBuf::from),
+    );
+
+    // Require both the unversioned link symlink and the Qt 6 SONAME so a Plasma 5
+    // installation (libLayerShellQtInterface.so.5) is never linked into a Qt 6 build.
+    let lib_dir = lib_dirs.into_iter().find(|d| {
+        d.join("libLayerShellQtInterface.so").exists() && d.join("libLayerShellQtInterface.so.6").exists()
+    })?;
+
+    Some((inc_dir, lib_dir))
+}
+
+#[cfg(target_os = "linux")]
+fn prepare_shelf_focus_grab(out_dir: &Path) -> Option<(PathBuf, pkg_config::Library)> {
+    let private_gui =
+        qmake_query("QT_INSTALL_HEADERS")?.join("QtGui").join(qmake_query("QT_VERSION")?).join("QtGui");
+    if !private_gui.join("qpa/qplatformnativeinterface.h").is_file() {
+        return None;
+    }
+
+    let wayland = pkg_config::Config::new().cargo_metadata(false).probe("wayland-client").ok()?;
+    let protocol = "cpp/protocols/hyprland-focus-grab-v1.xml";
+    println!("cargo:rerun-if-changed={protocol}");
+    for (mode, file) in [
+        ("client-header", "hyprland-focus-grab-v1-client-protocol.h"),
+        ("private-code", "hyprland-focus-grab-v1-protocol.c"),
+    ] {
+        let status = std::process::Command::new("wayland-scanner")
+            .args([mode, protocol])
+            .arg(out_dir.join(file))
+            .status()
+            .ok()?;
+        if !status.success() {
+            return None;
+        }
+    }
+    Some((private_gui, wayland))
+}
+
+#[cfg(windows)]
+#[allow(unsafe_code)]
+fn capture_shaders() {
+    println!("cargo:rerun-if-changed=src/win/hdr.hlsl");
+    let source = include_bytes!("src/win/hdr.hlsl");
+    let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
+    for (entry, profile, file) in
+        [(s!("vertex"), s!("vs_4_0"), "hdr.vs"), (s!("pixel"), s!("ps_4_0"), "hdr.ps")]
+    {
+        let mut code = None;
+        // SAFETY: the compiler reads the static source and writes an owned blob.
+        unsafe {
+            D3DCompile(
+                source.as_ptr().cast(),
+                source.len(),
+                s!("hdr.hlsl"),
+                None,
+                None,
+                entry,
+                profile,
+                0,
+                0,
+                &mut code,
+                None,
+            )
+            .expect("compile HDR capture shader");
+            let code = code.expect("compiled shader");
+            let bytes =
+                std::slice::from_raw_parts(code.GetBufferPointer().cast::<u8>(), code.GetBufferSize());
+            fs::write(out.join(file), bytes).expect("write HDR capture shader");
+        }
+    }
+}
+
 fn main() {
     println!("cargo::rustc-check-cfg=cfg(linux_ffmpeg_video)");
     println!("cargo::rustc-check-cfg=cfg(linux_gst_nvenc)");
+    println!("cargo::rustc-check-cfg=cfg(linux_layer_shell)");
+    let layer_shell: Option<(PathBuf, PathBuf)> =
+        if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
+            #[cfg(target_os = "linux")]
+            {
+                detect_linux_layer_shell()
+            }
+            #[cfg(not(target_os = "linux"))]
+            {
+                None
+            }
+        } else {
+            None
+        };
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
         build_linux_video_codec();
         println!("cargo:rerun-if-changed=cpp/linux_gst_nvenc.cpp");
@@ -431,10 +722,33 @@ fn main() {
     }
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         windows_resources();
+        #[cfg(windows)]
+        capture_shaders();
     }
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
         compile_translations();
     }
+    let out_dir = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
+    let focus_grab: Option<(PathBuf, pkg_config::Library)> = {
+        #[cfg(target_os = "linux")]
+        {
+            layer_shell.as_ref().and_then(|_| prepare_shelf_focus_grab(&out_dir))
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            None
+        }
+    };
+    let layer_shell_hdr = out_dir.join("nl_layer_shell_config.h");
+    let layer_shell_cfg = format!(
+        "#pragma once\n#define NECTARLINK_HAS_LAYER_SHELL {}\n#define NECTARLINK_HAS_SHELF_FOCUS_GRAB {}\n",
+        u8::from(layer_shell.is_some()),
+        u8::from(focus_grab.is_some()),
+    );
+    if fs::read_to_string(&layer_shell_hdr).ok().as_deref() != Some(&layer_shell_cfg) {
+        fs::write(&layer_shell_hdr, layer_shell_cfg).expect("write nl_layer_shell_config.h");
+    }
+
     let module = QmlModule::new("app.nectarlink")
         .qml_files(QML.iter().map(|f| QmlFile::from(*f)))
         .qml_files(QML_SINGLETONS.iter().map(|f| QmlFile::from(*f).singleton(true)));
@@ -442,8 +756,27 @@ fn main() {
     if matches!(std::env::var("CARGO_CFG_TARGET_OS").as_deref(), Ok("linux" | "macos")) {
         builder = builder.qt_module("Widgets");
     }
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        builder = builder.qrc(controls_conf_qrc());
+    }
+    builder = builder.include_dir("cpp").include_dir(&out_dir);
+    if let Some((ref inc_dir, _)) = layer_shell
+        && inc_dir != Path::new("/usr/include")
+        && inc_dir != Path::new("/usr/local/include")
+    {
+        builder = builder.include_dir(inc_dir);
+    }
+    if let Some((ref private_gui, ref wayland)) = focus_grab {
+        builder = builder
+            .include_dir(private_gui)
+            .cpp_files(["cpp/shelf_focus_grab.h", "cpp/shelf_focus_grab.cpp"]);
+        for include in &wayland.include_paths {
+            if include != Path::new("/usr/include") {
+                builder = builder.include_dir(include);
+            }
+        }
+    }
     builder
-        .include_dir("cpp")
         .cpp_files([
             "cpp/app_helpers.cpp",
             "cpp/input_region.h",
@@ -463,28 +796,49 @@ fn main() {
             "src/bridge/chat.rs",
             "src/bridge/devices.rs",
             "src/bridge/history.rs",
+            "src/bridge/keymap.rs",
             "src/bridge/media.rs",
             "src/bridge/messages.rs",
             "src/bridge/mirror.rs",
+            "src/bridge/mirror_drag.rs",
             "src/bridge/notifications.rs",
             "src/bridge/pairing.rs",
+            "src/bridge/phone_files.rs",
             "src/bridge/phone_install.rs",
             "src/bridge/phone_mic.rs",
             "src/bridge/phone_picker.rs",
+            "src/bridge/phone_picture.rs",
             "src/bridge/photo_backup.rs",
             "src/bridge/photos.rs",
             "src/bridge/prefs.rs",
             "src/bridge/report.rs",
             "src/bridge/setup.rs",
+            "src/bridge/texts_backup.rs",
             "src/bridge/timeline.rs",
             "src/bridge/transfers.rs",
+            "src/bridge/web_share.rs",
             "src/bridge/webcam.rs",
         ])
         .build();
 
-    // The C++ window code calls DWM, Shell property store, and user32 directly on Windows.
+    if let Some((_, wayland)) = focus_grab {
+        cc::Build::new()
+            .includes(&wayland.include_paths)
+            .file(out_dir.join("hyprland-focus-grab-v1-protocol.c"))
+            .compile("nectarlink_shelf_focus_protocol");
+        for path in wayland.link_paths {
+            println!("cargo:rustc-link-search=native={}", path.display());
+        }
+        for lib in wayland.libs {
+            println!("cargo:rustc-link-lib={lib}");
+        }
+    }
+
+    // The C++ window code calls DWM, GDI regions, Shell property store, and
+    // user32 directly on Windows.
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         println!("cargo:rustc-link-lib=dwmapi");
+        println!("cargo:rustc-link-lib=gdi32");
         println!("cargo:rustc-link-lib=ole32");
         println!("cargo:rustc-link-lib=shell32");
         println!("cargo:rustc-link-lib=user32");
@@ -503,17 +857,32 @@ fn main() {
     } else if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
         println!("cargo:rustc-link-lib=Qt6Quick");
         println!("cargo:rustc-link-lib=Qt6Widgets");
+        if let Some((_, ref lib_dir)) = layer_shell {
+            println!("cargo::rustc-cfg=linux_layer_shell");
+            let std_lib_dirs = [
+                "/usr/lib",
+                "/usr/lib64",
+                "/usr/local/lib",
+                "/usr/lib/x86_64-linux-gnu",
+                "/usr/lib/aarch64-linux-gnu",
+            ];
+            if !std_lib_dirs.iter().any(|d| lib_dir == Path::new(d)) {
+                println!("cargo:rustc-link-search=native={}", lib_dir.display());
+            }
+            println!("cargo:rustc-link-lib=LayerShellQtInterface");
+        }
         println!(
             "cargo:rustc-link-arg=-Wl,-rpath,$ORIGIN:$ORIGIN/lib:$ORIGIN/../lib:$ORIGIN/../lib/nectarlink/lib"
         );
     } else if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         build_macos_audio_loopback();
-        build_macos_notifications();
-        build_macos_sysext();
         build_macos_contacts();
         build_macos_share();
         build_macos_window();
+        build_macos_status_item();
+        build_macos_notify();
         build_macos_beacon();
+        build_macos_sysext();
         println!("cargo:rustc-link-lib=framework=AppKit");
         println!("cargo:rustc-link-lib=framework=Security");
         println!("cargo:rustc-link-lib=framework=SystemExtensions");
@@ -527,11 +896,14 @@ fn main() {
         println!("cargo:rustc-link-lib=framework=AVFoundation");
         println!("cargo:rustc-link-lib=framework=Contacts");
         println!("cargo:rustc-link-lib=framework=CoreBluetooth");
+        println!("cargo:rustc-link-lib=framework=UserNotifications");
     }
     println!("cargo:rerun-if-changed=cpp/app_helpers.h");
     println!("cargo:rerun-if-changed=cpp/app_helpers.cpp");
+    println!("cargo:rerun-if-changed=cpp/frame_stats.h");
     println!("cargo:rerun-if-changed=cpp/input_region.h");
     println!("cargo:rerun-if-changed=cpp/input_region.cpp");
+    println!("cargo:rerun-if-changed=cpp/pill_region.h");
     println!("cargo:rerun-if-changed=cpp/native_window.h");
     println!("cargo:rerun-if-changed=cpp/native_window.cpp");
     println!("cargo:rerun-if-changed=cpp/video_view.h");
@@ -561,24 +933,6 @@ fn build_linux_video_codec() {
     println!("cargo::rustc-cfg=linux_ffmpeg_video");
 }
 
-fn build_macos_notifications() {
-    println!("cargo::rerun-if-changed=cpp/mac_notifications.mm");
-    cc::Build::new()
-        .file("cpp/mac_notifications.mm")
-        .flag("-fobjc-arc")
-        .flag("-std=c++17")
-        .compile("nectarlink_mac_notifications");
-}
-
-fn build_macos_sysext() {
-    println!("cargo::rerun-if-changed=cpp/mac_sysext.mm");
-    cc::Build::new()
-        .file("cpp/mac_sysext.mm")
-        .flag("-fobjc-arc")
-        .flag("-std=c++17")
-        .compile("nectarlink_mac_sysext");
-}
-
 fn build_macos_share() {
     println!("cargo::rerun-if-changed=cpp/mac_share.mm");
     cc::Build::new()
@@ -597,6 +951,24 @@ fn build_macos_window() {
         .compile("nectarlink_mac_window");
 }
 
+fn build_macos_status_item() {
+    println!("cargo::rerun-if-changed=cpp/mac_status_item.mm");
+    cc::Build::new()
+        .file("cpp/mac_status_item.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_status_item");
+}
+
+fn build_macos_notify() {
+    println!("cargo::rerun-if-changed=cpp/mac_notify.mm");
+    cc::Build::new()
+        .file("cpp/mac_notify.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_notify");
+}
+
 fn build_macos_beacon() {
     println!("cargo::rerun-if-changed=cpp/mac_beacon.mm");
     cc::Build::new()
@@ -604,6 +976,15 @@ fn build_macos_beacon() {
         .flag("-fobjc-arc")
         .flag("-std=c++17")
         .compile("nectarlink_mac_beacon");
+}
+
+fn build_macos_sysext() {
+    println!("cargo::rerun-if-changed=cpp/mac_sysext.mm");
+    cc::Build::new()
+        .file("cpp/mac_sysext.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_sysext");
 }
 
 fn build_macos_audio_loopback() {

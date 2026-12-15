@@ -10,7 +10,7 @@ The **Photos** page on your PC gives you instant access to your phone's camera r
 
 | Requirement | Details |
 | :--- | :--- |
-| **Android Permission** | **Photos and videos on your PC** (`READ_MEDIA_IMAGES` and `READ_MEDIA_VIDEO` on Android 13+, or `READ_EXTERNAL_STORAGE` on Android 12 and earlier) in **Settings › Permissions › Photos and videos**. On Android 14+, you can grant full access (**Allow all**) or pick specific photos (**Select photos**). |
+| **Android Permission** | **Photos and videos on your PC** (`READ_MEDIA_IMAGES` and `READ_MEDIA_VIDEO` on Android 13+, or `READ_EXTERNAL_STORAGE` on Android 12 and earlier) in **Settings › Files and photos**. On Android 14+, you can grant full access (**Allow all**) or pick specific photos (**Select photos**). |
 | **Android Power Level** | `Standard` (works out of the box with no accessibility or developer setup). |
 | **Per-Device Toggle** | **Photos** (enabled by default in **Settings › Photos** on the PC). |
 | **Network** | Local network, USB cable, or **Connect over mobile data**. |
@@ -23,6 +23,8 @@ The **Photos** page on your PC gives you instant access to your phone's camera r
 2. Use the album filter pills at the top (**All**, **Camera**, **Screenshots**, or any custom album from your phone's `MediaStore`) to narrow the grid.
 3. Photos are grouped chronologically by day. As you scroll, NectarLink streams lightweight thumbnails from your phone and caches them locally so scrolling stays responsive even across galleries with 10,000+ photos.
 4. Additionally, the **Home** screen and the slide-out `Shelf` edge panel (`Ctrl+Alt+S`) always show quick cards for your phone's **Latest photo** and **Latest screenshot**.
+
+The **Files** choice at the top of the left column shows the phone's folders instead, with all its files, not only photos: see [Browsing the Phone's Files in NectarLink](files-and-transfers.md#browsing-the-phones-files-in-nectarlink).
 
 ### Viewing Full-Resolution Photos
 
@@ -44,17 +46,19 @@ You do not need to click Save before using a photo in another Windows program:
 2. Click and drag the photo directly onto your Windows Desktop, into a File Explorer folder, or into an open app (such as PowerPoint, Photoshop, Figma, Slack, or your web browser).
 3. NectarLink stages the full-resolution file with its original sanitized filename (for example, `IMG_20261012_091500.jpg`) so the receiving app gets the real file immediately.
 
-### Selecting and Saving Multiple Photos
+### Copying, Saving and Moving Multiple Photos
 
-1. Hover over a photo tile and click its selection check mark (or hold `Shift` / `Ctrl` while clicking) to select multiple photos.
-2. In the selection bar at the top, click **Save** to download all chosen originals to the folder for received files (`Downloads\Nectarlink` unless you chose another in **Settings › Files**; the folder button picks another) in one batch, or **Share** to send them on with the system's share sheet (Windows and macOS; Linux has no system share sheet, so use **Save** there).
+1. Use the selection check mark or hold `Shift` or `Ctrl` while clicking to select up to **500** items. Right-click a selected item or press `Shift+F10` to open the Photos menu.
+2. On Windows, use **Copy** (`Ctrl+C`) to paste the original files into File Explorer. A supported single image can also paste into an image editor. Copy keeps the phone originals.
+3. Use **Save** to keep the originals on your PC, in the folder shown at the top of the page (click it to choose another), or **Save to folder…** under **More** (`⋯`) or in the Photos menu to choose a destination once. NectarLink fetches up to 200 items at a time and shows progress in the bottom-right card. When copying ends, the card stays open until you close it. It shows how many photos were copied, or how far a copy got if it stopped, and a **Show files** button that opens the folder with the copied files selected (on Linux, when the file manager supports selecting). If part of a batch cannot be saved to the chosen folder, the result reports what was saved and what remains.
+4. Use **Move** to save originals to the displayed destination and send them to the phone's trash. Move requires Android 11 or newer, an up-to-date NectarLink app, and **All files access**. NectarLink saves and verifies the destination before asking the phone to trash any originals.
 
 ### Deleting Photos from Your PC
 
 1. Select one or more photos or videos as above.
 2. Click **Delete**, then click **Move to the phone's trash?** to confirm.
 
-Or delete the one open in the viewer with its **Delete** button or the `Delete` key, which asks the same way.
+Or delete the one open in the viewer with its **Delete** button or the `Delete` key, which asks the same way. If you don't confirm within 5 seconds, or press `Escape`, the button resets.
 
 They go to the phone's trash, where you can still restore them, and leave your PC's view. This needs Android 11 or newer and **All files access** for NectarLink, since otherwise Android asks on the phone for each batch.
 
@@ -68,8 +72,8 @@ Whenever you take a new photo or capture a screenshot on your phone while connec
 ## What the Options Do
 
 - **Photos toggle** (`Settings › Photos` on PC, default: **On**): Allows your PC to browse the phone's gallery and receive new photo/screenshot notifications.
-- **Photos and videos on your PC** (`Settings › Permissions › Photos and videos` on Android): Manages Android's media permission. If you previously chose **Select photos** (partial access on Android 14+), tap **Allow all** here if you want your whole gallery visible on the PC.
-- **Photo thumbnails** (`Settings › Storage and privacy` on PC and `Settings › Features & Data › Data & storage` on Android): Shows the number and disk size of cached thumbnails on the PC (kept for up to 30 days) and temporary camera captures on the phone (kept for up to 24 hours), with a **Clear** button to remove the cache at any time.
+- **Photos and videos on your PC** (`Settings › Files and photos` on Android): Manages Android's media permission. If you previously chose **Select photos** (partial access on Android 14+), tap **Allow all** here if you want your whole gallery visible on the PC.
+- **Photo thumbnails** (`Settings › Storage and privacy` on PC and `Settings › Storage and privacy` on Android): Shows the number and disk size of cached thumbnails on the PC (kept for up to 30 days) and temporary camera captures on the phone (kept for up to 24 hours), with a **Clear** button to remove the cache at any time.
 
 ## Data and Privacy
 

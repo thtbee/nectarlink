@@ -208,7 +208,12 @@ def changelog_summary(version: str, body: list[str]) -> str:
             counts[-1] = (heading, counts[-1][1] + 1)
             if heading.lower() == "new" and (m := BOLD.match(line)):
                 new.append(m.group(1))
-    words = {"new": ("new feature", "new features"), "fixed": ("fix", "fixes"), "faster": ("speed-up", "speed-ups")}
+    words = {
+        "new": ("new feature", "new features"),
+        "changed": ("change", "changes"),
+        "fixed": ("fix", "fixes"),
+        "faster": ("speed-up", "speed-ups"),
+    }
     parts = []
     for heading, n in counts:
         if n == 0:
@@ -226,7 +231,14 @@ def changelog_notes(version: str, changelog: str) -> str:
     if not any(line.strip() for line in section):
         return ""
     first = next((i for i, line in enumerate(section) if line.startswith("### ")), len(section))
-    lead = " ".join(line.strip() for line in section[:first] if line.strip())
+    # Paragraphs stay apart; the lines inside each are joined.
+    paragraphs: list[list[str]] = [[]]
+    for line in section[:first]:
+        if line.strip():
+            paragraphs[-1].append(line.strip())
+        elif paragraphs[-1]:
+            paragraphs.append([])
+    lead = "\n\n".join(" ".join(p) for p in paragraphs if p)
     body = unwrap(section[first:])
     while body and body[-1] == "":
         body.pop()

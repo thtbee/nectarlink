@@ -89,6 +89,7 @@ DeckState = {
   toggles_on?:     [text],               // IDs of the "toggle" tiles that are on (0..=192); omitted when none are
   wifi?:           bool,                 // the PC's Wi-Fi is on; omitted when it has none or can't tell
   bluetooth?:      bool,                 // the PC's Bluetooth is on; omitted when it has none or can't tell
+  locked?:         bool,                 // the PC's session is locked; omitted when the PC can't tell (#1341)
 }
 
 AudioOutputDevice = {
@@ -170,6 +171,12 @@ Errors for `pc.audio.set`:
   - Volume: `"volume_up"`, `"volume_down"`, `"volume_mute"`
   - Microphone: `"mic_mute"`
   - System & windows: `"lock_pc"`, `"show_desktop"`, `"switch_window"`, `"screenshot"`
+  - `"screen_off"` turns the PC's screens off without putting the PC to sleep.
+    The PC uses the same check as `pc.power.screen-off` before offering it in the
+    editor or sharing a tile that uses it, including a macro or toggle.
+    No extra capability is needed: phones send only the tile ID. Older phones
+    skip the standalone kind and can still press a macro or toggle they know.
+  - Screen magnifier ([remote input](remote.md) §3.3): `"zoom_in"`, `"zoom_out"`, `"magnifier_off"`. A PC that can't zoom right now answers the press with an error. A phone that doesn't know these kinds drops the tile.
   - Parameterized on the PC (parameters stay on the PC and are never sent over the wire):
     - `"shortcut"` (custom keyboard shortcut: key + modifiers)
     - `"open_url"` (`http` or `https` URL)
@@ -179,7 +186,7 @@ Errors for `pc.audio.set`:
     - `"macro"` (1..=16 steps run in order, each one of the kinds above except `"macro"`, with a pause of up to 10 s after it and 30 s in all; the PC answers the press at once and runs the steps after; `needs_commands` when a step runs a command)
     - `"toggle"` (on and off in turn, #640: one action turns it on, another turns it off, each one of the parameterized or plain kinds above except `"macro"`; a press runs the side for the tile's state and, when that ran, turns the tile over. The PC keeps which toggles are on across restarts and reports them in `deck.state` `toggles_on`, so a phone shows the tile lit while it's on; `needs_commands` when a side runs a command. A phone that doesn't know the kind drops the tile.)
   - Power: `"restart_pc"`, `"shut_down_pc"`. A phone asks the user before it sends the press. Neither can be a macro step or a side of a toggle.
-- **Icons (`icon`):** `"play"`, `"pause"`, `"skip_next"`, `"skip_previous"`, `"volume_up"`, `"volume_down"`, `"volume_off"`, `"mic"`, `"mic_off"`, `"lock"`, `"desktop"`, `"switch_window"`, `"screenshot"`, `"shortcut"`, `"globe"`, `"text"`, `"app"`, `"terminal"`, `"sparkle"`, `"star"`, `"power"`, `"restart"`, `"bolt"`, `"toggle"`.
+- **Icons (`icon`):** `"play"`, `"pause"`, `"skip_next"`, `"skip_previous"`, `"volume_up"`, `"volume_down"`, `"volume_off"`, `"mic"`, `"mic_off"`, `"lock"`, `"desktop"`, `"switch_window"`, `"screenshot"`, `"shortcut"`, `"globe"`, `"text"`, `"app"`, `"terminal"`, `"sparkle"`, `"star"`, `"power"`, `"restart"`, `"bolt"`, `"toggle"`, `"zoom_in"`, `"zoom_out"`, `"magnifier_off"`.
 - **Colors (`color`):** `"amber"`, `"coral"`, `"red"`, `"teal"`, `"green"`, `"blue"`, `"violet"`, `"slate"`.
 
 ### 2.6 `pc.radio.set`

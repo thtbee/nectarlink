@@ -4,19 +4,20 @@
 //! sound can move to the PC (`call_audio`).
 
 use std::{
+    collections::HashMap,
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
 
 use nectarlink_protocol::{
-    Envelope, ErrorCode,
+    Envelope, ErrorCode, ProtocolError,
     messages::{
         CallAction, CallDial, CallLog, CallLogChanged, CallLogEntry, CallLogGet, CallSims, CallState, calls,
         is_dtmf_digit, types,
     },
 };
 
-use crate::{Error, Result, events::NodeEvent, node::Shared, session::Session};
+use crate::{DeviceId, Error, Result, events::NodeEvent, node::Shared, session::Session};
 
 /// The device toggle that allows calls for a device.
 pub(crate) const TOGGLE: &str = "calls";
@@ -109,6 +110,12 @@ impl CallCommand {
 /// app was stopped, say), and must not ring again on a PC that connects.
 const RINGING_AT_MOST: Duration = Duration::from_secs(90);
 
+#[derive(Debug)]
+enum ActionFailure {
+    PlatformRefused,
+    WorkerFailed,
+}
+
 /// The phone's call in progress (ringing or active), for PCs that connect
 /// while it's going on, with when it started ringing.
 #[derive(Debug, Default)]
@@ -117,6 +124,22 @@ pub(crate) struct Current(Mutex<Option<(CallState, Instant)>>);
 impl Current {
     pub(crate) fn get(&self) -> Option<CallState> {
         self.get_at(Instant::now())
+    }
+
+    async fn for_replay(&self, end_if_idle: impl FnOnce(&str) -> bool + Send + 'static) -> Option<CallState> {
+        let call = self.get()?;
+        if call.state != calls::ACTIVE || call.app.is_some() {
+            return Some(call);
+        }
+        let id = call.id;
+        let checked = id.clone();
+        let ended = tokio::task::spawn_blocking(move || end_if_idle(&checked)).await.unwrap_or(false);
+        // The platform reports the end asynchronously. Don't replay the old
+        // snapshot or discard a different call that arrived during the check.
+        if ended {
+            self.0.lock().unwrap_or_else(|e| e.into_inner()).take_if(|(c, _)| c.id == id);
+        }
+        self.get()
     }
 
     fn get_at(&self, now: Instant) -> Option<CallState> {
@@ -133,11 +156,66 @@ impl Current {
             .as_ref()
             .filter(|(c, _)| c.id == call.id && c.state == call.state)
             .map_or_else(Instant::now, |(_, since)| *since);
-        *current = (call.state != calls::ENDED).then(|| (call.clone(), since));
+        if call.state == calls::ENDED {
+            current.take_if(|(c, _)| c.id == call.id);
+        } else {
+            *current = Some((call.clone(), since));
+        }
     }
 }
 
+/// On a PC: the call each phone last said was ringing or going on, as the
+/// PC showed it. Its end can be lost with the link: the phone reconnects
+/// before this PC noticed the old session drop, so no "offline" ends it
+/// here (#1348). It ends when the phone says it has no call, or answers a
+/// hang-up with "no such call".
+#[derive(Debug, Default)]
+pub(crate) struct Shown(Mutex<HashMap<DeviceId, CallState>>);
+
+impl Shown {
+    /// Notes a call the PC is told about.
+    fn note(&self, device: DeviceId, call: &CallState) {
+        let mut shown = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        if call.state == calls::ENDED {
+            shown.remove(&device);
+        } else {
+            shown.insert(device, call.clone());
+        }
+    }
+
+    /// The call shown for `device` is over, if there's one (and it's `id`,
+    /// when given): its `ended`, to tell the app.
+    fn end(&self, device: DeviceId, id: Option<&str>) -> Option<CallState> {
+        let mut shown = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        if id.is_some_and(|id| shown.get(&device).is_none_or(|c| c.id != id)) {
+            return None;
+        }
+        let call = shown.remove(&device)?;
+        Some(CallState {
+            state: calls::ENDED.into(),
+            photo: None,
+            missed: false,
+            since: None,
+            controls: None,
+            quiet: None,
+            ..call
+        })
+    }
+
+    pub(crate) fn forget(&self, device: &DeviceId) {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).remove(device);
+    }
+}
+
+fn can_show_state(call: &CallState, supports_silence: impl FnOnce() -> bool) -> bool {
+    call.state != calls::RINGING || !call.silenced || supports_silence()
+}
+
 impl Shared {
+    fn can_send_state(&self, session: &Session, call: &CallState) -> bool {
+        can_show_state(call, || self.offers(&session.peer, calls::SILENCED).unwrap_or(false))
+    }
+
     /// Whether this PC takes calls from `session`'s phone.
     fn call_target(&self, session: &Session) -> bool {
         self.is_desktop(&session.peer)
@@ -160,7 +238,9 @@ impl Shared {
         }
         let env = Envelope::new(types::CALL_STATE, &call)?;
         for session in self.live_sessions().into_iter().filter(|s| self.call_target(s)) {
-            let _ = session.send(env.clone()).await;
+            if self.can_send_state(&session, &call) {
+                let _ = session.send(env.clone()).await;
+            }
         }
         Ok(())
     }
@@ -172,14 +252,53 @@ impl Shared {
         }
     }
 
-    /// Tells a PC that just connected about the call going on, if any.
+    /// Tells a PC that just connected about the call going on, or that
+    /// there's none: one it still shows from before the link dropped ended
+    /// meanwhile, and its end never reached it (#1348).
     pub(crate) async fn send_call_state(&self, session: &Arc<Session>) {
-        let Some(call) = self.calls.get() else { return };
-        if self.call_target(session)
+        if !self.call_target(session) {
+            return;
+        }
+        // From a phone only: calls in apps come without `call.state` (#434).
+        let platform = self.platform.clone();
+        let call = match self.calls.for_replay(move |id| platform.end_call_if_idle(id)).await {
+            Some(call) => call,
+            None if self.reports_calls() => CallState::no_call(),
+            None => return,
+        };
+        if self.can_send_state(session, &call)
             && let Ok(env) = Envelope::new(types::CALL_STATE, &call)
         {
             let _ = session.send(env).await;
         }
+    }
+
+    /// Whether this device is a phone, whose calls PCs show.
+    fn reports_calls(&self) -> bool {
+        matches!(
+            self.local.read().unwrap_or_else(|e| e.into_inner()).device.kind,
+            crate::DeviceKind::Phone | crate::DeviceKind::Tablet
+        )
+    }
+
+    /// Tells the app the call shown for `device` is over (and that it's
+    /// `id`, when given), if there's one.
+    fn end_shown_call(&self, device: DeviceId, id: Option<&str>) {
+        if let Some(call) = self.shown_calls.end(device, id)
+            && self.we_offer(calls::SHOW)
+            && self.toggle_on(&device, TOGGLE)
+        {
+            self.emit(NodeEvent::Call { device, call });
+        }
+    }
+}
+
+fn action_error(command: CallCommand, error: ProtocolError) -> Error {
+    match error {
+        ProtocolError::Remote { code: ErrorCode::Internal, .. } if command == CallCommand::Decline => {
+            Error::Declined
+        }
+        other => other.into(),
     }
 }
 
@@ -194,7 +313,17 @@ pub(crate) async fn command(
     }
     let action = CallAction { id, action: command.as_str().into(), digit: command.digit() };
     let env = Envelope::new(types::CALL_ACTION, &action)?;
-    session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect(types::OK)?;
+    let result = session
+        .request(env, crate::session::REQUEST_TIMEOUT)
+        .await?
+        .expect(types::OK)
+        .map_err(|e| action_error(command, e));
+    // Hanging up a call the phone no longer has: it's over, whatever this PC
+    // still shows (its end was lost with the link, #1348).
+    if matches!(result, Err(Error::NotFound)) && command == CallCommand::Decline {
+        shared.end_shown_call(session.peer, Some(&action.id));
+    }
+    result?;
     Ok(())
 }
 
@@ -259,7 +388,7 @@ pub(crate) async fn sims(shared: &Shared, session: &Session) -> Result<CallSims>
     if !peer_offers(shared, session, calls::SIMS) {
         return Ok(CallSims::default());
     }
-    let env = Envelope::new(types::CALL_SIMS, &CallSims::default())?;
+    let env = Envelope::empty(types::CALL_SIMS);
     let sims: CallSims =
         session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect_body(types::CALL_SIMS)?;
     if !sims.is_valid() {
@@ -274,8 +403,13 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
     match env.t.as_str() {
         types::CALL_STATE => {
             let call: CallState = env.body()?;
+            if call.says_no_call() {
+                shared.end_shown_call(peer, None);
+                return Ok(true);
+            }
             let shows = shared.we_offer(calls::SHOW);
             if shows && call.is_valid() && shared.toggle_on(&peer, TOGGLE) {
+                shared.shown_calls.note(peer, &call);
                 shared.emit(NodeEvent::Call { device: peer, call });
             }
             Ok(true)
@@ -311,9 +445,11 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     (None, _) => Envelope::error(ErrorCode::Unsupported, "unknown action"),
                     (Some(command), Some(call)) if call.id == id && command.fits(&call.state) => {
                         let platform = shared.platform.clone();
-                        match tokio::task::spawn_blocking(move || platform.call_command(&id, command))
-                            .await
-                            .unwrap_or_else(|e| Err(e.to_string()))
+                        match tokio::task::spawn_blocking(move || {
+                            platform.call_command(&id, command).map_err(|_| ActionFailure::PlatformRefused)
+                        })
+                        .await
+                        .unwrap_or(Err(ActionFailure::WorkerFailed))
                         {
                             Ok(()) => Envelope::empty(types::OK),
                             // The call ended meanwhile (a second Hang up, say): it's not there to act on.
@@ -321,7 +457,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                                 Envelope::error(ErrorCode::NotFound, "no such call")
                             }
                             Err(reason) => {
-                                tracing::warn!(reason, action = command.as_str(), "a call action failed");
+                                tracing::warn!(?reason, action = command.as_str(), "a call action failed");
                                 Envelope::error(ErrorCode::Internal, "the phone couldn't do it")
                             }
                         }
@@ -333,16 +469,11 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             Ok(true)
         }
         types::CALL_LOG | types::CALL_DIAL | types::CALL_SIMS => {
-            // Reading the call log or starting a call takes a moment: run off the session's loop,
-            // while keeping `call.state` and `call.action` in order on the stream.
-            let (shared, session, env) = (shared.clone(), session.clone(), env.clone());
-            tokio::spawn(async move {
-                let reply = answer_log_or_dial(&shared, &session, &env).await.unwrap_or_else(|e| {
-                    tracing::debug!(error = %e, "bad call request");
-                    Envelope::error(ErrorCode::BadMessage, "invalid request")
-                });
-                let _ = session.send(reply.reply_to(env.id)).await;
+            let reply = answer_log_or_dial(shared, session, env).await.unwrap_or_else(|e| {
+                tracing::debug!(error = %e, "bad call request");
+                Envelope::error(ErrorCode::BadMessage, "invalid request")
             });
+            session.send(reply.reply_to(env.id)).await?;
             Ok(true)
         }
         _ => Ok(false),
@@ -421,6 +552,39 @@ mod tests {
     use super::*;
 
     #[test]
+    fn only_a_refused_hang_up_gets_the_specific_error() {
+        let remote = |code| ProtocolError::Remote { code, msg: "the phone couldn't do it".into() };
+        assert!(matches!(action_error(CallCommand::Decline, remote(ErrorCode::Internal)), Error::Declined));
+        assert!(matches!(action_error(CallCommand::Answer, remote(ErrorCode::Internal)), Error::Protocol(_)));
+        assert!(matches!(action_error(CallCommand::Decline, remote(ErrorCode::NotFound)), Error::NotFound));
+    }
+
+    #[tokio::test]
+    async fn reconnect_checks_active_cellular_calls_and_preserves_replacements() {
+        let current = Arc::new(Current::default());
+        current.set(&call("1", calls::RINGING));
+        assert!(current.for_replay(|_| true).await.is_some());
+        current.set(&CallState { app: Some("Chat".into()), ..call("app:1", calls::ACTIVE) });
+        assert!(current.for_replay(|_| true).await.is_some());
+        current.set(&call("1", calls::ACTIVE));
+        assert!(current.for_replay(|_| false).await.is_some());
+        assert!(current.for_replay(|id| id == "1").await.is_none());
+        assert!(current.get().is_none());
+
+        current.set(&call("2", calls::ACTIVE));
+        let other = current.clone();
+        let replay = current
+            .for_replay(move |_| {
+                other.set(&call("3", calls::ACTIVE));
+                true
+            })
+            .await;
+        assert_eq!(replay.unwrap().id, "3");
+        current.set(&call("2", calls::ENDED));
+        assert_eq!(current.get().unwrap().id, "3");
+    }
+
+    #[test]
     fn commands_round_trip() {
         let all = [
             CallCommand::Answer,
@@ -467,11 +631,83 @@ mod tests {
             since: None,
             controls: None,
             app: None,
+            quiet: None,
+            silenced: false,
         };
         current.set(&call);
         assert_eq!(current.get().map(|c| c.id), Some("7".into()));
         current.set(&CallState { state: calls::ENDED.into(), ..call });
         assert!(current.get().is_none());
+    }
+
+    fn call(id: &str, state: &str) -> CallState {
+        CallState {
+            id: id.into(),
+            state: state.into(),
+            incoming: true,
+            number: Some("+15550100".into()),
+            name: Some("Sam".into()),
+            photo: Some(vec![0xff, 0xd8]),
+            missed: false,
+            since: Some(1),
+            controls: None,
+            app: None,
+            quiet: Some(false),
+            silenced: false,
+        }
+    }
+
+    #[test]
+    fn only_silenced_ringing_needs_a_new_pc() {
+        let mut state = call("7", calls::RINGING);
+        assert!(can_show_state(&state, || false));
+        state.silenced = true;
+        assert_eq!([false, true].map(|pc| can_show_state(&state, || pc)), [false, true]);
+        for next in [calls::ACTIVE, calls::ENDED] {
+            state.state = next.into();
+            assert!(can_show_state(&state, || false));
+        }
+    }
+
+    /// #1348: a call whose end was lost with the link ends when the phone
+    /// says it has none, or answers a hang-up with "no such call".
+    #[test]
+    fn a_call_shown_on_a_pc_ends_when_the_phone_has_none() {
+        let (phone, other) = (DeviceId([1; 32]), DeviceId([2; 32]));
+        let shown = Shown::default();
+        // Nothing shown, nothing to end.
+        assert!(shown.end(phone, None).is_none());
+
+        shown.note(phone, &call("7", calls::RINGING));
+        shown.note(phone, &call("7", calls::ACTIVE));
+        shown.note(other, &call("9", calls::ACTIVE));
+        let ended = shown.end(phone, None).expect("the call shown ends");
+        assert_eq!((ended.id.as_str(), ended.state.as_str()), ("7", calls::ENDED));
+        // Not a missed call, and nothing of the call in progress.
+        assert!(!ended.missed && ended.photo.is_none() && ended.since.is_none() && ended.quiet.is_none());
+        assert_eq!(ended.name.as_deref(), Some("Sam"));
+        // Once: a second "no call" has nothing more to end.
+        assert!(shown.end(phone, None).is_none());
+        // Another phone's call goes on.
+        assert!(shown.end(other, Some("8")).is_none(), "a hang-up of another call");
+        assert_eq!(shown.end(other, Some("9")).map(|c| c.id), Some("9".into()));
+
+        // An end the phone did send leaves nothing to end.
+        shown.note(phone, &call("10", calls::ACTIVE));
+        shown.note(phone, &call("10", calls::ENDED));
+        assert!(shown.end(phone, None).is_none());
+
+        // An unpaired phone's call is forgotten.
+        shown.note(phone, &call("11", calls::ACTIVE));
+        shown.forget(&phone);
+        assert!(shown.end(phone, None).is_none());
+    }
+
+    #[test]
+    fn no_call_is_not_a_call() {
+        let none = CallState::no_call();
+        assert!(none.says_no_call() && !none.is_valid());
+        assert!(!call("7", calls::ACTIVE).says_no_call());
     }
 
     #[test]
@@ -488,6 +724,8 @@ mod tests {
             since: None,
             controls: None,
             app: None,
+            quiet: None,
+            silenced: false,
         };
         let start = Instant::now();
         current.set(&ringing);

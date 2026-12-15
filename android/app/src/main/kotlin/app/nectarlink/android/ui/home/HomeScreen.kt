@@ -6,17 +6,13 @@ import android.net.Uri
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import android.util.LruCache
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
@@ -31,25 +27,25 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -70,35 +66,36 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -106,36 +103,46 @@ import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.android.clipboard.SendActivity
 import app.nectarlink.android.contacts.PhoneContacts
 import app.nectarlink.android.core.BackgroundAccess
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.core.LocalLinks
 import app.nectarlink.android.core.PcFolder
 import app.nectarlink.android.core.LocalNetwork
 import app.nectarlink.android.core.WakeState
+import app.nectarlink.android.core.isClipboard
 import app.nectarlink.android.core.isFinished
 import app.nectarlink.android.files.ReceivedFiles
 import app.nectarlink.android.files.transferTitle
 import app.nectarlink.android.mirror.InputService
 import app.nectarlink.android.mirror.MirrorSession
+import app.nectarlink.android.mirror.PcSoundVolume
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.recorder.RecorderSession
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.sms.PhoneSms
-import app.nectarlink.android.ui.WhatsNewButton
+import app.nectarlink.android.ui.Disclosures
+import app.nectarlink.android.ui.rememberNotificationRequest
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
+import app.nectarlink.android.ui.launchDisclosed
+import app.nectarlink.android.ui.theme.HIVE_AMOLED_HERO
+import app.nectarlink.android.ui.theme.LocalHiveAmoled
 import app.nectarlink.android.ui.theme.LocalHomeCardColors
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.bentoWell
-import app.nectarlink.android.ui.theme.glassModalBlur
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.glassModalScrimColor
+import app.nectarlink.android.ui.theme.hiveAmoledEdge
 import app.nectarlink.android.ui.theme.liquidGlassCard
 import app.nectarlink.android.update.AppUpdater
 import app.nectarlink.android.update.UpdateCard
@@ -175,6 +182,32 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+// Count the actual Home items, including banners and the setup rows between card groups.
+// Only used while the guide is pointing at a row.
+private class GuideItems(
+    private val list: LazyListScope,
+    private val indices: MutableMap<Any, Int>,
+) : LazyListScope by list {
+    private var next = 0
+
+    override fun item(key: Any?, contentType: Any?, content: @Composable LazyItemScope.() -> Unit) {
+        if (key != null) indices[key] = next
+        next++
+        list.item(key, contentType, content)
+    }
+
+    override fun items(
+        count: Int,
+        key: ((Int) -> Any)?,
+        contentType: (Int) -> Any?,
+        itemContent: @Composable LazyItemScope.(Int) -> Unit,
+    ) {
+        if (key != null) repeat(count) { indices[key(it)] = next + it }
+        next += count
+        list.items(count, key, contentType, itemContent)
+    }
+}
+
 /**
  * Home: each paired PC with its connection and quick actions. When a PC
  * makes this phone ring, a banner to stop it comes first.
@@ -182,7 +215,6 @@ import kotlinx.coroutines.withContext
 @Composable
 fun HomeScreen(
     state: CoreState,
-    showNowPlaying: Boolean,
     /** The crash card, when there's a crash to offer to report. */
     crashCard: (@Composable () -> Unit)? = null,
     onRing: (id: String, on: Boolean) -> Unit,
@@ -194,6 +226,7 @@ fun HomeScreen(
     onHibernate: (pcId: String) -> Unit,
     onShutdown: (pcId: String) -> Unit = {},
     onRestart: (pcId: String) -> Unit,
+    onScreenOff: (pcId: String) -> Unit = {},
     onPhoneSoundOnPc: (pcId: String) -> Unit = {},
     onWake: (pcId: String) -> Unit,
     onSetReconnect: (pcId: String, on: Boolean) -> Unit,
@@ -212,6 +245,8 @@ fun HomeScreen(
     onPauseTransfer: (id: String) -> Unit = {},
     onResumeTransfer: (id: String) -> Unit = {},
     onAcceptTransfer: (id: String) -> Unit = {},
+    /** Takes the finished transfers off Home's Transfers card. */
+    onClearFinishedTransfers: () -> Unit = {},
     onCancelQueueItem: (id: String) -> Unit = {},
     onCancelAllQueueItems: () -> Unit = {},
     onRetryQueueItem: (id: String) -> Unit = {},
@@ -266,8 +301,19 @@ fun HomeScreen(
     onOpenWalkthrough: () -> Unit = {},
     highlightTarget: GuideHighlightTarget? = null,
     onHighlightConsumed: () -> Unit = {},
+    onEditingChange: (Boolean) -> Unit = {},
+    onShowUndoSnackbar: (message: String, undoLabel: String, onUndo: () -> Unit) -> Unit = { _, _, _ -> },
+    /** How much of the bottom the floating dock covers: the clip notice sits above it. */
+    bottomInset: androidx.compose.ui.unit.Dp = 0.dp,
+    /** A snackbar is up where the clip notice floats: the notice waits for it to go. */
+    snackbarShowing: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    // Google Play build: the installed apps list goes to PCs only once allowed (Disclosures).
+    val rememberedDisclosures by Disclosures.rememberedKinds(context).collectAsStateWithLifecycle()
+    val appsShared = !BuildConfig.PLAY || rememberedDisclosures?.contains(Disclosures.Kind.Apps) == true
+    val resources = LocalResources.current
     var showClipboardHistory by remember { mutableStateOf(false) }
     var showTimeline by remember { mutableStateOf(false) }
     var browseFilesPcId by remember { mutableStateOf<String?>(null) }
@@ -281,13 +327,122 @@ fun HomeScreen(
     )
     val reducedMotion = LocalReducedMotion.current
     val isGlass = LocalGlassTheme.current
-    val anyModalOpen = browseFilesPcId != null || showClipboardHistory || showTimeline
     // "Allow once?" while this phone can't tell if it's near the PC asking (#862).
     val proximityAsks by app.nectarlink.android.proximity.ProximityPrompts.asks.collectAsStateWithLifecycle()
 
+    val deviceCards = remember(state.devices, state.connectedOrder) {
+        homeDeviceCards(state.devices, state.connectedOrder)
+    }
+    var selectedDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
+    val activeDevice = remember(deviceCards, selectedDeviceId) {
+        deviceCards.firstOrNull { it.id == selectedDeviceId } ?: deviceCards.firstOrNull()
+    }
+    LaunchedEffect(activeDevice?.id) {
+        if (selectedDeviceId != activeDevice?.id) {
+            selectedDeviceId = activeDevice?.id
+        }
+    }
+    val activeKind = if (activeDevice?.isAndroid == true) HomeDeviceKind.PEER else HomeDeviceKind.PC
+    val nullLayoutFlow = remember { kotlinx.coroutines.flow.MutableStateFlow<HomeLayout?>(null) }
+    val layoutFlow: kotlinx.coroutines.flow.StateFlow<HomeLayout?> = remember(context, activeDevice?.id, activeKind) {
+        activeDevice?.let { HomeLayoutStore.flow(context, it.id, activeKind) } ?: nullLayoutFlow
+    }
+    val activeLayout: HomeLayout? = layoutFlow.collectAsStateWithLifecycle().value
+    val newCardIds by remember(context) { HomeLayoutStore.newCardIds(context) }.collectAsStateWithLifecycle()
+    val editState = rememberHomeEditState(activeDevice?.id)
+
+    LaunchedEffect(editState.editing) {
+        onEditingChange(editState.editing)
+    }
+    DisposableEffect(Unit) {
+        onDispose { onEditingChange(false) }
+    }
+
+    val core = remember(context) { (context.applicationContext as? NectarlinkApplication)?.core }
+    val emptyPcPlayers = remember { kotlinx.coroutines.flow.MutableStateFlow<List<app.nectarlink.android.media.PcMedia.Player>>(emptyList()) }
+    val emptyPhonePlayers = remember {
+        kotlinx.coroutines.flow.MutableStateFlow(app.nectarlink.android.media.PhoneMedia.Players(emptyList(), 0L))
+    }
+    val pcPlayers by (core?.pcMedia?.all ?: emptyPcPlayers).collectAsStateWithLifecycle()
+    val phonePlayers by (core?.phoneMedia?.players ?: emptyPhonePlayers).collectAsStateWithLifecycle()
+    val mediaEntries = remember(pcPlayers, phonePlayers, state.devices) {
+        mediaEntries(pcPlayers, phonePlayers, state.devices.associate { it.id to it.deckState })
+    }
+    val soundOnPcId = if (mirrorSession.active && mirrorSession.soundOnly) mirrorSession.pcId else null
+    val soundOnPcName = soundOnPcId?.let { state.nameOf(it) }
+    val soundPcs = remember(deviceCards, soundOnPcId) {
+        deviceCards
+            .filter { !it.isAndroid && it.online }
+            .map { PcSound(it.id, it.name, it.has("mirroring.sound_from_phone") || it.id == soundOnPcId) }
+    }
+
+    val undoLabel = stringResource(R.string.home_undo)
+    val savedSnackbar = stringResource(R.string.home_saved_snackbar)
+    val resetSnackbar = stringResource(R.string.home_reset_snackbar)
+    val useAllPcsSnackbar = stringResource(R.string.home_use_all_pcs_snackbar)
+    val useAllPeersSnackbar = stringResource(R.string.home_use_all_peers_snackbar)
+    val setupHiddenSnackbar = stringResource(R.string.permissions_setup_hidden_snackbar)
+    var setupHidden by remember(context) { mutableStateOf(HomeSetupPrompt.loadHidden(context)) }
+
+    fun hideSetupCard(missing: Set<String>) {
+        val previous = setupHidden
+        val next = HomeSetupPrompt.hide(missing, previous)
+        setupHidden = next
+        HomeSetupPrompt.saveHidden(context, next)
+        onShowUndoSnackbar(setupHiddenSnackbar, undoLabel) {
+            setupHidden = previous
+            HomeSetupPrompt.saveHidden(context, previous)
+        }
+    }
+
+    fun enterEditMode() {
+        val current = activeLayout ?: return
+        editState.enterEdit(current)
+    }
+
+    fun finishEditMode() {
+        HomeLayoutStore.markEditOpened(context)
+        val revertTo = editState.exitEdit()
+        val dev = activeDevice
+        if (revertTo != null && dev != null) {
+            val devId = dev.id
+            val kind = activeKind
+            onShowUndoSnackbar(savedSnackbar, undoLabel) {
+                HomeLayoutStore.save(context, devId, kind, revertTo)
+            }
+        }
+    }
+
+    BackHandler(enabled = editState.editing) {
+        finishEditMode()
+    }
+
+    // Scroll to newly added card once the Add cards sheet closes and pulse its border.
+    LaunchedEffect(editState.flashCardId, editState.flashTick, editState.galleryOpen) {
+        val cardId = editState.flashCardId ?: return@LaunchedEffect
+        if (editState.galleryOpen) return@LaunchedEffect
+        delay(60)
+        val key = "home_card_$cardId"
+        val visibleMatch = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
+        if (visibleMatch != null) {
+            runCatching { listState.animateScrollToItem(visibleMatch.index) }
+        } else {
+            val total = listState.layoutInfo.totalItemsCount
+            if (total > 0) {
+                runCatching { listState.animateScrollToItem(total - 1) }
+            }
+        }
+        delay(700)
+        editState.clearFlash()
+    }
+
+    val guideIndices = remember { mutableMapOf<Any, Int>() }
     LaunchedEffect(highlightTarget) {
         val target = highlightTarget ?: return@LaunchedEffect
         pulsingTarget = target
+    }
+    LaunchedEffect(pulsingTarget) {
+        val target = pulsingTarget ?: return@LaunchedEffect
         onHighlightConsumed()
         if (target == GuideHighlightTarget.HOME_CLIPBOARD_HISTORY && state.clipboardHistory.isEmpty() && state.clipboardHistoryEnabled) {
             showClipboardHistory = true
@@ -297,80 +452,21 @@ fun HomeScreen(
         delay(60)
         val targetKey = when (target) {
             GuideHighlightTarget.HOME_PAIR_PC -> if (state.devices.isEmpty()) "no_paired_pc_card" else "home_header"
-            GuideHighlightTarget.HOME_PC_CARD,
-            GuideHighlightTarget.HOME_PC_AUDIO,
-            -> if (state.devices.size > 1) DEVICE_PAGER_KEY else state.devices.firstOrNull()?.id ?: "no_paired_pc_card"
+            GuideHighlightTarget.HOME_PC_CARD -> if (activeDevice != null) "home_card_${HomeCardIds.PC}" else "no_paired_pc_card"
+            GuideHighlightTarget.HOME_PC_AUDIO -> if (activeDevice != null) "home_card_${HomeCardIds.SOUND}" else "no_paired_pc_card"
             GuideHighlightTarget.HOME_SEND_QUEUE -> when {
-                state.sendQueue.isNotEmpty() -> "send_queue"
-                state.devices.size > 1 -> DEVICE_PAGER_KEY
-                else -> state.devices.firstOrNull()?.id ?: "home_header"
+                sendQueueCardItems(state.sendQueue).isEmpty() -> "home_header"
+                activeDevice != null && activeLayout != null -> "home_card_${HomeCardIds.SEND_QUEUE}"
+                else -> "send_queue"
             }
             GuideHighlightTarget.HOME_SETUP_PERMISSIONS -> "permissions_setup_card"
-            GuideHighlightTarget.HOME_LOCALSEND -> "localsend_card"
-            GuideHighlightTarget.HOME_CLIPBOARD_HISTORY -> "clipboard_history_card"
-            GuideHighlightTarget.HOME_TIMELINE -> "timeline_card"
+            GuideHighlightTarget.HOME_LOCALSEND -> "home_card_${HomeCardIds.LOCAL_SEND}"
+            GuideHighlightTarget.HOME_CLIPBOARD_HISTORY -> "home_card_${HomeCardIds.CLIPBOARD}"
+            GuideHighlightTarget.HOME_TIMELINE -> "home_card_${HomeCardIds.TIMELINE}"
             else -> "home_header"
         }
-        val visibleMatch = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == targetKey }
-        if (visibleMatch != null) {
-            runCatching { listState.animateScrollToItem(visibleMatch.index) }
-        } else {
-            val orderedKeys = buildList {
-                add("home_header")
-                if (showWhatsNewGuideBanner) add("whats_new_guide_banner")
-                if (showHiveInvite && !showWhatsNewGuideBanner) add("hive_invite")
-                if (communityInviteVisible) add("community_invite")
-                if (state.ringingFrom != null) add("ringing_banner")
-                if (mirrorSession.active) add("mirror_active_banner")
-                if (webcamSession.active) add("webcam_active_banner")
-                if (recorderSession.active) add("recorder_active_banner")
-                if (micStreamingTo != null) add("mic_active_banner")
-                state.keyboardFromPc.forEach { add("keyboard_$it") }
-                if (state.webcamRequest != null) add("webcam_request")
-                if (state.micRequestFrom?.takeIf { it != micStreamingTo } != null) add("mic_request")
-                if (state.storageRequestedFrom != null) add("storage_request")
-                proximityAsks.forEach { add("proximity_ask_${it.id}") }
-                if (crashCard != null) add("crash_card")
-                add("update_card")
-                if (!backgroundServiceEnabled) add("background_connection_off")
-                if (!state.localNetwork) add("local_network_setup")
-                if (state.remoteInputRequested &&
-                    !state.inputAccess &&
-                    !state.hasElevatedCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_INPUT_INJECTION)
-                ) {
-                    add("remote_input_requested")
-                }
-                if (state.devices.none { !it.isAndroid }) add("no_paired_pc_card")
-                add("media_center")
-                if (state.devices.size > 1) {
-                    add(DEVICE_PAGER_KEY)
-                } else {
-                    state.devices.forEach { add(it.id) }
-                }
-                if (state.sendQueue.isNotEmpty()) add("send_queue")
-                if (state.devices.isNotEmpty()) {
-                    var missingCount = 0
-                    if (!state.backgroundUnrestricted) missingCount++
-                    if (!state.notificationAccess) missingCount++
-                    if (!state.hasElevatedCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_CLIPBOARD_SYNC)) missingCount++
-                    if (!state.inputAccess &&
-                        !state.hasElevatedCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_INPUT_INJECTION)
-                    ) {
-                        missingCount++
-                    }
-                    if (!state.smsAccess) missingCount++
-                    if (!state.callAccess) missingCount++
-                    if (!state.contactsAccess) missingCount++
-                    if (!state.photoAccess) missingCount++
-                    if (missingCount > 0) add("permissions_setup_card")
-                }
-                if (state.localsendEnabled) add("localsend_card")
-                if (state.clipboardHistoryEnabled && state.clipboardHistory.isNotEmpty()) add("clipboard_history_card")
-                if (state.timeline.isNotEmpty()) add("timeline_card")
-                if (state.transfers.isNotEmpty()) add("transfers_card")
-            }
-            val targetIndex = orderedKeys.indexOf(targetKey).takeIf { it >= 0 } ?: 0
-            runCatching { listState.animateScrollToItem(targetIndex) }
+        guideIndices[targetKey]?.let { index ->
+            if (index < listState.layoutInfo.totalItemsCount) listState.animateScrollToItem(index)
         }
         delay(2200)
         if (pulsingTarget == target) {
@@ -378,568 +474,391 @@ fun HomeScreen(
         }
     }
 
-    // One paired device's card: a PC's, or another phone's or tablet's.
-    val deviceCard: @Composable (Device) -> Unit = { device ->
-        if (device.isAndroid) {
-            PeerCard(
-                device = device,
-                ringing = device.id in state.ringingDevices,
-                onRing = onRing,
-                onSendFiles = onSendFiles,
-                onRemote = onRemote,
-                onChat = onChat,
-            )
-        } else {
-            Box(
-                modifier = Modifier.guideHighlightRing(
-                    highlighted = pulsingTarget == GuideHighlightTarget.HOME_PC_CARD ||
-                        pulsingTarget == GuideHighlightTarget.HOME_PC_AUDIO,
-                ),
-            ) {
-                PcCard(
-                    device = device,
-                    ringing = device.id in state.ringingDevices,
-                    onRing = onRing,
-                    onSendFiles = onSendFiles,
-                    onSendFolder = onSendFolder,
-                    onPower = onPower,
-                    onUnlock = onUnlock,
-                    onHibernate = onHibernate,
-                    onShutdown = onShutdown,
-                    onRestart = onRestart,
-                    onPhoneSoundOnPc = onPhoneSoundOnPc,
-                    soundOnPcNow = mirrorSession.active && mirrorSession.soundOnly && mirrorSession.pcId == device.id,
-                    onStopSound = onStopMirror,
+    val sameKindDevices = remember(deviceCards, activeKind) {
+        deviceCards.filter { (if (it.isAndroid) HomeDeviceKind.PEER else HomeDeviceKind.PC) == activeKind }
+    }
+
+    val persistLayout: (HomeLayout) -> Unit = { updated ->
+        activeDevice?.let { dev ->
+            HomeLayoutStore.save(context, dev.id, activeKind, updated)
+        }
+    }
+
+    val handleReset: () -> Unit = {
+        val dev = activeDevice
+        if (dev != null) {
+            val previous = HomeLayoutStore.reset(context, dev.id, activeKind)
+            val resetNext = HomeLayoutRules.resetKeepingColumns(previous, activeKind)
+            if (editState.editing) editState.syncCurrent(resetNext)
+            val devId = dev.id
+            val kind = activeKind
+            onShowUndoSnackbar(resetSnackbar, undoLabel) {
+                HomeLayoutStore.save(context, devId, kind, previous)
+                if (editState.editing) editState.syncCurrent(previous)
+            }
+        }
+    }
+
+    val handleUseForAll: () -> Unit = {
+        val current = activeLayout
+        if (current != null && sameKindDevices.size >= 2) {
+            val knownPairs = deviceCards.map { it.id to (if (it.isAndroid) HomeDeviceKind.PEER else HomeDeviceKind.PC) }
+            val snap = HomeLayoutStore.useForAll(context, current, activeKind, sameKindDevices.map { it.id })
+            val msg = if (activeKind == HomeDeviceKind.PC) useAllPcsSnackbar else useAllPeersSnackbar
+            onShowUndoSnackbar(msg, undoLabel) {
+                HomeLayoutStore.restore(context, snap, knownPairs)
+            }
+        }
+    }
+
+    // Clips waiting for a PC float above the dock rather than sit in the list, so nothing on
+    // Home moves when one comes or goes (#1197). The list gets that much more room at its end.
+    val pendingClips = remember(state.sendQueue) { pendingClipsNewestFirst(state.sendQueue) }
+    val clipsPending = pendingClips.isNotEmpty() && !editState.editing
+    val autoHidden = remember(activeLayout, mediaEntries.isNotEmpty(), state.localsendEnabled,
+        state.clipboardHistoryEnabled, state.sendQueue, state.transfers.size) {
+        activeLayout?.let { computeAutoHiddenIds(it, state, hasMedia = mediaEntries.isNotEmpty()) }.orEmpty()
+    }
+    var clipNoticeHeight by remember { mutableStateOf(0.dp) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+
+    Box(modifier = modifier) {
+        val homeItems: LazyListScope.() -> Unit = {
+            item(key = "home_header", contentType = "header") {
+                if (editState.editing && activeDevice != null) {
+                    HomeEditBar(
+                        deviceName = activeDevice.name,
+                        deviceKind = activeKind,
+                        sameKindCount = sameKindDevices.size,
+                        canUndo = editState.canUndo,
+                        canRedo = editState.canRedo,
+                        onUndo = { editState.undo(persistLayout) },
+                        onRedo = { editState.redo(persistLayout) },
+                        onAddCards = { editState.galleryOpen = true },
+                        onReset = handleReset,
+                        onUseForAll = handleUseForAll,
+                        onDone = ::finishEditMode,
+                    )
+                } else {
+                    // What doesn't fit beside the title goes into More options (#1173).
+                    HomeHeader(
+                        canEdit = activeDevice != null,
+                        reducedMotion = reducedMotion,
+                        onOpenFeaturesGuide = onOpenFeaturesGuide,
+                        onEdit = ::enterEditMode,
+                        onRefresh = onRefresh,
+                        onPairNew = onPairNew,
+                    )
+                }
+            }
+
+            if (!editState.editing && deviceCards.size > 1) {
+                item(key = "home_device_chips", contentType = "device_chips") {
+                    DeviceChips(
+                        devices = deviceCards,
+                        selectedId = activeDevice?.id,
+                        onSelect = { selectedDeviceId = it },
+                    )
+                }
+            }
+
+            if (!editState.editing) {
+                homeStatusStack(
+                    state = state,
+                    proximityAsks = proximityAsks,
+                    mirrorSession = mirrorSession,
+                    webcamSession = webcamSession,
+                    recorderSession = recorderSession,
+                    micStreamingTo = micStreamingTo,
+                    pulsingTarget = pulsingTarget,
+                    onOpenFeaturesGuide = onOpenFeaturesGuide,
+                    onOpenWalkthrough = onOpenWalkthrough,
+                    onPairNew = onPairNew,
+                    onStopRinging = onStopRinging,
+                    onStopMirror = onStopMirror,
+                    onOpenWebcam = onOpenWebcam,
+                    onStopWebcam = onStopWebcam,
+                    onOpenRecorder = onOpenRecorder,
+                    onStopRecorder = onStopRecorder,
+                    onStopMic = onStopMic,
+                    onStopKeyboardFromPc = onStopKeyboardFromPc,
+                    onAcceptWebcamRequest = onAcceptWebcamRequest,
+                    onDismissWebcamRequest = onDismissWebcamRequest,
+                    onDeclineMicRequest = onDeclineMicRequest,
+                    onAllowStorage = onAllowStorage,
+                    onDismissStorageRequest = onDismissStorageRequest,
+                )
+            }
+
+            // Setup prompts and notices: under the device card and the controls after it. The
+            // send queue and transfers are cards of Home's own when it has them.
+            val liveCardsOnHome = activeDevice != null && activeLayout != null
+            val setupStack: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = if (editState.editing) {
+                null
+            } else {
+                {
+                    homeSetupStack(
+                        state = state,
+                        liveCardsOnHome = liveCardsOnHome,
+                        appsShared = appsShared,
+                        setupHidden = setupHidden,
+                        crashCard = crashCard,
+                        updater = updater,
+                        showWhatsNewGuideBanner = showWhatsNewGuideBanner,
+                        showHiveInvite = showHiveInvite,
+                        communityInviteVisible = communityInviteVisible,
+                        backgroundServiceEnabled = backgroundServiceEnabled,
+                        pulsingTarget = pulsingTarget,
+                        onDismissWhatsNewGuide = onDismissWhatsNewGuide,
+                        onOpenFeaturesGuide = onOpenFeaturesGuide,
+                        onTryHive = onTryHive,
+                        onDismissHiveInvite = onDismissHiveInvite,
+                        onJoinDiscord = onJoinDiscord,
+                        onDismissCommunityInvite = onDismissCommunityInvite,
+                        onTurnOnBackgroundService = onTurnOnBackgroundService,
+                        onAccessChanged = onAccessChanged,
+                        onHideSetup = ::hideSetupCard,
+                        onCancelQueueItem = onCancelQueueItem,
+                        onCancelAllQueueItems = onCancelAllQueueItems,
+                        onRetryQueueItem = onRetryQueueItem,
+                        onClearFinishedQueueItems = onClearFinishedQueueItems,
+                        onAcceptTransfer = onAcceptTransfer,
+                        onCancelTransfer = onCancelTransfer,
+                        onPauseTransfer = onPauseTransfer,
+                        onResumeTransfer = onResumeTransfer,
+                        onClearFinishedTransfers = onClearFinishedTransfers,
+                    )
+                }
+            }
+
+            if (activeDevice != null && activeLayout != null) {
+                val effectiveAutoHidden = if (editState.editing) emptySet() else autoHidden
+                homeCardsList(
+                    device = activeDevice,
+                    kind = activeKind,
+                    layout = activeLayout,
+                    autoHiddenIds = autoHidden,
+                    state = state,
+                    editing = editState.editing,
+                    reducedMotion = reducedMotion,
+                    mediaEntries = mediaEntries,
+                    soundPcs = soundPcs,
+                    soundOnPcId = soundOnPcId,
+                    soundOnPcName = soundOnPcName,
+                    mirrorSession = mirrorSession,
+                    micStreamingTo = micStreamingTo,
+                    pulsingTarget = pulsingTarget,
+                    flashCardId = editState.flashCardId,
+                    flashTick = editState.flashTick,
+                    onMoveCard = { cardId, delta ->
+                        val next = HomeLayoutRules.moveStep(activeLayout, cardId, delta, visibleLanes = 1, autoHiddenIds = effectiveAutoHidden)
+                        editState.commitEdit(next, persistLayout)
+                    },
+                    onResizeCard = { cardId, size ->
+                        val next = HomeLayoutRules.applySize(activeLayout, cardId, size, activeKind)
+                        editState.commitEdit(next, persistLayout)
+                    },
+                    onToggleFold = { cardId ->
+                        val entry = activeLayout.cards.firstOrNull { it.id == cardId }
+                        if (entry != null) {
+                            val next = HomeLayoutRules.setFolded(activeLayout, cardId, !entry.folded)
+                            persistLayout(next)
+                        }
+                    },
+                    onToggleAutoHide = { cardId ->
+                        val entry = activeLayout.cards.firstOrNull { it.id == cardId }
+                        if (entry != null) {
+                            val next = HomeLayoutRules.setAutoHide(activeLayout, cardId, !entry.autoHide, activeKind)
+                            editState.commitEdit(next, persistLayout)
+                        }
+                    },
+                    onChooseItems = { cardId ->
+                        editState.chooseCardId = cardId
+                    },
+                    onHideCard = { cardId ->
+                        val previous = activeLayout
+                        val next = HomeLayoutRules.hideCard(activeLayout, cardId, activeKind)
+                        if (editState.editing) {
+                            editState.commitEdit(next, persistLayout)
+                        } else {
+                            persistLayout(next)
+                            val cardTitle = resources.getString(homeCardTitleRes(cardId))
+                            val hiddenMsg = resources.getString(R.string.home_card_hidden_snackbar, cardTitle)
+                            val devId = activeDevice.id
+                            val kind = activeKind
+                            onShowUndoSnackbar(hiddenMsg, undoLabel) {
+                                HomeLayoutStore.save(context, devId, kind, previous)
+                            }
+                        }
+                    },
+                    onEnterEdit = ::enterEditMode,
+                    onOpenAddCards = { editState.galleryOpen = true },
+                    onResetLayout = handleReset,
                     onWake = onWake,
                     onSetReconnect = onSetReconnect,
                     onRemote = onRemote,
                     onDeck = onDeck,
                     onDesk = onDesk,
-                    onRecord = onRecord,
                     onWebcam = onWebcam,
-                    onSetPcAudio = onSetPcAudio,
-                    onSetPcRadio = onSetPcRadio,
+                    onSendFiles = onSendFiles,
+                    onSendFolder = onSendFolder,
                     onBrowsePcFiles = { browseFilesPcId = it },
                     onChat = onChat,
-                    micOn = micStreamingTo == device.id,
-                    onToggleMic = { on -> if (on) onStartMic(device.id) else onStopMic() },
+                    onSetPcAudio = onSetPcAudio,
+                    onPhoneSoundOnPc = onPhoneSoundOnPc,
+                    onStopSound = onStopMirror,
+                    onToggleMic = { on -> if (on) onStartMic(activeDevice.id) else onStopMic() },
+                    onSetPcRadio = onSetPcRadio,
+                    onRecord = onRecord,
+                    onRing = onRing,
+                    onUnlock = onUnlock,
+                    onPower = onPower,
+                    onHibernate = onHibernate,
+                    onShutdown = onShutdown,
+                    onRestart = onRestart,
+                    onScreenOff = onScreenOff,
+                    onRefreshLocalSend = onRefreshLocalSend,
+                    onOpenClipboardHistory = { showClipboardHistory = true },
+                    onOpenTimeline = { showTimeline = true },
+                    onPcMediaCommand = { pc, player, action, position ->
+                        if (core != null) {
+                            if (action == app.nectarlink.core.MediaAction.SEEK && position != null) {
+                                core.pcMedia.seek(pc, player, position.toLong())
+                            } else {
+                                core.pcMedia.command(pc, player, action)
+                            }
+                        }
+                    },
+                    onPhoneMediaCommand = { player, action, position ->
+                        core?.phoneMedia?.control(player, action, position)
+                    },
+                    onPickPcOutput = { pc, output ->
+                        core?.setPcAudioOutput(pc, output)
+                    },
+                    onCancelQueueItem = onCancelQueueItem,
+                    onCancelAllQueueItems = onCancelAllQueueItems,
+                    onRetryQueueItem = onRetryQueueItem,
+                    onClearFinishedQueueItems = onClearFinishedQueueItems,
+                    onAcceptTransfer = onAcceptTransfer,
+                    onCancelTransfer = onCancelTransfer,
+                    onPauseTransfer = onPauseTransfer,
+                    onResumeTransfer = onResumeTransfer,
+                    onClearFinishedTransfers = onClearFinishedTransfers,
+                    afterLeadCards = setupStack,
                 )
+            } else {
+                setupStack?.invoke(this)
+                if (state.localsendEnabled) {
+                    item(key = "home_card_${HomeCardIds.LOCAL_SEND}", contentType = "localsend") {
+                        Surface(
+                            shape = MaterialTheme.shapes.extraLarge,
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                    Text(
+                                        stringResource(R.string.localsend_card_title),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    IconButton(onClick = onRefreshLocalSend, modifier = Modifier.size(32.dp)) {
+                                        Icon(
+                                            painterResource(NectarIcons.Refresh),
+                                            contentDescription = stringResource(R.string.action_refresh),
+                                            modifier = Modifier.size(NectarIconSize.Md),
+                                        )
+                                    }
+                                }
+                                LocalSendCardBody(peers = state.localsendPeers, onSendFiles = onSendFiles)
+                            }
+                        }
+                    }
+                }
             }
         }
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                start = 16.dp,
+                top = 16.dp,
+                end = 16.dp,
+                bottom = when {
+                    editState.editing -> 32.dp
+                    clipsPending -> 104.dp + clipNoticeHeight
+                    else -> 104.dp
+                },
+            ),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (pulsingTarget == null) {
+                homeItems()
+            } else {
+                guideIndices.clear()
+                homeItems(GuideItems(this, guideIndices))
+            }
+        }
+        PendingClipNoticeHost(
+            clips = pendingClips,
+            visible = clipsPending && !snackbarShowing,
+            showPeerName = state.devices.size > 1,
+            reducedMotion = reducedMotion,
+            onResend = onRetryQueueItem,
+            onDismiss = onCancelQueueItem,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(start = 16.dp, end = 16.dp, bottom = bottomInset + 8.dp)
+                // Kept while it's hidden behind a snackbar, so the list's end doesn't jump.
+                .onSizeChanged { if (it.height > 0) clipNoticeHeight = with(density) { it.height.toDp() } + 8.dp },
+        )
     }
 
-    LazyColumn(
-        state = listState,
-        modifier = modifier.glassModalBlur(isGlass && anyModalOpen),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = 16.dp,
-            top = 16.dp,
-            end = 16.dp,
-            bottom = 104.dp,
-        ),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        item(key = "home_header", contentType = "header") {
-            Row(Modifier.padding(top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.home_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(
-                    onClick = onOpenFeaturesGuide,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                ) {
-                    Text(stringResource(R.string.home_guide_title))
-                }
-                // What's new (#461), with a dot after an update brought something.
-                WhatsNewButton()
-                // Reconnects and syncs with the PCs; spins once to say so.
-                val spin = remember { androidx.compose.animation.core.Animatable(0f) }
-                val scope = rememberCoroutineScope()
-                IconButton(onClick = {
-                    onRefresh()
-                    if (!reducedMotion) {
-                        scope.launch {
-                            spin.snapTo(0f)
-                            spin.animateTo(360f, androidx.compose.animation.core.tween(700))
-                        }
-                    }
-                }) {
-                    Icon(
-                        painterResource(R.drawable.ic_refresh),
-                        contentDescription = stringResource(R.string.action_refresh),
-                        modifier = Modifier.graphicsLayer { rotationZ = spin.value },
-                    )
-                }
-                FilledTonalIconButton(onClick = onPairNew) {
-                    Icon(painterResource(R.drawable.ic_qr), contentDescription = stringResource(R.string.action_pair_new))
-                }
-            }
-        }
-        if (showWhatsNewGuideBanner) {
-            item(key = "whats_new_guide_banner", contentType = "banner") {
-                WhatsNewFeaturesGuideCard(
-                    onOpenGuide = {
-                        onDismissWhatsNewGuide()
-                        onOpenFeaturesGuide()
-                    },
-                    onDismiss = onDismissWhatsNewGuide,
-                )
-            }
-        }
-        // After the What's new card, one at a time.
-        if (showHiveInvite && !showWhatsNewGuideBanner) {
-            item(key = "hive_invite", contentType = "banner") {
-                HiveInviteCard(onTry = onTryHive, onDismiss = onDismissHiveInvite)
-            }
-        }
-        // Then, on its own, the ask to come chat on Discord.
-        if (communityInviteVisible) {
-            item(key = "community_invite", contentType = "banner") {
-                CommunityInviteCard(onJoin = onJoinDiscord, onDismiss = onDismissCommunityInvite)
-            }
-        }
-        state.ringingFrom?.let { from ->
-            item(key = "ringing_banner", contentType = "banner") {
-                RingingBanner(from, onStopRinging)
-            }
-        }
-        if (mirrorSession.active) {
-            item(key = "mirror_active_banner", contentType = "banner") {
-                val context = LocalContext.current
-                val pcName = mirrorSession.pcId?.let { state.nameOf(it) }
-                    ?: stringResource(R.string.your_pc)
-                val controlReady = state.inputAccess || state.elevated
-                val subtitle = when {
-                    mirrorSession.soundOnly -> stringResource(R.string.mirror_banner_subtitle_sound)
-                    controlReady -> stringResource(R.string.mirror_banner_subtitle_control_on)
-                    mirrorSession.audio -> stringResource(R.string.mirror_banner_subtitle_audio)
-                    else -> stringResource(R.string.mirror_banner_subtitle)
-                }
-                LiveStreamingBanner(
-                    title = stringResource(
-                        if (mirrorSession.soundOnly) R.string.mirror_sharing_sound else R.string.mirror_sharing,
-                        pcName,
-                    ),
-                    subtitle = subtitle,
-                    primaryActionLabel = stringResource(R.string.action_stop),
-                    onPrimaryAction = onStopMirror,
-                    // Nothing to control without the screen.
-                    secondaryActionLabel = if (!controlReady && !mirrorSession.soundOnly) {
-                        stringResource(R.string.mirror_allow_pc_control)
-                    } else {
-                        null
-                    },
-                    onSecondaryAction = if (!controlReady) {
-                        { runCatching { context.startActivity(InputService.settingsIntent()) } }
-                    } else {
-                        null
-                    },
-                )
-            }
-        }
-        if (webcamSession.active) {
-            item(key = "webcam_active_banner", contentType = "banner") {
-                val pcName = webcamSession.pcId?.let { state.nameOf(it) }
-                    ?: stringResource(R.string.your_pc)
-                val cameraLabel = stringResource(
-                    if (webcamSession.camera == "front") R.string.webcam_camera_front else R.string.webcam_camera_back,
-                )
-                LiveStreamingBanner(
-                    title = stringResource(R.string.webcam_notification_streaming, pcName),
-                    subtitle = stringResource(
-                        R.string.webcam_notification_detail,
-                        webcamSession.width,
-                        webcamSession.height,
-                        cameraLabel,
-                    ),
-                    primaryActionLabel = stringResource(R.string.webcam_stop),
-                    onPrimaryAction = onStopWebcam,
-                    secondaryActionLabel = if (webcamSession.pcId != null) {
-                        stringResource(R.string.action_open_controls)
-                    } else {
-                        null
-                    },
-                    onSecondaryAction = webcamSession.pcId?.let { id -> { onOpenWebcam(id) } },
-                )
-            }
-        }
-        if (recorderSession.active) {
-            item(key = "recorder_active_banner", contentType = "banner") {
-                val pcName = recorderSession.pcId?.let { state.nameOf(it) }
-                    ?: stringResource(R.string.your_pc)
-                val title = if (recorderSession.paused) {
-                    stringResource(R.string.recorder_notification_paused, pcName)
+    if (editState.galleryOpen && activeDevice != null && activeLayout != null) {
+        HomeGallerySheet(
+            layout = activeLayout,
+            kind = activeKind,
+            state = state,
+            newCardIds = newCardIds,
+            onAddCard = { cardId ->
+                val next = HomeLayoutRules.showCard(activeLayout, cardId, activeKind, visibleLanes = 1)
+                editState.commitEdit(next, persistLayout)
+                editState.triggerFlash(cardId)
+            },
+            onHideCard = { cardId ->
+                val next = HomeLayoutRules.hideCard(activeLayout, cardId, activeKind)
+                editState.commitEdit(next, persistLayout)
+            },
+            onMoveCard = { cardId, delta ->
+                val next = HomeLayoutRules.moveStep(activeLayout, cardId, delta, visibleLanes = 1)
+                editState.commitEdit(next, persistLayout)
+            },
+            onDismiss = { editState.galleryOpen = false },
+        )
+    }
+
+    val chooseId = editState.chooseCardId
+    if (chooseId != null && activeDevice != null && activeLayout != null) {
+        val chooseSpec = HomeLayoutRules.specFor(activeKind, chooseId)
+        val chooseEntry = activeLayout.cards.firstOrNull { it.id == chooseId }
+        if (chooseSpec != null && chooseSpec.defaultItems.isNotEmpty() && chooseEntry != null) {
+            HomeChooseSheet(
+                cardId = chooseId,
+                spec = chooseSpec,
+                activeItems = chooseEntry.items.orEmpty(),
+                onUpdateItems = { items ->
+                    val next = HomeLayoutRules.setItems(activeLayout, chooseId, items, activeKind)
+                    editState.commitEdit(next, persistLayout)
+                },
+                onDismiss = { editState.chooseCardId = null },
+                blockOf = if (chooseId == HomeCardIds.SYSTEM_POWER) {
+                    { itemId: String -> systemPowerItemBlock(activeDevice, itemId) }
                 } else {
-                    stringResource(R.string.recorder_notification_recording, pcName)
-                }
-                LiveStreamingBanner(
-                    title = title,
-                    subtitle = DateUtils.formatElapsedTime(recorderSession.elapsedMs / 1000L),
-                    primaryActionLabel = stringResource(R.string.action_stop),
-                    onPrimaryAction = onStopRecorder,
-                    secondaryActionLabel = if (recorderSession.pcId != null) {
-                        stringResource(R.string.timeline_action_open)
-                    } else {
-                        null
-                    },
-                    onSecondaryAction = recorderSession.pcId?.let { id -> { onOpenRecorder(id) } },
-                )
-            }
-        }
-        micStreamingTo?.let { pcId ->
-            item(key = "mic_active_banner", contentType = "banner") {
-                val pcName = state.nameOf(pcId) ?: stringResource(R.string.your_pc)
-                LiveStreamingBanner(
-                    title = stringResource(R.string.mic_notification_title, pcName),
-                    subtitle = stringResource(R.string.mic_notification_text),
-                    primaryActionLabel = stringResource(R.string.action_stop),
-                    onPrimaryAction = onStopMic,
-                )
-            }
-        }
-        state.keyboardFromPc.forEach { pcId ->
-            item(key = "keyboard_$pcId", contentType = "banner") {
-                val pcName = state.nameOf(pcId) ?: stringResource(R.string.your_pc)
-                KeyboardBanner(pcName, onStop = { onStopKeyboardFromPc(pcId) })
-            }
-        }
-        state.webcamRequest?.let { req ->
-            item(key = "webcam_request", contentType = "request") {
-                val pcName = state.nameOf(req.pcId) ?: stringResource(R.string.your_pc)
-                Surface(
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                        Text(
-                            stringResource(R.string.webcam_request_title, pcName),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            stringResource(R.string.webcam_request_text),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { onAcceptWebcamRequest(req) }) {
-                                Text(stringResource(R.string.webcam_start))
-                            }
-                            OutlinedButton(onClick = onDismissWebcamRequest) {
-                                Text(stringResource(R.string.action_not_now))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        state.micRequestFrom?.takeIf { it != micStreamingTo }?.let { pcId ->
-            item(key = "mic_request", contentType = "request") {
-                val pcName = state.nameOf(pcId) ?: stringResource(R.string.your_pc)
-                val context = LocalContext.current
-                Surface(
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                        Text(
-                            stringResource(R.string.mic_request_title, pcName),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            stringResource(R.string.mic_request_card_text),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = {
-                                // Asks for the microphone permission if needed, then starts.
-                                context.startActivity(
-                                    android.content.Intent(context, app.nectarlink.android.mic.MicStartActivity::class.java)
-                                        .putExtra(app.nectarlink.android.mic.MicStartActivity.EXTRA_PC, pcId),
-                                )
-                            }) { Text(stringResource(R.string.mic_request_start)) }
-                            OutlinedButton(onClick = { onDeclineMicRequest(pcId) }) {
-                                Text(stringResource(R.string.action_not_now))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        state.storageRequestedFrom?.let { pcId ->
-            item(key = "storage_request", contentType = "request") {
-                val pcName = state.nameOf(pcId) ?: stringResource(R.string.your_pc)
-                val context = LocalContext.current
-                Surface(
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                        Text(
-                            stringResource(R.string.storage_request_title, pcName),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            stringResource(R.string.storage_request_text, pcName),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = {
-                                onAllowStorage(pcId)
-                                if (!state.storageAllFilesAccess && state.storageSafFolders.isEmpty()) {
-                                    context.startActivity(
-                                        app.nectarlink.android.storage.PhoneStorage.allFilesAccessIntent(context),
-                                    )
-                                }
-                            }) { Text(stringResource(R.string.action_allow)) }
-                            OutlinedButton(onClick = onDismissStorageRequest) {
-                                Text(stringResource(R.string.action_not_now))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        proximityAsks.forEach { ask ->
-            val question = app.nectarlink.android.proximity.allowOnceText(ask.what) ?: return@forEach
-            item(key = "proximity_ask_${ask.id}", contentType = "request") {
-                Surface(
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                        Text(
-                            ask.pcName,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            stringResource(question, ask.pcName),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { app.nectarlink.android.proximity.ProximityPrompts.answer(ask.id, true) }) {
-                                Text(stringResource(R.string.proximity_allow_once))
-                            }
-                            OutlinedButton(onClick = { app.nectarlink.android.proximity.ProximityPrompts.answer(ask.id, false) }) {
-                                Text(stringResource(R.string.action_not_now))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        if (crashCard != null) {
-            item(key = "crash_card", contentType = "request") { crashCard() }
-        }
-        item(key = "update_card", contentType = "update") { UpdateCard(updater) }
-        if (!backgroundServiceEnabled) {
-            item(key = "background_connection_off", contentType = "setup") {
-                SetupCard(
-                    title = stringResource(R.string.home_background_off_title),
-                    text = stringResource(R.string.home_background_off_text),
-                    buttonLabel = stringResource(R.string.action_turn_on),
-                    onAllow = onTurnOnBackgroundService,
-                )
-            }
-        }
-        if (!state.localNetwork) {
-            item(key = "local_network_setup", contentType = "setup") {
-                val context = LocalContext.current
-                val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-                    onAccessChanged()
-                    if (!granted) {
-                        openAppDetailsSettings(context)
-                    }
-                }
-                SetupCard(
-                    stringResource(R.string.local_network_title),
-                    stringResource(R.string.local_network_text),
-                ) { ask.launch(LocalNetwork.PERMISSION) }
-            }
-        }
-        if (state.remoteInputRequested && !state.inputAccess && !state.elevated) {
-            item(key = "remote_input_requested", contentType = "setup") {
-                val context = LocalContext.current
-                SetupCard(
-                    title = stringResource(R.string.remote_input_requested_title),
-                    text = stringResource(R.string.remote_input_requested_text),
-                ) {
-                    runCatching { context.startActivity(InputService.settingsIntent()) }
-                }
-            }
-        }
-        if (state.devices.none { !it.isAndroid }) {
-            item(key = "no_paired_pc_card", contentType = "empty_pc") {
-                NoPairedPcCard(
-                    onPairNew = onPairNew,
-                    onOpenWalkthrough = onOpenWalkthrough,
-                    onOpenFeaturesGuide = onOpenFeaturesGuide,
-                    highlighted = pulsingTarget == GuideHighlightTarget.HOME_PAIR_PC ||
-                        pulsingTarget == GuideHighlightTarget.HOME_PC_CARD,
-                )
-            }
-        }
-        // Everything that plays, on the PCs and here (#536). A single PC player
-        // is already on its PC's card, so this shows for two or more, or the phone's own.
-        if (showNowPlaying) {
-            item(key = "media_center", contentType = "media_center") {
-                val context = LocalContext.current
-                val core = remember(context) { (context.applicationContext as? NectarlinkApplication)?.core }
-                if (core != null) {
-                    val pcPlayers by core.pcMedia.all.collectAsStateWithLifecycle()
-                    val phonePlayers by core.phoneMedia.players.collectAsStateWithLifecycle()
-                    val entries = remember(pcPlayers, phonePlayers, state.devices) {
-                        mediaEntries(pcPlayers, phonePlayers, state.devices.associate { it.id to it.deckState })
-                    }
-                    if (entries.size > 1 || entries.any { it is MediaEntry.OnPhone }) {
-                        MediaCenterCard(
-                            entries = entries,
-                            onPcCommand = { pc, player, action, position ->
-                                if (action == app.nectarlink.core.MediaAction.SEEK && position != null) {
-                                    core.pcMedia.seek(pc, player, position.toLong())
-                                } else {
-                                    core.pcMedia.command(pc, player, action)
-                                }
-                            },
-                            onPhoneCommand = { player, action, position -> core.phoneMedia.control(player, action, position) },
-                            onSetPcAudio = onSetPcAudio,
-                            onPickPcOutput = core::setPcAudioOutput,
-                        )
-                    }
-                }
-            }
-        }
-        // The paired devices: connected first, then PCs. Two or more swipe from
-        // one to the next instead of stacking down the page (#651).
-        val deviceCards = homeDeviceCards(state.devices, state.connectedOrder)
-        if (deviceCards.size > 1) {
-            item(key = DEVICE_PAGER_KEY, contentType = "device_pager") {
-                DevicePager(devices = deviceCards) { device -> deviceCard(device) }
-            }
+                    { _: String -> null }
+                },
+            )
         } else {
-            items(deviceCards, key = { it.id }, contentType = { if (it.isAndroid) "peer_card" else "pc_card" }) { device ->
-                deviceCard(device)
-            }
-        }
-        if (state.sendQueue.isNotEmpty()) {
-            item(key = "send_queue", contentType = "send_queue") {
-                Box(
-                    modifier = Modifier.guideHighlightRing(
-                        highlighted = pulsingTarget == GuideHighlightTarget.HOME_SEND_QUEUE,
-                    ),
-                ) {
-                    SendQueueCard(
-                        state = state,
-                        onCancel = onCancelQueueItem,
-                        onCancelAll = onCancelAllQueueItems,
-                        onRetry = onRetryQueueItem,
-                        onClearFinished = onClearFinishedQueueItems,
-                    )
-                }
-            }
-        }
-        if (state.devices.isNotEmpty()) {
-            var missingCount = 0
-            if (!state.backgroundUnrestricted) missingCount++
-            if (!state.notificationAccess) missingCount++
-            if (!state.hasElevatedCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_CLIPBOARD_SYNC)) {
-                missingCount++
-            }
-            if (!state.inputAccess &&
-                !state.hasElevatedCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_INPUT_INJECTION)
-            ) {
-                missingCount++
-            }
-            if (!state.smsAccess) missingCount++
-            if (!state.callAccess) missingCount++
-            if (!state.contactsAccess) missingCount++
-            if (!state.photoAccess) missingCount++
-            if (missingCount > 0) {
-                item(key = "permissions_setup_card", contentType = "permissions") {
-                    Box(
-                        modifier = Modifier.guideHighlightRing(
-                            highlighted = pulsingTarget == GuideHighlightTarget.HOME_SETUP_PERMISSIONS,
-                        ),
-                    ) {
-                        PermissionsSetupCard(
-                            state = state,
-                            missingCount = missingCount,
-                            onAccessChanged = onAccessChanged,
-                        )
-                    }
-                }
-            }
-        }
-        if (state.localsendEnabled) {
-            item(key = "localsend_card", contentType = "localsend") {
-                Box(
-                    modifier = Modifier.guideHighlightRing(
-                        highlighted = pulsingTarget == GuideHighlightTarget.HOME_LOCALSEND,
-                    ),
-                ) {
-                    LocalSendCard(
-                        peers = state.localsendPeers,
-                        onRefresh = onRefreshLocalSend,
-                        onSendFiles = onSendFiles,
-                    )
-                }
-            }
-        }
-        if (state.clipboardHistoryEnabled && state.clipboardHistory.isNotEmpty()) {
-            item(key = "clipboard_history_card", contentType = "clipboard") {
-                Box(
-                    modifier = Modifier.guideHighlightRing(
-                        highlighted = pulsingTarget == GuideHighlightTarget.HOME_CLIPBOARD_HISTORY,
-                    ),
-                ) {
-                    ClipboardHistoryCard(
-                        entries = state.clipboardHistory,
-                        onOpen = { showClipboardHistory = true },
-                    )
-                }
-            }
-        }
-        if (state.timeline.isNotEmpty()) {
-            item(key = "timeline_card", contentType = "timeline") {
-                Box(
-                    modifier = Modifier.guideHighlightRing(
-                        highlighted = pulsingTarget == GuideHighlightTarget.HOME_TIMELINE,
-                    ),
-                ) {
-                    TimelineCard(
-                        entries = state.timeline,
-                        total = state.timelineTotal,
-                        onOpen = { showTimeline = true },
-                    )
-                }
-            }
-        }
-        if (state.transfers.isNotEmpty()) {
-            item(key = "transfers_card", contentType = "transfers") {
-                TransfersCard(
-                    state = state,
-                    onAccept = onAcceptTransfer,
-                    onCancel = onCancelTransfer,
-                    onPause = onPauseTransfer,
-                    onResume = onResumeTransfer,
-                )
-            }
+            editState.chooseCardId = null
         }
     }
 
@@ -986,7 +905,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun Modifier.guideHighlightRing(highlighted: Boolean): Modifier {
+internal fun Modifier.guideHighlightRing(highlighted: Boolean): Modifier {
     if (!highlighted) return this
     val ringColor = MaterialTheme.colorScheme.primary
     return this.drawBehind {
@@ -1002,7 +921,7 @@ private fun Modifier.guideHighlightRing(highlighted: Boolean): Modifier {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun WhatsNewFeaturesGuideCard(
+internal fun WhatsNewFeaturesGuideCard(
     onOpenGuide: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -1014,7 +933,6 @@ private fun WhatsNewFeaturesGuideCard(
                 cornerRadius = 24.dp,
                 isGlass = isGlass,
                 baseColor = MaterialTheme.colorScheme.secondaryContainer,
-                tintColor = MaterialTheme.colorScheme.primary,
                 outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
             )
             .padding(18.dp),
@@ -1048,7 +966,7 @@ private fun WhatsNewFeaturesGuideCard(
 /** Asks, now and then after an update, to come chat on the Discord server. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CommunityInviteCard(onJoin: () -> Unit, onDismiss: () -> Unit) {
+internal fun CommunityInviteCard(onJoin: () -> Unit, onDismiss: () -> Unit) {
     val isGlass = LocalGlassTheme.current
     Row(
         modifier = Modifier
@@ -1057,7 +975,6 @@ private fun CommunityInviteCard(onJoin: () -> Unit, onDismiss: () -> Unit) {
                 cornerRadius = 24.dp,
                 isGlass = isGlass,
                 baseColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tintColor = MaterialTheme.colorScheme.primary,
                 outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
             )
             .padding(16.dp),
@@ -1072,9 +989,10 @@ private fun CommunityInviteCard(onJoin: () -> Unit, onDismiss: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                painterResource(R.drawable.ic_chat),
+                painterResource(NectarIcons.Chat),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(NectarIconSize.Lg),
             )
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1083,7 +1001,8 @@ private fun CommunityInviteCard(onJoin: () -> Unit, onDismiss: () -> Unit) {
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
-                text = stringResource(R.string.community_invite_text),
+                // The Play build's Discord ask doesn't promise early builds (they're GitHub's).
+                text = stringResource(if (BuildConfig.PLAY) R.string.community_invite_text_play else R.string.community_invite_text),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1100,7 +1019,7 @@ private fun CommunityInviteCard(onJoin: () -> Unit, onDismiss: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HiveInviteCard(onTry: () -> Unit, onDismiss: () -> Unit) {
+internal fun HiveInviteCard(onTry: () -> Unit, onDismiss: () -> Unit) {
     val isGlass = LocalGlassTheme.current
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val reduced = app.nectarlink.android.ui.theme.LocalReducedMotion.current
@@ -1112,7 +1031,6 @@ private fun HiveInviteCard(onTry: () -> Unit, onDismiss: () -> Unit) {
                 cornerRadius = 24.dp,
                 isGlass = isGlass,
                 baseColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tintColor = MaterialTheme.colorScheme.primary,
                 outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
             )
             .padding(16.dp),
@@ -1156,7 +1074,7 @@ private fun HiveInviteCard(onTry: () -> Unit, onDismiss: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NoPairedPcCard(
+internal fun NoPairedPcCard(
     onPairNew: () -> Unit,
     onOpenWalkthrough: () -> Unit,
     onOpenFeaturesGuide: () -> Unit,
@@ -1170,9 +1088,8 @@ private fun NoPairedPcCard(
             .liquidGlassCard(
                 cornerRadius = 28.dp,
                 isGlass = isGlass,
-                baseColor = MaterialTheme.colorScheme.primaryContainer,
-                tintColor = MaterialTheme.colorScheme.primary,
-                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
+                baseColor = if (LocalHiveAmoled.current) HIVE_AMOLED_HERO else MaterialTheme.colorScheme.primaryContainer,
+                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else hiveAmoledEdge(0.24f),
             )
             .padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -1205,7 +1122,7 @@ private fun NoPairedPcCard(
     }
 }
 
-private fun openAppDetailsSettings(context: android.content.Context) {
+internal fun openAppDetailsSettings(context: android.content.Context) {
     runCatching {
         context.startActivity(
             Intent(
@@ -1216,7 +1133,7 @@ private fun openAppDetailsSettings(context: android.content.Context) {
     }
 }
 
-private fun openDeveloperOptions(context: android.content.Context) {
+internal fun openDeveloperOptions(context: android.content.Context) {
     val devIntent = Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     if (runCatching { context.startActivity(devIntent) }.isFailure) {
@@ -1231,21 +1148,38 @@ private fun openDeveloperOptions(context: android.content.Context) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LiveStreamingBanner(
+internal fun LiveStreamingBanner(
     title: String,
     subtitle: String,
     primaryActionLabel: String,
     onPrimaryAction: () -> Unit,
     secondaryActionLabel: String? = null,
     onSecondaryAction: (() -> Unit)? = null,
+    soundLevel: PcSoundVolume.Level? = null,
 ) {
+    var volumeExpanded by rememberSaveable(soundLevel?.pcId) { mutableStateOf(true) }
+    val foldedLevel = soundLevel?.takeUnless { volumeExpanded }
+    val stopButton: @Composable () -> Unit = {
+        Button(
+            onClick = onPrimaryAction,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.tertiary,
+                contentColor = MaterialTheme.colorScheme.onTertiary,
+            ),
+        ) {
+            Text(primaryActionLabel)
+        }
+    }
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(20.dp),
+            modifier = Modifier.fillMaxWidth().padding(
+                horizontal = if (foldedLevel == null) 20.dp else 14.dp,
+                vertical = if (foldedLevel == null) 20.dp else 6.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val dotColor = MaterialTheme.colorScheme.tertiary
@@ -1258,45 +1192,109 @@ private fun LiveStreamingBanner(
                         .size(10.dp)
                         .drawBehind { drawCircle(dotColor) },
                 )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f),
-                    )
+                if (foldedLevel != null) {
+                    val level = stringResource(R.string.deck_volume_percent, foldedLevel.percent)
+                    val volumeLabel = stringResource(R.string.pc_audio_volume)
+                    Row(
+                        modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {
+                            contentDescription = "$title, $volumeLabel $level"
+                        },
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.pc_audio_volume),
+                            Modifier.weight(1f, fill = false),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        Text(level, style = MaterialTheme.typography.labelLarge)
+                    }
+                    stopButton()
+                } else {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f),
+                        )
+                    }
+                }
+                if (soundLevel != null) {
+                    IconButton(
+                        onClick = { volumeExpanded = !volumeExpanded },
+                        // TalkBack says expanded or collapsed in its own words.
+                        modifier = Modifier.semantics {
+                            if (volumeExpanded) {
+                                collapse { volumeExpanded = false; true }
+                            } else {
+                                expand { volumeExpanded = true; true }
+                            }
+                        },
+                    ) {
+                        Icon(
+                            painter = painterResource(NectarIcons.ExpandMore),
+                            contentDescription = stringResource(R.string.pc_audio_volume),
+                            modifier = Modifier.size(NectarIconSize.Xs).graphicsLayer {
+                                rotationZ = if (volumeExpanded) 180f else 0f
+                            },
+                        )
+                    }
                 }
             }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Button(
-                    onClick = onPrimaryAction,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.tertiary,
-                        contentColor = MaterialTheme.colorScheme.onTertiary,
-                    ),
+            if (foldedLevel == null) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(primaryActionLabel)
-                }
-                if (secondaryActionLabel != null && onSecondaryAction != null) {
-                    OutlinedButton(
-                        onClick = onSecondaryAction,
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                        ),
-                        border = BorderStroke(
-                            1.dp,
-                            MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.4f),
-                        ),
-                    ) {
-                        Text(secondaryActionLabel)
+                    if (soundLevel != null) {
+                        Column(Modifier.weight(1f)) {
+                            var draggingLevel by remember { mutableStateOf<Float?>(null) }
+                            val shownLevel = draggingLevel ?: soundLevel.percent.toFloat()
+                            val volumeLabel = stringResource(R.string.pc_audio_volume)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(volumeLabel, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+                                Text(
+                                    stringResource(R.string.deck_volume_percent, shownLevel.roundToInt()),
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            }
+                            Slider(
+                                value = shownLevel,
+                                onValueChange = { draggingLevel = it },
+                                onValueChangeFinished = {
+                                    draggingLevel?.let { PcSoundVolume.setLevel(soundLevel.pcId, it.roundToInt()) }
+                                    draggingLevel = null
+                                },
+                                valueRange = 0f..100f,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = MaterialTheme.colorScheme.tertiary,
+                                    activeTrackColor = MaterialTheme.colorScheme.tertiary,
+                                    inactiveTrackColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.38f),
+                                ),
+                                modifier = Modifier.fillMaxWidth().semantics { contentDescription = volumeLabel },
+                            )
+                        }
+                    }
+                    stopButton()
+                    if (secondaryActionLabel != null && onSecondaryAction != null) {
+                        OutlinedButton(
+                            onClick = onSecondaryAction,
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            ),
+                            border = BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.4f),
+                            ),
+                        ) {
+                            Text(secondaryActionLabel)
+                        }
                     }
                 }
             }
@@ -1305,15 +1303,26 @@ private fun LiveStreamingBanner(
 }
 
 @Composable
-private fun PermissionsSetupCard(
+internal fun PermissionsSetupCard(
     state: CoreState,
     missingCount: Int,
     onAccessChanged: () -> Unit,
+    appsShared: Boolean = true,
+    /** Hides the card until something new needs setting up ([HomeSetupPrompt]). */
+    onHide: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val requestNotifications = rememberNotificationRequest {
+        scope.launch {
+            Disclosures.startingElevated(context)
+            app.nectarlink.android.elevated.PairingNotification.show(context)
+            if (!app.nectarlink.android.elevated.Elevated.start()) openDeveloperOptions(context)
+        }
+    }
     val isGlass = LocalGlassTheme.current
     var expanded by remember { mutableStateOf(false) }
+    val hideLabel = stringResource(R.string.permissions_setup_hide)
     val reducedMotion = LocalReducedMotion.current
     val chevronRotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
@@ -1328,38 +1337,66 @@ private fun PermissionsSetupCard(
                 cornerRadius = 28.dp,
                 isGlass = isGlass,
                 baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                tintColor = MaterialTheme.colorScheme.primary,
-                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
+                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else hiveAmoledEdge(),
             )
-            .padding(20.dp),
+            // Same insets as Home's cards, so titles and right edges line up.
+            .padding(horizontal = 18.dp, vertical = 14.dp),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button) { expanded = !expanded },
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                Text(
-                    text = stringResource(R.string.permissions_setup_title, missingCount),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.permissions_setup_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(role = Role.Button) { expanded = !expanded }
+                    .semantics {
+                        customActions = listOf(
+                            CustomAccessibilityAction(hideLabel) {
+                                onHide()
+                                true
+                            },
+                        )
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(
+                        text = stringResource(R.string.permissions_setup_title, missingCount),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.permissions_setup_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Icon(
+                    painter = painterResource(NectarIcons.ExpandMore),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .size(NectarIconSize.Xs)
+                        .graphicsLayer { rotationZ = chevronRotation },
                 )
             }
-            Icon(
-                imageVector = ChevronDownIcon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            // The cross sits where the other cards' chevrons do: on the card's inset edge.
+            IconButton(
+                onClick = onHide,
                 modifier = Modifier
-                    .size(20.dp)
-                    .graphicsLayer { rotationZ = chevronRotation },
-            )
+                    .padding(start = 4.dp)
+                    .offset(x = 8.dp)
+                    .size(32.dp),
+            ) {
+                Icon(
+                    painter = painterResource(NectarIcons.Close),
+                    contentDescription = hideLabel,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(NectarIconSize.Xs),
+                )
+            }
         }
         AnimatedVisibility(
             visible = expanded,
@@ -1368,19 +1405,19 @@ private fun PermissionsSetupCard(
         ) {
             val smsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
                 onAccessChanged()
-                if (grants.values.none { it }) openAppDetailsSettings(context)
+                if (grants.isNotEmpty() && grants.values.none { it }) openAppDetailsSettings(context)
             }
             val callsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
                 onAccessChanged()
-                if (grants.values.none { it }) openAppDetailsSettings(context)
+                if (grants.isNotEmpty() && grants.values.none { it }) openAppDetailsSettings(context)
             }
             val contactsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
                 onAccessChanged()
-                if (grants.values.none { it }) openAppDetailsSettings(context)
+                if (grants.isNotEmpty() && grants.values.none { it }) openAppDetailsSettings(context)
             }
             val photosLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
                 onAccessChanged()
-                if (grants.values.none { it }) openAppDetailsSettings(context)
+                if (grants.isNotEmpty() && grants.values.none { it }) openAppDetailsSettings(context)
             }
             Column(
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
@@ -1393,9 +1430,7 @@ private fun PermissionsSetupCard(
                         text = stringResource(R.string.background_text),
                         guide = oemGuide,
                         secondaryLabel = stringResource(R.string.battery_open_oem_settings),
-                        onSecondary = {
-                            runCatching { context.startActivity(BackgroundAccess.oemSettingsIntent(context)) }
-                        },
+                        onSecondary = { BackgroundAccess.openOemSettings(context) },
                     ) {
                         runCatching { context.startActivity(BackgroundAccess.requestIntent(context)) }
                     }
@@ -1405,7 +1440,7 @@ private fun PermissionsSetupCard(
                         stringResource(R.string.notifications_title),
                         stringResource(R.string.notifications_off),
                     ) {
-                        runCatching { context.startActivity(NotificationListener.settingsIntent(context)) }
+                        Disclosures.before(context, Disclosures.Kind.Notifications) { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } }
                     }
                 }
                 if (!state.hasElevatedCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_CLIPBOARD_SYNC)) {
@@ -1413,49 +1448,55 @@ private fun PermissionsSetupCard(
                         title = stringResource(R.string.home_background_clipboard_title),
                         text = stringResource(R.string.home_background_clipboard_body),
                         secondaryLabel = stringResource(R.string.elevated_open_developer),
-                        onSecondary = { openDeveloperOptions(context) },
+                        onSecondary = {
+                            Disclosures.before(context, Disclosures.Kind.Elevated) { openDeveloperOptions(context) }
+                        },
                     ) {
-                        scope.launch {
-                            app.nectarlink.android.elevated.PairingNotification.show(context)
-                            if (!app.nectarlink.android.elevated.Elevated.start()) {
-                                openDeveloperOptions(context)
-                            }
+                        Disclosures.before(context, Disclosures.Kind.Elevated) {
+                            requestNotifications()
                         }
                     }
                 }
-                if (!state.inputAccess &&
+                if (!state.inputAccess && !state.assistBlocked &&
                     !state.hasElevatedCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_INPUT_INJECTION)
                 ) {
                     SetupCard(
                         stringResource(R.string.control_title),
                         stringResource(R.string.control_off),
                     ) {
-                        runCatching { context.startActivity(InputService.settingsIntent()) }
+                        Disclosures.before(context, Disclosures.Kind.Control) { InputService.openSettings(context) }
                     }
                 }
                 if (!state.smsAccess) {
                     SetupCard(
                         stringResource(R.string.sms_title),
                         stringResource(R.string.sms_off),
-                    ) { smsLauncher.launch(PhoneSms.permissions) }
+                    ) { smsLauncher.launchDisclosed(context, PhoneSms.permissions) }
                 }
                 if (!state.callAccess) {
                     SetupCard(
                         stringResource(R.string.calls_title),
                         stringResource(R.string.calls_off),
-                    ) { callsLauncher.launch(PhoneCalls.permissions) }
+                    ) { callsLauncher.launchDisclosed(context, PhoneCalls.permissions) }
                 }
                 if (!state.contactsAccess) {
                     SetupCard(
                         stringResource(R.string.contacts_title),
                         stringResource(R.string.contacts_off),
-                    ) { contactsLauncher.launch(PhoneContacts.permissions) }
+                    ) { contactsLauncher.launchDisclosed(context, PhoneContacts.permissions) }
                 }
                 if (!state.photoAccess) {
                     SetupCard(
                         stringResource(R.string.photos_title),
                         stringResource(R.string.photos_off),
-                    ) { photosLauncher.launch(RecentPhotos.permissions) }
+                    ) { photosLauncher.launchDisclosed(context, RecentPhotos.permissions) }
+                }
+                // Google Play build: the installed apps list goes to PCs once allowed.
+                if (!appsShared) {
+                    SetupCard(
+                        stringResource(R.string.disclosure_apps_title),
+                        stringResource(R.string.apps_share_off),
+                    ) { Disclosures.shareApps(context) { onAccessChanged() } }
                 }
             }
         }
@@ -1464,7 +1505,7 @@ private fun PermissionsSetupCard(
 
 /** Something the phone needs before mirroring works, with the button that fixes it. */
 @Composable
-private fun SetupCard(
+internal fun SetupCard(
     title: String,
     text: String,
     guide: String? = null,
@@ -1498,7 +1539,7 @@ private fun SetupCard(
 }
 
 @Composable
-private fun RingingBanner(from: String, onStop: () -> Unit) {
+internal fun RingingBanner(from: String, onStop: () -> Unit) {
     Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primary) {
         Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -1513,7 +1554,7 @@ private fun RingingBanner(from: String, onStop: () -> Unit) {
 }
 
 @Composable
-private fun KeyboardBanner(from: String, onStop: () -> Unit) {
+internal fun KeyboardBanner(from: String, onStop: () -> Unit) {
     Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
         Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -1529,774 +1570,7 @@ private fun KeyboardBanner(from: String, onStop: () -> Unit) {
 }
 
 @Composable
-private fun PeerCard(
-    device: Device,
-    ringing: Boolean,
-    onRing: (String, Boolean) -> Unit,
-    onSendFiles: (String, List<Uri>) -> Unit,
-    onRemote: (String) -> Unit,
-    onChat: (String) -> Unit,
-) {
-    val context = LocalContext.current
-    val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty()) onSendFiles(device.id, uris)
-    }
-    val isGlass = LocalGlassTheme.current
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .liquidGlassCard(
-                cornerRadius = 28.dp,
-                isGlass = isGlass,
-                baseColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tintColor = MaterialTheme.colorScheme.primary,
-                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
-            )
-            .padding(22.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(device.name, style = MaterialTheme.typography.titleLarge)
-                Text(
-                    text = stringResource(
-                        if (device.kind == app.nectarlink.core.DeviceKind.TABLET) R.string.peer_kind_tablet else R.string.peer_kind_phone,
-                    ) + " · " + linkText(device.link),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            device.battery?.let { battery ->
-                Text(
-                    text = if (battery.charging) stringResource(R.string.battery_charging, battery.level.toInt())
-                    else stringResource(R.string.battery_level, battery.level.toInt()),
-                    style = MaterialTheme.typography.labelMedium,
-                )
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(
-                contentPadding = CardButtonPadding,
-                enabled = device.online && device.has("pair.ring"),
-                onClick = { onRing(device.id, !ringing) },
-                modifier = Modifier.weight(1f),
-            ) {
-                Icon(imageVector = BellIcon, contentDescription = null, modifier = Modifier.size(15.dp))
-                Spacer(Modifier.width(6.dp))
-                ButtonLabel(stringResource(if (ringing) R.string.action_stop_ringing else R.string.action_ring_device))
-            }
-            FilledTonalButton(
-                contentPadding = CardButtonPadding,
-                enabled = !device.online || device.has("pair.files"),
-                onClick = { pickFiles.launch(arrayOf("*/*")) },
-                modifier = Modifier.weight(1f),
-            ) {
-                Icon(imageVector = SendArrowIcon, contentDescription = null, modifier = Modifier.size(15.dp))
-                Spacer(Modifier.width(6.dp))
-                ButtonLabel(stringResource(R.string.action_send_files))
-            }
-        }
-        FilledTonalButton(
-            contentPadding = CardButtonPadding,
-            enabled = !device.online || device.has("pair.clipboard"),
-            onClick = { context.startActivity(SendActivity.sendClipboardIntent(context, device.id)) },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Icon(imageVector = ClipboardIcon, contentDescription = null, modifier = Modifier.size(15.dp))
-            Spacer(Modifier.width(6.dp))
-            ButtonLabel(stringResource(R.string.action_send_clipboard))
-        }
-        // Notes between the two (#698); the history reads while it's away too.
-        FilledTonalButton(
-            contentPadding = CardButtonPadding,
-            onClick = { onChat(device.id) },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Icon(painter = painterResource(R.drawable.ic_chat), contentDescription = null, modifier = Modifier.size(15.dp))
-            Spacer(Modifier.width(6.dp))
-            ButtonLabel(stringResource(R.string.action_chat))
-        }
-        // This phone as the tablet's touchpad and keyboard (#651), once it takes input.
-        if (device.has("pair.control")) {
-            FilledTonalButton(
-                contentPadding = CardButtonPadding,
-                enabled = device.online,
-                onClick = { onRemote(device.id) },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                ButtonLabel(stringResource(R.string.peer_control))
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun PcCard(
-    device: Device,
-    ringing: Boolean,
-    onRing: (String, Boolean) -> Unit,
-    onSendFiles: (String, List<Uri>) -> Unit,
-    onSendFolder: (String, Uri) -> Unit,
-    onPower: (String, Boolean) -> Unit,
-    onUnlock: (String) -> Unit,
-    onHibernate: (String) -> Unit,
-    onShutdown: (String) -> Unit,
-    onRestart: (String) -> Unit,
-    onPhoneSoundOnPc: (String) -> Unit,
-    soundOnPcNow: Boolean,
-    onStopSound: () -> Unit,
-    onWake: (String) -> Unit,
-    onSetReconnect: (String, Boolean) -> Unit,
-    onRemote: (String) -> Unit,
-    onDeck: (String) -> Unit,
-    onRecord: (String) -> Unit,
-    onWebcam: (String) -> Unit,
-    onSetPcAudio: (String, Int?, Boolean?) -> Unit,
-    onSetPcRadio: (String, Boolean?, Boolean?) -> Unit,
-    onBrowsePcFiles: (String) -> Unit = {},
-    onDesk: (String) -> Unit = {},
-    onChat: (String) -> Unit = {},
-    /** Whether this phone's microphone streams to this PC now. */
-    micOn: Boolean = false,
-    onToggleMic: (Boolean) -> Unit = {},
-) {
-    val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty()) onSendFiles(device.id, uris)
-    }
-    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
-        if (tree != null) onSendFolder(device.id, tree)
-    }
-    val isGlass = LocalGlassTheme.current
-    val cardColors = LocalHomeCardColors.current
-    val themeCardColor = MaterialTheme.colorScheme.primaryContainer
-    val exact = cardColors?.exact == true
-    val cardColor = cardColors?.background?.copy(alpha = if (exact) 1f else themeCardColor.alpha) ?: themeCardColor
-    val ink = cardColors?.ink ?: MaterialTheme.colorScheme.onPrimaryContainer
-    val fillInk = cardColors?.fillInk ?: ink
-    val sectionLabelColor = if (exact) ink else ink.copy(alpha = if (cardColors == null) 0.68f else 0.78f)
-    androidx.compose.runtime.CompositionLocalProvider(
-        androidx.compose.material3.LocalContentColor provides ink,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .liquidGlassCard(
-                    cornerRadius = 28.dp,
-                    isGlass = isGlass,
-                    baseColor = cardColor,
-                    tintColor = MaterialTheme.colorScheme.primary,
-                    outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
-                )
-                .padding(22.dp),
-        ) {
-            val context = LocalContext.current
-            val primaryBtn = ButtonDefaults.buttonColors(
-                disabledContainerColor = ink.copy(alpha = 0.08f),
-                disabledContentColor = ink.copy(alpha = 0.38f),
-            )
-            val tonal = ButtonDefaults.filledTonalButtonColors(
-                containerColor = fillInk.copy(alpha = if (isGlass) 0.14f else 0.10f),
-                contentColor = ink,
-                disabledContainerColor = ink.copy(alpha = 0.05f),
-                disabledContentColor = ink.copy(alpha = 0.38f),
-            )
-            val outlined = ButtonDefaults.outlinedButtonColors(contentColor = ink, disabledContentColor = ink.copy(alpha = 0.38f))
-            val outline = BorderStroke(1.dp, ink.copy(alpha = if (device.online) 0.45f else 0.15f))
-            val statusDotColor = if (device.online) {
-                cardColors?.active ?: MaterialTheme.colorScheme.primary
-            } else {
-                cardColors?.inactive ?: MaterialTheme.colorScheme.outline
-            }
-
-            // The status keeps room to be read: with large fonts the buttons move
-            // to a line of their own rather than squeeze it a letter at a time.
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .weight(1f)
-                        .widthIn(min = 132.dp),
-                ) {
-                    Spacer(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .padding(1.dp)
-                            .drawBehind { drawCircle(statusDotColor) },
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        if (!device.online && device.wakeState == WakeState.Waking) {
-                            stringResource(R.string.wake_waking, device.name)
-                        } else if (!device.online && !device.reconnect) {
-                            stringResource(R.string.link_not_reconnecting)
-                        } else {
-                            linkText(device.link)
-                        },
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
-                if (!device.online && !device.reconnect) {
-                    FilledTonalButton(
-                        colors = tonal,
-                        onClick = { onSetReconnect(device.id, true) },
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-                        modifier = Modifier.heightIn(min = 32.dp),
-                    ) {
-                        Text(
-                            stringResource(R.string.action_reconnect),
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                        )
-                    }
-                } else if (!device.online && device.canWake && device.wakeState != WakeState.Waking) {
-                    FilledTonalButton(
-                        colors = tonal,
-                        onClick = { onWake(device.id) },
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-                        modifier = Modifier.heightIn(min = 32.dp),
-                    ) {
-                        Text(
-                            stringResource(R.string.action_wake_pc),
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                        )
-                    }
-                }
-                // Stays paired, and stays disconnected until Reconnect (GitHub #48).
-                // At the end of the status line, outlined so it reads as a button.
-                if (device.reconnect && device.wakeState != WakeState.Waking) {
-                    OutlinedButton(
-                        onClick = { onSetReconnect(device.id, false) },
-                        border = BorderStroke(1.dp, ink.copy(alpha = 0.35f)),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ink),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-                        modifier = Modifier.heightIn(min = 32.dp),
-                    ) {
-                        Text(
-                            stringResource(if (device.online) R.string.action_disconnect else R.string.action_stop_reconnecting),
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(device.name, style = MaterialTheme.typography.headlineLarge)
-                    device.model?.let {
-                        Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp))
-                    }
-                }
-                device.battery?.let { battery ->
-                    Text(
-                        text = if (battery.charging) stringResource(R.string.battery_charging, battery.level.toInt())
-                        else stringResource(R.string.battery_level, battery.level.toInt()),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = ink,
-                        modifier = Modifier
-                            .bentoWell(
-                                cornerRadius = 14.dp,
-                                fillColor = fillInk.copy(alpha = 0.10f),
-                            )
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                    )
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            val folds by HomeFolds.state(context).collectAsStateWithLifecycle()
-            val reducedMotion = LocalReducedMotion.current
-            // The gap above each section's content sits inside its fold, so it
-            // shrinks with it: a gap between the column's children stayed open
-            // until the fold was gone, then closed with a jump of its own.
-            Column {
-                // 1. Primary Workspace Bento Grid (2x2): Control PC, Deck, Desk Mode, Webcam
-                FoldableSectionTitle(
-                    title = stringResource(R.string.home_section_screen),
-                    folded = HomeFolds.SCREEN in folds,
-                    color = sectionLabelColor,
-                    chevron = ChevronDownIcon,
-                    onToggle = { HomeFolds.toggle(context, HomeFolds.SCREEN) },
-                )
-                AnimatedVisibility(
-                    visible = HomeFolds.SCREEN !in folds,
-                    enter = if (reducedMotion) EnterTransition.None else expandVertically() + fadeIn(),
-                    exit = if (reducedMotion) ExitTransition.None else shrinkVertically() + fadeOut(),
-                ) {
-                    Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Button(
-                                contentPadding = CardButtonPadding,
-                                enabled = device.online,
-                                colors = primaryBtn,
-                                onClick = { onRemote(device.id) },
-                                modifier = Modifier.weight(1f).heightIn(min = 46.dp),
-                            ) {
-                                Icon(
-                                    imageVector = RemotePcIcon,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                ButtonLabel(stringResource(R.string.action_remote_pc))
-                            }
-                            FilledTonalButton(
-                                contentPadding = CardButtonPadding,
-                                enabled = device.online,
-                                colors = tonal,
-                                onClick = { onDeck(device.id) },
-                                modifier = Modifier.weight(1f).heightIn(min = 46.dp),
-                            ) {
-                                Icon(
-                                    imageVector = DeckGridIcon,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                ButtonLabel(stringResource(R.string.action_deck_pc))
-                            }
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            FilledTonalButton(
-                                contentPadding = CardButtonPadding,
-                                enabled = device.online,
-                                colors = tonal,
-                                onClick = { onDesk(device.id) },
-                                modifier = Modifier.weight(1f).heightIn(min = 44.dp),
-                            ) {
-                                Icon(
-                                    imageVector = DeskClockIcon,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                ButtonLabel(stringResource(R.string.action_desk_pc))
-                            }
-                            FilledTonalButton(
-                                contentPadding = CardButtonPadding,
-                                enabled = device.online,
-                                colors = tonal,
-                                onClick = { onWebcam(device.id) },
-                                modifier = Modifier.weight(1f).heightIn(min = 44.dp),
-                            ) {
-                                Icon(
-                                    imageVector = CameraLensIcon,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                ButtonLabel(stringResource(R.string.action_webcam_pc))
-                            }
-                        }
-                    }
-                }
-
-                // 2. Files & Clipboard Bento Strip (Always visible, no hidden expander)
-                FoldableSectionTitle(
-                    title = stringResource(R.string.home_section_transfer),
-                    folded = HomeFolds.TRANSFER in folds,
-                    color = sectionLabelColor,
-                    chevron = ChevronDownIcon,
-                    onToggle = { HomeFolds.toggle(context, HomeFolds.TRANSFER) },
-                    top = 12.dp,
-                )
-                AnimatedVisibility(
-                    visible = HomeFolds.TRANSFER !in folds,
-                    enter = if (reducedMotion) EnterTransition.None else expandVertically() + fadeIn(),
-                    exit = if (reducedMotion) ExitTransition.None else shrinkVertically() + fadeOut(),
-                ) {
-                    Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .bentoWell(
-                                    cornerRadius = 20.dp,
-                                    fillColor = fillInk.copy(alpha = if (isGlass) 0.11f else 0.07f),
-                                    borderColor = if (isGlass) ink.copy(alpha = 0.16f) else Color.Transparent,
-                                )
-                                .padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                FilledTonalButton(
-                                    contentPadding = CardButtonPadding,
-                                    enabled = if (device.online) device.has("files.send") else true,
-                                    colors = tonal,
-                                    onClick = { pickFiles.launch(arrayOf("*/*")) },
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Icon(
-                                        imageVector = SendArrowIcon,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(15.dp),
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    ButtonLabel(stringResource(R.string.action_send_files))
-                                }
-                                FilledTonalButton(
-                                    contentPadding = CardButtonPadding,
-                                    enabled = if (device.online) device.has("files.send") else true,
-                                    colors = tonal,
-                                    onClick = { pickFolder.launch(null) },
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Icon(
-                                        imageVector = FolderIcon,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(15.dp),
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    ButtonLabel(stringResource(R.string.action_send_folder))
-                                }
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                FilledTonalButton(
-                                    contentPadding = CardButtonPadding,
-                                    // Offline, the clip waits in the send queue.
-                                    enabled = if (device.online) device.usable("clipboard.auto_phone_to_pc") else true,
-                                    colors = tonal,
-                                    onClick = { context.startActivity(SendActivity.sendClipboardIntent(context, device.id)) },
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Icon(
-                                        imageVector = ClipboardIcon,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(15.dp),
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    ButtonLabel(stringResource(R.string.action_send_clipboard))
-                                }
-                                FilledTonalButton(
-                                    contentPadding = CardButtonPadding,
-                                    enabled = device.online,
-                                    colors = tonal,
-                                    onClick = { onBrowsePcFiles(device.id) },
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Icon(
-                                        imageVector = PcFolderIcon,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(15.dp),
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    ButtonLabel(stringResource(R.string.action_browse_pc_files))
-                                }
-                            }
-                        }
-                        // Notes between the two (#698); the history reads while it's away too.
-                        // In this column: AnimatedVisibility stacks its children on top of
-                        // each other, which drew it over the buttons above (#752).
-                        FilledTonalButton(
-                            contentPadding = CardButtonPadding,
-                            colors = tonal,
-                            onClick = { onChat(device.id) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_chat),
-                                contentDescription = null,
-                                modifier = Modifier.size(15.dp),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            ButtonLabel(stringResource(R.string.action_chat))
-                        }
-                    }
-                }
-
-                // 3. What the PC plays, its volume and microphone, and the phone's sound on
-                // the PC. A section of its own: without a title it read as part of the one
-                // above it, all the more with that one folded (#770).
-                val deckState = device.deckState
-                val pcMedia = remember(context) {
-                    (context.applicationContext as? NectarlinkApplication)?.core?.pcMedia
-                }
-                val mediaSummary = pcMedia?.let { media ->
-                    val summaries by media.summaries.collectAsStateWithLifecycle()
-                    summaries[device.id]
-                }
-                val phoneSoundButton = device.has("mirroring.sound_from_phone") || soundOnPcNow
-                if (device.online && (mediaSummary != null || deckState != null || phoneSoundButton)) {
-                    FoldableSectionTitle(
-                        title = stringResource(R.string.home_section_sound),
-                        folded = HomeFolds.SOUND in folds,
-                        color = sectionLabelColor,
-                        chevron = ChevronDownIcon,
-                        onToggle = { HomeFolds.toggle(context, HomeFolds.SOUND) },
-                        top = 12.dp,
-                    )
-                    AnimatedVisibility(
-                        visible = HomeFolds.SOUND !in folds,
-                        enter = if (reducedMotion) EnterTransition.None else expandVertically() + fadeIn(),
-                        exit = if (reducedMotion) ExitTransition.None else shrinkVertically() + fadeOut(),
-                    ) {
-                        Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            PcAudioCardSection(
-                                mediaSummary = mediaSummary,
-                                pcId = device.id,
-                                pcName = device.name,
-                                deckState = deckState,
-                                ink = ink,
-                                onSetPcAudio = { vol, muted -> onSetPcAudio(device.id, vol, muted) },
-                                micAvailable = micOn || device.has("media.phone_mic"),
-                                micOn = micOn,
-                                onToggleMic = onToggleMic,
-                            )
-                            // The phone's sound on the PC, started from here (#398) and
-                            // brought back to the phone from the same button (#521).
-                            if (phoneSoundButton) {
-                                FilledTonalButton(
-                                    contentPadding = CardButtonPadding,
-                                    colors = tonal,
-                                    onClick = { if (soundOnPcNow) onStopSound() else onPhoneSoundOnPc(device.id) },
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    ButtonLabel(
-                                        stringResource(
-                                            if (soundOnPcNow) R.string.action_phone_sound_back else R.string.action_phone_sound_on_pc,
-                                        ),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // 4. Utilities & Power Row (Voice Memo, Ring PC, Lock, Sleep)
-                FoldableSectionTitle(
-                    title = stringResource(R.string.home_section_system),
-                    folded = HomeFolds.SYSTEM in folds,
-                    color = sectionLabelColor,
-                    chevron = ChevronDownIcon,
-                    onToggle = { HomeFolds.toggle(context, HomeFolds.SYSTEM) },
-                    top = 12.dp,
-                )
-                AnimatedVisibility(
-                    visible = HomeFolds.SYSTEM !in folds,
-                    enter = if (reducedMotion) EnterTransition.None else expandVertically() + fadeIn(),
-                    exit = if (reducedMotion) ExitTransition.None else shrinkVertically() + fadeOut(),
-                ) {
-                    Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        // The PC's Wi-Fi and Bluetooth (#636).
-                        if (device.online) {
-                            PcRadioSwitches(
-                                pcName = device.name,
-                                state = deckState,
-                                onSet = { wifi, bluetooth -> onSetPcRadio(device.id, wifi, bluetooth) },
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            FilledTonalButton(
-                                contentPadding = CardButtonPadding,
-                                enabled = device.online,
-                                colors = tonal,
-                                onClick = { onRecord(device.id) },
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Icon(
-                                    imageVector = MicIcon,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(15.dp),
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                ButtonLabel(stringResource(R.string.action_record_pc))
-                            }
-                            FilledTonalButton(
-                                contentPadding = CardButtonPadding,
-                                enabled = device.online,
-                                colors = tonal,
-                                onClick = { onRing(device.id, !ringing) },
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Icon(
-                                    imageVector = BellIcon,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(15.dp),
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                ButtonLabel(stringResource(if (ringing) R.string.action_stop_ringing else R.string.action_ring_pc))
-                            }
-                        }
-                        if (device.has("device.unlock_from_phone") && device.unlockEnabled) {
-                            OutlinedButton(
-                                contentPadding = CardButtonPadding,
-                                enabled = device.online,
-                                colors = outlined,
-                                border = outline,
-                                onClick = { onUnlock(device.id) },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                ButtonLabel(stringResource(R.string.action_unlock_pc))
-                            }
-                        }
-                        if (device.has("device.pc_actions")) {
-                            var confirmPowerAction by remember { mutableStateOf<Int?>(null) }
-                            val actions = buildList<Pair<Int, () -> Unit>> {
-                                add(R.string.action_lock_pc to { onPower(device.id, false) })
-                                add(R.string.action_sleep_pc to { onPower(device.id, true) })
-                                if (device.has("device.pc_hibernate")) add(R.string.action_hibernate_pc to { onHibernate(device.id) })
-                                if (device.has("device.pc_shutdown")) {
-                                    add(R.string.action_shutdown_pc to { confirmPowerAction = R.string.action_shutdown_pc })
-                                }
-                                if (device.has("device.pc_restart")) {
-                                    add(R.string.action_restart_pc to { confirmPowerAction = R.string.action_restart_pc })
-                                }
-                            }
-                            actions.chunked(if (actions.size == 4) 2 else 3).forEach { row ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    row.forEach { (label, action) ->
-                                        OutlinedButton(
-                                            contentPadding = CardButtonPadding,
-                                            enabled = device.online,
-                                            colors = outlined,
-                                            border = outline,
-                                            onClick = action,
-                                            modifier = Modifier.weight(1f),
-                                        ) {
-                                            ButtonLabel(stringResource(label))
-                                        }
-                                    }
-                                }
-                            }
-                            confirmPowerAction?.let { label ->
-                                val restart = label == R.string.action_restart_pc
-                                AlertDialog(
-                                    onDismissRequest = { confirmPowerAction = null },
-                                    containerColor = glassModalContainerColor(),
-                                    title = {
-                                        Text(stringResource(if (restart) R.string.restart_pc_title else R.string.shutdown_pc_title, device.name))
-                                    },
-                                    text = { Text(stringResource(if (restart) R.string.restart_pc_text else R.string.shutdown_pc_text)) },
-                                    confirmButton = {
-                                        TextButton(onClick = {
-                                            confirmPowerAction = null
-                                            if (restart) onRestart(device.id) else onShutdown(device.id)
-                                        }) { Text(stringResource(label)) }
-                                    },
-                                    dismissButton = {
-                                        TextButton(onClick = { confirmPowerAction = null }) {
-                                            Text(stringResource(R.string.action_cancel))
-                                        }
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            if (!device.online && device.wakeState == WakeState.Waking) {
-                Spacer(Modifier.height(14.dp))
-                if (LocalReducedMotion.current) {
-                    LinearProgressIndicator(progress = { 0.5f }, modifier = Modifier.fillMaxWidth())
-                } else {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
-            } else if (!device.online && device.wakeState == WakeState.TimedOut) {
-                Spacer(Modifier.height(16.dp))
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .bentoWell(
-                            cornerRadius = 20.dp,
-                            fillColor = fillInk.copy(alpha = 0.08f),
-                        )
-                        .padding(16.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.wake_timeout_title, device.name),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = ink,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        stringResource(R.string.wake_timeout_text, device.name),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ink,
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * Where the PC's player is, and a bar to move it (#399): ticks once a second
- * only while it plays and is on screen. Nothing for a player without a length.
- */
-@Composable
-private fun PcMediaSeekBar(pcMedia: app.nectarlink.android.media.PcMedia, pcId: String, playerId: String, ink: Color) {
-    val timelines by pcMedia.timelines.collectAsStateWithLifecycle()
-    val timeline = timelines["$pcId/$playerId"] ?: return
-    if (timeline.durationMs <= 0) return
-    var now by remember { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
-    LaunchedEffect(timeline) {
-        now = android.os.SystemClock.elapsedRealtime()
-        while (timeline.playing) {
-            kotlinx.coroutines.delay(1_000)
-            now = android.os.SystemClock.elapsedRealtime()
-        }
-    }
-    var dragging by remember { mutableStateOf<Float?>(null) }
-    val position = dragging ?: timeline.positionAt(now).toFloat()
-    val seekLabel = stringResource(R.string.media_seek)
-    val labelColor = if (LocalHomeCardColors.current?.exact == true) ink else ink.copy(alpha = 0.78f)
-    Slider(
-        value = position.coerceIn(0f, timeline.durationMs.toFloat()),
-        onValueChange = { dragging = it },
-        onValueChangeFinished = {
-            dragging?.let { pcMedia.seek(pcId, playerId, it.toLong()) }
-            dragging = null
-        },
-        valueRange = 0f..timeline.durationMs.toFloat(),
-        enabled = timeline.canSeek,
-        modifier = Modifier.fillMaxWidth().height(28.dp).semantics { contentDescription = seekLabel },
-    )
-    Row(modifier = Modifier.fillMaxWidth()) {
-        Text(mediaClock(position.toLong()), style = MaterialTheme.typography.labelSmall, color = labelColor)
-        Spacer(Modifier.weight(1f))
-        Text(mediaClock(timeline.durationMs), style = MaterialTheme.typography.labelSmall, color = labelColor)
-    }
-}
-
-/** 3:07, or 1:02:07 past an hour. */
-private fun mediaClock(ms: Long): String {
-    val total = (ms / 1000).coerceAtLeast(0)
-    val h = total / 3600
-    val m = (total % 3600) / 60
-    val sec = total % 60
-    return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
-}
-
-@Composable
-private fun PcAudioCardSection(
-    mediaSummary: app.nectarlink.android.media.PcMedia.Summary?,
+internal fun PcAudioCardSection(
     pcId: String,
     pcName: String,
     deckState: DeckState?,
@@ -2306,15 +1580,12 @@ private fun PcAudioCardSection(
     micOn: Boolean = false,
     onToggleMic: (Boolean) -> Unit = {},
 ) {
+    if (deckState == null) return
     val context = LocalContext.current
     val cardColors = LocalHomeCardColors.current
     val fillInk = cardColors?.fillInk ?: ink
     val secondaryInk = if (cardColors?.exact == true) ink else ink.copy(alpha = 0.78f)
     val volumeInk = if (cardColors?.exact == true) ink else ink.copy(alpha = 0.85f)
-    val pcMedia = remember(context) {
-        (context.applicationContext as? NectarlinkApplication)?.core?.pcMedia
-    }
-    if (mediaSummary == null && deckState == null) return
 
     Column(
         modifier = Modifier
@@ -2326,102 +1597,6 @@ private fun PcAudioCardSection(
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (mediaSummary != null) {
-            // What the PC plays, with the same controls as the PC's Home (#399).
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .bentoWell(
-                        cornerRadius = 16.dp,
-                        fillColor = fillInk.copy(alpha = 0.10f),
-                    )
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    mediaSummary.artwork?.let { art ->
-                        androidx.compose.foundation.Image(
-                            bitmap = art.asImageBitmap(),
-                            contentDescription = null,
-                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)),
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = mediaSummary.title,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = ink,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (mediaSummary.subtitle.isNotBlank()) {
-                            Text(
-                                text = mediaSummary.subtitle,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = secondaryInk,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                    if (mediaSummary.canPrevious) {
-                        IconButton(
-                            onClick = { pcMedia?.command(pcId, mediaSummary.playerId, app.nectarlink.core.MediaAction.PREVIOUS) },
-                            modifier = Modifier.size(40.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_skip_previous),
-                                contentDescription = stringResource(R.string.media_previous),
-                                tint = ink,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                    IconButton(
-                        onClick = {
-                            pcMedia?.command(
-                                pcId,
-                                mediaSummary.playerId,
-                                if (mediaSummary.playing) app.nectarlink.core.MediaAction.PAUSE
-                                else app.nectarlink.core.MediaAction.PLAY,
-                            )
-                        },
-                        modifier = Modifier.size(40.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(if (mediaSummary.playing) R.drawable.ic_pause else R.drawable.ic_play),
-                            contentDescription = stringResource(
-                                if (mediaSummary.playing) R.string.media_pause else R.string.media_play,
-                            ),
-                            tint = ink,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    if (mediaSummary.canNext) {
-                        IconButton(
-                            onClick = { pcMedia?.command(pcId, mediaSummary.playerId, app.nectarlink.core.MediaAction.NEXT) },
-                            modifier = Modifier.size(40.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_skip_next),
-                                contentDescription = stringResource(R.string.media_next),
-                                tint = ink,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                }
-                if (pcMedia != null) {
-                    PcMediaSeekBar(pcMedia, pcId, mediaSummary.playerId, ink)
-                }
-            }
-        }
-        if (deckState == null) return@Column
         var draggingVolume by remember { mutableStateOf<Float?>(null) }
         var lastSentVolume by remember { mutableStateOf(deckState.volume.toInt()) }
         if (draggingVolume == null) {
@@ -2452,10 +1627,10 @@ private fun PcAudioCardSection(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_speaker),
+                painter = painterResource(NectarIcons.forSpeakerActive(streamingToPhone)),
                 contentDescription = null,
                 tint = ink.copy(alpha = 0.9f),
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(NectarIconSize.Md),
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -2498,10 +1673,10 @@ private fun PcAudioCardSection(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Icon(
-                    imageVector = MicIcon,
+                    painter = painterResource(NectarIcons.forMic(active = micOn)),
                     contentDescription = null,
                     tint = ink.copy(alpha = 0.9f),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(NectarIconSize.Md),
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -2537,12 +1712,12 @@ private fun PcAudioCardSection(
                 modifier = Modifier.size(32.dp),
             ) {
                 Icon(
-                    painter = painterResource(if (deckState.muted) R.drawable.ic_sound_off else R.drawable.ic_speaker),
+                    painter = painterResource(NectarIcons.forMute(deckState.muted)),
                     contentDescription = stringResource(
                         if (deckState.muted) R.string.pc_audio_unmute else R.string.pc_audio_mute,
                     ),
                     tint = ink.copy(alpha = if (deckState.muted) 0.85f else 0.9f),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(NectarIconSize.Md),
                 )
             }
             Slider(
@@ -2686,68 +1861,6 @@ internal fun PcAudioOutputsDialog(
             }
         },
     )
-}
-
-@Composable
-private fun ClipboardHistoryCard(
-    entries: List<ClipboardHistoryEntry>,
-    onOpen: () -> Unit,
-) {
-    val latest = entries.firstOrNull() ?: return
-    var revealLatest by remember(latest.id) { mutableStateOf(false) }
-    val isGlass = LocalGlassTheme.current
-    val isText = latest.kind == ClipboardItemKind.TEXT
-    val preview = when (latest.kind) {
-        ClipboardItemKind.TEXT -> if (revealLatest) latest.text else stringResource(R.string.clipboard_preview_hidden)
-        ClipboardItemKind.IMAGE -> stringResource(R.string.clipboard_history_image)
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .liquidGlassCard(
-                cornerRadius = 28.dp,
-                isGlass = isGlass,
-                baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                tintColor = MaterialTheme.colorScheme.primary,
-                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
-            )
-            .clickable(role = Role.Button, onClick = onOpen)
-            .padding(20.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                stringResource(R.string.clipboard_history_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
-            )
-            if (isText) {
-                TextButton(
-                    onClick = { revealLatest = !revealLatest },
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                    modifier = Modifier.heightIn(min = 28.dp),
-                ) {
-                    Text(
-                        stringResource(
-                            if (revealLatest) R.string.clipboard_preview_hide else R.string.clipboard_preview_reveal,
-                        ),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            preview,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
 }
 
 @Composable
@@ -2952,65 +2065,8 @@ private fun previewBitmap(bytes: ByteArray): android.graphics.Bitmap? {
 
 private const val PREVIEW_PX = 720
 
-/** Home's list key for the paired devices' cards when they're in a pager (#651). */
-private const val DEVICE_PAGER_KEY = "device_pager"
-
 @Composable
-private fun LocalSendCard(
-    peers: List<LocalSendPeer>,
-    onRefresh: () -> Unit,
-    onSendFiles: (pcId: String, uris: List<Uri>) -> Unit,
-) {
-    val isGlass = LocalGlassTheme.current
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .liquidGlassCard(
-                cornerRadius = 28.dp,
-                isGlass = isGlass,
-                baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                tintColor = MaterialTheme.colorScheme.primary,
-                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
-            )
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(R.string.localsend_card_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(
-                onClick = onRefresh,
-                modifier = Modifier.size(32.dp),
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_refresh),
-                    contentDescription = stringResource(R.string.action_refresh),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-        if (peers.isEmpty()) {
-            Text(
-                stringResource(R.string.localsend_card_empty),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
-            peers.forEach { peer ->
-                LocalSendPeerRow(peer = peer, onSendFiles = onSendFiles)
-            }
-        }
-    }
-}
-
-@Composable
-private fun LocalSendPeerRow(
+internal fun LocalSendPeerRow(
     peer: LocalSendPeer,
     onSendFiles: (pcId: String, uris: List<Uri>) -> Unit,
 ) {
@@ -3050,20 +2106,21 @@ private fun LocalSendPeerRow(
     }
 }
 
+/** What the send queue's card lists: everything but clips, which have their own notice (#1197). */
+internal fun sendQueueCardItems(queue: List<QueueItemUi>): List<QueueItemUi> =
+    queue.filterNot { it.kind.isClipboard() }
+
 @Composable
-private fun SendQueueCard(
+internal fun SendQueueCard(
     state: CoreState,
     onCancel: (String) -> Unit,
     onCancelAll: () -> Unit,
     onRetry: (String) -> Unit,
     onClearFinished: () -> Unit,
 ) {
-    val items = state.sendQueue
+    val items = remember(state.sendQueue) { sendQueueCardItems(state.sendQueue) }
     if (items.isEmpty()) return
     val isGlass = LocalGlassTheme.current
-    val hasActive = items.any { it.status is FfiQueueStatus.Waiting || it.status is FfiQueueStatus.Sending }
-    val hasFinished = items.any { it.status is FfiQueueStatus.Failed || it.status is FfiQueueStatus.Expired }
-    val showPeerChip = state.devices.size > 1
 
     Column(
         modifier = Modifier
@@ -3072,8 +2129,7 @@ private fun SendQueueCard(
                 cornerRadius = 28.dp,
                 isGlass = isGlass,
                 baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                tintColor = MaterialTheme.colorScheme.primary,
-                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
+                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else hiveAmoledEdge(),
             )
             .padding(20.dp),
     ) {
@@ -3086,33 +2142,83 @@ private fun SendQueueCard(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f),
             )
-            if (hasActive) {
-                TextButton(
-                    onClick = onCancelAll,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                    modifier = Modifier.heightIn(min = 28.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.send_queue_cancel_all),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
-            }
-            if (hasFinished) {
-                TextButton(
-                    onClick = onClearFinished,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                    modifier = Modifier.heightIn(min = 28.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.send_queue_clear),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
-            }
+            SendQueueActions(
+                state = state,
+                onCancel = onCancel,
+                onCancelAll = onCancelAll,
+                onClearFinished = onClearFinished,
+            )
         }
         Spacer(Modifier.height(6.dp))
-        items.forEachIndexed { index, item ->
+        SendQueueRows(state = state, limit = null, onCancel = onCancel, onRetry = onRetry)
+    }
+}
+
+/** The send queue's Cancel all and Clear. They touch only what's on its card: a clip in its notice stays. */
+@Composable
+internal fun SendQueueActions(
+    state: CoreState,
+    onCancel: (String) -> Unit,
+    onCancelAll: () -> Unit,
+    onClearFinished: () -> Unit,
+) {
+    val items = remember(state.sendQueue) { sendQueueCardItems(state.sendQueue) }
+    val hasActive = items.any { it.status is FfiQueueStatus.Waiting || it.status is FfiQueueStatus.Sending }
+    val hasFinished = items.any { it.status is FfiQueueStatus.Failed || it.status is FfiQueueStatus.Expired }
+    val clipsElsewhere = items.size != state.sendQueue.size
+    val cancelAll: () -> Unit = if (!clipsElsewhere) onCancelAll else {
+        {
+            items.filter { it.status is FfiQueueStatus.Waiting || it.status is FfiQueueStatus.Sending }
+                .forEach { onCancel(it.id) }
+        }
+    }
+    val clearFinished: () -> Unit = if (!clipsElsewhere) onClearFinished else {
+        {
+            items.filter { it.status is FfiQueueStatus.Failed || it.status is FfiQueueStatus.Expired }
+                .forEach { onCancel(it.id) }
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (hasActive) {
+            TextButton(
+                onClick = cancelAll,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                modifier = Modifier.heightIn(min = 28.dp),
+            ) {
+                Text(
+                    stringResource(R.string.send_queue_cancel_all),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+        }
+        if (hasFinished) {
+            TextButton(
+                onClick = clearFinished,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                modifier = Modifier.heightIn(min = 28.dp),
+            ) {
+                Text(
+                    stringResource(R.string.send_queue_clear),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+        }
+    }
+}
+
+/** The send queue's rows in the order they go: all of them, or the next [limit] and how many more. */
+@Composable
+internal fun SendQueueRows(
+    state: CoreState,
+    limit: Int?,
+    onCancel: (String) -> Unit,
+    onRetry: (String) -> Unit,
+) {
+    val items = remember(state.sendQueue) { sendQueueCardItems(state.sendQueue) }
+    val shown = if (limit != null) items.take(limit) else items
+    val showPeerChip = state.devices.size > 1
+    Column(modifier = Modifier.fillMaxWidth()) {
+        shown.forEachIndexed { index, item ->
             if (index > 0) {
                 androidx.compose.material3.HorizontalDivider(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
@@ -3126,7 +2232,52 @@ private fun SendQueueCard(
                 onRetry = { onRetry(item.id) },
             )
         }
+        MoreRowsNote(count = items.size - shown.size)
     }
+}
+
+/** Under a list a Small card cuts short: how many more there are. */
+@Composable
+internal fun MoreRowsNote(count: Int) {
+    if (count <= 0) return
+    Text(
+        text = stringResource(R.string.home_more_rows, count),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 4.dp),
+    )
+}
+
+@Composable
+internal fun queueReason(reason: String): String = when {
+    reason == "Refused by receiving device" -> stringResource(R.string.queue_label_refused)
+    reason == "Device unreachable" -> stringResource(R.string.queue_label_unreachable)
+    reason == "Not enough storage space on receiving device" -> stringResource(R.string.queue_label_space)
+    reason == "Interrupted by shutdown" -> stringResource(R.string.queue_label_interrupted)
+    reason == "BLAKE3 integrity check failed" -> stringResource(R.string.queue_label_integrity)
+    reason == "File sharing is disabled for this device" -> stringResource(R.string.queue_label_disabled)
+    reason == "Cannot read source files" -> stringResource(R.string.queue_label_read_files)
+    reason == "Failed to send" -> stringResource(R.string.queue_label_send)
+    reason == "Expired (camera requests expire after 2 minutes)" -> stringResource(R.string.queue_label_camera_expiry)
+    reason == "Expired (waited more than 24 hours)" -> stringResource(R.string.queue_label_day_expiry)
+    reason == "Expired (waited more than 7 days)" -> stringResource(R.string.queue_label_week_expiry)
+    reason.startsWith("File was deleted before sending: ") -> stringResource(R.string.queue_label_deleted, reason.substringAfter(": "))
+    reason.startsWith("File was modified before sending: ") -> stringResource(R.string.queue_label_modified, reason.substringAfter(": "))
+    reason.startsWith("Cannot read source file: ") -> stringResource(R.string.queue_label_read, reason.substringAfter(": "))
+    else -> reason
+}
+
+@Composable
+internal fun queueTitle(item: QueueItemUi, fallback: String): String {
+    val title = when {
+        item.kind == FfiQueueKind.CLIPBOARD_IMAGE -> stringResource(R.string.queue_label_image)
+        item.kind == FfiQueueKind.CAMERA_REQUEST && item.title == "Take photo with phone" -> stringResource(R.string.queue_label_photo)
+        item.kind == FfiQueueKind.CAMERA_REQUEST && item.title == "Scan document with phone" -> stringResource(R.string.queue_label_scan)
+        item.kind == FfiQueueKind.FILES && item.filesTotal > 1 && item.title.endsWith(" (+${item.filesTotal - 1} more)") ->
+            stringResource(R.string.queue_label_more, item.title.substringBeforeLast(" (+"), item.filesTotal - 1)
+        else -> item.title
+    }
+    return remember(title, fallback) { formatQueueItemTitle(title, fallback) }
 }
 
 @Composable
@@ -3142,14 +2293,14 @@ private fun SendQueueRow(
         item.kind == FfiQueueKind.HANDOFF_DOCUMENT ||
         item.kind == FfiQueueKind.RECORDING
     val kindIcon = when (item.kind) {
-        FfiQueueKind.CLIPBOARD, FfiQueueKind.CLIPBOARD_IMAGE -> ClipboardIcon
-        FfiQueueKind.LINK -> LinkChainIcon
+        FfiQueueKind.CLIPBOARD, FfiQueueKind.CLIPBOARD_IMAGE -> NectarIcons.Clipboard
+        FfiQueueKind.LINK -> NectarIcons.Link
         FfiQueueKind.FILES,
         FfiQueueKind.FOLDER,
         FfiQueueKind.HANDOFF_DOCUMENT,
         FfiQueueKind.RECORDING,
         FfiQueueKind.TASK_NOTIFY,
-        FfiQueueKind.CAMERA_REQUEST -> SendArrowIcon
+        FfiQueueKind.CAMERA_REQUEST -> NectarIcons.Send
     }
     val status = item.status
     val targetId = item.activeTransferId ?: item.id
@@ -3174,7 +2325,7 @@ private fun SendQueueRow(
         null
     }
     val queueFallback = stringResource(queueKindLabel(item.kind))
-    val displayTitle = remember(item.title, queueFallback) { formatQueueItemTitle(item.title, queueFallback) }
+    val displayTitle = queueTitle(item, queueFallback)
     val statusText = when (status) {
         is FfiQueueStatus.Waiting -> stringResource(R.string.send_queue_waiting_for, item.peerName)
         is FfiQueueStatus.Sending -> if (progressPercent != null) {
@@ -3182,8 +2333,8 @@ private fun SendQueueRow(
         } else {
             stringResource(R.string.send_queue_sending)
         }
-        is FfiQueueStatus.Failed -> stringResource(R.string.send_queue_failed_reason, status.error)
-        is FfiQueueStatus.Expired -> stringResource(R.string.send_queue_expired_reason, status.error)
+        is FfiQueueStatus.Failed -> stringResource(R.string.send_queue_failed_reason, queueReason(status.error))
+        is FfiQueueStatus.Expired -> stringResource(R.string.send_queue_expired_reason, queueReason(status.error))
     }
     val statusColor = when (status) {
         is FfiQueueStatus.Failed -> MaterialTheme.colorScheme.error
@@ -3202,10 +2353,10 @@ private fun SendQueueRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Icon(
-                imageVector = kindIcon,
+                painter = painterResource(kindIcon),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(NectarIconSize.Md),
             )
             Column(modifier = Modifier.weight(1f)) {
                 Row(
@@ -3251,10 +2402,10 @@ private fun SendQueueRow(
                         modifier = Modifier.size(32.dp),
                     ) {
                         Icon(
-                            imageVector = CloseQueueIcon,
+                            painter = painterResource(NectarIcons.Close),
                             contentDescription = stringResource(R.string.action_cancel),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(NectarIconSize.Sm),
                         )
                     }
                 }
@@ -3294,12 +2445,14 @@ private fun SendQueueRow(
 
 /** Running transfers and the latest finished ones. */
 @Composable
-private fun TransfersCard(
+internal fun TransfersCard(
     state: CoreState,
     onAccept: (String) -> Unit,
     onCancel: (String) -> Unit,
     onPause: (String) -> Unit = {},
     onResume: (String) -> Unit = {},
+    /** Takes the finished ones off the card; the card goes once nothing is left. */
+    onClearFinished: () -> Unit = {},
 ) {
     val isGlass = LocalGlassTheme.current
     Column(
@@ -3309,14 +2462,79 @@ private fun TransfersCard(
                 cornerRadius = 28.dp,
                 isGlass = isGlass,
                 baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                tintColor = MaterialTheme.colorScheme.primary,
-                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
+                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else hiveAmoledEdge(),
             )
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            // Same insets and title as Home's cards, so the edges line up.
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(R.string.transfers_title), style = MaterialTheme.typography.titleMedium)
-        state.transfers.forEach { transfer ->
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 28.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.transfers_title),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+            )
+            // Its label ends on the card's inset edge, like the other cards' chevrons.
+            TransfersClearButton(state = state, onClearFinished = onClearFinished, modifier = Modifier.offset(x = 6.dp))
+        }
+        TransferRows(
+            state = state,
+            limit = null,
+            onAccept = onAccept,
+            onCancel = onCancel,
+            onPause = onPause,
+            onResume = onResume,
+        )
+    }
+}
+
+/** Clear on Transfers: takes the finished ones off. There only while there are some. */
+@Composable
+internal fun TransfersClearButton(
+    state: CoreState,
+    onClearFinished: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (!state.transfers.any { it.isFinished() }) return
+    val clearDescription = stringResource(R.string.transfers_clear_description)
+    TextButton(
+        onClick = onClearFinished,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+        modifier = modifier
+            .heightIn(min = 28.dp)
+            .semantics { contentDescription = clearDescription },
+    ) {
+        Text(
+            stringResource(R.string.transfers_clear),
+            style = MaterialTheme.typography.labelMedium,
+        )
+    }
+}
+
+/** The transfers, newest first: all of them, or the latest [limit] and how many more. */
+@Composable
+internal fun TransferRows(
+    state: CoreState,
+    limit: Int?,
+    onAccept: (String) -> Unit,
+    onCancel: (String) -> Unit,
+    onPause: (String) -> Unit = {},
+    onResume: (String) -> Unit = {},
+) {
+    val shown = if (limit != null) state.transfers.take(limit) else state.transfers
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        shown.forEach { transfer ->
             TransferRow(
                 transfer = transfer,
                 pc = state.nameOf(transfer.deviceId).orEmpty(),
@@ -3326,6 +2544,7 @@ private fun TransfersCard(
                 onResume = onResume,
             )
         }
+        MoreRowsNote(count = state.transfers.size - shown.size)
     }
 }
 
@@ -3420,12 +2639,32 @@ private fun TransferRow(
     }
 }
 
+/** Whether the phone serves its own hotspot and is on no other network ([CoreState.onOwnHotspot]), for [linkText]. */
+internal val LocalOnOwnHotspot = compositionLocalOf { false }
+
 @Composable
-private fun linkText(link: Link): String = when (link) {
+internal fun linkText(link: Link): String {
+    val onOwnHotspot = LocalOnOwnHotspot.current
+    return linkText(link, onOwnHotspot)
+}
+
+@Composable
+private fun linkText(link: Link, onOwnHotspot: Boolean): String = when (link) {
     is Link.Online -> when {
         link.relayed -> stringResource(R.string.link_away)
         link.bluetooth -> stringResource(R.string.link_bluetooth)
         link.usb -> if (link.rttMs >= 1u) stringResource(R.string.link_usb_rtt, link.rttMs.toInt()) else stringResource(R.string.link_usb)
+        link.usbNetwork -> if (link.rttMs >= 1u) {
+            stringResource(R.string.link_usb_network_rtt, link.rttMs.toInt())
+        } else {
+            stringResource(R.string.link_usb_network)
+        }
+        // The phone isn't on Wi-Fi, but the PC is on its hotspot (#1351).
+        LocalLinks.overOwnHotspot(link, onOwnHotspot) -> if (link.rttMs >= 1u) {
+            stringResource(R.string.link_hotspot_rtt, link.rttMs.toInt())
+        } else {
+            stringResource(R.string.link_hotspot)
+        }
         link.rttMs >= 1u -> stringResource(R.string.link_online_rtt, link.rttMs.toInt())
         else -> stringResource(R.string.link_online)
     }
@@ -3443,81 +2682,6 @@ private fun linkText(link: Link): String = when (link) {
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun TimelineCard(
-    entries: List<TimelineEntry>,
-    total: UInt,
-    onOpen: () -> Unit,
-) {
-    val latest = entries.firstOrNull() ?: return
-    var revealLatest by remember(latest.id) { mutableStateOf(false) }
-    val isGlass = LocalGlassTheme.current
-    val isClipText = latest.kind == TimelineKind.CLIP && latest.imageDataUrl == null
-    val direction = if (latest.incoming) {
-        stringResource(R.string.clipboard_history_from, latest.deviceName)
-    } else {
-        stringResource(R.string.clipboard_history_sent_to, latest.deviceName)
-    }
-    val shownTitle = if (isClipText && !revealLatest) {
-        stringResource(R.string.clipboard_preview_hidden)
-    } else {
-        timelineTitle(latest)
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .liquidGlassCard(
-                cornerRadius = 28.dp,
-                isGlass = isGlass,
-                baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                tintColor = MaterialTheme.colorScheme.primary,
-                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
-            )
-            .clickable(role = Role.Button, onClick = onOpen)
-            .padding(20.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                stringResource(R.string.timeline_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
-            )
-            if (isClipText) {
-                TextButton(
-                    onClick = { revealLatest = !revealLatest },
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                    modifier = Modifier.heightIn(min = 28.dp),
-                ) {
-                    Text(
-                        stringResource(
-                            if (revealLatest) R.string.clipboard_preview_hide else R.string.clipboard_preview_reveal,
-                        ),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
-                if (total > 0u) {
-                    Spacer(Modifier.width(4.dp))
-                }
-            }
-            if (total > 0u) {
-                Text(
-                    total.toString(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            stringResource(R.string.timeline_latest_summary, shownTitle, direction),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
@@ -3857,10 +3021,15 @@ private fun TimelineRow(
                 }
                 if (canShowFolder) {
                     TextButton(onClick = {
-                        runCatching {
-                            context.startActivity(
-                                Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
+                        if (entry.incoming) {
+                            // Download/Nectarlink, in the file manager picked in Settings (#1162).
+                            app.nectarlink.android.files.ReceivedFolder.open(context)
+                        } else {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }
                         }
                     }) {
                         Text(stringResource(R.string.timeline_action_folder))
@@ -4047,8 +3216,9 @@ private fun PcFilesSheet(
                 }
                 IconButton(onClick = { refreshTick++ }) {
                     Icon(
-                        painterResource(R.drawable.ic_refresh),
+                        painterResource(NectarIcons.Refresh),
                         contentDescription = stringResource(R.string.action_refresh),
+                        modifier = Modifier.size(NectarIconSize.Lg),
                     )
                 }
             }
@@ -4122,10 +3292,11 @@ private fun PcFilesSheet(
                                         style = MaterialTheme.typography.titleSmall,
                                         modifier = Modifier.weight(1f),
                                     )
-                                    Text(
-                                        "›",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    Icon(
+                                        painter = painterResource(NectarIcons.ChevronRight),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(NectarIconSize.Sm),
                                     )
                                 }
                             }
@@ -4225,10 +3396,11 @@ private fun PcFilesSheet(
                                         }
                                     }
                                     if (isDir) {
-                                        Text(
-                                            "›",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        Icon(
+                                            painter = painterResource(NectarIcons.ChevronRight),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(NectarIconSize.Sm),
                                         )
                                     }
                                 }
@@ -4253,124 +3425,14 @@ private fun openSavedPcFile(context: android.content.Context, uri: Uri, fileName
     }
 }
 
-private fun softContinuousVector(name: String, svgPath: String, strokeWidth: Float = 1.9f): ImageVector {
-    val nodes = androidx.compose.ui.graphics.vector.PathParser().parsePathString(svgPath).toNodes()
-    return ImageVector.Builder(
-        name = name,
-        defaultWidth = 24.dp,
-        defaultHeight = 24.dp,
-        viewportWidth = 24f,
-        viewportHeight = 24f,
-    ).addPath(
-        pathData = nodes,
-        fill = null,
-        stroke = SolidColor(Color.White),
-        strokeLineWidth = strokeWidth,
-        strokeLineCap = StrokeCap.Round,
-        strokeLineJoin = StrokeJoin.Round,
-    ).build()
-}
-
-private val RemotePcIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "RemotePc",
-        svgPath = "M2,6A2.5,2.5 0 0,1 4.5,3.5H19.5A2.5,2.5 0 0,1 22,6V15A2.5,2.5 0 0,1 19.5,17.5H4.5A2.5,2.5 0 0,1 2,15Z M8,21H16 M12,17.5V21",
-    )
-}
-
-private val DeckGridIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "DeckGrid",
-        svgPath = "M3.5,5.5A2,2 0 0,1 5.5,3.5H9.5A2,2 0 0,1 11.5,5.5V9.5A2,2 0 0,1 9.5,11.5H5.5A2,2 0 0,1 3.5,9.5Z M12.5,5.5A2,2 0 0,1 14.5,3.5H18.5A2,2 0 0,1 20.5,5.5V9.5A2,2 0 0,1 18.5,11.5H14.5A2,2 0 0,1 12.5,9.5Z M3.5,14.5A2,2 0 0,1 5.5,12.5H9.5A2,2 0 0,1 11.5,14.5V18.5A2,2 0 0,1 9.5,20.5H5.5A2,2 0 0,1 3.5,18.5Z M12.5,14.5A2,2 0 0,1 14.5,12.5H18.5A2,2 0 0,1 20.5,14.5V18.5A2,2 0 0,1 18.5,20.5H14.5A2,2 0 0,1 12.5,18.5Z",
-    )
-}
-
-private val CameraLensIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "CameraLens",
-        svgPath = "M15.5,10.2L20.2,7.3A1,1 0 0,1 21.7,8.1V15.9A1,1 0 0,1 20.2,16.7L15.5,13.8 M2.5,8A2.5,2.5 0 0,1 5,5.5H13A2.5,2.5 0 0,1 15.5,8V16A2.5,2.5 0 0,1 13,18.5H5A2.5,2.5 0 0,1 2.5,16Z",
-    )
-}
-
-private val SendArrowIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "SendArrow",
-        svgPath = "M12,16V4 M7,9L12,4L17,9 M4,20H20",
-    )
-}
-
-internal val ChevronDownIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "ChevronDown",
-        svgPath = "M6,9L12,15L18,9",
-        strokeWidth = 2.2f,
-    )
-}
-
-private val DeskClockIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "DeskClock",
-        svgPath = "M3,7A2.5,2.5 0 0,1 5.5,4.5H18.5A2.5,2.5 0 0,1 21,7V17A2.5,2.5 0 0,1 18.5,19.5H5.5A2.5,2.5 0 0,1 3,17Z M12,8.5V12L14.5,13.5",
-    )
-}
-
-private val FolderIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "Folder",
-        svgPath = "M20,19.5A2,2 0 0,0 22,17.5V8.5A2,2 0 0,0 20,6.5H12.1A2,2 0 0,1 10.4,5.6L9.5,4.4A2,2 0 0,0 7.9,3.5H4A2,2 0 0,0 2,5.5V17.5A2,2 0 0,0 4,19.5Z",
-    )
-}
-
-private val ClipboardIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "Clipboard",
-        svgPath = "M9,3.5H15A1.5,1.5 0 0,1 16.5,5V5.5A1.5,1.5 0 0,1 15,7H9A1.5,1.5 0 0,1 7.5,5.5V5A1.5,1.5 0 0,1 9,3.5Z M16.5,5H18A2.5,2.5 0 0,1 20.5,7.5V19A2.5,2.5 0 0,1 18,21.5H6A2.5,2.5 0 0,1 3.5,19V7.5A2.5,2.5 0 0,1 6,5H7.5",
-    )
-}
-
-private val PcFolderIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "PcFolder",
-        svgPath = "M20,19.5A2,2 0 0,0 22,17.5V8.5A2,2 0 0,0 20,6.5H12.1A2,2 0 0,1 10.4,5.6L9.5,4.4A2,2 0 0,0 7.9,3.5H4A2,2 0 0,0 2,5.5V17.5A2,2 0 0,0 4,19.5Z M9,13H15 M12,10.5L14.5,13L12,15.5",
-    )
-}
-
-private val MicIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "Mic",
-        svgPath = "M12,2.5A3.2,3.2 0 0,1 15.2,5.7V11.3A3.2,3.2 0 0,1 8.8,11.3V5.7A3.2,3.2 0 0,1 12,2.5Z M18.5,10.5V11.3A6.5,6.5 0 0,1 5.5,11.3V10.5 M12,17.8V21.5 M8.5,21.5H15.5",
-    )
-}
-
-private val BellIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "Bell",
-        svgPath = "M6,8.5A6,6 0 0,1 18,8.5C18,14.5 20.2,16.5 20.2,16.5H3.8C3.8,16.5 6,14.5 6,8.5 M10.2,20A2.1,2.1 0 0,0 13.8,20",
-    )
-}
-
-private val LinkChainIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "LinkChain",
-        svgPath = "M10,14A4.5,4.5 0 0,0 16.4,14L19.2,11.2A4.5,4.5 0 0,0 12.8,4.8L11.2,6.4 M14,10A4.5,4.5 0 0,0 7.6,10L4.8,12.8A4.5,4.5 0 0,0 11.2,19.2L12.8,17.6",
-    )
-}
-
-private val CloseQueueIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "CloseQueue",
-        svgPath = "M6,6L18,18 M18,6L6,18",
-    )
-}
-
 // The PC card's buttons sit two to a row, so the default 24 dp side padding
 // leaves too little room for labels like "Browse PC files" on narrow phones.
-private val CardButtonPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+internal val CardButtonPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp)
 
 // One line that shrinks a little on narrow phones or with large font sizes
 // before it would ever cut a word off.
 @Composable
-private fun ButtonLabel(text: String) {
+internal fun ButtonLabel(text: String) {
     val size = LocalTextStyle.current.fontSize.takeIf { it.isSpecified } ?: 14.sp
     Text(
         text,
@@ -4391,53 +3453,4 @@ private fun queueKindLabel(kind: FfiQueueKind): Int = when (kind) {
     FfiQueueKind.RECORDING -> R.string.queue_kind_recording
     FfiQueueKind.TASK_NOTIFY -> R.string.queue_kind_task_alert
     FfiQueueKind.CAMERA_REQUEST -> R.string.queue_kind_camera_request
-}
-
-/**
- * Two or more paired devices' cards, side by side: a swipe goes from one to
- * the next, and dots say which is shown (#651). When the order changes (a
- * device connects or goes away) the card shown stays in view.
- */
-@Composable
-private fun DevicePager(devices: List<Device>, card: @Composable (Device) -> Unit) {
-    val pager = androidx.compose.foundation.pager.rememberPagerState(pageCount = { devices.size })
-    val latest by rememberUpdatedState(devices)
-    var shown by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(pager) {
-        snapshotFlow { pager.currentPage }.collect { shown = latest.getOrNull(it)?.id }
-    }
-    LaunchedEffect(devices) {
-        val page = devices.indexOfFirst { it.id == shown }
-        if (page < 0) {
-            // The one shown was unpaired: the card now in its place is.
-            shown = devices.getOrNull(pager.currentPage)?.id
-        } else if (page != pager.currentPage && !pager.isScrollInProgress) {
-            pager.scrollToPage(page)
-        }
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        androidx.compose.foundation.pager.HorizontalPager(
-            state = pager,
-            key = { devices[it].id },
-            pageSpacing = 12.dp,
-            verticalAlignment = Alignment.Top,
-        ) { page -> card(devices[page]) }
-        val current = pager.currentPage.coerceIn(0, devices.size - 1)
-        val pageText = stringResource(R.string.home_device_page, devices[current].name, current + 1, devices.size)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = pageText },
-        ) {
-            repeat(devices.size) { i ->
-                Box(
-                    Modifier
-                        .size(if (i == current) 8.dp else 6.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (i == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                        ),
-                )
-            }
-        }
-    }
 }

@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Build
 import android.os.LocaleList
 import androidx.annotation.RequiresApi
+import java.util.Locale
 
 /**
  * The app's own language, kept by Android (13 and newer) as the per-app language: it shows
@@ -19,6 +20,7 @@ object AppLanguage {
         "de" to "Deutsch",
         "ja" to "日本語",
         "zh-CN" to "简体中文",
+        "zh-TW" to "繁體中文",
         "tr" to "Türkçe",
         "pt-BR" to "Português (Brasil)",
         "vi" to "Tiếng Việt",
@@ -27,6 +29,9 @@ object AppLanguage {
         "pl" to "Polski",
         "uk" to "Українська",
         "id" to "Bahasa Indonesia",
+        "ko" to "한국어",
+        "ar" to "العربية",
+        "fr" to "Français",
     )
 
     /** Whether the phone lets the app pick its own language. */
@@ -53,14 +58,17 @@ object AppLanguage {
      */
     internal fun normalize(tag: String): String {
         languages.firstOrNull { it.first.equals(tag, ignoreCase = true) }?.let { return it.first }
-        val lower = tag.lowercase()
+        val lower = tag.lowercase(Locale.ROOT)
+        val locale = Locale.forLanguageTag(tag)
         return when {
             lower.startsWith("zh") && ("hans" in lower || "-cn" in lower || "-sg" in lower) -> "zh-CN"
+            // Traditional: Taiwan, Hong Kong, Macau, or written as Hant.
+            lower.startsWith("zh") && ("hant" in lower || "-tw" in lower || "-hk" in lower || "-mo" in lower) -> "zh-TW"
             lower == "de" || lower.startsWith("de-") -> "de"
             lower == "en" || lower.startsWith("en-") -> "en"
             lower == "ja" || lower.startsWith("ja-") -> "ja"
             lower == "tr" || lower.startsWith("tr-") -> "tr"
-            lower == "pt" || (lower.startsWith("pt-") && lower.endsWith("-br")) -> "pt-BR"
+            lower == "pt" || (locale.language.equals("pt", ignoreCase = true) && locale.country.equals("BR", ignoreCase = true)) -> "pt-BR"
             lower == "vi" || lower.startsWith("vi-") -> "vi"
             lower == "es" || lower.startsWith("es-") -> "es"
             lower == "ru" || lower.startsWith("ru-") -> "ru"
@@ -68,6 +76,9 @@ object AppLanguage {
             lower == "uk" || lower.startsWith("uk-") -> "uk"
             // Android and older Java name Indonesian "in" as well as "id".
             lower == "id" || lower == "in" || lower.startsWith("id-") || lower.startsWith("in-") -> "id"
+            lower == "ko" || lower.startsWith("ko-") -> "ko"
+            lower == "ar" || lower.startsWith("ar-") -> "ar"
+            lower == "fr" || lower.startsWith("fr-") -> "fr"
             else -> ""
         }
     }

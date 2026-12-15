@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.database.Cursor
-import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -25,7 +24,6 @@ import app.nectarlink.core.Photo
 import app.nectarlink.core.PhotoAlbum
 import app.nectarlink.core.PhotoItem
 import app.nectarlink.core.PhotoThumb
-import java.io.ByteArrayOutputStream
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 
@@ -157,15 +155,17 @@ internal class RecentPhotos(
         private const val MAX_PER_CHECK = 3
         private const val PREVIEW_PX = 512
         private const val MAX_PREVIEW_BYTES = 96 * 1024
-        private const val THUMB_PX = 256
-        private const val MAX_THUMB_BYTES = 32 * 1024
         private const val MAX_BATCH = 24
         private val IMAGES_URI: Uri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         private val VIDEOS_URI: Uri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
 
-        /** The gallery's order: when taken, or else when last written (as [dateOf]). */
+        /**
+         * The gallery's order: when taken, or else when last written (as [dateOf]). A missing,
+         * zero or negative taken time counts as unknown.
+         */
         private val DATE_KEY =
-            "COALESCE(${MediaStore.MediaColumns.DATE_TAKEN}, ${MediaStore.MediaColumns.DATE_MODIFIED} * 1000)"
+            "CASE WHEN ${MediaStore.MediaColumns.DATE_TAKEN} > 0 THEN ${MediaStore.MediaColumns.DATE_TAKEN} " +
+                "ELSE ${MediaStore.MediaColumns.DATE_MODIFIED} * 1000 END"
 
         /** Full access to images is needed to see new screenshots automatically. */
         val imagePermissions: Array<String> = when {
@@ -360,8 +360,10 @@ internal class RecentPhotos(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) "${MediaStore.MediaColumns.IS_PENDING} = 0" else null
 
         /** When it was taken (ms), or else when the file was last written; as [DATE_KEY]. */
-        private fun dateOf(cursor: Cursor, taken: Int, modified: Int): Long =
-            cursor.getLong(taken).takeIf { !cursor.isNull(taken) } ?: (cursor.getLong(modified) * 1000L)
+        private fun dateOf(cursor: Cursor, taken: Int, modified: Int): Long {
+            val takenMs = cursor.getLong(taken)
+            return if (!cursor.isNull(taken) && takenMs > 0) takenMs else cursor.getLong(modified) * 1000L
+        }
 
         /** Loads small JPEG thumbnails (<= 32 KiB, ~256 px) for a batch of item IDs. */
         fun thumbs(context: Context, ids: List<String>): List<PhotoThumb> {
@@ -397,14 +399,20 @@ internal class RecentPhotos(
             }
         }
 
+        fun canTrash(): Boolean =
+            // The Play build asks on the phone instead (photos.delete.ask), even with an
+            // All files app-op left over from the GitHub build it was installed over.
+            !app.nectarlink.android.BuildConfig.PLAY &&
+                android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R &&
+                android.os.Environment.isExternalStorageManager()
+
         /**
          * Moves photos and videos a PC asked to delete to the trash, where they can
          * still be restored. Without All files access, Android would ask on the
          * phone for each batch: those stay. Returns how many went.
          */
         fun moveToTrash(context: Context, ids: List<String>): Int {
-            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return 0
-            if (!android.os.Environment.isExternalStorageManager()) return 0
+            if (!canTrash()) return 0
             val trashed = android.content.ContentValues().apply { put(MediaStore.MediaColumns.IS_TRASHED, 1) }
             return ids.take(MAX_BATCH).count { rawId ->
                 val (collection, mediaId, _) = parseId(rawId) ?: return@count false
@@ -414,6 +422,11 @@ internal class RecentPhotos(
                     ) > 0
                 }.getOrDefault(false)
             }
+        }
+
+        /** The content URIs of the photos and videos [ids] names (a PC's batch at most), for Android's own trash request. */
+        fun contentUris(ids: List<String>): List<Uri> = ids.take(MAX_BATCH).mapNotNull { rawId ->
+            parseId(rawId)?.let { (collection, mediaId, _) -> ContentUris.withAppendedId(collection, mediaId) }
         }
 
         /**
@@ -458,7 +471,7 @@ internal class RecentPhotos(
             maxBytes: Int,
         ): ByteArray? = runCatching {
             val uri = ContentUris.withAppendedId(collection, mediaId)
-            val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val loaded = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 context.contentResolver.loadThumbnail(uri, Size(targetPx, targetPx), null)
             } else {
                 @Suppress("DEPRECATION")
@@ -478,23 +491,10 @@ internal class RecentPhotos(
                     )
                 }
             } ?: return null
-            try {
-                val out = ByteArrayOutputStream(maxBytes.coerceAtMost(32 * 1024))
-                var quality = 82
-                var encoded: ByteArray? = null
-                while (quality >= 35) {
-                    out.reset()
-                    bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
-                    if (out.size() <= maxBytes) {
-                        encoded = out.toByteArray()
-                        break
-                    }
-                    quality -= 15
-                }
-                encoded
-            } finally {
-                bitmap.recycle()
-            }
+            // loadThumbnail only samples down by whole steps, so a screenshot or a
+            // 4:3 photo can come back larger than asked; the PC refuses a preview
+            // over its size limit, so fit it here.
+            encodeJpegThumbnail(loaded, targetPx, maxBytes)
         }.getOrElse {
             Log.i(TAG, "no thumbnail for media item", it)
             null

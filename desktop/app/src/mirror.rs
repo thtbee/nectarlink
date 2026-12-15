@@ -30,15 +30,15 @@ use crate::{
         native::ffi,
     },
     core_host,
-    state::Changes,
-    transfers::{ACTION_OPEN, ACTION_SHOW, TOAST_GROUP},
-    win::{
+    platform::{
         audio_out::Player,
         h264::{Decoder, to_bgrx},
         image::{Bitmap, encode_png},
         mp4::{MirrorRecorder, VideoCodec, can_record, local_timestamp_filename, merge_sps_pps},
         toast::{self, Toast},
     },
+    state::Changes,
+    transfers::{ACTION_OPEN, ACTION_SHOW, TOAST_GROUP},
 };
 
 /// How sharp the screen and app windows are.
@@ -148,6 +148,9 @@ const OPTIONS: MirrorStart = MirrorStart {
     sound_only: false,
     display: None,
     app_user: None,
+    window: None,
+    no_prompt: false,
+    notification_key: None,
 };
 /// A short burst, rather than seconds of old frames behind the user's input.
 const BACKLOG: usize = 8;
@@ -158,6 +161,32 @@ const STATS_EVERY: Duration = Duration::from_secs(10);
 const SHOW_AT_LEAST_EVERY: Duration = Duration::from_millis(200);
 /// How long an in-window status notice stays visible.
 const NOTICE_DURATION: Duration = Duration::from_secs(3);
+/// How long guidance shown after clicking "Notify phone" stays visible.
+const CONTROL_NOTICE_DURATION: Duration = Duration::from_secs(8);
+/// `perm.ask` target sent by "Notify phone" so Android posts a high-priority
+/// notification that opens Settings > System & power (`PermissionAsks.kt`).
+const CONTROL_ASK_WHAT: &str = "power";
+/// "Notify phone" also runs on every click and wheel tick over a picture the
+/// phone won't let us control, so the phone is asked at most this often.
+const CONTROL_ASK_EVERY: Duration = Duration::from_secs(30);
+/// When each phone was last asked to turn on control (#1312).
+static LAST_CONTROL_ASK: Mutex<Option<HashMap<DeviceId, Instant>>> = Mutex::new(None);
+
+/// Whether `device` may be asked again now, noting the ask if so.
+fn control_ask_due(device: DeviceId, now: Instant) -> bool {
+    let mut last = LAST_CONTROL_ASK.lock().unwrap_or_else(|e| e.into_inner());
+    let map = last.get_or_insert_with(HashMap::new);
+    if map.get(&device).is_some_and(|at| now.duration_since(*at) < CONTROL_ASK_EVERY) {
+        return false;
+    }
+    map.insert(device, now);
+    true
+}
+
+const _: () = assert!(CONTROL_NOTICE_DURATION.as_secs() > NOTICE_DURATION.as_secs());
+/// How long the notice that says why the phone's screen is off, and how to
+/// get it back, stays up (#1424).
+const SCREEN_OFF_NOTICE_DURATION: Duration = Duration::from_secs(8);
 
 /// A mirroring on this PC: a phone and the session, 0 for its screen,
 /// others for its apps in windows of their own.
@@ -204,6 +233,9 @@ pub struct Shown {
     /// Stopped to start again (flexible display turned off): its stream's
     /// end starts it again instead of ending the window.
     pub restarting: bool,
+    /// The newest notification (its key) clicked while the app window was
+    /// starting, to open in it once it shows (#879).
+    pending_notification: Option<String>,
 }
 
 /// A phone's apps that open in windows.
@@ -224,6 +256,34 @@ pub struct App {
     pub user_id: Option<u32>,
     /// Secondary profile kind (`"work"` or `"clone"`), or `None` for main user.
     pub profile_kind: Option<String>,
+    /// Turned off on the phone: it only turns on again (#762). Never saved,
+    /// and never offered to open.
+    pub off: bool,
+}
+
+/// Every app of a phone's main user, for System apps on the Apps page
+/// (#762). Kept in memory only, never saved: the whole list says a lot about
+/// the phone's user.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AllApps {
+    Loading,
+    Ready(Vec<ListedApp>),
+    Failed(String),
+}
+
+/// One app of a phone's full list (`mirror.apps.all`), with what the
+/// phone says about it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ListedApp {
+    /// The app, with the icon saved for it by the usual list, if any.
+    pub app: App,
+    /// Came with the phone: removed for the user and restored, never uninstalled.
+    pub system: bool,
+    /// Removed for the phone's user: a preinstalled app the phone keeps a
+    /// copy of, or an app uninstalled with its data kept.
+    pub removed: bool,
+    /// No icon on the phone's home screen: it doesn't open in a window.
+    pub no_launcher: bool,
 }
 
 impl App {
@@ -287,9 +347,51 @@ impl SavedWindows {
     }
 }
 
+/// Per-device app list cache paired with a monotonic version counter bumped on
+/// every insert or removal so the Qt bridge skips cloning and re-serializing
+/// unchanged app lists.
+#[derive(Debug)]
+struct AppCache<T> {
+    by_device: HashMap<DeviceId, T>,
+    version: u64,
+}
+
+impl<T> Default for AppCache<T> {
+    fn default() -> Self {
+        Self { by_device: HashMap::new(), version: 0 }
+    }
+}
+
+impl<T> AppCache<T> {
+    fn get(&self, device: &DeviceId) -> Option<&T> {
+        self.by_device.get(device)
+    }
+
+    fn contains_key(&self, device: &DeviceId) -> bool {
+        self.by_device.contains_key(device)
+    }
+
+    fn insert(&mut self, device: DeviceId, value: T) {
+        self.by_device.insert(device, value);
+        self.version = self.version.wrapping_add(1);
+    }
+
+    fn remove(&mut self, device: &DeviceId) {
+        if self.by_device.remove(device).is_some() {
+            self.version = self.version.wrapping_add(1);
+        }
+    }
+
+    fn version(&self) -> u64 {
+        self.version
+    }
+}
+
 #[derive(Debug)]
 struct State {
     windows: HashMap<Window, Shown>,
+    /// See [`take_focus_request`].
+    focus_requested: Option<Window>,
     /// Most recently focused or interacted-with mirror window.
     active_window: Option<Window>,
     /// Last clipboard text synced on window focus so unchanged text isn't resent.
@@ -301,27 +403,73 @@ struct State {
     /// Phones whose physical screen is turned off while mirroring (their
     /// screen or app windows); cleared when the last window closes.
     screen_off: HashSet<DeviceId>,
+    /// Phones whose screen started off this mirroring because Keep phone
+    /// screen off is on for them, not yet told in a window (#1424): the first
+    /// window that shows says so, once.
+    kept_off_unsaid: HashSet<DeviceId>,
     /// Phone currently receiving PC keyboard input without screen mirroring.
     keyboard_device: Option<DeviceId>,
     /// Short transient feedback notices per mirror window: `(text, shown_until, token)`.
     notices: HashMap<Window, (String, Instant, u64)>,
     /// Why the phone ended a window (`NodeEvent::MirrorEnded`), shown once it ends.
     end_reasons: HashMap<Window, String>,
-    apps: HashMap<DeviceId, Apps>,
+    apps: AppCache<Apps>,
+    /// Every app of a phone, once System apps was turned on for it (#762).
+    all_apps: AppCache<AllApps>,
     saved: SavedWindows,
 }
 
 impl State {
     /// Sets what `device`'s screen starts as, unless a window is already open.
     fn reset_screen_off(&mut self, device: &DeviceId) {
+        let kept = crate::settings::keep_screen_off_phones().contains(&device.to_string());
+        self.start_screen_off(device, kept);
+    }
+
+    /// [`reset_screen_off`](Self::reset_screen_off) for a phone whose screen
+    /// is `kept` off in Settings or not. Only a new mirroring starts from the
+    /// setting: one already going keeps what it has, so a screen lit on the
+    /// phone stays lit when another window of that phone opens (#1424).
+    fn start_screen_off(&mut self, device: &DeviceId, kept: bool) {
         if self.mirroring(device) {
             return;
         }
-        if crate::settings::keep_screen_off_phones().contains(&device.to_string()) {
+        if kept {
             self.screen_off.insert(*device);
+            self.kept_off_unsaid.insert(*device);
         } else {
             self.screen_off.remove(device);
+            self.kept_off_unsaid.remove(device);
         }
+    }
+
+    /// The phone's last window closed, or the phone went: its mirroring's
+    /// screen setting goes with it.
+    fn end_screen_off(&mut self, device: &DeviceId) {
+        self.screen_off.remove(device);
+        self.kept_off_unsaid.remove(device);
+    }
+
+    /// A window of `device` ended: its mirroring's screen setting goes once
+    /// none is left open or opening.
+    fn window_ended(&mut self, device: &DeviceId) {
+        if !self.mirroring(device) {
+            self.end_screen_off(device);
+        }
+    }
+
+    /// Whether a window of `device` that just showed says its screen is off
+    /// because Settings keeps it off: the first one of this mirroring only,
+    /// and only while it still is.
+    fn take_kept_off_notice(&mut self, device: &DeviceId) -> bool {
+        self.kept_off_unsaid.remove(device) && self.screen_off.contains(device)
+    }
+
+    /// The phone lit its own screen (#1424): it stays on for the rest of this
+    /// mirroring, whatever Settings keeps. True when it was off here.
+    fn lit_on_phone(&mut self, device: &DeviceId) -> bool {
+        self.kept_off_unsaid.remove(device);
+        self.screen_off.remove(device)
     }
 
     /// Whether `device` has a window open or opening (the screen or an app).
@@ -353,15 +501,18 @@ impl Default for State {
     fn default() -> Self {
         Self {
             windows: HashMap::new(),
+            focus_requested: None,
             active_window: None,
             last_focus_clip: None,
             sound: HashSet::new(),
             stay_awake: HashSet::new(),
             screen_off: HashSet::new(),
+            kept_off_unsaid: HashSet::new(),
             keyboard_device: None,
             notices: HashMap::new(),
             end_reasons: HashMap::new(),
-            apps: HashMap::new(),
+            apps: AppCache::default(),
+            all_apps: AppCache::default(),
             saved: SavedWindows::load(),
         }
     }
@@ -382,7 +533,7 @@ enum LatestFrame {
         bgrx: Arc<Vec<u8>>,
     },
     #[cfg(windows)]
-    Gpu(crate::win::gpu_video::GpuScreenshotTarget),
+    Gpu(crate::platform::gpu_video::GpuScreenshotTarget),
 }
 
 impl LatestFrame {
@@ -497,7 +648,9 @@ pub fn set_stay_awake(window: Window, on: bool) {
 }
 
 /// Toggles turning the phone's physical screen off while mirroring (its
-/// screen or app windows).
+/// screen or app windows), for this mirroring only: until the phone's last
+/// window closes. Only Keep phone screen off in Settings is remembered
+/// (#1424): a stray click once kept a phone dark for every mirroring after.
 pub fn set_screen_off(window: Window, on: bool) {
     let stay_awake = state(|s| {
         if on {
@@ -505,17 +658,30 @@ pub fn set_screen_off(window: Window, on: bool) {
         } else {
             s.screen_off.remove(&window.device);
         }
+        // Chosen here: nothing left to explain.
+        s.kept_off_unsaid.remove(&window.device);
         s.stay_awake.contains(&window.device)
     });
-    remember_screen_off(window.device, on);
-    set_notice(
-        window,
-        if on {
-            tr!("Mirror", "Phone screen turned off")
-        } else {
-            tr!("Mirror", "Phone screen turned back on")
-        },
-    );
+    let kept = crate::settings::keep_screen_off_phones().contains(&window.device.to_string());
+    if on && !kept {
+        set_notice_for(
+            window,
+            tr!(
+                "Mirror",
+                "Phone screen off while this mirror is open. To keep it off every time, turn on Keep phone screen off in this phone's settings."
+            ),
+            SCREEN_OFF_NOTICE_DURATION,
+        );
+    } else {
+        set_notice(
+            window,
+            if on {
+                tr!("Mirror", "Phone screen turned off")
+            } else {
+                tr!("Mirror", "Phone screen turned back on")
+            },
+        );
+    }
     core_host::host().hub.changed(Changes::MIRROR);
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
@@ -546,7 +712,8 @@ pub fn rotate(window: Window, landscape: bool) {
 }
 
 /// Saves whether `device`'s screen stays off from the start of each mirroring
-/// or app window. The toolbar button and Settings > Devices both set this.
+/// or app window: Keep phone screen off in Settings > Devices. The toolbar
+/// button doesn't set it (#1424).
 pub fn remember_screen_off(device: DeviceId, on: bool) {
     let phones = crate::settings::with_keep_screen_off(
         crate::settings::keep_screen_off_phones(),
@@ -554,10 +721,9 @@ pub fn remember_screen_off(device: DeviceId, on: bool) {
         on,
     );
     crate::settings::set_keep_screen_off_phones(phones.clone());
-    let dir = core_host::host().data_dir.clone();
-    let mut saved = crate::settings::Settings::load(&dir);
-    saved.keep_screen_off = phones;
-    if let Err(e) = saved.save(&dir) {
+    let saved =
+        crate::settings::Settings::update(&core_host::host().data_dir, |s| s.keep_screen_off = phones);
+    if let Err(e) = saved {
         tracing::warn!(error = %e, "can't save settings");
     }
     core_host::host().hub.changed(Changes::MIRROR);
@@ -574,7 +740,7 @@ pub fn last_notice(window: &Window) -> String {
     })
 }
 
-fn set_notice(window: Window, text: impl Into<String>) {
+pub(crate) fn set_notice(window: Window, text: impl Into<String>) {
     set_notice_for(window, text, NOTICE_DURATION);
 }
 
@@ -609,7 +775,7 @@ fn save_latest_frame(window: Window, width: u32, height: u32, bgrx: Vec<u8>) {
 }
 
 #[cfg(windows)]
-fn save_latest_gpu_frame(window: Window, target: crate::win::gpu_video::GpuScreenshotTarget) {
+fn save_latest_gpu_frame(window: Window, target: crate::platform::gpu_video::GpuScreenshotTarget) {
     FRAMES
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -671,7 +837,7 @@ pub fn screenshot_clipboard(window: Window) {
     };
     let copied = encode_png(&bitmap)
         .map_err(|e| e.to_string())
-        .and_then(|png| crate::win::clipboard::write_image("image/png", &png));
+        .and_then(|png| crate::platform::clipboard::write_image("image/png", &png));
     match copied {
         Ok(()) => {
             set_notice(window, tr!("Mirror", "Screenshot copied to clipboard"));
@@ -755,6 +921,7 @@ pub fn screenshot_file(window: Window) {
         silent: false,
         progress: None,
         call: false,
+        persistent: false,
     });
     set_notice(window, tr!("Mirror", "Saved %1", file_name));
     let saved_msg = if cfg!(windows) {
@@ -921,6 +1088,7 @@ pub fn stop_recording(window: Window) {
                     silent: false,
                     progress: None,
                     call: false,
+                    persistent: false,
                 });
                 set_notice(window, tr!("Mirror", "Saved %1", file_name));
                 let saved_msg = if cfg!(windows) {
@@ -949,7 +1117,10 @@ fn state<T>(f: impl FnOnce(&mut State) -> T) -> T {
 
 fn set_phase(window: Window, phase: Phase) {
     let showing = matches!(phase, Phase::Showing);
-    state(|s| {
+    let (showing, pending_notification) = state(|s| {
+        // A share with no window here (the phone's sound on its own, or the
+        // webcam's) never becomes the active window.
+        let showing = showing && s.windows.contains_key(&window);
         if showing && s.active_window.is_none() {
             s.active_window = Some(window);
         } else if !showing && s.active_window == Some(window) {
@@ -959,12 +1130,20 @@ fn set_phase(window: Window, phase: Phase) {
                 .find(|(w, shown)| **w != window && matches!(shown.phase, Phase::Showing))
                 .map(|(w, _)| *w);
         }
-        if let Some(shown) = s.windows.get_mut(&window) {
+        let pending = s.windows.get_mut(&window).and_then(|shown| {
             shown.phase = phase;
-        }
+            shown.pending_notification.take()
+        });
+        (showing, pending)
     });
     if showing {
+        if let Some(key) = pending_notification {
+            open_notification_in_window(window, key);
+        }
         ensure_gamepad_loop();
+        if crate::hdc::controls(&window) {
+            crate::hdc::showing(window);
+        }
     }
     core_host::host().hub.changed(Changes::MIRROR);
 }
@@ -972,6 +1151,12 @@ fn set_phase(window: Window, phase: Phase) {
 /// Where a mirroring stands (`None`: not asked, or closed).
 pub fn phase(window: &Window) -> Option<Phase> {
     state(|s| s.windows.get(window).map(|w| w.phase.clone()))
+}
+
+/// The app window to bring to the front, once: a notification of its app
+/// was clicked while it was open (#879).
+pub fn take_focus_request() -> Option<Window> {
+    state(|s| s.focus_requested.take())
 }
 
 /// Every mirroring the PC asked for, oldest first.
@@ -1218,33 +1403,67 @@ fn android_release(os_ver: &str) -> Option<u32> {
     os_ver.split('.').next()?.trim().parse().ok()
 }
 
-/// An app window keeps running while the phone sleeps from Android 14 on
-/// (its display is in a power group of its own, the helper's `VirtualDevice`),
-/// so keeping the phone awake or its screen off does nothing for it. Unknown
-/// versions count as older.
-fn runs_asleep(android: Option<u32>) -> bool {
-    android.is_some_and(|v| v >= 14)
+/// Whether keeping the phone awake does anything for a window in `session`
+/// on a phone with Android `android`: always for its screen, and for an app
+/// window only before Android 14. From 14 an app window keeps running while
+/// the phone sleeps (its display is in a power group of its own, the helper's
+/// `VirtualDevice`). Unknown versions count as older. Turning the screen off
+/// applies to every window.
+fn shows_stay_awake(session: u32, android: Option<u32>) -> bool {
+    session == MIRROR_SCREEN || android.is_none_or(|v| v < 14)
 }
 
-/// Whether the phone's power matters to `window`: its screen always, an app
-/// window only where it sleeps with the phone. Where it doesn't, the window
-/// has no power buttons and asks nothing of the phone's power.
-pub fn power_matters(window: &Window) -> bool {
-    window.session == MIRROR_SCREEN
-        || !runs_asleep(
-            core_host::host()
-                .hub
-                .read(|s| s.device(&window.device).and_then(|d| android_release(&d.info.os_ver))),
-        )
+/// [`shows_stay_awake`] for `window`: whether it has a stay awake button.
+pub fn can_stay_awake(window: &Window) -> bool {
+    let android = core_host::host()
+        .hub
+        .read(|s| s.device(&window.device).and_then(|d| android_release(&d.info.os_ver)));
+    shows_stay_awake(window.session, android)
 }
 
-/// [`power`] for an app window: nothing where the phone's power doesn't matter to it.
-fn app_power(window: &Window) -> (bool, bool) {
-    if power_matters(window) { state(|s| power(s, &window.device)) } else { (false, false) }
+/// Whether `device`'s phone screen is currently being mirrored (or asked for) in a mirror window.
+pub fn is_showing_screen(device: DeviceId) -> bool {
+    matches!(phase(&Window::screen(device)), Some(Phase::Asking | Phase::Showing))
+}
+
+/// Latest decoded frame of `device`'s mirrored screen, as tightly packed BGRX,
+/// for immediately seeding the webcam when tapping an open mirror window.
+pub fn latest_screen_frame(device: DeviceId) -> Option<(u32, u32, Vec<u8>)> {
+    latest_bitmap(&Window::screen(device)).map(|b| (b.width, b.height, b.bgra))
 }
 
 /// Asks the phone for its screen.
 pub fn start(device: DeviceId) {
+    // The webcam was sharing this screen itself (#1351): that share ends
+    // first and the window asks once it has, as a restart does, or the old
+    // stream's end would end the new window. The webcam then shows the
+    // window's pictures.
+    if crate::webcam::release_screen(device) {
+        let window = Window::screen(device);
+        ffi::video_clear(&window.key());
+        state(|s| {
+            // As below: the restart's start then finds the window opening and keeps it.
+            s.reset_screen_off(&device);
+            s.windows.insert(
+                window,
+                Shown {
+                    phase: Phase::Asking,
+                    app: None,
+                    pkg: None,
+                    restarting: true,
+                    pending_notification: None,
+                },
+            );
+        });
+        core_host::host().hub.changed(Changes::MIRROR);
+        let Some(node) = core_host::node() else { return };
+        core_host::spawn(async move {
+            node.mirror_stop(device, MIRROR_SCREEN).await;
+            tokio::time::sleep(RESTART_FALLBACK).await;
+            finish_restart(window);
+        });
+        return;
+    }
     if keyboard_device() == Some(device) {
         set_remote_keyboard(None);
     }
@@ -1253,7 +1472,16 @@ pub fn start(device: DeviceId) {
     let (stay_awake, screen_off) = state(|s| {
         // The phone's screen starts as it's set to, unless app windows already turned it off.
         s.reset_screen_off(&device);
-        s.windows.insert(window, Shown { phase: Phase::Asking, app: None, pkg: None, restarting: false });
+        s.windows.insert(
+            window,
+            Shown {
+                phase: Phase::Asking,
+                app: None,
+                pkg: None,
+                restarting: false,
+                pending_notification: None,
+            },
+        );
         power(s, &device)
     });
     let relayed = on_relay(&device);
@@ -1327,7 +1555,8 @@ pub fn keyboard_paste(device: DeviceId) {
     if keyboard_device() != Some(device) {
         return;
     }
-    if let crate::win::clipboard::Clip::Text { text, .. } = crate::win::clipboard::read_for_paste() {
+    if let crate::platform::clipboard::Clip::Text { text, .. } = crate::platform::clipboard::read_for_paste()
+    {
         keyboard_text(device, text);
     }
 }
@@ -1335,16 +1564,40 @@ pub fn keyboard_paste(device: DeviceId) {
 /// Opens one of the phone's apps in a window of its own (or does nothing
 /// when it's already open; reuses an ended window for that app).
 pub fn start_app(device: DeviceId, app_key: String, label: String) {
+    start_app_with_notification(device, app_key, label, None);
+}
+
+/// Opens one of the phone's apps in a window of its own from one of its
+/// notifications (`notification_key`): on that notification's screen where
+/// the phone can, and in the app's window if it's open already, which comes
+/// to the front (#879).
+pub fn start_app_from_notification(
+    device: DeviceId,
+    app_key: String,
+    label: String,
+    notification_key: String,
+) {
+    let key = (!notification_key.is_empty()).then_some(notification_key);
+    start_app_with_notification(device, app_key, label, key);
+}
+
+fn start_app_with_notification(
+    device: DeviceId,
+    app_key: String,
+    label: String,
+    notification_key: Option<String>,
+) {
     let Some((raw_pkg, app_user)) = nectarlink_core::parse_app_key(&app_key) else { return };
     let pkg = raw_pkg.to_owned();
     let key = nectarlink_core::app_key(&pkg, app_user);
-    let window = state(|s| {
-        if s.windows.iter().any(|(w, shown)| {
-            w.device == device
-                && shown.pkg.as_deref() == Some(key.as_str())
-                && matches!(shown.phase, Phase::Asking | Phase::Showing)
-        }) {
-            return None;
+    let from_notification = notification_key.is_some();
+    let opened = state(|s| {
+        if let Some(open) = open_app_window(&mut s.windows, &device, &key, notification_key.clone()) {
+            // From a notification: the window comes to the front too.
+            if from_notification {
+                s.focus_requested = Some(open.0);
+            }
+            return Err(open);
         }
         record_recent(s, &device, &key);
         let ended = s
@@ -1357,12 +1610,28 @@ pub fn start_app(device: DeviceId, app_key: String, label: String) {
         s.reset_screen_off(&device);
         s.windows.insert(
             window,
-            Shown { phase: Phase::Asking, app: Some(label), pkg: Some(key.clone()), restarting: false },
+            Shown {
+                phase: Phase::Asking,
+                app: Some(label),
+                pkg: Some(key),
+                restarting: false,
+                pending_notification: None,
+            },
         );
-        Some(window)
+        Ok(window)
     });
-    let Some(window) = window else { return };
-    let (stay_awake, screen_off) = app_power(&window);
+    let window = match opened {
+        Ok(window) => window,
+        Err((window, now)) => {
+            if let Some(notification) = now {
+                open_notification_in_window(window, notification);
+            }
+            if from_notification {
+                core_host::host().hub.changed(Changes::MIRROR);
+            }
+            return;
+        }
+    };
     let relayed = on_relay(&device);
     let quality = crate::settings::mirror_quality().for_device(&device);
     let options = with_frame_rate(app_options(quality, relayed), relayed);
@@ -1374,11 +1643,42 @@ pub fn start_app(device: DeviceId, app_key: String, label: String) {
             session: window.session,
             app: Some(pkg),
             app_user,
-            stay_awake,
-            screen_off,
+            notification_key,
             ..options
         },
     );
+}
+
+/// The window of `key` on `device` that's open or opening, for a click that
+/// would open another. Clicked from a `notification` (#879), that opens in
+/// it: given back to send now when the window shows, or kept until it does
+/// while it's starting (the newest click wins).
+fn open_app_window(
+    windows: &mut HashMap<Window, Shown>,
+    device: &DeviceId,
+    key: &str,
+    notification: Option<String>,
+) -> Option<(Window, Option<String>)> {
+    let (&window, shown) = windows.iter_mut().find(|(w, shown)| {
+        w.device == *device
+            && shown.pkg.as_deref() == Some(key)
+            && matches!(shown.phase, Phase::Asking | Phase::Showing)
+    })?;
+    if shown.phase == Phase::Asking && notification.is_some() {
+        shown.pending_notification = notification;
+        return Some((window, None));
+    }
+    Some((window, notification))
+}
+
+/// Opens a clicked notification's screen (`key`) in its app's open window.
+fn open_notification_in_window(window: Window, key: String) {
+    let Some(node) = core_host::node() else { return };
+    core_host::spawn(async move {
+        if let Err(error) = node.mirror_open_notification(window.device, window.session, key).await {
+            tracing::debug!(%error, "couldn't open a notification in the app window");
+        }
+    });
 }
 
 /// Reopens a mirroring window that ended (the screen or an app window).
@@ -1397,7 +1697,6 @@ pub fn reopen(window: Window) {
     });
     let Some(app_key) = app_key else { return };
     let Some((raw_pkg, app_user)) = nectarlink_core::parse_app_key(&app_key) else { return };
-    let (stay_awake, screen_off) = app_power(&window);
     let relayed = on_relay(&window.device);
     let quality = crate::settings::mirror_quality().for_device(&window.device);
     let options = with_frame_rate(app_options(quality, relayed), relayed);
@@ -1409,8 +1708,6 @@ pub fn reopen(window: Window) {
             session: window.session,
             app: Some(raw_pkg.to_owned()),
             app_user,
-            stay_awake,
-            screen_off,
             ..options
         },
     );
@@ -1504,6 +1801,9 @@ fn request(window: Window, mut options: MirrorStart) {
                     "%1 is away from this PC. Bring it closer to mirror its screen.",
                     phone_name(window.device)
                 ),
+                Error::Unsupported if crate::bridge::app::on_bluetooth(window.device) => {
+                    crate::bridge::app::needs_network()
+                }
                 Error::Unsupported if app => tr!(
                     "Mirror",
                     "Set up Wireless debugging in NectarLink on the phone to open its apps here."
@@ -1518,6 +1818,7 @@ fn request(window: Window, mut options: MirrorStart) {
                 e => describe(&e),
             };
             set_phase(window, Phase::Ended(Some(reason)));
+            state(|s| s.window_ended(&window.device));
             return;
         }
         // An app window has no prompt to wait for on the phone: its first frame comes within
@@ -1536,9 +1837,147 @@ fn request(window: Window, mut options: MirrorStart) {
                         "The app didn't open on the phone. Try again, or open NectarLink on the phone to check Wireless debugging."
                     ))),
                 );
+                state(|s| s.window_ended(&window.device));
             }
         }
     });
+}
+
+#[cfg(test)]
+mod screen_off_tests {
+    use super::*;
+
+    /// A state with no windows, made without the app's data directory.
+    fn empty() -> State {
+        State {
+            windows: HashMap::new(),
+            focus_requested: None,
+            active_window: None,
+            last_focus_clip: None,
+            sound: HashSet::new(),
+            stay_awake: HashSet::new(),
+            screen_off: HashSet::new(),
+            kept_off_unsaid: HashSet::new(),
+            keyboard_device: None,
+            notices: HashMap::new(),
+            end_reasons: HashMap::new(),
+            apps: AppCache::default(),
+            all_apps: AppCache::default(),
+            saved: SavedWindows::default(),
+        }
+    }
+
+    fn open(s: &mut State, window: Window, phase: Phase) {
+        let shown = Shown { phase, app: None, pkg: None, restarting: false, pending_notification: None };
+        s.windows.insert(window, shown);
+    }
+
+    #[test]
+    fn a_screen_lit_on_the_phone_stays_lit_for_the_rest_of_the_mirroring() {
+        let phone = DeviceId([7; 32]);
+        let mut s = empty();
+        // Keep phone screen off is on: the mirroring starts dark.
+        s.start_screen_off(&phone, true);
+        open(&mut s, Window::screen(phone), Phase::Showing);
+        assert!(s.screen_off.contains(&phone));
+
+        // Picked up (#1424): on now, and another window of the phone in the
+        // same mirroring doesn't turn it off again.
+        assert!(s.lit_on_phone(&phone));
+        assert!(!s.screen_off.contains(&phone));
+        s.start_screen_off(&phone, true);
+        open(&mut s, Window { device: phone, session: 4 }, Phase::Asking);
+        assert!(!s.screen_off.contains(&phone), "the setting is only read when a mirroring starts");
+        assert!(!s.lit_on_phone(&phone), "already on: nothing to say");
+
+        // The last window closed: the next mirroring starts from the setting again.
+        s.windows.clear();
+        s.end_screen_off(&phone);
+        s.start_screen_off(&phone, true);
+        assert!(s.screen_off.contains(&phone));
+    }
+
+    #[test]
+    fn why_the_screen_is_dark_is_said_once_a_mirroring() {
+        let phone = DeviceId([8; 32]);
+        let mut s = empty();
+        s.start_screen_off(&phone, true);
+        open(&mut s, Window::screen(phone), Phase::Showing);
+        assert!(s.take_kept_off_notice(&phone), "the first window says it");
+        open(&mut s, Window { device: phone, session: 5 }, Phase::Showing);
+        assert!(!s.take_kept_off_notice(&phone), "not every window of the phone");
+
+        // A new mirroring says it again.
+        s.windows.clear();
+        s.end_screen_off(&phone);
+        s.start_screen_off(&phone, true);
+        assert!(s.take_kept_off_notice(&phone));
+
+        // Not when Settings doesn't keep it off, nor once it was lit before any window showed.
+        s.end_screen_off(&phone);
+        s.start_screen_off(&phone, false);
+        assert!(!s.take_kept_off_notice(&phone));
+        s.start_screen_off(&phone, true);
+        s.lit_on_phone(&phone);
+        assert!(!s.take_kept_off_notice(&phone));
+    }
+
+    #[test]
+    fn the_screen_setting_ends_with_the_phones_last_window() {
+        let phone = DeviceId([9; 32]);
+        let mut s = empty();
+        s.start_screen_off(&phone, true);
+        open(&mut s, Window::screen(phone), Phase::Showing);
+        open(&mut s, Window { device: phone, session: 6 }, Phase::Asking);
+
+        // An app window that couldn't start: the screen's window still holds it.
+        s.windows.insert(
+            Window { device: phone, session: 6 },
+            Shown {
+                phase: Phase::Ended(None),
+                app: None,
+                pkg: None,
+                restarting: false,
+                pending_notification: None,
+            },
+        );
+        s.window_ended(&phone);
+        assert!(s.screen_off.contains(&phone));
+
+        // The last one gone: the next mirroring starts from Settings, and says so again.
+        s.windows.remove(&Window::screen(phone));
+        s.window_ended(&phone);
+        assert!(!s.screen_off.contains(&phone));
+        assert!(!s.take_kept_off_notice(&phone));
+    }
+
+    #[test]
+    fn a_restart_keeps_the_screen_as_it_was() {
+        // The webcam handed the screen back (#1351): the window waits, opening,
+        // for its restart, which then finds a mirroring going and keeps it.
+        let phone = DeviceId([10; 32]);
+        let mut s = empty();
+        s.start_screen_off(&phone, true);
+        open(&mut s, Window::screen(phone), Phase::Asking);
+        s.lit_on_phone(&phone);
+        s.start_screen_off(&phone, true);
+        assert!(!s.screen_off.contains(&phone), "lit on the phone, and still the same mirroring");
+    }
+
+    #[test]
+    fn only_the_screen_lit_notices_turn_the_screen_on() {
+        for code in
+            [nectarlink_core::MIRROR_NOTICE_SCREEN_LIT_HERE, nectarlink_core::MIRROR_NOTICE_SCREEN_LIT_ALERT]
+        {
+            assert!(screen_lit_notice(code).is_some_and(|t| !t.is_empty()), "{code}");
+        }
+        for code in
+            [nectarlink_core::MIRROR_NOTICE_INPUT_BLOCKED, nectarlink_core::proximity::NOTICE_PHONE_AWAY, "x"]
+        {
+            assert!(screen_lit_notice(code).is_none(), "{code}");
+        }
+        assert_ne!(kept_off_notice(true), kept_off_notice(false));
+    }
 }
 
 #[cfg(test)]
@@ -1546,11 +1985,12 @@ mod quality_tests {
     use super::*;
 
     #[test]
-    fn app_windows_from_android_14_run_while_the_phone_sleeps() {
-        assert!(runs_asleep(android_release("17.1")));
-        assert!(runs_asleep(android_release("14")));
-        assert!(!runs_asleep(android_release("13")));
-        assert!(!runs_asleep(android_release("")));
+    fn stay_awake_is_shown_for_full_screen_and_app_windows_that_need_it() {
+        assert!(shows_stay_awake(MIRROR_SCREEN, android_release("14")));
+        assert!(!shows_stay_awake(1, android_release("17.1")));
+        assert!(!shows_stay_awake(1, android_release("14")));
+        assert!(shows_stay_awake(1, android_release("13")));
+        assert!(shows_stay_awake(1, android_release("")));
     }
 
     #[test]
@@ -1661,14 +2101,15 @@ const APP_START_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15
 
 /// Stops a mirroring (its window closed).
 pub fn stop(window: Window) {
+    if window.session == MIRROR_SCREEN {
+        crate::hdc::window_closed(window.device);
+    }
     stop_recording(window);
     clear_window_buffers(&window);
     state(|s| {
         s.windows.remove(&window);
         s.notices.remove(&window);
-        if !s.mirroring(&window.device) {
-            s.screen_off.remove(&window.device);
-        }
+        s.window_ended(&window.device);
     });
     ffi::video_clear(&window.key());
     core_host::host().hub.changed(Changes::MIRROR);
@@ -1705,6 +2146,50 @@ fn phone_name(device: DeviceId) -> String {
 /// The longest reason shown, in characters.
 const END_REASON_CHARS: usize = 160;
 
+/// Whether this PC can turn `device`'s screen off while mirroring it: the
+/// toolbar's button shows then.
+fn can_screen_off(device: &DeviceId) -> bool {
+    core_host::host().hub.read(|s| {
+        s.matrices.get(device).and_then(|m| m.state("mirroring.app_windows"))
+            == Some(nectarlink_core::FeatureState::Available)
+    })
+}
+
+/// Whether `device` lights its screen, turned off for mirroring, when it's
+/// picked up (#1424). Phones from before it don't.
+fn phone_lights_when_picked_up(device: &DeviceId) -> bool {
+    core_host::node().is_some_and(|node| node.peer_offers(*device, nectarlink_core::MIRROR_SCREEN_PICKUP))
+}
+
+/// What a window says when the phone's screen starts off because Keep phone
+/// screen off is on for it: why, and how to get the phone back, which a
+/// phone that lights when it's `picked_up` makes easy.
+fn kept_off_notice(picked_up: bool) -> String {
+    if picked_up {
+        tr!(
+            "Mirror",
+            "Phone screen off, as set for this phone in Settings. Touch the phone or press a volume key to light it."
+        )
+    } else {
+        tr!(
+            "Mirror",
+            "Phone screen off, as set for this phone in Settings. The phone screen button in the toolbar turns it back on."
+        )
+    }
+}
+
+/// What a window says when the phone lit its own screen (#1424), by the
+/// notice's `code`; None for other notices.
+fn screen_lit_notice(code: &str) -> Option<String> {
+    Some(match code {
+        nectarlink_core::MIRROR_NOTICE_SCREEN_LIT_HERE => tr!("Mirror", "Phone screen on: it was picked up."),
+        nectarlink_core::MIRROR_NOTICE_SCREEN_LIT_ALERT => {
+            tr!("Mirror", "Phone screen on for a call or an alarm.")
+        }
+        _ => return None,
+    })
+}
+
 pub fn on_event(event: &NodeEvent) {
     match event {
         NodeEvent::MirrorNotice { device, session, code } => {
@@ -1723,6 +2208,40 @@ pub fn on_event(event: &NodeEvent) {
                     ),
                     Duration::from_secs(12),
                 );
+            } else if let Some(text) = screen_lit_notice(code) {
+                // The phone lit its own screen (#1424): on for the rest of this
+                // mirroring, in every window of it. Keep phone screen off stays
+                // as it's set; the next mirroring starts from it again.
+                let (was_off, open, stay_awake) = state(|s| {
+                    let open: Vec<Window> = s
+                        .windows
+                        .iter()
+                        .filter(|(w, shown)| {
+                            w.device == *device && matches!(shown.phase, Phase::Asking | Phase::Showing)
+                        })
+                        .map(|(w, _)| *w)
+                        .collect();
+                    (s.lit_on_phone(device), open, s.stay_awake.contains(device))
+                });
+                if was_off {
+                    for window in open {
+                        set_notice_for(window, text.clone(), SCREEN_OFF_NOTICE_DURATION);
+                    }
+                    // A new app window's `mirror.power` asking for it off may
+                    // have crossed this notice on the way, and turned the
+                    // screen off again after the phone lit it: the phone hears
+                    // what this PC holds now after it, and lights it again.
+                    // Already on, it changes nothing there.
+                    if let Some(node) = core_host::node() {
+                        let device = *device;
+                        core_host::spawn(async move {
+                            if let Err(e) = node.mirror_power(device, stay_awake, false).await {
+                                tracing::debug!(error = %e, "mirror.power didn't reach the phone");
+                            }
+                        });
+                    }
+                }
+                core_host::host().hub.changed(Changes::MIRROR);
             }
         }
         NodeEvent::MirrorEnded { device, session, reason } => {
@@ -1734,10 +2253,27 @@ pub fn on_event(event: &NodeEvent) {
             let window = Window { device: *device, session: *session };
             state(|s| s.end_reasons.remove(&window));
             set_phase(window, Phase::Showing);
+            // Why the phone's screen is dark, and how to get it back: once a
+            // mirroring, when it started off from Settings (#1424).
+            // A share with no window here (the phone's sound alone, the webcam's) says nothing.
+            if state(|s| s.windows.contains_key(&window) && s.take_kept_off_notice(device))
+                && can_screen_off(device)
+            {
+                let text = kept_off_notice(phone_lights_when_picked_up(device));
+                set_notice_for(window, text, SCREEN_OFF_NOTICE_DURATION);
+            }
             if *session != MIRROR_SCREEN {
                 follow_app_windows(*device);
-                // Keep awake / screen off, as set for this phone, apply to its app windows too.
-                let (stay_awake, screen_off) = app_power(&window);
+                // The phone-wide settings. Stay awake only where it does
+                // something: an older phone would keep its screen lit for it,
+                // which app windows from Android 14 don't need, unless the
+                // phone's screen is mirrored too. Screen off always.
+                let screen = Window { device: *device, session: MIRROR_SCREEN };
+                let (stay_awake, screen_off, mirroring_screen) = state(|s| {
+                    let (stay_awake, screen_off) = power(s, device);
+                    (stay_awake, screen_off, s.windows.contains_key(&screen))
+                });
+                let stay_awake = stay_awake && (mirroring_screen || can_stay_awake(&window));
                 if (stay_awake || screen_off)
                     && let Some(node) = core_host::node()
                 {
@@ -1796,11 +2332,7 @@ pub fn on_event(event: &NodeEvent) {
             if phase(&window).is_some() {
                 set_phase(window, Phase::Ended(reason));
             }
-            state(|s| {
-                if !s.mirroring(device) {
-                    s.screen_off.remove(device);
-                }
-            });
+            state(|s| s.window_ended(device));
             // The phone's sound plays here alone with session 0 too: its own
             // ending must not ask for it again.
             if *session != MIRROR_SCREEN {
@@ -1811,7 +2343,8 @@ pub fn on_event(event: &NodeEvent) {
         NodeEvent::LinkChanged { device, link: nectarlink_core::LinkState::Offline { .. } } => {
             let cleared_kb = state(|s| {
                 s.apps.remove(device);
-                s.screen_off.remove(device);
+                s.all_apps.remove(device);
+                s.end_screen_off(device);
                 if s.keyboard_device == Some(*device) {
                     s.keyboard_device = None;
                     true
@@ -1824,9 +2357,11 @@ pub fn on_event(event: &NodeEvent) {
             }
         }
         NodeEvent::DeviceRemoved(id) => {
+            crate::hdc::forget(*id);
             let cleared_kb = state(|s| {
                 s.apps.remove(id);
-                s.screen_off.remove(id);
+                s.all_apps.remove(id);
+                s.end_screen_off(id);
                 if s.keyboard_device == Some(*id) {
                     s.keyboard_device = None;
                     true
@@ -1845,6 +2380,33 @@ pub fn on_event(event: &NodeEvent) {
 /// A phone's apps that open in windows, as last loaded.
 pub fn apps(device: &DeviceId) -> Option<Apps> {
     state(|s| s.apps.get(device).cloned())
+}
+
+/// Monotonic version of the cached per-phone app lists.
+pub fn apps_version() -> u64 {
+    state(|s| s.apps.version())
+}
+
+/// Returns `(apps_version, apps(device))` atomically under the mirror state lock.
+pub fn apps_with_version(device: &DeviceId) -> (u64, Option<Apps>) {
+    state(|s| (s.apps.version(), s.apps.get(device).cloned()))
+}
+
+/// Up to 6 enabled apps matching `recent_pkgs` in order from `device`'s
+/// cached app list, without cloning the full list.
+pub fn recent_app_entries(device: &DeviceId, recent_pkgs: &[String]) -> Vec<App> {
+    if recent_pkgs.is_empty() {
+        return Vec::new();
+    }
+    state(|s| match s.apps.get(device) {
+        Some(Apps::Ready(apps)) => recent_pkgs
+            .iter()
+            .filter_map(|key| apps.iter().find(|a| !a.off && a.key() == *key))
+            .take(6)
+            .cloned()
+            .collect(),
+        _ => Vec::new(),
+    })
 }
 
 /// Loads (or reloads) a phone's apps, with their icons. A list already
@@ -1869,9 +2431,16 @@ pub fn load_apps(device: DeviceId) {
     });
     core_host::host().hub.changed(Changes::MIRROR);
     let Some(node) = core_host::node() else { return };
+    // Turned-off apps too where the PC may turn them on again (#762).
+    let with_off = core_host::host().hub.read(|s| {
+        s.matrices.get(&device).and_then(|m| m.state("mirroring.app_manage"))
+            == Some(nectarlink_core::FeatureState::Available)
+    });
     core_host::spawn(async move {
         let started = Instant::now();
-        let loaded = match node.mirror_apps(device).await {
+        let listed =
+            if with_off { node.mirror_apps_with_off(device).await } else { node.mirror_apps(device).await };
+        let loaded = match listed {
             Ok(apps) => {
                 let apps = tokio::task::spawn_blocking(move || {
                     let mut apps: Vec<App> = apps
@@ -1884,6 +2453,7 @@ pub fn load_apps(device: DeviceId) {
                                 icon: a.icon.and_then(|png| crate::icons::save(&data_dir, &key, &png).ok()),
                                 pkg: a.pkg,
                                 label: a.label,
+                                off: a.off && user_id.is_none(),
                                 user_id,
                                 profile_kind,
                             }
@@ -1895,8 +2465,10 @@ pub fn load_apps(device: DeviceId) {
                 })
                 .await
                 .unwrap_or_default();
+                // Counts only: which apps a phone has is its user's business.
                 tracing::info!(
                     apps = apps.len(),
+                    off = apps.iter().filter(|a| a.off).count(),
                     ms = started.elapsed().as_millis() as u64,
                     "loaded a phone's apps"
                 );
@@ -1916,6 +2488,99 @@ pub fn load_apps(device: DeviceId) {
         state(|s| s.apps.insert(device, loaded));
         core_host::host().hub.changed(Changes::MIRROR);
     });
+}
+
+/// Monotonic version of the cached per-phone full app lists.
+pub fn all_apps_version() -> u64 {
+    state(|s| s.all_apps.version())
+}
+
+/// Every app of a phone's main user, as last loaded (#762), with
+/// `all_apps_version()`, read atomically under the mirror state lock.
+pub fn all_apps_with_version(device: &DeviceId) -> (u64, Option<AllApps>) {
+    state(|s| (s.all_apps.version(), s.all_apps.get(device).cloned()))
+}
+
+/// Loads (or reloads) every app of a phone's main user, for System apps
+/// (#762): preinstalled ones and ones without an icon too, turned off and
+/// removed ones. Icons come from the usual list, saved already; the rest
+/// show their initial. A list on screen stays while a fresh one comes.
+pub fn load_all_apps(device: DeviceId) {
+    let shown = state(|s| match s.all_apps.get(&device) {
+        Some(AllApps::Ready(_)) => true,
+        _ => {
+            s.all_apps.insert(device, AllApps::Loading);
+            false
+        }
+    });
+    core_host::host().hub.changed(Changes::MIRROR);
+    let Some(node) = core_host::node() else { return };
+    let data_dir = core_host::host().data_dir.clone();
+    core_host::spawn(async move {
+        let started = Instant::now();
+        let loaded = match node.mirror_all_apps(device).await {
+            Ok(apps) => {
+                let apps = tokio::task::spawn_blocking(move || listed_apps(&data_dir, apps))
+                    .await
+                    .unwrap_or_default();
+                // Counts only: which apps a phone has is its user's business.
+                tracing::info!(
+                    apps = apps.len(),
+                    system = apps.iter().filter(|a| a.system).count(),
+                    removed = apps.iter().filter(|a| a.removed).count(),
+                    ms = started.elapsed().as_millis() as u64,
+                    "loaded every app of a phone"
+                );
+                AllApps::Ready(apps)
+            }
+            Err(e) if shown => {
+                tracing::info!(error = %e, "can't refresh a phone's full app list; keeping the last one");
+                return;
+            }
+            Err(Error::Unsupported) => AllApps::Failed(tr!(
+                "Apps",
+                "The phone lists all its apps here while Elevated runs on it, with NectarLink up to date."
+            )),
+            Err(e) => AllApps::Failed(describe(&e)),
+        };
+        state(|s| s.all_apps.insert(device, loaded));
+        core_host::host().hub.changed(Changes::MIRROR);
+    });
+}
+
+/// Reloads what shows of a phone's apps after one of them changed (turned
+/// off or on, removed, restored, uninstalled): the usual list, and the full
+/// one where System apps loaded it.
+pub fn reload_apps_after_change(device: DeviceId) {
+    load_apps(device);
+    if state(|s| s.all_apps.contains_key(&device)) {
+        load_all_apps(device);
+    }
+}
+
+/// A phone's full list as the Apps page shows it: main-user apps, by name,
+/// each with the icon the usual list saved for it.
+fn listed_apps(data_dir: &Path, apps: Vec<nectarlink_core::PhoneApp>) -> Vec<ListedApp> {
+    let mut listed: Vec<ListedApp> = apps
+        .into_iter()
+        .filter(|a| a.user_id.is_none_or(|u| u == 0) && nectarlink_core::is_package_name(&a.pkg))
+        .map(|a| ListedApp {
+            app: App {
+                icon: crate::icons::existing(data_dir, &nectarlink_core::app_key(&a.pkg, None)),
+                label: if a.label.trim().is_empty() { a.pkg.clone() } else { a.label },
+                pkg: a.pkg,
+                user_id: None,
+                profile_kind: None,
+                // A removed app is neither on nor off: it isn't there.
+                off: a.off && !a.removed,
+            },
+            system: a.system,
+            removed: a.removed,
+            no_launcher: a.no_launcher,
+        })
+        .collect();
+    listed.sort_by_cached_key(|a| (crate::search::sort_key(&a.app.label), a.app.pkg.clone()));
+    listed
 }
 
 /// Puts a phone's apps in name order, Chinese names by their pinyin among
@@ -1981,16 +2646,20 @@ fn saved_apps(data_dir: &Path, device: &DeviceId) -> Option<Vec<App>> {
                 label: a.label,
                 user_id,
                 profile_kind,
+                off: false,
             })
         })
         .collect();
     (!apps.is_empty()).then_some(apps)
 }
 
+/// Keeps the apps that open for the next run; turned-off ones live only as
+/// long as the list on screen (#762).
 fn save_apps(data_dir: &Path, device: &DeviceId, apps: &[App]) {
     let path = saved_apps_path(data_dir, device);
     let saved: Vec<SavedApp> = apps
         .iter()
+        .filter(|a| !a.off)
         .map(|a| SavedApp {
             pkg: a.pkg.clone(),
             label: a.label.clone(),
@@ -2028,9 +2697,13 @@ pub fn palette_apps(device: DeviceId) -> Vec<(String, String, Option<String>)> {
         load_apps(device);
     }
 
-    let ready_list = match current {
-        Some(Apps::Ready(list)) => list,
-        _ => Vec::new(),
+    // Turned-off apps don't open (#762).
+    let (ready_list, off_keys): (Vec<App>, std::collections::HashSet<String>) = match current {
+        Some(Apps::Ready(list)) => {
+            let off = list.iter().filter(|a| a.off).map(App::key).collect();
+            (list.into_iter().filter(|a| !a.off).collect(), off)
+        }
+        _ => (Vec::new(), std::collections::HashSet::new()),
     };
 
     let mut seen = std::collections::HashSet::new();
@@ -2038,7 +2711,7 @@ pub fn palette_apps(device: DeviceId) -> Vec<(String, String, Option<String>)> {
 
     for key in &recent {
         let key_trim = key.trim();
-        if key_trim.is_empty() {
+        if key_trim.is_empty() || off_keys.contains(key_trim) {
             continue;
         }
         let raw_pkg = nectarlink_core::parse_app_key(key_trim).map_or(key_trim, |(pkg, _)| pkg);
@@ -2074,9 +2747,18 @@ pub fn palette_apps(device: DeviceId) -> Vec<(String, String, Option<String>)> {
     out
 }
 
+/// The size of `window`'s picture as the phone last sent it, in pixels.
+pub(crate) fn stream_size(window: &Window) -> Option<(u32, u32)> {
+    LAST_CONFIG.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|m| m.get(window).copied())
+}
+
 /// The PC's mouse, keyboard, and gamepad on a mirrored screen or app window,
-/// sent in order.
+/// sent in order. A HarmonyOS phone set up for HDC gets it that way (#541).
 pub fn input(window: Window, input: nectarlink_core::MirrorInput) {
+    if crate::hdc::controls(&window) {
+        crate::hdc::input(window, input);
+        return;
+    }
     static QUEUE: std::sync::OnceLock<
         tokio::sync::mpsc::UnboundedSender<(Window, nectarlink_core::MirrorInput)>,
     > = std::sync::OnceLock::new();
@@ -2118,6 +2800,15 @@ fn dropped_paths(urls: &QStringList) -> Vec<PathBuf> {
         .collect()
 }
 
+/// The Android apps (.apk files) among dropped or picked files, which a
+/// phone offers to install (#442, #762); anything else is left out.
+pub fn apk_paths(urls: &QStringList) -> Vec<PathBuf> {
+    dropped_paths(urls)
+        .into_iter()
+        .filter(|path| path.is_file() && path.extension().is_some_and(|e| e.eq_ignore_ascii_case("apk")))
+        .collect()
+}
+
 /// Sends files to the phone shown in the window that received the drop.
 pub fn drop_files(window: Window, urls: &QStringList) -> bool {
     let paths = dropped_paths(urls);
@@ -2141,16 +2832,58 @@ pub fn drop_files(window: Window, urls: &QStringList) -> bool {
     true
 }
 
+/// Whether the phone said its system won't take this PC's taps and keys
+/// (`input.assist_blocked`, HarmonyOS 5 and later, #541), from the state of
+/// its `mirroring.control`. Its whole-screen window then shows it view-only,
+/// says why, and never asks the phone to turn control on.
+pub fn input_blocked(control: Option<nectarlink_core::FeatureState>) -> bool {
+    matches!(
+        control,
+        Some(nectarlink_core::FeatureState::Unsupported {
+            reason: nectarlink_core::features::UnsupportedReason::HarmonyOs
+        })
+    )
+}
+
+/// [`input_blocked`] for a paired phone, as this PC last heard from it.
+pub(crate) fn phone_input_blocked(device: &DeviceId) -> bool {
+    core_host::host()
+        .hub
+        .read(|s| input_blocked(s.matrices.get(device).and_then(|m| m.state("mirroring.control"))))
+}
+
 /// Requests remote input control from the phone for `key` and shows a guidance banner.
 pub fn request_control(key: &str) {
     let Some(window) = Window::parse(key) else { return };
-    set_notice(
+    // The phone can't turn control on (#541): no notice that says it can, and
+    // no touch to wake a prompt it never shows.
+    if window.session == MIRROR_SCREEN && phone_input_blocked(&window.device) {
+        return;
+    }
+    set_notice_for(
         window,
         tr!("Mirror", "On your phone, tap Allow / turn on Control from your PC in NectarLink"),
+        CONTROL_NOTICE_DURATION,
     );
+    // Ask through `perm.ask` so Android posts a high-priority notification
+    // opening Settings > System & power (#1312); keep the wake touch below
+    // for older Android builds and phones with notifications muted.
+    if let Some(node) = core_host::node().filter(|_| control_ask_due(window.device, Instant::now())) {
+        let device = window.device;
+        core_host::spawn(async move {
+            if let Err(e) = node.ask_peer(device, CONTROL_ASK_WHAT).await {
+                tracing::debug!(peer = %device.short(), error = %e, "perm.ask for control skipped");
+            }
+        });
+    }
     input(
         window,
-        nectarlink_core::MirrorInput::Touch { action: nectarlink_core::TouchAction::Up, x: 0.5, y: 0.5 },
+        nectarlink_core::MirrorInput::Touch {
+            action: nectarlink_core::TouchAction::Up,
+            x: 0.5,
+            y: 0.5,
+            pointer: 0,
+        },
     );
 }
 
@@ -2189,7 +2922,9 @@ pub fn sync_clipboard_for_device(device: DeviceId) {
         return;
     }
 
-    if let crate::win::clipboard::Clip::Text { text, html, rtf } = crate::win::clipboard::read()
+    // A History only app's copy still goes, kept out of history (#1279).
+    if let (crate::platform::clipboard::Clip::Text { text, html, rtf }, no_history) =
+        crate::platform::clipboard::read_for_sync()
         && !text.is_empty()
     {
         let normalized = text.replace("\r\n", "\n");
@@ -2203,7 +2938,8 @@ pub fn sync_clipboard_for_device(device: DeviceId) {
         });
         if changed {
             core_host::spawn(async move {
-                let _ = node.send_clipboard_rich(device, text, html, rtf).await;
+                let _ =
+                    node.send_clipboard_rich_with_options(device, text, html, rtf, false, no_history).await;
             });
         }
     }
@@ -2593,6 +3329,8 @@ pub fn sink(device: &DeviceId, session: u32) -> Option<Arc<dyn MirrorSink>> {
     let window = Window { device: *device, session };
     matches!(phase(&window), Some(Phase::Asking | Phase::Showing))
         .then(|| Arc::new(Sink::new(window)) as Arc<dyn MirrorSink>)
+        // No window: phone screen as webcam, if it was asked for.
+        .or_else(|| if session == MIRROR_SCREEN { crate::webcam::mirror_sink(device) } else { None })
         // No window: the phone's sound on its own, if it was asked for.
         .or_else(|| if session == MIRROR_SCREEN { crate::phone_sound::sink(device) } else { None })
 }
@@ -2694,7 +3432,8 @@ impl Sink {
 }
 
 impl Video {
-    fn start(window: Window) -> Video {
+    /// Starts the decoder thread for a stream whose first config says `codec`.
+    fn start(window: Window, codec: String) -> Video {
         let (queue, items) = sync_channel(BACKLOG);
         let waiting = Arc::new(AtomicUsize::new(0));
         let counter = waiting.clone();
@@ -2703,7 +3442,7 @@ impl Video {
         }
         let started = std::thread::Builder::new()
             .name("mirror-decoder".into())
-            .spawn(move || decode(window, &items, &counter));
+            .spawn(move || decode(window, &codec, &items, &counter));
         match started {
             Ok(thread) => {
                 let mut threads = DECODERS.lock().unwrap_or_else(|e| e.into_inner());
@@ -2714,6 +3453,26 @@ impl Video {
         }
         Video { queue, waiting, sequence: AtomicUsize::new(0) }
     }
+}
+
+/// How long to wait for the window to finish copying the last picture before
+/// showing a new one. With more packets queued, a newer picture replaces it
+/// soon, so it isn't worth waiting for; the last one queued may be all a still
+/// screen sends, so it waits a little rather than leave the window behind.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn publish_wait_ms(waiting: usize) -> u32 {
+    if waiting == 0 { 8 } else { 0 }
+}
+
+/// Whether a stream already running (`previous_*` is the last config it sent)
+/// now comes at another size or in another codec.
+fn stream_format_changed(
+    previous_size: Option<(u32, u32)>,
+    size: (u32, u32),
+    previous_codec: Option<VideoCodec>,
+    codec: VideoCodec,
+) -> bool {
+    previous_size.is_some_and(|s| s != size) || previous_codec.is_some_and(|c| c != codec)
 }
 
 impl Sink {
@@ -2734,7 +3493,7 @@ impl MirrorSink for Sink {
             session = self.window.session,
             "mirror stream size"
         );
-        LAST_CONFIG
+        let previous_size = LAST_CONFIG
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .get_or_insert_with(HashMap::new)
@@ -2750,13 +3509,25 @@ impl MirrorSink for Sink {
         {
             sps.remove(&self.window);
         }
+        let format_changed =
+            stream_format_changed(previous_size, (config.width, config.height), previous, codec);
+        let mut finish_recording = false;
         if let Some(rec) =
             RECORDERS.lock().unwrap_or_else(|e| e.into_inner()).as_mut().and_then(|m| m.get_mut(&self.window))
         {
-            rec.on_config(config.width, config.height);
-            rec.set_codec(codec);
+            if format_changed && rec.is_writing() {
+                finish_recording = true;
+            } else {
+                rec.on_config(config.width, config.height);
+                rec.set_codec(codec);
+            }
         }
-        let video = self.video.get_or_init(|| Video::start(self.window));
+        // A saved file holds one size and codec: the phone turned or the window
+        // resized, so save what's recorded so far while it still plays.
+        if finish_recording {
+            stop_recording(self.window);
+        }
+        let video = self.video.get_or_init(|| Video::start(self.window, config.codec.clone()));
         // The format matters: wait for room rather than drop it.
         let _ = video.queue.send(Item::Config(config));
     }
@@ -2869,17 +3640,27 @@ impl MirrorSink for Sink {
 
 /// The decoder thread: decodes everything (later pictures depend on
 /// earlier ones), shows the newest picture of each batch.
-fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
+fn decode(window: Window, codec: &str, items: &Receiver<Item>, waiting: &AtomicUsize) {
     let stream = window.key();
     // On the GPU when the PC has one (falling back to software on its own),
-    // so big phone screens and several app windows stay smooth.
-    let mut decoder = match Decoder::new_gpu("h264") {
+    // so big phone screens and several app windows stay smooth. In the first
+    // config's codec, so an H.265 stream doesn't start an H.264 decoder only
+    // to replace it at once.
+    let mut decoder = match Decoder::new_gpu(codec) {
         Ok(decoder) => decoder,
+        Err(e) if codec != "h264" => {
+            tracing::error!(error = %e, %codec, "no decoder for codec");
+            set_phase(
+                window,
+                Phase::Ended(Some(format!("This PC can't decode {} video.", codec.to_uppercase()))),
+            );
+            return;
+        }
         Err(e) => {
             tracing::error!(error = %e, "no H.264 decoder");
             // Windows N editions have no decoder until the Media Feature Pack is added (#883).
             #[cfg(windows)]
-            let needs_media_pack = !crate::win::h264::media_foundation_available();
+            let needs_media_pack = !crate::platform::h264::media_foundation_available();
             #[cfg(not(windows))]
             let needs_media_pack = false;
             let message = if needs_media_pack {
@@ -2894,11 +3675,12 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
             return;
         }
     };
-    tracing::info!(gpu = decoder.on_gpu(), codec = decoder.codec(), "mirror decoder ready");
+    // No `gpu` on macOS yet: VideoToolbox starts at the first picture and logs it then (#1156).
+    tracing::info!(gpu = decoder.gpu_known(), codec = decoder.codec(), "mirror decoder ready");
     let keyframe_please = || ask_keyframe(window);
     let mut size = (0, 0);
     #[cfg(windows)]
-    let mut gpu_publisher = crate::win::gpu_video::GpuVideoPublisher::new();
+    let mut gpu_publisher = crate::platform::gpu_video::GpuVideoPublisher::new();
     #[cfg(windows)]
     let mut gpu_disabled = false;
     #[cfg(windows)]
@@ -2919,7 +3701,7 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
                                 gpu_disabled = false;
                             }
                             tracing::info!(
-                                gpu = decoder.on_gpu(),
+                                gpu = decoder.gpu_known(),
                                 codec = decoder.codec(),
                                 "mirror decoder ready"
                             );
@@ -2968,6 +3750,8 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
                         decoder.flush();
                         gate.reset();
                         keyframe_please();
+                        // Counted, so a picture that froze on them says so (#1113).
+                        stats.failed(window);
                         continue;
                     }
                 };
@@ -2988,6 +3772,8 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
                         match frame.gpu_surface() {
                             Ok(Some((texture, index))) => {
                                 let (dst_w, dst_h) = if w > 0 && h > 0 { (w, h) } else { (src_w, src_h) };
+                                gpu_publisher
+                                    .set_mutex_wait(publish_wait_ms(waiting.load(Ordering::Acquire)));
                                 match gpu_publisher.publish(
                                     &texture,
                                     index,
@@ -3045,6 +3831,22 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
                     let gpu_published = false;
 
                     if gpu_published {
+                        #[cfg(windows)]
+                        if window.session == MIRROR_SCREEN
+                            && crate::webcam::wants_mirror_frames(window.device)
+                            && let Ok(cpu_picture) = decoder.read_frame(frame)
+                        {
+                            let bgrx = to_bgrx(&cpu_picture, w, h);
+                            let tap_fps = crate::settings::mirror_fps().min(60);
+                            crate::webcam::feed_mirror_frame(
+                                window.device,
+                                src_w,
+                                src_h,
+                                tap_fps,
+                                time_us,
+                                &bgrx,
+                            );
+                        }
                         stats.shown(window, decoded, converted.elapsed());
                     } else {
                         #[cfg(windows)]
@@ -3063,11 +3865,34 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
                         #[cfg(not(windows))]
                         let picture = frame;
                         let bgrx = to_bgrx(picture, w, h);
+                        let tap_webcam = window.session == MIRROR_SCREEN
+                            && crate::webcam::wants_mirror_frames(window.device);
+                        let tap_fps = if tap_webcam { crate::settings::mirror_fps().min(60) } else { 30 };
                         if (src_w, src_h) == (w, h) || src_w == 0 || src_h == 0 {
+                            if tap_webcam {
+                                crate::webcam::feed_mirror_frame(
+                                    window.device,
+                                    src_w,
+                                    src_h,
+                                    tap_fps,
+                                    time_us,
+                                    &bgrx,
+                                );
+                            }
                             ffi::video_frame(&stream, src_w, src_h, &bgrx);
                             save_latest_frame(window, src_w, src_h, bgrx);
                         } else {
                             let scaled = scale_bgrx(&bgrx, src_w, src_h, w, h);
+                            if tap_webcam {
+                                crate::webcam::feed_mirror_frame(
+                                    window.device,
+                                    w,
+                                    h,
+                                    tap_fps,
+                                    time_us,
+                                    &scaled,
+                                );
+                            }
                             ffi::video_frame(&stream, w, h, &scaled);
                             save_latest_frame(window, w, h, scaled);
                         }
@@ -3083,6 +3908,9 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
             }
             Item::Ended => break,
         }
+    }
+    if window.session == MIRROR_SCREEN {
+        crate::webcam::on_mirror_stream_ended(window.device);
     }
     clear_window_buffers(&window);
     ffi::video_clear(&stream);
@@ -3142,6 +3970,8 @@ struct Stats {
     since: Instant,
     shown: u32,
     skipped: u32,
+    /// Packets the decoder refused.
+    failed: u32,
     decode: Duration,
     convert: Duration,
     queue_max: Duration,
@@ -3155,6 +3985,7 @@ impl Stats {
             since: Instant::now(),
             shown: 0,
             skipped: 0,
+            failed: 0,
             decode: Duration::ZERO,
             convert: Duration::ZERO,
             queue_max: Duration::ZERO,
@@ -3188,6 +4019,13 @@ impl Stats {
         self.tick(window);
     }
 
+    /// A packet the decoder refused: counted, not fed to Adaptive quality,
+    /// which goes by what's shown and skipped.
+    fn failed(&mut self, window: Window) {
+        self.failed += 1;
+        self.tick(window);
+    }
+
     fn maybe_log(&mut self) {
         let elapsed = self.since.elapsed();
         if elapsed < STATS_EVERY {
@@ -3195,8 +4033,8 @@ impl Stats {
         }
         if self.shown == 0 {
             // Decoding but showing nothing: say so rather than go quiet.
-            if self.skipped > 0 {
-                tracing::warn!(skipped = self.skipped, "mirroring: no picture shown");
+            if self.skipped > 0 || self.failed > 0 {
+                tracing::warn!(skipped = self.skipped, failed = self.failed, "mirroring: no picture shown");
             }
             self.restart_log();
             return;
@@ -3204,6 +4042,7 @@ impl Stats {
         tracing::info!(
             fps = format!("{:.1}", f64::from(self.shown) / elapsed.as_secs_f64()),
             skipped = self.skipped,
+            failed = self.failed,
             decode_ms = format!("{:.1}", self.decode.as_secs_f64() * 1000.0 / f64::from(self.shown)),
             convert_ms = format!("{:.1}", self.convert.as_secs_f64() * 1000.0 / f64::from(self.shown)),
             queue_max_ms = self.queue_max.as_millis(),
@@ -3367,6 +4206,103 @@ mod adaptive {
 
 #[cfg(test)]
 mod tests {
+    /// The control state of a phone that announces `caps`, as this PC works it out.
+    fn control_state(
+        caps: &[&str],
+        power: nectarlink_core::PowerLevel,
+    ) -> Option<nectarlink_core::FeatureState> {
+        use nectarlink_core::{
+            ConnectionPath, DeviceId, DeviceKind, PowerLevel,
+            features::{DeviceFacts, MatrixInputs, compute},
+        };
+        let phone = DeviceFacts {
+            kind: DeviceKind::Phone,
+            os: "android".into(),
+            os_ver: "12".into(),
+            caps: caps.iter().map(|c| (*c).to_owned()).collect(),
+            power,
+        };
+        let pc = DeviceFacts {
+            kind: DeviceKind::Desktop,
+            os: "windows".into(),
+            os_ver: "10.0.26200".into(),
+            caps: ["mirror.view".to_owned()].into(),
+            power: PowerLevel::NotApplicable,
+        };
+        let toggles = std::collections::HashMap::new();
+        compute(
+            DeviceId([3; 32]),
+            MatrixInputs {
+                local: &pc,
+                peer: &phone,
+                paths: &[ConnectionPath::Lan],
+                toggles: &toggles,
+                peer_allows: None,
+            },
+        )
+        .state("mirroring.control")
+    }
+
+    #[test]
+    fn a_phone_that_cant_run_assist_is_view_only() {
+        use super::input_blocked;
+        use nectarlink_core::{INPUT_ASSIST_BLOCKED, MIRROR_CAPTURE, MIRROR_INPUT, OS_HARMONY, PowerLevel};
+        // HarmonyOS 5 and later: no Notify phone, no wake touch.
+        assert!(input_blocked(control_state(
+            &[MIRROR_CAPTURE, OS_HARMONY, INPUT_ASSIST_BLOCKED],
+            PowerLevel::Basic
+        )));
+        // HarmonyOS 4, and any other Android phone at Basic: asked as before.
+        assert!(!input_blocked(control_state(&[MIRROR_CAPTURE, OS_HARMONY], PowerLevel::Basic)));
+        assert!(!input_blocked(control_state(&[MIRROR_CAPTURE], PowerLevel::Basic)));
+        // Taps that work anyway (Elevated) win.
+        assert!(!input_blocked(control_state(
+            &[MIRROR_CAPTURE, OS_HARMONY, INPUT_ASSIST_BLOCKED, MIRROR_INPUT],
+            PowerLevel::Elevated
+        )));
+        // A phone app before 0.1.7 never says so, and a phone not heard from yet has no state.
+        assert!(!input_blocked(None));
+    }
+
+    #[test]
+    fn a_notification_for_an_open_app_window_opens_in_it() {
+        use super::{Phase, Shown, Window, open_app_window};
+        use nectarlink_core::DeviceId;
+        let device = DeviceId([5; 32]);
+        let chat = Window { device, session: 4 };
+        let mut windows = std::collections::HashMap::from([(
+            chat,
+            Shown {
+                phase: Phase::Asking,
+                app: Some("Chat".into()),
+                pkg: Some("com.example.chat".into()),
+                restarting: false,
+                pending_notification: None,
+            },
+        )]);
+        let mut open = |key: &str, notification: Option<&str>| {
+            open_app_window(&mut windows, &device, key, notification.map(str::to_owned))
+        };
+        // Another app, or another phone's: a window of its own.
+        assert_eq!(open("com.example.mail", Some("m")), None);
+        // From its icon: only the window it has.
+        assert_eq!(open("com.example.chat", None), Some((chat, None)));
+        // Still starting: kept for when it shows, the newest click winning.
+        assert_eq!(open("com.example.chat", Some("a")), Some((chat, None)));
+        assert_eq!(open("com.example.chat", Some("b")), Some((chat, None)));
+        assert_eq!(windows[&chat].pending_notification.as_deref(), Some("b"));
+        // Showing: sent at once.
+        windows.get_mut(&chat).unwrap().phase = Phase::Showing;
+        let mut open = |key: &str, notification: Option<&str>| {
+            open_app_window(&mut windows, &device, key, notification.map(str::to_owned))
+        };
+        assert_eq!(open("com.example.chat", Some("c")), Some((chat, Some("c".into()))));
+        // Ended: it opens again, with the notification in its start.
+        windows.get_mut(&chat).unwrap().phase = Phase::Ended(None);
+        assert_eq!(open_app_window(&mut windows, &device, "com.example.chat", Some("d".into())), None);
+        assert_eq!(open_app_window(&mut windows, &DeviceId([6; 32]), "com.example.chat", None), None);
+    }
+
     #[test]
     fn a_phones_end_reason_shows_as_one_plain_line() {
         use super::{END_REASON_CHARS, end_reason};
@@ -3452,9 +4388,9 @@ Error type 3
     }
 
     use super::{
-        App, GamepadState, LEFT_THUMB_DEADZONE, RIGHT_THUMB_DEADZONE, TRIGGER_THRESHOLD, dropped_paths,
-        merge_recent_apps, normalize_gamepad_state, save_apps, saved_apps, saved_apps_path, saved_label,
-        sort_apps,
+        App, GamepadState, LEFT_THUMB_DEADZONE, RIGHT_THUMB_DEADZONE, TRIGGER_THRESHOLD, apk_paths,
+        dropped_paths, listed_apps, merge_recent_apps, normalize_gamepad_state, save_apps, saved_apps,
+        saved_apps_path, saved_label, sort_apps,
     };
 
     #[test]
@@ -3537,6 +4473,34 @@ Error type 3
     }
 
     #[test]
+    fn only_apps_go_to_the_phones_installer() {
+        use cxx_qt_lib::{QList, QString, QStringList, QUrl};
+
+        let dir = tempfile::tempdir().unwrap();
+        let app = dir.path().join("Some App 2.1.apk");
+        let shouty = dir.path().join("OTHER.APK");
+        let photo = dir.path().join("photo.jpg");
+        let folder = dir.path().join("folder.apk");
+        std::fs::write(&app, b"PK").unwrap();
+        std::fs::write(&shouty, b"PK").unwrap();
+        std::fs::write(&photo, b"jpg").unwrap();
+        std::fs::create_dir(&folder).unwrap();
+        let file_url = |path: &std::path::Path| {
+            QUrl::from_local_file(&QString::from(path.to_str().unwrap())).to_qstring()
+        };
+        let mut urls = QList::<QString>::default();
+        for path in [&photo, &app, &folder, &shouty] {
+            urls.append(file_url(path));
+        }
+        urls.append(file_url(&dir.path().join("missing.apk")));
+        assert_eq!(apk_paths(&QStringList::from(&urls)), [app, shouty]);
+
+        let mut only_photo = QList::<QString>::default();
+        only_photo.append(file_url(&photo));
+        assert!(apk_paths(&QStringList::from(&only_photo)).is_empty());
+    }
+
+    #[test]
     fn a_phones_apps_sort_by_name_with_chinese_names_by_pinyin() {
         let app = |label: &str, user_id: Option<u32>| App {
             pkg: format!("org.example.{}", label.len()),
@@ -3544,6 +4508,7 @@ Error type 3
             icon: None,
             user_id,
             profile_kind: None,
+            off: false,
         };
         // In the phone's code point order.
         let mut apps = vec![
@@ -3574,6 +4539,59 @@ Error type 3
     }
 
     #[test]
+    fn a_phones_full_list_keeps_its_marks_and_borrows_the_usual_icons() {
+        let dir = tempfile::tempdir().unwrap();
+        let png = b"\x89PNG\r\n\x1a\nicon";
+        let icon = crate::icons::save(dir.path(), "org.example.maps", png).unwrap();
+        let app = |pkg: &str, label: &str| nectarlink_core::PhoneApp {
+            pkg: pkg.into(),
+            label: label.into(),
+            icon: None,
+            user_id: None,
+            profile_kind: None,
+            off: false,
+            system: false,
+            removed: false,
+            no_launcher: false,
+        };
+        let listed = listed_apps(
+            dir.path(),
+            vec![
+                app("org.example.maps", "Maps"),
+                nectarlink_core::PhoneApp {
+                    system: true,
+                    removed: true,
+                    off: true,
+                    ..app("org.example.bloat", "Bloat")
+                },
+                nectarlink_core::PhoneApp {
+                    system: true,
+                    no_launcher: true,
+                    ..app("org.example.carrier", " ")
+                },
+                // Another profile's, or not a package: not on this list.
+                nectarlink_core::PhoneApp { user_id: Some(10), ..app("org.example.mail", "Mail") },
+                app("not a package", "Odd"),
+            ],
+        );
+        let seen: Vec<_> = listed
+            .iter()
+            .map(|a| (a.app.label.as_str(), a.app.off, a.system, a.removed, a.no_launcher))
+            .collect();
+        assert_eq!(
+            seen,
+            [
+                ("Bloat", false, true, true, false),
+                ("Maps", false, false, false, false),
+                // No name: its package says which it is.
+                ("org.example.carrier", false, true, false, true),
+            ]
+        );
+        assert_eq!(listed[1].app.icon, Some(icon));
+        assert!(listed[0].app.icon.is_none());
+    }
+
+    #[test]
     fn a_phones_apps_are_kept_for_the_next_run_with_their_icons() {
         let dir = tempfile::tempdir().unwrap();
         let phone = nectarlink_core::DeviceId([0x22; 32]);
@@ -3590,6 +4608,7 @@ Error type 3
                 icon: Some(icon.clone()),
                 user_id: None,
                 profile_kind: None,
+                off: false,
             },
             App {
                 pkg: "org.example.maps".into(),
@@ -3597,6 +4616,7 @@ Error type 3
                 icon: Some(clone_icon.clone()),
                 user_id: Some(999),
                 profile_kind: Some("clone".into()),
+                off: false,
             },
             App {
                 pkg: "org.example.notes".into(),
@@ -3604,9 +4624,19 @@ Error type 3
                 icon: None,
                 user_id: None,
                 profile_kind: None,
+                off: false,
             },
         ];
-        save_apps(dir.path(), &phone, &apps);
+        // A turned-off app shows while the list is on screen, and is never saved (#762).
+        let radio = App {
+            pkg: "org.example.radio".into(),
+            label: "Radio".into(),
+            icon: None,
+            user_id: None,
+            profile_kind: None,
+            off: true,
+        };
+        save_apps(dir.path(), &phone, &[apps.clone(), vec![radio]].concat());
         assert_eq!(saved_apps(dir.path(), &phone), Some(apps));
         assert_eq!(saved_label(dir.path(), &phone, "org.example.maps.999").as_deref(), Some("Maps"));
 
@@ -3707,5 +4737,97 @@ Error type 3
         assert_eq!(super::join_by(vec![quick, stuck], Instant::now() + Duration::from_millis(300)), 1);
         assert!(started.elapsed() < Duration::from_secs(2));
         release.send(()).unwrap();
+    }
+
+    #[test]
+    fn only_the_last_queued_picture_waits_for_the_window() {
+        assert_eq!(super::publish_wait_ms(0), 8);
+        assert_eq!(super::publish_wait_ms(1), 0);
+        assert_eq!(super::publish_wait_ms(5), 0);
+    }
+
+    #[test]
+    fn a_turn_or_resize_mid_stream_counts_as_a_new_format() {
+        use super::{VideoCodec, stream_format_changed};
+        let h264 = VideoCodec::H264;
+        assert!(!stream_format_changed(None, (1080, 2400), None, h264), "the first config");
+        assert!(!stream_format_changed(Some((1080, 2400)), (1080, 2400), Some(h264), h264), "the same again");
+        assert!(stream_format_changed(Some((1080, 2400)), (2400, 1080), Some(h264), h264), "turned");
+        assert!(stream_format_changed(Some((1080, 2400)), (1080, 2400), Some(h264), VideoCodec::Hevc));
+    }
+
+    #[test]
+    fn packets_the_decoder_refuses_are_counted_until_the_next_log() {
+        // A picture frozen on undecodable packets logged nothing before (#1113).
+        let window = super::Window { device: nectarlink_core::DeviceId([4; 32]), session: 3 };
+        let mut stats = super::Stats::new();
+        stats.failed(window);
+        stats.failed(window);
+        assert_eq!((stats.failed, stats.shown, stats.skipped), (2, 0, 0));
+        // A stretch later, the next one is logged and the count starts over.
+        stats.since =
+            std::time::Instant::now().checked_sub(super::STATS_EVERY).expect("ten seconds of uptime");
+        stats.failed(window);
+        assert_eq!(stats.failed, 0);
+    }
+
+    #[test]
+    fn the_phone_is_asked_at_most_every_30_seconds() {
+        use std::time::{Duration, Instant};
+        let device = super::DeviceId([7; 32]);
+        let other = super::DeviceId([8; 32]);
+        let t0 = Instant::now();
+        assert!(super::control_ask_due(device, t0));
+        assert!(!super::control_ask_due(device, t0 + Duration::from_secs(1)), "a second click asks nothing");
+        assert!(super::control_ask_due(other, t0 + Duration::from_secs(1)), "each phone has its own wait");
+        assert!(super::control_ask_due(device, t0 + super::CONTROL_ASK_EVERY));
+    }
+
+    #[test]
+    fn notify_phone_ask_target_is_a_valid_perm_ask() {
+        let ask = nectarlink_protocol::messages::PermAsk { what: super::CONTROL_ASK_WHAT.into() };
+        assert!(ask.is_valid());
+        assert_eq!(super::CONTROL_ASK_WHAT, "power");
+    }
+
+    #[test]
+    fn app_cache_bumps_version_on_every_state_icon_profile_error_and_remove_transition() {
+        let phone = super::DeviceId([9; 32]);
+        let other = super::DeviceId([8; 32]);
+        let mut cache = super::AppCache::<super::Apps>::default();
+        assert_eq!(cache.version(), 0);
+
+        // Loading transition bumps version.
+        cache.insert(phone, super::Apps::Loading);
+        assert_eq!(cache.version(), 1);
+
+        // Ready list with app bumps version.
+        let mut app = super::App {
+            pkg: "com.chat".into(),
+            label: "Chat".into(),
+            icon: None,
+            user_id: None,
+            profile_kind: None,
+            off: false,
+        };
+        cache.insert(phone, super::Apps::Ready(vec![app.clone()]));
+        assert_eq!(cache.version(), 2);
+
+        // Icon or profile transition bumps version.
+        app.icon = Some(std::path::PathBuf::from("chat.png"));
+        app.user_id = Some(10);
+        app.profile_kind = Some("work".into());
+        cache.insert(phone, super::Apps::Ready(vec![app]));
+        assert_eq!(cache.version(), 3);
+
+        // Error transition bumps version.
+        cache.insert(phone, super::Apps::Failed("offline".into()));
+        assert_eq!(cache.version(), 4);
+
+        // Removing an absent device leaves version unchanged; removing a present one bumps it.
+        cache.remove(&other);
+        assert_eq!(cache.version(), 4);
+        cache.remove(&phone);
+        assert_eq!(cache.version(), 5);
     }
 }

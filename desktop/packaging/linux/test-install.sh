@@ -3,7 +3,8 @@
 # Tests install.sh and the package scripts without building the app: makes
 # the .deb, .rpm and tarball around a stand-in program (/bin/true), then has
 # install.sh install and remove them in clean containers, as root on Ubuntu
-# 24.04, Fedora 40 and Arch, and as a user without sudo.
+# 24.04, Fedora 40 and Arch, and as a user without sudo; then once more as if
+# on 64-bit ARM, where it must take the aarch64 files.
 #
 # Needs dpkg-deb, rpmbuild, readelf, Qt lrelease, Python 3 and docker
 # (or podman: DOCKER=podman).
@@ -19,18 +20,35 @@ mkdir -p "${DIST}" "${WORK}/qt"/{lib,plugins,qml}
 
 # A private Qt that's empty, so the packages need no Qt from the system.
 cp /bin/true "${WORK}/nectarlink-desktop"
+# The CLI beside it, which build-deb.sh packages with the node's units (#731).
+cp /bin/true "${WORK}/nectarlink"
 printf '%s\n' 'stale catalogue' > "${WORK}/nectarlink_xx.qm"
 cat > "${WORK}/qmake" <<EOF
 #!/bin/sh
 case "\$2" in
+    QT_INSTALL_PREFIX) echo "${WORK}/qt" ;;
     QT_INSTALL_LIBS) echo "${WORK}/qt/lib" ;;
     QT_INSTALL_PLUGINS) echo "${WORK}/qt/plugins" ;;
     QT_INSTALL_QML) echo "${WORK}/qt/qml" ;;
 esac
 EOF
 chmod +x "${WORK}/qmake"
+# The QML modules and single plugins the packages copy (qt-bundle.sh), as
+# stand-ins, and notices written beforehand, so no Rust build is needed.
+while IFS= read -r module; do
+    mkdir -p "${WORK}/qt/qml/${module}"
+    printf 'module %s\n' "${module//\//.}" > "${WORK}/qt/qml/${module}/qmldir"
+done < <(bash "${SCRIPT_DIR}/qt-bundle.sh" --qml-modules)
+mapfile -t PLUGIN_FILES < <(bash "${SCRIPT_DIR}/qt-bundle.sh" --plugin-files)
+for plugin in "${PLUGIN_FILES[@]}"; do
+    mkdir -p "$(dirname "${WORK}/qt/plugins/${plugin}")"
+    printf '%s\n' 'stand-in plugin' > "${WORK}/qt/plugins/${plugin}"
+done
+IBUS_PLUGIN=plugins/platforminputcontexts/libibusplatforminputcontextplugin.so
+printf '%s\n' 'stand-in notices' > "${WORK}/notices.txt"
 
 export BIN_PATH="${WORK}/nectarlink-desktop" QMAKE="${WORK}/qmake" OUT_DIR="${DIST}" VERSION=9.9.9
+export NOTICES="${WORK}/notices.txt"
 "${SCRIPT_DIR}/build-deb.sh" >/dev/null
 "${SCRIPT_DIR}/build-rpm.sh" >/dev/null
 "${SCRIPT_DIR}/build-tarball.sh" >/dev/null
@@ -39,20 +57,74 @@ export BIN_PATH="${WORK}/nectarlink-desktop" QMAKE="${WORK}/qmake" OUT_DIR="${DI
 dpkg-deb -x "${DIST}/nectarlink_9.9.9_$(dpkg --print-architecture).deb" "${WORK}/deb-content"
 test -s "${WORK}/deb-content/usr/share/nectarlink/nectarlink_pt_BR.qm"
 test ! -e "${WORK}/deb-content/usr/share/nectarlink/nectarlink_xx.qm"
+# The license and notices, and the QML modules qt-bundle.sh lists.
+test -s "${WORK}/deb-content/usr/share/doc/nectarlink/LICENSE"
+test -s "${WORK}/deb-content/usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt"
+test -f "${WORK}/deb-content/usr/lib/nectarlink/qml/QtQuick/Controls/Basic/qmldir"
+# Typing through IBus and Fcitx 5, and compose keys: Qt's input method plugins.
+test -s "${WORK}/deb-content/usr/lib/nectarlink/${IBUS_PLUGIN}"
+for plugin in "${PLUGIN_FILES[@]}"; do
+    test -s "${WORK}/deb-content/usr/lib/nectarlink/plugins/${plugin}"
+done
+rpm -qlp "${DIST}/nectarlink-9.9.9-1.$(uname -m).rpm" > "${WORK}/rpm-content"
+grep -qx /usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt "${WORK}/rpm-content"
+grep -qx "/usr/lib/nectarlink/${IBUS_PLUGIN}" "${WORK}/rpm-content"
+# The CLI and the headless node's units, in both packages (#731).
+for f in /usr/bin/nectarlink /usr/lib/systemd/user/nectarlink-node.service /usr/lib/systemd/system/nectarlink-node.service; do
+    test -f "${WORK}/deb-content${f}"
+    grep -qx "${f}" "${WORK}/rpm-content"
+done
 tar -tzf "${DIST}/Nectarlink-9.9.9-linux-$(uname -m).tar.gz" > "${WORK}/tar-content"
-grep -q '/share/nectarlink/nectarlink_pt_BR.qm$' "${WORK}/tar-content"
+grep -q '^Nectarlink-9.9.9-linux-[^/]*/nectarlink_pt_BR.qm$' "${WORK}/tar-content"
+grep -q '^Nectarlink-9.9.9-linux-[^/]*/THIRD-PARTY-NOTICES.txt$' "${WORK}/tar-content"
+grep -q '^Nectarlink-9.9.9-linux-[^/]*/LICENSE$' "${WORK}/tar-content"
+for plugin in "${PLUGIN_FILES[@]}"; do
+    grep -qxF "Nectarlink-9.9.9-linux-$(uname -m)/plugins/${plugin}" "${WORK}/tar-content"
+done
 if grep -q '/nectarlink_xx.qm$' "${WORK}/tar-content"; then
     echo "error: stale catalogue was included in the tarball" >&2
     exit 1
 fi
+# One copy of each catalogue, beside the program.
+if grep -q '/share/nectarlink/' "${WORK}/tar-content"; then
+    echo "error: the tarball carries a second copy of the catalogues" >&2
+    exit 1
+fi
+# The packages are xz inside; the names stay the same.
+ar t "${DIST}/nectarlink_9.9.9_$(dpkg --print-architecture).deb" | grep -qx 'data.tar.xz'
+test "$(rpm -qp --queryformat '%{PAYLOADCOMPRESSOR}' "${DIST}"/nectarlink-9.9.9-1.*.rpm)" = xz
 cp "${SCRIPT_DIR}/install.sh" "${DIST}/install.sh"
 (cd "${DIST}" && sha256sum ./*.deb ./*.rpm ./*.tar.gz | sed 's| \./| |' > SHA256SUMS.txt)
+
+# On 64-bit ARM, install.sh takes the aarch64 files (#356). The containers
+# here are x86_64, so a uname that answers aarch64 (and a getconf that can
+# say the system is 32-bit) stands in for an ARM machine. The stand-in
+# program runs anywhere: the x86_64 .deb serves under the ARM name, and the
+# tarball is built again under the ARM folder name install.sh looks for.
+DIST_ARM="${WORK}/dist-arm64"
+mkdir -p "${DIST_ARM}/bin"
+cp "${DIST}/nectarlink_9.9.9_$(dpkg --print-architecture).deb" "${DIST_ARM}/nectarlink_9.9.9_arm64.deb"
+ARCH=aarch64 OUT_DIR="${DIST_ARM}" "${SCRIPT_DIR}/build-tarball.sh" >/dev/null
+test -f "${DIST_ARM}/Nectarlink-9.9.9-linux-aarch64.tar.gz"
+cp "${SCRIPT_DIR}/install.sh" "${DIST_ARM}/install.sh"
+(cd "${DIST_ARM}" && sha256sum ./*.deb ./*.tar.gz | sed 's| \./| |' > SHA256SUMS.txt)
+cat > "${DIST_ARM}/bin/uname" <<'STANDIN'
+#!/bin/sh
+if [ "${1:-}" = "-m" ]; then echo "${FAKE_MACHINE:-aarch64}"; exit 0; fi
+exec /usr/bin/uname "$@"
+STANDIN
+cat > "${DIST_ARM}/bin/getconf" <<'STANDIN'
+#!/bin/sh
+if [ "${1:-}" = "LONG_BIT" ] && [ -n "${FAKE_LONG_BIT:-}" ]; then echo "${FAKE_LONG_BIT}"; exit 0; fi
+exec /usr/bin/getconf "$@"
+STANDIN
+chmod +x "${DIST_ARM}/bin/uname" "${DIST_ARM}/bin/getconf"
 chmod -R a+rX "${WORK}"
 
 check() {
-    local name="$1" image="$2" script="$3"
+    local name="$1" image="$2" script="$3" dist="${4:-${DIST}}"
     echo "--- ${name} (${image})"
-    if "${DOCKER}" run --rm -v "${DIST}:/dist:ro" -e NECTARLINK_ASSETS_DIR=/dist "${image}" sh -euc "${script}" \
+    if "${DOCKER}" run --rm -v "${dist}:/dist:ro" -e NECTARLINK_ASSETS_DIR=/dist "${image}" sh -euc "${script}" \
         > "${WORK}/${name}.log" 2>&1; then
         grep -E '^(\[|      [A-Z])' "${WORK}/${name}.log" || true
         echo "--- ${name}: passed"
@@ -83,8 +155,27 @@ check home-folder docker.io/library/ubuntu:24.04 '
     su user -c "NECTARLINK_ASSETS_DIR=/dist sh /dist/install.sh"
     su user -c "~/.local/bin/nectarlink-desktop --version" >/dev/null
     test -f /home/user/.local/share/applications/nectarlink.desktop
-    su user -c "NECTARLINK_ASSETS_DIR=/dist sh /dist/install.sh --uninstall"
+    # The menu entry starts the launcher by its full path, which the session PATH may not have.
+    grep -qxF "Exec=\"/home/user/.local/bin/nectarlink-desktop\" %U" /home/user/.local/share/applications/nectarlink.desktop
+    grep -qxF "Exec=\"/home/user/.local/bin/nectarlink-desktop\" --task find-phone" /home/user/.local/share/applications/nectarlink.desktop
+    # With sudo there now, removing the copy in the home folder still needs no password.
+    apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq sudo >/dev/null
+    su user -c "NECTARLINK_ASSETS_DIR=/dist sh /dist/install.sh --uninstall" </dev/null > /tmp/uninstall.log 2>&1 \
+        || { cat /tmp/uninstall.log; exit 1; }
+    cat /tmp/uninstall.log
+    if grep -F "sudo" /tmp/uninstall.log; then
+        echo "removing the copy in the home folder asked for sudo" >&2
+        exit 1
+    fi
     ! test -e /home/user/.local/bin/nectarlink-desktop'
+check bad-version docker.io/library/ubuntu:24.04 '
+    if sh /dist/install.sh --version ../../tmp/x > /tmp/install.log 2>&1; then
+        cat /tmp/install.log
+        echo "installer accepted a version that is not a release number" >&2
+        exit 1
+    fi
+    cat /tmp/install.log
+    grep -F -e "--version takes a release number" /tmp/install.log'
 check bad-checksum docker.io/library/ubuntu:24.04 '
     mkdir /tampered && cp /dist/* /tampered/
     echo tampered >> /tampered/nectarlink_9.9.9_amd64.deb
@@ -96,4 +187,46 @@ check bad-checksum docker.io/library/ubuntu:24.04 '
     cat /tmp/tampered.log
     grep -F "match SHA256SUMS.txt; it may be damaged or tampered with." /tmp/tampered.log
     ! command -v nectarlink-desktop'
+# The container's shell expands these.
+# shellcheck disable=SC2016
+check arm64-deb docker.io/library/ubuntu:24.04 '
+    export PATH="/dist/bin:$PATH"
+    sh /dist/install.sh --no-extras > /tmp/install.log 2>&1 || { cat /tmp/install.log; exit 1; }
+    cat /tmp/install.log
+    grep -F "aarch64, glibc" /tmp/install.log
+    grep -F "Downloading nectarlink_9.9.9_arm64.deb" /tmp/install.log
+    nectarlink-desktop --version >/dev/null
+    sh /dist/install.sh --uninstall
+    hash -r
+    ! command -v nectarlink-desktop' "${DIST_ARM}"
+# The container's shell expands these.
+# shellcheck disable=SC2016
+check arm64-home-folder docker.io/library/ubuntu:24.04 '
+    useradd -m user
+    su user -c "PATH=/dist/bin:\$PATH NECTARLINK_ASSETS_DIR=/dist sh /dist/install.sh" > /tmp/install.log 2>&1 \
+        || { cat /tmp/install.log; exit 1; }
+    cat /tmp/install.log
+    grep -F "Downloading Nectarlink-9.9.9-linux-aarch64.tar.gz" /tmp/install.log
+    su user -c "~/.local/bin/nectarlink-desktop --version" >/dev/null' "${DIST_ARM}"
+# The container's shell expands these.
+# shellcheck disable=SC2016
+check arm64-32-bit-system docker.io/library/ubuntu:24.04 '
+    if PATH="/dist/bin:$PATH" FAKE_LONG_BIT=32 sh /dist/install.sh > /tmp/install.log 2>&1; then
+        cat /tmp/install.log
+        echo "installer accepted a 32-bit system" >&2
+        exit 1
+    fi
+    cat /tmp/install.log
+    grep -F "this is a 32-bit system, and NectarLink needs a 64-bit one." /tmp/install.log
+    ! command -v nectarlink-desktop' "${DIST_ARM}"
+# The container's shell expands these.
+# shellcheck disable=SC2016
+check other-processor docker.io/library/ubuntu:24.04 '
+    if PATH="/dist/bin:$PATH" FAKE_MACHINE=armv7l sh /dist/install.sh > /tmp/install.log 2>&1; then
+        cat /tmp/install.log
+        echo "installer accepted a 32-bit ARM processor" >&2
+        exit 1
+    fi
+    cat /tmp/install.log
+    grep -F "needs a 64-bit PC: Intel, AMD or ARM (this is armv7l)." /tmp/install.log' "${DIST_ARM}"
 echo "All install.sh checks passed."

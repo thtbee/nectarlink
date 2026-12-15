@@ -33,7 +33,7 @@ class CoreStateTest {
         val speaker = app.nectarlink.core.AudioOutputDevice(PHONE_SPEAKER_OUTPUT, "Phone speaker (NectarLink)", false)
         val headphones = app.nectarlink.core.AudioOutputDevice("hp", "Headphones", true)
         fun deck(vararg outputs: app.nectarlink.core.AudioOutputDevice) =
-            app.nectarlink.core.DeckState(playing = false, volume = 50u, muted = false, micMuted = null, outputDevices = outputs.toList(), togglesOn = emptyList(), wifi = null, bluetooth = null)
+            app.nectarlink.core.DeckState(playing = false, volume = 50u, muted = false, micMuted = null, outputDevices = outputs.toList(), togglesOn = emptyList(), wifi = null, bluetooth = null, locked = null)
         val online = CoreState()
             .reduce(Event.DeviceAdded(pc("a", "Desk", 10)))
             .reduce(Event.LinkChanged("a", Link.Online(relayed = false, usb = false, rttMs = 5u)))
@@ -140,6 +140,17 @@ class CoreStateTest {
     }
 
     @Test
+    fun aPcMayBackUpTextsOnlyOnceAllowed() {
+        var state = CoreState().withDevices(listOf(pc("a", "Desk", 1)))
+        assertFalse(state.devices.single().backupAllowed)
+        state = state.withBackupAllowed("a", true)
+        assertTrue(state.devices.single().backupAllowed)
+        // Reloaded from the core's switches.
+        assertTrue(state.withDevices(listOf(pc("a", "Desk", 1)), backupAllowed = setOf("a")).devices.single().backupAllowed)
+        assertFalse(state.withDevices(listOf(pc("a", "Desk", 1))).devices.single().backupAllowed)
+    }
+
+    @Test
     fun ringingAndDiscovery() {
         var state = CoreState().withDevices(listOf(pc("a", "Desk", 1)))
         state = state.reduce(Event.Ring("a", true))
@@ -191,6 +202,7 @@ class CoreStateTest {
             togglesOn = listOf("mon"),
             wifi = true,
             bluetooth = null,
+            locked = false,
         )
         val state = CoreState()
             .reduce(Event.DeviceAdded(pc("a", "Desk", 10)))
@@ -293,6 +305,11 @@ class CoreStateTest {
         val elevatedOn = CoreState(inputAccess = false, elevated = true)
             .reduce(Event.RemoteInputRequested("pc-1"))
         assertTrue(!elevatedOn.remoteInputRequested)
+
+        // HarmonyOS 5 and later (#541): nothing to turn on, so nothing asks.
+        val assistBlocked = CoreState(inputAccess = false, elevated = false, assistBlocked = true)
+            .reduce(Event.RemoteInputRequested("pc-1"))
+        assertTrue(!assistBlocked.remoteInputRequested)
     }
 
     @Test
@@ -444,6 +461,7 @@ class CoreStateTest {
             recording = false,
             markers = emptyList(),
             openOnArrival = false,
+            shareOnArrival = false,
         )
 
         state = state.reduce(Event.Transfer(liveTransfer))

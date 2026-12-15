@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+pragma Singleton
+import QtQuick
+
+// Stands in for the Rust PhoneMic in QML tests.
+QtObject {
+    property bool cable: false
+    function chooseOutput(id) {}
+    property string device: ""
+    property string deviceName: ""
+    property int gain: 100
+    property int maxGain: 200
+    property int minGain: 50
+    property string output: ""
+    property string outputName: ""
+    property string outputs: "[]"
+    property string phase: "off"
+    function refresh() {}
+    function setLoudness(percent) {}
+    function start(device) {}
+    function stop() {}
+}

@@ -30,13 +30,28 @@ const MAX_RESULTS: usize = 24;
 /// needs `AppController` to switch pages or open a modal sheet in the main window.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PaletteUiAction {
-    NavigatePage { page: String, device_index: Option<usize> },
-    StartChat { device_id: String, number: String, name: String },
-    OpenDialer { device_id: String, number: String },
-    OpenHandoffFilePicker { device_index: Option<usize> },
+    NavigatePage {
+        page: String,
+        device_index: Option<usize>,
+    },
+    StartChat {
+        device_id: String,
+        number: String,
+        name: String,
+    },
+    OpenDialer {
+        device_id: String,
+        number: String,
+    },
+    OpenHandoffFilePicker {
+        device_index: Option<usize>,
+    },
     OpenDoctor,
+    /// Share by QR code (#1229).
+    OpenWebShare,
     OpenPairing,
     OpenWalkthrough,
+    CustomizeHome,
 }
 
 #[derive(Debug, Clone)]
@@ -219,17 +234,22 @@ pub fn execute(id: &str) -> Option<PaletteUiAction> {
     if id == "action:doctor" {
         return Some(PaletteUiAction::OpenDoctor);
     }
+    if id == "action:web_share" {
+        return Some(PaletteUiAction::OpenWebShare);
+    }
     if id == "action:pair" {
         return Some(PaletteUiAction::OpenPairing);
     }
     if id == "action:setup_walkthrough" {
-        let data_dir = &core_host::host().data_dir;
-        let mut settings = Settings::load(data_dir);
-        settings.walkthrough_completed = false;
-        settings.walkthrough_step = 0;
-        let _ = settings.save(data_dir);
+        let _ = Settings::update(&core_host::host().data_dir, |s| {
+            s.walkthrough_completed = false;
+            s.walkthrough_step = 0;
+        });
         core_host::host().hub.changed(Changes::PREFS);
         return Some(PaletteUiAction::OpenWalkthrough);
+    }
+    if id == "action:customize_home" {
+        return Some(PaletteUiAction::CustomizeHome);
     }
     if id == "action:features_guide" {
         return Some(PaletteUiAction::NavigatePage { page: "guide".to_owned(), device_index: None });
@@ -628,7 +648,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
         title: tr!("CommandPalette", "Scan document with phone"),
         subtitle: tr!("CommandPalette", "Scan a document on your phone and paste it into the active window"),
         category: tr!("CommandPalette", "Actions"),
-        icon: "clipboardList".into(),
+        icon: "scan".into(),
         badge: tr!("CommandPalette", "Continuity"),
         shortcut: settings.continuity_scan_hotkey.clone(),
         keywords: "scan document with phone continuity camera receipt paper pdf paste".into(),
@@ -855,6 +875,17 @@ fn build_candidates() -> Vec<PaletteCandidate> {
         base_boost: 68,
     });
     out.push(PaletteCandidate {
+        id: "action:web_share".into(),
+        title: tr!("CommandPalette", "Share by QR code"),
+        subtitle: tr!("CommandPalette", "Share files with a phone or computer nearby through its browser"),
+        category: tr!("CommandPalette", "Actions"),
+        icon: "qr".into(),
+        badge: String::new(),
+        shortcut: String::new(),
+        keywords: "share qr code browser send receive files link nearby localsend web".into(),
+        base_boost: 66,
+    });
+    out.push(PaletteCandidate {
         id: "action:pair".into(),
         title: tr!("CommandPalette", "Pair a new phone"),
         subtitle: tr!("CommandPalette", "Show QR code and pairing code to link another phone"),
@@ -890,6 +921,19 @@ fn build_candidates() -> Vec<PaletteCandidate> {
         keywords: "setup walkthrough onboarding welcome guide tour start first run".into(),
         base_boost: 63,
     });
+    if primary.is_some() {
+        out.push(PaletteCandidate {
+            id: "action:customize_home".into(),
+            title: tr!("CommandPalette", "Customize Home"),
+            subtitle: tr!("CommandPalette", "Move, resize, hide or add the cards on Home"),
+            category: tr!("CommandPalette", "Actions"),
+            icon: "edit".into(),
+            badge: String::new(),
+            shortcut: "Ctrl+E".into(),
+            keywords: "customize home arrange layout cards edit move resize hide add dashboard".into(),
+            base_boost: 62,
+        });
+    }
     out.push(quit_candidate());
 
     // 2. Quick Toggles for the primary phone
@@ -1261,8 +1305,8 @@ fn build_candidates() -> Vec<PaletteCandidate> {
         }
     }
 
-    let clip = match crate::win::clipboard::read() {
-        crate::win::clipboard::Clip::Text { text, .. } => text,
+    let clip = match crate::platform::clipboard::read() {
+        crate::platform::clipboard::Clip::Text { text, .. } => text,
         _ => String::new(),
     };
     let from_clipboard = clipboard_number_candidates(&out, &clip);
@@ -1620,7 +1664,7 @@ mod tests {
                 title: "Scan document with phone".into(),
                 subtitle: "Scan a document on your phone and paste it".into(),
                 category: "Actions".into(),
-                icon: "clipboardList".into(),
+                icon: "scan".into(),
                 badge: "Continuity".into(),
                 shortcut: "Ctrl+Alt+D".into(),
                 keywords: "scan document with phone continuity camera receipt".into(),

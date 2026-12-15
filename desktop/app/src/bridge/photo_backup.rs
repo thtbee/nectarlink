@@ -8,7 +8,7 @@ use std::{path::PathBuf, pin::Pin};
 
 use cxx_qt::Threading;
 use cxx_qt_lib::{QString, QUrl};
-use nectarlink_core::{DeviceKind, LinkState};
+use nectarlink_core::LinkState;
 
 use crate::{
     core_host,
@@ -93,9 +93,7 @@ impl qobject::PhotoBackup {
         let phones: Vec<_> = core_host::host().hub.read(|s| {
             s.devices
                 .iter()
-                .filter(|d| {
-                    matches!(d.info.kind, DeviceKind::Phone | DeviceKind::Tablet | DeviceKind::Unknown)
-                })
+                .filter(|d| !d.is_pc())
                 .map(|d| (d.id, d.info.name.clone(), matches!(d.link, LinkState::Online { .. })))
                 .collect()
         });
@@ -159,7 +157,7 @@ impl qobject::PhotoBackup {
         let name = core_host::host().hub.read(|s| s.name_of(&id)).unwrap_or_default();
         let folder = photo_backup::summary(id, &name).folder;
         if std::fs::create_dir_all(&folder).is_ok()
-            && let Err(e) = crate::win::shell::open_folder(&folder)
+            && let Err(e) = crate::platform::shell::open_folder(&folder)
         {
             tracing::warn!(error = %e, "can't open the photo backup folder");
         }

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Links and power between this PC and paired phones
-//! (docs/protocol/actions.md): links a phone shares (web URLs, YouTube/video
-//! links with playback timestamps, and `geo:` / map locations) open in the
-//! PC's browser; a copied link, video, or address can be handed off to the
-//! phone from the tray or Command Palette; a phone can lock this PC or put it
-//! to sleep.
+//! Links and power between this PC and paired devices
+//! (docs/protocol/actions.md): links a phone or another PC shares (web URLs,
+//! YouTube/video links with playback timestamps, and `geo:` / map locations)
+//! open in the PC's browser; a copied link, video, or address can be handed
+//! off to the phone from the tray or Command Palette, or to another PC from
+//! its page on Home (#731); a phone can lock this PC or put it to sleep.
 
 use crate::i18n::tr;
 use nectarlink_core::{
@@ -16,7 +16,7 @@ use nectarlink_core::{
 use crate::{
     bridge::app::describe,
     core_host,
-    win::{
+    platform::{
         clipboard::{self, Clip},
         shell,
         toast::{self, Toast},
@@ -26,26 +26,39 @@ use crate::{
 /// The toast "device" for link notices.
 pub const TOAST_GROUP: &str = "links";
 
-/// Opens a link a phone sent (`http://`, `https://`, or `geo:`), in the default browser.
-pub fn open_here(url: &str) -> Result<(), String> {
-    if let Some(maps_url) = geo_to_maps_https(url) {
-        return shell::open_url(&maps_url);
+/// Resolves `url` for [`open_here`], converting `geo:` URIs to HTTPS map links
+/// and rejecting invalid `geo:` URIs instead of passing them to the OS handler.
+fn resolve_open_url(url: &str) -> Result<String, String> {
+    let trimmed = url.trim();
+    if trimmed.get(..4).is_some_and(|scheme| scheme.eq_ignore_ascii_case("geo:")) {
+        return geo_to_maps_https(trimmed).ok_or_else(|| "invalid geo URI".into());
     }
-    shell::open_url(url)
+    Ok(url.to_owned())
 }
 
-/// Locks this PC, puts it to sleep, hibernates it or shuts it down (a phone asked).
+/// Opens a link a phone sent (`http://`, `https://`, or `geo:`), in the default browser.
+pub fn open_here(url: &str) -> Result<(), String> {
+    let target = resolve_open_url(url)?;
+    shell::open_url(&target)
+}
+
+/// Locks this PC, puts it to sleep, hibernates, restarts or shuts it down, or
+/// turns its screens off (a phone asked).
 pub fn power(action: PowerAction) -> Result<(), String> {
     tracing::info!(action = action.as_str(), "a phone asked");
     match action {
-        PowerAction::Lock => shell::lock(),
+        PowerAction::Lock => {
+            let res = shell::lock();
+            if res.is_ok() {
+                crate::deck::session_lock_changed();
+            }
+            res
+        }
         PowerAction::Sleep => shell::sleep(),
         PowerAction::Hibernate => shell::hibernate(),
         PowerAction::Shutdown => shell::shutdown(),
-        #[cfg(windows)]
         PowerAction::Restart => shell::restart(),
-        #[cfg(not(windows))]
-        PowerAction::Restart => Err("PC restart is unavailable on this system".into()),
+        PowerAction::ScreenOff => shell::screen_off(),
     }
 }
 
@@ -98,6 +111,27 @@ pub fn is_handoff_text(text: &str) -> bool {
     handoff_from_text(text).is_some()
 }
 
+/// The link or street address on the clipboard, to fill in where the user
+/// is about to send one, else `None`. A clip marked private (a password
+/// manager) is never read out.
+pub fn copied_handoff_text() -> Option<String> {
+    let Clip::Text { text, .. } = clipboard::read() else { return None };
+    handoff_text(&text)
+}
+
+/// The link in `text` (its first web or `geo:` link), or `text` itself,
+/// trimmed, when it's a street address; `None` for anything else.
+fn handoff_text(text: &str) -> Option<String> {
+    let text = text.trim();
+    if text.is_empty() || text.len() > 4096 {
+        return None;
+    }
+    if let Some(link) = extract_handoff_link(text) {
+        return Some(link.url);
+    }
+    classify_clip(text).filter(|s| s.kind == ClipKind::StreetAddress).map(|_| text.to_owned())
+}
+
 /// Extracts a rich [`HandoffLink`] from the current Windows clipboard (supporting
 /// `http://`/`https://` links, YouTube/video links with timestamps, `geo:` URIs,
 /// map links, and copied street addresses).
@@ -120,6 +154,7 @@ fn notice(title: &str, body: &str) {
         silent: true,
         progress: None,
         call: false,
+        persistent: false,
     });
 }
 
@@ -171,9 +206,10 @@ pub fn open_copied_link_on_phone() {
     send(phone, name, handoff);
 }
 
-/// Opens `url` (or a street address / link snippet) on `phone`, showing a Windows toast notification with the outcome.
-pub fn send_to(phone: DeviceId, url: String) {
-    let name = core_host::host().hub.read(|s| s.name_of(&phone)).unwrap_or_else(|| tr!("App", "your phone"));
+/// Opens `url` (or a street address / link snippet) on `device`, a phone or
+/// another PC, showing a toast notification with the outcome.
+pub fn send_to(device: DeviceId, url: String) {
+    let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"));
     let handoff = handoff_from_text(&url).unwrap_or(HandoffLink {
         kind: HandoffKind::WebLink,
         label: url.clone(),
@@ -181,13 +217,17 @@ pub fn send_to(phone: DeviceId, url: String) {
         timestamp_secs: None,
         map_query: None,
     });
-    send(phone, name, handoff);
+    send(device, name, handoff);
 }
 
-fn send(phone: DeviceId, name: String, handoff: HandoffLink) {
+fn send(device: DeviceId, name: String, handoff: HandoffLink) {
     let Some(node) = core_host::node() else { return };
+    // Another PC opens it in its browser right away (#731); a phone shows a
+    // notification to tap.
+    let to_pc = core_host::host().hub.read(|s| s.device(&device).is_some_and(|d| d.is_pc()));
     core_host::spawn(async move {
         let body = match handoff.kind {
+            _ if to_pc => tr!("Links", "It opened in the browser there."),
             HandoffKind::MapLocation => {
                 tr!("Links", "%1: tap the notification on your phone to open in Maps.", handoff.label)
             }
@@ -196,9 +236,9 @@ fn send(phone: DeviceId, name: String, handoff: HandoffLink) {
             }
             _ => tr!("Links", "Tap the notification on your phone to open it."),
         };
-        match node.open_link(phone, handoff.url).await {
+        match node.open_link(device, handoff.url).await {
             Ok(()) => {
-                if !crate::bridge::app::show_offline_queued_toast(phone, None) {
+                if !crate::bridge::app::show_offline_queued_toast(device, None) {
                     notice(&tr!("Links", "Sent to %1", name), &body);
                 }
             }
@@ -223,5 +263,28 @@ mod tests {
         assert_eq!(as_link("see https://example.com"), None);
         assert_eq!(as_link("javascript:alert(1)"), None);
         assert_eq!(as_link("https://a.com b"), None);
+    }
+
+    #[test]
+    fn only_a_handoff_link_fills_in_the_copied_link() {
+        assert_eq!(handoff_text("  https://example.com/a \n").as_deref(), Some("https://example.com/a"));
+        assert_eq!(
+            handoff_text("Look at https://example.com/b today").as_deref(),
+            Some("https://example.com/b")
+        );
+        assert_eq!(handoff_text("geo:37.7749,-122.4194").as_deref(), Some("geo:37.7749,-122.4194"));
+        assert_eq!(handoff_text("just some words"), None);
+        assert_eq!(handoff_text("javascript:alert(1)"), None);
+        assert_eq!(handoff_text(""), None);
+        assert_eq!(handoff_text(&format!("https://example.com/{}", "a".repeat(5000))), None);
+    }
+
+    #[test]
+    fn open_here_refuses_unconvertible_geo_uris() {
+        assert!(open_here("geo:0,0").is_err());
+        assert!(open_here("GEO:").is_err());
+        assert!(open_here("  geo:0,0?q=  ").is_err());
+        assert!(resolve_open_url("geo:37.7749,-122.4194").is_ok_and(|u| u.starts_with("https://")));
+        assert_eq!(resolve_open_url("https://example.com/a").as_deref(), Ok("https://example.com/a"));
     }
 }

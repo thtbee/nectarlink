@@ -6,6 +6,8 @@ fn main() {
     if std::env::var("CARGO_CFG_WINDOWS").is_err() {
         return;
     }
+    #[cfg(windows)]
+    build_directshow();
     let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR"));
     let version = std::env::var("CARGO_PKG_VERSION").expect("version");
     let numbers: Vec<&str> = version.split(['.', '-', '+']).take(3).collect();
@@ -47,4 +49,42 @@ END
     embed_resource::compile_for_cdylib(&rc_path, embed_resource::NONE)
         .manifest_optional()
         .expect("compile resources");
+}
+
+#[cfg(windows)]
+fn build_directshow() {
+    let base = std::path::Path::new("../../third_party/directshow-baseclasses");
+    println!("cargo:rerun-if-changed={}", base.display());
+    println!("cargo:rerun-if-changed=src/directshow.cpp");
+    let mut build = cc::Build::new();
+    build
+        .cpp(true)
+        .std("c++17")
+        .define("UNICODE", None)
+        .define("_UNICODE", None)
+        .define("_CRT_SECURE_NO_WARNINGS", None)
+        .include(base)
+        .warnings(false)
+        .file("src/directshow.cpp");
+    for source in [
+        "amextra",
+        "amfilter",
+        "amvideo",
+        "arithutil",
+        "combase",
+        "ctlutil",
+        "dllsetup",
+        "mtype",
+        "refclock",
+        "schedule",
+        "source",
+        "wxlist",
+        "wxutil",
+    ] {
+        build.file(base.join(format!("{source}.cpp")));
+    }
+    build.compile("nectarlink_directshow");
+    for library in ["strmiids", "uuid", "winmm", "oleaut32", "ole32", "user32"] {
+        println!("cargo:rustc-link-lib={library}");
+    }
 }

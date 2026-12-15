@@ -2,8 +2,6 @@
 //! Linux platform integration (`desktop/app/src/linux/`), matching the public
 //! API of `desktop/app/src/win/`.
 
-#![allow(dead_code, unsafe_code)]
-
 pub mod audio;
 pub mod audio_out;
 pub mod autostart;
@@ -15,6 +13,7 @@ pub mod clipboard;
 pub mod data_control;
 pub mod doctor;
 pub mod elevated;
+pub(crate) mod gamescope;
 #[cfg(linux_gst_nvenc)]
 pub(crate) mod gst_nvenc;
 pub mod h264;
@@ -22,11 +21,15 @@ pub mod http;
 pub mod icon;
 pub mod image;
 pub mod input;
+pub mod island_aware;
 pub mod jumplist;
 pub mod keymap;
+pub mod magnifier;
 pub mod media_sessions;
+pub mod media_tray;
 pub mod mp4;
 pub mod net;
+pub mod pen;
 pub mod phone_unlock;
 pub mod radios;
 pub(crate) mod screen_portal;
@@ -45,6 +48,7 @@ pub mod vcam;
 pub(crate) mod video_decoder;
 #[cfg(linux_ffmpeg_video)]
 pub(crate) mod video_encoder;
+pub(crate) mod video_probe;
 pub mod vmic;
 pub mod wallpaper;
 pub mod widget;
@@ -66,6 +70,7 @@ const SIGNAL_QUIT_GRACE: std::time::Duration = std::time::Duration::from_secs(15
 /// The handler only writes a byte to a pipe (all a signal handler may safely
 /// do); a thread reads it and asks the app to quit. The signal mask is left
 /// alone, so processes the app starts still get their signals.
+#[allow(unsafe_code)]
 pub fn quit_on_signals(quit: fn()) {
     use std::sync::atomic::{AtomicI32, Ordering};
     static WRITE_END: AtomicI32 = AtomicI32::new(-1);
@@ -171,11 +176,6 @@ fn parse_os_release_pretty_name(contents: &str) -> Option<String> {
     None
 }
 
-/// Returns a synthetic build number (`22621`) so Windows 11 feature gates in shared UI stay enabled.
-pub fn os_build_number() -> u32 {
-    22621
-}
-
 /// Whether this PC is a laptop (battery present in `/sys/class/power_supply` or mobile DMI chassis).
 pub fn is_laptop() -> bool {
     if let Ok(entries) = fs::read_dir("/sys/class/power_supply") {
@@ -275,21 +275,76 @@ pub(crate) fn parse_system_dark_sources(
     true
 }
 
+/// The system bus kept between `session_lock_state()` reads, so the 5 s lock
+/// poller and `sample_live_state()` reuse one connection instead of opening a
+/// new D-Bus connection each time. Dropped and recreated only when the bus
+/// connection itself fails.
+static LOCK_BUS: std::sync::Mutex<Option<zbus::blocking::Connection>> = std::sync::Mutex::new(None);
+
+fn dbus_connection_broke(e: &zbus::Error) -> bool {
+    matches!(
+        e,
+        zbus::Error::InputOutput(_)
+            | zbus::Error::Connection(..)
+            | zbus::Error::Handshake(_)
+            | zbus::Error::Address(_)
+    )
+}
+
+/// Runs `read` on a lazily created cached connection, dropping and recreating
+/// it once when `read` fails with a transport error (`should_drop`).
+fn with_cached<C, T, E>(
+    slot: &std::sync::Mutex<Option<C>>,
+    mut connect: impl FnMut() -> Result<C, E>,
+    mut read: impl FnMut(&C) -> Result<T, E>,
+    should_drop: impl Fn(&E) -> bool,
+) -> Option<T> {
+    let mut guard = slot.lock().unwrap_or_else(|e| e.into_inner());
+    for attempt in 0..2 {
+        if guard.is_none() {
+            match connect() {
+                Ok(conn) => *guard = Some(conn),
+                Err(_) => return None,
+            }
+        }
+        let conn = guard.as_ref()?;
+        match read(conn) {
+            Ok(val) => return Some(val),
+            Err(e) if should_drop(&e) => {
+                *guard = None;
+                if attempt == 1 {
+                    return None;
+                }
+            }
+            Err(_) => return None,
+        }
+    }
+    None
+}
+
+fn read_lock_hint(conn: &zbus::blocking::Connection) -> zbus::Result<Option<bool>> {
+    let reply = conn.call_method(
+        Some("org.freedesktop.login1"),
+        "/org/freedesktop/login1/session/auto",
+        Some("org.freedesktop.DBus.Properties"),
+        "Get",
+        &("org.freedesktop.login1.Session", "LockedHint"),
+    )?;
+    let value: Option<zbus::zvariant::OwnedValue> = reply.body().deserialize().ok();
+    Ok(value.and_then(|v| bool::try_from(v).ok()))
+}
+
+/// Whether logind says this session is locked, or `None` when logind can't say.
+pub fn session_lock_state() -> Option<bool> {
+    non_tokio(|| {
+        with_cached(&LOCK_BUS, zbus::blocking::Connection::system, read_lock_hint, dbus_connection_broke)
+            .flatten()
+    })
+}
+
 /// Whether logind says this session is locked. False where it can't say.
 pub fn session_locked() -> bool {
-    non_tokio(|| {
-        let locked = || -> zbus::Result<bool> {
-            let conn = zbus::blocking::Connection::system()?;
-            let session = zbus::blocking::Proxy::new(
-                &conn,
-                "org.freedesktop.login1",
-                "/org/freedesktop/login1/session/auto",
-                "org.freedesktop.login1.Session",
-            )?;
-            session.get_property("LockedHint")
-        };
-        locked().unwrap_or(false)
-    })
+    session_lock_state().unwrap_or(false)
 }
 
 /// Runs `f` outside any active Tokio runtime context so `zbus::blocking` calls
@@ -307,6 +362,68 @@ pub(crate) fn non_tokio<T: Send>(f: impl FnOnce() -> T + Send) -> T {
     }
 }
 
+// Like MessageIterator, unregister the match inside zbus's runtime, including
+// on early returns between CreateSession, SelectDevices and Start.
+struct PortalResponses(Option<zbus::MessageStream>);
+
+impl Drop for PortalResponses {
+    fn drop(&mut self) {
+        if let Some(stream) = self.0.take() {
+            zbus::block_on(zbus::AsyncDrop::async_drop(stream));
+        }
+    }
+}
+
+fn portal_responses(conn: &zbus::blocking::Connection) -> Option<PortalResponses> {
+    let rule = zbus::MatchRule::builder()
+        .msg_type(zbus::message::Type::Signal)
+        .interface("org.freedesktop.portal.Request")
+        .ok()?
+        .member("Response")
+        .ok()?
+        .build();
+    let iter = zbus::blocking::MessageIterator::for_match_rule(rule, conn, None).ok()?;
+    Some(PortalResponses(Some(iter.into_inner())))
+}
+
+/// The blocking iterator has no deadline. Poll its stream instead so an idle
+/// portal and a stream of unrelated signals have the same elapsed limit.
+fn portal_response(
+    conn: &zbus::blocking::Connection,
+    responses: &mut PortalResponses,
+    reply: &zbus::Message,
+) -> Option<(u32, std::collections::HashMap<String, zbus::zvariant::OwnedValue>)> {
+    use std::{future::poll_fn, pin::Pin, time::Duration};
+    use zbus::export::futures_core::Stream;
+
+    let path = reply.body().deserialize::<zbus::zvariant::OwnedObjectPath>().ok()?;
+    let stream = responses.0.as_mut()?;
+    let result = zbus::block_on(async {
+        tokio::time::timeout(Duration::from_secs(60), async {
+            loop {
+                let message = poll_fn(|cx| Pin::new(&mut *stream).poll_next(cx)).await?.ok()?;
+                if message.header().path() == Some(&*path)
+                    && message.header().sender() == reply.header().sender()
+                {
+                    return message.body().deserialize().ok();
+                }
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+    });
+    if result.is_err() {
+        let _ = conn.call_method(
+            Some("org.freedesktop.portal.Desktop"),
+            path.as_str(),
+            Some("org.freedesktop.portal.Request"),
+            "Close",
+            &(),
+        );
+    }
+    result.ok().flatten()
+}
+
 /// Returns `true` if `bus_name` currently has an active owner on `conn` without
 /// triggering a 25-second D-Bus service activation timeout.
 pub(crate) fn dbus_name_has_owner(conn: &zbus::blocking::Connection, bus_name: &str) -> bool {
@@ -322,9 +439,52 @@ pub(crate) fn dbus_name_has_owner(conn: &zbus::blocking::Connection, bus_name: &
     reply.body().deserialize::<bool>().unwrap_or(false)
 }
 
+/// The unique name that owns a well-known D-Bus name. Signals sent straight
+/// to us arrive whatever the match rule's sender says, so each one is checked
+/// against the owner here.
+#[derive(Debug)]
+pub(crate) struct DbusNameOwner {
+    name: &'static str,
+    owner: Option<String>,
+}
+
+impl DbusNameOwner {
+    pub(crate) fn new(name: &'static str) -> Self {
+        Self { name, owner: None }
+    }
+
+    /// Whether `msg` came from the name's owner. A sender other than the one
+    /// known so far asks the bus again, so a restarted service is followed.
+    pub(crate) fn sent(&mut self, conn: &zbus::blocking::Connection, msg: &zbus::message::Message) -> bool {
+        let header = msg.header();
+        let Some(sender) = header.sender().map(|s| s.as_str()) else {
+            return false;
+        };
+        if self.owner.as_deref() != Some(sender) {
+            self.owner = dbus_name_owner(conn, self.name);
+        }
+        self.owner.as_deref() == Some(sender)
+    }
+}
+
+fn dbus_name_owner(conn: &zbus::blocking::Connection, bus_name: &str) -> Option<String> {
+    conn.call_method(
+        Some("org.freedesktop.DBus"),
+        "/org/freedesktop/DBus",
+        Some("org.freedesktop.DBus"),
+        "GetNameOwner",
+        &(bus_name,),
+    )
+    .ok()?
+    .body()
+    .deserialize::<String>()
+    .ok()
+}
+
 /// Runs a short-lived helper command with `PR_SET_PDEATHSIG(SIGTERM)` and a
 /// strict wall-clock timeout, killing and reaping the child if it does not
 /// finish within `timeout`.
+#[allow(unsafe_code)]
 pub(crate) fn run_cmd_timeout(
     bin: &str,
     args: &[&str],
@@ -498,13 +658,9 @@ pub fn secure_random(buf: &mut [u8]) -> bool {
     file.read_exact(buf).is_ok()
 }
 
-/// Runs `f` on the current thread (no-op COM wrapper on Linux).
-pub fn with_com<T>(f: impl FnOnce() -> T) -> T {
-    f()
-}
-
 /// Milliseconds from UTC to local time at `at_ms` (Unix epoch ms).
 /// East of UTC is positive.
+#[allow(unsafe_code)]
 pub fn local_offset_ms(at_ms: i64) -> i64 {
     let secs = at_ms.div_euclid(1_000) as libc::time_t;
     let mut tm: libc::tm = unsafe { std::mem::zeroed() };
@@ -518,6 +674,7 @@ pub fn local_offset_ms(at_ms: i64) -> i64 {
 
 /// Bytes a normal user can still write to the drive holding `path`, or
 /// `None` if `path` doesn't exist yet.
+#[allow(unsafe_code)]
 pub fn free_space(path: &std::path::Path) -> Option<u64> {
     use std::ffi::CString;
     use std::os::unix::ffi::OsStrExt;
@@ -531,6 +688,40 @@ pub fn free_space(path: &std::path::Path) -> Option<u64> {
     Some((stat.f_bavail as u64).saturating_mul(block_size))
 }
 
+/// Whether the running Wayland compositor advertises `zwlr_layer_shell_v1`.
+/// Cached after the first probe so GNOME/Mutter and X11 stay on regular windows.
+#[cfg(linux_layer_shell)]
+pub fn compositor_supports_layer_shell() -> bool {
+    use std::sync::OnceLock;
+    use wayland_client::globals::{GlobalListContents, registry_queue_init};
+    use wayland_client::protocol::wl_registry::{self, WlRegistry};
+    use wayland_client::{Connection, Dispatch, QueueHandle};
+
+    struct Probe;
+    impl Dispatch<WlRegistry, GlobalListContents> for Probe {
+        fn event(
+            _: &mut Self,
+            _: &WlRegistry,
+            _: wl_registry::Event,
+            _: &GlobalListContents,
+            _: &Connection,
+            _: &QueueHandle<Self>,
+        ) {
+        }
+    }
+
+    static SUPPORTED: OnceLock<bool> = OnceLock::new();
+    *SUPPORTED.get_or_init(|| {
+        let Ok(conn) = Connection::connect_to_env() else {
+            return false;
+        };
+        let Ok((globals, _queue)) = registry_queue_init::<Probe>(&conn) else {
+            return false;
+        };
+        globals.contents().clone_list().iter().any(|g| g.interface == "zwlr_layer_shell_v1")
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -538,7 +729,6 @@ mod tests {
     #[test]
     fn reads_os_info_without_panicking() {
         assert!(!os_version().is_empty());
-        assert_eq!(os_build_number(), 22621);
         let _ = machine_guid();
         let _ = is_laptop();
         let _ = power_saver();
@@ -573,11 +763,6 @@ mod tests {
     }
 
     #[test]
-    fn runs_closure_with_com() {
-        assert_eq!(with_com(|| 42), 42);
-    }
-
-    #[test]
     fn local_offset_ms_returns_reasonable_timezone_offset() {
         let offset = local_offset_ms(1_700_000_000_000);
         assert!((-14 * 3_600_000..=14 * 3_600_000).contains(&offset));
@@ -588,5 +773,76 @@ mod tests {
         let temp = std::env::temp_dir();
         assert!(free_space(&temp).is_some());
         assert!(free_space(std::path::Path::new("/nonexistent/nectarlink/path/xyz")).is_none());
+    }
+
+    #[test]
+    fn cached_bus_reuses_connection_and_reconnects_on_transport_error() {
+        #[derive(Debug, PartialEq, Eq)]
+        enum ErrKind {
+            Service,
+            Transport,
+        }
+
+        let slot = std::sync::Mutex::new(None::<u32>);
+        let mut connects = 0u32;
+        let next_conn = |connects: &mut u32| -> Result<u32, ErrKind> {
+            *connects += 1;
+            Ok(*connects)
+        };
+
+        // First two reads reuse connection #1.
+        assert_eq!(
+            with_cached(&slot, || next_conn(&mut connects), |&c| Ok((c, true)), |e| *e == ErrKind::Transport),
+            Some((1, true))
+        );
+        assert_eq!(
+            with_cached(
+                &slot,
+                || next_conn(&mut connects),
+                |&c| Ok((c, false)),
+                |e| *e == ErrKind::Transport
+            ),
+            Some((1, false))
+        );
+        assert_eq!(connects, 1);
+
+        // Service error keeps connection #1 cached instead of churning connections.
+        assert_eq!(
+            with_cached(
+                &slot,
+                || next_conn(&mut connects),
+                |_| Err::<u32, _>(ErrKind::Service),
+                |e| *e == ErrKind::Transport
+            ),
+            None
+        );
+        assert_eq!(connects, 1);
+        assert_eq!(*slot.lock().unwrap(), Some(1));
+
+        // Transport error drops connection #1, reconnects (#2), and retries once.
+        assert_eq!(
+            with_cached(
+                &slot,
+                || next_conn(&mut connects),
+                |&c| if c == 1 { Err(ErrKind::Transport) } else { Ok((c, true)) },
+                |e| *e == ErrKind::Transport,
+            ),
+            Some((2, true))
+        );
+        assert_eq!(connects, 2);
+        assert_eq!(*slot.lock().unwrap(), Some(2));
+
+        // Persistent transport error leaves the slot empty for a later retry.
+        assert_eq!(
+            with_cached(
+                &slot,
+                || next_conn(&mut connects),
+                |_| Err::<bool, _>(ErrKind::Transport),
+                |e| *e == ErrKind::Transport,
+            ),
+            None
+        );
+        assert_eq!(connects, 3);
+        assert_eq!(*slot.lock().unwrap(), None);
     }
 }

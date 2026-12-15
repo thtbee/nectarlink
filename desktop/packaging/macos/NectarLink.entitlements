@@ -7,11 +7,13 @@
 	<true/>
 	<key>com.apple.security.cs.allow-unsigned-executable-memory</key>
 	<true/>
-	<!-- The microphone, for a phone call's sound on the Mac, under the hardened runtime. -->
+	<!-- The hardened runtime refuses these without them: the microphone on a
+	     call, the Mac's Contacts, and the AppleScript fallbacks (volume, lock). -->
 	<key>com.apple.security.device.audio-input</key>
 	<true/>
-	<!-- The Mac's Contacts, for names and pictures next to the phone's, under the hardened runtime. -->
 	<key>com.apple.security.personal-information.addressbook</key>
+	<true/>
+	<key>com.apple.security.automation.apple-events</key>
 	<true/>
 </dict>
 </plist>

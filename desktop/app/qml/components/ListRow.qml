@@ -6,9 +6,19 @@ import app.nectarlink
 // trailing control placed in `trailing`.
 Item {
     id: row
+    // A StrokeIcons path or an Icons glyph (SettingsIcon).
     property string iconPath
     // A solid icon (a brand mark) instead of a stroke one.
     property bool iconFilled: false
+    // Settings › Appearance's lighter, larger set: a 24 px glyph in a 24 px
+    // slot and a 16 px gap, wght 300 at opsz 24 (tokens.json icons.light).
+    property bool lightIcon: false
+    // The icon's slot and the gap after it, and for a glyph its weight and
+    // optical size (0: the ramp rule).
+    property real iconSize: lightIcon ? Theme.iconLg : 20
+    property real iconGap: lightIcon ? 16 : 14
+    property real iconWeight: lightIcon ? Theme.iconLightWeight : Theme.iconWeight
+    property real iconOpticalSize: lightIcon ? Theme.iconLightOpticalSize : 0
     property string title
     property string description
     // Why the row can't be used yet (#293), in the warning color under the
@@ -25,24 +35,43 @@ Item {
     default property alias trailing: trailingSlot.data
 
     readonly property bool stackTrailing: stackBelow || (trailingSlot.childrenRect.width > row.width * 0.52 && row.width > 0)
+    /** How wide the trailing control can be: under the title when stacked, beside it otherwise. */
+    readonly property real trailingRoom: stackTrailing ? Math.max(0, texts.width) : width * 0.52
+    // The room under the title, stacked or not: a trailing Segmented with no
+    // maxWidth wraps to it rather than run off the row. It doesn't follow the
+    // stacking, so the two can't keep turning each other over.
+    readonly property real fullRoom: Math.max(0, width - (icon.visible ? iconSize + iconGap : 0))
+
+    function fitTrailing() {
+        const kids = trailingSlot.children
+        for (let i = 0; i < kids.length; i++) {
+            if (kids[i].fitWidth !== undefined)
+                kids[i].fitWidth = Qt.binding(() => row.fullRoom)
+        }
+    }
 
     implicitHeight: stackTrailing
         ? texts.implicitHeight + trailingSlot.childrenRect.height + 34
         : Math.max(56, texts.implicitHeight + 20, trailingSlot.childrenRect.height + 16)
 
-    Icon {
+    SettingsIcon {
         id: icon
         visible: row.iconPath.length > 0
         anchors.left: parent.left
         anchors.verticalCenter: row.stackTrailing ? texts.verticalCenter : parent.verticalCenter
-        path: row.iconPath
+        width: row.iconSize
+        height: row.iconSize
+        source: row.iconPath
         filled: row.iconFilled
+        weight: row.iconWeight
+        opticalSize: row.iconOpticalSize
         color: Theme.surfaceContentVariant
     }
     Column {
         id: texts
+        objectName: "rowTexts"
         anchors.left: icon.visible ? icon.right : parent.left
-        anchors.leftMargin: icon.visible ? 14 : 0
+        anchors.leftMargin: icon.visible ? row.iconGap : 0
         anchors.right: row.stackTrailing ? parent.right : trailingSlot.left
         anchors.rightMargin: row.stackTrailing ? 0 : 16
         y: row.stackTrailing ? 12 : Math.round((row.height - height) / 2)
@@ -52,7 +81,8 @@ Item {
             height: titleText.height
             Txt {
                 id: titleText
-                width: Math.min(implicitWidth, parent.width - (newPill.visible ? newPill.width + 8 : 0))
+                anchors.left: parent.left
+                width: Math.max(0, Math.min(implicitWidth, parent.width - (newPill.visible ? newPill.width + 8 : 0)))
                 text: row.title
                 opacity: row.dimmed ? 0.62 : 1
                 role: "title"
@@ -90,12 +120,17 @@ Item {
     }
     Item {
         id: trailingSlot
+        objectName: "rowTrailing"
         // Placed by x, not by swapping anchors: a left anchor that a binding
         // turned off could stay on, so a row that stopped stacking stretched
         // across and its control sat over the title.
-        x: row.stackTrailing ? texts.x : row.width - width
+        // Mirrored in a right-to-left language: the control on the left, or
+        // under the title's right edge when stacked.
+        readonly property bool rtl: LayoutMirroring.enabled
+        x: row.stackTrailing ? (rtl ? texts.x + texts.width - width : texts.x) : (rtl ? 0 : row.width - width)
         y: row.stackTrailing ? (texts.y + texts.implicitHeight + 10) : Math.round((row.height - height) / 2)
         width: childrenRect.width
         height: childrenRect.height
+        onChildrenChanged: row.fitTrailing()
     }
 }

@@ -55,7 +55,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.calls.PhoneCalls
-import app.nectarlink.android.contacts.PhoneContacts
 import app.nectarlink.android.core.BackgroundAccess
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.elevated.Elevated
@@ -66,9 +65,11 @@ import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.toggles.PhoneToggles
+import app.nectarlink.android.ui.Disclosures
+import app.nectarlink.android.ui.rememberNotificationRequest
+import app.nectarlink.android.ui.launchDisclosed
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.bentoWell
-import app.nectarlink.android.ui.theme.glassModalBlur
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.liquidGlassCard
 import kotlinx.coroutines.launch
@@ -105,6 +106,18 @@ fun FeaturesGuideScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val requestNotifications = rememberNotificationRequest {
+        scope.launch {
+            Disclosures.startingElevated(context)
+            if (Elevated.hasSystemService(context)) {
+                Elevated.start()
+            } else {
+                PairingNotification.show(context)
+                if (!Elevated.start()) openDevOptions(context)
+            }
+            onAccessChanged()
+        }
+    }
     val isGlass = LocalGlassTheme.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedAreaId by rememberSaveable { mutableStateOf(FeatureArea.All.id) }
@@ -178,38 +191,28 @@ fun FeaturesGuideScreen(
         { action ->
             when (action) {
                 GuideFixAction.GRANT_NOTIFICATIONS -> {
-                    runCatching { context.startActivity(NotificationListener.settingsIntent(context)) }
+                    Disclosures.before(context, Disclosures.Kind.Notifications) { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } }
                 }
                 GuideFixAction.GRANT_BATTERY -> {
                     runCatching { context.startActivity(BackgroundAccess.requestIntent(context)) }
                 }
                 GuideFixAction.GRANT_CALLS -> {
-                    callsLauncher.launch(PhoneCalls.permissions)
+                    callsLauncher.launchDisclosed(context, PhoneCalls.permissions)
                 }
                 GuideFixAction.GRANT_SMS_CONTACTS -> {
-                    smsContactsLauncher.launch(PhoneSms.permissions + PhoneContacts.permissions)
+                    smsContactsLauncher.launchDisclosed(context, PhoneSms.permissions)
                 }
                 GuideFixAction.GRANT_PHOTOS -> {
-                    photosLauncher.launch(RecentPhotos.permissions)
+                    photosLauncher.launchDisclosed(context, RecentPhotos.permissions)
                 }
                 GuideFixAction.GRANT_STORAGE -> {
                     runCatching { context.startActivity(PhoneStorage.allFilesAccessIntent(context)) }
                 }
                 GuideFixAction.OPEN_ACCESSIBILITY -> {
-                    runCatching { context.startActivity(InputService.settingsIntent()) }
+                    Disclosures.before(context, Disclosures.Kind.Control) { InputService.openSettings(context) }
                 }
-                GuideFixAction.ENABLE_ELEVATED -> {
-                    scope.launch {
-                        if (Elevated.hasSystemService(context)) {
-                            Elevated.start()
-                        } else {
-                            PairingNotification.show(context)
-                            if (!Elevated.start()) {
-                                openDevOptions(context)
-                            }
-                        }
-                        onAccessChanged()
-                    }
+                GuideFixAction.ENABLE_ELEVATED -> Disclosures.before(context, Disclosures.Kind.Elevated) {
+                    requestNotifications()
                 }
                 GuideFixAction.ENABLE_DND -> {
                     runCatching { context.startActivity(PhoneToggles.dndSettingsIntent()) }
@@ -238,8 +241,7 @@ fun FeaturesGuideScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .glassModalBlur(isGlass && activeLearnMoreEntry != null),
+                .windowInsetsPadding(WindowInsets.safeDrawing),
             contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 36.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -365,7 +367,6 @@ fun FeaturesGuideScreen(
                                 cornerRadius = 24.dp,
                                 isGlass = isGlass,
                                 baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                                tintColor = MaterialTheme.colorScheme.primary,
                                 outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
                             )
                             .padding(20.dp),
@@ -447,7 +448,6 @@ private fun FeatureGuideCard(
                 cornerRadius = 26.dp,
                 isGlass = isGlass,
                 baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                tintColor = MaterialTheme.colorScheme.primary,
                 outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
             )
             .padding(18.dp),

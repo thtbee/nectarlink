@@ -24,7 +24,7 @@ pub fn disconnect_audio() {}
 
 /// Opens Windows Bluetooth & devices settings (`ms-settings:bluetooth`).
 pub fn open_bluetooth_settings() {
-    if let Err(e) = crate::win::shell::open_url("ms-settings:bluetooth") {
+    if let Err(e) = crate::platform::shell::open_url("ms-settings:bluetooth") {
         tracing::warn!(error = %e, "can't open ms-settings:bluetooth");
     }
 }

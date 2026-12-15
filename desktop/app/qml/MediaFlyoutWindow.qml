@@ -9,6 +9,11 @@ import app.nectarlink
 // unactivated until clicked, so it never takes focus by itself.
 Window {
     id: flyoutWin
+    // Right-to-left languages (Arabic) mirror the whole window.
+    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
+    // Its size is fixed: its text keeps the design size whatever Text size says (#733).
+    readonly property bool fixedText: true
 
     title: qsTr("NectarLink Now playing")
     property bool initialNoActivate: false
@@ -232,7 +237,8 @@ Window {
 
                     Row {
                         id: emptyRow
-                        x: 14
+                        anchors.left: parent.left
+                        anchors.leftMargin: 14
                         y: 14
                         width: parent.width - 28
                         spacing: 10
@@ -246,9 +252,8 @@ Window {
 
                             Icon {
                                 anchors.centerIn: parent
-                                width: 18
-                                height: 18
-                                path: Icons.music
+                                size: 20
+                                name: Icons.music
                                 color: Theme.secondaryContainerContent
                             }
                         }

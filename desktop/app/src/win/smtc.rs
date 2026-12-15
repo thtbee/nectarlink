@@ -7,6 +7,8 @@
 //! window on its own thread owns them. Updates reach that thread through a
 //! queue and a window message; button presses come back on Windows' threads.
 
+#![allow(unsafe_code)]
+
 use std::{
     path::PathBuf,
     sync::{
@@ -173,7 +175,7 @@ fn run(updates: mpsc::Receiver<Option<Shown>>) -> windows::core::Result<()> {
         PlaybackPositionChangeRequestedEventArgs,
     >::new(|_, args| {
         if let Some(args) = args.as_ref() {
-            let ticks = args.RequestedPlaybackPosition()?.Duration.max(0);
+            let ticks = args.RequestedPlaybackPosition()?.duration.max(0);
             command(MediaAction::Seek, Some(u64::try_from(ticks / 10_000).unwrap_or(0)));
         }
         Ok(())
@@ -277,7 +279,7 @@ fn apply(controls: &mut Controls, shown: Option<Shown>) -> windows::core::Result
             0
         };
         let position = player.position.unwrap_or(0).saturating_add(elapsed).min(duration);
-        let span = |ms: u64| TimeSpan { Duration: i64::try_from(ms).unwrap_or(i64::MAX / 10_000) * 10_000 };
+        let span = |ms: u64| TimeSpan { duration: i64::try_from(ms).unwrap_or(i64::MAX / 10_000) * 10_000 };
         let timeline = SystemMediaTransportControlsTimelineProperties::new()?;
         timeline.SetStartTime(span(0))?;
         timeline.SetEndTime(span(duration))?;

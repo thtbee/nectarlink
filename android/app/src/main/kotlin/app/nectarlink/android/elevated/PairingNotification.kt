@@ -57,7 +57,7 @@ object PairingNotification {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             return false
         }
-        val manager = context.getSystemService(NotificationManager::class.java)
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return false
         manager.deleteNotificationChannel(OLD_CHANNEL)
         // The user asked for the code just now, so it may pass Do Not Disturb.
         // Android only honours that with DND access and a mode that lets

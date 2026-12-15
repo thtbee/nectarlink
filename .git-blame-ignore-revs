@@ -1,0 +1,10 @@
+# Commits that only move code (one commit per line, the full SHA, with a
+# comment saying what moved). scripts/move-check.py proves each one changes
+# no line, so `git blame` skips them and shows who last changed the line itself.
+#
+# GitHub's blame view reads this file. Locally:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# See "Following code that moved" in CONTRIBUTING.md.
+
+# refactor(desktop): name the platform layer platform, not win
+635e8219ba19cb95c9a9c0596545adc120343140

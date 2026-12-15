@@ -54,7 +54,7 @@ pub(crate) async fn stop(session: &Session) -> Result<()> {
 }
 
 /// A phone opened a `mic/pcm` stream (its stream header already read).
-pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut recv: RecvStream) {
+pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, recv: RecvStream) {
     let refuse = |mut send: SendStream, mut recv: RecvStream| {
         let _ = send.reset(VarInt::from_u32(mic::STOPPED));
         let _ = recv.stop(VarInt::from_u32(mic::STOPPED));
@@ -63,6 +63,7 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
     if !listens || !shared.toggle_on(&peer, TOGGLE) {
         return refuse(send, recv);
     }
+    let mut recv = tokio::io::BufReader::with_capacity(16 * 1024, recv);
     let first = match read_video_packet(&mut recv).await {
         Ok(Some(p)) if p.kind == PacketKind::Config => {
             MirrorAudioConfig::from_cbor(&p.data).ok().filter(MirrorAudioConfig::is_valid)
@@ -71,10 +72,10 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
     };
     let Some(config) = first else {
         tracing::warn!("a phone sent a microphone format this PC can't play");
-        return refuse(send, recv);
+        return refuse(send, recv.into_inner());
     };
     let Some(sink) = shared.platform.mic_sink(&peer) else {
-        return refuse(send, recv);
+        return refuse(send, recv.into_inner());
     };
     let stopped = shared.new_mic_stop(&peer);
     shared.emit(NodeEvent::Mic { device: peer, on: true });
@@ -100,7 +101,7 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
             }
         }
     }
-    let _ = recv.stop(VarInt::from_u32(mic::STOPPED));
+    let _ = recv.into_inner().stop(VarInt::from_u32(mic::STOPPED));
     let _ = send.finish();
     if shared.clear_mic_stop(&peer, &stopped) {
         sink.ended();
@@ -160,7 +161,7 @@ pub(crate) async fn open(shared: &Arc<Shared>, session: &Session) -> Result<Mirr
     if !shared.toggle_on(&session.peer, TOGGLE) {
         return Err(Error::Denied);
     }
-    let (mut send, recv) = session.conn.open_bi().await.map_err(crate::error::net)?;
+    let (mut send, recv) = session.open_bi().await?;
     let header = StreamHeader { svc: mic::SERVICE.into(), op: mic::OP_PCM.into(), v: mic::VERSION };
     write_frame(&mut send, &Envelope::new(types::STREAM, &header)?.to_cbor()).await?;
     let on_end = shared
@@ -178,7 +179,7 @@ pub(crate) async fn open(shared: &Arc<Shared>, session: &Session) -> Result<Mirr
             ref_id: None,
         })
         .map(|id| (shared.clone(), id, std::time::Instant::now()));
-    Ok(MirrorStream::spawn_stream(send, recv, true, false, on_end))
+    Ok(MirrorStream::spawn_stream(send, recv, true, false, on_end, None))
 }
 
 impl Shared {

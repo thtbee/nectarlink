@@ -21,7 +21,11 @@ Column {
     readonly property bool phoneReady: readyPhones.length > 0
     readonly property bool installed: job.kind === "done"
         || readyPhones.some(p => p.installed && !p.outdated)
-    readonly property bool motion: !Theme.reduceMotion
+    readonly property bool windowShown: Window.window !== null
+        && Window.window.visible
+        && Window.window.visibility !== Window.Hidden
+        && Window.window.visibility !== Window.Minimized
+    readonly property bool motion: !Theme.reduceMotion && pane.windowShown
     // How long it's been waiting for a phone, for the "not showing up?" tips.
     property int waitedSeconds: 0
 
@@ -31,8 +35,8 @@ Column {
     Timer {
         interval: 1000
         repeat: true
-        running: pane.toolsReady && pane.phones.length === 0
-        onRunningChanged: if (!running) pane.waitedSeconds = 0
+        running: pane.toolsReady && pane.phones.length === 0 && pane.visible && pane.windowShown
+        onRunningChanged: if (!pane.toolsReady || pane.phones.length > 0) pane.waitedSeconds = 0
         onTriggered: pane.waitedSeconds++
     }
 
@@ -56,12 +60,13 @@ Column {
                     width: 64; height: 64
                     radius: Theme.radiusLg
                     anchors.verticalCenter: parent.verticalCenter
-                    x: parent.width / 2 - 140
+                    // PC to phone reads right to left in a right-to-left language.
+                    x: LayoutMirroring.enabled ? parent.width / 2 + 76 : parent.width / 2 - 140
                     color: Theme.secondaryContainer
                     Icon {
                         anchors.centerIn: parent
-                        width: 30; height: 30
-                        path: Icons.laptop
+                        size: 32
+                        name: Icons.laptop
                         color: Theme.secondaryContainerContent
                     }
                 }
@@ -70,13 +75,13 @@ Column {
                     width: 64; height: 64
                     radius: Theme.radiusLg
                     anchors.verticalCenter: parent.verticalCenter
-                    x: parent.width / 2 + 76
+                    x: LayoutMirroring.enabled ? parent.width / 2 - 140 : parent.width / 2 + 76
                     color: pane.installed ? Theme.primary : Theme.secondaryContainer
                     Behavior on color { ColorAnimation { duration: Theme.fadeNormal } }
                     Icon {
                         anchors.centerIn: parent
-                        width: 30; height: 30
-                        path: pane.installed ? Icons.check : Icons.phone
+                        size: 32
+                        name: pane.installed ? Icons.check : Icons.phone
                         color: pane.installed ? Theme.primaryContent : Theme.secondaryContainerContent
                     }
                     // A gentle pulse while it waits for the phone.
@@ -103,8 +108,10 @@ Column {
                 Row {
                     id: cable
                     anchors.verticalCenter: parent.verticalCenter
-                    x: pcBubble.x + pcBubble.width + 10
-                    width: phoneBubble.x - x - 10
+                    readonly property Item from: LayoutMirroring.enabled ? phoneBubble : pcBubble
+                    readonly property Item to: LayoutMirroring.enabled ? pcBubble : phoneBubble
+                    x: from.x + from.width + 10
+                    width: to.x - x - 10
                     spacing: 6
                     Repeater {
                         model: Math.max(0, Math.floor(cable.width / 12))
@@ -127,8 +134,8 @@ Column {
                         id: travel
                         running: pane.motion && pane.busy && pane.visible
                         loops: Animation.Infinite
-                        from: cable.x
-                        to: cable.x + cable.width - 12
+                        from: LayoutMirroring.enabled ? cable.x + cable.width - 12 : cable.x
+                        to: LayoutMirroring.enabled ? cable.x : cable.x + cable.width - 12
                         duration: 1100
                         easing.type: Easing.InOutSine
                     }
@@ -176,7 +183,7 @@ Column {
                     wrapMode: Text.WordWrap
                     text: Preferences.usbDebuggingAtStart()
                         ? qsTr("USB is turned off for this copy of NectarLink.")
-                        : qsTr("Use USB debugging is off in Settings › Connection & About.")
+                        : qsTr("Use USB debugging is off in Settings › Connection.")
                 }
                 Txt {
                     width: parent.width
@@ -371,8 +378,11 @@ Column {
         opacity: enabled ? 1 : 0.5
         Behavior on opacity { NumberAnimation { duration: Theme.fadeNormal } }
 
+        // The circle leads: on the right in a right-to-left language.
+        readonly property bool rtl: LayoutMirroring.enabled
         Rectangle {
             id: dot
+            x: step.rtl ? step.width - width : 0
             width: 30; height: 30
             radius: 15
             color: step.done ? Theme.primary : step.current ? Theme.primaryContainer : Theme.surfaceContainerHigh
@@ -390,8 +400,8 @@ Column {
                 id: tick
                 anchors.centerIn: parent
                 visible: step.done
-                width: 16; height: 16
-                path: Icons.check
+                size: 18
+                name: Icons.check
                 color: Theme.primaryContent
             }
             // A small pop when the step is done.
@@ -406,7 +416,7 @@ Column {
         // The line down to the next step, filling in once this one is done.
         Rectangle {
             visible: !step.last
-            x: dot.width / 2 - 1
+            x: dot.x + dot.width / 2 - 1
             y: dot.height + 4
             width: 2
             height: step.height - dot.height - 8
@@ -423,8 +433,8 @@ Column {
 
         Txt {
             id: header
-            x: dot.width + 14
-            width: step.width - x
+            x: step.rtl ? 0 : dot.width + 14
+            width: step.width - dot.width - 14
             y: (dot.height - height) / 2
             role: "body"
             weight: Font.DemiBold
@@ -491,13 +501,15 @@ Column {
         Behavior on color { ColorAnimation { duration: Theme.fadeNormal } }
         Row {
             id: hintRow
-            x: 12; y: 12
+            anchors.left: parent.left
+            anchors.leftMargin: 12
+            y: 12
             width: parent.width - 24
             spacing: 12
             Icon {
                 id: hintIcon
-                width: 20; height: 20
-                path: hint.iconPath
+                size: 24
+                name: hint.iconPath
                 color: hint.attention ? Theme.primaryContainerContent : Theme.surfaceContentVariant
                 SequentialAnimation on opacity {
                     running: hint.attention && hint.visible && pane.motion
@@ -583,7 +595,9 @@ Column {
 
         Column {
             id: rowCol
-            x: 14; y: 14
+            anchors.left: parent.left
+            anchors.leftMargin: 14
+            y: 14
             width: parent.width - 28
             spacing: 10
 
@@ -592,6 +606,7 @@ Column {
                 height: Math.max(phoneText.height, actionBtn.height)
                 Column {
                     id: phoneText
+                    anchors.left: parent.left
                     width: parent.width - actionBtn.width - 12
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 2
@@ -681,8 +696,8 @@ Column {
                     color: Theme.primary
                     Icon {
                         anchors.centerIn: parent
-                        width: 18; height: 18
-                        path: Icons.check
+                        size: 20
+                        name: Icons.check
                         color: Theme.primaryContent
                     }
                     scale: 1

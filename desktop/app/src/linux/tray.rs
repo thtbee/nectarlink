@@ -3,6 +3,8 @@
 //! for Continuity Camera & File Shelf, and D-Bus sleep/resume + XDG Desktop
 //! Portal appearance change listeners.
 
+#![allow(unsafe_code)]
+
 use std::{
     collections::HashMap,
     env,
@@ -17,13 +19,18 @@ use std::{
     time::{Duration, Instant},
 };
 
+use crate::{
+    settings::TrayClickAction,
+    tray_clicks::{self, Click},
+};
+
 /// What the user or the system asked for.
 #[allow(dead_code)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayEvent {
     Open,
-    LeftClick,
-    MiddleClick,
+    /// A click on the icon asked for this (#914). Never `None`.
+    Click(TrayClickAction),
     HoverOpen,
     HoverClose,
     Wheel(i32),
@@ -31,6 +38,7 @@ pub enum TrayEvent {
     FlyoutDismiss,
     CommandPalette,
     Shelf,
+    ShelfDismiss,
     TakePhoto,
     ScanDocument,
     FindPhone,
@@ -690,8 +698,9 @@ pub fn apply_no_activate_style_by_title(title: &str) {
     }
 }
 
-/// Parses a hotkey string such as `"Ctrl+Alt+C"`, `"Ctrl+Alt+Space"` or `"Ctrl+Shift+F9"` into
-/// `(HOT_KEY_MODIFIERS bits including MOD_NOREPEAT, virtual_key_code)`.
+/// Parses a hotkey string such as `"Ctrl+Alt+C"`, `"Ctrl+Alt+Space"`, `"Ctrl+Shift+F9"` or
+/// ``"Ctrl+`"`` into `(HOT_KEY_MODIFIERS bits including MOD_NOREPEAT, virtual_key_code)`.
+/// Punctuation keys come back as their US `VK_OEM_*` code ([`crate::hotkey_keys`]).
 pub fn parse_hotkey(spec: &str) -> Option<(u32, u32)> {
     let trimmed = spec.trim();
     if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("none") {
@@ -715,6 +724,11 @@ pub fn parse_hotkey(spec: &str) -> Option<(u32, u32)> {
                 if key_vk.is_some() {
                     return None;
                 }
+                // `, -, =, [, ], \, ;, ', comma, period and / (#1281).
+                if let Some(vk) = crate::hotkey_keys::vk(part) {
+                    key_vk = Some(vk);
+                    continue;
+                }
                 let vk = match lower.as_str() {
                     "space" | "spacebar" => 0x20,
                     "tab" => 0x09,
@@ -730,10 +744,6 @@ pub fn parse_hotkey(spec: &str) -> Option<(u32, u32)> {
                     "up" => 0x26,
                     "right" => 0x27,
                     "down" => 0x28,
-                    "plus" | "=" => 0xBB,
-                    "minus" | "-" => 0xBD,
-                    "comma" | "," => 0xBC,
-                    "period" | "." => 0xBE,
                     _ if part.len() == 1 => {
                         let b = part.as_bytes()[0];
                         if b.is_ascii_alphabetic() {
@@ -823,14 +833,11 @@ pub(crate) fn vk_to_x11_keysym(vk: u32) -> Option<libc::c_ulong> {
         0x26 => 0xFF52,                               // XK_Up
         0x27 => 0xFF53,                               // XK_Right
         0x28 => 0xFF54,                               // XK_Down
-        0xBB => 0x003D,                               // XK_equal ('+'/'=' key)
-        0xBD => 0x002D,                               // XK_minus
-        0xBC => 0x002C,                               // XK_comma
-        0xBE => 0x002E,                               // XK_period
         0x30..=0x39 => u64::from(vk),                 // XK_0..=XK_9
         0x41..=0x5A => u64::from(vk + 32),            // XK_a..=XK_z
         0x70..=0x7B => 0xFFBE + u64::from(vk - 0x70), // XK_F1..=XK_F12
-        _ => return None,
+        // XK_grave, XK_minus, XK_equal, XK_bracketleft and the rest (#1281).
+        _ => u64::from(crate::hotkey_keys::keysym(vk)?),
     };
     Some(keysym as libc::c_ulong)
 }
@@ -1074,14 +1081,11 @@ pub(crate) fn hotkey_to_portal_trigger(spec: &str) -> Option<String> {
         0x26 => "Up".into(),
         0x27 => "Right".into(),
         0x28 => "Down".into(),
-        0xBB => "equal".into(),
-        0xBD => "minus".into(),
-        0xBC => "comma".into(),
-        0xBE => "period".into(),
         0x30..=0x39 => char::from(vk as u8).to_string(),
         0x41..=0x5A => char::from((vk as u8).to_ascii_lowercase()).to_string(),
         0x70..=0x7B => format!("F{}", vk - 0x70 + 1),
-        _ => return None,
+        // "grave", "equal", "bracketleft" and the rest (#1281).
+        _ => crate::hotkey_keys::keysym_name(vk)?.into(),
     };
     parts.push(key_name);
     Some(parts.join("+"))
@@ -1195,7 +1199,8 @@ fn try_run_wayland_portal_shortcuts(stop: &AtomicBool, handler: &SharedHandler) 
     };
     let Ok(activated_rule) = zbus::MatchRule::builder()
         .msg_type(zbus::message::Type::Signal)
-        .interface("org.freedesktop.portal.GlobalShortcuts")
+        .sender("org.freedesktop.portal.Desktop")
+        .and_then(|b| b.interface("org.freedesktop.portal.GlobalShortcuts"))
         .and_then(|b| b.member("Activated"))
         .and_then(|b| b.path("/org/freedesktop/portal/desktop"))
         .map(|b| b.build())
@@ -1207,7 +1212,8 @@ fn try_run_wayland_portal_shortcuts(stop: &AtomicBool, handler: &SharedHandler) 
     }
     if let Ok(resp_rule) = zbus::MatchRule::builder()
         .msg_type(zbus::message::Type::Signal)
-        .interface("org.freedesktop.portal.Request")
+        .sender("org.freedesktop.portal.Desktop")
+        .and_then(|b| b.interface("org.freedesktop.portal.Request"))
         .and_then(|b| b.member("Response"))
         .map(|b| b.build())
     {
@@ -1279,6 +1285,7 @@ fn try_run_wayland_portal_shortcuts(stop: &AtomicBool, handler: &SharedHandler) 
         listed = true;
     }
 
+    let mut portal = super::DbusNameOwner::new("org.freedesktop.portal.Desktop");
     for msg in zbus::blocking::MessageIterator::from(&conn) {
         if stop.load(Ordering::Acquire) {
             break;
@@ -1289,8 +1296,13 @@ fn try_run_wayland_portal_shortcuts(stop: &AtomicBool, handler: &SharedHandler) 
         let hdr = msg.header();
         let iface = hdr.interface().map(|i| i.as_str());
         let member = hdr.member().map(|m| m.as_str());
+        let from_portal = matches!(
+            iface,
+            Some("org.freedesktop.portal.Request" | "org.freedesktop.portal.GlobalShortcuts")
+        ) && portal.sent(&conn, &msg);
 
-        if iface == Some("org.freedesktop.portal.Request")
+        if from_portal
+            && iface == Some("org.freedesktop.portal.Request")
             && member == Some("Response")
             && let Ok((code, results)) = msg.body().deserialize::<(u32, HashMap<String, OwnedValue>)>()
         {
@@ -1338,7 +1350,8 @@ fn try_run_wayland_portal_shortcuts(stop: &AtomicBool, handler: &SharedHandler) 
             }
         }
 
-        if iface == Some("org.freedesktop.portal.GlobalShortcuts")
+        if from_portal
+            && iface == Some("org.freedesktop.portal.GlobalShortcuts")
             && member == Some("Activated")
             && let Ok((_sess, shortcut_id, _ts, _opts)) =
                 msg.body().deserialize::<(OwnedObjectPath, String, u64, HashMap<String, OwnedValue>)>()
@@ -1365,28 +1378,6 @@ fn spawn_wayland_global_shortcuts_listener(stop: Arc<AtomicBool>, handler: Arc<S
 pub fn is_portal_appearance_setting(namespace: &str, key: &str) -> bool {
     namespace.trim() == "org.freedesktop.appearance"
         && matches!(key.trim(), "color-scheme" | "contrast" | "accent-color")
-}
-
-/// Returns true when a line from `gdbus monitor` or `dbus-monitor` indicates
-/// `org.freedesktop.login1.Manager.PrepareForSleep(false)` (system waking up).
-pub fn is_prepare_for_sleep_resume_line(line: &str) -> bool {
-    let trimmed = line.trim();
-    if !trimmed.contains("PrepareForSleep") {
-        return false;
-    }
-    trimmed.contains("(false") || trimmed.contains("boolean false") || trimmed.ends_with(" false")
-}
-
-/// Returns true when a line from `gdbus monitor` or `dbus-monitor` indicates
-/// an `org.freedesktop.portal.Settings.SettingChanged` signal for
-/// `"org.freedesktop.appearance"` (`"color-scheme"`, `"contrast"`, or `"accent-color"`).
-pub fn is_portal_appearance_changed_line(line: &str) -> bool {
-    let trimmed = line.trim();
-    trimmed.contains("SettingChanged")
-        && trimmed.contains("org.freedesktop.appearance")
-        && (trimmed.contains("color-scheme")
-            || trimmed.contains("contrast")
-            || trimmed.contains("accent-color"))
 }
 
 type TrayEventHandler = Box<dyn Fn(TrayEvent) + Send + Sync>;
@@ -1431,11 +1422,8 @@ pub fn set_one_colour(on: bool) {
     if on && let Err(e) = install_one_colour_icon() {
         tracing::debug!(error = %e, "couldn't add the one-color tray icon to the icon theme");
     }
-    crate::bridge::native::ffi::linux_tray_set_one_colour(
-        on,
-        ONE_COLOUR_ICON,
-        &tray_icon_cache_path().to_string_lossy(),
-    );
+    let icon_path = tray_icon_cache_path().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+    crate::bridge::native::ffi::linux_tray_set_one_colour(on, ONE_COLOUR_ICON, &icon_path);
 }
 
 /// Puts the icon in the user's hicolor theme, where the panel finds it by
@@ -1444,6 +1432,8 @@ fn install_one_colour_icon() -> Result<()> {
     let Some(data) = dirs::data_dir().filter(|p| p.is_absolute()) else {
         return Err(std::io::Error::other("no data folder"));
     };
+    // Earlier versions put it with the full-colour icons; one copy is enough.
+    let _ = std::fs::remove_file(old_one_colour_icon_path(&data));
     let path = one_colour_icon_path(&data);
     if std::fs::read_to_string(&path).is_ok_and(|now| now == ONE_COLOUR_SVG) {
         return Ok(());
@@ -1454,16 +1444,36 @@ fn install_one_colour_icon() -> Result<()> {
     std::fs::write(&path, ONE_COLOUR_SVG)
 }
 
+/// Symbolic icons have their own folder in the hicolor theme, where panels
+/// and the GNOME and KDE icon loaders look for `-symbolic` names.
 fn one_colour_icon_path(data_dir: &std::path::Path) -> PathBuf {
+    data_dir.join("icons/hicolor/symbolic/apps").join(format!("{ONE_COLOUR_ICON}.svg"))
+}
+
+/// Where versions up to 0.1.6 put it.
+fn old_one_colour_icon_path(data_dir: &std::path::Path) -> PathBuf {
     data_dir.join("icons/hicolor/scalable/apps").join(format!("{ONE_COLOUR_ICON}.svg"))
 }
 
-fn tray_icon_cache_path() -> PathBuf {
+fn verified_tmp_cache_dir(base: &std::path::Path, euid: u32) -> Option<PathBuf> {
+    use std::os::unix::fs::{DirBuilderExt, MetadataExt};
+
+    let dir = base.join(format!("nectarlink-{euid}"));
+    let _ = std::fs::DirBuilder::new().recursive(true).mode(0o700).create(&dir);
+    let meta = std::fs::symlink_metadata(&dir).ok()?;
+    if meta.file_type().is_symlink() || !meta.is_dir() || meta.uid() != euid || (meta.mode() & 0o077) != 0 {
+        return None;
+    }
+    Some(dir)
+}
+
+fn tray_icon_cache_path() -> Option<PathBuf> {
     if let Some(dir) = dirs::runtime_dir().or_else(dirs::cache_dir).filter(|p| p.is_absolute()) {
-        dir.join("nectarlink").join("tray-icon.png")
+        Some(dir.join("nectarlink").join("tray-icon.png"))
     } else {
-        let uid = unsafe { libc::geteuid() };
-        env::temp_dir().join(format!("nectarlink-{uid}")).join("tray-icon.png")
+        // SAFETY: `geteuid` takes no arguments and cannot fail.
+        let euid = unsafe { libc::geteuid() };
+        verified_tmp_cache_dir(&env::temp_dir(), euid).map(|dir| dir.join("tray-icon.png"))
     }
 }
 
@@ -1472,7 +1482,8 @@ fn spawn_login1_sleep_listener(stop: Arc<AtomicBool>, handler: Arc<SharedHandler
         let Ok(conn) = zbus::blocking::Connection::system() else { return };
         let Ok(rule) = zbus::MatchRule::builder()
             .msg_type(zbus::message::Type::Signal)
-            .interface("org.freedesktop.login1.Manager")
+            .sender("org.freedesktop.login1")
+            .and_then(|b| b.interface("org.freedesktop.login1.Manager"))
             .and_then(|b| b.member("PrepareForSleep"))
             .map(|b| b.build())
         else {
@@ -1482,6 +1493,7 @@ fn spawn_login1_sleep_listener(stop: Arc<AtomicBool>, handler: Arc<SharedHandler
         if dbus.add_match_rule(rule).is_err() {
             return;
         }
+        let mut login1 = super::DbusNameOwner::new("org.freedesktop.login1");
         for msg in zbus::blocking::MessageIterator::from(&conn) {
             if stop.load(Ordering::Acquire) {
                 break;
@@ -1490,6 +1502,7 @@ fn spawn_login1_sleep_listener(stop: Arc<AtomicBool>, handler: Arc<SharedHandler
             let hdr = msg.header();
             if hdr.interface().map(|i| i.as_str()) == Some("org.freedesktop.login1.Manager")
                 && hdr.member().map(|m| m.as_str()) == Some("PrepareForSleep")
+                && login1.sent(&conn, &msg)
                 && let Ok(going_to_sleep) = msg.body().deserialize::<bool>()
                 && !going_to_sleep
             {
@@ -1504,7 +1517,8 @@ fn spawn_portal_appearance_listener(stop: Arc<AtomicBool>, handler: Arc<SharedHa
         let Ok(conn) = zbus::blocking::Connection::session() else { return };
         let Ok(rule) = zbus::MatchRule::builder()
             .msg_type(zbus::message::Type::Signal)
-            .interface("org.freedesktop.portal.Settings")
+            .sender("org.freedesktop.portal.Desktop")
+            .and_then(|b| b.interface("org.freedesktop.portal.Settings"))
             .and_then(|b| b.member("SettingChanged"))
             .map(|b| b.build())
         else {
@@ -1514,6 +1528,7 @@ fn spawn_portal_appearance_listener(stop: Arc<AtomicBool>, handler: Arc<SharedHa
         if dbus.add_match_rule(rule).is_err() {
             return;
         }
+        let mut portal = super::DbusNameOwner::new("org.freedesktop.portal.Desktop");
         for msg in zbus::blocking::MessageIterator::from(&conn) {
             if stop.load(Ordering::Acquire) {
                 break;
@@ -1522,6 +1537,7 @@ fn spawn_portal_appearance_listener(stop: Arc<AtomicBool>, handler: Arc<SharedHa
             let hdr = msg.header();
             if hdr.interface().map(|i| i.as_str()) == Some("org.freedesktop.portal.Settings")
                 && hdr.member().map(|m| m.as_str()) == Some("SettingChanged")
+                && portal.sent(&conn, &msg)
                 && let Ok((namespace, key, _val)) =
                     msg.body().deserialize::<(String, String, zbus::zvariant::OwnedValue)>()
                 && is_portal_appearance_setting(&namespace, &key)
@@ -1532,11 +1548,26 @@ fn spawn_portal_appearance_listener(stop: Arc<AtomicBool>, handler: Arc<SharedHa
     });
 }
 
+/// A click on the icon, as Qt reported it. Qt has no middle double-click: the
+/// dispatcher takes two quick middle-clicks as one.
+pub(crate) fn parse_tray_click(line: &str) -> Option<Click> {
+    match line.trim() {
+        "LEFT_CLICK" => Some(Click::Left),
+        "DOUBLE_CLICK" => Some(Click::Double),
+        "MIDDLE_CLICK" => Some(Click::Middle),
+        _ => None,
+    }
+}
+
+/// The desktop's double-click time, as Qt has it. Also for the media tray
+/// icon (#911).
+pub(super) fn double_click_time() -> Duration {
+    Duration::from_millis(u64::from(crate::bridge::native::ffi::linux_tray_double_click_ms()).max(1))
+}
+
 pub(crate) fn parse_tray_helper_action(line: &str) -> Option<TrayEvent> {
     match line.trim() {
         "OPEN" => Some(TrayEvent::Open),
-        "LEFT_CLICK" => Some(TrayEvent::LeftClick),
-        "MIDDLE_CLICK" => Some(TrayEvent::MiddleClick),
         "NOW_PLAYING" => Some(TrayEvent::NowPlaying),
         "COMMAND_PALETTE" => Some(TrayEvent::CommandPalette),
         "SHELF" => Some(TrayEvent::Shelf),
@@ -1582,12 +1613,20 @@ pub fn activate_flyout_window(_title: &str) {}
 
 pub fn set_flyout_watching(_watching: bool) {}
 
+/// Windows only: the Shelf takes focus here, and closes when it loses it.
+pub fn set_shelf_watching(_title: &str, _watching: bool) {}
+
+/// Windows only: elsewhere a press outside the Shelf closes it straight away.
+pub fn mouse_button_held() -> bool {
+    false
+}
+
 pub struct Tray {
     tooltip: Mutex<String>,
     #[allow(dead_code)]
     labels: Mutex<MenuLabels>,
     find_phone_enabled: Mutex<bool>,
-    icon_path: PathBuf,
+    icon_path: Option<PathBuf>,
     stop: Arc<AtomicBool>,
     handler: Arc<SharedHandler>,
     threads: Mutex<Vec<JoinHandle<()>>>,
@@ -1610,8 +1649,10 @@ impl Tray {
         handler: impl Fn(TrayEvent) + Send + Sync + 'static,
     ) -> Result<Tray> {
         let icon_path = tray_icon_cache_path();
-        if let Err(e) = super::icon::write_png(&icon_path, 32) {
-            tracing::debug!(error = %e, path = %icon_path.display(), "could not write tray icon PNG");
+        if let Some(ref path) = icon_path
+            && let Err(e) = super::icon::write_png(path, 32)
+        {
+            tracing::debug!(error = %e, path = %path.display(), "could not write tray icon PNG");
         }
 
         let stop = Arc::new(AtomicBool::new(false));
@@ -1622,8 +1663,10 @@ impl Tray {
             record_foreground_window();
 
             // 0. Qt QSystemTrayIcon + QMenu on the main GUI thread.
+            let icon_path_str =
+                icon_path.as_deref().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
             crate::bridge::native::ffi::linux_tray_setup(
-                &icon_path.to_string_lossy(),
+                &icon_path_str,
                 tooltip,
                 &labels.open,
                 &labels.now_playing,
@@ -1642,21 +1685,43 @@ impl Tray {
             let stop_clone = Arc::clone(&stop);
             let handler_clone = Arc::clone(&shared_handler);
             if let Ok(handle) = std::thread::Builder::new().name("tray-qt-actions".into()).spawn(move || {
+                let mut clicks = tray_clicks::Dispatcher::default();
                 while !stop_clone.load(Ordering::Acquire) {
-                    let action = crate::bridge::native::ffi::linux_tray_wait_action(200);
+                    // Wake for a click waiting to see if a second one follows.
+                    let timeout = clicks
+                        .wait(double_click_time(), Instant::now())
+                        .map_or(200, |wait| u32::try_from(wait.as_millis()).unwrap_or(200).clamp(1, 200));
+                    let action = crate::bridge::native::ffi::linux_tray_wait_action(timeout);
                     if stop_clone.load(Ordering::Acquire) {
                         break;
                     }
-                    if !action.is_empty()
-                        && let Some(ev) = parse_tray_helper_action(&action)
-                    {
-                        if matches!(
-                            ev,
-                            TrayEvent::CommandPalette | TrayEvent::TakePhoto | TrayEvent::ScanDocument
-                        ) {
+                    let (actions, interval, now) =
+                        (tray_clicks::Actions::current(), double_click_time(), Instant::now());
+                    let outcome = match parse_tray_click(&action) {
+                        Some(click) => clicks.click(click, actions, interval, now),
+                        None => {
+                            if !action.is_empty()
+                                && let Some(ev) = parse_tray_helper_action(&action)
+                            {
+                                if matches!(
+                                    ev,
+                                    TrayEvent::CommandPalette
+                                        | TrayEvent::TakePhoto
+                                        | TrayEvent::ScanDocument
+                                ) {
+                                    record_foreground_window();
+                                }
+                                handler_clone.emit(ev);
+                            }
+                            clicks.timer(actions, interval, now)
+                        }
+                    };
+                    for action in outcome.run {
+                        // As from the menu: the palette acts on the window that was in front.
+                        if action == TrayClickAction::CommandPalette {
                             record_foreground_window();
                         }
-                        handler_clone.emit(ev);
+                        handler_clone.emit(TrayEvent::Click(action));
                     }
                 }
             }) {
@@ -1741,6 +1806,10 @@ mod one_colour_tests {
         assert!(!ONE_COLOUR_SVG.contains("#FFFFFF"));
         assert_eq!(
             one_colour_icon_path(std::path::Path::new("/home/a/.local/share")),
+            PathBuf::from("/home/a/.local/share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg")
+        );
+        assert_eq!(
+            old_one_colour_icon_path(std::path::Path::new("/home/a/.local/share")),
             PathBuf::from("/home/a/.local/share/icons/hicolor/scalable/apps/nectarlink-symbolic.svg")
         );
     }
@@ -1817,26 +1886,34 @@ mod tests {
         assert!(parse_hotkey("Ctrl+Alt+C+D").is_none());
         assert!(parse_hotkey("Ctrl+F13").is_none());
         assert!(parse_hotkey("Ctrl+UnknownKey").is_none());
+        assert!(parse_hotkey("`").is_none(), "punctuation needs a modifier too");
+        assert!(parse_hotkey("Ctrl+`+C").is_none());
     }
 
     #[test]
-    fn sleep_and_portal_appearance_parsers_match_signals() {
-        assert!(is_prepare_for_sleep_resume_line(
-            "/org/freedesktop/login1: org.freedesktop.login1.Manager.PrepareForSleep (false,)"
-        ));
-        assert!(!is_prepare_for_sleep_resume_line(
-            "/org/freedesktop/login1: org.freedesktop.login1.Manager.PrepareForSleep (true,)"
-        ));
-
-        assert!(is_portal_appearance_changed_line(
-            "/org/freedesktop/portal/desktop: org.freedesktop.portal.Settings.SettingChanged ('org.freedesktop.appearance', 'color-scheme', <uint32 1>)"
-        ));
-        assert!(is_portal_appearance_changed_line(
-            "/org/freedesktop/portal/desktop: org.freedesktop.portal.Settings.SettingChanged ('org.freedesktop.appearance', 'contrast', <uint32 0>)"
-        ));
-        assert!(!is_portal_appearance_changed_line(
-            "/org/freedesktop/portal/desktop: org.freedesktop.portal.Settings.SettingChanged ('org.gnome.desktop.interface', 'font-name', <'Sans 11'>)"
-        ));
+    fn punctuation_keys_become_x11_keysyms_and_portal_triggers() {
+        // Left Ctrl+` for the Shelf (#1281).
+        assert_eq!(parse_hotkey("Ctrl+`"), Some((MOD_CONTROL | MOD_NOREPEAT, 0xC0)));
+        assert_eq!(vk_to_x11_keysym(0xC0), Some(0x60), "XK_grave");
+        assert_eq!(hotkey_to_portal_trigger("Ctrl+`").as_deref(), Some("CTRL+grave"));
+        assert_eq!(hotkey_to_portal_trigger("Ctrl+Shift+/").as_deref(), Some("CTRL+SHIFT+slash"));
+        assert_eq!(hotkey_to_portal_trigger("Super+[").as_deref(), Some("LOGO+bracketleft"));
+        assert_eq!(hotkey_to_portal_trigger("Ctrl+Plus").as_deref(), Some("CTRL+equal"));
+        for (name, keysym) in [
+            ("-", 0x2D),
+            ("=", 0x3D),
+            ("[", 0x5B),
+            ("]", 0x5D),
+            ("\\", 0x5C),
+            (";", 0x3B),
+            ("'", 0x27),
+            (",", 0x2C),
+            (".", 0x2E),
+            ("/", 0x2F),
+        ] {
+            let (_, vk) = parse_hotkey(&format!("Ctrl+{name}")).expect(name);
+            assert_eq!(vk_to_x11_keysym(vk), Some(keysym), "{name}");
+        }
     }
 
     #[test]
@@ -1867,15 +1944,55 @@ mod tests {
         let tray = Tray::create("NectarLink", labels, |_| {}).expect("create tray");
         tray.set_tooltip("NectarLink · Pixel 9");
         tray.set_find_phone_enabled(true);
-        assert!(tray.icon_path.exists());
+        assert!(tray.icon_path.as_deref().is_some_and(std::path::Path::exists));
         drop(tray);
+    }
+
+    #[test]
+    fn tmp_cache_dir_requires_private_owned_directory() {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
+
+        // SAFETY: `geteuid` takes no arguments and cannot fail.
+        let euid = unsafe { libc::geteuid() };
+
+        // Fresh directory is created with mode 0o700 and accepted.
+        let fresh = tempfile::tempdir().expect("tempdir");
+        let created = verified_tmp_cache_dir(fresh.path(), euid).expect("fresh cache dir");
+        let meta = std::fs::symlink_metadata(&created).expect("metadata");
+        assert!(meta.is_dir());
+        assert!(!meta.file_type().is_symlink());
+        assert_eq!(meta.uid(), euid);
+        assert_eq!(meta.mode() & 0o077, 0);
+
+        // Group- or world-accessible permissions are rejected.
+        std::fs::set_permissions(&created, std::fs::Permissions::from_mode(0o755)).expect("chmod 755");
+        assert!(verified_tmp_cache_dir(fresh.path(), euid).is_none());
+
+        // A symlink at the target path is rejected.
+        let link_base = tempfile::tempdir().expect("link tempdir");
+        let target_dir = link_base.path().join("other");
+        std::fs::create_dir(&target_dir).expect("target dir");
+        symlink(&target_dir, link_base.path().join(format!("nectarlink-{euid}"))).expect("symlink");
+        assert!(verified_tmp_cache_dir(link_base.path(), euid).is_none());
+
+        // A regular file at the target path is rejected.
+        let file_base = tempfile::tempdir().expect("file tempdir");
+        std::fs::write(file_base.path().join(format!("nectarlink-{euid}")), b"").expect("regular file");
+        assert!(verified_tmp_cache_dir(file_base.path(), euid).is_none());
+
+        // A directory owned by a different uid than expected is rejected.
+        let uid_base = tempfile::tempdir().expect("uid tempdir");
+        assert!(verified_tmp_cache_dir(uid_base.path(), euid.wrapping_add(1)).is_none());
     }
 
     #[test]
     fn parse_tray_helper_action_maps_all_menu_items() {
         assert_eq!(parse_tray_helper_action("OPEN\n"), Some(TrayEvent::Open));
-        assert_eq!(parse_tray_helper_action("LEFT_CLICK"), Some(TrayEvent::LeftClick));
-        assert_eq!(parse_tray_helper_action("MIDDLE_CLICK"), Some(TrayEvent::MiddleClick));
+        assert_eq!(parse_tray_helper_action("LEFT_CLICK"), None);
+        assert_eq!(parse_tray_click("LEFT_CLICK"), Some(Click::Left));
+        assert_eq!(parse_tray_click("DOUBLE_CLICK\n"), Some(Click::Double));
+        assert_eq!(parse_tray_click("MIDDLE_CLICK"), Some(Click::Middle));
+        assert_eq!(parse_tray_click("OPEN"), None);
         assert_eq!(parse_tray_helper_action("NOW_PLAYING"), Some(TrayEvent::NowPlaying));
         assert_eq!(parse_tray_helper_action("COMMAND_PALETTE"), Some(TrayEvent::CommandPalette));
         assert_eq!(parse_tray_helper_action("SHELF"), Some(TrayEvent::Shelf));

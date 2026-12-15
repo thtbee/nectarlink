@@ -10,6 +10,7 @@ import android.graphics.drawable.Icon
 import android.os.Bundle
 import android.util.Log
 import androidx.core.graphics.drawable.toBitmap
+import app.nectarlink.android.ui.finishOverlay
 
 /**
  * Behind an "Open with banking pause" home screen shortcut: pauses first,
@@ -21,16 +22,17 @@ class OpenWithPauseActivity : Activity() {
         super.onCreate(savedInstanceState)
         val pkg = intent.getStringExtra(EXTRA_PACKAGE)
         if (pkg != null && pkg in BankingPause.apps(this)) {
-            if (BankingPause.isReady(this) && app.nectarlink.android.ui.Preferences.isBackgroundServiceEnabled(this)) {
-                app.nectarlink.android.service.ConnectionService.start(applicationContext)
+            if (BankingPause.isReady(this) && app.nectarlink.android.ui.Preferences.isBackgroundServiceEnabled(this) &&
+                app.nectarlink.android.service.ConnectionService.start(applicationContext, fromForeground = true)
+            ) {
                 BankingPause.pause(applicationContext, bank = pkg, fromShortcut = true)
             }
             packageManager.getLaunchIntentForPackage(pkg)?.let { launch ->
                 runCatching { startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    .onFailure { Log.w(TAG, "couldn't open the banking app", it) }
+                    .onFailure { Log.w(TAG, "couldn't open the banking app: ${it.javaClass.name}") }
             }
         }
-        finish()
+        finishOverlay()
     }
 
     companion object {
@@ -55,6 +57,7 @@ class OpenWithPauseActivity : Activity() {
             val intent = Intent(context, OpenWithPauseActivity::class.java)
                 .setAction(Intent.ACTION_VIEW)
                 .putExtra(EXTRA_PACKAGE, pkg)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
             val bitmap = context.packageManager.getApplicationIcon(pkg).toBitmap(ICON_PX, ICON_PX)
             val shortcut = ShortcutInfo.Builder(context, shortcutId(pkg))
                 .setShortLabel(label)
@@ -63,7 +66,7 @@ class OpenWithPauseActivity : Activity() {
                 .setIntent(intent)
                 .build()
             manager.requestPinShortcut(shortcut, null)
-        }.onFailure { Log.w(TAG, "couldn't add the shortcut", it) }.getOrDefault(false)
+        }.onFailure { Log.w(TAG, "couldn't add the shortcut: ${it.javaClass.name}") }.getOrDefault(false)
 
         private const val ICON_PX = 192
     }

@@ -58,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.detached
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.webcam.WebcamService
 
 @Composable
@@ -96,13 +97,13 @@ fun WebcamScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
-        WebcamService.refreshCapabilities(context)
-    }
-
     LaunchedEffect(initialHeight, initialCamera) {
+        if (initialCamera != null) {
+            WebcamService.setCamera(initialCamera, context)
+        } else {
+            WebcamService.refreshCapabilities(context)
+        }
         if (initialHeight != null) WebcamService.setResolutionHeight(initialHeight)
-        if (initialCamera != null) WebcamService.setCamera(initialCamera, context)
     }
 
     LaunchedEffect(autoStart, hasCameraPermission, device.online) {
@@ -146,7 +147,7 @@ fun WebcamScreen(
             ) {
                 IconButton(onClick = onBack) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_back),
+                        painter = painterResource(NectarIcons.Back),
                         contentDescription = stringResource(R.string.action_back),
                     )
                 }

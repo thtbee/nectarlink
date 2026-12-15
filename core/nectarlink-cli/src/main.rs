@@ -19,6 +19,8 @@ use nectarlink_core::{
 };
 use tokio::sync::broadcast::error::RecvError;
 
+mod daemon;
+
 #[derive(Parser, Debug)]
 #[command(name = "nectarlink", version, about = "NectarLink command-line client")]
 struct Cli {
@@ -116,6 +118,16 @@ enum Command {
         #[arg(long)]
         off: bool,
     },
+    /// Measure the round trip and speed to a paired device on the way it's
+    /// connected now (about 5 seconds, at most 128 MiB each way).
+    LinkTest {
+        /// Paired device (omit when only one is paired).
+        device: Option<String>,
+        /// Test the speed through a relay or straight over the internet too:
+        /// that can use mobile data.
+        #[arg(long)]
+        over_relay: bool,
+    },
     /// Tell a device where to reach this one (when discovery is blocked).
     Connect {
         device: String,
@@ -148,6 +160,21 @@ enum Command {
     },
     /// Stay online and print events until Ctrl+C.
     Run,
+    /// Keep this computer online as a NectarLink server without a screen,
+    /// until Ctrl+C or `nectarlink stop`. Other commands then go through it.
+    Daemon {
+        /// The config file (default: $NECTARLINK_CONFIG, then
+        /// <config dir>/nectarlink/node.toml).
+        #[arg(long)]
+        config: Option<PathBuf>,
+        /// Check the config, print the settings it gives and exit.
+        #[arg(long)]
+        check: bool,
+    },
+    /// Show the running daemon: its name, folders and paired devices.
+    Status,
+    /// Stop the running daemon.
+    Stop,
     /// Send files to a paired device and wait until they've arrived.
     Send {
         device: String,
@@ -1259,6 +1286,7 @@ fn sample_chat_notifications() -> Vec<Notification> {
             actions: reply_actions(),
             silent: true,
             ongoing: false,
+            sounded: false,
             icon: Some(sample_icon(2)),
             image: None,
             live: None,
@@ -1296,6 +1324,7 @@ fn sample_chat_notifications() -> Vec<Notification> {
             actions: reply_actions(),
             silent: true,
             ongoing: false,
+            sounded: false,
             icon: Some(sample_icon(1)),
             image: None,
             live: None,
@@ -1977,7 +2006,7 @@ impl Platform for TerminalPlatform {
             });
         }
     }
-    fn phone_apps(&self) -> std::result::Result<Vec<nectarlink_core::PhoneApp>, String> {
+    fn phone_apps(&self, _with_off: bool) -> std::result::Result<Vec<nectarlink_core::PhoneApp>, String> {
         if !SCREEN_APPS.load(std::sync::atomic::Ordering::Relaxed) {
             return Err("not offering apps (run `screen --apps`)".into());
         }
@@ -1990,6 +2019,10 @@ impl Platform for TerminalPlatform {
                 icon: Some(sample_icon(i)),
                 user_id: None,
                 profile_kind: None,
+                off: false,
+                system: false,
+                removed: false,
+                no_launcher: false,
             })
             .collect())
     }
@@ -2227,6 +2260,8 @@ impl Platform for TerminalPlatform {
                 .load(std::sync::atomic::Ordering::Relaxed)
                 .then(|| nectarlink_core::CallControls { can_hold: true, ..Default::default() }),
             app: None,
+            quiet: None,
+            silenced: false,
         };
         *CALL.lock().unwrap() = Some(call.clone());
         CALL_LOG.lock().unwrap().push(nectarlink_core::CallLogEntry {
@@ -2691,6 +2726,25 @@ fn main() -> Result<()> {
                         .await;
                 }
 
+                if let Command::Daemon { config, check } = &cli.command {
+                    return daemon::run(config.as_deref(), cli.data_dir.as_deref(), *check).await.map(|()| 0);
+                }
+                // With a daemon running, these go through it (#731). The
+                // testing options configure a node of the command's own.
+                let testing = cli.as_phone
+                    || cli.localsend
+                    || !cli.offers.is_empty()
+                    || cli.battery.is_some()
+                    || cli.storage_root.is_some()
+                    || cli.usb_port.is_some()
+                    || cli.adb_server.is_some();
+                let (forward, name) = forwardable(&cli.command);
+                if (!testing || matches!(cli.command, Command::Status | Command::Stop))
+                    && let Some(code) = daemon::forward(cli.data_dir.as_deref(), forward, &name).await?
+                {
+                    return Ok(code);
+                }
+
                 let node = Box::pin(start_node(&cli)).await?;
                 let result = Box::pin(run(&cli, &node)).await;
                 node.shutdown().await;
@@ -2705,11 +2759,53 @@ fn main() -> Result<()> {
     Ok(())
 }
 
+/// What a running daemon does for `command`, and the command's name for
+/// saying it doesn't.
+fn forwardable(command: &Command) -> (Option<daemon::Forward>, String) {
+    use daemon::Forward;
+    let forward = match command {
+        Command::Status => Some(Forward::Status),
+        Command::Id => Some(Forward::Id),
+        Command::Stop => Some(Forward::Stop),
+        Command::Devices { .. } => Some(Forward::Devices),
+        Command::Ring { device, off } => Some(Forward::Ring { device: device.clone(), off: *off }),
+        Command::Send { device, files, open } => {
+            Some(Forward::Send { device: device.clone(), files: files.clone(), open: *open })
+        }
+        Command::Clip { device, text: Some(text), image: None } => {
+            Some(Forward::Clip { device: device.clone(), text: text.clone() })
+        }
+        Command::Toggle { device, name, state } => Some(Forward::Toggle {
+            device: device.clone(),
+            name: name.clone(),
+            on: state.map(|s| matches!(s, OnOff::On)),
+        }),
+        Command::Unpair { device } => Some(Forward::Unpair { device: device.clone() }),
+        Command::Pair => Some(Forward::Pair),
+        _ => None,
+    };
+    (forward, command_name(command))
+}
+
+/// `LinkTest { .. }` → `link-test`, as typed on the command line.
+fn command_name(command: &Command) -> String {
+    let debug = format!("{command:?}");
+    let mut name = String::new();
+    for c in debug.chars().take_while(char::is_ascii_alphanumeric) {
+        if c.is_ascii_uppercase() && !name.is_empty() {
+            name.push('-');
+        }
+        name.push(c.to_ascii_lowercase());
+    }
+    name
+}
+
 async fn start_node(cli: &Cli) -> Result<Node> {
     let data_dir = match &cli.data_dir {
         Some(dir) => dir.clone(),
         None => dirs::data_local_dir().context("no local data directory")?.join("Nectarlink").join("cli"),
     };
+    daemon::hold_for_command(&data_dir)?;
     let name = cli.name.clone().unwrap_or_else(|| {
         hostname::get().ok().and_then(|h| h.into_string().ok()).unwrap_or_else(|| "NectarLink CLI".into())
     });
@@ -2792,6 +2888,7 @@ async fn start_node(cli: &Cli) -> Result<Node> {
                 toggles_on: Vec::new(),
                 wifi: None,
                 bluetooth: None,
+                locked: None,
             })
             .await;
     }
@@ -2814,6 +2911,8 @@ async fn start_node(cli: &Cli) -> Result<Node> {
             cell_bars: None,
             cell_type: None,
             wifi_bars: None,
+            unplug_at: None,
+            plug_in_at: None,
         })
         .await;
     }
@@ -2941,6 +3040,23 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
             let id = resolve(node, device)?;
             node.unpair(id).await?;
             println!("✓ Unpaired.");
+        }
+        Command::LinkTest { device, over_relay } => {
+            let id = match device {
+                Some(device) => resolve(node, device)?,
+                None => match node.paired_devices()?.as_slice() {
+                    [one] => one.id,
+                    [] => bail!("no paired device; pair one first"),
+                    _ => bail!("more than one device is paired; name the one to test"),
+                },
+            };
+            wait_until_online(node, id).await?;
+            if *over_relay {
+                println!("Over the internet the speed test can use up to 256 MiB of mobile data.");
+            }
+            println!("Testing…");
+            let test = node.link_test(id, *over_relay).await.context("link test failed")?;
+            println!("{}", link_test_line(&test));
         }
         Command::Caps { device, wait } => {
             let id = resolve(node, device)?;
@@ -3095,7 +3211,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
             node.update_power(node_power(cli), with_base_caps(offers)).await;
             let id = resolve(node, device)?;
             wait_until_online(node, id).await?;
-            let touch = |action, x, y| MirrorInput::Touch { action, x, y };
+            let touch = |action, x, y| MirrorInput::Touch { action, x, y, pointer: 0 };
             let inputs = match action {
                 InputArg::Tap { x, y } => {
                     vec![touch(TouchAction::Down, *x, *y), touch(TouchAction::Up, *x, *y)]
@@ -3390,6 +3506,9 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 sound_only: false,
                 display: None,
                 app_user: None,
+                window: None,
+                no_prompt: false,
+                notification_key: None,
             };
             node.mirror_start(id, options).await.context("the phone didn't ask its user")?;
             println!(
@@ -3415,7 +3534,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 let (x, y): (f32, f32) = (x.trim().parse()?, y.trim().parse()?);
                 use nectarlink_core::{MirrorInput, TouchAction};
                 for action in [TouchAction::Down, TouchAction::Up] {
-                    node.mirror_input(id, session, MirrorInput::Touch { action, x, y })
+                    node.mirror_input(id, session, MirrorInput::Touch { action, x, y, pointer: 0 })
                         .await
                         .context("not sent")?;
                 }
@@ -3601,6 +3720,9 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 sound_only: false,
                 display: None,
                 app_user: None,
+                window: None,
+                no_prompt: false,
+                notification_key: None,
             };
             node.mirror_start(id, options).await.context("the PC didn't stream it")?;
             println!("Watching {player}; recording for {seconds} s after the first frame.");
@@ -3704,6 +3826,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                     }],
                     silent: true,
                     ongoing: false,
+                    sounded: false,
                     icon: Some(sample_icon(2)),
                     image: None,
                     live: None,
@@ -3862,6 +3985,8 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 controls: (*answered && !*basic && app.is_none())
                     .then(|| nectarlink_core::CallControls { can_hold: true, ..Default::default() }),
                 app: app.clone(),
+                quiet: None,
+                silenced: false,
             };
             *CALL.lock().unwrap() = Some(call.clone());
             node.call_changed(call).await.context("can't tell PCs")?;
@@ -3960,6 +4085,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                     actions,
                     silent: true,
                     ongoing: false,
+                    sounded: false,
                     icon: None,
                     image: None,
                     live: None,
@@ -3982,6 +4108,8 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                     since: Some(now - 83_000),
                     controls: Some(nectarlink_core::CallControls { can_hold: true, ..Default::default() }),
                     app: None,
+                    quiet: None,
+                    silenced: false,
                 };
                 *CALL.lock().unwrap() = Some(call.clone());
                 node.call_changed(call).await.context("can't tell PCs")?;
@@ -4372,6 +4500,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 actions,
                 silent: *silent,
                 ongoing: *ongoing,
+                sounded: false,
                 icon: None,
                 image,
                 live: live.clone(),
@@ -4394,6 +4523,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                     actions: Vec::new(),
                     silent: true,
                     ongoing: false,
+                    sounded: false,
                     icon: None,
                     image: None,
                     live: None,
@@ -4443,9 +4573,13 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
             println!("Notification sent to connected PCs (and to others when they connect).");
             watch(node, false).await?;
         }
-        Command::NotifyWhen { .. } | Command::Mcp { .. } | Command::Do { .. } | Command::Actions { .. } => {
-            unreachable!("handled in main")
-        }
+        Command::NotifyWhen { .. }
+        | Command::Mcp { .. }
+        | Command::Do { .. }
+        | Command::Actions { .. }
+        | Command::Daemon { .. }
+        | Command::Status
+        | Command::Stop => unreachable!("handled in main"),
     }
     Ok(())
 }
@@ -5363,6 +5497,8 @@ fn describe_reason(reason: &UnsupportedReason) -> String {
             format!("needs Windows build {needs_build} or newer")
         }
         UnsupportedReason::NotOnThisDevice => "not available on this phone".into(),
+        UnsupportedReason::HarmonyOs => "HarmonyOS doesn't allow it on this phone".into(),
+        UnsupportedReason::Headless => "not on a server without a screen".into(),
     }
 }
 
@@ -5464,6 +5600,46 @@ async fn resolve_send_target(node: &Node, query: &str, default_port: u16) -> Res
 
 fn parse_id(s: &str) -> Result<DeviceId> {
     s.parse().with_context(|| format!("{s:?} is not a device ID"))
+}
+
+/// A link test in one line: "USB network, round trip 1.2 ms (p95 1.9 ms),
+/// 310 Mbit/s up, 290 Mbit/s down".
+fn link_test_line(test: &nectarlink_core::LinkTest) -> String {
+    use nectarlink_core::ThroughputSkipped;
+    let path = match test.path {
+        ConnectionPath::Lan => "local network",
+        ConnectionPath::Usb => "USB (adb)",
+        ConnectionPath::UsbNetwork => "USB network",
+        ConnectionPath::Relay => "relay",
+        ConnectionPath::Bluetooth => "Bluetooth",
+    };
+    let mut line = format!("{path}, round trip {:.1} ms (p95 {:.1} ms)", test.rtt_p50_ms, test.rtt_p95_ms);
+    if test.lost > 0 {
+        line.push_str(&format!(", {} of {} pings lost", test.lost, test.lost + test.samples));
+    }
+    let speed = |mbps: Option<f64>| mbps.map_or_else(|| "?".to_owned(), |m| format!("{m:.0}"));
+    match test.skipped {
+        None => line.push_str(&format!(
+            ", {} Mbit/s up, {} Mbit/s down",
+            speed(test.up_mbps),
+            speed(test.down_mbps)
+        )),
+        Some(ThroughputSkipped::Relay) => {
+            line.push_str("; speed not tested through a relay (add --over-relay)")
+        }
+        Some(ThroughputSkipped::Internet) => {
+            line.push_str("; speed not tested over the internet (add --over-relay)")
+        }
+        Some(ThroughputSkipped::Bluetooth) => line.push_str("; speed not tested over Bluetooth"),
+        Some(ThroughputSkipped::Unsupported) => line.push_str("; speed not tested: the other app is too old"),
+        Some(ThroughputSkipped::Busy) => line.push_str("; speed not tested: a test is already running"),
+        Some(ThroughputSkipped::Failed) => line.push_str(&format!(
+            "; the speed test broke off ({} Mbit/s up, {} Mbit/s down)",
+            speed(test.up_mbps),
+            speed(test.down_mbps)
+        )),
+    }
+    line
 }
 
 async fn wait_until_online(node: &Node, id: DeviceId) -> Result<()> {
@@ -6384,6 +6560,36 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_daemon_takes_the_commands_it_can_run() {
+        let parse =
+            |args: &[&str]| Cli::try_parse_from([&["nectarlink"][..], args].concat()).unwrap().command;
+        for args in [
+            &["status"][..],
+            &["stop"],
+            &["id"],
+            &["devices"],
+            &["ring", "pixel"],
+            &["send", "pixel", "a.txt"],
+            &["clip", "pixel", "hello"],
+            &["toggle", "pixel", "files", "off"],
+            &["unpair", "pixel"],
+            &["pair"],
+        ] {
+            assert!(forwardable(&parse(args)).0.is_some(), "{args:?}");
+        }
+        let (forward, name) = forwardable(&parse(&["link-test", "pixel"]));
+        assert!(forward.is_none());
+        assert_eq!(name, "link-test");
+        let (forward, name) = forwardable(&parse(&["clip", "pixel", "--image", "a.png"]));
+        assert!(forward.is_none());
+        assert_eq!(name, "clip");
+        assert!(matches!(
+            forwardable(&parse(&["toggle", "pixel", "files", "on"])).0,
+            Some(daemon::Forward::Toggle { on: Some(true), .. })
+        ));
+    }
+
+    #[test]
     fn parses_live_notification_flags() {
         assert_eq!(parse_progress("42/100").unwrap(), (42, 100));
         assert_eq!(parse_progress("150/100").unwrap(), (100, 100));
@@ -6449,6 +6655,45 @@ mod tests {
             }
             other => panic!("unexpected command: {other:?}"),
         }
+    }
+
+    #[test]
+    fn link_test_parses_and_reads_in_one_line() {
+        match Cli::try_parse_from(["nectarlink", "link-test"]).unwrap().command {
+            Command::LinkTest { device, over_relay } => assert!(device.is_none() && !over_relay),
+            other => panic!("unexpected command: {other:?}"),
+        }
+        match Cli::try_parse_from(["nectarlink", "link-test", "pixel", "--over-relay"]).unwrap().command {
+            Command::LinkTest { device, over_relay } => {
+                assert_eq!(device.as_deref(), Some("pixel"));
+                assert!(over_relay);
+            }
+            other => panic!("unexpected command: {other:?}"),
+        }
+
+        let mut test = nectarlink_core::LinkTest {
+            path: ConnectionPath::UsbNetwork,
+            samples: 50,
+            lost: 0,
+            rtt_p50_ms: 1.23,
+            rtt_p95_ms: 1.91,
+            up_mbps: Some(310.2),
+            down_mbps: Some(289.7),
+            skipped: None,
+        };
+        assert_eq!(
+            link_test_line(&test),
+            "USB network, round trip 1.2 ms (p95 1.9 ms), 310 Mbit/s up, 290 Mbit/s down"
+        );
+        test.path = ConnectionPath::Relay;
+        test.lost = 1;
+        test.samples = 9;
+        (test.up_mbps, test.down_mbps) = (None, None);
+        test.skipped = Some(nectarlink_core::ThroughputSkipped::Relay);
+        assert_eq!(
+            link_test_line(&test),
+            "relay, round trip 1.2 ms (p95 1.9 ms), 1 of 10 pings lost; speed not tested through a relay (add --over-relay)"
+        );
     }
 
     #[test]

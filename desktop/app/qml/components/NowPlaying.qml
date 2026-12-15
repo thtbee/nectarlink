@@ -51,12 +51,16 @@ Card {
     property string chipFocusAfterMove: ""
     readonly property bool canList: allPlayers.length > 1
     readonly property bool listView: canList && Preferences.mediaView === "list"
+    readonly property bool activeAtBottom: listView && Preferences.mediaActiveAtBottom
     // The Phone/PC switch, swipes and pager dots; the list replaces them.
     readonly property bool sourceSwitch: hasMultipleSources && !listView
     // The others, the playing ones first and otherwise in the selection's order.
+    // Reversed when the active player sits at the bottom (#1109) so the next
+    // playing track stays closest to it.
     readonly property var otherPlayers: {
         const others = allPlayers.filter(p => !(p.device === card.deviceId && p.id === card.playerId))
-        return others.filter(p => p.playing).concat(others.filter(p => !p.playing))
+        const ordered = others.filter(p => p.playing).concat(others.filter(p => !p.playing))
+        return card.activeAtBottom ? ordered.slice().reverse() : ordered
     }
     // The list's rows, updated in place while the same players show, so a
     // track change or a new position doesn't rebuild them or reload artwork.
@@ -94,14 +98,40 @@ Card {
     // Plain Now playing (#909): the app's colours, no artwork glow behind the card.
     readonly property bool plain: Preferences.mediaSolidColour
 
-    // Compact by default; user can expand/collapse at any time.
-    property bool expanded: false
+    // Default layout (#1106): compact, extra controls without volume, or full.
+    // `expanded` is what the card opens to: the layout, or the parent's own
+    // binding (Home opens the player on a large card). The header chevron
+    // flips what shows until that or the layout changes again, and never
+    // writes `expanded`, so the parent's binding keeps working.
+    property bool expanded: Preferences.mediaLayout === "full"
+    // The chevron's choice, or null to follow `expanded`.
+    property var expandedChoice: null
+    readonly property bool expandedShown: expandedChoice !== null ? expandedChoice : expanded
+    function toggleExpanded() {
+        expandedChoice = !expandedShown
+    }
+    onExpandedChanged: expandedChoice = null
+    Connections {
+        target: Preferences
+        function onMediaLayoutChanged() {
+            card.expandedChoice = null
+        }
+    }
+    readonly property bool controlsOnly: !expandedShown && Preferences.mediaLayout === "controls"
+    readonly property bool showExpandedControls: expandedShown || controlsOnly
+    readonly property bool showVolumeBar: expandedShown
     // Floating surfaces (such as the tray flyout) keep rendering even when unactivated.
     property bool alwaysActive: false
-    padding: expanded ? 14 : 12
+    // Bare (#1172): the player is the whole content of its own Now playing
+    // card, so it lines up with the card's title instead of insetting again.
+    padding: bare ? 0 : (showExpandedControls ? 14 : 12)
     radius: embeddedInHero ? 22 : Theme.radiusLg
 
-    readonly property bool activelyRendered: card.visible
+    readonly property bool windowShown: Window.window !== null
+        && Window.window.visible
+        && Window.window.visibility !== Window.Hidden
+        && Window.window.visibility !== Window.Minimized
+    readonly property bool activelyRendered: card.visible && card.windowShown
         && (alwaysActive || Qt.application.state === Qt.ApplicationActive)
     readonly property bool windowResizing: Window.window && Window.window.resizing ? true : false
 
@@ -115,10 +145,14 @@ Card {
     Accessible.role: Accessible.Grouping
     Accessible.name: trackSummary
 
-    color: embeddedInHero
+    // Inside the phone card it's a glass panel on the hero colours; on its own
+    // card (bare) it takes that card's surface and paints nothing behind itself.
+    color: bare
+        ? "transparent"
+        : embeddedInHero
         ? Qt.rgba(Theme.surfaceContainerHigh.r, Theme.surfaceContainerHigh.g, Theme.surfaceContainerHigh.b, Theme.glass ? (Theme.dark ? 0.46 : 0.56) : (Theme.dark ? 0.52 : 0.68))
         : Theme.cardColor
-    border.width: embeddedInHero ? (Theme.glass ? 1 : 0) : (Theme.graphite || Theme.ambientBlurActive ? 1 : 0)
+    border.width: bare ? 0 : embeddedInHero ? (Theme.glass ? 1 : 0) : (Theme.graphite || Theme.ambientBlurActive ? 1 : 0)
     border.color: embeddedInHero
         ? Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0.34)
         : Theme.cardBorder
@@ -139,16 +173,25 @@ Card {
         height: card.height
         z: 0
         objectName: "cardArtBackdrop"
-        visible: card.art.length > 0 && cardArtBg.status === Image.Ready && !Theme.graphite && !card.plain
+        // Not on a bare player: the glow would draw a second, tinted card
+        // inside the one it sits on.
+        visible: card.art.length > 0 && cardArtBg.status === Image.Ready && !Theme.graphite && !card.plain && !card.bare
         opacity: Theme.dark ? 0.38 : 0.26
-        Behavior on opacity { NumberAnimation { duration: 320 } }
+        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 320 } }
+
+        // The layers follow the artwork's status, which goes back to Loading
+        // when the artwork reloads (see LayerGate).
+        LayerGate {
+            id: cardArtGate
+            wanted: card.activelyRendered && cardArtBackdrop.visible
+        }
 
         Rectangle {
             id: cardArtMask
             anchors.fill: parent
             radius: card.radius
             visible: false
-            layer.enabled: card.activelyRendered && cardArtBackdrop.visible
+            layer.enabled: cardArtGate.on
             layer.textureSize: Qt.size(192, 96)
             layer.smooth: true
         }
@@ -161,7 +204,7 @@ Card {
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             visible: false
-            layer.enabled: card.activelyRendered && cardArtBackdrop.visible
+            layer.enabled: cardArtGate.on
             layer.textureSize: Qt.size(96, 96)
             layer.smooth: true
         }
@@ -270,25 +313,35 @@ Card {
         }
     }
 
+    function wheelSource(dx) {
+        if (dx <= -30)
+            card.switchSource("local")
+        else if (dx >= 30)
+            card.switchSource("phone")
+    }
+
+    // A sideways wheel, or Shift with the wheel, switches the source. A plain
+    // turn isn't taken (a WheelHandler stops every event it wants), so the
+    // page under the card keeps scrolling.
+    WheelHandler {
+        enabled: card.sourceSwitch
+        orientation: Qt.Horizontal
+        acceptedDevices: PointerDevice.TouchPad | PointerDevice.Mouse
+        onWheel: (event) => card.wheelSource(event.angleDelta.x)
+    }
     WheelHandler {
         enabled: card.sourceSwitch
         acceptedDevices: PointerDevice.TouchPad | PointerDevice.Mouse
-        onWheel: (event) => {
-            const dx = event.angleDelta.x !== 0 ? event.angleDelta.x : ((event.modifiers & Qt.ShiftModifier) ? event.angleDelta.y : 0)
-            if (dx <= -30) {
-                card.switchSource("local")
-                event.accepted = true
-            } else if (dx >= 30) {
-                card.switchSource("phone")
-                event.accepted = true
-            }
-        }
+        acceptedModifiers: Qt.ShiftModifier
+        onWheel: (event) => card.wheelSource(event.angleDelta.y)
     }
 
-    Column {
+    Item {
         id: contentCol
+        readonly property real spacing: card.showExpandedControls ? 10 : 7
         width: parent.width
-        spacing: card.expanded ? 10 : 7
+        implicitHeight: activeSection.implicitHeight + (otherSection.visible ? (otherSection.implicitHeight + spacing) : 0)
+        height: implicitHeight
         z: 2
         transform: Translate { id: sourceSlideOffset; x: 0 }
 
@@ -311,10 +364,36 @@ Card {
             }
         }
 
+        Column {
+            id: activeSection
+            objectName: "activePlayerSection"
+            width: parent.width
+            y: card.activeAtBottom && otherSection.visible ? (otherSection.implicitHeight + contentCol.spacing) : 0
+            spacing: contentCol.spacing
+
         // ---- Compact header row: equalizer indicator + segmented Phone/PC switcher + app label + actions ----
         Item {
+            id: headerBar
+            objectName: "playerHeader"
             width: parent.width
             height: 24
+            // The Phone / PC words show only when they fit with the app's name
+            // beside them; otherwise the switch is its icons. A narrow player
+            // (Now playing beside the phone, a long language) ran the words
+            // over the app name and the buttons.
+            readonly property real room: width - rightHeaderActions.width - 6
+            readonly property real iconPill: Theme.iconXs * 2 + 24 + 2 + 6
+            // With every button showing, a narrow player cut the Phone / PC
+            // switch off under them (#1207): the two extras (Play on phone and
+            // the artwork colours) step aside first. From fixed sizes only, so
+            // it never depends on the widths it changes.
+            readonly property real keptActions: 34
+                + (card.canOpenSourceApp && Preferences.mediaShowOpenApp ? 34 : 0)
+                + (card.canList ? 34 : 0)
+            readonly property bool extrasStepAside: card.sourceSwitch
+                && width - keptActions - 6 < eqBars.width + 6 + iconPill + 2 * 34
+            readonly property bool sourceWords: !card.sourceSwitch
+                || room >= eqBars.width + 6 + iconPill + phoneSegLabel.implicitWidth + pcSegLabel.implicitWidth + 8 + 6 + 48
 
             Row {
                 anchors.left: parent.left
@@ -322,6 +401,7 @@ Card {
                 anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
+                clip: true
 
                 // 3-bar equalizer indicator (settles cleanly without continuous 60fps loop)
                 Row {
@@ -351,10 +431,11 @@ Card {
                 // Single source badge OR interactive dual-source segmented pill ([Phone | This PC])
                 Rectangle {
                     id: sourcePill
+                    objectName: "sourcePill"
                     anchors.verticalCenter: parent.verticalCenter
-                    height: 21
-                    width: card.sourceSwitch ? dualSourceRow.implicitWidth + 6 : singleSourceRow.implicitWidth + 10
-                    radius: 10.5
+                    height: 24
+                    width: card.sourceSwitch ? dualSourceRow.implicitWidth + 6 : singleSourceRow.implicitWidth + 12
+                    radius: 12
                     color: Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.12 : 0.08)
                     border.width: card.sourceSwitch ? 1 : 0
                     border.color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.28)
@@ -367,8 +448,8 @@ Card {
                         spacing: 4
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 11; height: 11
-                            path: card.isLocalPc ? Icons.desktop : Icons.phone
+                            size: 16
+                            name: card.isLocalPc ? Icons.desktop : Icons.phone
                             color: Theme.primary
                         }
                         Txt {
@@ -390,9 +471,9 @@ Card {
 
                         Rectangle {
                             id: phoneSeg
-                            height: 17
-                            width: phoneSegRow.implicitWidth + 10
-                            radius: 8.5
+                            height: 20
+                            width: phoneSegRow.implicitWidth + 12
+                            radius: 10
                             color: !card.isLocalPc ? Theme.primary : "transparent"
                             border.width: Theme.focusVisible(phoneSeg) ? 2 : 0
                             border.color: Theme.primary
@@ -412,14 +493,17 @@ Card {
                             Row {
                                 id: phoneSegRow
                                 anchors.centerIn: parent
-                                spacing: 3.5
+                                spacing: 4
                                 Icon {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: 10; height: 10
-                                    path: Icons.phone
+                                    size: Theme.iconXs
+                                    name: Icons.phone
                                     color: !card.isLocalPc ? Theme.primaryContent : Theme.surfaceContentVariant
                                 }
                                 Txt {
+                                    id: phoneSegLabel
+                                    objectName: "sourceWordPhone"
+                                    visible: headerBar.sourceWords
                                     anchors.verticalCenter: parent.verticalCenter
                                     role: "caption"
                                     size: 10
@@ -434,9 +518,9 @@ Card {
 
                         Rectangle {
                             id: pcSeg
-                            height: 17
-                            width: pcSegRow.implicitWidth + 10
-                            radius: 8.5
+                            height: 20
+                            width: pcSegRow.implicitWidth + 12
+                            radius: 10
                             color: card.isLocalPc ? Theme.primary : "transparent"
                             border.width: Theme.focusVisible(pcSeg) ? 2 : 0
                             border.color: Theme.primary
@@ -456,14 +540,16 @@ Card {
                             Row {
                                 id: pcSegRow
                                 anchors.centerIn: parent
-                                spacing: 3.5
+                                spacing: 4
                                 Icon {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: 10; height: 10
-                                    path: Icons.desktop
+                                    size: Theme.iconXs
+                                    name: Icons.desktop
                                     color: card.isLocalPc ? Theme.primaryContent : Theme.surfaceContentVariant
                                 }
                                 Txt {
+                                    id: pcSegLabel
+                                    visible: headerBar.sourceWords
                                     anchors.verticalCenter: parent.verticalCenter
                                     role: "caption"
                                     size: 10
@@ -480,7 +566,10 @@ Card {
 
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.max(36, parent.width - eqBars.width - sourcePill.width - 16)
+                    // What's left, never more: it used to keep 36 px even with
+                    // none left and ran under the buttons.
+                    width: Math.max(0, parent.width - eqBars.width - sourcePill.width - 12)
+                    visible: width >= 24
                     role: "caption"
                     weight: 600
                     color: card.playing ? Theme.primary : Theme.surfaceContentVariant
@@ -491,15 +580,16 @@ Card {
 
             Row {
                 id: rightHeaderActions
+                objectName: "headerActions"
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
 
                 IconButton {
                     objectName: "openSourceAppBtn"
-                    visible: card.canOpenSourceApp
-                    width: 24; height: 24
-                    iconSize: 13
+                    visible: card.canOpenSourceApp && Preferences.mediaShowOpenApp
+                    width: 32; height: 32
+                    iconSize: Theme.iconMd
                     iconPath: Icons.openExternal
                     iconColor: Theme.surfaceContentVariant
                     label: card.openAppLabel
@@ -508,9 +598,10 @@ Card {
 
                 // Play on phone: this PC's player, on the phone (streamed, or in the service's app).
                 IconButton {
-                    visible: card.isLocalPc && MediaList.playOnPhoneName !== ""
-                    width: 24; height: 24
-                    iconSize: 13
+                    objectName: "playOnPhoneBtn"
+                    visible: card.isLocalPc && MediaList.playOnPhoneName !== "" && !headerBar.extrasStepAside
+                    width: 32; height: 32
+                    iconSize: Theme.iconMd
                     iconPath: Icons.phone
                     iconColor: Theme.surfaceContentVariant
                     label: qsTr("Play on %1").arg(MediaList.playOnPhoneName)
@@ -520,9 +611,9 @@ Card {
                 // Kept with Plain Now playing only while the Artwork colours are on, to turn them off.
                 IconButton {
                     objectName: "artworkSyncBtn"
-                    visible: !Theme.graphite && (!card.plain || Theme.isArtworkSeed)
-                    width: 24; height: 24
-                    iconSize: 13
+                    visible: !Theme.graphite && (!card.plain || Theme.isArtworkSeed) && !headerBar.extrasStepAside
+                    width: 32; height: 32
+                    iconSize: Theme.iconMd
                     tonal: Theme.isArtworkSeed
                     iconPath: Icons.colorSwatch
                     iconColor: Theme.isArtworkSeed ? Theme.secondaryContainerContent : Theme.surfaceContentVariant
@@ -537,8 +628,8 @@ Card {
                 IconButton {
                     objectName: "playersListBtn"
                     visible: card.canList
-                    width: 24; height: 24
-                    iconSize: 13
+                    width: 32; height: 32
+                    iconSize: Theme.iconMd
                     tonal: card.listView
                     iconPath: Icons.listBullets
                     iconColor: card.listView ? Theme.secondaryContainerContent : Theme.surfaceContentVariant
@@ -549,12 +640,15 @@ Card {
                 }
 
                 IconButton {
-                    width: 24; height: 24
-                    iconSize: 13
-                    iconPath: card.expanded ? Icons.chevronUp : Icons.chevronDown
+                    objectName: "expandMediaBtn"
+                    width: 32; height: 32
+                    iconSize: Theme.iconMd
+                    iconPath: card.expandedShown ? Icons.chevronUp : Icons.chevronDown
                     iconColor: Theme.surfaceContentVariant
-                    label: card.expanded ? qsTr("Compact player") : qsTr("More controls")
-                    onClicked: card.expanded = !card.expanded
+                    label: Preferences.mediaLayout === "controls"
+                        ? (card.expandedShown ? qsTr("Hide volume") : qsTr("Show volume"))
+                        : (card.expandedShown ? qsTr("Compact player") : qsTr("More controls"))
+                    onClicked: card.toggleExpanded()
                 }
             }
         }
@@ -580,7 +674,9 @@ Card {
                             continue
                         const rowAbove = other.y + other.height <= py
                         const sameRow = py >= other.y && py < other.y + other.height
-                        if (rowAbove || (sameRow && other.x + other.width / 2 < px))
+                        // Reading order runs right to left when mirrored.
+                        const centre = other.x + other.width / 2
+                        if (rowAbove || (sameRow && (LayoutMirroring.enabled ? centre > px : centre < px)))
                             before++
                     }
                     return before
@@ -615,7 +711,9 @@ Card {
                                 event.accepted = true
                             } else if (card.arrangePlayers && (event.modifiers & Qt.ControlModifier)
                                        && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)) {
-                                const to = playerChip.index + (event.key === Qt.Key_Left ? -1 : 1)
+                                // Towards the arrow: the chips run right to left when mirrored.
+                                const back = (event.key === Qt.Key_Left) !== LayoutMirroring.enabled
+                                const to = playerChip.index + (back ? -1 : 1)
                                 if (to >= 0 && to < chipRepeater.count) {
                                     card.chipFocusAfterMove = modelData.id
                                     card.playerMoved(modelData.id, to)
@@ -712,7 +810,10 @@ Card {
                 height: 20
                 radius: 1
                 color: Theme.primary
-                x: next ? next.x - 4 : (last ? last.x + last.width + 2 : 0)
+                // Before the chip it lands in front of: on its right when mirrored.
+                x: LayoutMirroring.enabled
+                    ? (next ? next.x + next.width + 2 : (last ? last.x - 4 : 0))
+                    : (next ? next.x - 4 : (last ? last.x + last.width + 2 : 0))
                 y: (next ? next.y : (last ? last.y : 0)) + 2
             }
         }
@@ -724,11 +825,11 @@ Card {
 
             Rectangle {
                 id: cover
-                width: card.expanded ? 64 : 46
+                width: card.showExpandedControls ? 64 : 46
                 height: width
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                radius: card.expanded ? Theme.radiusMd : Theme.radiusSm
+                radius: card.showExpandedControls ? Theme.radiusMd : Theme.radiusSm
                 color: (card.art.length > 0 && artwork.status === Image.Ready) ? "transparent" : Theme.secondaryContainer
                 scale: card.playing ? 1.0 : 0.95
                 Behavior on width {
@@ -742,10 +843,9 @@ Card {
 
                 Icon {
                     anchors.centerIn: parent
-                    width: card.expanded ? 24 : 18
-                    height: width
+                    size: card.showExpandedControls ? Theme.iconXl : Theme.iconMd
                     visible: !(card.art.length > 0 && artwork.status === Image.Ready)
-                    path: Icons.music
+                    name: Icons.music
                     color: Theme.secondaryContainerContent
                 }
                 RoundedImage {
@@ -758,12 +858,12 @@ Card {
                 Accessible.role: Accessible.Button
                 Accessible.name: card.canOpenSourceApp
                     ? card.openAppLabel
-                    : (card.expanded ? qsTr("Compact player") : qsTr("More controls"))
-                Accessible.onPressAction: card.canOpenSourceApp ? card.openSourceApp() : (card.expanded = !card.expanded)
+                    : (card.expandedShown ? qsTr("Compact player") : qsTr("More controls"))
+                Accessible.onPressAction: card.canOpenSourceApp ? card.openSourceApp() : card.toggleExpanded()
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler {
                     gesturePolicy: TapHandler.ReleaseWithinBounds
-                    onTapped: card.canOpenSourceApp ? card.openSourceApp() : (card.expanded = !card.expanded)
+                    onTapped: card.canOpenSourceApp ? card.openSourceApp() : card.toggleExpanded()
                 }
             }
 
@@ -775,8 +875,19 @@ Card {
                 anchors.right: compactControls.visible ? compactControls.left : parent.right
                 anchors.rightMargin: compactControls.visible ? 6 : 0
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: card.expanded ? 3 : 1
+                spacing: card.showExpandedControls ? 3 : 1
                 transform: Translate { id: metaSlide; x: 0 }
+                activeFocusOnTab: card.canOpenSourceApp
+                Accessible.role: card.canOpenSourceApp ? Accessible.Button : Accessible.Grouping
+                Accessible.name: card.canOpenSourceApp ? card.openAppLabel : ""
+                Accessible.onPressAction: if (card.canOpenSourceApp) card.openSourceApp()
+                Keys.onPressed: (event) => {
+                    if (card.canOpenSourceApp
+                        && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
+                        card.openSourceApp()
+                        event.accepted = true
+                    }
+                }
 
                 HoverHandler {
                     enabled: card.canOpenSourceApp
@@ -811,35 +922,39 @@ Card {
                 Txt {
                     width: parent.width
                     role: "title"
-                    size: card.expanded ? 14 : 13
+                    size: card.showExpandedControls ? 14 : 13
                     text: card.title.length > 0 ? card.title : card.app
                     elide: Text.ElideRight
-                    maximumLineCount: card.expanded ? 2 : 1
-                    wrapMode: card.expanded ? Text.WordWrap : Text.NoWrap
+                    maximumLineCount: card.showExpandedControls ? 2 : 1
+                    wrapMode: card.showExpandedControls ? Text.WordWrap : Text.NoWrap
                 }
                 Txt {
                     width: parent.width
                     visible: card.artist.length > 0
                     role: "bodySmall"
-                    size: card.expanded ? 12 : 11
+                    size: card.showExpandedControls ? 12 : 11
                     muted: true
                     text: card.artist
                     elide: Text.ElideRight
                 }
             }
 
-            // Inline compact transport controls (shown when compact; -10s/+10s appear in expanded mode)
+            // Inline compact transport controls (shown when compact; -10s/+10s appear in Controls/Full)
             Row {
                 id: compactControls
-                visible: !card.expanded
+                objectName: "compactMediaControls"
+                // Media controls keep their order in a right-to-left language.
+                layoutDirection: LayoutMirroring.enabled ? Qt.RightToLeft : Qt.LeftToRight
+                visible: !card.showExpandedControls
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
 
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 28; height: 28
-                    iconSize: 14
+                    width: 36; height: 36
+                    iconSize: Theme.iconMd
+                    iconFilled: true
                     iconPath: Icons.skipPrevious
                     label: qsTr("Previous")
                     enabled: card.canPrevious
@@ -847,8 +962,10 @@ Card {
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 34; height: 34
-                    iconSize: 16
+                    width: 40; height: 40
+                    iconSize: Theme.iconLg
+                    iconFilled: true
+                    iconOpticalX: card.playing ? 0 : 1
                     tonal: true
                     iconPath: card.playing ? Icons.pause : Icons.play
                     label: card.playing ? qsTr("Pause") : qsTr("Play")
@@ -857,8 +974,9 @@ Card {
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 28; height: 28
-                    iconSize: 14
+                    width: 36; height: 36
+                    iconSize: Theme.iconMd
+                    iconFilled: true
                     iconPath: Icons.skipNext
                     label: qsTr("Next")
                     enabled: card.canNext
@@ -873,6 +991,9 @@ Card {
         Column {
             id: progressRow
             readonly property bool shown: card.duration > 0
+            // The seek bar and its times run left to right in every language.
+            LayoutMirroring.enabled: false
+            LayoutMirroring.childrenInherit: true
             width: parent.width
             height: bar.height + spacing + timeRow.height
             spacing: 2
@@ -881,7 +1002,7 @@ Card {
                 id: bar
                 visible: progressRow.shown
                 width: parent.width
-                height: card.expanded ? 16 : 13
+                height: card.showExpandedControls ? 16 : 13
                 activeFocusOnTab: card.canSeek
                 Accessible.role: Accessible.Slider
                 Accessible.name: qsTr("Playback position")
@@ -1007,23 +1128,28 @@ Card {
 
         // ---- Expanded transport + volume + audio output controls ----
         Column {
+            objectName: "expandedMediaControls"
             width: parent.width
             spacing: 8
-            visible: card.expanded
-            opacity: card.expanded ? 1.0 : 0.0
+            visible: card.showExpandedControls
+            opacity: card.showExpandedControls ? 1.0 : 0.0
             Behavior on opacity {
                 enabled: !Theme.reduceMotion
                 NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
             }
 
             Row {
+                objectName: "expandedTransportRow"
+                // Media controls keep their order in a right-to-left language.
+                layoutDirection: LayoutMirroring.enabled ? Qt.RightToLeft : Qt.LeftToRight
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 10
 
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 32; height: 32
-                    iconSize: 15
+                    width: 36; height: 36
+                    iconSize: Theme.iconMd
+                    iconFilled: true
                     iconPath: Icons.rewind10
                     label: qsTr("Rewind 10 seconds")
                     enabled: card.canSeek && card.duration > 0
@@ -1031,7 +1157,9 @@ Card {
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 34; height: 34
+                    width: 36; height: 36
+                    iconSize: Theme.iconMd
+                    iconFilled: true
                     iconPath: Icons.skipPrevious
                     label: qsTr("Previous")
                     enabled: card.canPrevious
@@ -1040,7 +1168,10 @@ Card {
                 IconButton {
                     id: playPause
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 42; height: 42
+                    width: 40; height: 40
+                    iconSize: Theme.iconLg
+                    iconFilled: true
+                    iconOpticalX: card.playing ? 0 : 1
                     tonal: true
                     iconPath: card.playing ? Icons.pause : Icons.play
                     label: card.playing ? qsTr("Pause") : qsTr("Play")
@@ -1049,7 +1180,9 @@ Card {
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 34; height: 34
+                    width: 36; height: 36
+                    iconSize: Theme.iconMd
+                    iconFilled: true
                     iconPath: Icons.skipNext
                     label: qsTr("Next")
                     enabled: card.canNext
@@ -1057,8 +1190,9 @@ Card {
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 32; height: 32
-                    iconSize: 15
+                    width: 36; height: 36
+                    iconSize: Theme.iconMd
+                    iconFilled: true
                     iconPath: Icons.forward10
                     label: qsTr("Forward 10 seconds")
                     enabled: card.canSeek && card.duration > 0
@@ -1068,15 +1202,18 @@ Card {
 
             // Inline Volume slider + Phone Speaker audio routing pill
             Item {
+                objectName: "mediaVolumeRow"
+                visible: card.showVolumeBar
                 width: parent.width
-                height: 26
+                height: 32
 
                 IconButton {
                     id: muteBtn
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 26; height: 26
-                    iconSize: 14
+                    width: 32; height: 32
+                    iconSize: Theme.iconMd
+                    iconFilled: card.currentMuted
                     iconPath: card.currentMuted ? Icons.soundOff : Icons.speaker
                     label: card.currentMuted ? qsTr("Unmute") : qsTr("Mute")
                     onClicked: card.send("mute", card.currentVolume)
@@ -1195,8 +1332,8 @@ Card {
                         spacing: 4
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 11; height: 11
-                            path: Preferences.streamPcAudioToPhone ? Icons.phone : Icons.speaker
+                            size: 16
+                            name: Preferences.streamPcAudioToPhone ? Icons.phone : Icons.speaker
                             color: Preferences.streamPcAudioToPhone ? Theme.secondaryContainerContent : Theme.surfaceContentVariant
                         }
                         Txt {
@@ -1216,47 +1353,117 @@ Card {
 
         // ---- Interactive Carousel Pager Dots when both Phone and PC have active media ----
         Row {
+            id: sourcePagerDots
             visible: card.sourceSwitch
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 5
+            spacing: 0
             height: 7
 
-            Rectangle {
+            Item {
+                id: phoneDot
+                objectName: "sourceDotPhone"
                 anchors.verticalCenter: parent.verticalCenter
-                width: !card.isLocalPc ? 14 : 5.5
-                height: 5.5
-                radius: 2.75
-                color: !card.isLocalPc
-                    ? Theme.primary
-                    : Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0.28)
-                Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                Behavior on color { ColorAnimation { duration: 180 } }
+                width: phoneDotPill.width + 10
+                height: 16
+                activeFocusOnTab: card.sourceSwitch && visible && enabled
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Show phone media")
+                Accessible.checkable: true
+                Accessible.checked: !card.isLocalPc
+                Accessible.onPressAction: {
+                    if (card.sourceSwitch)
+                        card.switchSource("phone")
+                }
+                Keys.onPressed: (event) => {
+                    if (card.sourceSwitch
+                        && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
+                        card.switchSource("phone")
+                        event.accepted = true
+                    }
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 8
+                    color: "transparent"
+                    border.width: 2
+                    border.color: Theme.primary
+                    visible: Theme.focusVisible(phoneDot)
+                }
+                Rectangle {
+                    id: phoneDotPill
+                    anchors.centerIn: parent
+                    width: !card.isLocalPc ? 14 : 5.5
+                    height: 5.5
+                    radius: 2.75
+                    color: !card.isLocalPc
+                        ? Theme.primary
+                        : Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0.28)
+                    Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: 180 } }
+                }
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: card.switchSource("phone") }
             }
 
-            Rectangle {
+            Item {
+                id: pcDot
+                objectName: "sourceDotPc"
                 anchors.verticalCenter: parent.verticalCenter
-                width: card.isLocalPc ? 14 : 5.5
-                height: 5.5
-                radius: 2.75
-                color: card.isLocalPc
-                    ? Theme.primary
-                    : Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0.28)
-                Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                Behavior on color { ColorAnimation { duration: 180 } }
+                width: pcDotPill.width + 10
+                height: 16
+                activeFocusOnTab: card.sourceSwitch && visible && enabled
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Show PC media")
+                Accessible.checkable: true
+                Accessible.checked: card.isLocalPc
+                Accessible.onPressAction: {
+                    if (card.sourceSwitch)
+                        card.switchSource("local")
+                }
+                Keys.onPressed: (event) => {
+                    if (card.sourceSwitch
+                        && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
+                        card.switchSource("local")
+                        event.accepted = true
+                    }
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 8
+                    color: "transparent"
+                    border.width: 2
+                    border.color: Theme.primary
+                    visible: Theme.focusVisible(pcDot)
+                }
+                Rectangle {
+                    id: pcDotPill
+                    anchors.centerIn: parent
+                    width: card.isLocalPc ? 14 : 5.5
+                    height: 5.5
+                    radius: 2.75
+                    color: card.isLocalPc
+                        ? Theme.primary
+                        : Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0.28)
+                    Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: 180 } }
+                }
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: card.switchSource("local") }
             }
         }
+        }
 
-        // ---- Every other player, in the list view (#869) ----
+        // ---- Every other player, in the list view (#869, #1109) ----
         Column {
+            id: otherSection
+            objectName: "otherPlayersSection"
             visible: card.listView && otherModel.count > 0
             width: parent.width
+            y: card.activeAtBottom ? 0 : (activeSection.implicitHeight + contentCol.spacing)
             spacing: 6
 
             Rectangle {
+                visible: !card.activeAtBottom
                 width: parent.width
                 height: 1
                 color: Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.12 : 0.10)
@@ -1329,7 +1536,8 @@ Card {
 
                         Rectangle {
                             id: rowCover
-                            x: 6
+                            anchors.left: parent.left
+                            anchors.leftMargin: 6
                             anchors.verticalCenter: parent.verticalCenter
                             width: 36
                             height: 36
@@ -1337,9 +1545,9 @@ Card {
                             color: rowArt.status === Image.Ready ? "transparent" : Theme.secondaryContainer
                             Icon {
                                 anchors.centerIn: parent
-                                width: 16; height: 16
+                                size: 18
                                 visible: rowArt.status !== Image.Ready
-                                path: Icons.music
+                                name: Icons.music
                                 color: Theme.secondaryContainerContent
                             }
                             RoundedImage {
@@ -1406,8 +1614,10 @@ Card {
                             anchors.right: parent.right
                             anchors.rightMargin: 4
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 30; height: 30
-                            iconSize: 14
+                            width: 32; height: 32
+                            iconSize: Theme.iconMd
+                            iconFilled: true
+                            iconOpticalX: otherRow.rowPlaying ? 0 : 1
                             tonal: true
                             iconPath: otherRow.rowPlaying ? Icons.pause : Icons.play
                             label: otherRow.rowPlaying ? qsTr("Pause %1").arg(otherRow.name) : qsTr("Play %1").arg(otherRow.name)
@@ -1422,6 +1632,13 @@ Card {
                     flick: otherList
                     inset: 0
                 }
+            }
+
+            Rectangle {
+                visible: card.activeAtBottom
+                width: parent.width
+                height: 1
+                color: Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.12 : 0.10)
             }
         }
     }

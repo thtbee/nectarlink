@@ -27,11 +27,21 @@ Item {
     readonly property int maxChars: 8192
     readonly property int typedChars: Array.from(input.text).length
     readonly property bool tooLong: typedChars > maxChars
+    // The title bar's Clear chat (#1195): only with notes to clear.
+    readonly property bool canClearChat: ChatModel.hasNotes
+    function askClearChat() {
+        clearChatSheet.open()
+        cancelClearChat.forceActiveFocus()
+    }
 
     // In front: a note that comes in needs no notification.
     readonly property bool inFront: active && Window.window !== null && Window.window.visible && Window.window.active
     onInFrontChanged: ChatModel.setInFront(inFront)
     onDeviceIdChanged: {
+        clearChatSheet.close()
+        deleteSheet.close()
+        itemMenu.close()
+        itemMenu.target = null
         pictureViewer.close()
         stopEditing()
         input.text = ""
@@ -110,6 +120,52 @@ Item {
         input.text = ""
     }
 
+    // Context menu for a note or attachment (#1302).
+    function openNoteMenu(source, x, y, noteId, text, canEdit) {
+        const entries = [
+            { key: "copy", label: qsTr("Copy text"), icon: Icons.copy }
+        ]
+        if (canEdit)
+            entries.push({ key: "edit", label: qsTr("Edit"), icon: Icons.edit })
+        entries.push({ separator: true })
+        entries.push({ key: "delete", label: qsTr("Delete"), icon: Icons.trash, danger: true })
+        itemMenu.target = { kind: "note", noteId: noteId, text: text }
+        itemMenu.openAt(source, x, y, entries)
+    }
+    function openAttachmentMenu(source, x, y, entryId, canOpen, canShowInFolder) {
+        const entries = []
+        if (canOpen)
+            entries.push({ key: "open", label: qsTr("Open"), icon: Icons.openExternal })
+        if (canShowInFolder)
+            entries.push({ key: "folder", label: qsTr("Show in folder"), icon: Icons.folder })
+        if (entries.length > 0)
+            entries.push({ separator: true })
+        entries.push({ key: "removeAttachment", label: qsTr("Remove from chat"), icon: Icons.close, danger: true })
+        itemMenu.target = { kind: "attachment", entryId: entryId }
+        itemMenu.openAt(source, x, y, entries)
+    }
+    function menuChosen(key) {
+        const t = itemMenu.target
+        itemMenu.target = null
+        if (!t)
+            return
+        if (t.kind === "note") {
+            if (key === "copy")
+                Messages.copy(t.text)
+            else if (key === "edit")
+                page.startEditing(t.noteId, t.text)
+            else if (key === "delete")
+                deleteSheet.openFor(t.noteId)
+        } else if (t.kind === "attachment") {
+            if (key === "open")
+                ChatModel.openAttachment(t.entryId)
+            else if (key === "folder")
+                ChatModel.showAttachmentInFolder(t.entryId)
+            else if (key === "removeAttachment")
+                ChatModel.removeAttachment(t.entryId)
+        }
+    }
+
     // Enter: sends the note, or saves the one being changed.
     function submit() {
         const text = input.text
@@ -143,9 +199,9 @@ Item {
             visible: ChatModel.count === 0
             Icon {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 40; height: 40
+                size: 40
+                name: Icons.messages
                 stroke: 1.5
-                path: Icons.messages
                 color: Theme.surfaceContentVariant
             }
             Txt {
@@ -164,7 +220,7 @@ Item {
             }
         }
 
-        ScrollRail { flick: noteList }
+        ScrollRail { flick: noteList; wheel: false }
         WheelScroll {
             id: wheelScroll
             flick: noteList
@@ -173,6 +229,7 @@ Item {
         }
         ListView {
             id: noteList
+            objectName: "chatNoteList"
             anchors.top: parent.top
             anchors.bottom: transfersCard.visible ? transfersCard.top
                 : editBar.visible ? editBar.top : composer.top
@@ -239,6 +296,7 @@ Item {
                 Component {
                     id: noteComponent
                     ChatNote {
+                        id: chatNote
                         width: entry.width
                         text: entry.text
                         timestamp: entry.timestamp
@@ -250,6 +308,7 @@ Item {
                         onCopyRequested: Messages.copy(entry.text)
                         onEditRequested: page.startEditing(entry.noteId, entry.text)
                         onDeleteRequested: deleteSheet.openFor(entry.noteId)
+                        onMenuRequested: (source, x, y) => page.openNoteMenu(source, x, y, entry.noteId, entry.text, chatNote.canEdit)
                     }
                 }
                 Component {
@@ -271,6 +330,7 @@ Item {
                         onOpenRequested: ChatModel.openAttachment(entry.entryId)
                         onShowInFolderRequested: ChatModel.showAttachmentInFolder(entry.entryId)
                         onRemoveRequested: ChatModel.removeAttachment(entry.entryId)
+                        onMenuRequested: (source, x, y) => page.openAttachmentMenu(source, x, y, entry.entryId, entry.canOpen, entry.canShowInFolder)
                     }
                 }
             }
@@ -293,7 +353,8 @@ Item {
             border.color: Theme.cardBorder
             Column {
                 id: transfersColumn
-                x: 12
+                anchors.left: parent.left
+                anchors.leftMargin: 12
                 width: parent.width - 24
                 Repeater {
                     model: TransferList
@@ -317,10 +378,11 @@ Item {
             height: 34
             Icon {
                 id: editIcon
-                x: 16
+                anchors.left: parent.left
+                anchors.leftMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
-                width: 14; height: 14
-                path: Icons.edit
+                size: 16
+                name: Icons.edit
                 color: Theme.primary
             }
             Txt {
@@ -393,7 +455,9 @@ Item {
                     wrapMode: TextEdit.Wrap
                     readOnly: !page.canWrite
                     font.family: Theme.fontUi
-                    font.pixelSize: 14
+                    font.variableAxes: Theme.fieldAxes
+                    font.pixelSize: Theme.textPx(14)
+                    renderType: Theme.textRenderType
                     color: Theme.surfaceContent
                     selectionColor: Theme.primaryContainer
                     selectedTextColor: Theme.primaryContainerContent
@@ -523,9 +587,9 @@ Item {
             spacing: 8
             Icon {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 40; height: 40
+                size: 40
+                name: Icons.attach
                 stroke: 1.6
-                path: Icons.attach
                 color: Theme.primaryContainerContent
             }
             Txt {
@@ -537,14 +601,64 @@ Item {
         }
     }
 
+    // Clearing the chat: its notes go from this PC only.
+    Sheet {
+        id: clearChatSheet
+        cardWidth: 400
+        onOpenedChanged: if (!opened) input.forceActiveFocus()
+        Column {
+            width: parent.width
+            spacing: 18
+            Txt {
+                width: parent.width
+                role: "headline"
+                wrapMode: Text.WordWrap
+                text: qsTr("Clear chat with %1?").arg(page.name)
+            }
+            Txt {
+                width: parent.width
+                role: "body"
+                muted: true
+                wrapMode: Text.WordWrap
+                text: qsTr("Deletes the notes on this PC. Files you sent each other stay, and %1 keeps its copy.").arg(page.name)
+            }
+            Row {
+                anchors.right: parent.right
+                spacing: 8
+                Button {
+                    id: cancelClearChat
+                    variant: "text"
+                    text: qsTr("Cancel")
+                    KeyNavigation.tab: confirmClearChat
+                    KeyNavigation.backtab: confirmClearChat
+                    onClicked: clearChatSheet.close()
+                }
+                Button {
+                    id: confirmClearChat
+                    iconPath: Icons.trash
+                    text: qsTr("Clear chat")
+                    onClicked: {
+                        if (ChatModel.clearNotes()) {
+                            page.stopEditing()
+                            clearChatSheet.close()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // Deleting a note: it goes from both devices.
     Sheet {
         id: deleteSheet
+        objectName: "deleteNoteSheet"
         property string noteId: ""
         cardWidth: 400
+        onOpenedChanged: if (!opened) input.forceActiveFocus()
         function openFor(id) {
             noteId = id
             open()
+            cancelDelete.forceActiveFocus()
         }
         Column {
             width: parent.width
@@ -568,11 +682,17 @@ Item {
                 anchors.right: parent.right
                 spacing: 8
                 Button {
+                    id: cancelDelete
+                    objectName: "cancelDeleteNote"
                     variant: "text"
                     text: qsTr("Cancel")
+                    KeyNavigation.tab: confirmDelete
+                    KeyNavigation.backtab: confirmDelete
                     onClicked: deleteSheet.close()
                 }
                 Button {
+                    id: confirmDelete
+                    objectName: "confirmDeleteNote"
                     iconPath: Icons.trash
                     text: qsTr("Delete")
                     onClicked: {
@@ -580,10 +700,17 @@ Item {
                             page.stopEditing()
                         ChatModel.remove(deleteSheet.noteId)
                         deleteSheet.close()
-                        input.forceActiveFocus()
                     }
                 }
             }
         }
+    }
+
+    // Right-click menu for a note or attachment (#1302).
+    ContextMenu {
+        id: itemMenu
+        objectName: "chatContextMenu"
+        property var target: null
+        onChosen: (key) => page.menuChosen(key)
     }
 }

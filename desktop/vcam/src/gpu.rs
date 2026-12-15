@@ -4,7 +4,10 @@
 //! Each reader owns a stable GPU snapshot. Keyed mutexes protect shared slots;
 //! a busy writer never replaces a completed snapshot with an idle placeholder.
 
-use crate::shm::{MAX_HEIGHT, MAX_WIDTH, SharedFrameMapping, fit_bgrx_aspect, fit_nv12_aspect};
+use crate::{
+    channel::CameraChannel,
+    shm::{MAX_HEIGHT, MAX_WIDTH, SharedFrameMapping, fit_bgrx_aspect, fit_nv12_aspect},
+};
 use std::{
     sync::atomic::{AtomicU64, Ordering},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
@@ -28,8 +31,6 @@ use windows::{
     core::{HSTRING, Interface},
 };
 
-const GLOBAL: &str = "Global\\NectarlinkVcamGpu_v1";
-const LOCAL: &str = "Local\\NectarlinkVcamGpu_v1";
 const ACCESS: u32 = DXGI_SHARED_RESOURCE_READ.0 | DXGI_SHARED_RESOURCE_WRITE.0;
 static NEXT_EPOCH: AtomicU64 = AtomicU64::new(0);
 #[path = "gpu_scale.rs"]
@@ -94,8 +95,11 @@ impl Descriptor {
             && d.colors <= 3)
             .then_some(d)
     }
-    fn name(self) -> HSTRING {
-        HSTRING::from(format!("Global\\NectarlinkVcamGpu_{}_{}_{}", self.pid, self.epoch, self.slot))
+    fn name(self, channel: &str) -> HSTRING {
+        HSTRING::from(format!(
+            "Global\\NectarlinkVcamGpu_{channel}_{}_{}_{}",
+            self.pid, self.epoch, self.slot
+        ))
     }
 }
 
@@ -186,6 +190,8 @@ impl Drop for SharedSlot {
 
 /// Publisher belongs exclusively to the webcam decoder thread.
 pub struct GpuPublisher {
+    /// The camera this publisher shares textures with; none means no sharing.
+    channel: Option<CameraChannel>,
     mapping: Option<SharedFrameMapping>,
     mapping_global: bool,
     slots: Vec<SharedSlot>,
@@ -209,6 +215,7 @@ impl Default for GpuPublisher {
 impl GpuPublisher {
     pub fn new() -> Self {
         Self {
+            channel: None,
             mapping: None,
             mapping_global: false,
             slots: Vec::new(),
@@ -224,6 +231,21 @@ impl GpuPublisher {
         if let Some(m) = &self.mapping {
             m.set_idle("");
         }
+    }
+    /// Shares textures with `channel`'s camera from now on. A different
+    /// camera (or none) drops the current one's mapping and textures.
+    pub fn set_channel(&mut self, channel: Option<CameraChannel>) {
+        if self.channel == channel {
+            return;
+        }
+        self.idle();
+        self.channel = channel;
+        self.mapping = None;
+        self.mapping_global = false;
+        self.slots.clear();
+        self.shape = None;
+        self.checked = None;
+        self.unavailable = false;
     }
     /// Join a dedicated control mapping, for isolated transports and tests.
     pub fn new_with_mapping(name: &str) -> windows::core::Result<Self> {
@@ -252,15 +274,18 @@ impl GpuPublisher {
         full_range: bool,
     ) -> windows::core::Result<bool> {
         let (width, height) = dimensions;
-        if !self.mapping_global && self.checked.is_none_or(|at| at.elapsed() >= Duration::from_secs(1)) {
+        if !self.mapping_global
+            && let Some(channel) = &self.channel
+            && self.checked.is_none_or(|at| at.elapsed() >= Duration::from_secs(1))
+        {
             self.checked = Some(Instant::now());
-            if let Ok(global) = SharedFrameMapping::open_existing_control(GLOBAL) {
+            if let Ok(global) = SharedFrameMapping::open_existing_control(&channel.gpu_name()) {
                 self.idle();
                 self.mapping = Some(global);
                 self.mapping_global = true;
                 self.unavailable = false;
             } else if self.mapping.is_none() {
-                self.mapping = SharedFrameMapping::open_existing_control(LOCAL).ok();
+                self.mapping = SharedFrameMapping::open_existing_control(&channel.local_gpu_name()).ok();
             }
         }
         if self.unavailable {
@@ -297,18 +322,24 @@ impl GpuPublisher {
                 self.epoch = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos()
                     as u64
                     ^ NEXT_EPOCH.fetch_add(1, Ordering::Relaxed);
+                // The camera's owner and the Frame Server may open the
+                // textures, as with the channel's mappings. Without a channel
+                // (tests) they get this account's default access.
                 let mut sd = PSECURITY_DESCRIPTOR::default();
-                ConvertStringSecurityDescriptorToSecurityDescriptorW(
-                    windows::core::w!("D:P(A;;GA;;;SY)(A;;GA;;;LS)(A;;GA;;;BA)(A;;GRGW;;;IU)"),
-                    SDDL_REVISION_1,
-                    &mut sd,
-                    None,
-                )?;
+                if let Some(channel) = &self.channel {
+                    ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                        &HSTRING::from(channel.access_sddl()),
+                        SDDL_REVISION_1,
+                        &mut sd,
+                        None,
+                    )?;
+                }
                 let attrs = SECURITY_ATTRIBUTES {
                     nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
                     lpSecurityDescriptor: sd.0,
                     bInheritHandle: false.into(),
                 };
+                let attrs = (!sd.0.is_null()).then_some(&raw const attrs);
                 let result = (|| -> windows::core::Result<()> {
                     for slot in 0..3 {
                         let descriptor = Descriptor {
@@ -345,9 +376,9 @@ impl GpuPublisher {
                         let shared = shared.ok_or(E_FAIL)?;
                         let mutex = shared.cast()?;
                         let handle = shared.cast::<IDXGIResource1>()?.CreateSharedHandle(
-                            Some(&attrs),
+                            attrs,
                             ACCESS,
-                            &descriptor.name(),
+                            &descriptor.name(self.channel.as_ref().map_or("isolated", CameraChannel::id)),
                         )?;
                         self.slots.push(SharedSlot {
                             texture: shared,
@@ -359,10 +390,14 @@ impl GpuPublisher {
                     }
                     Ok(())
                 })();
-                let _ = LocalFree(Some(HLOCAL(sd.0)));
+                if !sd.0.is_null() {
+                    let _ = LocalFree(Some(HLOCAL(sd.0)));
+                }
                 result?;
                 self.shape = Some(shape);
             }
+            // Before any slot's keyed mutex is held, so no early return leaves one acquired.
+            let context = device.GetImmediateContext()?;
             for _ in 0..self.slots.len() {
                 let slot = self.next;
                 self.next = (self.next + 1) % self.slots.len();
@@ -373,7 +408,6 @@ impl GpuPublisher {
                 // Reacquiring the slot also means its previous GPU work finished.
                 // Retaining the decoder sample prevents its surface being recycled.
                 shared.source = Some(sample.clone());
-                let context = device.GetImmediateContext()?;
                 context.CopySubresourceRegion(&shared.texture, 0, 0, 0, 0, texture, index, None);
                 context.Flush();
                 shared.mutex.ReleaseSync(1)?;
@@ -409,6 +443,7 @@ impl Drop for GpuPublisher {
 /// One reader per media source stream. No source pixels are read while another
 /// process may write them; only the reader-owned GPU snapshot is sampled.
 pub struct GpuReader {
+    channel_id: String,
     mapping: SharedFrameMapping,
     device: Option<ID3D11Device>,
     unshareable_device: Option<usize>,
@@ -429,17 +464,17 @@ impl std::fmt::Debug for GpuReader {
     }
 }
 impl GpuReader {
-    pub fn new() -> windows::core::Result<Self> {
-        let mapping = SharedFrameMapping::open_or_create_control(GLOBAL)
-            .or_else(|_| SharedFrameMapping::open_or_create_control(LOCAL))?;
-        Ok(Self::from_mapping(mapping))
+    /// Reads GPU frames published for `channel`'s camera.
+    pub fn for_channel(channel: &CameraChannel) -> windows::core::Result<Self> {
+        Ok(Self::from_mapping(SharedFrameMapping::control_for_channel(channel)?, channel.id()))
     }
     /// Uses an isolated metadata mapping without changing the live camera.
     pub fn new_with_mapping(name: &str) -> windows::core::Result<Self> {
-        Ok(Self::from_mapping(SharedFrameMapping::open_or_create_control(name)?))
+        Ok(Self::from_mapping(SharedFrameMapping::open_or_create_control(name)?, "isolated"))
     }
-    fn from_mapping(mapping: SharedFrameMapping) -> Self {
+    fn from_mapping(mapping: SharedFrameMapping, channel_id: &str) -> Self {
         Self {
+            channel_id: channel_id.to_owned(),
             mapping,
             device: None,
             unshareable_device: None,
@@ -504,23 +539,25 @@ impl GpuReader {
         }
         let mut device = self.device.as_ref().unwrap().clone();
         unsafe {
-            let shared: ID3D11Texture2D =
-                match device.cast::<ID3D11Device1>()?.OpenSharedResourceByName(&next.name(), ACCESS) {
-                    Ok(shared) => shared,
-                    Err(error) if preferred_id == Some(device.as_raw() as usize) => {
-                        self.unshareable_device = preferred_id;
-                        device = device_for_adapter(next.adapter)?;
-                        self.device = Some(device.clone());
-                        self.snapshot = None;
-                        self.staging = None;
-                        self.descriptor = None;
-                        device
-                            .cast::<ID3D11Device1>()?
-                            .OpenSharedResourceByName(&next.name(), ACCESS)
-                            .map_err(|_| error)?
-                    }
-                    Err(error) => return Err(error),
-                };
+            let shared: ID3D11Texture2D = match device
+                .cast::<ID3D11Device1>()?
+                .OpenSharedResourceByName(&next.name(&self.channel_id), ACCESS)
+            {
+                Ok(shared) => shared,
+                Err(error) if preferred_id == Some(device.as_raw() as usize) => {
+                    self.unshareable_device = preferred_id;
+                    device = device_for_adapter(next.adapter)?;
+                    self.device = Some(device.clone());
+                    self.snapshot = None;
+                    self.staging = None;
+                    self.descriptor = None;
+                    device
+                        .cast::<ID3D11Device1>()?
+                        .OpenSharedResourceByName(&next.name(&self.channel_id), ACCESS)
+                        .map_err(|_| error)?
+                }
+                Err(error) => return Err(error),
+            };
             let mutex: IDXGIKeyedMutex = shared.cast()?;
             if !acquire(&mutex, 1)? {
                 return Ok(self.snapshot.is_some());
@@ -852,21 +889,7 @@ mod tests {
         unsafe {
             MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET).unwrap();
         }
-        GpuReader {
-            mapping,
-            device: None,
-            unshareable_device: None,
-            descriptor: None,
-            snapshot: None,
-            staging: None,
-            cpu_frame: None,
-            cpu: Vec::new(),
-            rgb_frame: None,
-            rgb: Vec::new(),
-            scaled_key: None,
-            scaled: Vec::new(),
-            scaler: None,
-        }
+        GpuReader::from_mapping(mapping, "isolated")
     }
 
     fn pair() -> (GpuPublisher, GpuReader) {
@@ -945,6 +968,7 @@ mod tests {
         let (b, sb) = texture(&device, 160, 128, 160);
         assert!(publisher.publish(&b, 0, &sb, (160, 120), false, false).unwrap());
         let d = Descriptor::parse(&publisher.mapping.as_ref().unwrap().read_control().unwrap().1).unwrap();
+        assert_ne!(d.name("one"), d.name("two"));
         let mutex = &publisher.slots[d.slot as usize].mutex;
         assert!(acquire(mutex, 1).unwrap());
         let peer: ID3D11Texture2D = unsafe {
@@ -954,7 +978,7 @@ mod tests {
                 .unwrap()
                 .cast::<ID3D11Device1>()
                 .unwrap()
-                .OpenSharedResourceByName(&d.name(), ACCESS)
+                .OpenSharedResourceByName(&d.name("isolated"), ACCESS)
                 .unwrap()
         };
         assert!(!acquire(&peer.cast().unwrap(), 1).unwrap());

@@ -9,9 +9,10 @@ $GITHUB_OUTPUT. Modes:
   --all           build everything (a manual run, or a base we can't read)
 
 A pull request builds each part of the project its paths reach: the core
-crates, the desktop app, the Android app, the Linux packages or the report
-service. Root build settings (Cargo.toml, Cargo.lock, the toolchain), this
-workflow and paths this file doesn't know build everything, as on main. The
+crates, the desktop app, the Android app, the Linux packages, the report
+service or the PowerToys helper. Root build settings (Cargo.toml, Cargo.lock,
+the toolchain), this workflow and paths this file doesn't know build
+everything, as on main. The
 jobs main doesn't require and that mostly catch platform-specific breakage
 (the macOS and Linux release builds, Linux on ARM64, Core on macOS and ARM64)
 run on a pull request only when it touches their platform's code.
@@ -36,38 +37,55 @@ EVERYTHING = re.compile(
 # Paths no build or test reads beyond what every run checks anyway (format,
 # log lines, generated files, licenses): the build jobs skip them.
 CHECKS_ONLY = re.compile(
-    r"^(docs/design/|\.github/|tools/powertoys-extension/"
+    r"^(docs/design/|\.github/"
     r"|(\.editorconfig|\.gitattributes|\.gitignore|DCO\.txt|LICENSE|deny\.toml"
     r"|rustfmt\.toml|flake\.(nix|lock))$)"
 )
 
-# Core crates, by who builds them. The desktop app links protocol, core, adb
-# and actions, and its installers ship mcp; the Android app links ffi, which
-# links core. Files outside a part's directories that it reads go with it:
+# Core crates, by who builds them. The desktop app links protocol, core, adb,
+# actions and feed-signature, and its installers ship mcp; the Android app
+# links ffi, which links core and feed-signature. Files outside a part's
+# directories that it reads go with it:
 # the core embeds the design tokens and the changelog (its tests check both),
 # the Linux app embeds its tray icon from the Linux packaging, and the Windows
 # installers run `cargo xtask notices`.
 CORE = re.compile(r"^(core/|tools/xtask/|docs/design/tokens\.json$|CHANGELOG\.md$)")
 DESKTOP = re.compile(
-    r"^(desktop/(?!packaging/)|scripts/|spikes/|assets/|tools/xtask/"
+    r"^(desktop/(?!packaging/)|scripts/|assets/|tools/xtask/"
     r"|desktop/packaging/linux/nectarlink-symbolic\.svg$"
-    r"|core/nectarlink-(protocol|core|adb|actions|mcp)/)"
+    r"|core/nectarlink-(protocol|core|adb|actions|mcp|feed-signature)/)"
 )
-ANDROID = re.compile(r"^(android/|assets/|core/nectarlink-(protocol|core|adb|ffi)/)")
+# The F-Droid recipe (metadata/) and store texts (fastlane/) go with the Android
+# app, whose store builds CI checks.
+ANDROID = re.compile(
+    r"^(android/|assets/|metadata/|fastlane/"
+    r"|core/nectarlink-(protocol|core|adb|ffi|feed-signature)/)"
+)
 # build-translations.sh reads the offered languages from i18n.rs.
 LINUX_PACKAGES = re.compile(
     r"^(desktop/packaging/linux/|desktop/app/i18n/|desktop/app/src/i18n\.rs$|assets/)"
 )
 REPORT_SERVICE = re.compile(r"^tools/report-worker/")
+# The PowerToys helper is its own crate, outside the workspace.
+POWERTOYS = re.compile(r"^tools/powertoys-extension/")
 
 # The platform code behind the jobs that only run on a pull request touching it.
-# The DMG's icon comes from assets/brand.
+# The DMG's icon comes from assets/brand. The notices read the bundled Qt's
+# bill of materials, which differs by OS.
 MACOS_DESKTOP = re.compile(
-    r"^(desktop/(packaging/macos/|app/src/mac/|app/cpp/mac_|.*\.mm$)|assets/brand/)"
+    r"^(desktop/(packaging/macos/|vcam/macos/|app/src/mac/|app/cpp/mac_|.*\.mm$)|assets/brand/"
+    r"|tools/xtask/src/(notices|qt_sbom)\.rs$)"
 )
 LINUX_DESKTOP = re.compile(
     r"^desktop/(app/src/linux/|app/cpp/linux_|app/tests/linux_|pam-unlock/"
     r"|packaging/linux/nectarlink-symbolic\.svg$)"
+)
+# What the Linux release builds (x64 and arm64) package the real app with: the
+# copy of Qt, its notices and the check that every library finds what it links.
+# Not Linux code, so no ARM64 debug build and tests.
+LINUX_BUNDLE = re.compile(
+    r"^(desktop/packaging/linux/(qt-bundle|write-notices|check-libraries|build-deb|build-tarball)\.sh$"
+    r"|tools/xtask/src/(notices|qt_sbom)\.rs$)"
 )
 ARM64_CLI = re.compile(r"^(core/nectarlink-cli/|desktop/packaging/linux/build-cli-tarball\.sh$)")
 # Core files with code for one platform, found by what they say rather than by
@@ -94,6 +112,7 @@ FLAGS = [
     "android",
     "linux_pkg",
     "worker",
+    "powertoys",
     "macos_release",
     "linux_release",
     "fast_profile",
@@ -135,12 +154,9 @@ def classify(paths, mode, root=Path(".")):
     paths = [p for p in paths if p]
     if mode == "all":
         return everything(fast_profile=False)
-    if paths and all(is_docs(p) for p in paths):
-        # A pull request that only edits the changelog still runs the core
-        # tests that read it. A push to main that only changes docs still
-        # builds nothing.
-        if mode == "push" or not any(CORE.match(p) for p in paths):
-            return nothing()
+    # The changelog is docs for publishing, but compiled into both apps.
+    if paths and all(is_docs(p) and not CORE.match(p) for p in paths):
+        return nothing()
     if mode == "push":
         return everything(fast_profile=False)
 
@@ -153,7 +169,8 @@ def classify(paths, mode, root=Path(".")):
         return everything(fast_profile=True)
     for p in code:
         known = any(
-            r.match(p) for r in (CHECKS_ONLY, CORE, DESKTOP, ANDROID, LINUX_PACKAGES, REPORT_SERVICE, MACOS_DESKTOP)
+            r.match(p)
+            for r in (CHECKS_ONLY, CORE, DESKTOP, ANDROID, LINUX_PACKAGES, REPORT_SERVICE, POWERTOYS, MACOS_DESKTOP)
         )
         if EVERYTHING.match(p) or not known:
             return everything(fast_profile=True)
@@ -169,12 +186,13 @@ def classify(paths, mode, root=Path(".")):
     out = {
         "code": True,
         "core": touched(CORE),
-        "desktop": touched(DESKTOP),
-        "android": touched(ANDROID),
+        "desktop": touched(DESKTOP) or "CHANGELOG.md" in code,
+        "android": touched(ANDROID) or "CHANGELOG.md" in code,
         "linux_pkg": touched(LINUX_PACKAGES),
         "worker": touched(REPORT_SERVICE),
+        "powertoys": touched(POWERTOYS),
         "macos_release": touched(MACOS_DESKTOP),
-        "linux_release": linux_desktop,
+        "linux_release": linux_desktop or touched(LINUX_BUNDLE),
         "fast_profile": True,
     }
     # Core (ubuntu-latest) always runs: it checks formatting, log lines and

@@ -19,6 +19,7 @@ import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.MainActivity
+import app.nectarlink.android.ui.Preferences
 
 /**
  * A Bloom home-screen widget. None of them wake the phone on a timer
@@ -34,8 +35,10 @@ abstract class BloomWidget : AppWidgetProvider() {
     }
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val core = (context.applicationContext as? NectarlinkApplication)?.core ?: return
-        core.start()
+        val app = context.applicationContext as? NectarlinkApplication ?: return
+        val core = if (Preferences.canReconnectInBackground(app)) {
+            app.core.also { it.start() }
+        } else app.coreIfInitialized() ?: return
         val state = core.state.value
         // While Core starts, the devices aren't loaded yet: keep what's drawn
         // rather than flash "No PC paired". Core redraws once it's ready.
@@ -44,7 +47,7 @@ abstract class BloomWidget : AppWidgetProvider() {
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
-        val state = (context.applicationContext as? NectarlinkApplication)?.core?.state?.value
+        val state = (context.applicationContext as? NectarlinkApplication)?.coreIfInitialized()?.state?.value
         runCatching { manager.updateAppWidget(id, render(context, id, options, state)) }
             .onFailure { Log.w(TAG, "couldn't draw widget $id", it) }
     }
@@ -63,18 +66,19 @@ abstract class BloomWidget : AppWidgetProvider() {
 
 /** What the widgets share: redrawing them, the PC they act on, and their taps. */
 object Widgets {
-    private fun all(): List<BloomWidget> = listOf(
+    private val providers: List<BloomWidget> = listOf(
         PcWidgetProvider(),
         NowPlayingWidgetProvider(),
         ActionsWidgetProvider(),
         FromPcWidgetProvider(),
+        UnlockWidgetProvider(),
     )
 
     /** Redraws every placed widget, from [state] or Core's current one. */
     fun refreshAll(context: Context, state: CoreState? = null) {
         val manager = runCatching { AppWidgetManager.getInstance(context) }.getOrNull() ?: return
-        val current = state ?: (context.applicationContext as? NectarlinkApplication)?.core?.state?.value
-        for (widget in all()) {
+        val current = state ?: (context.applicationContext as? NectarlinkApplication)?.coreIfInitialized()?.state?.value
+        for (widget in providers) {
             val ids = runCatching { manager.getAppWidgetIds(ComponentName(context, widget.javaClass)) }.getOrNull()
             if (ids == null || ids.isEmpty()) continue
             widget.draw(context, manager, ids, current)
@@ -94,9 +98,12 @@ object Widgets {
 
     /** The PC widget [widgetId] shows: the one picked for it while it's still paired, else [primaryPc]. */
     fun pcFor(context: Context, widgetId: Int, state: CoreState?): Device? {
-        val picked = prefs(context).getString(KEY_PC + widgetId, null)
+        val picked = pickedPc(context, widgetId)
         return pcs(state).firstOrNull { it.id == picked } ?: primaryPc(state)
     }
+
+    /** The PC picked for widget [widgetId], if one was; it may since have been unpaired. */
+    fun pickedPc(context: Context, widgetId: Int): String? = prefs(context).getString(KEY_PC + widgetId, null)
 
     fun choosePc(context: Context, widgetId: Int, pcId: String) {
         prefs(context).edit { putString(KEY_PC + widgetId, pcId) }
@@ -119,9 +126,9 @@ object Widgets {
     fun powerMenu(context: Context, widgetId: Int, pcId: String): PendingIntent =
         activity(context, widgetId * 4 + 1, WidgetMenuActivity.powerIntent(context, pcId))
 
-    /** Opens the list of PCs to pick the one widget [widgetId] shows. */
-    fun pcPicker(context: Context, widgetId: Int): PendingIntent =
-        activity(context, widgetId * 4 + 2, WidgetMenuActivity.pickIntent(context, widgetId))
+    /** Opens the list of PCs to pick the one widget [widgetId] shows; [thenUnlock] also unlocks the one picked. */
+    fun pcPicker(context: Context, widgetId: Int, thenUnlock: Boolean = false): PendingIntent =
+        activity(context, widgetId * 4 + 2, WidgetMenuActivity.pickIntent(context, widgetId, thenUnlock))
 
     fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
         context,

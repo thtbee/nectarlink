@@ -20,6 +20,11 @@ use crate::{Error, Result, events::NodeEvent, node::Shared, session::Session};
 pub(crate) const TOGGLE: &str = "messages";
 /// Room left in a frame for the envelope around a list.
 const FRAME_MARGIN: usize = 4 * 1024;
+/// How long a PC waits for a phone to change its messages (`sms.mark_unread`, `sms.delete`).
+/// The phone gives its shell up to 30 s per write (`SMS_WRITE_MS`) and then reads the result
+/// back, so an answer can take longer than an ordinary request's: giving up before it would
+/// tell the user the phone isn't connected after it deleted.
+const CHANGE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(45);
 
 impl Shared {
     fn sms_target(&self, session: &Session) -> bool {
@@ -127,29 +132,31 @@ pub(crate) async fn mark_unread(
         return Err(Error::Protocol("invalid conversation".into()));
     }
     let env = Envelope::new(types::SMS_MARK_UNREAD, &body)?;
-    session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect(types::OK)?;
+    session.request(env, CHANGE_TIMEOUT).await?.expect(types::OK)?;
     Ok(())
 }
 
 /// Asks a phone to delete a conversation (`messages` empty) or those of its
-/// messages from its own messages. Not undoable. `Unsupported` from a phone
-/// that doesn't offer it.
+/// messages from its own messages. Not undoable. `before` (ms), required for a whole
+/// conversation and refused with `messages`, keeps its newer texts: only what the PC showed is
+/// deleted. `Unsupported` from a phone that doesn't offer it.
 pub(crate) async fn delete(
     shared: &Shared,
     session: &Session,
     thread: String,
     messages: Vec<String>,
+    before: Option<i64>,
 ) -> Result<()> {
     allowed(shared, &session.peer)?;
     if !peer_offers(shared, session, sms::DELETE) {
         return Err(Error::Unsupported);
     }
-    let body = SmsDelete { thread, messages };
+    let body = SmsDelete { thread, messages, before };
     if !body.is_valid() {
         return Err(Error::Protocol("invalid conversation".into()));
     }
     let env = Envelope::new(types::SMS_DELETE, &body)?;
-    session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect(types::OK)?;
+    session.request(env, CHANGE_TIMEOUT).await?.expect(types::OK)?;
     Ok(())
 }
 
@@ -158,7 +165,9 @@ fn peer_offers(shared: &Shared, session: &Session, cap: &str) -> bool {
 }
 
 /// Sends a text through `session`'s phone, on `sim` (an id from [`sims`]) or
-/// its default.
+/// its default. With `group` and more than one number, one group text to them
+/// all (#720), only through a phone offering `sms.group`: a phone without it
+/// would text each number, so it isn't asked.
 pub(crate) async fn send(
     shared: &Shared,
     session: &Session,
@@ -166,10 +175,15 @@ pub(crate) async fn send(
     body: String,
     attachments: Vec<SmsAttachment>,
     sim: Option<String>,
+    group: bool,
 ) -> Result<()> {
     allowed(shared, &session.peer)?;
+    let group = group && to.len() > 1;
+    if group && !peer_offers(shared, session, sms::GROUP) {
+        return Err(Error::Unsupported);
+    }
     let sim = sim.filter(|_| peer_offers(shared, session, sms::SIMS));
-    let send = SmsSend { to, body, attachments, sim };
+    let send = SmsSend { to, body, attachments, sim, group };
     if !send.is_valid() {
         let any_oversized = send.attachments.iter().any(|a| a.data.len() > sms::MAX_ATTACHMENT_BYTES);
         return Err(
@@ -228,15 +242,11 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
     {
         return Ok(false);
     }
-    // Reading the phone's messages takes a moment: not on the session's loop.
-    let (shared, session, env) = (shared.clone(), session.clone(), env.clone());
-    tokio::spawn(async move {
-        let reply = answer(&shared, &session, &env).await.unwrap_or_else(|e| {
-            tracing::debug!(error = %e, "bad messages request");
-            Envelope::error(ErrorCode::BadMessage, "invalid request")
-        });
-        let _ = session.send(reply.reply_to(env.id)).await;
+    let reply = answer(shared, session, env).await.unwrap_or_else(|e| {
+        tracing::debug!(error = %e, "bad messages request");
+        Envelope::error(ErrorCode::BadMessage, "invalid request")
     });
+    session.send(reply.reply_to(env.id)).await?;
     Ok(true)
 }
 
@@ -263,7 +273,7 @@ async fn answer(shared: &Arc<Shared>, session: &Session, env: &Envelope) -> Resu
         types::SMS_THREADS => {
             let SmsThreadsGet { limit } = env.body()?;
             blocking(Box::new(move || {
-                let mut threads = platform.sms_threads(limit.min(sms::MAX_PAGE))?;
+                let mut threads = platform.sms_threads(limit.clamp(1, sms::MAX_PAGE))?;
                 for t in &mut threads {
                     if t.photo.as_ref().is_some_and(|p| p.len() > sms::MAX_PHOTO_BYTES) {
                         t.photo = None;
@@ -276,7 +286,7 @@ async fn answer(shared: &Arc<Shared>, session: &Session, env: &Envelope) -> Resu
         types::SMS_MESSAGES => {
             let SmsMessagesGet { thread, before, limit } = env.body()?;
             blocking(Box::new(move || {
-                let messages = platform.sms_messages(&thread, before, limit.min(sms::MAX_PAGE))?;
+                let messages = platform.sms_messages(&thread, before, limit.clamp(1, sms::MAX_PAGE))?;
                 fit(messages, |messages| Envelope::new(types::SMS_MESSAGES, &SmsMessages { messages }))
             }))
             .await
@@ -288,8 +298,17 @@ async fn answer(shared: &Arc<Shared>, session: &Session, env: &Envelope) -> Resu
             }
             // A SIM only from a phone that lists them; one that doesn't sends on its default.
             let sim = send.sim.clone().filter(|_| shared.offers_locally(sms::SIMS));
+            // One group text only from a phone that offers it; asked anyway, it says so
+            // rather than texting each number.
+            let group = send.group && send.to.len() > 1;
+            if group && !shared.offers_locally(sms::GROUP) {
+                return Ok(Envelope::error(ErrorCode::Unsupported, "this phone doesn't send group texts"));
+            }
             blocking(Box::new(move || {
                 match sim {
+                    _ if group => {
+                        platform.send_group_sms(&send.to, &send.body, &send.attachments, sim.as_deref())
+                    }
                     Some(sim) => platform.send_sms_on(&send.to, &send.body, &send.attachments, &sim),
                     None => platform.send_sms_with_attachments(&send.to, &send.body, &send.attachments),
                 }
@@ -325,7 +344,9 @@ async fn answer(shared: &Arc<Shared>, session: &Session, env: &Envelope) -> Resu
                 return Ok(Envelope::error(ErrorCode::BadMessage, "invalid conversation"));
             }
             blocking(Box::new(move || {
-                platform.sms_delete(&request.thread, &request.messages).map(|()| Envelope::empty(types::OK))
+                platform
+                    .sms_delete(&request.thread, &request.messages, request.before)
+                    .map(|()| Envelope::empty(types::OK))
             }))
             .await
         }

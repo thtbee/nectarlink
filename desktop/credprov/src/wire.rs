@@ -11,10 +11,16 @@
 /// CLSID of the NectarLink unlock credential provider.
 pub const CLSID_TEXT: &str = "{BC7B4BCF-B24C-4C5B-9E55-CB09E19A8799}";
 
-/// The pipe for Windows session `session`: one per session, since each has
-/// its own LogonUI and its own signed-in NectarLink.
-pub fn pipe_name(session: u32) -> String {
-    format!(r"\\.\pipe\NectarLink.Unlock.{session}")
+pub const PIPE_PARENT: &str = r"Software\Nectarlink";
+pub const PIPE_VALUE: &str = "Instance";
+
+pub fn pipe_key(session: u32) -> String {
+    format!("UnlockPipe{session}")
+}
+
+/// Only the instance number comes from the signed-in account.
+pub fn pipe_name(session: u32, instance: u128) -> String {
+    format!(r"\\.\pipe\NectarLink.Unlock.{session}.{instance:032x}")
 }
 
 /// Starts every request, so a stray connection isn't read as one.
@@ -155,7 +161,15 @@ pub fn parse_answer(bytes: &[u8]) -> Option<(Status, Vec<u8>)> {
 /// Overwrites `bytes` so a secret doesn't linger in memory.
 pub fn wipe(bytes: &mut [u8]) {
     bytes.fill(0);
+    std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
     std::hint::black_box(bytes);
+}
+
+/// Overwrites `units` so a UTF-16 secret doesn't linger in memory.
+pub fn wipe_u16(units: &mut [u16]) {
+    units.fill(0);
+    std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
+    std::hint::black_box(units);
 }
 
 /// `DOMAIN\user` split for Kerberos: `("MicrosoftAccount", "me@example.com")`
@@ -238,7 +252,19 @@ mod tests {
 
     #[test]
     fn pipe_names_are_per_session() {
-        assert_eq!(pipe_name(1), r"\\.\pipe\NectarLink.Unlock.1");
-        assert_ne!(pipe_name(1), pipe_name(2));
+        assert!(pipe_name(1, 7).starts_with(r"\\.\pipe\NectarLink.Unlock.1."));
+        assert_ne!(pipe_name(1, 7), pipe_name(2, 7));
+        assert_ne!(pipe_name(1, 7), pipe_name(1, 8));
+    }
+
+    #[test]
+    fn wiping_clears_byte_and_utf16_buffers() {
+        let mut bytes = b"secret".to_vec();
+        wipe(&mut bytes);
+        assert!(bytes.iter().all(|&b| b == 0));
+
+        let mut units: Vec<u16> = "secret".encode_utf16().collect();
+        wipe_u16(&mut units);
+        assert!(units.iter().all(|&u| u == 0));
     }
 }

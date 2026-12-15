@@ -9,9 +9,15 @@
 //! Toasts left over from an earlier run are cleared at startup, since their
 //! handlers are gone.
 
+#![allow(unsafe_code)]
+
 use std::{
     path::{Path, PathBuf},
-    sync::{Mutex, OnceLock, mpsc},
+    sync::{
+        Mutex, OnceLock,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
 };
 
 use windows::{
@@ -77,6 +83,9 @@ pub struct Toast {
     /// An incoming call: stays up and rings until answered or removed, with
     /// the icon (the caller's photo) in a circle.
     pub call: bool,
+    /// Stays on screen until the user acts on it or the app removes it (a
+    /// reminder toast, with a system Dismiss button).
+    pub persistent: bool,
 }
 
 /// A toast's progress bar.
@@ -110,6 +119,14 @@ struct Toaster {
 }
 
 static TOASTER: OnceLock<Mutex<Toaster>> = OnceLock::new();
+
+/// Toasts play Windows' notification sound (Settings › Notifications, #1102).
+static SOUND: AtomicBool = AtomicBool::new(true);
+
+/// Whether toasts that pop up play a sound. A call rings either way.
+pub fn set_sound(on: bool) {
+    SOUND.store(on, Ordering::Relaxed);
+}
 
 /// Whether Windows shows this app's notifications. The user can turn them
 /// off for all apps or for this one (Settings > System > Notifications).
@@ -282,7 +299,7 @@ fn run(icon: &Path, queue: mpsc::Receiver<Command>, handler: Handler) {
 
 fn show_now(notifier: &ToastNotifier, toast: Toast, handler: &'static Handler) -> windows::core::Result<()> {
     let xml = XmlDocument::new()?;
-    xml.LoadXml(&HSTRING::from(toast_xml(&toast)))?;
+    xml.LoadXml(&HSTRING::from(toast_xml(&toast, SOUND.load(Ordering::Relaxed))))?;
     let notification = ToastNotification::CreateToastNotification(&xml)?;
     notification.SetTag(&HSTRING::from(tag(&toast.key)))?;
     notification.SetGroup(&HSTRING::from(group(&toast.device)))?;
@@ -298,22 +315,10 @@ fn show_now(notifier: &ToastNotifier, toast: Toast, handler: &'static Handler) -
         let Some(args) = args.as_ref().and_then(|a| a.cast::<ToastActivatedEventArgs>().ok()) else {
             return Ok(());
         };
-        let arguments = args.Arguments()?.to_string();
-        let event = match arguments.strip_prefix("a:") {
-            None => ToastEvent::Opened { device: device.clone(), key: key.clone() },
-            Some(action) => match reply_text(&args) {
-                Some(text) => ToastEvent::Reply {
-                    device: device.clone(),
-                    key: key.clone(),
-                    action: action.into(),
-                    text,
-                },
-                None => {
-                    ToastEvent::Action { device: device.clone(), key: key.clone(), action: action.into() }
-                }
-            },
-        };
-        handler(event);
+        let arguments = args.Arguments()?.to_string_lossy();
+        if let Some(event) = parse_activation(device.clone(), key.clone(), &arguments, reply_text(&args)) {
+            handler(event);
+        }
         Ok(())
     }))?;
     let (device, key) = (toast.device.clone(), toast.key.clone());
@@ -346,10 +351,27 @@ const PROGRESS_VALUE: &str = "progressValue";
 const PROGRESS_STATUS: &str = "progressStatus";
 const PROGRESS_LABEL: &str = "progressLabel";
 
+/// Turns a toast click's `arguments` and any typed reply text into a [`ToastEvent`].
+/// Reply Send buttons carry `r:{action}`; other action buttons carry `a:{id}`.
+fn parse_activation(
+    device: String,
+    key: String,
+    arguments: &str,
+    reply: Option<String>,
+) -> Option<ToastEvent> {
+    if let Some(action) = arguments.strip_prefix("r:") {
+        reply.map(|text| ToastEvent::Reply { device, key, action: action.into(), text })
+    } else if let Some(action) = arguments.strip_prefix("a:") {
+        Some(ToastEvent::Action { device, key, action: action.into() })
+    } else {
+        Some(ToastEvent::Opened { device, key })
+    }
+}
+
 /// The text typed in the reply field, if any.
 fn reply_text(args: &ToastActivatedEventArgs) -> Option<String> {
     let value = args.UserInput().ok()?.Lookup(&HSTRING::from(REPLY_INPUT)).ok()?;
-    let text = value.cast::<IPropertyValue>().ok()?.GetString().ok()?.to_string();
+    let text = value.cast::<IPropertyValue>().ok()?.GetString().ok()?.to_string_lossy();
     let text = text.trim();
     (!text.is_empty()).then(|| text.to_owned())
 }
@@ -396,12 +418,19 @@ fn ends_call(toast: &Toast) -> bool {
     toast.actions.iter().any(|(id, _)| id == CALL_END)
 }
 
-/// The toast's XML (Windows toast schema).
-fn toast_xml(toast: &Toast) -> String {
+/// The toast's XML (Windows toast schema). Without `sound`, it pops up
+/// without one; a call still rings.
+fn toast_xml(toast: &Toast, sound: bool) -> String {
+    let reminder = toast.persistent && !toast.call;
     let mut xml = String::from(if toast.call {
         r#"<toast launch="open" scenario="incomingCall" useButtonStyle="true"><visual><binding template="ToastGeneric">"#
+    } else if ends_call(toast) && reminder {
+        r#"<toast launch="open" scenario="reminder" useButtonStyle="true"><visual><binding template="ToastGeneric">"#
     } else if ends_call(toast) {
         r#"<toast launch="open" useButtonStyle="true"><visual><binding template="ToastGeneric">"#
+    } else if reminder {
+        // Stays on screen until the user acts on it or the app removes it.
+        r#"<toast launch="open" scenario="reminder"><visual><binding template="ToastGeneric">"#
     } else {
         r#"<toast launch="open"><visual><binding template="ToastGeneric">"#
     });
@@ -426,7 +455,7 @@ fn toast_xml(toast: &Toast) -> String {
         ));
     }
     xml.push_str("</binding></visual>");
-    if toast.reply.is_some() || !toast.actions.is_empty() {
+    if toast.reply.is_some() || !toast.actions.is_empty() || reminder {
         xml.push_str("<actions>");
         if let Some((action, placeholder)) = &toast.reply {
             xml.push_str(&format!(
@@ -434,13 +463,13 @@ fn toast_xml(toast: &Toast) -> String {
                 escape(placeholder)
             ));
             xml.push_str(&format!(
-                r#"<action content="{}" arguments="a:{}" hint-inputId="{REPLY_INPUT}"/>"#,
+                r#"<action content="{}" arguments="r:{}" hint-inputId="{REPLY_INPUT}"/>"#,
                 escape(&crate::i18n::tr!("Notifications", "Send")),
                 escape(action)
             ));
         }
-        // Windows shows at most five buttons, the send button included.
-        let room = 5 - usize::from(toast.reply.is_some());
+        // Windows shows at most five buttons, the send and dismiss buttons included.
+        let room = 5 - usize::from(toast.reply.is_some()) - usize::from(reminder);
         for (id, label) in toast.actions.iter().take(room) {
             // On a call: Answer green, Decline and End red.
             let style = match (toast.call, id.as_str()) {
@@ -454,9 +483,18 @@ fn toast_xml(toast: &Toast) -> String {
                 escape(id)
             ));
         }
+        if reminder {
+            // Windows requires at least one button on a reminder toast or it
+            // falls back to a normal toast; system dismiss closes it without
+            // activating the app.
+            xml.push_str(&format!(
+                r#"<action content="{}" activationType="system" arguments="dismiss"/>"#,
+                escape(&crate::i18n::tr!("Notifications", "Dismiss")),
+            ));
+        }
         xml.push_str("</actions>");
     }
-    if toast.silent {
+    if toast.silent || (!sound && !toast.call) {
         xml.push_str(r#"<audio silent="true"/>"#);
     } else if toast.call {
         xml.push_str(r#"<audio src="ms-winsoundevent:Notification.Looping.Call" loop="true"/>"#);
@@ -483,17 +521,93 @@ mod tests {
             silent: true,
             progress: None,
             call: false,
+            persistent: false,
         }
     }
 
     #[test]
+    fn persistent_toasts_stay_up_as_reminders_with_buttons() {
+        let normal = toast_xml(&toast(), true);
+        assert!(normal.starts_with(r#"<toast launch="open"><visual>"#), "{normal}");
+        assert!(!normal.contains("scenario="), "{normal}");
+        assert!(!normal.contains("duration="), "{normal}");
+        assert!(!normal.contains(r#"activationType="system""#), "{normal}");
+
+        let agent = Toast {
+            device: crate::agents::TOAST_GROUP.into(),
+            key: "confirm:cf_1".into(),
+            title: "Claude is asking".into(),
+            body: "Lock the PC. Open NectarLink to allow or deny it.".into(),
+            attribution: "NectarLink".into(),
+            icon: None,
+            image: None,
+            actions: vec![(crate::agents::ACTION_OPEN.into(), "Open".into())],
+            reply: None,
+            silent: false,
+            progress: None,
+            call: false,
+            persistent: true,
+        };
+        let xml = toast_xml(&agent, true);
+        assert!(xml.starts_with(r#"<toast launch="open" scenario="reminder"><visual>"#), "{xml}");
+        assert!(xml.contains(r#"<action content="Open" arguments="a:open"/>"#), "{xml}");
+        assert!(
+            xml.contains(r#"<action content="Dismiss" activationType="system" arguments="dismiss"/>"#),
+            "{xml}"
+        );
+        assert_eq!(xml.matches("<action ").count(), 2, "{xml}");
+        XmlDocument::new().unwrap().LoadXml(&HSTRING::from(xml)).expect("well-formed XML");
+
+        // Even with no caller actions, a persistent toast still gets Dismiss so
+        // Windows never downgrades scenario="reminder" to a normal toast.
+        let bare = Toast { actions: Vec::new(), reply: None, persistent: true, ..toast() };
+        let bare_xml = toast_xml(&bare, true);
+        assert!(bare_xml.starts_with(r#"<toast launch="open" scenario="reminder"><visual>"#), "{bare_xml}");
+        assert!(
+            bare_xml.contains(
+                r#"<actions><action content="Dismiss" activationType="system" arguments="dismiss"/></actions>"#
+            ),
+            "{bare_xml}"
+        );
+        XmlDocument::new().unwrap().LoadXml(&HSTRING::from(bare_xml)).expect("well-formed XML");
+
+        // With many actions and a reply, the Dismiss button still fits within
+        // Windows' five-button limit.
+        let crowded = Toast { persistent: true, ..toast() };
+        let crowded_xml = toast_xml(&crowded, true);
+        assert_eq!(crowded_xml.matches("<action ").count(), 5, "five buttons at most: {crowded_xml}");
+        assert!(crowded_xml.contains(r#"activationType="system" arguments="dismiss""#), "{crowded_xml}");
+        XmlDocument::new().unwrap().LoadXml(&HSTRING::from(crowded_xml)).expect("well-formed XML");
+
+        // Incoming calls keep their own scenario and never get a system dismiss.
+        let call = Toast { call: true, persistent: true, reply: None, actions: Vec::new(), ..toast() };
+        let call_xml = toast_xml(&call, true);
+        assert!(call_xml.contains(r#"scenario="incomingCall""#), "{call_xml}");
+        assert!(!call_xml.contains(r#"activationType="system""#), "{call_xml}");
+        XmlDocument::new().unwrap().LoadXml(&HSTRING::from(call_xml)).expect("well-formed XML");
+    }
+
+    /// #1347: Windows refuses an empty group, so a toast without a device
+    /// never showed.
+    #[test]
+    fn windows_takes_the_agent_group_but_not_an_empty_one() {
+        let xml = XmlDocument::new().unwrap();
+        xml.LoadXml(&HSTRING::from(toast_xml(&toast(), true))).unwrap();
+        let notification = ToastNotification::CreateToastNotification(&xml).unwrap();
+        assert!(notification.SetGroup(&HSTRING::from(group(""))).is_err());
+        notification
+            .SetGroup(&HSTRING::from(group(crate::agents::TOAST_GROUP)))
+            .expect("a group Windows takes");
+    }
+
+    #[test]
     fn builds_valid_toast_xml() {
-        let xml = toast_xml(&toast());
+        let xml = toast_xml(&toast(), true);
         assert!(xml.contains("Sam &amp; &lt;Alex&gt;"), "{xml}");
         assert!(xml.contains("Lunch &quot;today&quot;?</text>"), "control characters are dropped: {xml}");
         assert!(xml.contains(r#"src="file:///C:/data/cache/icons/com.chat.png""#));
         assert!(xml.contains(r#"<image src="file:///C:/data/cache/images/1.jpg"/>"#), "{xml}");
-        assert!(xml.contains(r#"arguments="a:r" hint-inputId="reply""#));
+        assert!(xml.contains(r#"arguments="r:r" hint-inputId="reply""#));
         assert_eq!(xml.matches("<action ").count(), 5, "five buttons at most");
         assert!(xml.ends_with(r#"<audio silent="true"/></toast>"#));
         // Windows parses it.
@@ -503,7 +617,7 @@ mod tests {
     #[test]
     fn calls_ring_until_handled() {
         let actions = vec![(CALL_ANSWER.into(), "Answer".into()), (CALL_DECLINE.into(), "Decline".into())];
-        let xml = toast_xml(&Toast { call: true, silent: false, reply: None, actions, ..toast() });
+        let xml = toast_xml(&Toast { call: true, silent: false, reply: None, actions, ..toast() }, true);
         assert!(
             xml.starts_with(r#"<toast launch="open" scenario="incomingCall" useButtonStyle="true">"#),
             "{xml}"
@@ -516,9 +630,22 @@ mod tests {
     }
 
     #[test]
+    fn notification_sound_off_pops_up_without_a_sound_but_calls_still_ring() {
+        let loud = Toast { silent: false, ..toast() };
+        assert!(!toast_xml(&loud, true).contains("<audio"), "Windows' own sound");
+        let quiet = toast_xml(&loud, false);
+        assert!(quiet.ends_with(r#"<audio silent="true"/></toast>"#), "{quiet}");
+        XmlDocument::new().unwrap().LoadXml(&HSTRING::from(quiet)).expect("well-formed XML");
+
+        let actions = vec![(CALL_ANSWER.into(), "Answer".into()), (CALL_DECLINE.into(), "Decline".into())];
+        let call = toast_xml(&Toast { call: true, silent: false, reply: None, actions, ..toast() }, false);
+        assert!(call.contains(r#"Notification.Looping.Call" loop="true""#), "{call}");
+    }
+
+    #[test]
     fn calls_in_progress_end_in_red_quietly() {
         let actions = vec![("mute".into(), "Mute".into()), (CALL_END.into(), "End".into())];
-        let xml = toast_xml(&Toast { silent: true, reply: None, actions, ..toast() });
+        let xml = toast_xml(&Toast { silent: true, reply: None, actions, ..toast() }, true);
         assert!(xml.starts_with(r#"<toast launch="open" useButtonStyle="true">"#), "{xml}");
         assert!(xml.contains(r#"arguments="a:end" hint-buttonStyle="Critical""#), "{xml}");
         assert!(xml.contains(r#"arguments="a:mute"/>"#), "{xml}");
@@ -532,7 +659,7 @@ mod tests {
             progress: Some(Progress { status: "Sending…".into(), value: None, label: String::new() }),
             ..toast()
         };
-        let xml = toast_xml(&toast);
+        let xml = toast_xml(&toast, true);
         assert!(
             xml.contains(r#"<progress value="{progressValue}" status="{progressStatus}" valueStringOverride="{progressLabel}"/>"#),
             "{xml}"
@@ -549,5 +676,27 @@ mod tests {
         assert_ne!(tag("a"), tag("b"));
         assert_eq!(tag("0|com.chat|1|null|10123").len(), 16);
         assert_eq!(group("abcdefgh12345678xyz"), "abcdefgh12345678");
+    }
+
+    #[test]
+    fn mark_as_read_click_ignores_reply_draft_and_empty_send_is_ignored() {
+        assert_eq!(
+            parse_activation("dev".into(), "k".into(), "a:1:read", Some("half-typed reply".into())),
+            Some(ToastEvent::Action { device: "dev".into(), key: "k".into(), action: "1:read".into() })
+        );
+        assert_eq!(
+            parse_activation("dev".into(), "k".into(), "r:0:reply", Some("On my way".into())),
+            Some(ToastEvent::Reply {
+                device: "dev".into(),
+                key: "k".into(),
+                action: "0:reply".into(),
+                text: "On my way".into(),
+            })
+        );
+        assert_eq!(parse_activation("dev".into(), "k".into(), "r:0:reply", None), None);
+        assert_eq!(
+            parse_activation("dev".into(), "k".into(), "open", Some("draft".into())),
+            Some(ToastEvent::Opened { device: "dev".into(), key: "k".into() })
+        );
     }
 }

@@ -17,6 +17,9 @@ allow = [
     "Apache-2.0",
     "Apache-2.0 WITH LLVM-exception",
     "BSD-2-Clause",
+    # Also libopus, which opusic-sys (BSD-3-Clause) carries and builds into the
+    # desktop app (#1043): its notice is added by `cargo xtask notices` from
+    # third_party/libopus.
     "BSD-3-Clause",
     "BSL-1.0",
     "CC0-1.0",
@@ -39,9 +42,9 @@ exceptions = [
     { crate = "nectarlink-vcam", allow = ["GPL-3.0-or-later"] },
     { crate = "nectarlink-credprov", allow = ["GPL-3.0-or-later"] },
     { crate = "nectarlink-shellmenu", allow = ["GPL-3.0-or-later"] },
+    { crate = "nectarlink-thumbprov", allow = ["GPL-3.0-or-later"] },
     { crate = "nectarlink-pam-unlock", allow = ["GPL-3.0-or-later"] },
     { crate = "xtask", allow = ["GPL-3.0-or-later"] },
-    { crate = "s1-qt-rust", allow = ["GPL-3.0-or-later"] },
 ]
 
 [bans]

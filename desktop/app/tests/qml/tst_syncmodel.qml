@@ -70,6 +70,18 @@ Item {
             compare(root.ids().join(), "r0,r1,r2")
         }
 
+        function test_appending_older_calls_keeps_the_last_visible_row() {
+            model.sync(root.rows(0, 40))
+            view.forceLayout()
+            view.positionViewAtEnd()
+            const before = view.contentY
+            verify(before > 0)
+            model.sync(root.rows(0, 80))
+            view.forceLayout()
+            compare(view.contentY, before)
+            verify(!view.atYEnd)
+        }
+
         function test_a_row_repeated_is_listed_once() {
             model.sync([{ id: "a" }, { id: "a" }, { id: "b" }])
             compare(root.ids().join(), "a,b")

@@ -3,6 +3,8 @@
 //! without opening it first: a value under the user's `Run` key that starts
 //! it in the tray.
 
+#![allow(unsafe_code)]
+
 use std::path::Path;
 
 use windows::{

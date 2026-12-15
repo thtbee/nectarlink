@@ -292,6 +292,25 @@ object Tokens {
         outlineVariant = Color(0xFF34312D),
     )
 
+    /** Hive dark with Pure black (AMOLED) on: warm blacks under the same honey. */
+    val hiveCombBlack = Palette(
+        primary = Color(0xFFFFB95F),
+        onPrimary = Color(0xFF2C1600),
+        primaryContainer = Color(0xFF5A3A0E),
+        onPrimaryContainer = Color(0xFFFFDDB3),
+        secondaryContainer = Color(0xFF221E1A),
+        onSecondaryContainer = Color(0xFFF0E0CC),
+        surface = Color(0xFF000000),
+        surfaceContainerLow = Color(0xFF070605),
+        surfaceContainer = Color(0xFF0D0C0B),
+        surfaceContainerHigh = Color(0xFF151412),
+        surfaceContainerHighest = Color(0xFF1E1C19),
+        onSurface = Color(0xFFEDE6DD),
+        onSurfaceVariant = Color(0xFFABA195),
+        outline = Color(0xFF8D8379),
+        outlineVariant = Color(0xFF2E2A25),
+    )
+
     val hiveWaxWarning = Color(0xFF7A4A00)
     val hiveWaxError = Color(0xFF9E2B25)
     val hiveCombWarning = Color(0xFFF5D58A)
@@ -303,6 +322,8 @@ object Tokens {
     const val COMB_LINE_ALPHA_LIGHT = 0.11f
     const val COMB_GLOW_ALPHA_DARK = 0.7f
     const val COMB_GLOW_ALPHA_LIGHT = 0.75f
+    const val COMB_LINE_ALPHA_AMOLED = 0.16f
+    const val COMB_GLOW_ALPHA_AMOLED = 0.45f
     const val COMB_BREATH_SECONDS = 6f
     const val COMB_PULSE_SECONDS = 4.5f
     const val COMB_FRAME_MS = 33L

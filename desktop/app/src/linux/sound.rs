@@ -4,6 +4,8 @@
 //! `pw-play`, `aplay`, or `canberra-gtk-play` until stopped or 60 seconds
 //! elapse. A picked sound that won't play falls back to the alarm.
 
+#![allow(unsafe_code)]
+
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
@@ -294,23 +296,6 @@ pub fn stop_ringing() {
     RINGING.store(false, Ordering::SeqCst);
     GENERATION.fetch_add(1, Ordering::SeqCst);
     kill_active_child();
-}
-
-/// Plays a short non-blocking notification chime on a background thread and
-/// reaps the player process so no zombie child is left behind.
-#[allow(dead_code)]
-pub fn play_chime() {
-    let _ = thread::Builder::new().name("nectarlink-chime".into()).spawn(|| {
-        if let Ok(mut child) = Command::new("canberra-gtk-play")
-            .args(["-i", "message-new-instant"])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-        {
-            let _ = child.wait();
-        }
-    });
 }
 
 #[cfg(test)]

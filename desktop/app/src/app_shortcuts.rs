@@ -57,7 +57,7 @@ pub fn relaunch(data_dir: &Path, device: DeviceId, pkg: &str) -> Option<(String,
         return None;
     }
     let exe = std::env::current_exe().ok()?;
-    let command = format!("\"{}\" {} {}", exe.display(), crate::win::jumplist::ARG, task(&device, pkg));
+    let command = format!("\"{}\" {} {}", exe.display(), crate::platform::jumplist::ARG, task(&device, pkg));
     let icon = crate::icons::existing(data_dir, pkg)
         .and_then(|png| imp::current_ico(data_dir, pkg, &png))
         .map(|ico| format!("{},0", ico.display()))
@@ -104,7 +104,7 @@ pub fn add(data_dir: &Path, device: DeviceId, pkg: &str, label: &str) -> Result<
 mod imp {
     use std::path::{Path, PathBuf};
 
-    use crate::win::shortcut::{self, Shortcut};
+    use crate::platform::shortcut::{self, Shortcut};
 
     pub fn add(
         data_dir: &Path,
@@ -119,7 +119,7 @@ mod imp {
         let ico = icon.and_then(|png| write_ico(data_dir, pkg, png).ok());
         let link = Shortcut {
             target: exe.to_path_buf(),
-            arguments: format!("{} {task}", crate::win::jumplist::ARG),
+            arguments: format!("{} {task}", crate::platform::jumplist::ARG),
             description: label.to_owned(),
         };
         shortcut::write_with_icon(&path, &link, ico.as_deref()).map_err(|e| e.to_string())?;
@@ -182,14 +182,14 @@ mod imp {
         let apps = dirs::data_dir().ok_or("no XDG data directory")?.join("applications");
         std::fs::create_dir_all(&apps).map_err(|e| e.to_string())?;
         let path = apps.join(format!("nectarlink-app-{pkg}.desktop"));
-        let launcher = crate::win::autostart::launcher(exe);
-        let exec = crate::win::autostart::escape_desktop_exec_arg(&launcher.to_string_lossy());
+        let launcher = crate::platform::autostart::launcher(exe);
+        let exec = crate::platform::autostart::escape_desktop_exec_arg(&launcher.to_string_lossy());
         let single = |s: &str| s.replace(['\n', '\r'], " ");
         let icon_line = icon.map_or_else(|| "nectarlink".to_owned(), |p| single(&p.to_string_lossy()));
         let content = format!(
             "[Desktop Entry]\nType=Application\nName={}\nExec=\"{exec}\" {} {task}\nIcon={icon_line}\nTerminal=false\n",
             single(&super::file_stem(label, pkg)),
-            crate::win::jumplist::ARG,
+            crate::platform::jumplist::ARG,
         );
         std::fs::write(&path, content).map_err(|e| e.to_string())?;
         Ok(path)
@@ -302,7 +302,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn a_windows_shortcut_is_found_by_its_task() {
-        use crate::win::shortcut::{self, Shortcut};
+        use crate::platform::shortcut::{self, Shortcut};
         let dir = std::env::temp_dir().join(format!("nl-shortcut-find-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let device = DeviceId([7; 32]);
@@ -312,7 +312,7 @@ mod tests {
         for (name, t) in [("Renamed by me.lnk", &mine), ("Other.lnk", &other)] {
             let link = Shortcut {
                 target: exe.clone(),
-                arguments: format!("{} {t}", crate::win::jumplist::ARG),
+                arguments: format!("{} {t}", crate::platform::jumplist::ARG),
                 description: String::new(),
             };
             shortcut::write(&dir.join(name), &link).unwrap();
@@ -326,7 +326,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn a_windows_shortcut_opens_the_app_with_its_icon() {
-        use crate::win::{image, shortcut};
+        use crate::platform::{image, shortcut};
         let dir = tempfile::tempdir().unwrap();
         let bitmap = image::Bitmap { width: 48, height: 48, bgra: vec![0x80; 48 * 48 * 4] };
         let ico = ico_from_png(&image::encode_png(&bitmap).unwrap()).unwrap();
@@ -337,7 +337,7 @@ mod tests {
         let link_path = dir.path().join("Maps.lnk");
         let link = shortcut::Shortcut {
             target: exe.clone(),
-            arguments: format!("{} {}", crate::win::jumplist::ARG, task(&device, "com.maps")),
+            arguments: format!("{} {}", crate::platform::jumplist::ARG, task(&device, "com.maps")),
             description: "Maps".into(),
         };
         shortcut::write_with_icon(&link_path, &link, Some(&ico_path)).unwrap();

@@ -29,7 +29,7 @@ object TaskNotifications {
     private const val NOTIFICATION_ID = 0x5441534B // "TASK"
 
     fun createChannels(context: Context) {
-        val manager = context.getSystemService(NotificationManager::class.java)
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_RUNNING,

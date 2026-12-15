@@ -11,6 +11,11 @@
 //!
 //! Adding a tab (the phone's camera, say) means another list in [`State`],
 //! the calls that fill it, and a tab in `PhonePickerSheet.qml`.
+//!
+//! The Synced folders sheet in Settings browses the phone's folders with the
+//! same listing to pick the phone side of a rule (#1358,
+//! `PhoneFolderBrowser.qml`): it reads [`View::folders`], the folder shown's
+//! folders only, and picks nothing through here.
 
 use std::{
     collections::HashSet,
@@ -138,6 +143,8 @@ pub struct View {
     pub folder: String,
     pub crumbs: Value,
     pub entries: Value,
+    /// The folders in the folder shown, by name (for the Synced folders sheet).
+    pub folders: Value,
     /// The photo ID or path being brought over, or "".
     pub busy: String,
     pub problem: String,
@@ -156,6 +163,7 @@ pub fn view() -> View {
         folder: s.folders.path.clone(),
         crumbs: crumbs(&s.folders.path),
         entries: entry_rows(&s.folders.path, &s.folders.entries),
+        folders: folder_rows(&s.folders.path, &s.folders.entries),
         busy: s.picking.as_ref().map(|(_, key)| key.clone()).unwrap_or_default(),
         problem: s.problem.clone(),
         picked: s.picked,
@@ -172,13 +180,13 @@ fn photo_rows(items: &[PhotoItem]) -> Value {
 }
 
 /// `folder` and `name` as one path on the phone.
-fn join(folder: &str, name: &str) -> String {
+pub(crate) fn join(folder: &str, name: &str) -> String {
     if folder.is_empty() { name.to_owned() } else { format!("{folder}/{name}") }
 }
 
 /// The folders from the root down to `path`: `[{ name, path }]`, the root's
 /// name empty.
-fn crumbs(path: &str) -> Value {
+pub(crate) fn crumbs(path: &str) -> Value {
     let mut out = vec![json!({ "name": "", "path": "" })];
     let mut at = String::new();
     for name in path.split('/').filter(|n| !n.is_empty()) {
@@ -207,6 +215,15 @@ fn entry_rows(folder: &str, entries: &[StorageEntry]) -> Value {
             })
             .collect(),
     )
+}
+
+/// The folders in `folder`, without the hidden ones (a dot first), in the
+/// order people count names: `[{ name, path }]`.
+fn folder_rows(folder: &str, entries: &[StorageEntry]) -> Value {
+    let mut dirs: Vec<&StorageEntry> =
+        entries.iter().filter(|e| e.is_dir && !e.name.starts_with('.')).collect();
+    dirs.sort_by(|a, b| crate::phone_files::natural_cmp(&a.name, &b.name));
+    Value::Array(dirs.into_iter().map(|e| json!({ "name": e.name, "path": join(folder, &e.name) })).collect())
 }
 
 /// Opens the picker for `device`, with nothing loaded yet (each tab loads
@@ -581,17 +598,11 @@ pub(crate) fn failed(token: u64, error: &Error) {
 /// it (and what it came in).
 pub(crate) fn downloaded(token: u64, path: PathBuf) {
     let current = state(|s| s.finish(token));
+    let pending = current.then(|| messages::prepare_attachment(path.clone()));
     core_host::spawn(async move {
-        let staged = current && {
-            let path = path.clone();
-            tokio::task::spawn_blocking(move || {
-                let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("attachment").to_owned();
-                let kept = messages::attach_file(path.to_string_lossy().into_owned());
-                // A picture too big for a message is staged too, to say so.
-                kept || messages::attachment_refused(&name)
-            })
-            .await
-            .unwrap_or(false)
+        let staged = match pending {
+            Some(work) => work.await,
+            None => false,
         };
         let _ = tokio::fs::remove_file(&path).await;
         if let Some(dir) = path.parent().filter(|d| d.starts_with(pick_dir())) {
@@ -665,6 +676,37 @@ mod tests {
         assert_eq!(rows[1]["size"], "2 KB");
         assert_eq!(rows[2]["canAttach"], false);
         assert_eq!(entry_rows("", &[entry("a.jpg", false)])[0]["path"], "a.jpg");
+    }
+
+    #[test]
+    fn folders_are_only_the_shown_ones_in_counting_order() {
+        let rows = folder_rows(
+            "DCIM",
+            &[
+                entry("img10", true),
+                entry("a.jpg", false),
+                entry(".thumbnails", true),
+                entry("Camera", true),
+                entry("img2", true),
+            ],
+        );
+        assert_eq!(
+            rows,
+            json!([
+                { "name": "Camera", "path": "DCIM/Camera" },
+                { "name": "img2", "path": "DCIM/img2" },
+                { "name": "img10", "path": "DCIM/img10" },
+            ])
+        );
+        assert_eq!(
+            folder_rows("", &[entry("Download", true)]),
+            json!([{ "name": "Download", "path": "Download" }])
+        );
+        assert_eq!(
+            folder_rows("", &[entry("a.txt", false)]),
+            json!([]),
+            "a folder with no folders lists none"
+        );
     }
 
     #[test]

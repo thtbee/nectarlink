@@ -3,11 +3,14 @@
 //! this app, the network's profile (Public networks hide the PC), whether
 //! there's a network at all, and VPNs, which often keep phones out.
 
-use std::{collections::HashSet, path::Path};
+#![allow(unsafe_code)]
+
+use std::{
+    collections::HashSet, os::windows::process::CommandExt, path::Path, process::Command, time::Duration,
+};
 
 use windows::{
     Win32::{
-        Foundation::{CloseHandle, WAIT_OBJECT_0},
         NetworkManagement::{
             IpHelper::{
                 FreeMibTable, GAA_FLAG_SKIP_ANYCAST, GAA_FLAG_SKIP_MULTICAST, GetAdaptersAddresses,
@@ -28,15 +31,11 @@ use windows::{
         System::{
             Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, IDispatch},
             Ole::IEnumVARIANT,
-            Threading::WaitForSingleObject,
             Variant::{VARIANT, VariantClear},
         },
-        UI::{
-            Shell::{SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW},
-            WindowsAndMessaging::SW_HIDE,
-        },
+        UI::Shell::{SHELLEXECUTEINFOW, ShellExecuteExW},
     },
-    core::{HSTRING, Interface, PCWSTR, w},
+    core::{Interface, w},
 };
 
 use super::with_com;
@@ -99,7 +98,7 @@ pub fn firewall(exe: &Path) -> windows::core::Result<Firewall> {
                 let applies = rule.Enabled().is_ok_and(|e| e.as_bool())
                     && rule.Direction().is_ok_and(|d| d == NET_FW_RULE_DIR_IN)
                     && rule.Profiles().is_ok_and(|p| p & profiles != 0)
-                    && rule.ApplicationName().is_ok_and(|a| a.to_string().to_lowercase() == exe);
+                    && rule.ApplicationName().is_ok_and(|a| a.display().to_string().to_lowercase() == exe);
                 if !applies {
                     continue;
                 }
@@ -137,7 +136,7 @@ pub fn networks() -> windows::core::Result<Vec<Network>> {
                 let Some(network) = item[0].take() else { break };
                 let category = network.GetCategory()?;
                 networks.push(Network {
-                    name: network.GetName().map(|n| n.to_string()).unwrap_or_default(),
+                    name: network.GetName().map(|n| n.display().to_string()).unwrap_or_default(),
                     trusted: category == NLM_NETWORK_CATEGORY_PRIVATE
                         || category == NLM_NETWORK_CATEGORY_DOMAIN_AUTHENTICATED,
                 });
@@ -275,42 +274,34 @@ const FIREWALL_RULE: &str = "NectarLink phone connections";
 /// rules that block it. Asks for administrator rights (the UAC prompt) and
 /// waits until it's done; `Ok(false)` if the user said no.
 pub fn fix_firewall(exe: &Path) -> windows::core::Result<bool> {
-    let raw_exe = exe.to_string_lossy();
-    let clean_exe = raw_exe.strip_prefix(r"\\?\").unwrap_or(&raw_exe);
-    let script = format!(
-        "/c netsh advfirewall firewall delete rule name=all dir=in program=\"{clean_exe}\" & \
-         netsh advfirewall firewall delete rule name=\"{FIREWALL_RULE}\" dir=in & \
-         netsh advfirewall firewall add rule name=\"{FIREWALL_RULE}\" dir=in action=allow program=\"{clean_exe}\" \
-         enable=yes profile=any"
-    );
-    let parameters = HSTRING::from(script);
-    let mut info = SHELLEXECUTEINFOW {
-        cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
-        fMask: SEE_MASK_NOCLOSEPROCESS,
-        lpVerb: w!("runas"),
-        lpFile: w!("cmd.exe"),
-        lpParameters: PCWSTR(parameters.as_ptr()),
-        nShow: SW_HIDE.0,
-        ..Default::default()
+    Ok(super::elevated::start(exe, FIX_FIREWALL)
+        .is_ok_and(|child| child.wait(Duration::from_secs(15)) == Some(0)))
+}
+
+pub const FIX_FIREWALL: &str = "--fix-own-firewall";
+
+/// The elevated copy only changes rules for its own executable.
+pub fn allow_this_copy() -> bool {
+    let (Some(windows), Ok(exe)) = (super::admin_folder::windows_dir(), std::env::current_exe()) else {
+        return false;
     };
-    // SAFETY: the structure and its strings outlive the call; the process
-    // handle is waited on and closed.
-    unsafe {
-        if ShellExecuteExW(&mut info).is_err() {
-            // Most often: the user declined the prompt.
-            return Ok(false);
-        }
-        if !info.hProcess.is_invalid() {
-            let waited = WaitForSingleObject(info.hProcess, 15_000);
-            let mut exit_code = 1u32;
-            let _ = windows::Win32::System::Threading::GetExitCodeProcess(info.hProcess, &mut exit_code);
-            let _ = CloseHandle(info.hProcess);
-            if waited != WAIT_OBJECT_0 || exit_code != 0 {
-                return Ok(false);
-            }
-        }
-    }
-    Ok(true)
+    let exe = exe.to_string_lossy();
+    let exe = exe.strip_prefix(r"\\?\").unwrap_or(&exe);
+    let program = format!("program={exe}");
+    let name = format!("name={FIREWALL_RULE}");
+    let run = |action: &str, args: &[&str]| {
+        Command::new(windows.join("System32").join("netsh.exe"))
+            .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+            .args(["advfirewall", "firewall", action, "rule"])
+            .args(args)
+            .arg("dir=in")
+            .status()
+            .is_ok_and(|s| s.success())
+    };
+    // A missing old rule is fine.
+    run("delete", &["name=all", &program]);
+    run("delete", &[&name]);
+    run("add", &[&name, "action=allow", &program, "enable=yes", "profile=any"])
 }
 
 /// Opens Windows Defender Firewall's Control Panel / settings page so the user
@@ -328,8 +319,8 @@ pub fn open_firewall_settings() -> bool {
     if unsafe { ShellExecuteExW(&mut info) }.is_ok() {
         return true;
     }
-    crate::win::shell::open_url("firewall.cpl")
-        .or_else(|_| crate::win::shell::open_url("ms-settings:windowsdefender"))
+    crate::platform::shell::open_url("firewall.cpl")
+        .or_else(|_| crate::platform::shell::open_url("ms-settings:windowsdefender"))
         .is_ok()
 }
 

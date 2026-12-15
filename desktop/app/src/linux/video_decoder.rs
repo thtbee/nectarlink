@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! FFmpeg video decoding with owned NV12 output.
 
+#![allow(unsafe_code)]
+
 use std::{
     ffi::{CStr, c_char, c_void},
     io::{Error, ErrorKind, Result},

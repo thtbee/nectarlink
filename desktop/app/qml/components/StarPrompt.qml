@@ -210,6 +210,7 @@ Item {
 
     Rectangle {
         id: pill
+        objectName: "starPill"
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: 48
@@ -227,7 +228,10 @@ Item {
 
         Item {
             id: cell
-            x: 9
+            // Anchored, so the question unfolds from it towards the page in
+            // a right-to-left language too (#1251).
+            anchors.left: parent.left
+            anchors.leftMargin: 9
             anchors.verticalCenter: parent.verticalCenter
             width: prompt.cellSize
             height: prompt.cellSize
@@ -297,6 +301,7 @@ Item {
 
             Row {
                 id: unfolded
+                anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 leftPadding: 10
                 rightPadding: 8
@@ -305,6 +310,7 @@ Item {
 
                 Txt {
                     id: question
+                    objectName: "starQuestion"
                     anchors.verticalCenter: parent.verticalCenter
                     role: "body"
                     color: Theme.surfaceContent

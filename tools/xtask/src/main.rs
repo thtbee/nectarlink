@@ -5,11 +5,21 @@
 //!   (`desktop/app/qml/Tokens.qml`, `android/.../ui/theme/Tokens.kt`) from
 //!   `docs/design/tokens.json`, the single source of truth.
 //! - `tokens --check`: fails if the generated files are out of date (CI).
-//! - `notices <out>`: the third-party notices shipped with the Windows app.
+//! - `notices <out> [--target <triple>]... [--qt <dir> --shipped <dir>]`: the
+//!   third-party notices shipped with the desktop app, for the OS of the target
+//!   (Windows by default), with the code inside the Qt a package bundles.
 //! - `strings [--check]`: the Windows app's Rust-built text for Qt's
 //!   translation tools (`desktop/app/i18n/rust_strings.h`).
+//! - `icons [--check]`: the desktop app's icon font, `Icons.qml` and the
+//!   Linux symbolic icon, from `docs/design/icons.json` (see `icons.rs`).
+//! - `hicolor <dir>`: the mark as the Linux packages' hicolor icons.
 
+mod icons;
+// The mark, drawn in code (the app's own `mark.rs`), for the icons above.
+#[path = "../../../desktop/app/src/mark.rs"]
+mod mark;
 mod notices;
+mod qt_sbom;
 mod strings;
 
 use std::{
@@ -33,9 +43,13 @@ fn main() -> ExitCode {
         ["notices", rest @ ..] => notices::run(rest),
         ["strings"] => strings::run(false),
         ["strings", "--check"] => strings::run(true),
+        ["icons"] => icons::run(false),
+        ["icons", "--check"] => icons::run(true),
+        ["hicolor", rest @ ..] => icons::hicolor(rest),
         _ => {
             eprintln!(
-                "usage: cargo xtask tokens [--check] | strings [--check] | notices <out> [--target <triple>]"
+                "usage: cargo xtask tokens [--check] | strings [--check] | icons [--check] | hicolor <dir> \
+                 | notices <out> [--target <triple>]... [--qt <dir> --shipped <dir>]"
             );
             return ExitCode::from(2);
         }
@@ -331,6 +345,9 @@ fn render_kotlin(tokens: &Value) -> Result<String> {
     out.push(String::new());
     out.push(format!("    val hiveComb = {}", kotlin_palette(&hive["comb"], 4)?));
     out.push(String::new());
+    out.push("    /** Hive dark with Pure black (AMOLED) on: warm blacks under the same honey. */".into());
+    out.push(format!("    val hiveCombBlack = {}", kotlin_palette(&hive["combBlack"], 4)?));
+    out.push(String::new());
     for (name, mode) in [("Wax", "wax"), ("Comb", "comb")] {
         for key in ["warning", "error"] {
             let hex = hive
@@ -351,6 +368,8 @@ fn render_kotlin(tokens: &Value) -> Result<String> {
     out.push(format!("    const val COMB_LINE_ALPHA_LIGHT = {}f", number("lineAlphaLight")?));
     out.push(format!("    const val COMB_GLOW_ALPHA_DARK = {}f", number("glowAlphaDark")?));
     out.push(format!("    const val COMB_GLOW_ALPHA_LIGHT = {}f", number("glowAlphaLight")?));
+    out.push(format!("    const val COMB_LINE_ALPHA_AMOLED = {}f", number("lineAlphaAmoled")?));
+    out.push(format!("    const val COMB_GLOW_ALPHA_AMOLED = {}f", number("glowAlphaAmoled")?));
     out.push(format!("    const val COMB_BREATH_SECONDS = {}f", number("breathSeconds")?));
     out.push(format!("    const val COMB_PULSE_SECONDS = {}f", number("pulseSeconds")?));
     out.push(format!("    const val COMB_FRAME_MS = {}L", number("frameMs")? as i64));

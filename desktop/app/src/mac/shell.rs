@@ -5,16 +5,36 @@ use std::path::Path;
 
 /// Opens a link in the default browser using macOS `open`.
 pub fn open_url(url: &str) -> Result<(), String> {
-    std::process::Command::new("open").arg(url).spawn().map(|_| ()).map_err(|e| e.to_string())
+    let mut cmd = std::process::Command::new("open");
+    cmd.arg(url);
+    super::spawn_and_reap(cmd).map_err(|e| e.to_string())
 }
 
-/// Opens a `mailto:` link in the default mail client.
-pub fn open_mailto(email: &str) -> Result<(), String> {
+fn mailto_uri(email: &str) -> Result<String, String> {
     let trimmed = email.trim();
     if trimmed.is_empty() {
         return Err("empty email address".into());
     }
-    open_url(&format!("mailto:{trimmed}"))
+    let addr =
+        trimmed.get(..7).filter(|p| p.eq_ignore_ascii_case("mailto:")).map_or(trimmed, |_| &trimmed[7..]);
+    let lower = addr.to_ascii_lowercase();
+    if addr.is_empty()
+        || addr.starts_with('-')
+        || !addr.contains('@')
+        || addr.contains(['?', '&'])
+        || addr.chars().any(|c| c.is_whitespace() || c.is_control())
+        || lower.contains("%0a")
+        || lower.contains("%0d")
+    {
+        return Err("invalid email address".into());
+    }
+    Ok(format!("mailto:{addr}"))
+}
+
+/// Opens a `mailto:` link in the default mail client.
+pub fn open_mailto(email: &str) -> Result<(), String> {
+    let uri = mailto_uri(email)?;
+    open_url(&uri)
 }
 
 /// Opens a street address in Apple Maps or web maps.
@@ -40,7 +60,7 @@ pub fn run(program: &Path, arguments: &str) -> Result<(), String> {
     if !arguments.is_empty() {
         cmd.args(arguments.split_whitespace());
     }
-    cmd.spawn().map(|_| ()).map_err(|e| e.to_string())
+    super::spawn_and_reap(cmd).map_err(|e| e.to_string())
 }
 
 /// Locks the Mac screen.
@@ -69,7 +89,23 @@ pub fn lock() -> Result<(), String> {
 
 /// Puts the Mac to sleep.
 pub fn sleep() -> Result<(), String> {
-    std::process::Command::new("pmset").arg("sleepnow").spawn().map(|_| ()).map_err(|e| e.to_string())
+    let mut cmd = std::process::Command::new("pmset");
+    cmd.arg("sleepnow");
+    super::spawn_and_reap(cmd).map_err(|e| e.to_string())
+}
+
+/// Turns the displays off and leaves the Mac running (`pmset displaysleepnow`).
+pub fn screen_off() -> Result<(), String> {
+    let status = std::process::Command::new("pmset")
+        .arg("displaysleepnow")
+        .status()
+        .map_err(|e| format!("pmset: {e}"))?;
+    if status.success() { Ok(()) } else { Err(format!("pmset exited with {status}")) }
+}
+
+/// Every supported macOS has `pmset displaysleepnow`.
+pub fn can_screen_off() -> bool {
+    true
 }
 
 /// Macs aren't shut down on request; they don't offer `pc.power.shutdown`.
@@ -89,12 +125,27 @@ pub fn hibernate() -> Result<(), String> {
 
 /// Opens a directory in Finder.
 pub fn open_folder(path: &Path) -> Result<(), String> {
-    std::process::Command::new("open").arg(path).spawn().map(|_| ()).map_err(|e| e.to_string())
+    let mut cmd = std::process::Command::new("open");
+    cmd.arg(path);
+    super::spawn_and_reap(cmd).map_err(|e| e.to_string())
+}
+
+/// Reveals `files` in Finder, selected, or opens `folder` when there are
+/// none (#1342).
+pub fn select_in_folder(folder: &Path, files: &[&Path]) -> Result<(), String> {
+    if files.is_empty() {
+        return open_folder(folder);
+    }
+    let mut cmd = std::process::Command::new("open");
+    cmd.arg("-R").args(files);
+    super::spawn_and_reap(cmd).map_err(|e| e.to_string())
 }
 
 /// Launches an application bundle or executable.
 pub fn launch_app(path: &Path) -> Result<(), String> {
-    std::process::Command::new("open").arg(path).spawn().map(|_| ()).map_err(|e| e.to_string())
+    let mut cmd = std::process::Command::new("open");
+    cmd.arg(path);
+    super::spawn_and_reap(cmd).map_err(|e| e.to_string())
 }
 
 /// Runs a shell command.
@@ -103,15 +154,9 @@ pub fn run_command(command: &str) -> Result<(), String> {
     if trimmed.is_empty() {
         return Err("empty command".into());
     }
-    std::process::Command::new("/bin/sh")
-        .arg("-c")
-        .arg(trimmed)
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| format!("failed to run command: {e}"))
+    let mut cmd = std::process::Command::new("/bin/sh");
+    cmd.arg("-c").arg(trimmed);
+    super::spawn_and_reap(cmd).map_err(|e| format!("failed to run command: {e}"))
 }
 
 mod urlencoding {
@@ -140,4 +185,30 @@ pub fn recycle_file(path: &Path) -> Result<(), String> {
         number += 1;
     }
     std::fs::rename(path, &target).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mailto_uri_validates_address() {
+        assert_eq!(mailto_uri("  alice@example.com  ").as_deref(), Ok("mailto:alice@example.com"));
+        assert_eq!(mailto_uri("MAILTO:alice+tag@example.com").as_deref(), Ok("mailto:alice+tag@example.com"));
+        for bad in [
+            "",
+            "   ",
+            "mailto:",
+            "not-an-email",
+            "-alice@example.com",
+            "alice@example.com?subject=hi",
+            "alice@example.com&cc=bob@example.com",
+            "alice @example.com",
+            "alice@example.com\r\nbcc:bob@example.com",
+            "alice@example.com%0Abcc:bob@example.com",
+            "alice@example.com%0d%0a",
+        ] {
+            assert!(mailto_uri(bad).is_err(), "{bad:?}");
+        }
+    }
 }

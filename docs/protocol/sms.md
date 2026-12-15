@@ -16,6 +16,7 @@ only in memory. New-message alerts come from the phone's own notifications
 | `sms.send` | phone | Sends texts when a PC asks |
 | `sms.show` | PC | Shows messages, and wants `sms.changed` |
 | `sms.sims` | phone | Lists the SIMs it texts from, and sends on the one a PC picks |
+| `sms.group` | phone | Sends one group text (MMS) to several numbers when a PC asks |
 | `sms.mark_read` | phone | Marks a conversation's received texts read in the phone's messages when a PC asks (Elevated only) |
 | `sms.mark_unread` | phone | Marks a conversation's latest received text unread in the phone's messages when a PC asks (Elevated only) |
 | `sms.delete` | phone | Deletes a conversation, or some of its messages, from the phone's messages when a PC asks (Elevated only) |
@@ -35,7 +36,7 @@ t = "sms.threads"   re = n   b = { threads: [ thread ] }                  // new
 t = "sms.messages"  id = n   b = { thread: text, ? before: int, limit: uint }
 t = "sms.messages"  re = n   b = { messages: [ message ] }               // newest first
 
-t = "sms.send"      id = n   b = { to: [ text ], ? body: text, ? attachments: [ attachment ], ? sim: text }
+t = "sms.send"      id = n   b = { to: [ text ], ? body: text, ? attachments: [ attachment ], ? sim: text, ? group: bool }
 t = "ok"            re = n
 
 t = "sms.part"      id = n   b = { id: text }
@@ -50,7 +51,7 @@ t = "ok"            re = n
 t = "sms.mark_unread" id = n b = { thread: text, ? message: text }
 t = "ok"            re = n
 
-t = "sms.delete"    id = n   b = { thread: text, ? messages: [ text ] }   // at most 100 messages
+t = "sms.delete"    id = n   b = { thread: text, ? messages: [ text ], ? before: int }   // at most 100 messages; before (ms) with no messages, and only then
 t = "ok"            re = n
 
 t = "sms.changed"            b = { ? thread: text }                       // phone → PC
@@ -108,6 +109,12 @@ doesn't offer `sms.send`, `INTERNAL` when it couldn't send.
 With `sim`, a phone that offers `sms.sims` sends on that SIM; without it, or
 on a phone that doesn't, the phone's default SIM sends it.
 
+Without `group`, or with it false, each number gets its own copy. With
+`group: true` and two or more numbers, the phone sends one MMS addressed to all
+of them, so everyone sees the replies; a PC sets it only for a phone that
+offers `sms.group`, and the phone answers `UNSUPPORTED` when it doesn't. With
+one number, `group` changes nothing.
+
 ### 2.3 SIMs
 
 `sms.sims` lists the SIMs a dual-SIM phone texts from, in slot order, with
@@ -134,7 +141,7 @@ the texts read in the phone's messages (the shell may write once it allows
 itself the SMS write app-op for the one change, then restores the mode it read first). A phone offers
 `sms.mark_read` with notification access or a running helper; one that
 doesn't answers `UNSUPPORTED`. The PC sends it only if the user turned on
-**Mark texts read on the phone**, which is off by default.
+**Sync read state with the phone** (once called **Mark texts read on the phone**), which is off by default.
 
 ### 2.5 Marking unread
 
@@ -174,11 +181,30 @@ As with §2.5, only the Elevated helper does it, one change at a time, with
 nothing but numbers in the shell's commands: a conversation is
 `content delete` by its `thread_id` on both the texts and the picture messages,
 and messages by their numbers and the `thread_id`, so a number of another
-conversation deletes nothing. The phone reads back and answers `ok` only when
+conversation deletes nothing.
+
+A whole conversation must carry `before`, the date (ms) of its newest message
+the PC showed (the conversation's date from `sms.threads`, or the newest message
+of it the PC has open, whichever is later). The phone deletes only what is dated
+up to the end of that second: the conversation list keeps its date to the
+second, rounded down, while a text keeps its own milliseconds, so the newest
+text shown is usually a little after the date the list gave. Texts go up to
+`before / 1000 * 1000 + 999`, picture messages (dated in seconds) up to
+`before / 1000`. A text that arrived later stays, because the user never saw it.
+`before` is a positive number; a whole conversation without it, or `before` with
+`messages` (which name exactly what goes), is `BAD_MESSAGE`, so there is no
+delete without a bound.
+
+The phone reads back and answers `ok` only when
 nothing it was asked to delete remains; the phone's messages drop an emptied
 conversation. A failure, for instance a phone whose messages the shell cannot
 write, is `INTERNAL`; `DENIED` when messages are off for the PC; `UNSUPPORTED`
 from a phone that doesn't offer `sms.delete`.
+
+The phone gives its shell up to 30 s for the change, then reads it back, so a PC
+waits longer than for an ordinary request (45 s for `sms.mark_unread` and
+`sms.delete`): giving up first would report a phone that did delete as not
+connected.
 
 A PC answers a failure in plain words and keeps what it did on its own side.
 
@@ -191,3 +217,22 @@ that doesn't offer it), is by conversation (the phone's
 `thread`) and message (`id`) and as of the date of the latest message at the time, so a
 newer message shows again. It sends nothing to the phone for it, and drops it when the
 phone is unpaired. There is no archive: Android has no API for it, so a PC doesn't offer one.
+(A PC can keep a read-only copy of the phone's texts, which the user keeps or deletes;
+that is the [backup service](backup.md), not an archive.)
+
+### 2.8 Changes
+
+The phone sends `sms.changed` to PCs that offer `sms.show` when its
+messages change (a text arrived or was sent), with the conversation when
+it knows it. PCs then ask again for what they show.
+
+## 3. Limits of this version
+
+- Without the Elevated helper, phones can't change the messages store for
+  other apps: Android lets only the default SMS app write to it.
+- Android 15 and later keep texts with one-time codes from other apps for
+  a few hours; such conversations look empty in the meantime.
+
+## 4. Privacy
+
+Numbers, names, text and pictures are never logged (v0 §11).

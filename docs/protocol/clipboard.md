@@ -18,13 +18,14 @@ Files on the clipboard are not part of this version.
 | `clip.share` | phone | Sends its clipboard when the user asks |
 | `clip.read.auto` | phone | Sends clipboard changes on its own (Elevated) |
 | `clip.image` | both | Accepts images (§3) |
+| `clip.no_history` | both | Accepts live `no_history` text and images without recording them |
 
 A PC always accepts `clip.set` from a phone the user allows.
 
 ## 2. Messages
 
 ```
-t = "clip.set"   id = n   b = { text: text, ?html: text, ?rtf: text, ?sensitive: bool }
+t = "clip.set"   id = n   b = { text: text, ?html: text, ?rtf: text, ?sensitive: bool, ?no_history: bool }
 t = "ok"         re = n
 ```
 
@@ -46,7 +47,7 @@ screenshot never holds up the control stream. Only devices that offer
 
 ```
 t = "stream"      b = { svc: "clip", op: "image", v: 1 }
-t = "clip.image"  b = { mime: text, size: uint }
+t = "clip.image"  b = { mime: text, size: uint, ?no_history: bool }
 ```
 
 followed by exactly `size` bytes of the image, then finishes its side.
@@ -76,6 +77,11 @@ PNG arrived; Android as a content URI from the app's own provider.
   copied passwords** on (off by default), they're sent marked sensitive,
   removed from the receiving clipboard after a minute, and never kept in
   history.
+- **History-only exclusion (`no_history`).** When `no_history` is true on
+  `clip.set` or `clip.image`, both the sender and receiver write the clip to
+  the active clipboard as usual (without sensitive auto-clearing), but do not
+  record it in clipboard history or `Timeline`. These clips go only to a
+  connected device offering `clip.no_history` and never wait in the send queue.
 - **No echoes.** A device does not send text it just received with
   `clip.set`.
 - **Smart clipboard context chips (local only).** When a text clip arrives via
@@ -87,4 +93,3 @@ PNG arrived; Android as a content URI from the app's own provider.
   copied text"` is enabled (on by default).
 - Implementations **MUST NOT** log clipboard content (v0 §11); only the
   classified `ClipKind` may be logged.
-

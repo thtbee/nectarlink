@@ -205,13 +205,6 @@ impl Store {
             .optional()?)
     }
 
-    pub fn client_by_label(&self, label: &str) -> Result<Option<Client>, StoreError> {
-        Ok(self
-            .lock()
-            .query_row(&format!("SELECT {COLUMNS} FROM agent_clients WHERE label = ?1"), [label], row_client)
-            .optional()?)
-    }
-
     /// The client a token belongs to. The token is hashed first, so the
     /// lookup never compares the secret itself.
     pub fn client_by_token(&self, token: &str) -> Result<Option<Client>, StoreError> {

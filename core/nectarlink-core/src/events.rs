@@ -22,6 +22,16 @@ pub enum ConnectionPath {
     /// Over Bluetooth, when nothing else reaches the device: only light
     /// messages go over it (see [`crate::bluetooth::allows`]).
     Bluetooth,
+    /// A direct path over the phone's USB tethering (RNDIS or NCM): a USB
+    /// cable like [`ConnectionPath::Usb`], carried as a network (#726).
+    UsbNetwork,
+}
+
+impl ConnectionPath {
+    /// Over a USB cable, through adb's tunnel or the phone's USB tethering.
+    pub fn is_cable(self) -> bool {
+        matches!(self, ConnectionPath::Usb | ConnectionPath::UsbNetwork)
+    }
 }
 
 /// Connection state of a paired device.
@@ -33,7 +43,7 @@ pub enum LinkState {
 }
 
 /// A device this device is paired with.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct PairedDevice {
     pub id: DeviceId,
     pub info: DeviceInfo,
@@ -75,7 +85,7 @@ pub enum PairingFailure {
 }
 
 /// Progress of a pairing ceremony.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 #[allow(clippy::large_enum_variant, reason = "a few events per pairing; boxing would only add an allocation")]
 pub enum PairingEvent {
     /// Show this 6-digit code and ask the user to confirm it matches.
@@ -88,7 +98,7 @@ pub enum PairingEvent {
 }
 
 /// Everything the UI needs to know about.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum NodeEvent {
     DeviceAdded(PairedDevice),
     DeviceRemoved(DeviceId),
@@ -239,6 +249,13 @@ pub enum NodeEvent {
     PcMirrorRequested {
         device: DeviceId,
         options: crate::MirrorStart,
+    },
+    /// A phone's home-screen wallpaper arrived (after
+    /// [`Node::watch_wallpaper`](crate::Node::watch_wallpaper), and again
+    /// when it changes): a checked JPEG, or no picture and why.
+    Wallpaper {
+        device: DeviceId,
+        wallpaper: crate::Wallpaper,
     },
     /// A paired phone's quick settings state (on connect and on change).
     PhoneToggles {

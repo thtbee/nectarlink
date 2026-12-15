@@ -3,6 +3,7 @@
 #![allow(unsafe_code)]
 
 use std::{
+    ffi::{CString, c_char},
     io::{Read, Write},
     os::{
         fd::{AsRawFd, OwnedFd},
@@ -14,11 +15,40 @@ use std::{
     time::{Duration, Instant},
 };
 
+use crate::pc_mirror::{MAX_PC_SCREEN_EDGE, MAX_PC_SCREEN_FPS, PIPEWIRE_EXACT_TARGET};
+
 const WORKER: &str = "--pc-mirror-nvenc-worker";
 const MAX_PACKET: usize = 8 * 1024 * 1024;
 
 unsafe extern "C" {
-    fn nectarlink_run_nvenc_worker(fd: i32, node: u32, w: u32, h: u32, fps: u32, bitrate: u32) -> i32;
+    fn nectarlink_run_nvenc_worker(
+        fd: i32,
+        target: *const c_char,
+        w: u32,
+        h: u32,
+        fps: u32,
+        bitrate: u32,
+    ) -> i32;
+}
+
+fn valid_pipewire_target(target: &str) -> bool {
+    let Some((property, value)) = target.split_once('=') else { return false };
+    if !value.bytes().all(|b| b.is_ascii_digit()) {
+        return false;
+    }
+    match property {
+        "path" => value.parse::<u32>().is_ok_and(|id| id != 0 && id != u32::MAX),
+        "target-object" => value.parse::<u64>().is_ok_and(|serial| serial != 0),
+        _ => false,
+    }
+}
+
+fn valid_worker_options(exact: u32, w: u32, h: u32, fps: u32, bitrate: u32) -> bool {
+    exact <= 1
+        && (10..=MAX_PC_SCREEN_FPS).contains(&fps)
+        && (64..=MAX_PC_SCREEN_EDGE).contains(&w)
+        && (64..=MAX_PC_SCREEN_EDGE).contains(&h)
+        && (500_000..=20_000_000).contains(&bitrate)
 }
 
 pub(crate) fn worker_main() -> Option<ExitCode> {
@@ -26,7 +56,12 @@ pub(crate) fn worker_main() -> Option<ExitCode> {
     if args.next().as_deref() != Some(WORKER.as_ref()) {
         return None;
     }
-    let Ok([node, w, h, fps, bitrate]): Result<[u32; 5], _> = args
+    let Some(mut target) =
+        args.next().and_then(|v| v.into_string().ok()).filter(|v| valid_pipewire_target(v))
+    else {
+        return Some(ExitCode::FAILURE);
+    };
+    let Ok([exact, w, h, fps, bitrate]): Result<[u32; 5], _> = args
         .map(|v| v.to_str().and_then(|s| s.parse::<u32>().ok()))
         .collect::<Option<Vec<_>>>()
         .unwrap_or_default()
@@ -34,15 +69,17 @@ pub(crate) fn worker_main() -> Option<ExitCode> {
     else {
         return Some(ExitCode::FAILURE);
     };
-    if !(10..=60).contains(&fps)
-        || !(64..=1920).contains(&w)
-        || !(64..=1920).contains(&h)
-        || !(500_000..=20_000_000).contains(&bitrate)
-    {
+    if !valid_worker_options(exact, w, h, fps, bitrate) {
         return Some(ExitCode::FAILURE);
     }
-    // The desktop passes the portal connection as fd 3.
-    Some(if unsafe { nectarlink_run_nvenc_worker(3, node, w, h, fps, bitrate) } == 0 {
+    if exact == 1 {
+        target.push(' ');
+        target.push_str(PIPEWIRE_EXACT_TARGET);
+    }
+    let Ok(target) = CString::new(target) else { return Some(ExitCode::FAILURE) };
+    // The desktop passes the portal connection as fd 3. The worker borrows
+    // the validated, NUL-terminated source arguments for the duration of this call.
+    Some(if unsafe { nectarlink_run_nvenc_worker(3, target.as_ptr(), w, h, fps, bitrate) } == 0 {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE
@@ -97,7 +134,8 @@ pub(crate) struct Capture {
 impl Capture {
     pub(crate) fn start(
         remote: OwnedFd,
-        node: u32,
+        target: &str,
+        exact: bool,
         (w, h): (u32, u32),
         fps: u32,
         bitrate: u32,
@@ -106,7 +144,8 @@ impl Capture {
         let mut command = Command::new(std::env::current_exe()?);
         command
             .arg(WORKER)
-            .args([node, w, h, fps, bitrate].map(|n| n.to_string()))
+            .arg(target)
+            .args([u32::from(exact), w, h, fps, bitrate].map(|n| n.to_string()))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped());
         // SAFETY: only async-signal-safe calls run after fork.
@@ -185,6 +224,35 @@ impl Drop for Capture {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn worker_accepts_the_new_screen_quality_presets() {
+        assert!(valid_worker_options(1, 1920, 1080, 60, 12_000_000));
+        assert!(valid_worker_options(1, 2560, 1440, 60, 18_000_000));
+        assert!(valid_worker_options(1, 1920, 1080, 90, 16_000_000));
+        assert!(valid_worker_options(1, 2560, 1440, 90, 20_000_000));
+        assert!(valid_worker_options(0, 1440, 2560, 90, 20_000_000));
+    }
+
+    #[test]
+    fn worker_still_rejects_out_of_bounds_options() {
+        assert!(!valid_worker_options(2, 2560, 1440, 90, 20_000_000));
+        assert!(!valid_worker_options(1, 2561, 1440, 90, 20_000_000));
+        assert!(!valid_worker_options(1, 1440, 2561, 90, 20_000_000));
+        assert!(!valid_worker_options(1, 2560, 1440, 91, 20_000_000));
+        assert!(!valid_worker_options(1, 2560, 1440, 90, 20_000_001));
+    }
+
+    #[test]
+    fn worker_accepts_only_numeric_pipewire_targets() {
+        assert!(valid_pipewire_target("path=57"));
+        assert!(valid_pipewire_target("target-object=4294967296"));
+        for invalid in
+            ["path=0", "path=4294967295", "path=4294967296", "target-object=0", "path=57 fd=4", "fd=3"]
+        {
+            assert!(!valid_pipewire_target(invalid));
+        }
+    }
 
     #[test]
     fn only_active_nvidia_outputs_enable_nvenc() {

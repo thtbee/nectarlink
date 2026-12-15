@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+
+#![allow(unsafe_code)]
+
 use std::collections::HashMap;
 use std::fs::{self, OpenOptions};
 use std::io::Result;
@@ -66,10 +69,6 @@ fn is_firewall_verified(port: u16) -> bool {
     false
 }
 
-pub fn parse_ufw_status(output: &str) -> Option<Firewall> {
-    parse_ufw_status_for_port(output, DEFAULT_PORT)
-}
-
 pub fn parse_ufw_status_for_port(output: &str, port: u16) -> Option<Firewall> {
     let lower = output.to_ascii_lowercase();
     if lower.contains("status: inactive") {
@@ -130,10 +129,6 @@ pub fn parse_ufw_status_for_port(output: &str, port: u16) -> Option<Firewall> {
 
     let allowed = !blocked && tcp_allowed && udp_allowed;
     Some(Firewall { on: true, allowed, blocked })
-}
-
-pub fn parse_firewalld_output(state: &str, ports: &str) -> Firewall {
-    parse_firewalld_output_for_port(state, ports, "", DEFAULT_PORT)
 }
 
 pub fn parse_firewalld_output_for_port(state: &str, ports: &str, rich_rules: &str, port: u16) -> Firewall {
@@ -571,12 +566,25 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
         tr!("Doctor", "Install fuse3 to browse your phone's files in your file manager."),
     );
 
+    // What plays sound here (the phone's, calls, alerts), and what records
+    // this PC's sound for Phone as speaker: the volume tools (pactl, wpctl)
+    // do neither, so they alone don't make it ready (#1263).
     check(
         "linux-audio",
-        has_command("pactl") || has_command("wpctl") || has_command("pw-play") || has_command("aplay"),
+        ["pacat", "paplay", "pw-play", "aplay"].into_iter().any(has_command),
         tr!("Doctor", "Sound is ready"),
         tr!("Doctor", "Calls and alerts can't play sound yet"),
         tr!("Doctor", "Install pipewire-pulse (or pulseaudio-utils) for call audio and Find my PC."),
+    );
+    check(
+        "linux-pc-sound",
+        has_command("parec") || has_command("pw-record"),
+        tr!("Doctor", "Your phone can play this PC's sound"),
+        tr!("Doctor", "Your phone can't play this PC's sound yet"),
+        tr!(
+            "Doctor",
+            "Phone as speaker records this PC's sound with parec or pw-record. Install pulseaudio-utils or pipewire-bin."
+        ),
     );
 
     // Sharing this PC's screen on Wayland goes through the ScreenCast portal
@@ -852,5 +860,13 @@ tun0:wg0:tun:activated
                 Network { name: "Home WiFi".into(), trusted: true },
             ]
         );
+    }
+
+    fn parse_ufw_status(output: &str) -> Option<Firewall> {
+        parse_ufw_status_for_port(output, DEFAULT_PORT)
+    }
+
+    fn parse_firewalld_output(state: &str, ports: &str) -> Firewall {
+        parse_firewalld_output_for_port(state, ports, "", DEFAULT_PORT)
     }
 }

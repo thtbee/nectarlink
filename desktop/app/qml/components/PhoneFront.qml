@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Shapes
 import app.nectarlink
 
 // Home's picture of the paired phone or tablet: its front as measured on
 // the device (screen shape, corners, camera cutout), with a live status bar
-// and battery ring on its screen.
+// and battery ring on its screen. The screen shows the theme's colors, or a
+// picture (the phone's wallpaper, or one picked in Settings › Appearance)
+// under a soft dark scrim.
 //
 // It keeps to a fixed slot, `slotHeight` tall and as wide as a portrait
 // tablet's picture, so what's beside it starts at the same place for every
@@ -32,6 +35,10 @@ Item {
     property bool charging: false
     // The pill under the battery ring (charging time, low battery); empty for none.
     property string statusText: ""
+    // A picture for the screen instead of the theme's look, as a URL (the
+    // phone's wallpaper, or the one picked in Settings); "" for none. A new
+    // one fades in over the one before.
+    property string picture: ""
 
     // A portrait tablet's width to height: the widest the picture gets for its height.
     readonly property real maxAspect: 0.70
@@ -39,6 +46,11 @@ Item {
     readonly property alias art: phoneArt
     readonly property alias batteryWidget: inPhoneBatteryWidget
     readonly property alias statusBar: miniStatusBar
+    // The picture on the screen and its scrim (for tests).
+    readonly property alias wallpaper: wallpaperLayer
+    readonly property alias scrim: wallpaperScrim
+    // Whether a picture covers the screen, so what's drawn on it is light.
+    readonly property bool showsPicture: wallpaperLayer.covered
 
     width: Math.round(slotHeight * maxAspect)
     height: slotHeight
@@ -119,6 +131,122 @@ Item {
         return out.join(" ")
     }
 
+    // The middle, top to bottom, of the topmost shape in a measured cutout
+    // path (0..1 of the screen's height), or -1 if none sits at the top. The
+    // phone's box for a camera hole often runs up to the screen's edge, so
+    // its middle is above the camera that's drawn from the path (#1273).
+    function cutoutPathCenterY(d) {
+        if (!d || d.length === 0) return -1
+        const tokens = d.match(/[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)/g)
+        if (!tokens) return -1
+        let best = -1
+        let bestTop = 2
+        let top = 2
+        let bottom = -1
+        let cmd = ""
+        let nums = []
+        const takeY = (y) => {
+            if (!isFinite(y)) return
+            top = Math.min(top, y)
+            bottom = Math.max(bottom, y)
+        }
+        const endShape = () => {
+            if (bottom >= 0 && top < 0.08 && top < bestTop) {
+                bestTop = top
+                best = (top + bottom) / 2
+            }
+            top = 2
+            bottom = -1
+        }
+        // The y of each point a command reaches (its control points too):
+        // the path is a sampled outline, so its points mark the shape's extent.
+        const flush = () => {
+            if (cmd === "V") {
+                nums.forEach(takeY)
+            } else if (cmd === "A") {
+                for (let k = 6; k < nums.length; k += 7) takeY(nums[k])
+            } else if (cmd !== "H" && cmd !== "Z") {
+                for (let k = 1; k < nums.length; k += 2) takeY(nums[k])
+            }
+            nums = []
+        }
+        for (let i = 0; i < tokens.length; i++) {
+            const t = tokens[i]
+            if (/^[a-zA-Z]$/.test(t)) {
+                flush()
+                cmd = t.toUpperCase()
+                if (cmd === "M") endShape()
+            } else {
+                nums.push(parseFloat(t))
+            }
+        }
+        flush()
+        endShape()
+        return best
+    }
+
+    // The boxes of a measured cutout path when every shape in it is a plain
+    // axis-aligned box (only M, L, H, V and Z, two x and two y values), as
+    // some phones report a round camera hole (#1273); else null. Each box is
+    // {x, y, w, h}, 0..1 of the screen like the phone's cutout rects.
+    function cutoutPathBoxes(d) {
+        if (!d || d.length === 0) return null
+        const tokens = d.match(/[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)/g)
+        if (!tokens) return null
+        const near = (list, v) => list.some(u => Math.abs(u - v) < 0.002)
+        let boxes = []
+        let xs = []
+        let ys = []
+        let x = 0
+        let y = 0
+        let cmd = ""
+        let nums = []
+        let plain = true
+        const point = (px, py) => {
+            if (!isFinite(px) || !isFinite(py)) { plain = false; return }
+            x = px
+            y = py
+            if (!near(xs, px)) xs.push(px)
+            if (!near(ys, py)) ys.push(py)
+        }
+        const endShape = () => {
+            if (xs.length === 0) return
+            if (xs.length !== 2 || ys.length !== 2) { plain = false; return }
+            const left = Math.min(xs[0], xs[1])
+            const top = Math.min(ys[0], ys[1])
+            boxes.push({ x: left, y: top, w: Math.abs(xs[0] - xs[1]), h: Math.abs(ys[0] - ys[1]) })
+            xs = []
+            ys = []
+        }
+        const flush = () => {
+            if (cmd === "M" || cmd === "L") {
+                if (nums.length % 2 !== 0) plain = false
+                for (let k = 0; k + 1 < nums.length; k += 2) point(nums[k], nums[k + 1])
+            } else if (cmd === "H") {
+                nums.forEach(v => point(v, y))
+            } else if (cmd === "V") {
+                nums.forEach(v => point(x, v))
+            } else if (cmd !== "Z" && cmd !== "") {
+                plain = false
+            }
+            nums = []
+        }
+        for (let i = 0; i < tokens.length && plain; i++) {
+            const t = tokens[i]
+            if (/^[a-zA-Z]$/.test(t)) {
+                flush()
+                if (t !== t.toUpperCase() && t !== "z") { plain = false; break }
+                cmd = t.toUpperCase()
+                if (cmd === "M") endShape()
+            } else {
+                nums.push(parseFloat(t))
+            }
+        }
+        flush()
+        endShape()
+        return plain && boxes.length > 0 ? boxes : null
+    }
+
     function cutoutsToSvgPath(cutouts, w, h, ox, oy) {
         if (!cutouts || !cutouts.length || w <= 0 || h <= 0) return ""
         let parts = []
@@ -134,6 +262,14 @@ Item {
                 // A camera hole the phone reports as the box from the top edge
                 // down (some Honor and Huawei phones): a round camera in its
                 // middle, not a square tab hanging from the edge (#618).
+                const d = Math.min(rw, rh) * 0.8
+                parts.push(roundedRectSvg(rx + (rw - d) / 2, ry + (rh - d) / 2, d, d, d / 2, d / 2, d / 2, d / 2))
+                continue
+            }
+            if (!topFlush && rw < rh * 1.6) {
+                // A camera hole reported as a box around it, not touching the
+                // edge: draw the round camera, not a tall box (#1273). A wide
+                // box stays a pill (a dual camera).
                 const d = Math.min(rw, rh) * 0.8
                 parts.push(roundedRectSvg(rx + (rw - d) / 2, ry + (rh - d) / 2, d, d, d / 2, d / 2, d / 2, d / 2))
                 continue
@@ -164,9 +300,14 @@ Item {
         // status bar above and the gesture pill below. A wide screen has little.
         readonly property real centerRoom: innerH - 28
         // Where the camera's middle is, for lining the status icons up
-        // with it (#618): the first cutout at the top, else the dot.
+        // with it (#618): the camera as it's drawn, from the measured path
+        // when there is one (#1273), else the first cutout at the top, else
+        // the dot.
         readonly property real cameraCenterY: {
             const s = root.screenData
+            const pathY = s && s.cutout_path ? root.cutoutPathCenterY(s.cutout_path) : -1
+            if (pathY >= 0)
+                return bezel + pathY * innerH
             const c = s && s.cutouts && s.cutouts.length > 0 ? s.cutouts[0] : null
             if (c && c.y < 0.08 && c.h > 0)
                 return bezel + (c.y + c.h / 2) * innerH
@@ -182,38 +323,62 @@ Item {
         readonly property real rBl: root.screenData && root.screenData.corners
             ? Math.max(3, root.screenData.corners.bl * width) : defaultCorner
         readonly property var phonePalette: Theme.phonePalette(root.deviceId)
-        // Hive keeps its own honey here too, whatever the phone's colors.
-        readonly property color seedColor: Theme.hive
-            ? Theme.primary
-            : phonePalette
-            ? Qt.color(phonePalette.primary)
-            : (root.accent && root.accent.length > 0 ? Qt.color(root.accent) : Theme.primary)
+        readonly property bool monochrome: !Theme.hive && !Theme.graphite && Preferences.seed === "black"
+        // Match the PC's chosen theme: Hive keeps its honey, Graphite and Monochrome stay neutral,
+        // and other Bloom/Glass/Fluent presets follow Theme.primary (which tracks the phone when
+        // "My phone's colors" is selected).
+        readonly property color seedColor: Theme.isPhoneSeed
+            ? (phonePalette ? Qt.color(phonePalette.primary)
+                : (root.accent && root.accent.length > 0 ? Qt.color(root.accent) : Theme.primary))
+            : Theme.primary
         readonly property color frameFill: Theme.hive
             ? (Theme.dark ? "#0E0E10" : "#2A2420")
-            : Theme.graphite
+            : (Theme.graphite || monochrome)
             ? (Theme.dark ? "#1B1D21" : "#282B30")
             : Qt.darker(seedColor, Theme.dark ? 2.8 : 2.3)
-        readonly property color frameStroke: Theme.graphite
+        // Hive on pure black: a honey edge instead of the glow behind it.
+        readonly property color frameStroke: Theme.hiveAmoled
+            ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.30)
+            : (Theme.graphite || monochrome)
             ? Theme.outline
             : Qt.rgba(Theme.heroContent.r, Theme.heroContent.g, Theme.heroContent.b, 0.42)
         readonly property color screenTop: Theme.hive
-            ? (Theme.dark ? "#3A2709" : "#FFE2BC")
-            : Theme.graphite
+            ? (Theme.hiveAmoled ? "#2A1C06" : (Theme.dark ? "#3A2709" : "#FFE2BC"))
+            : (Theme.graphite || monochrome)
             ? (Theme.dark ? "#262930" : "#E4E7EC")
             : (Theme.dark ? Qt.darker(seedColor, 1.85) : Qt.lighter(seedColor, 1.35))
         readonly property color screenBottom: Theme.hive
-            ? (Theme.dark ? "#141210" : "#F1C27F")
-            : Theme.graphite
+            ? (Theme.hiveAmoled ? "#000000" : (Theme.dark ? "#141210" : "#F1C27F"))
+            : (Theme.graphite || monochrome)
             ? (Theme.dark ? "#17191D" : "#CFD4DC")
             : (Theme.dark ? Qt.darker(seedColor, 2.55) : Qt.darker(seedColor, 1.25))
-        readonly property color screenInk: Theme.hive
+        // Over a picture the screen is dark (its scrim), whatever the theme.
+        readonly property color screenInk: root.showsPicture
+            ? "#FFFFFF"
+            : Theme.hive
             ? (Theme.dark ? "#FFDDB3" : "#2C1600")
-            : (Theme.graphite && !Theme.dark ? "#1E2025" : "#FFFFFF")
+            : ((Theme.graphite || monochrome) && !Theme.dark ? "#1E2025" : "#FFFFFF")
+        // The theme's own accent for "charging" (no green), light on a dark
+        // screen and dark on a light one, as the ink is.
+        readonly property color screenAccent: (Theme.hive || Theme.graphite || monochrome) && !Theme.dark && !root.showsPicture
+            ? Theme.primary : Theme.primaryOnDark
+        // Graphite and Monochrome light screens use a light grey well instead of dark glass.
+        readonly property bool lightScreen: (Theme.graphite || monochrome) && !Theme.dark && !root.showsPicture
+        readonly property real screenCornerTl: Math.max(2, rTl - bezel)
+        readonly property real screenCornerTr: Math.max(2, rTr - bezel)
+        readonly property real screenCornerBr: Math.max(2, rBr - bezel)
+        readonly property real screenCornerBl: Math.max(2, rBl - bezel)
         readonly property string cutoutSvg: {
             const s = root.screenData
             if (!s) return ""
-            if (s.cutout_path && s.cutout_path.length > 0)
+            if (s.cutout_path && s.cutout_path.length > 0) {
+                // A path of plain boxes is a camera hole drawn as its bounds:
+                // draw it like the boxes the phone reports (#1273).
+                const boxes = root.cutoutPathBoxes(s.cutout_path)
+                if (boxes)
+                    return root.cutoutsToSvgPath(boxes, innerW, innerH, bezel, bezel)
                 return root.scaleSvgPath(s.cutout_path, innerW, innerH, bezel, bezel)
+            }
             if (s.cutouts && s.cutouts.length > 0)
                 return root.cutoutsToSvgPath(s.cutouts, innerW, innerH, bezel, bezel)
             return ""
@@ -232,7 +397,7 @@ Item {
             height: parent.height + 18
             radius: Math.max(phoneArt.rTl, phoneArt.rTr) + 9
             color: Theme.graphite ? Theme.primary : phoneArt.seedColor
-            opacity: root.online ? (Theme.dark ? 0.24 : 0.18) : 0.0
+            opacity: root.online && !Theme.hiveAmoled ? (Theme.dark ? 0.24 : 0.18) : 0.0
             visible: opacity > 0
             Behavior on opacity {
                 enabled: root.animate
@@ -272,19 +437,18 @@ Item {
                     path: root.roundedRectSvg(
                         phoneArt.bezel, phoneArt.bezel,
                         phoneArt.innerW, phoneArt.innerH,
-                        Math.max(2, phoneArt.rTl - phoneArt.bezel),
-                        Math.max(2, phoneArt.rTr - phoneArt.bezel),
-                        Math.max(2, phoneArt.rBr - phoneArt.bezel),
-                        Math.max(2, phoneArt.rBl - phoneArt.bezel)
+                        phoneArt.screenCornerTl, phoneArt.screenCornerTr,
+                        phoneArt.screenCornerBr, phoneArt.screenCornerBl
                     )
                 }
             }
 
         }
 
-        // Hive: the comb on the phone's screen, in step with the app's.
+        // Hive: the comb on the phone's screen, in step with the app's
+        // (resting while a picture covers it).
         HiveBackdrop {
-            visible: Theme.hive
+            visible: Theme.hive && wallpaperLayer.coverage < 1
             x: phoneArt.bezel
             y: phoneArt.bezel
             width: phoneArt.innerW
@@ -302,6 +466,141 @@ Item {
             lineColor: Theme.dark ? Qt.rgba(1.0, 0.73, 0.37, 0.26) : Qt.rgba(0.54, 0.32, 0.0, 0.16)
             glowColor: Theme.combGlow
             origin: Qt.point(width / 2, height * 0.42)
+        }
+
+        // The picture on the screen, in the screen's own corners. Two images
+        // take turns: the next one loads behind and fades in once it's
+        // ready, while the one before fades out (opacity only).
+        Item {
+            id: wallpaperLayer
+            x: phoneArt.bezel
+            y: phoneArt.bezel
+            width: phoneArt.innerW
+            height: phoneArt.innerH
+
+            readonly property bool wanted: root.picture.length > 0
+            // Which image is in front; the other one loads the next picture.
+            property bool frontIsA: true
+            readonly property Image front: frontIsA ? picA : picB
+            readonly property Image back: frontIsA ? picB : picA
+            // A picture is showing, or fading in (or not yet halfway out):
+            // the screen is dark under it.
+            readonly property bool covered: wanted ? front.status === Image.Ready : coverage > 0.5
+            // How much of the screen the pictures cover right now.
+            readonly property real coverage: Math.max(picA.opacity, picB.opacity)
+            readonly property bool fades: root.animate && !Theme.reduceMotion
+
+            visible: coverage > 0
+            // The pictures aren't cached, so a change of display scale
+            // reloads them and they're Loading for a moment: the layer and
+            // the mask's stay on through that (see LayerGate).
+            LayerGate {
+                id: wallpaperGate
+                wanted: wallpaperLayer.visible && wallpaperLayer.width > 0 && wallpaperLayer.height > 0
+            }
+            layer.enabled: wallpaperGate.on
+            layer.smooth: true
+            layer.effect: MultiEffect {
+                maskEnabled: true
+                maskSource: screenMask
+                maskThresholdMin: 0.5
+                maskSpreadAtMin: 1.0
+            }
+
+            // Puts the picture asked for in front: at once when it's the
+            // one there, else once it has loaded behind.
+            function show() {
+                if (!wanted || front.url === root.picture)
+                    return
+                if (back.url === root.picture && back.status === Image.Ready) {
+                    frontIsA = !frontIsA
+                    return
+                }
+                back.url = root.picture
+            }
+            function backReady(image) {
+                if (image === back && image.status === Image.Ready && image.url === root.picture)
+                    frontIsA = !frontIsA
+            }
+            Connections {
+                target: root
+                function onPictureChanged() { wallpaperLayer.show() }
+            }
+            Component.onCompleted: show()
+
+            Image {
+                id: picA
+                property string url: ""
+                anchors.fill: parent
+                source: url
+                asynchronous: true
+                cache: false
+                fillMode: Image.PreserveAspectCrop
+                smooth: true
+                mipmap: true
+                opacity: wallpaperLayer.wanted && wallpaperLayer.frontIsA && status === Image.Ready ? 1 : 0
+                Behavior on opacity {
+                    enabled: wallpaperLayer.fades
+                    NumberAnimation { duration: Theme.fadeNormal * 2; easing.type: Easing.InOutQuad }
+                }
+                onStatusChanged: wallpaperLayer.backReady(picA)
+            }
+            Image {
+                id: picB
+                property string url: ""
+                anchors.fill: parent
+                source: url
+                asynchronous: true
+                cache: false
+                fillMode: Image.PreserveAspectCrop
+                smooth: true
+                mipmap: true
+                opacity: wallpaperLayer.wanted && !wallpaperLayer.frontIsA && status === Image.Ready ? 1 : 0
+                Behavior on opacity {
+                    enabled: wallpaperLayer.fades
+                    NumberAnimation { duration: Theme.fadeNormal * 2; easing.type: Easing.InOutQuad }
+                }
+                onStatusChanged: wallpaperLayer.backReady(picB)
+            }
+
+            // A soft dark scrim, darkest behind the status bar and the gesture
+            // pill, so the ring, its percentage and the pill under it read in
+            // light and dark themes alike.
+            Rectangle {
+                id: wallpaperScrim
+                anchors.fill: parent
+                opacity: wallpaperLayer.coverage
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.46) }
+                    GradientStop { position: 0.22; color: Qt.rgba(0, 0, 0, 0.30) }
+                    GradientStop { position: 0.5; color: Qt.rgba(0, 0, 0, 0.34) }
+                    GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.50) }
+                }
+            }
+        }
+
+        // The screen's shape, for the picture's corners.
+        Shape {
+            id: screenMask
+            x: wallpaperLayer.x
+            y: wallpaperLayer.y
+            width: wallpaperLayer.width
+            height: wallpaperLayer.height
+            visible: false
+            layer.enabled: wallpaperGate.on
+            layer.smooth: true
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeWidth: -1
+                fillColor: "white"
+                PathSvg {
+                    path: root.roundedRectSvg(
+                        0, 0, screenMask.width, screenMask.height,
+                        phoneArt.screenCornerTl, phoneArt.screenCornerTr,
+                        phoneArt.screenCornerBr, phoneArt.screenCornerBl
+                    )
+                }
+            }
         }
 
         // 3. Measured front camera cutout (SVG path or bounding rects; empty when plain/unknown).
@@ -331,10 +630,21 @@ Item {
         }
 
         // ---- Refined miniature status bar inside the phone screen ----
+        // Its icons sit on the camera's centre line, as a phone's do (#618,
+        // #1273). A camera close to the screen's top edge leaves less than
+        // half the bar's height above that line: the icons shrink to fit
+        // there (down to `minScale`) instead of the bar dropping below it.
         Item {
             id: miniStatusBar
+            readonly property real topGap: 1
+            readonly property real minScale: 0.6
+            readonly property real iconScale: Math.max(minScale, Math.min(1,
+                (phoneArt.cameraCenterY - phoneArt.bezel - topGap) / (height / 2)))
+            // The line the icons are centred on.
+            readonly property real centerY: Math.max(phoneArt.cameraCenterY,
+                phoneArt.bezel + topGap + iconScale * height / 2)
             x: phoneArt.bezel + 5
-            y: Math.max(phoneArt.bezel + 1.5, phoneArt.cameraCenterY - height / 2)
+            y: centerY - height / 2
             width: phoneArt.innerW - 10
             height: 9
             visible: root.online
@@ -345,6 +655,8 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 1.5
                 visible: root.cellBars >= 0
+                transformOrigin: Item.Left
+                scale: miniStatusBar.iconScale
 
                 Row {
                     height: 6.5
@@ -379,10 +691,12 @@ Item {
             Icon {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                width: 8.5; height: 8.5
-                stroke: 1.45
+                size: 12
                 visible: root.wifiBars >= 0
-                path: Icons.wifi
+                transformOrigin: Item.Right
+                scale: miniStatusBar.iconScale
+                name: Icons.wifi
+                stroke: 1.45
                 color: phoneArt.screenInk
                 opacity: 0.92
             }
@@ -403,7 +717,7 @@ Item {
 
             readonly property color ringAccentColor: (root.battery <= 20 && !root.charging)
                 ? Theme.error
-                : (root.charging ? "#4ADE80" : phoneArt.screenInk)
+                : (root.charging ? phoneArt.screenAccent : phoneArt.screenInk)
 
             Txt {
                 visible: !inPhoneBatteryWidget.ringFits
@@ -425,7 +739,7 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 2
                     radius: width / 2
-                    color: Qt.rgba(0, 0, 0, Theme.graphite && !Theme.dark ? 0.10 : 0.28)
+                    color: Qt.rgba(0, 0, 0, phoneArt.lightScreen ? 0.10 : 0.28)
                     border.width: 0.75
                     border.color: Qt.rgba(1, 1, 1, 0.16)
                 }
@@ -470,10 +784,11 @@ Item {
                     Icon {
                         visible: root.charging
                         anchors.horizontalCenter: parent.horizontalCenter
-                        width: 8.5; height: 8.5
+                        size: Theme.icon2xs
+                        name: Icons.bolt
                         stroke: 1.9
-                        path: Icons.bolt
-                        color: "#4ADE80"
+                        filled: true
+                        color: phoneArt.screenAccent
                     }
 
                     Txt {
@@ -493,7 +808,7 @@ Item {
                 height: 13
                 width: Math.min(phoneArt.innerW - 6, Math.max(34, statusMiniLabel.implicitWidth + 10))
                 radius: 6.5
-                color: Qt.rgba(0, 0, 0, Theme.graphite && !Theme.dark ? 0.10 : 0.26)
+                color: Qt.rgba(0, 0, 0, phoneArt.lightScreen ? 0.10 : 0.26)
                 border.width: 0.6
                 border.color: Qt.rgba(1, 1, 1, 0.14)
 

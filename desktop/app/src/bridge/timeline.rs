@@ -49,6 +49,7 @@ pub mod qobject {
         #[qproperty(i32, count)]
         #[qproperty(bool, has_any)]
         #[qproperty(bool, has_more)]
+        #[qproperty(bool, page_active)]
         #[qproperty(QString, search_query)]
         #[qproperty(QString, kind_filter)]
         #[qproperty(QString, device_filter)]
@@ -157,6 +158,8 @@ pub struct TimelineModelRust {
     count: i32,
     has_any: bool,
     has_more: bool,
+    page_active: bool,
+    refresh_pending: bool,
     search_query: QString,
     kind_filter: QString,
     device_filter: QString,
@@ -213,12 +216,26 @@ fn role_value(row: &Row, role: &str) -> QVariant {
     }
 }
 
+impl TimelineModelRust {
+    fn take_refresh(&mut self) -> bool {
+        self.refresh_pending = !self.page_active;
+        self.page_active
+    }
+}
+
 impl cxx_qt::Initialize for qobject::TimelineModel {
     fn initialize(mut self: Pin<&mut Self>) {
         self.as_mut().on_search_query_changed(Self::reset_and_refresh).release();
         self.as_mut().on_kind_filter_changed(Self::reset_and_refresh).release();
         self.as_mut().on_device_filter_changed(Self::reset_and_refresh).release();
-        self.as_mut().refresh();
+        self.as_mut().rust_mut().refresh_pending = true;
+        self.as_mut()
+            .on_page_active_changed(|model| {
+                if model.page_active && model.refresh_pending {
+                    model.refresh();
+                }
+            })
+            .release();
         super::subscribe(
             self.qt_thread(),
             Changes::TIMELINE | Changes::DEVICES | Changes::CLIPBOARD | Changes::STATUS,
@@ -246,7 +263,11 @@ impl qobject::TimelineModel {
         self.refresh_with_limit(PAGE_SIZE);
     }
 
-    fn refresh(self: Pin<&mut Self>) {
+    fn refresh(mut self: Pin<&mut Self>) {
+        // Clipboard and status changes can arrive long after leaving the page.
+        if !self.as_mut().rust_mut().take_refresh() {
+            return;
+        }
         let loaded = (self.rows.len() as u32).clamp(PAGE_SIZE, 5_000);
         self.refresh_with_limit(loaded);
     }
@@ -316,7 +337,7 @@ impl qobject::TimelineModel {
     }
 
     pub fn load_more(mut self: Pin<&mut Self>) {
-        if !self.has_more {
+        if !self.page_active || !self.has_more {
             return;
         }
         let Some(node) = core_host::node() else { return };
@@ -365,13 +386,13 @@ impl qobject::TimelineModel {
             }
             TimelineKind::Link => {
                 let url = if row.entry.target.is_empty() { &row.entry.title } else { &row.entry.target };
-                match crate::win::clipboard::write(url) {
+                match crate::platform::clipboard::write(url) {
                     Ok(()) => show_message(tr!("Timeline", "Copied link to clipboard.")),
                     Err(e) => show_message(e),
                 }
             }
             TimelineKind::Photo | TimelineKind::File => copy_image(Path::new(&row.primary_path)),
-            TimelineKind::Message => match crate::win::clipboard::write(&row.entry.detail) {
+            TimelineKind::Message => match crate::platform::clipboard::write(&row.entry.detail) {
                 Ok(()) => show_message(tr!("Timeline", "Copied to clipboard.")),
                 Err(e) => show_message(e),
             },
@@ -522,7 +543,7 @@ pub(super) fn copy_image(path: &Path) {
     };
     match std::fs::read(path)
         .map_err(|e| e.to_string())
-        .and_then(|bytes| crate::win::clipboard::write_image(mime, &bytes))
+        .and_then(|bytes| crate::platform::clipboard::write_image(mime, &bytes))
     {
         Ok(()) => show_message(tr!("Timeline", "Copied to clipboard.")),
         Err(_) => show_message(tr!("Timeline", "The photo couldn't be copied to the clipboard.")),
@@ -845,26 +866,27 @@ pub fn preview_json() -> String {
     let Some(node) = core_host::node() else {
         return "[]".into();
     };
-    let Ok(page) = node.timeline_page(&TimelineQuery { limit: 4, ..TimelineQuery::default() }) else {
+    // Home's Timeline card shows up to 8 (#476).
+    let Ok(page) = node.timeline_page(&TimelineQuery { limit: 8, ..TimelineQuery::default() }) else {
         return "[]".into();
     };
     let rows = build_rows(&page.entries, None);
-    let items: Vec<serde_json::Value> = rows
-        .into_iter()
-        .map(|r| {
-            json!({
-                "id": r.entry.id.to_string(),
-                "kind": r.entry.kind.as_str(),
-                "incoming": r.entry.incoming,
-                "deviceName": r.device_name,
-                "timestamp": r.entry.timestamp,
-                "title": r.title,
-                "subtitle": r.subtitle,
-                "thumbUrl": r.thumb_url,
-            })
-        })
-        .collect();
+    let items: Vec<serde_json::Value> = rows.into_iter().map(preview_item_json).collect();
     serde_json::Value::Array(items).to_string()
+}
+
+/// One row of Home's Timeline card, as QML reads it.
+fn preview_item_json(r: Row) -> serde_json::Value {
+    json!({
+        "id": r.entry.id.to_string(),
+        "kind": r.entry.kind.as_str(),
+        "incoming": r.entry.incoming,
+        "deviceName": r.device_name,
+        "timestamp": r.entry.timestamp,
+        "title": r.title,
+        "subtitle": r.subtitle,
+        "thumbUrl": r.thumb_url,
+    })
 }
 
 /// The most of a clip's text the Timeline shows when a row is opened up.
@@ -910,6 +932,17 @@ fn note_full_text(entry: &TimelineEntry) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hidden_changes_need_only_one_refresh_on_return() {
+        let mut model = TimelineModelRust::default();
+        for _ in 0..10 {
+            assert!(!model.take_refresh());
+        }
+        model.page_active = true;
+        assert!(model.refresh_pending && model.take_refresh());
+        assert!(!model.refresh_pending);
+    }
 
     #[test]
     fn notes_show_their_first_line_and_offer_the_rest() {
@@ -1026,5 +1059,55 @@ mod tests {
         );
         assert!(pdf_thumb.is_empty());
         assert!(!can_copy_pdf);
+    }
+
+    // What Home's Timeline card reads from AppController.timelinePreview:
+    // field names, types and kind names stay put.
+    #[test]
+    fn preview_rows_keep_the_shape_qml_reads() {
+        let row = Row {
+            entry: TimelineEntry { id: 42, ..sample_entry(TimelineKind::File, String::new()) },
+            prev_timestamp: 0,
+            device_name: "Pixel 9".into(),
+            title: "holiday.jpg".into(),
+            subtitle: "From Pixel 9".into(),
+            full_text: String::new(),
+            thumb_url: "file:///C:/holiday.jpg".into(),
+            primary_path: String::new(),
+            item_count: 1,
+            can_open: true,
+            can_show_in_folder: true,
+            can_copy: true,
+            can_send_again: true,
+        };
+        assert_eq!(
+            preview_item_json(row),
+            json!({
+                "id": "42",
+                "kind": "file",
+                "incoming": true,
+                "deviceName": "Pixel 9",
+                "timestamp": 1_700_000_000,
+                "title": "holiday.jpg",
+                "subtitle": "From Pixel 9",
+                "thumbUrl": "file:///C:/holiday.jpg",
+            })
+        );
+        let kinds = [
+            TimelineKind::File,
+            TimelineKind::Clip,
+            TimelineKind::Link,
+            TimelineKind::Photo,
+            TimelineKind::Recording,
+            TimelineKind::Session,
+            TimelineKind::Message,
+        ]
+        .map(TimelineKind::as_str);
+        assert_eq!(kinds, ["file", "clip", "link", "photo", "recording", "session", "message"]);
+    }
+
+    #[test]
+    fn preview_is_an_empty_list_without_a_node() {
+        assert_eq!(preview_json(), "[]");
     }
 }

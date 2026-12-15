@@ -21,6 +21,10 @@ use super::audio::{CfString, default_input_device};
 /// How long each piece of sound is, and how many are being filled at a time.
 const BUFFER_MS: usize = 20;
 const BUFFER_COUNT: usize = 4;
+/// Pieces of sound waiting for `on_pcm`, at most: a second. A stalled
+/// `on_pcm` (a slow link) drops sound rather than piling it up in memory
+/// and in the call's delay.
+const WAITING_PIECES: usize = 1000 / BUFFER_MS;
 
 const K_AUDIO_FORMAT_LINEAR_PCM: u32 = u32::from_be_bytes(*b"lpcm");
 const K_AUDIO_FORMAT_FLAG_IS_SIGNED_INTEGER: u32 = 1 << 2;
@@ -140,7 +144,7 @@ pub fn request_access() -> Result<(), MicError> {
 /// `pcm` to the recorder's own thread, so a slow `on_pcm` never holds the
 /// audio queue up.
 struct Shared {
-    pcm: mpsc::Sender<Vec<u8>>,
+    pcm: mpsc::SyncSender<Vec<u8>>,
     stopping: AtomicBool,
 }
 
@@ -163,24 +167,26 @@ unsafe extern "C" fn input_callback(
     _num_packets: u32,
     _packet_descs: *const c_void,
 ) {
-    if in_user_data.is_null() || in_aq.is_null() || in_buffer.is_null() {
-        return;
-    }
-    // SAFETY: `in_user_data` is the `Shared` kept alive until after `AudioQueueDispose`.
-    let shared = unsafe { &*(in_user_data as *const Shared) };
-    if shared.stopping.load(Ordering::Acquire) {
-        return;
-    }
-    // SAFETY: a buffer of this queue, holding `m_audio_data_byte_size` bytes of sound.
-    let buffer = unsafe { &*in_buffer };
-    let len = buffer.m_audio_data_byte_size as usize;
-    if !buffer.m_audio_data.is_null() && len > 0 {
-        // SAFETY: as above.
-        let pcm = unsafe { slice::from_raw_parts(buffer.m_audio_data.cast::<u8>(), len) }.to_vec();
-        let _ = shared.pcm.send(pcm);
-    }
-    // SAFETY: the queue and buffer are valid and the queue isn't stopping.
-    let _ = unsafe { AudioQueueEnqueueBuffer(in_aq, in_buffer, 0, ptr::null()) };
+    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        if in_user_data.is_null() || in_aq.is_null() || in_buffer.is_null() {
+            return;
+        }
+        // SAFETY: `in_user_data` is the `Shared` kept alive until after `AudioQueueDispose`.
+        let shared = unsafe { &*(in_user_data as *const Shared) };
+        if shared.stopping.load(Ordering::Acquire) {
+            return;
+        }
+        // SAFETY: a buffer of this queue, holding `m_audio_data_byte_size` bytes of sound.
+        let buffer = unsafe { &*in_buffer };
+        let len = buffer.m_audio_data_byte_size as usize;
+        if !buffer.m_audio_data.is_null() && len > 0 {
+            // SAFETY: as above.
+            let pcm = unsafe { slice::from_raw_parts(buffer.m_audio_data.cast::<u8>(), len) }.to_vec();
+            let _ = shared.pcm.try_send(pcm);
+        }
+        // SAFETY: the queue and buffer are valid and the queue isn't stopping.
+        let _ = unsafe { AudioQueueEnqueueBuffer(in_aq, in_buffer, 0, ptr::null()) };
+    }));
 }
 
 impl Recorder {
@@ -212,7 +218,7 @@ impl Recorder {
             m_bits_per_channel: 16,
             m_reserved: 0,
         };
-        let (pcm, pieces) = mpsc::channel();
+        let (pcm, pieces) = mpsc::sync_channel(WAITING_PIECES);
         let shared = Arc::into_raw(Arc::new(Shared { pcm, stopping: AtomicBool::new(false) }));
         let mut queue: AudioQueueRef = ptr::null_mut();
         // SAFETY: `asbd` and `queue` are on the stack; `shared` lives until the queue is disposed.

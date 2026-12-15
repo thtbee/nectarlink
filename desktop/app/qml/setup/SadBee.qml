@@ -9,6 +9,11 @@ Item {
 
     property bool animate: true
     property bool dark: false
+    readonly property bool motionActive: bee.animate && bee.visible
+        && Window.window !== null
+        && Window.window.visible
+        && Window.window.visibility !== Window.Hidden
+        && Window.window.visibility !== Window.Minimized
     property color bodyColor: dark ? "#D9AE68" : "#E7B86A"
     property color stripeColor: dark ? "#2A2019" : "#3B2A1D"
     property color headColor: dark ? "#2A2019" : "#3B2A1D"
@@ -32,7 +37,7 @@ Item {
         // A slow, heavy bob.
         property real bob: 0
         SequentialAnimation on bob {
-            running: bee.animate
+            running: bee.motionActive
             loops: Animation.Infinite
             NumberAnimation { from: 0; to: 3; duration: 1900; easing.type: Easing.InOutSine }
             NumberAnimation { from: 3; to: 0; duration: 1900; easing.type: Easing.InOutSine }
@@ -62,7 +67,7 @@ Item {
                 property real flutter: 0
                 rotation: modelData.r + flutter
                 SequentialAnimation on flutter {
-                    running: bee.animate
+                    running: bee.motionActive
                     loops: Animation.Infinite
                     PauseAnimation { duration: 2600 }
                     NumberAnimation { from: 0; to: -7; duration: 240; easing.type: Easing.OutSine }
@@ -231,7 +236,7 @@ Item {
             y: 64 + fall * 14
             opacity: fall < 0.05 ? fall * 20 : 1 - fall
             SequentialAnimation on fall {
-                running: bee.animate
+                running: bee.motionActive
                 loops: Animation.Infinite
                 PauseAnimation { duration: 3200 }
                 NumberAnimation { from: 0; to: 1; duration: 1500; easing.type: Easing.InQuad }

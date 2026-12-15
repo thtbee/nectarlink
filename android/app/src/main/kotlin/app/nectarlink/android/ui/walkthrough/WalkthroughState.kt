@@ -36,20 +36,6 @@ data class WalkthroughPersistence(
     val currentStep: WalkthroughStep
         get() = WalkthroughStep.fromIndex(currentStepIndex)
 
-    fun advanceStep(): WalkthroughPersistence {
-        val nextStep = currentStep.next
-        return if (nextStep != null) {
-            copy(currentStepIndex = nextStep.index)
-        } else {
-            complete()
-        }
-    }
-
-    fun previousStep(): WalkthroughPersistence {
-        val prevStep = currentStep.previous ?: return this
-        return copy(currentStepIndex = prevStep.index)
-    }
-
     fun goToStep(step: WalkthroughStep): WalkthroughPersistence =
         copy(currentStepIndex = step.index)
 

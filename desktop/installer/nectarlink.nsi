@@ -36,7 +36,10 @@
 
 Unicode true
 ManifestDPIAware true
-SetCompressor /SOLID zlib
+; LZMA makes setup about a third smaller than zlib. Unpacking takes a few
+; seconds longer and needs the 32 MB dictionary in memory.
+SetCompressor /SOLID lzma
+SetCompressorDictSize 32
 
 !include "x64.nsh"
 !include "LogicLib.nsh"
@@ -58,6 +61,9 @@ SetCompressor /SOLID zlib
 !define FIREWALL_RULE "NectarLink phone connections"
 !define CAPABILITIES_KEY "Software\${APP}\Capabilities"
 !define TEL_PROGID "NectarLink.Tel"
+!define THUMBPROV_CLSID "{256B36F7-F365-48E4-BF7D-070585F2E415}"
+!define SYNC_ROOT_MANAGER_KEY "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\SyncRootManager"
+!define EVENT_LOG_KEY "SYSTEM\CurrentControlSet\Services\EventLog\Application\NectarLink Unlock"
 
 Name "${DISPLAY}"
 OutFile "${OUTFILE}"
@@ -88,6 +94,7 @@ Var AppDir
 Var PreviousDir
 ; 1 when only administrators can change $INSTDIR and the folders above it.
 Var AdminOnly
+Var CustomFolder
 
 !macro Progress line
   ${If} $ProgressFile != ""
@@ -96,6 +103,32 @@ Var AdminOnly
     FileWrite $9 "${line}$\r$\n"
     FileClose $9
   ${EndIf}
+!macroend
+
+!define INSTALL_FOLDER_ERROR "Setup couldn't make that folder safe for NectarLink. Choose another folder."
+!define UNINSTALL_FOLDER_ERROR "Couldn't uninstall NectarLink. Check the installation folder and its permissions."
+
+; Makes $INSTDIR the full path Windows itself opens (GetFullPathNameW), so
+; the Program Files check sees the folder that's really used, with no "."
+; or ".." in it. A path that's too long, or still holds a ".." folder (a
+; \\?\ path keeps them), is refused.
+!macro FullInstallPath reason
+  ; Through registers: a path can end in a backslash, right before a quote.
+  StrCpy $3 $INSTDIR
+  System::Call 'kernel32::GetFullPathNameW(w r3, i ${NSIS_MAX_STRLEN}, w .r0, p 0) i .r1'
+  StrCpy $2 1
+  ${If} $1 > 0
+  ${AndIf} $1 < ${NSIS_MAX_STRLEN}
+    StrCpy $3 "$0\"
+    StrCpy $4 "\..\"
+    System::Call 'shlwapi::StrStrW(w r3, w r4) p .r2'
+  ${EndIf}
+  ${If} $2 != 0
+    !insertmacro Progress "error ${reason}"
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
+  StrCpy $INSTDIR $0
 !macroend
 
 !macro ArchCheck
@@ -134,6 +167,7 @@ Function .onInit
         StrCpy $INSTDIR $0
       ${EndIf}
     ${EndIf}
+    !insertmacro FullInstallPath "${INSTALL_FOLDER_ERROR}"
     ; Installing needs administrator rights: ask, and let the elevated copy
     ; do it. (The app's own updater runs as SYSTEM and has them already.)
     ; NSIS takes /D off the command line, so it's passed on again.
@@ -154,6 +188,14 @@ FunctionEnd
 Function un.onInit
   SetRegView 64
   SetShellVarContext all
+  ${un.GetParameters} $R0
+  ClearErrors
+  ${un.GetOptions} $R0 "/PROGRESS=" $ProgressFile
+  ${If} ${Errors}
+    StrCpy $ProgressFile ""
+  ${EndIf}
+  ; _?= sets $INSTDIR as it's given.
+  !insertmacro FullInstallPath "${UNINSTALL_FOLDER_ERROR}"
   StrCpy $AdminOnly 0
   StrLen $0 "$PROGRAMFILES64\"
   StrCpy $1 "$INSTDIR" $0
@@ -163,6 +205,7 @@ Function un.onInit
   ${OrIf} $2 == "$PROGRAMFILES\"
     StrCpy $AdminOnly 1
   ${Else}
+    StrCpy $CustomFolder 1
     ReadRegStr $PreviousDir HKLM "Software\${APP}" "InstallDir"
     ${If} $INSTDIR == $PreviousDir
     ${AndIf} ${FileExists} "$INSTDIR\${EXE}"
@@ -171,12 +214,6 @@ Function un.onInit
         StrCpy $AdminOnly 0
       ${EndIf}
     ${EndIf}
-  ${EndIf}
-  ${un.GetParameters} $R0
-  ClearErrors
-  ${un.GetOptions} $R0 "/PROGRESS=" $ProgressFile
-  ${If} ${Errors}
-    StrCpy $ProgressFile ""
   ${EndIf}
 FunctionEnd
 
@@ -190,16 +227,22 @@ FunctionEnd
   ${AndIf} ${FileExists} "$INSTDIR\${EXE}"
     ExecWait '"$INSTDIR\${EXE}" --quit'
   ${EndIf}
+  !insertmacro WaitForApp
+!macroend
+
+; Waits for every copy of the app to close, by image name, and ends any
+; still open after five seconds.
+!macro WaitForApp
   StrCpy $R0 0
   ${Do}
-    nsExec::Exec 'cmd /c tasklist /FI "IMAGENAME eq ${EXE}" /NH | find /I "${EXE}"'
+    nsExec::Exec '"$SYSDIR\cmd.exe" /d /s /c ""$SYSDIR\tasklist.exe" /FI "IMAGENAME eq ${EXE}" /NH | "$SYSDIR\find.exe" /I "${EXE}""'
     Pop $R1
     ${If} $R1 != 0
       ${Break}
     ${EndIf}
     ${If} $R0 >= 25
       ; Other users' copies, or one that's stuck.
-      nsExec::Exec 'taskkill /F /IM ${EXE}'
+      nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM ${EXE}'
       Sleep 500
       ${Break}
     ${EndIf}
@@ -245,10 +288,12 @@ FunctionEnd
 !macro MoveAsideCameraFiles
   ; Moved aside earlier and no longer loaded.
   Delete "$INSTDIR\*.dll.*.old"
+  !insertmacro MoveAsideInUse "nectarlink-agent.exe"
   !insertmacro MoveAsideInUse "nectarlink_vcam.dll"
   ; LogonUI keeps the unlock credential provider loaded once it has used it.
   !insertmacro MoveAsideInUse "nectarlink_credprov.dll"
   !insertmacro MoveAsideInUse "nectarlink_shellmenu.dll"
+  !insertmacro MoveAsideInUse "nectarlink_thumbprov.dll"
   !insertmacro MoveAsideInUse "vcruntime140.dll"
   !insertmacro MoveAsideInUse "vcruntime140_1.dll"
   !insertmacro MoveAsideInUse "msvcp140.dll"
@@ -267,14 +312,14 @@ Function LockFolder
     SetErrors
     Return
   ${EndIf}
-  nsExec::Exec 'icacls "$R1" /setowner *S-1-5-32-544'
+  nsExec::Exec '"$SYSDIR\icacls.exe" "$R1" /L /setowner *S-1-5-32-544'
   Pop $0
   ${If} $0 == 0
-    nsExec::Exec 'icacls "$R1" /reset'
+    nsExec::Exec '"$SYSDIR\icacls.exe" "$R1" /L /reset'
     Pop $0
   ${EndIf}
   ${If} $0 == 0
-    nsExec::Exec 'icacls "$R1" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX *S-1-15-2-1:(OI)(CI)RX'
+    nsExec::Exec '"$SYSDIR\icacls.exe" "$R1" /L /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX *S-1-15-2-1:(OI)(CI)RX'
     Pop $0
   ${EndIf}
   StrCpy $4 0
@@ -342,6 +387,105 @@ Function OpenApp
   Exec '"$WINDIR\explorer.exe" "$INSTDIR\${EXE}"'
 FunctionEnd
 
+; Validate the whole existing tree before running the app or changing files.
+; Don't reset a populated folder to the parent's inherited permissions.
+; check-folder.ps1 into $0: 0 when the folder passes, 3 when only entries
+; it inherits from the folder above stop it (an older setup left it open).
+!macro RunFolderCheck mode
+  InitPluginsDir
+  File /oname=$PLUGINSDIR\check-folder.ps1 "check-folder.ps1"
+  System::Call 'kernel32::SetEnvironmentVariableW(w "NECTARLINK_INSTDIR", w "$INSTDIR") i .r0'
+  ${If} $0 != 0
+    nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\check-folder.ps1" -AdminOnly $AdminOnly ${mode}'
+    Pop $0
+  ${Else}
+    StrCpy $0 1
+  ${EndIf}
+!macroend
+
+!macro CheckCustomFolder mode reason
+  !insertmacro RunFolderCheck "${mode}"
+  !if "${mode}" == "-Existing"
+    ${If} $0 == 0
+      nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX *S-1-15-2-1:(OI)(CI)RX'
+      Pop $0
+    ${ElseIf} $0 == 3
+      ; Others may have changed what's in it, so nothing in it runs: the app
+      ; is stopped by name and the folder locked like LockFolder does. Setup
+      ; then deletes everything in it and installs a fresh copy; the
+      ; uninstaller removes it as it always does. Only ever a folder of our
+      ; own (a silent install can be pointed anywhere with /D): anywhere
+      ; else nothing is changed or deleted.
+      ${GetFileName} "$INSTDIR" $0
+      ${If} $0 == "${APP}"
+        nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM ${EXE}'
+        !insertmacro WaitForApp
+        nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /setowner *S-1-5-32-544'
+        Pop $0
+      ${Else}
+        StrCpy $0 1
+      ${EndIf}
+      ${If} $0 == 0
+        nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX *S-1-15-2-1:(OI)(CI)RX'
+        Pop $0
+      ${EndIf}
+      ; Locked: nobody else can add anything now. Then everything in it.
+      ${If} $0 == 0
+        nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /setowner *S-1-5-32-544 /T'
+        Pop $0
+      ${EndIf}
+      ${If} $0 == 0
+        nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR\*" /L /reset /T'
+        Pop $0
+      ${EndIf}
+      ; Nothing linked or left open was added before the lock.
+      ${If} $0 == 0
+        !insertmacro RunFolderCheck "-Existing"
+      ${EndIf}
+      !ifdef __UNINSTALL__
+      ; Nothing in it runs as administrator (--quit, --uninstall), and the
+      ; uninstaller's own removal deletes it, finishing what's in use at
+      ; the next restart.
+      StrCpy $AdminOnly 0
+      !else
+      ${If} $0 == 0
+        !insertmacro MoveAsideCameraFiles
+        FindFirst $R3 $R4 "$INSTDIR\*.*"
+        ${DoWhile} $R4 != ""
+          ${If} $R4 != "."
+          ${AndIf} $R4 != ".."
+            ${If} ${FileExists} "$INSTDIR\$R4\*.*"
+              RMDir /r "$INSTDIR\$R4"
+            ${Else}
+              Delete "$INSTDIR\$R4"
+            ${EndIf}
+          ${EndIf}
+          FindNext $R3 $R4
+        ${Loop}
+        FindClose $R3
+        ; Only DLLs moved aside until the next restart may stay.
+        FindFirst $R3 $R4 "$INSTDIR\*.*"
+        ${DoWhile} $R4 != ""
+          StrCpy $R5 $R4 "" -4
+          ${If} $R4 != "."
+          ${AndIf} $R4 != ".."
+          ${AndIf} $R5 != ".old"
+            StrCpy $0 1
+          ${EndIf}
+          FindNext $R3 $R4
+        ${Loop}
+        FindClose $R3
+      ${EndIf}
+      !endif
+    ${EndIf}
+  !endif
+  ${If} $0 != 0
+    !insertmacro Progress "error ${reason}"
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
+!macroend
+
 Section "Install"
   ${If} $Interactive == 1
     InitPluginsDir
@@ -363,6 +507,7 @@ Section "Install"
     ${OrIf} $2 == "$PROGRAMFILES\"
       StrCpy $AdminOnly 1
     ${Else}
+      StrCpy $CustomFolder 1
       ${GetParameters} $R0
       ClearErrors
       ${GetOptions} $R0 "/ADMINONLY=" $R1
@@ -377,13 +522,15 @@ Section "Install"
         StrCpy $AdminOnly 0
       ${EndIf}
       ${If} $INSTDIR != $PreviousDir
+        !insertmacro CheckCustomFolder "" "${INSTALL_FOLDER_ERROR}"
         Call CreateLockedInstallDir
         ${If} ${Errors}
-          !insertmacro Progress "error Setup couldn't make that folder safe for NectarLink. Choose another folder."
+          !insertmacro Progress "error ${INSTALL_FOLDER_ERROR}"
           SetErrorLevel 2
           Quit
         ${EndIf}
       ${EndIf}
+      !insertmacro CheckCustomFolder "-Existing" "${INSTALL_FOLDER_ERROR}"
     ${EndIf}
     !insertmacro Progress "step closing"
     !insertmacro QuitRunningApp
@@ -391,6 +538,9 @@ Section "Install"
     ; A clean copy: nothing left over from an older version.
     RMDir /r "$INSTDIR\qml"
     RMDir /r "$INSTDIR\platforms"
+    ; Qt plugins 0.1.6 and older shipped and newer versions don't.
+    RMDir /r "$INSTDIR\tls"
+    RMDir /r "$INSTDIR\networkinformation"
     !insertmacro MoveAsideCameraFiles
     StrCpy $AppDir "$INSTDIR"
   ${EndIf}
@@ -409,13 +559,23 @@ Section "Install"
   ${EndIf}
 
   WriteUninstaller "$INSTDIR\uninstall.exe"
+  ${If} $CustomFolder == 1
+    ; Include newly extracted directories and the uninstaller itself.
+    nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /setowner *S-1-5-32-544 /T'
+    Pop $0
+    ${If} $0 != 0
+      !insertmacro Progress "error ${INSTALL_FOLDER_ERROR}"
+      SetErrorLevel 2
+      Quit
+    ${EndIf}
+  ${EndIf}
 
   ; Phones reach this PC over UDP (QUIC) and find it with mDNS. An older
   ; setup's rule (Nectarlink) stays until uninstall: removing it by name could
   ; remove the prompt's rules too.
   !insertmacro Progress "step firewall"
-  nsExec::Exec 'netsh advfirewall firewall delete rule name="${FIREWALL_RULE}" dir=in'
-  nsExec::Exec 'netsh advfirewall firewall add rule name="${FIREWALL_RULE}" dir=in action=allow program="$INSTDIR\${EXE}" enable=yes profile=private,domain description="Lets paired phones connect to NectarLink."'
+  nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${FIREWALL_RULE}" dir=in'
+  nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall add rule name="${FIREWALL_RULE}" dir=in action=allow program="$INSTDIR\${EXE}" enable=yes profile=private,domain description="Lets paired phones connect to NectarLink."'
 
   ; Updates without an administrator prompt: a task that runs this app as
   ; SYSTEM to install a newer release (desktop/app/src/updater.rs). Only
@@ -436,16 +596,16 @@ Section "Install"
   !insertmacro RemoveIfLink "$APPDATA\${APP}"
   !insertmacro RemoveIfLink "$APPDATA\${APP}\updates"
   CreateDirectory "$APPDATA\${APP}\updates"
-  nsExec::Exec 'icacls "$APPDATA\${APP}" /L /setowner *S-1-5-32-544'
-  nsExec::Exec 'icacls "$APPDATA\${APP}" /L /reset'
-  nsExec::Exec 'icacls "$APPDATA\${APP}" /L /inheritance:r /grant *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(RX,WD,AD) *S-1-5-32-545:(OI)(CI)(IO)M'
+  nsExec::Exec '"$SYSDIR\icacls.exe" "$APPDATA\${APP}" /L /setowner *S-1-5-32-544'
+  nsExec::Exec '"$SYSDIR\icacls.exe" "$APPDATA\${APP}" /L /reset'
+  nsExec::Exec '"$SYSDIR\icacls.exe" "$APPDATA\${APP}" /L /inheritance:r /grant *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(RX,WD,AD) *S-1-5-32-545:(OI)(CI)(IO)M'
   ; The downloads folder in it the same way: users change what's in it, but
   ; can't delete it and put a junction in its place.
-  nsExec::Exec 'icacls "$APPDATA\${APP}\updates" /L /setowner *S-1-5-32-544'
-  nsExec::Exec 'icacls "$APPDATA\${APP}\updates" /L /inheritance:r /grant *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(RX,WD,AD) *S-1-5-32-545:(OI)(CI)(IO)M'
+  nsExec::Exec '"$SYSDIR\icacls.exe" "$APPDATA\${APP}\updates" /L /setowner *S-1-5-32-544'
+  nsExec::Exec '"$SYSDIR\icacls.exe" "$APPDATA\${APP}\updates" /L /inheritance:r /grant *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(RX,WD,AD) *S-1-5-32-545:(OI)(CI)(IO)M'
   ${If} $AdminOnly != 1
     ; Updates ask for permission in this folder (see the top of this file).
-    nsExec::Exec 'schtasks /Delete /TN "Nectarlink Update" /F'
+    nsExec::Exec '"$SYSDIR\schtasks.exe" /Delete /TN "Nectarlink Update" /F'
     Goto updates_done
   ${EndIf}
   InitPluginsDir
@@ -473,7 +633,14 @@ Section "Install"
   FileWriteUTF16LE $0 '  </Actions>$\r$\n'
   FileWriteUTF16LE $0 '</Task>$\r$\n'
   FileClose $0
-  nsExec::Exec 'schtasks /Create /TN "Nectarlink Update" /XML "$PLUGINSDIR\update-task.xml" /F'
+  nsExec::Exec '"$SYSDIR\schtasks.exe" /Create /TN "Nectarlink Update" /XML "$PLUGINSDIR\update-task.xml" /F'
+  ; Where each account keeps its "off" for updates that install by
+  ; themselves: HKLM\Software\${APP}\UpdateOff, to which every account may
+  ; add a key of its own that only it and administrators can delete
+  ; (desktop/app/src/win/update_off.rs). Run from this folder, which only
+  ; administrators can change. Without it the task installs nothing and
+  ; updates ask for an administrator.
+  nsExec::Exec '"$INSTDIR\${EXE}" --set-up-update-choices'
   updates_done:
 
   !insertmacro Progress "step shortcuts"
@@ -504,10 +671,27 @@ Section "Install"
   ; app registers it when reopened after an update.
   Delete "$INSTDIR\sparse-package.log"
   System::Call 'kernel32::SetEnvironmentVariableW(w "NECTARLINK_INSTDIR", w "$INSTDIR")'
-  nsExec::Exec 'powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "if (-not [Security.Principal.WindowsIdentity]::GetCurrent().IsSystem) { try { Add-AppxPackage -Register \"$$env:NECTARLINK_INSTDIR\AppxManifest.xml\" -ExternalLocation $$env:NECTARLINK_INSTDIR -ErrorAction Stop } catch { $$_ | Out-File -Encoding utf8 -LiteralPath \"$$env:NECTARLINK_INSTDIR\sparse-package.log\" } }"'
+  nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "if (-not [Security.Principal.WindowsIdentity]::GetCurrent().IsSystem) { try { Add-AppxPackage -Register \"$$env:NECTARLINK_INSTDIR\AppxManifest.xml\" -ExternalLocation $$env:NECTARLINK_INSTDIR -ErrorAction Stop } catch { $$_ | Out-File -Encoding utf8 -LiteralPath \"$$env:NECTARLINK_INSTDIR\sparse-package.log\" } }"'
+  ; Registering adds the package's read access and turns the folder's
+  ; inheritance back on, which outside Program Files can let in what the
+  ; folder above allows. Keep what it added, inherit nothing.
+  ${If} $CustomFolder == 1
+    nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /inheritance:r'
+    Pop $0
+    ${If} $0 != 0
+      !insertmacro Progress "error ${INSTALL_FOLDER_ERROR}"
+      SetErrorLevel 2
+      Quit
+    ${EndIf}
+  ${EndIf}
 
   WriteRegStr HKLM "Software\${APP}" "InstallDir" "$INSTDIR"
   WriteRegDWORD HKLM "Software\${APP}" "AdminOnlyFolder" $AdminOnly
+  ; Application event log source for the unlock credential provider: points
+  ; Event Viewer at nectarlink_credprov.dll's message table so entries show
+  ; our text without the "description cannot be found" prefix.
+  WriteRegExpandStr HKLM "${EVENT_LOG_KEY}" "EventMessageFile" "$INSTDIR\nectarlink_credprov.dll"
+  WriteRegDWORD HKLM "${EVENT_LOG_KEY}" "TypesSupported" 7
   ; Offer NectarLink in the Windows tel: picker without selecting a default.
   WriteRegStr HKLM "Software\Classes\${TEL_PROGID}" "" "${DISPLAY}"
   WriteRegStr HKLM "Software\Classes\${TEL_PROGID}" "URL Protocol" ""
@@ -517,6 +701,17 @@ Section "Install"
   WriteRegStr HKLM "${CAPABILITIES_KEY}" "ApplicationDescription" "Open telephone links in the NectarLink dialer."
   WriteRegStr HKLM "${CAPABILITIES_KEY}\UrlAssociations" "tel" "${TEL_PROGID}"
   WriteRegStr HKLM "Software\RegisteredApplications" "${DISPLAY}" "${CAPABILITIES_KEY}"
+  ; Cloud Files thumbnail provider for phone storage in File Explorer (#1333).
+  ; Registered globally only when the install folder and its parents are admin-only,
+  ; since Explorer loads this DLL for every signed-in user.
+  ${If} $AdminOnly == 1
+    WriteRegStr HKLM "SOFTWARE\Classes\CLSID\${THUMBPROV_CLSID}" "" "NectarLink Phone Storage Thumbnail Provider"
+    WriteRegDWORD HKLM "SOFTWARE\Classes\CLSID\${THUMBPROV_CLSID}" "DisableProcessIsolation" 1
+    WriteRegStr HKLM "SOFTWARE\Classes\CLSID\${THUMBPROV_CLSID}\InprocServer32" "" "$INSTDIR\nectarlink_thumbprov.dll"
+    WriteRegStr HKLM "SOFTWARE\Classes\CLSID\${THUMBPROV_CLSID}\InprocServer32" "ThreadingModel" "Both"
+  ${Else}
+    DeleteRegKey HKLM "SOFTWARE\Classes\CLSID\${THUMBPROV_CLSID}"
+  ${EndIf}
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 
   WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayName" "${DISPLAY}"
@@ -545,22 +740,43 @@ Section "Install"
 SectionEnd
 
 Section "Uninstall"
+  ${If} $CustomFolder == 1
+    ${If} $INSTDIR != $PreviousDir
+      !insertmacro Progress "error Couldn't uninstall NectarLink. This isn't the registered installation folder."
+      SetErrorLevel 2
+      Quit
+    ${EndIf}
+    !insertmacro CheckCustomFolder "-Existing" "${UNINSTALL_FOLDER_ERROR}"
+  ${EndIf}
   !insertmacro Progress "step closing"
   !insertmacro QuitRunningApp
-  ; What the app set up for this user: Send to entries, sign-in start,
-  ; notification registration.
+  ; Final removal only, never an upgrade.
+  ; Machine: remove camera and Phone unlock registration and the unlock key,
+  ; shared shortcuts, update task, firewall rules and package registrations.
+  ; User: --uninstall removes the invoking account's shell entries and startup.
+  ; The removal window also cleans its own account after alternate-admin UAC.
+  ; Leave other profiles, their data and their per-user settings alone.
   ${If} $AdminOnly == 1
   ${AndIf} ${FileExists} "$INSTDIR\${EXE}"
     ExecWait '"$INSTDIR\${EXE}" --uninstall'
   ${EndIf}
 
   !insertmacro Progress "step cleanup"
-  nsExec::Exec 'powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "try { Get-AppxPackage -Name \"Nectarlink.Desktop\" -ErrorAction SilentlyContinue | Remove-AppxPackage -ErrorAction SilentlyContinue } catch {}"'
-  nsExec::Exec 'netsh advfirewall firewall delete rule name="${FIREWALL_RULE}" dir=in'
+  nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "\
+    Get-AppxPackage -AllUsers -Name \"Nectarlink.Desktop\" | ForEach-Object { \
+      $$package = $$_; foreach ($$user in $$package.PackageUserInformation) { \
+        if ($$user.InstallState -eq \"Installed\") { \
+          try { Remove-AppxPackage -Package $$package.PackageFullName -User $$user.UserSecurityId.Sid -ErrorAction Stop } \
+          catch { Write-Warning (\"Package removal failed for \" + $$user.UserSecurityId.Sid + \": \" + $$_.Exception.Message) } \
+        } \
+      } \
+    }"'
+  Pop $0
+  nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${FIREWALL_RULE}" dir=in'
   ; With the app gone, every other rule for it goes too: an older setup's
   ; (Nectarlink) and the ones Windows made from its prompt.
-  nsExec::Exec 'netsh advfirewall firewall delete rule name=all dir=in program="$INSTDIR\${EXE}"'
-  nsExec::Exec 'schtasks /Delete /TN "Nectarlink Update" /F'
+  nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name=all dir=in program="$INSTDIR\${EXE}"'
+  nsExec::Exec '"$SYSDIR\schtasks.exe" /Delete /TN "Nectarlink Update" /F'
   ; Users can write here, so only our own files go, and the folders only
   ; when empty: a recursive delete as administrator could follow a junction.
   ; A link in place of either folder is removed rather than followed.
@@ -584,10 +800,11 @@ Section "Uninstall"
     RMDir /r /REBOOTOK "$INSTDIR"
   ${Else}
     Delete "$INSTDIR\${EXE}"
-    Delete "$INSTDIR\nectarlink-agent.exe"
+    !insertmacro MoveAsideInUse "nectarlink-agent.exe"
     !insertmacro MoveAsideInUse "nectarlink_vcam.dll"
     !insertmacro MoveAsideInUse "nectarlink_credprov.dll"
     !insertmacro MoveAsideInUse "nectarlink_shellmenu.dll"
+    !insertmacro MoveAsideInUse "nectarlink_thumbprov.dll"
     Delete "$INSTDIR\AppxManifest.xml"
     RMDir /r "$INSTDIR\Assets"
     Delete "$INSTDIR\sparse-package.log"
@@ -597,11 +814,30 @@ Section "Uninstall"
 
   DeleteRegValue HKLM "Software\RegisteredApplications" "${DISPLAY}"
   DeleteRegKey HKLM "Software\Classes\${TEL_PROGID}"
+  ; File Explorer thumbnail provider: remove its COM class and any leftover
+  ; ThumbnailProvider value on NectarLink sync roots (even for other users).
+  DeleteRegKey HKLM "SOFTWARE\Classes\CLSID\${THUMBPROV_CLSID}"
+  StrCpy $0 0
+  ${Do}
+    EnumRegKey $1 HKLM "${SYNC_ROOT_MANAGER_KEY}" $0
+    ${If} $1 == ""
+      ${Break}
+    ${EndIf}
+    StrCpy $2 $1 11
+    ${If} $2 == "Nectarlink!"
+      ReadRegStr $3 HKLM "${SYNC_ROOT_MANAGER_KEY}\$1" "ThumbnailProvider"
+      ${If} $3 == "${THUMBPROV_CLSID}"
+        DeleteRegValue HKLM "${SYNC_ROOT_MANAGER_KEY}\$1" "ThumbnailProvider"
+      ${EndIf}
+    ${EndIf}
+    IntOp $0 $0 + 1
+  ${Loop}
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
   DeleteRegKey HKLM "${UNINSTALL_KEY}"
   DeleteRegKey HKLM "Software\${APP}"
   ; Unlock with phone: the lock screen stops offering it with the app gone.
   DeleteRegKey HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\Credential Providers\{BC7B4BCF-B24C-4C5B-9E55-CB09E19A8799}"
   DeleteRegKey HKLM "SOFTWARE\Classes\CLSID\{BC7B4BCF-B24C-4C5B-9E55-CB09E19A8799}"
+  DeleteRegKey HKLM "${EVENT_LOG_KEY}"
   !insertmacro Progress "done"
 SectionEnd

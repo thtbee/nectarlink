@@ -8,6 +8,9 @@ import app.nectarlink
 // is paired it shows the welcome (pairing) screen instead.
 NativeWindow {
     id: window
+    // Right-to-left languages (Arabic) mirror the whole window.
+    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
 
     // Closing goes through handleClose(): ask the first time, quit, or keep
     // running in the tray (#814). NativeWindow lets every close through once
@@ -19,6 +22,66 @@ NativeWindow {
     readonly property bool welcome: AppController.status !== "ready" || showWalkthrough
     property string page: AppController.currentPage.length > 0 ? AppController.currentPage : "home"
     property string pendingSettingsSection: ""
+    // "Customize Home" asked for before Home was built.
+    property bool pendingHomeCustomize: false
+    // The top-level pages; anything else shows Home.
+    readonly property var pageKeys: ["home", "notifications", "timeline", "chat", "messages", "calls",
+        "photos", "apps", "deck", "guide", "settings"]
+    readonly property string pageKey: pageKeys.indexOf(page) >= 0 ? page : "home"
+    // The page on screen, once it's built (null before).
+    readonly property Item currentPage: pageHost.currentItem
+    function pageSource(key) {
+        const base = "qrc:/qt/qml/app/nectarlink/qml/pages/"
+        switch (key) {
+        case "notifications": return base + "NotificationsPage.qml"
+        case "timeline": return base + "TimelinePage.qml"
+        case "chat": return base + "ChatPage.qml"
+        case "messages": return base + "MessagesPage.qml"
+        case "calls": return base + "CallsPage.qml"
+        case "photos": return base + "PhotosPage.qml"
+        case "apps": return base + "AppsPage.qml"
+        case "deck": return base + "DeckPage.qml"
+        case "guide": return base + "FeaturesGuidePage.qml"
+        case "settings": return base + "SettingsPage.qml"
+        default: return base + "HomePage.qml"
+        }
+    }
+    // A page was built (on a visit or ahead of one): connect it to the window.
+    function wirePage(key, item) {
+        if ("deviceId" in item)
+            item.deviceId = Qt.binding(() => window.currentDeviceId)
+        if ("deviceName" in item)
+            item.deviceName = Qt.binding(() => window.currentDeviceName)
+        if ("externalDeviceBar" in item)
+            item.externalDeviceBar = true
+        if (key === "notifications" && "deviceFilter" in item) {
+            item.deviceFilter = window.notificationsDeviceFilter
+            item.deviceFilterChanged.connect(() => {
+                if (window.page === "notifications")
+                    window.notificationsDeviceFilter = item.deviceFilter
+            })
+        }
+        if (key === "settings" && window.pendingSettingsSection.length > 0 && "openTarget" in item) {
+            item.openTarget(window.pendingSettingsSection)
+            window.pendingSettingsSection = ""
+        }
+        if (key === "home" && window.pendingHomeCustomize && typeof item.startCustomize === "function") {
+            window.pendingHomeCustomize = false
+            Qt.callLater(() => item.startCustomize())
+        }
+        if (item.pairRequested)
+            item.pairRequested.connect(window.openPairing)
+        if (item.showMeRequested)
+            item.showMeRequested.connect(window.navigateAndHighlight)
+        if (item.restartWalkthroughRequested)
+            item.restartWalkthroughRequested.connect(() => Preferences.restartWalkthrough())
+        if (item.textRequested) {
+            item.textRequested.connect((number, name) => {
+                Messages.startChat(window.currentDeviceId, number, name)
+                window.page = "messages"
+            })
+        }
+    }
     onPageChanged: {
         if (AppController.currentPage !== page) AppController.currentPage = page
         whatsNewLoader.hide()
@@ -72,8 +135,9 @@ NativeWindow {
             // (settings:quit focuses Quit NectarLink).
             window.pendingSettingsSection = targetId
             window.page = "settings"
-            if (pageLoader.item && "openTarget" in pageLoader.item) {
-                pageLoader.item.openTarget(targetId)
+            const settings = pageHost.itemFor("settings")
+            if (settings && "openTarget" in settings) {
+                settings.openTarget(targetId)
                 window.pendingSettingsSection = ""
             }
             return
@@ -116,12 +180,50 @@ NativeWindow {
     }
     readonly property int currentDeviceIndex: DeviceList.count > 0
         ? Math.min(Math.max(0, AppController.currentDevice), DeviceList.count - 1) : 0
+    // Notifications' optional "All phones" filter across paired devices.
+    property string notificationsDeviceFilter: ""
+    readonly property bool showDevicePillBar: DeviceList.count > 1
+        && (window.page === "home" || window.page === "notifications" || window.page === "messages"
+            || window.page === "calls" || window.page === "photos" || window.page === "apps")
+    Connections {
+        target: DeviceList
+        function onCountChanged() {
+            if (DeviceList.count <= 1 || (window.notificationsDeviceFilter.length > 0
+                    && DeviceList.rowOf(window.notificationsDeviceFilter) < 0)) {
+                window.notificationsDeviceFilter = ""
+                const notifications = pageHost.itemFor("notifications")
+                if (notifications && "deviceFilter" in notifications)
+                    notifications.deviceFilter = ""
+            }
+        }
+    }
     // Read again whenever the rows change (revision): a reorder or a rename
     // keeps the count, and these calls alone wouldn't notice.
     readonly property string currentDeviceId: DeviceList.count > 0 && DeviceList.revision >= 0
         ? DeviceList.deviceIdAt(currentDeviceIndex) : ""
     readonly property string currentDeviceName: DeviceList.count > 0 && DeviceList.revision >= 0
         ? DeviceList.deviceNameAt(currentDeviceIndex) : ""
+
+    // Devices pinned to the sidebar (#873) that are still paired, by ID, in
+    // the user's order. Read again with the rows, so one that's unpaired or
+    // paired again comes and goes.
+    readonly property var railPinned: {
+        let ids = []
+        try { ids = JSON.parse(Preferences.railDevices || "[]") } catch (e) { ids = [] }
+        if (!Array.isArray(ids) || DeviceList.count === 0 || DeviceList.revision < 0)
+            return []
+        return ids.filter((id, i) => typeof id === "string" && ids.indexOf(id) === i && DeviceList.rowOf(id) >= 0)
+    }
+    // Shows a device on the pages: from the rail's pins or the device list.
+    function pickDevice(index) {
+        AppController.currentDevice = index
+        if (window.page === "notifications") {
+            const pickedId = DeviceList.deviceIdAt(index)
+            window.notificationsDeviceFilter = pickedId
+            if (window.currentPage && "deviceFilter" in window.currentPage)
+                window.currentPage.deviceFilter = pickedId
+        }
+    }
 
     // What's waiting on each device, and on all but the one shown.
     readonly property var deviceBadges: { try { return JSON.parse(AppController.deviceBadges) } catch (e) { return ({}) } }
@@ -373,18 +475,18 @@ NativeWindow {
     // through before it's there reveals the bare desktop (a flash), so the
     // window turns translucent only once the backdrop is in place, and opaque again
     // before it is removed.
-    // Hive keeps its own fixed colors, so it never shows the wallpaper through.
-    // Windows 10 has no backdrop: the window stays opaque there.
-    // Fluent is Mica's own theme, so it always asks for it.
+    // Which themes want it is Theme.backdropWanted. Windows 10 has no
+    // backdrop: the window stays opaque there.
     readonly property bool wantBackdrop: Qt.platform.os === "windows" && systemBackdropSupported
-        && (Preferences.backdrop || Theme.glass || Theme.fluent) && !Theme.amoled && !Theme.hive
+        && Theme.backdropWanted
     property bool micaApplied: false
     property bool micaVisible: false
     backdrop: micaApplied
-    acrylic: Theme.glass && !Theme.amoled
+    acrylic: Theme.glass || (Theme.fluent && Preferences.fluentBackdrop === "acrylic")
+    micaAlt: Theme.fluent && Preferences.fluentBackdrop === "mica_alt"
     Timer {
         id: micaSettle
-        interval: 220
+        interval: 120
         onTriggered: window.micaVisible = window.wantBackdrop
     }
     Timer {
@@ -404,10 +506,6 @@ NativeWindow {
         }
     }
     onWantBackdropChanged: followBackdrop()
-    Connections {
-        target: Preferences
-        function onBackdropChanged() { window.followBackdrop() }
-    }
     Connections {
         target: window
         function onActiveChanged() {
@@ -430,6 +528,7 @@ NativeWindow {
     Component.onCompleted: {
         AppController.watchBadges(window.currentDeviceId)
         AppController.setCallsOpen(window.page === "calls")
+        AppController.setNotificationsOpen(window.notificationsInView)
         followBackdrop()
         if (!window.activeFocusItem && window.contentItem)
             window.contentItem.forceActiveFocus()
@@ -454,13 +553,18 @@ NativeWindow {
         )
     Rectangle {
         anchors.fill: parent
-        // Fluent: Mica itself, as WinUI apps show it; its solid color without it.
-        color: window.micaVisible && !Theme.amoled
+        // Fluent: the backdrop itself, as WinUI apps show it; its solid color without one.
+        // Glass: airy optical wash over Desktop Acrylic so the sidebar and title bar feel
+        // like vibrant native glass, deepening cleanly in AMOLED mode.
+        color: window.micaVisible && (Theme.glass || !Theme.amoled)
             ? Qt.rgba(
                 window.windowSurface.r,
                 window.windowSurface.g,
                 window.windowSurface.b,
-                Theme.fluent ? 0 : (Theme.glass ? (Theme.dark ? 0.38 : 0.46) : (Theme.dark ? 0.76 : 0.84))
+                Theme.fluent ? 0
+                    : (Theme.glass ? (Theme.amoled ? 0.34 : (Theme.dark ? 0.22 : 0.30))
+                        : (Theme.graphite ? (Theme.dark ? 0.36 : 0.44)
+                            : (Theme.dark ? 0.48 : 0.56)))
             )
             : window.windowSurface
         Behavior on color { ColorAnimation { duration: Theme.fadeNormal } }
@@ -488,7 +592,8 @@ NativeWindow {
         glowColor: Theme.combGlow
         // The center of the logo mark in the rail; the comb and its pulses
         // carry across the whole window.
-        origin: Qt.point(Theme.railWidth / 2, Theme.topBarHeight / 2)
+        origin: Qt.point(LayoutMirroring.enabled ? width - Theme.railWidth / 2 : Theme.railWidth / 2,
+                         Theme.topBarHeight / 2)
         reach: 2.4
         pulseReach: 1.05
     }
@@ -512,7 +617,6 @@ NativeWindow {
     Item {
         id: artworkAmbient
         anchors.fill: parent
-        clip: true
         opacity: Theme.ambientBlurActive ? 1.0 : 0.0
         visible: opacity > 0
         Behavior on opacity {
@@ -521,60 +625,82 @@ NativeWindow {
         }
 
         // Fixed-resolution 256x256 ambient mesh + blur so window resizing never
-        // reallocates full-window GPU blur FBOs on every pixel.
-        Item {
-            id: glassColorMesh
-            width: 256
-            height: 256
-            visible: false
-            layer.enabled: glassMeshBlur.visible && window.visible && window.visibility !== Window.Minimized
-            layer.textureSize: Qt.size(256, 256)
-            layer.smooth: true
+        // reallocates full-window GPU blur FBOs on every pixel. Loaded only while
+        // the ambient backdrop shows and GPU rendering is active.
+        // When Windows 11 Desktop Acrylic is active behind the window, keep the
+        // mesh subtle so it tints the glass optically without fogging the live blur.
+        Loader {
+            anchors.fill: parent
+            active: artworkAmbient.visible && !Theme.softwareRendering
+            opacity: window.micaVisible
+                ? (Theme.amoled ? 0.14 : (Theme.dark ? 0.22 : 0.18))
+                : (Theme.amoled ? 0.45 : 0.72)
+            Behavior on opacity {
+                enabled: !Theme.reduceMotion
+                NumberAnimation { duration: 360; easing.type: Easing.OutCubic }
+            }
+            sourceComponent: Component {
+                Item {
+                    anchors.fill: parent
 
-            Rectangle {
-                width: 174; height: 174; radius: 87
-                x: -31; y: -42
-                color: Theme.primary
-                opacity: Theme.dark ? 0.56 : 0.44
-                Behavior on color { ColorAnimation { duration: 480 } }
-            }
-            Rectangle {
-                width: 154; height: 154; radius: 77
-                x: 123; y: 56
-                color: Theme.primaryContainer
-                opacity: Theme.dark ? 0.62 : 0.52
-                Behavior on color { ColorAnimation { duration: 480 } }
-            }
-            Rectangle {
-                width: 138; height: 138; radius: 69
-                x: 31; y: 128
-                color: Theme.secondaryContainer
-                opacity: Theme.dark ? 0.54 : 0.46
-                Behavior on color { ColorAnimation { duration: 480 } }
-            }
-            Rectangle {
-                width: 108; height: 108; radius: 54
-                x: 159; y: -15
-                color: Qt.lighter(Theme.primary, 1.35)
-                opacity: Theme.dark ? 0.34 : 0.28
-                Behavior on color { ColorAnimation { duration: 480 } }
-            }
-        }
+                    Item {
+                        id: glassColorMesh
+                        width: 256
+                        height: 256
+                        visible: false
+                        layer.enabled: glassMeshBlur.visible && window.visible
+                            && window.visibility !== Window.Minimized
+                            && window.visibility !== Window.Hidden
+                        layer.textureSize: Qt.size(256, 256)
+                        layer.smooth: true
 
-        MultiEffect {
-            id: glassMeshBlur
-            width: 256
-            height: 256
-            source: glassColorMesh
-            visible: Theme.glass
-            autoPaddingEnabled: false
-            blurEnabled: true
-            blurMax: 48
-            blur: 1.0
-            saturation: Theme.dark ? 0.42 : 0.30
-            transform: Scale {
-                xScale: artworkAmbient.width / 256
-                yScale: artworkAmbient.height / 256
+                        Rectangle {
+                            width: 174; height: 174; radius: 87
+                            x: -31; y: -42
+                            color: Theme.primary
+                            opacity: Theme.dark ? 0.56 : 0.44
+                            Behavior on color { ColorAnimation { duration: 480 } }
+                        }
+                        Rectangle {
+                            width: 154; height: 154; radius: 77
+                            x: 123; y: 56
+                            color: Theme.primaryContainer
+                            opacity: Theme.dark ? 0.62 : 0.52
+                            Behavior on color { ColorAnimation { duration: 480 } }
+                        }
+                        Rectangle {
+                            width: 138; height: 138; radius: 69
+                            x: 31; y: 128
+                            color: Theme.secondaryContainer
+                            opacity: Theme.dark ? 0.54 : 0.46
+                            Behavior on color { ColorAnimation { duration: 480 } }
+                        }
+                        Rectangle {
+                            width: 108; height: 108; radius: 54
+                            x: 159; y: -15
+                            color: Qt.lighter(Theme.primary, 1.35)
+                            opacity: Theme.dark ? 0.34 : 0.28
+                            Behavior on color { ColorAnimation { duration: 480 } }
+                        }
+                    }
+
+                    MultiEffect {
+                        id: glassMeshBlur
+                        width: 256
+                        height: 256
+                        source: glassColorMesh
+                        visible: Theme.glass
+                        autoPaddingEnabled: false
+                        blurEnabled: true
+                        blurMax: 48
+                        blur: 1.0
+                        saturation: Theme.dark ? 0.42 : 0.30
+                        transform: Scale {
+                            xScale: artworkAmbient.width / 256
+                            yScale: artworkAmbient.height / 256
+                        }
+                    }
+                }
             }
         }
 
@@ -585,13 +711,28 @@ NativeWindow {
                 Theme.surface.r,
                 Theme.surface.g,
                 Theme.surface.b,
-                Theme.glass ? (Theme.amoled ? 0.62 : (Theme.dark ? 0.22 : 0.28)) : (Theme.dark ? 0.60 : 0.66)
+                Theme.glass
+                    ? (window.micaVisible
+                        ? (Theme.amoled ? 0.20 : (Theme.dark ? 0.12 : 0.16))
+                        : (Theme.amoled ? 0.34 : (Theme.dark ? 0.24 : 0.28)))
+                    : (Theme.dark ? 0.60 : 0.66)
             )
             Behavior on color {
                 enabled: !Theme.reduceMotion
                 ColorAnimation { duration: 360; easing.type: Easing.OutCubic }
             }
         }
+    }
+
+    // Glass: a crisp 1 px overhead specular light catch along the top edge of the window.
+    Rectangle {
+        visible: Theme.glass
+        z: 40
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: 1
+        color: Theme.dark ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.62)
     }
 
     // ---- Room for the rail and pages ----
@@ -611,6 +752,22 @@ NativeWindow {
         interactive: false
         boundsBehavior: Flickable.StopAtBounds
         clip: overflows
+        // Mirrored, the rail is at the right end of the room: keep the view
+        // that far from the right end as the window resizes, so the rail stays
+        // in sight (#1251).
+        readonly property bool rtl: LayoutMirroring.enabled
+        property real gapToEnd: 0
+        function keepEnd() {
+            if (rtl)
+                contentX = Math.max(0, contentWidth - width - gapToEnd)
+        }
+        onContentXChanged: if (rtl) gapToEnd = Math.max(0, contentWidth - width - contentX)
+        onWidthChanged: keepEnd()
+        onContentWidthChanged: keepEnd()
+        onRtlChanged: {
+            gapToEnd = 0
+            contentX = rtl ? Math.max(0, contentWidth - width) : 0
+        }
 
         // A handler here sits on the content item, which then takes every
         // button; the title bar's hit test on Linux skips it (#757).
@@ -690,6 +847,10 @@ NativeWindow {
         id: rail
         parent: shell.contentItem
         visible: !window.welcome
+        // On the leading side: the right in a right-to-left language (#1251).
+        // Without an anchor it stayed on the left while the pages, anchored to
+        // it, mirrored to nothing.
+        anchors.left: parent.left
         width: Theme.railWidth
         height: parent.height
         color: "transparent"
@@ -703,10 +864,11 @@ NativeWindow {
             width: 38; height: 38
             radius: Theme.radiusSm
             color: Theme.graphite ? Theme.surfaceContent : Theme.primary
-            Icon {
+            PathIcon {
                 anchors.centerIn: parent
+                size: 22
                 path: Icons.mark
-                stroke: 2.4
+                largePath: Icons.markLarge
                 color: Theme.graphite ? Theme.surface : Theme.primaryContent
             }
         }
@@ -714,9 +876,42 @@ NativeWindow {
             id: navColumn
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: mark.bottom
-            anchors.topMargin: 16
-            spacing: 2
+            anchors.topMargin: Theme.gutter
+            // Up to 8 px between the items in a tall window, down to 2 px in a
+            // short one (#912), keeping room for the device chip when that
+            // still leaves 4 px. 10 px stays clear above the pair button.
+            // In a very short window (near minWindow), items go compact so they
+            // never collide with the pair button.
+            readonly property int gaps: Math.max(1, children.length - 1)
+            readonly property int fullItemHeight: Theme.fluent ? 52 : 54
+            readonly property bool compactItems: pairButton.y - y - 10 < children.length * fullItemHeight + gaps * 2
+            readonly property int roomForGaps: {
+                const items = children.length > 0 ? children.length * children[0].implicitHeight : 0
+                return Math.max(0, pairButton.y - y - 10 - items)
+            }
+            readonly property int chipRoom: DeviceList.count > 0
+                ? deviceChip.height + deviceChip.anchors.bottomMargin + 8 : 0
+            spacing: {
+                if (deviceStack.active) {
+                    // Pinned devices (#873) come first: room for them with
+                    // their names if the gaps keep 2 px (a long one on two
+                    // lines if it can, #1066), else without; the gaps get
+                    // what's left.
+                    const room = roomForGaps + 10 - deviceStack.anchors.topMargin - deviceStack.anchors.bottomMargin
+                    for (const named of [deviceStack.tallNeed, deviceStack.fullNeed]) {
+                        const withNames = Math.floor((room - named) / gaps)
+                        if (withNames >= 2)
+                            return Math.min(8, withNames)
+                    }
+                    return Math.max(2, Math.min(8, Math.floor((room - deviceStack.compactNeed) / gaps)))
+                }
+                const withChip = Math.floor((roomForGaps - chipRoom) / gaps)
+                if (withChip >= 4)
+                    return Math.min(8, withChip)
+                return Math.max(2, Math.min(8, Math.floor(roomForGaps / gaps)))
+            }
             NavItem {
+                compact: navColumn.compactItems
                 iconPath: Icons.home
                 text: qsTr("Home")
                 selected: window.page === "home" || window.page === "timeline" || window.page === "chat"
@@ -728,6 +923,7 @@ NativeWindow {
                 onClicked: window.page = "home"
             }
             NavItem {
+                compact: navColumn.compactItems
                 iconPath: Icons.bell
                 text: qsTr("Notifications", "Side rail label; keep it short")
                 badge: AppController.notificationsBadge
@@ -740,6 +936,7 @@ NativeWindow {
                 onClicked: window.page = "notifications"
             }
             NavItem {
+                compact: navColumn.compactItems
                 iconPath: Icons.messages
                 text: qsTr("Messages")
                 badge: AppController.unreadMessagesBadge
@@ -752,6 +949,7 @@ NativeWindow {
                 onClicked: window.page = "messages"
             }
             NavItem {
+                compact: navColumn.compactItems
                 iconPath: Icons.call
                 text: qsTr("Calls")
                 badge: AppController.missedCallsBadge
@@ -764,6 +962,7 @@ NativeWindow {
                 onClicked: window.page = "calls"
             }
             NavItem {
+                compact: navColumn.compactItems
                 iconPath: Icons.photo
                 text: qsTr("Photos")
                 selected: window.page === "photos"
@@ -775,6 +974,7 @@ NativeWindow {
                 onClicked: window.page = "photos"
             }
             NavItem {
+                compact: navColumn.compactItems
                 iconPath: Icons.apps
                 text: qsTr("Apps")
                 selected: window.page === "apps"
@@ -786,6 +986,7 @@ NativeWindow {
                 onClicked: window.page = "apps"
             }
             NavItem {
+                compact: navColumn.compactItems
                 iconPath: Icons.deck
                 text: qsTr("Deck")
                 selected: window.page === "deck"
@@ -797,6 +998,7 @@ NativeWindow {
                 onClicked: window.page = "deck"
             }
             NavItem {
+                compact: navColumn.compactItems
                 iconPath: Icons.book
                 text: qsTr("Guide")
                 selected: window.page === "guide"
@@ -808,6 +1010,7 @@ NativeWindow {
                 onClicked: window.page = "guide"
             }
             NavItem {
+                compact: navColumn.compactItems
                 iconPath: Icons.settings
                 text: qsTr("Settings")
                 selected: window.page === "settings"
@@ -824,7 +1027,8 @@ NativeWindow {
             id: deviceChip
             // Only where it fits under the pages: a short window has no room (the
             // pages switch devices too).
-            visible: DeviceList.count > 0 && navColumn.y + navColumn.height + 8 + height + anchors.bottomMargin <= pairButton.y
+            visible: DeviceList.count > 0 && !deviceStack.active
+                && navColumn.y + navColumn.height + 8 + height + anchors.bottomMargin <= pairButton.y
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: pairButton.top
             anchors.bottomMargin: 14
@@ -862,7 +1066,8 @@ NativeWindow {
                         anchors.fill: parent
                         Icon {
                             anchors.centerIn: parent
-                            path: kind === "tablet" || kind === "phone" ? Icons.phone : Icons.laptop
+                            size: Theme.iconLg
+                            name: kind === "tablet" || kind === "phone" ? Icons.phone : Icons.laptop
                             color: Theme.surfaceContent
                         }
                         StatusDot {
@@ -877,7 +1082,8 @@ NativeWindow {
             }
             // What's waiting on the other devices: a reason to click.
             Badge {
-                x: chipIcon.x + chipIcon.width - width / 2 - 2
+                readonly property real ltrX: chipIcon.x + chipIcon.width - width / 2 - 2
+                x: LayoutMirroring.enabled ? parent.width - ltrX - width : ltrX
                 y: chipIcon.y - 4
                 count: window.otherDevicesBadge
             }
@@ -901,6 +1107,27 @@ NativeWindow {
                 onClicked: deviceMenu.open()
             }
         }
+        // With devices pinned (#873), they stand here in place of the chip:
+        // each one a click away, More for the rest.
+        RailDeviceStack {
+            id: deviceStack
+            readonly property bool active: window.railPinned.length > 0
+            visible: active
+            anchors.top: navColumn.bottom
+            anchors.topMargin: 8
+            anchors.bottom: pairButton.top
+            anchors.bottomMargin: 14
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Theme.railWidth
+            pinnedIds: active ? window.railPinned : []
+            currentIndex: window.currentDeviceIndex
+            badges: window.deviceBadges
+            menuOpen: deviceMenu.opened
+            onPicked: (row) => window.pickDevice(row)
+            onMoreRequested: deviceMenu.open()
+            // The last pin was unpinned from the keyboard: the chip is back.
+            onFocusReleased: if (deviceChip.visible) deviceChip.forceActiveFocus(Qt.TabFocusReason)
+        }
         IconButton {
             id: pairButton
             anchors.horizontalCenter: parent.horizontalCenter
@@ -921,23 +1148,55 @@ NativeWindow {
         anchors.left: rail.right
         anchors.right: parent.right
         height: parent.height
+        // The pages' rounded corner faces the rail: top right when mirrored.
+        readonly property bool rtl: LayoutMirroring.enabled
+        readonly property real railCorner: Theme.fluent ? 8 : 18
 
         // Fluent: pages sit on one layer over Mica, rounded at the top left with
         // a hairline, as in WinUI's NavigationView. The title bar stays on Mica.
         Rectangle {
             visible: Theme.fluent
-            x: 0
+            x: main.rtl ? -1 : 0
             y: Theme.topBarHeight
             width: parent.width + 1
             height: parent.height - Theme.topBarHeight + 1
-            topLeftRadius: 8
+            topLeftRadius: main.rtl ? 0 : 8
+            topRightRadius: main.rtl ? 8 : 0
             color: Theme.layerFill
             border.width: 1
             border.color: Theme.layerStroke
         }
 
+        // Glass: an elevated frosted content sheet separated from the airier
+        // vibrant rail and title bar by a crisp top-left specular bevel and dark keyline.
+        Rectangle {
+            visible: Theme.glass
+            x: -1
+            y: Theme.topBarHeight - 1
+            width: parent.width + 2
+            height: parent.height - Theme.topBarHeight + 2
+            topLeftRadius: main.rtl ? 0 : 19
+            topRightRadius: main.rtl ? 19 : 0
+            color: "transparent"
+            border.width: 1
+            border.color: Theme.dark ? Qt.rgba(0, 0, 0, 0.30) : Qt.rgba(0, 0, 0, 0.08)
+        }
+        Rectangle {
+            visible: Theme.glass
+            x: main.rtl ? -1 : 0
+            y: Theme.topBarHeight
+            width: parent.width + 1
+            height: parent.height - Theme.topBarHeight + 1
+            topLeftRadius: main.rtl ? 0 : 18
+            topRightRadius: main.rtl ? 18 : 0
+            color: "transparent"
+            border.width: 1
+            border.color: Theme.dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.72)
+        }
+
         Item {
             id: topBar
+            anchors.left: parent.left
             width: parent.width - captionButtons.width
             height: Theme.topBarHeight
             IconButton {
@@ -962,7 +1221,8 @@ NativeWindow {
                     : window.page === "chat" ? qsTr("Chat with %1").arg(window.currentDeviceName)
                     : window.page === "messages" ? qsTr("Messages")
                     : window.page === "calls" ? qsTr("Calls")
-                    : window.page === "photos" ? qsTr("Photos")
+                    : window.page === "photos"
+                        ? (window.currentPage && window.currentPage.showingFiles === true ? qsTr("Files") : qsTr("Photos"))
                     : window.page === "apps" ? qsTr("Apps")
                     : window.page === "deck" ? qsTr("Deck")
                     : window.page === "guide" ? qsTr("Features guide")
@@ -977,7 +1237,12 @@ NativeWindow {
             Rectangle {
                 id: sharingPill
                 readonly property bool shown: AppController.pcMirrorActive
-                readonly property real room: topBarActions.x - (pageTitle.x + pageTitle.width) - 32
+                readonly property bool rtl: LayoutMirroring.enabled
+                readonly property real titleEnd: rtl ? parent.width - pageTitle.x : pageTitle.x + pageTitle.width
+                readonly property real actionsStart: rtl ? parent.width - topBarActions.x - topBarActions.width : topBarActions.x
+                readonly property real room: actionsStart - titleEnd - 32
+                readonly property real offset: Math.max(titleEnd + 16,
+                    Math.min((parent.width - width) / 2, actionsStart - width - 16))
                 readonly property string fullText: AppController.pcMirrorDeviceName.length > 0
                     ? qsTr("Sharing screen with %1").arg(AppController.pcMirrorDeviceName)
                     : qsTr("Sharing screen")
@@ -985,8 +1250,7 @@ NativeWindow {
                 height: 34
                 width: Math.max(0, Math.min(14 + 10 + 8 + sharingLabel.implicitWidth + 12 + stopSharing.width + 4, room))
                 radius: height / 2
-                x: Math.max(pageTitle.x + pageTitle.width + 16,
-                            Math.min((parent.width - width) / 2, topBarActions.x - width - 16))
+                x: rtl ? parent.width - width - offset : offset
                 anchors.verticalCenter: parent.verticalCenter
                 visible: (shown || opacity > 0) && room > 120
                 opacity: shown ? 1 : 0
@@ -1000,7 +1264,9 @@ NativeWindow {
                 Accessible.role: Accessible.StatusBar
                 Accessible.name: fullText
 
-                // Live dot with a slow halo, like a recording light.
+                // Live dot with a slow halo, like a recording light. It steps
+                // at 30 frames a second: a soft glow needs no more, and an
+                // animation would redraw the whole window at the display's rate.
                 Item {
                     id: liveDot
                     width: 10; height: 10
@@ -1009,19 +1275,25 @@ NativeWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     Rectangle {
                         id: halo
+                        objectName: "sharingHalo"
                         anchors.centerIn: parent
                         width: 10; height: 10; radius: 5
                         color: Theme.error
-                        opacity: 0
-                        SequentialAnimation on opacity {
-                            running: sharingPill.shown && !Theme.reduceMotion && Qt.application.state === Qt.ApplicationActive
-                            loops: Animation.Infinite
-                            NumberAnimation { from: 0.45; to: 0; duration: 1400; easing.type: Easing.OutCubic }
-                        }
-                        SequentialAnimation on scale {
-                            running: sharingPill.shown && !Theme.reduceMotion && Qt.application.state === Qt.ApplicationActive
-                            loops: Animation.Infinite
-                            NumberAnimation { from: 1; to: 2.4; duration: 1400; easing.type: Easing.OutCubic }
+                        // 0 to 1 over each 1.4 s pulse, eased out (cubic).
+                        property real phase: 0
+                        readonly property real eased: 1 - Math.pow(1 - phase, 3)
+                        opacity: haloClock.running ? 0.45 * (1 - eased) : 0
+                        scale: 1 + 1.4 * eased
+                        Timer {
+                            id: haloClock
+                            interval: 33
+                            repeat: true
+                            running: sharingPill.shown && sharingPill.visible
+                                && window.visible
+                                && window.visibility !== Window.Minimized
+                                && window.visibility !== Window.Hidden
+                                && !Theme.reduceMotion && Qt.application.state === Qt.ApplicationActive
+                            onTriggered: halo.phase = (Date.now() % 1400) / 1400
                         }
                     }
                     Rectangle {
@@ -1066,9 +1338,8 @@ NativeWindow {
                     id: paletteTopBtn
                     anchors.verticalCenter: parent.verticalCenter
                     iconPath: Icons.search
-                    iconSize: 16
                     text: qsTr("Commands")
-                    label: Preferences.commandPaletteHotkey.length > 0
+                    label: Qt.platform.os !== "osx" && Preferences.commandPaletteHotkey.length > 0
                         ? qsTr("Command palette (%1)").arg(Preferences.commandPaletteHotkey)
                         : qsTr("Command palette (Ctrl+K)")
                     onClicked: AppController.openCommandPalette()
@@ -1079,12 +1350,39 @@ NativeWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: (window.page === "home" || window.page === "timeline") && AppController.hasDevices
                     iconPath: Icons.history
-                    iconSize: 16
                     text: qsTr("Timeline")
                     tonal: window.page === "timeline"
                     label: qsTr("Files, clips, links, photos, recordings and sessions")
                     onClicked: window.page = window.page === "timeline" ? "home" : "timeline"
                     Component.onCompleted: window.addCaptionHole(timelineTopBtn)
+                }
+                // Clears the chat's notes on this PC (#1195); the page asks first.
+                IconButton {
+                    id: clearChatTopBtn
+                    objectName: "clearChat"
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: window.page === "chat" && window.currentPage !== null
+                             && window.currentPage.canClearChat === true
+                    iconPath: Icons.trash
+                    iconSize: 16
+                    text: qsTr("Clear chat")
+                    onClicked: window.currentPage.askClearChat()
+                    Component.onCompleted: window.addCaptionHole(clearChatTopBtn)
+                }
+                // Arrange the cards on Home (#476); Ctrl+E too. While Home is
+                // arranged, its own bar has Done.
+                IconButton {
+                    id: customizeTopBtn
+                    objectName: "customizeHome"
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: window.page === "home" && AppController.hasDevices && window.currentPage !== null
+                             && window.currentPage.canCustomize === true && window.currentPage.editing !== true
+                    iconPath: Icons.edit
+                    iconSize: 16
+                    text: qsTr("Customize")
+                    label: qsTr("Customize Home (Ctrl+E)")
+                    onClicked: window.currentPage.startCustomize()
+                    Component.onCompleted: window.addCaptionHole(customizeTopBtn)
                 }
                 // Reconnects and syncs with the phones (the title bar lets
                 // clicks through here).
@@ -1093,15 +1391,16 @@ NativeWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: window.page === "home" && AppController.hasDevices
                     iconPath: Icons.refresh
-                    iconSize: 16
+                    spins: true
                     label: qsTr("Refresh")
                     onClicked: {
                         AppController.syncNow()
                         if (!Theme.reduceMotion) spin.restart()
                     }
-                    RotationAnimation on rotation {
+                    NumberAnimation {
                         id: spin
-                        running: false
+                        target: refresh
+                        property: "iconRotation"
                         from: 0; to: 360
                         duration: 700
                         easing.type: Easing.OutCubic
@@ -1114,7 +1413,6 @@ NativeWindow {
                     id: whatsNewBtn
                     anchors.verticalCenter: parent.verticalCenter
                     iconPath: Icons.whatsNew
-                    iconSize: 16
                     label: qsTr("What's new")
                     dot: AppController.whatsNewPending
                     tonal: whatsNewLoader.item ? whatsNewLoader.item.opened : false
@@ -1130,114 +1428,82 @@ NativeWindow {
             anchors.bottom: parent.bottom
             width: parent.width
             clip: true
-            topLeftRadius: 18
-            // Hive: lets the comb show faintly through, under opaque cards.
-            color: Theme.hive
-                ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.50 : 0.58)
-                : Theme.amoled
-                ? "#07080C"
-                : (Theme.glass
-                    ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.34 : 0.46)
-                    : (Theme.graphite
-                        ? Theme.surfaceContainerLow
-                        : Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.56 : 0.68)))
+            topLeftRadius: main.rtl ? 0 : main.railCorner
+            topRightRadius: main.rtl ? main.railCorner : 0
+            // Fluent: the WinUI layer behind this already draws layerFill + hairline over the backdrop.
+            // Hive: lets the comb show faintly through, under opaque cards;
+            // with Pure black, nothing between the cards but black and comb.
+            color: Theme.fluent || Theme.hiveAmoled
+                ? "transparent"
+                : (Theme.hive
+                    ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.50 : 0.58)
+                    : (Theme.glass
+                        ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.amoled ? 0.44 : (Theme.dark ? 0.40 : 0.54))
+                        : (Theme.amoled
+                            ? "#07080C"
+                            : (Theme.graphite
+                                ? (window.micaVisible
+                                    ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.52 : 0.60)
+                                    : Theme.surfaceContainerLow)
+                                : Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, window.micaVisible ? (Theme.dark ? 0.44 : 0.52) : (Theme.dark ? 0.56 : 0.68))))))
             Behavior on color { ColorAnimation { duration: Theme.fadeNormal } }
             border.width: 0
 
-            Loader {
-                id: pageLoader
-                anchors.fill: parent
-                active: !window.welcome && AppController.status === "ready"
-                property bool firstLoadDone: false
-                transform: [
-                    Translate { id: pageSlide; y: 0 },
-                    Scale {
-                        id: pageScale
-                        origin.x: pageLoader.width / 2
-                        origin.y: pageLoader.height / 3
-                        xScale: 1.0
-                        yScale: 1.0
-                    }
-                ]
-                ParallelAnimation {
-                    id: pageEnterAnim
-                    NumberAnimation {
-                        target: pageLoader
-                        property: "opacity"
-                        from: 0.35
-                        to: 1.0
-                        duration: 180
-                        easing.type: Easing.OutCubic
-                    }
-                    NumberAnimation {
-                        target: pageSlide
-                        property: "y"
-                        from: 10
-                        to: 0
-                        duration: 210
-                        easing.type: Easing.OutCubic
-                    }
-                    NumberAnimation {
-                        target: pageScale
-                        properties: "xScale,yScale"
-                        from: 0.985
-                        to: 1.0
-                        duration: 210
-                        easing.type: Easing.OutCubic
+            // Glass: gentle overhead reflection across the top edge of the frosted content sheet.
+            Rectangle {
+                visible: Theme.glass
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: 36
+                topLeftRadius: pages.topLeftRadius
+                topRightRadius: pages.topRightRadius
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.dark ? 0.05 : 0.24) }
+                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
+                }
+            }
+
+            DevicePillBar {
+                id: devicePillBar
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                visible: window.showDevicePillBar
+                current: window.currentDeviceIndex
+                showAllOption: window.page === "notifications"
+                allSelected: window.page === "notifications" && window.notificationsDeviceFilter === ""
+                selectedDeviceId: window.notificationsDeviceFilter
+                onAllClicked: {
+                    window.notificationsDeviceFilter = ""
+                    if (window.currentPage && "deviceFilter" in window.currentPage)
+                        window.currentPage.deviceFilter = ""
+                }
+                onPicked: (index, deviceId) => {
+                    AppController.currentDevice = index
+                    if (window.page === "notifications") {
+                        window.notificationsDeviceFilter = deviceId
+                        if (window.currentPage && "deviceFilter" in window.currentPage)
+                            window.currentPage.deviceFilter = deviceId
                     }
                 }
-                source: {
-                    if (!active) return ""
-                    switch (window.page) {
-                    case "notifications": return "qrc:/qt/qml/app/nectarlink/qml/pages/NotificationsPage.qml"
-                    case "timeline": return "qrc:/qt/qml/app/nectarlink/qml/pages/TimelinePage.qml"
-                    case "chat": return "qrc:/qt/qml/app/nectarlink/qml/pages/ChatPage.qml"
-                    case "messages": return "qrc:/qt/qml/app/nectarlink/qml/pages/MessagesPage.qml"
-                    case "calls": return "qrc:/qt/qml/app/nectarlink/qml/pages/CallsPage.qml"
-                    case "photos": return "qrc:/qt/qml/app/nectarlink/qml/pages/PhotosPage.qml"
-                    case "apps": return "qrc:/qt/qml/app/nectarlink/qml/pages/AppsPage.qml"
-                    case "deck": return "qrc:/qt/qml/app/nectarlink/qml/pages/DeckPage.qml"
-                    case "guide": return "qrc:/qt/qml/app/nectarlink/qml/pages/FeaturesGuidePage.qml"
-                    case "settings": return "qrc:/qt/qml/app/nectarlink/qml/pages/SettingsPage.qml"
-                    default: return "qrc:/qt/qml/app/nectarlink/qml/pages/HomePage.qml"
-                    }
-                }
-                onLoaded: {
-                    if ("deviceId" in item)
-                        item.deviceId = Qt.binding(() => window.currentDeviceId)
-                    if ("deviceName" in item)
-                        item.deviceName = Qt.binding(() => window.currentDeviceName)
-                    item.active = true
-                    if (window.pendingSettingsSection.length > 0 && "openTarget" in item) {
-                        item.openTarget(window.pendingSettingsSection)
-                        window.pendingSettingsSection = ""
-                    }
-                    if (item.pairRequested)
-                        item.pairRequested.connect(window.openPairing)
-                    if (item.showMeRequested)
-                        item.showMeRequested.connect(window.navigateAndHighlight)
-                    if (item.restartWalkthroughRequested)
-                        item.restartWalkthroughRequested.connect(() => Preferences.restartWalkthrough())
-                    if (item.textRequested) {
-                        item.textRequested.connect((number, name) => {
-                            Messages.startChat(window.currentDeviceId, number, name)
-                            window.page = "messages"
-                        })
-                    }
-                    if (!pageLoader.firstLoadDone || Theme.reduceMotion) {
-                        pageLoader.firstLoadDone = true
-                        pageLoader.opacity = 1.0
-                        pageSlide.y = 0
-                        pageScale.xScale = 1.0
-                        pageScale.yScale = 1.0
-                    } else {
-                        pageLoader.opacity = 0.35
-                        pageSlide.y = 10
-                        pageScale.xScale = 0.985
-                        pageScale.yScale = 0.985
-                        Qt.callLater(() => pageEnterAnim.restart())
-                    }
-                }
+            }
+
+            // Each page is kept once visited, while the window is open (see
+            // PageHost): coming back to one is instant. Settings and Home are
+            // built in idle time after the first page shows.
+            PageHost {
+                id: pageHost
+                objectName: "pageHost"
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: devicePillBar.visible ? devicePillBar.bottom : parent.top
+                anchors.bottom: parent.bottom
+                live: !window.welcome && AppController.status === "ready"
+                current: window.pageKey
+                preload: ["settings", "home"]
+                sourceFor: key => window.pageSource(key)
+                onPageLoaded: (key, item) => window.wirePage(key, item)
             }
         }
     }
@@ -1288,13 +1554,24 @@ NativeWindow {
         id: deviceMenu
         current: window.currentDeviceIndex
         badges: window.deviceBadges
-        onPicked: (index) => AppController.currentDevice = index
+        pinned: window.railPinned
+        excluded: deviceStack.active ? deviceStack.shownIds : []
+        folded: deviceStack.active ? deviceStack.foldedIds : []
+        onPicked: (index) => window.pickDevice(index)
         onPairRequested: window.openPairing()
+        onShareRequested: window.openWebShare()
     }
     // The rail's badges count for the device shown; the Calls page showing
     // is looking at its missed calls.
     onCurrentDeviceIdChanged: AppController.watchBadges(window.currentDeviceId)
-    Component.onDestruction: AppController.setCallsOpen(false)
+    // The Notifications page on screen is looking at what it shows (#1104).
+    readonly property bool notificationsInView: !window.welcome && window.page === "notifications"
+        && window.visible && window.visibility !== Window.Minimized && window.visibility !== Window.Hidden
+    onNotificationsInViewChanged: AppController.setNotificationsOpen(window.notificationsInView)
+    Component.onDestruction: {
+        AppController.setCallsOpen(false)
+        AppController.setNotificationsOpen(false)
+    }
     Connections {
         target: Pairing
         function onStateChanged() {
@@ -1585,6 +1862,24 @@ NativeWindow {
         }
     }
 
+    // Share by QR code (#1229): from the device menu and the command palette.
+    function openWebShare() {
+        if (webShareLoader.active && webShareLoader.item)
+            webShareLoader.item.open()
+        else
+            webShareLoader.active = true
+    }
+    Loader {
+        id: webShareLoader
+        anchors.fill: parent
+        active: false
+        source: active ? "qrc:/qt/qml/app/nectarlink/qml/components/WebShareSheet.qml" : ""
+        onLoaded: item.open()
+    }
+    Connections {
+        target: AppController
+        function onWebShareRequested() { window.openWebShare() }
+    }
     Loader {
         id: doctorLoader
         anchors.fill: parent
@@ -1704,6 +1999,7 @@ NativeWindow {
 
     Loader {
         id: commandPaletteLoader
+        z: 150
         anchors.fill: parent
         active: AppController.commandPaletteOpen
         source: active ? "qrc:/qt/qml/app/nectarlink/qml/components/CommandPalette.qml" : ""
@@ -1717,6 +2013,20 @@ NativeWindow {
         target: AppController
         function onToast(message) { toast.show(message) }
         function onToastWithAction(message, actionLabel) { toast.showWithAction(message, actionLabel) }
+        // "Customize Home" in the command palette; a Home not built yet
+        // starts arranging once it is.
+        function onCustomizeHomeRequested() {
+            window.page = "home"
+            const home = pageHost.itemFor("home")
+            if (home) {
+                Qt.callLater(() => {
+                    if (typeof home.startCustomize === "function")
+                        home.startCustomize()
+                })
+            } else {
+                window.pendingHomeCustomize = true
+            }
+        }
         function onPendingDialChanged() {
             if (AppController.pendingDial.length > 0 && window.page !== "calls")
                 window.page = "calls"

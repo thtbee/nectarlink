@@ -2,6 +2,8 @@
 //! Opening URLs, files, folders, and power actions (lock, sleep) on Linux via
 //! XDG Desktop Portals, `org.freedesktop.FileManager1`, `xdg-open`, `loginctl`, and `systemctl`.
 
+#![allow(unsafe_code)]
+
 use std::{
     collections::HashMap,
     fs,
@@ -103,21 +105,27 @@ pub fn open_url(url: &str) -> Result<(), String> {
     spawn_detached("xdg-open", &[validated])
 }
 
-/// Opens the default mail client for an email address (`mailto:<email>`).
-pub fn open_mailto(email: &str) -> Result<(), String> {
+fn mailto_uri(email: &str) -> Result<String, String> {
     let trimmed = email.trim();
-    if trimmed.is_empty()
-        || trimmed.starts_with('-')
-        || !trimmed.contains('@')
-        || trimmed.chars().any(|c| c.is_whitespace() || c.is_control())
+    let addr =
+        trimmed.get(..7).filter(|p| p.eq_ignore_ascii_case("mailto:")).map_or(trimmed, |_| &trimmed[7..]);
+    let lower = addr.to_ascii_lowercase();
+    if addr.is_empty()
+        || addr.starts_with('-')
+        || !addr.contains('@')
+        || addr.contains(['?', '&'])
+        || addr.chars().any(|c| c.is_whitespace() || c.is_control())
+        || lower.contains("%0a")
+        || lower.contains("%0d")
     {
         return Err("invalid email address".into());
     }
-    let uri = if trimmed.get(..7).is_some_and(|p| p.eq_ignore_ascii_case("mailto:")) {
-        trimmed.to_owned()
-    } else {
-        format!("mailto:{trimmed}")
-    };
+    Ok(format!("mailto:{addr}"))
+}
+
+/// Opens the default mail client for an email address (`mailto:<email>`).
+pub fn open_mailto(email: &str) -> Result<(), String> {
+    let uri = mailto_uri(email)?;
     open_url(&uri)
 }
 
@@ -128,22 +136,6 @@ pub fn open_maps(address: &str) -> Result<(), String> {
         return Err("empty address".into());
     }
     open_url(&nectarlink_core::maps_web_url(trimmed))
-}
-
-/// Checks whether a custom URI scheme has a registered handler via `xdg-mime`.
-pub fn is_url_scheme_registered(scheme: &str) -> bool {
-    let scheme = scheme.trim().trim_end_matches(':');
-    if scheme.is_empty() || !scheme.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
-    {
-        return false;
-    }
-    let mime = format!("x-scheme-handler/{scheme}");
-    Command::new("xdg-mime")
-        .args(["query", "default", &mime])
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .is_some_and(|o| !String::from_utf8_lossy(&o.stdout).trim().is_empty())
 }
 
 /// Percent-encodes a filesystem path for use in `file://` URIs and FreeDesktop
@@ -271,12 +263,27 @@ pub fn open_folder(path: &Path) -> Result<(), String> {
 /// falling back to opening the parent directory with [`open_folder`].
 pub fn select_in_explorer(path: &Path) -> Result<(), String> {
     let abs = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    let file_uri = format_file_uri(&abs);
-    if !cfg!(test)
+    let folder = abs.parent().unwrap_or(&abs).to_path_buf();
+    select_in_folder(&folder, &[abs.as_path()])
+}
+
+/// Opens `folder` in the file manager with `files` selected, through
+/// `org.freedesktop.FileManager1.ShowItems`, or just opens `folder` with
+/// [`open_folder`] when no file manager offers it (#1342).
+pub fn select_in_folder(folder: &Path, files: &[&Path]) -> Result<(), String> {
+    let all: Vec<String> = files
+        .iter()
+        .map(|file| format_file_uri(&fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf())))
+        .collect();
+    let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
+    let uris = items_to_show(all, &desktop);
+    if !uris.is_empty()
+        && !cfg!(test)
         && super::non_tokio(|| {
             let Ok(conn) = zbus::blocking::Connection::session() else {
                 return false;
             };
+            let items: Vec<&str> = uris.iter().map(String::as_str).collect();
             super::dbus_name_has_owner(&conn, "org.freedesktop.FileManager1")
                 && conn
                     .call_method(
@@ -284,23 +291,25 @@ pub fn select_in_explorer(path: &Path) -> Result<(), String> {
                         "/org/freedesktop/FileManager1",
                         Some("org.freedesktop.FileManager1"),
                         "ShowItems",
-                        &(vec![file_uri.as_str()], ""),
+                        &(items, ""),
                     )
                     .is_ok()
         })
     {
         return Ok(());
     }
-    let folder = abs.parent().unwrap_or(&abs);
     open_folder(folder)
 }
 
-/// Runs `program` with `arguments` (split on spaces, `"` groups).
-pub fn run(program: &Path, arguments: &str) -> Result<(), String> {
-    let args = split_args(arguments);
-    let mut cmd = Command::new(program);
-    cmd.args(&args);
-    spawn_and_reap(cmd).map_err(|e| e.to_string())
+/// The files to hand to `ShowItems`. GNOME's Files opens a window for every item
+/// it's given, so there it gets only the first, which opens the folder once with that
+/// file selected (#1342). Other file managers select them all in one window.
+fn items_to_show(mut uris: Vec<String>, desktop: &str) -> Vec<String> {
+    let gnome = desktop.split(':').any(|d| d.eq_ignore_ascii_case("gnome"));
+    if gnome {
+        uris.truncate(1);
+    }
+    uris
 }
 
 fn split_args(arguments: &str) -> Vec<String> {
@@ -339,19 +348,9 @@ pub fn lock() -> Result<(), String> {
     spawn_detached("xdg-screensaver", &["lock"])
 }
 
-/// Alias for [`lock`].
-pub fn lock_workstation() -> Result<(), String> {
-    lock()
-}
-
 /// Suspends the system (`systemctl suspend`).
 pub fn sleep() -> Result<(), String> {
     spawn_detached("systemctl", &["suspend"])
-}
-
-/// Alias for [`sleep`].
-pub fn sleep_system() -> Result<(), String> {
-    sleep()
 }
 
 /// Shuts the system down (`systemctl poweroff`, D372); logind may still
@@ -369,6 +368,135 @@ pub fn restart() -> Result<(), String> {
 /// Hibernates the system (`systemctl hibernate`, #355).
 pub fn hibernate() -> Result<(), String> {
     spawn_detached("systemctl", &["hibernate"])
+}
+
+/// How this session turns its screens off and leaves the rest running. Each
+/// way turns them back on with the mouse or keyboard; sessions whose own
+/// command leaves the screens off until told otherwise (sway, Hyprland) get
+/// none, so a phone never leaves a PC dark.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ScreenOff {
+    /// niri: `niri msg action power-off-monitors`.
+    Niri,
+    /// An X11 session: `xset dpms force off`.
+    Xset,
+    /// KDE Plasma on Wayland: `kscreen-doctor --dpms off`.
+    KscreenDoctor,
+    /// GNOME on Wayland: Mutter's `PowerSaveMode` set to off.
+    Mutter,
+}
+
+/// What a session says about itself, for [`pick_screen_off`].
+struct Session<'a> {
+    /// `NIRI_SOCKET` is set.
+    niri: bool,
+    /// `WAYLAND_DISPLAY` is set.
+    wayland: bool,
+    /// `DISPLAY` is set.
+    x11: bool,
+    /// `XDG_CURRENT_DESKTOP`, lowercased.
+    desktop: &'a str,
+}
+
+/// The way to turn this session's screens off, if there is one: `on_path`
+/// says whether a program is installed, `mutter` whether GNOME's display
+/// service is on the session bus.
+fn pick_screen_off(
+    session: &Session<'_>,
+    on_path: impl Fn(&str) -> bool,
+    mutter: impl FnOnce() -> bool,
+) -> Option<ScreenOff> {
+    if session.niri && on_path("niri") {
+        Some(ScreenOff::Niri)
+    } else if !session.wayland && session.x11 && on_path("xset") {
+        Some(ScreenOff::Xset)
+    } else if session.wayland && session.desktop.contains("kde") && on_path("kscreen-doctor") {
+        Some(ScreenOff::KscreenDoctor)
+    } else if session.wayland && session.desktop.contains("gnome") && mutter() {
+        Some(ScreenOff::Mutter)
+    } else {
+        None
+    }
+}
+
+/// Whether `program` is an executable file in a `PATH` directory.
+fn on_path(program: &str) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    std::env::var_os("PATH").is_some_and(|path| {
+        std::env::split_paths(&path).any(|dir| {
+            fs::metadata(dir.join(program))
+                .is_ok_and(|m| m.is_file() && (m.permissions().mode() & 0o111) != 0)
+        })
+    })
+}
+
+const MUTTER_DISPLAY_CONFIG: &str = "org.gnome.Mutter.DisplayConfig";
+
+/// This session's way to turn its screens off, looked up once: the session
+/// doesn't change while the app runs.
+fn screen_off_way() -> Option<ScreenOff> {
+    static WAY: std::sync::OnceLock<Option<ScreenOff>> = std::sync::OnceLock::new();
+    *WAY.get_or_init(|| {
+        let set = |name: &str| std::env::var_os(name).is_some_and(|v| !v.is_empty());
+        let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default().to_ascii_lowercase();
+        let session = Session {
+            niri: set("NIRI_SOCKET"),
+            wayland: set("WAYLAND_DISPLAY"),
+            x11: set("DISPLAY"),
+            desktop: &desktop,
+        };
+        let mutter = || {
+            super::non_tokio(|| {
+                zbus::blocking::Connection::session()
+                    .is_ok_and(|conn| super::dbus_name_has_owner(&conn, MUTTER_DISPLAY_CONFIG))
+            })
+        };
+        let way = pick_screen_off(&session, on_path, mutter);
+        tracing::debug!(?way, "how this session turns its screens off");
+        way
+    })
+}
+
+/// Whether this session can turn its screens off on a phone's request.
+pub fn can_screen_off() -> bool {
+    screen_off_way().is_some()
+}
+
+/// Turns the screens off and leaves the rest running; the mouse or keyboard
+/// turns them back on.
+pub fn screen_off() -> Result<(), String> {
+    let run = |program: &str, args: &[&str]| match super::run_cmd_timeout(
+        program,
+        args,
+        std::time::Duration::from_secs(5),
+    ) {
+        Some(out) if out.status.success() => Ok(()),
+        Some(out) => Err(format!(
+            "{program} exited with {}: {}",
+            out.status,
+            String::from_utf8_lossy(&out.stderr).trim()
+        )),
+        None => Err(format!("{program} didn't run or didn't finish")),
+    };
+    match screen_off_way() {
+        Some(ScreenOff::Niri) => run("niri", &["msg", "action", "power-off-monitors"]),
+        Some(ScreenOff::Xset) => run("xset", &["dpms", "force", "off"]),
+        Some(ScreenOff::KscreenDoctor) => run("kscreen-doctor", &["--dpms", "off"]),
+        Some(ScreenOff::Mutter) => super::non_tokio(|| {
+            let conn = zbus::blocking::Connection::session().map_err(|e| e.to_string())?;
+            // 3 is "off" (0 on, 1 standby, 2 suspend).
+            conn.call_method(
+                Some(MUTTER_DISPLAY_CONFIG),
+                "/org/gnome/Mutter/DisplayConfig",
+                Some("org.freedesktop.DBus.Properties"),
+                "Set",
+                &(MUTTER_DISPLAY_CONFIG, "PowerSaveMode", zbus::zvariant::Value::from(3i32)),
+            )
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+        }),
+        None => Err("this session can't turn its screens off".into()),
+    }
 }
 
 /// Whether logind says the system can hibernate (swap big enough, allowed).
@@ -417,20 +545,14 @@ fn decode_file_uri(uri: &str) -> Option<PathBuf> {
     }
 }
 
-fn screenshot_via_portal(save_path: &Path) -> bool {
-    let Ok(conn) = zbus::blocking::Connection::session() else {
-        return false;
-    };
-    let Ok(rule) = zbus::MatchRule::builder()
-        .msg_type(zbus::message::Type::Signal)
-        .interface("org.freedesktop.portal.Request")
-        .and_then(|b| b.member("Response"))
-        .map(|b| b.build())
+fn screenshot_via_portal(save_path: &Path) -> Result<bool, String> {
+    let Ok(conn) = zbus::blocking::connection::Builder::session()
+        .and_then(|b| b.method_timeout(std::time::Duration::from_secs(5)).build())
     else {
-        return false;
+        return Ok(false);
     };
-    let Ok(iter) = zbus::blocking::MessageIterator::for_match_rule(rule, &conn, None) else {
-        return false;
+    let Some(mut iter) = super::portal_responses(&conn) else {
+        return Ok(false);
     };
 
     let mut options: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
@@ -443,45 +565,33 @@ fn screenshot_via_portal(save_path: &Path) -> bool {
         "Screenshot",
         &("", &options),
     ) else {
-        return false;
+        return Ok(false);
     };
 
-    let expected_handle =
-        reply.body().deserialize::<zbus::zvariant::OwnedObjectPath>().ok().map(|p| p.to_string());
-
-    for msg in iter.take(16) {
-        let Ok(msg) = msg else {
-            break;
-        };
-        if let Some(ref handle) = expected_handle
-            && msg.header().path().map(|p| p.as_str()) != Some(handle.as_str())
-        {
-            continue;
+    let Some((code, results)) = super::portal_response(&conn, &mut iter, &reply) else {
+        return Err(CAPTURE_STOPPED.into());
+    };
+    if code == 1 {
+        return Err(CAPTURE_STOPPED.into());
+    }
+    if code == 0
+        && let Some(uri_val) = results.get("uri")
+        && let Ok(uri_str) = <&str>::try_from(uri_val)
+        && let Some(src_path) = decode_file_uri(uri_str)
+        && src_path.is_file()
+    {
+        if src_path == save_path {
+            return Ok(true);
         }
-        if let Ok((code, results)) =
-            msg.body().deserialize::<(u32, HashMap<String, zbus::zvariant::OwnedValue>)>()
-        {
-            if code != 0 {
-                return false;
-            }
-            if let Some(uri_val) = results.get("uri")
-                && let Ok(uri_str) = <&str>::try_from(uri_val)
-                && let Some(src_path) = decode_file_uri(uri_str)
-                && src_path.is_file()
-            {
-                if src_path == save_path {
-                    return true;
-                }
-                if fs::copy(&src_path, save_path).is_ok() {
-                    let _ = fs::remove_file(&src_path);
-                    return true;
-                }
-            }
-            return false;
+        if fs::copy(&src_path, save_path).is_ok() {
+            let _ = fs::remove_file(&src_path);
+            return Ok(true);
         }
     }
-    false
+    Ok(false)
 }
+
+const CAPTURE_STOPPED: &str = "screenshot cancelled or timed out";
 
 /// Captures a screenshot to `save_path` using `org.freedesktop.portal.Screenshot`,
 /// `grim`, `gnome-screenshot`, `spectacle`, or ImageMagick `import`, and verifies
@@ -495,7 +605,7 @@ pub fn take_screenshot_to(save_path: &Path) -> Result<(), String> {
 
     let check_saved = || save_path.exists() && save_path.metadata().is_ok_and(|m| m.len() > 0);
 
-    if screenshot_via_portal(save_path) && check_saved() {
+    if super::non_tokio(|| screenshot_via_portal(save_path))? && check_saved() {
         return Ok(());
     }
 
@@ -508,13 +618,8 @@ pub fn take_screenshot_to(save_path: &Path) -> Result<(), String> {
     ];
 
     for (prog, args) in cli_candidates {
-        if Command::new(prog)
-            .args(*args)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .is_ok_and(|s| s.success())
+        if super::run_cmd_timeout(prog, args, std::time::Duration::from_secs(10))
+            .is_some_and(|out| out.status.success())
             && check_saved()
         {
             return Ok(());
@@ -530,8 +635,10 @@ pub fn take_screenshot() -> Result<(), String> {
     let dir = dirs::picture_dir().or_else(dirs::home_dir).unwrap_or_else(std::env::temp_dir);
     let stamp = format_deletion_date(SystemTime::now()).replace(':', "-");
     let save_path = dir.join(format!("Screenshot_{stamp}.png"));
-    if take_screenshot_to(&save_path).is_ok() {
-        return Ok(());
+    match take_screenshot_to(&save_path) {
+        Ok(()) => return Ok(()),
+        Err(reason) if reason == CAPTURE_STOPPED => return Err(reason),
+        Err(_) => {}
     }
 
     let candidates: &[(&str, &[&str])] = &[
@@ -681,13 +788,6 @@ pub fn launch_app(path: &Path) -> Result<(), String> {
     }
 
     open_file(path)
-}
-
-/// Alias for [`launch_app`].
-pub fn launch_executable(path: &Path, args: &[&str]) -> Result<(), String> {
-    let mut cmd = Command::new(path);
-    cmd.args(args);
-    spawn_and_reap(cmd).map_err(|e| e.to_string())
 }
 
 /// Runs a shell command (`sh -c <command>`) detached in the background.
@@ -859,6 +959,40 @@ mod tests {
     use super::*;
 
     #[test]
+    fn gnome_files_gets_one_item_so_it_opens_one_window() {
+        let uris = vec!["file:///a/1.jpg".to_owned(), "file:///a/2.jpg".to_owned()];
+        assert_eq!(items_to_show(uris.clone(), "GNOME"), ["file:///a/1.jpg"]);
+        assert_eq!(items_to_show(uris.clone(), "ubuntu:GNOME"), ["file:///a/1.jpg"]);
+        assert_eq!(items_to_show(uris.clone(), "KDE"), uris);
+        assert_eq!(items_to_show(uris.clone(), ""), uris);
+    }
+
+    #[test]
+    fn screens_go_off_only_where_the_session_turns_them_back_on() {
+        let session = |niri, wayland, x11, desktop| Session { niri, wayland, x11, desktop };
+        let all = |_: &str| true;
+        let none = |_: &str| false;
+        let pick =
+            |s: &Session<'_>, has: &dyn Fn(&str) -> bool, mutter: bool| pick_screen_off(s, has, || mutter);
+        // niri, X11, Plasma and GNOME on Wayland each have a way.
+        assert_eq!(pick(&session(true, true, true, "niri"), &all, false), Some(ScreenOff::Niri));
+        assert_eq!(pick(&session(false, false, true, "xfce"), &all, false), Some(ScreenOff::Xset));
+        assert_eq!(pick(&session(false, false, true, "kde"), &all, false), Some(ScreenOff::Xset));
+        assert_eq!(pick(&session(false, true, true, "kde"), &all, false), Some(ScreenOff::KscreenDoctor));
+        assert_eq!(pick(&session(false, true, true, "ubuntu:gnome"), &all, true), Some(ScreenOff::Mutter));
+        // Without the program, or Mutter, there's none.
+        assert_eq!(pick(&session(true, true, true, "niri"), &none, false), None);
+        assert_eq!(pick(&session(false, false, true, "xfce"), &none, false), None);
+        assert_eq!(pick(&session(false, true, true, "kde"), &none, false), None);
+        assert_eq!(pick(&session(false, true, true, "gnome"), &all, false), None);
+        // sway and Hyprland would leave the screens off until told otherwise.
+        assert_eq!(pick(&session(false, true, true, "sway"), &all, true), None);
+        assert_eq!(pick(&session(false, true, true, "hyprland"), &all, true), None);
+        // No display at all (a service or SSH session).
+        assert_eq!(pick(&session(false, false, false, ""), &all, true), None);
+    }
+
+    #[test]
     fn refuses_non_web_urls() {
         assert!(open_url("file:///etc/passwd").is_err());
         assert!(open_url("javascript:alert(1)").is_err());
@@ -939,5 +1073,26 @@ Exec=/usr/lib/firefox/firefox --private-window %u
         );
         fs::write(&desktop_path, desktop_contents).unwrap();
         assert!(launch_app(&desktop_path).is_ok());
+    }
+
+    #[test]
+    fn mailto_uri_validates_address() {
+        assert_eq!(mailto_uri("  alice@example.com  ").as_deref(), Ok("mailto:alice@example.com"));
+        assert_eq!(mailto_uri("MAILTO:alice+tag@example.com").as_deref(), Ok("mailto:alice+tag@example.com"));
+        for bad in [
+            "",
+            "   ",
+            "mailto:",
+            "not-an-email",
+            "-alice@example.com",
+            "alice@example.com?subject=hi",
+            "alice@example.com&cc=bob@example.com",
+            "alice @example.com",
+            "alice@example.com\r\nbcc:bob@example.com",
+            "alice@example.com%0Abcc:bob@example.com",
+            "alice@example.com%0d%0a",
+        ] {
+            assert!(mailto_uri(bad).is_err(), "{bad:?}");
+        }
     }
 }

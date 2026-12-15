@@ -12,6 +12,13 @@
 //! initiator acknowledges it with `pair.done`, the host stores the pairing
 //! and closes with [`CLOSE_PAIRED`], and the initiator stores it when it sees
 //! that close. Failures close with [`CLOSE_FAILED`] and nobody stores.
+//!
+//! Each side's install ID for the other (protocol §9.6) goes only in what it
+//! sends once the pairing is confirmed: the host in `pair.accept` (QR, once
+//! the proof holds) or its last `pair.confirm` (nearby), the initiator in
+//! `pair.done`. Earlier messages carry none. A peer on 0.1.6 or older still
+//! sends its one value in every message's device description; that's read
+//! when nothing confirmed says otherwise.
 
 use std::{
     net::{IpAddr, SocketAddr},
@@ -44,8 +51,10 @@ pub(crate) const PAIRING_TTL: Duration = Duration::from_secs(5 * 60);
 const SAS_DECISION_TIMEOUT: Duration = Duration::from_secs(120);
 /// How long each pairing message may take to arrive.
 const STEP_TIMEOUT: Duration = Duration::from_secs(20);
-/// Wrong proofs tolerated before pairing mode ends.
+/// Wrong proofs tolerated per peer before pairing mode ends.
 const MAX_FAILED_ATTEMPTS: u32 = 5;
+/// Wrong proofs tolerated across all peers before pairing mode ends.
+const MAX_TOTAL_FAILED_ATTEMPTS: u32 = 2 * MAX_FAILED_ATTEMPTS;
 const DIAL_TIMEOUT: Duration = Duration::from_secs(15);
 /// How long the initiator waits for the host to store the pairing and close.
 const FINISH_TIMEOUT: Duration = Duration::from_secs(10);
@@ -65,6 +74,7 @@ struct HostMode {
     secret: [u8; SECRET_LEN],
     expires_at: Instant,
     failures_by_peer: std::collections::HashMap<DeviceId, u32>,
+    total_failures: u32,
     /// Which showing of a QR code this is: a ceremony that proved itself
     /// against one may only finish while that one is still shown.
     generation: u64,
@@ -84,7 +94,7 @@ pub(crate) struct PairingState {
     nearby_active: std::sync::atomic::AtomicBool,
     /// Cancelled (and replaced) when the user cancels pairing: every ceremony
     /// running then stops, whatever step it waits on.
-    ceremonies: Mutex<CancellationToken>,
+    ceremonies: Mutex<Arc<CancellationToken>>,
     generations: std::sync::atomic::AtomicU64,
     /// Until when pairing over a USB cable needs pairing mode, after one failed.
     usb_paused_until: Mutex<Option<Instant>>,
@@ -187,8 +197,13 @@ impl PairingState {
     }
 
     /// The token every ceremony starting now stops on.
-    fn ceremony(&self) -> CancellationToken {
+    fn ceremony(&self) -> Arc<CancellationToken> {
         lock(&self.ceremonies).clone()
+    }
+
+    /// Includes joining by QR and pairing over USB without a pairing screen.
+    pub(crate) fn ceremony_active(&self) -> bool {
+        Arc::strong_count(&lock(&self.ceremonies)) > 1
     }
 
     /// Stops every ceremony running now; later ones start afresh.
@@ -218,9 +233,10 @@ impl PairingState {
     fn record_failure(&self, peer: DeviceId) -> bool {
         let mut host = lock(&self.host);
         if let Some(mode) = host.as_mut() {
+            mode.total_failures = mode.total_failures.saturating_add(1);
             let count = mode.failures_by_peer.entry(peer).or_insert(0);
             *count += 1;
-            if *count >= MAX_FAILED_ATTEMPTS {
+            if *count >= MAX_FAILED_ATTEMPTS || mode.total_failures >= MAX_TOTAL_FAILED_ATTEMPTS {
                 *host = None;
                 return true;
             }
@@ -289,9 +305,12 @@ pub(crate) async fn start_host(shared: &Arc<Shared>) -> Result<PairingUri> {
         secret,
         expires_at: Instant::now() + PAIRING_TTL,
         failures_by_peer: std::collections::HashMap::new(),
+        total_failures: 0,
         generation: shared.pairing.next_generation(),
         claimed_by: None,
     });
+    // Nearby devices can list this one by name while its code is shown.
+    shared.announce_name_on_lan();
 
     // Expire quietly; tell the UI if nobody paired in time.
     let weak = Arc::downgrade(shared);
@@ -303,6 +322,9 @@ pub(crate) async fn start_host(shared: &Arc<Shared>) -> Result<PairingUri> {
                 shared.pairing.end_host();
                 shared.emit(NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::Expired)));
             }
+            // Even when it isn't (a check found it expired first), the name
+            // may still be out.
+            shared.announce_name_on_lan();
         }
     });
 
@@ -368,6 +390,7 @@ pub(crate) fn cancel(shared: &Shared) {
     shared.pairing.end_host();
     shared.pairing.clear_decision();
     shared.pairing.cancel_ceremonies();
+    shared.announce_name_on_lan();
 }
 
 /// Runs `step` unless the user cancels pairing first.
@@ -398,7 +421,7 @@ pub(crate) async fn join_qr(shared: &Arc<Shared>, uri: &PairingUri) -> Result<()
     };
     // A cancel counts until `pair.done` goes out; after that the host stores it.
     let result = match until_cancelled(&ceremony, exchange).await {
-        Ok((send, device)) => finish_initiator(&conn, send).await.map(|()| device),
+        Ok((send, device)) => finish_initiator(shared, &conn, send, uri.id).await.map(|()| device),
         Err(e) => Err(e),
     };
     settle_initiator(shared, &conn, uri.id, result).await
@@ -427,21 +450,28 @@ pub(crate) async fn start_nearby(shared: &Arc<Shared>, peer: DeviceId) -> Result
 
         // We are A (initiator), the host is B.
         let code = proto::sas_code(&n_a, &nonce.n_b, &shared.id, &peer);
-        exchange_decisions(shared, peer, code, &mut send, &mut recv, Role::Initiator).await?;
-        Ok((send, nonce.device.sanitized()))
+        let confirmed = exchange_decisions(shared, peer, code, &mut send, &mut recv, Role::Initiator).await?;
+        Ok((send, with_confirmed(nonce.device, confirmed)))
     };
     let result = match until_cancelled(&ceremony, exchange).await {
-        Ok((send, device)) => finish_initiator(&conn, send).await.map(|()| device),
+        Ok((send, device)) => finish_initiator(shared, &conn, send, peer).await.map(|()| device),
         Err(e) => Err(e),
     };
     drop(nearby);
     settle_initiator(shared, &conn, peer, result).await
 }
 
-/// Sends `pair.done` and waits for the host to store the pairing and close
-/// with [`CLOSE_PAIRED`]. Any other outcome means the host didn't store it.
-async fn finish_initiator(conn: &Connection, mut send: SendStream) -> Result<()> {
-    send_env(&mut send, Envelope::empty(types::PAIR_DONE)).await?;
+/// Sends `pair.done`, with this device's install ID for `peer` now that the
+/// pairing is confirmed, and waits for the host to store the pairing and
+/// close with [`CLOSE_PAIRED`]. Any other outcome means the host didn't store it.
+async fn finish_initiator(
+    shared: &Shared,
+    conn: &Connection,
+    mut send: SendStream,
+    peer: DeviceId,
+) -> Result<()> {
+    let done = PairConfirmed { install_id: install_id_for(shared, &peer) };
+    send_env(&mut send, Envelope::new(types::PAIR_DONE, &done)?).await?;
     let _ = send.finish();
     match tokio::time::timeout(FINISH_TIMEOUT, conn.closed()).await {
         Ok(ConnectionError::ApplicationClosed(close))
@@ -562,8 +592,11 @@ pub(crate) async fn accept(shared: Arc<Shared>, conn: Connection) {
             }
         };
         // Store only once the initiator acknowledged our last message, and
-        // for a QR code only while that code is still shown.
-        recv_env(&mut recv, STEP_TIMEOUT).await?.expect(types::PAIR_DONE)?;
+        // for a QR code only while that code is still shown. The
+        // acknowledgement carries its install ID for us.
+        let done = recv_env(&mut recv, STEP_TIMEOUT).await?;
+        done.expect(types::PAIR_DONE)?;
+        let device = with_confirmed(device, PairConfirmed::from_envelope(&done));
         if let Some(qr) = &claim
             && !shared.pairing.host_is(qr.generation)
         {
@@ -576,6 +609,9 @@ pub(crate) async fn accept(shared: Arc<Shared>, conn: Connection) {
         Ok(device)
     })
     .await;
+    // Pairing mode may have ended (paired, or too many failed tries): the
+    // name leaves the LAN announcement with it.
+    shared.announce_name_on_lan();
 
     match result {
         Ok(device) => match shared.complete_pairing(peer, device).await {
@@ -618,8 +654,11 @@ async fn accept_qr<'a>(
         return Err(Error::Denied);
     };
     shared.pairing.cancel_nearby();
-    send_env(send, Envelope::new(types::PAIR_ACCEPT, &PairAccept { device: local_device(shared) })?).await?;
-    Ok((request.device.sanitized(), claim))
+    // The proof holds: the pairing is confirmed here, so our install ID for
+    // the phone goes with the answer (where 0.1.6 and older read it too).
+    let device = DeviceInfo { install_id: install_id_for(shared, &peer), ..local_device(shared) };
+    send_env(send, Envelope::new(types::PAIR_ACCEPT, &PairAccept { device })?).await?;
+    Ok((request.device, claim))
 }
 
 async fn accept_nearby(
@@ -643,8 +682,8 @@ async fn accept_nearby(
         return Ok(None);
     };
     let commit: PairCommit = env.body().map_err(|e| (Error::from(e), false))?;
-    let peer_device = commit.device.sanitized();
-    shared.note_discovered(peer, Some(peer_device.name.clone()));
+    let peer_device = commit.device;
+    shared.note_discovered(peer, Some(peer_device.clone().sanitized().name));
     let n_b: [u8; NONCE_LEN] = rand::random();
     let nonce = PairNonce { device: local_device(shared), n_b: n_b.to_vec() };
     let nonce_env = Envelope::new(types::PAIR_NONCE, &nonce).map_err(|e| (Error::from(e), false))?;
@@ -664,6 +703,7 @@ async fn accept_nearby(
     // The initiator is A, we are B.
     let code = proto::sas_code(&reveal.n_a, &n_b, &peer, &shared.id);
     exchange_decisions(shared, peer, code, send, recv, Role::Host).await.map_err(|e| (e, true))?;
+    // Its install ID comes with `pair.done` (see `accept`).
     Ok(Some(peer_device))
 }
 
@@ -679,7 +719,9 @@ enum Role {
 
 /// Shows the 6-digit code and exchanges both users' decisions. Watches the
 /// peer while waiting for the local user, so a decline on the other device
-/// ends the comparison right away.
+/// ends the comparison right away. The host's last `pair.confirm`, sent once
+/// both confirmed, carries its install ID for the initiator; returns what the
+/// peer's `pair.confirm` carried (nothing from an initiator, or from 0.1.6).
 async fn exchange_decisions(
     shared: &Arc<Shared>,
     peer: DeviceId,
@@ -687,7 +729,7 @@ async fn exchange_decisions(
     send: &mut SendStream,
     recv: &mut RecvStream,
     role: Role,
-) -> Result<()> {
+) -> Result<PairConfirmed> {
     let decision = shared.pairing.await_decision(peer)?;
     shared.emit(NodeEvent::Pairing(PairingEvent::SasCode { peer, code }));
 
@@ -696,6 +738,7 @@ async fn exchange_decisions(
     // restarted when the other branch wins.
     let mut remote = Box::pin(recv_env(recv, SAS_DECISION_TIMEOUT));
     let (mut local_ok, mut remote_ok) = (false, false);
+    let mut confirmed = PairConfirmed::default();
     while !(local_ok && remote_ok) {
         tokio::select! {
             outcome = &mut decision, if !local_ok => {
@@ -710,25 +753,51 @@ async fn exchange_decisions(
                 }
             }
             reply = &mut remote, if !remote_ok => {
-                let outcome = reply.and_then(|env| Ok(env.expect(types::PAIR_CONFIRM)?));
-                if let Err(err) = outcome {
-                    shared.pairing.clear_decision();
-                    return Err(err);
+                let outcome = reply.and_then(|env| {
+                    env.expect(types::PAIR_CONFIRM)?;
+                    Ok(PairConfirmed::from_envelope(&env))
+                });
+                match outcome {
+                    Ok(said) => confirmed = said,
+                    Err(err) => {
+                        shared.pairing.clear_decision();
+                        return Err(err);
+                    }
                 }
                 remote_ok = true;
             }
         }
     }
     if role == Role::Host {
-        send_env(send, Envelope::empty(types::PAIR_CONFIRM)).await?;
+        // Both users confirmed: only now does our install ID go.
+        let last = PairConfirmed { install_id: install_id_for(shared, &peer) };
+        send_env(send, Envelope::new(types::PAIR_CONFIRM, &last)?).await?;
     }
-    Ok(())
+    Ok(confirmed)
 }
 
 // ---- Helpers ----
 
+/// This device's description as pairing sends it before anything is
+/// confirmed: never with an install ID (the core keeps its secret apart).
 fn local_device(shared: &Shared) -> DeviceInfo {
     shared.local.read().unwrap_or_else(|e| e.into_inner()).device.clone()
+}
+
+/// This device's install ID for `peer`, for once the pairing is confirmed.
+fn install_id_for(shared: &Shared, peer: &DeviceId) -> Option<String> {
+    shared.local.read().unwrap_or_else(|e| e.into_inner()).install_id_for(peer)
+}
+
+/// The peer's description with the install ID it gave once confirmed. A peer
+/// on 0.1.6 or older gives none then, but sent its one value with its
+/// description earlier: that one is kept, so it replaces its old entry here
+/// as before.
+fn with_confirmed(mut device: DeviceInfo, confirmed: PairConfirmed) -> DeviceInfo {
+    if confirmed.install_id.is_some() {
+        device.install_id = confirmed.install_id;
+    }
+    device.sanitized()
 }
 
 async fn dial(shared: &Arc<Shared>, peer: &DeviceId) -> Result<Connection> {
@@ -890,6 +959,37 @@ mod tests {
         }
     }
 
+    fn described(install_id: Option<&str>) -> DeviceInfo {
+        DeviceInfo {
+            name: "Pixel".into(),
+            kind: DeviceKind::Phone,
+            os: "android".into(),
+            os_ver: "16".into(),
+            model: None,
+            accent: None,
+            screen: None,
+            install_id: install_id.map(str::to_owned),
+        }
+    }
+
+    #[test]
+    fn the_install_id_given_once_confirmed_is_the_one_kept() {
+        const CONFIRMED: &str = "0123456789abcdef0123456789abcdef";
+        const LEGACY: &str = "fedcba9876543210fedcba9876543210";
+        let said = PairConfirmed { install_id: Some(CONFIRMED.into()) };
+        // A peer on 0.1.7: nothing before, its ID for us once confirmed.
+        assert_eq!(with_confirmed(described(None), said.clone()).install_id.as_deref(), Some(CONFIRMED));
+        // A peer on 0.1.6 or older: its one value, sent with its description,
+        // still counts, so it replaces its old entry as before.
+        let legacy = with_confirmed(described(Some(LEGACY)), PairConfirmed::default());
+        assert_eq!(legacy.install_id.as_deref(), Some(LEGACY));
+        // Should both come, the confirmed one wins.
+        assert_eq!(with_confirmed(described(Some(LEGACY)), said).install_id.as_deref(), Some(CONFIRMED));
+        // Neither: none. A malformed one from an old peer is dropped as before.
+        assert_eq!(with_confirmed(described(None), PairConfirmed::default()).install_id, None);
+        assert_eq!(with_confirmed(described(Some("BAD")), PairConfirmed::default()).install_id, None);
+    }
+
     #[test]
     fn second_nearby_ceremony_is_refused_without_clobbering_decision() {
         let state = PairingState::default();
@@ -914,6 +1014,7 @@ mod tests {
             secret: [7; SECRET_LEN],
             expires_at: Instant::now() + PAIRING_TTL,
             failures_by_peer: std::collections::HashMap::new(),
+            total_failures: 0,
             generation,
             claimed_by: None,
         });
@@ -948,8 +1049,10 @@ mod tests {
     fn cancel_stops_ceremonies_running_now_but_not_later_ones() {
         let state = PairingState::default();
         let running = state.ceremony();
+        assert!(state.ceremony_active());
         state.cancel_ceremonies();
         assert!(running.is_cancelled());
+        assert!(!state.ceremony_active());
         assert!(!state.ceremony().is_cancelled());
     }
 
@@ -960,6 +1063,7 @@ mod tests {
             secret: [7; SECRET_LEN],
             expires_at: Instant::now() + PAIRING_TTL,
             failures_by_peer: std::collections::HashMap::new(),
+            total_failures: 0,
             generation: 1,
             claimed_by: None,
         });
@@ -976,5 +1080,19 @@ mod tests {
         let mut rx = state.await_decision(peer_a).unwrap();
         state.cancel_nearby();
         assert_eq!(rx.try_recv(), Ok(false));
+    }
+
+    #[test]
+    fn total_failures_across_peers_end_pairing_mode() {
+        let state = PairingState::default();
+        hosting(&state);
+        for i in 0..(MAX_TOTAL_FAILED_ATTEMPTS - 1) {
+            let peer = DeviceId([i as u8 + 10; 32]);
+            assert!(!state.record_failure(peer));
+        }
+        assert!(state.is_hosting(), "just below the total failure limit stays open");
+        let last_peer = DeviceId([99; 32]);
+        assert!(state.record_failure(last_peer), "reaching the total failure limit ends hosting");
+        assert!(!state.is_hosting());
     }
 }

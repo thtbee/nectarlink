@@ -46,6 +46,41 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 val LocalReducedMotion = compositionLocalOf { false }
 val LocalGlassTheme = compositionLocalOf { false }
 val LocalAmoledTheme = compositionLocalOf { false }
+
+/**
+ * Hive dark with Pure black on: Hive's own warm blacks ([Tokens.hiveCombBlack]), a quieter
+ * comb, and honey hairlines on cards where other looks rely on fill or glow.
+ */
+val LocalHiveAmoled = compositionLocalOf { false }
+
+/** Hive AMOLED's big honey card (the PC card on Home): deep honey rather than a lit slab. */
+internal val HIVE_AMOLED_HERO = Color(0xFF261806)
+
+/** Hive's palette: Wax in light, the comb's charcoal in dark, or its warm blacks with Pure black on. */
+internal fun hivePalette(dark: Boolean, amoled: Boolean): Palette = when {
+    !dark -> Tokens.hiveWax
+    amoled -> Tokens.hiveCombBlack
+    else -> Tokens.hiveComb
+}
+
+/**
+ * Which black Pure black gives, as `generic` (the cool override for Graphite and the Black
+ * colour) and `hive` (Hive's warm ramp). Only in dark; never both.
+ */
+internal fun pureBlack(theme: String, dark: Boolean, amoled: Boolean, isBlackSwatch: Boolean): Pair<Boolean, Boolean> {
+    val on = dark && amoled
+    val generic = on && (theme == "graphite" || isBlackSwatch) && theme != "hive"
+    val hive = on && theme == "hive"
+    return generic to hive
+}
+
+/** The honey hairline a card draws on Hive AMOLED's black ([alpha] of the primary), or none. */
+@Composable
+internal fun hiveAmoledEdge(alpha: Float = 0.16f): Color =
+    if (LocalHiveAmoled.current) MaterialTheme.colorScheme.primary.copy(alpha = alpha) else Color.Transparent
+
+/** Graphite: cards share the page's colour, so they draw a 1 px outlineVariant border instead. */
+val LocalGraphiteTheme = compositionLocalOf { false }
 internal val LocalHomeCardColors = compositionLocalOf<HomeCardColors?> { null }
 
 /** True when Android's "Remove animations" (animator duration scale 0) is enabled. */
@@ -437,7 +472,8 @@ fun NectarlinkTheme(
     // Hive keeps its own honey: no wallpaper, artwork or phone colors.
     val hive = appearance.theme == "hive"
     val isBlackSwatch = !appearance.dynamicColor && appearance.seed == "black"
-    val amoledActive = dark && appearance.amoled && (graphite || isBlackSwatch)
+    // Hive takes its own warm blacks from the palette, not the cool override.
+    val (amoledActive, hiveAmoled) = pureBlack(appearance.theme, dark, appearance.amoled, isBlackSwatch)
     val error = when {
         hive -> if (dark) Tokens.hiveCombError else Tokens.hiveWaxError
         else -> if (dark) Tokens.errorDark else Tokens.errorLight
@@ -449,8 +485,8 @@ fun NectarlinkTheme(
     val wallpaper = !graphite && !hive && appearance.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val wallpaperSeed = rememberWallpaperSeed(enabled = wallpaper && artworkSeed == null)
     val baseScheme = when {
-        hive -> remember(dark, error) {
-            (if (dark) Tokens.hiveComb else Tokens.hiveWax).toScheme(dark, error)
+        hive -> remember(dark, hiveAmoled, error) {
+            hivePalette(dark, hiveAmoled).toScheme(dark, error)
         }
         graphite -> remember(dark, error) {
             (if (dark) Tokens.graphiteSlate else Tokens.graphitePaper).toScheme(dark, error)
@@ -499,6 +535,8 @@ fun NectarlinkTheme(
         LocalReducedMotion provides reducedMotion,
         LocalGlassTheme provides glass,
         LocalAmoledTheme provides amoledActive,
+        LocalHiveAmoled provides hiveAmoled,
+        LocalGraphiteTheme provides graphite,
         LocalHomeCardColors provides cardPalette,
         LocalHiveTheme provides hive,
     ) {
@@ -518,6 +556,7 @@ fun NectarlinkTheme(
                 if (combBehind) {
                     HiveComb(
                         dark = dark,
+                        amoled = hiveAmoled,
                         animate = appearance.combMotion && !reducedMotion && !powerSaver,
                     )
                 }
@@ -534,7 +573,6 @@ fun Modifier.liquidGlassCard(
     cornerRadius: Dp = 24.dp,
     isGlass: Boolean,
     baseColor: Color,
-    @Suppress("UNUSED_PARAMETER") tintColor: Color = Color.Transparent,
     outlineColor: Color = Color.Transparent,
 ): Modifier = this.drawWithCache {
     val radiusPx = cornerRadius.toPx()
@@ -571,12 +609,6 @@ fun Modifier.liquidGlassCard(
     }
 }
 
-/**
- * No-op modifier kept for source compatibility; modal sheets use [glassModalScrimColor]
- * and [glassModalContainerColor] instead of blurring the entire root viewport into an FBO.
- */
-fun Modifier.glassModalBlur(@Suppress("UNUSED_PARAMETER") modalOpen: Boolean): Modifier = this
-
 /** High-legibility adaptive frosted container color for modal sheets and dialogs in Glass mode. */
 @Composable
 fun glassModalContainerColor(): Color {
@@ -595,10 +627,16 @@ fun glassModalContainerColor(): Color {
     return tinted.copy(alpha = if (luma < 0.5f) 0.95f else 0.97f)
 }
 
-/** Deepened backdrop scrim color when sheets or dialogs open in Glass mode so background text never bleeds through. */
+/**
+ * Deepened backdrop scrim color when sheets or dialogs open in Glass mode so background text never
+ * bleeds through, and on Hive AMOLED, where black over black needs more to dim what's behind.
+ */
 @Composable
-fun glassModalScrimColor(): Color =
-    if (LocalGlassTheme.current) Color.Black.copy(alpha = 0.62f) else Color.Black.copy(alpha = 0.38f)
+fun glassModalScrimColor(): Color = when {
+    LocalGlassTheme.current -> Color.Black.copy(alpha = 0.62f)
+    LocalHiveAmoled.current -> Color.Black.copy(alpha = 0.72f)
+    else -> Color.Black.copy(alpha = 0.38f)
+}
 
 /**
  * Lightweight zero-RenderNode interior well for bento strips and inner rows.

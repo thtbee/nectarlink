@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.remote
 
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -8,6 +11,18 @@ import org.junit.Test
 import kotlin.math.abs
 
 class RemoteMathTest {
+    @Test
+    fun theScrollWheelStripSendsANotchPerStepTheWayTwoFingersDo() {
+        // Less than a step builds up without scrolling.
+        assertEquals(0f, scrollWheelNotches(35.9f), 0f)
+        assertEquals(0f, scrollWheelNotches(-35.9f), 0f)
+        // A drag down scrolls up (dy < 0), a drag up scrolls down.
+        assertEquals(-1f, scrollWheelNotches(SCROLL_WHEEL_STEP_PX), 0f)
+        assertEquals(1f, scrollWheelNotches(-SCROLL_WHEEL_STEP_PX), 0f)
+        // A quick drag keeps its remainder instead of rounding to one notch.
+        assertEquals(-2.5f, scrollWheelNotches(90f), 0.0001f)
+    }
+
     @Test
     fun slowMovesAreFineAndQuickOnesCoverGround() {
         val slow = TouchpadBallistics().gain(distance = 1f, dtMs = 8)
@@ -94,6 +109,16 @@ class RemoteMathTest {
     }
 
     @Test
+    fun airMouseAimingFollowsHoldOrToggleAndPausesForGestures() {
+        assertFalse(airMouseAiming(hasGyro = false, padHeld = true, airLocked = true, pausedForGesture = false))
+        assertFalse(airMouseAiming(hasGyro = true, padHeld = false, airLocked = false, pausedForGesture = false))
+        assertTrue(airMouseAiming(hasGyro = true, padHeld = true, airLocked = false, pausedForGesture = false))
+        assertTrue(airMouseAiming(hasGyro = true, padHeld = false, airLocked = true, pausedForGesture = false))
+        assertFalse(airMouseAiming(hasGyro = true, padHeld = true, airLocked = false, pausedForGesture = true))
+        assertFalse(airMouseAiming(hasGyro = true, padHeld = false, airLocked = true, pausedForGesture = true))
+    }
+
+    @Test
     fun utteranceJoinerSeparatesUtterancesWithSingleSpaceAndPreservesPunctuation() {
         val joiner = UtteranceJoiner()
         assertFalse(joiner.hasTypedUtterance)
@@ -175,6 +200,24 @@ class RemoteMathTest {
         val bottomRight = PcMirrorMath.mapTouchToNormalized(2160f, 1080f, vp, clampOutside = false)!!
         assertEquals(1f, bottomRight.first, 1e-5f)
         assertEquals(1f, bottomRight.second, 1e-5f)
+    }
+
+    @Test
+    fun appControlsFitTheRightMarginAndFallBackWhenItIsTooNarrow() {
+        assertEquals(80.dp, PcMirrorMath.appRailWidth(90.dp, 10.dp))
+        assertEquals(132.dp, PcMirrorMath.appRailWidth(180.dp, 0.dp))
+        assertEquals(56.dp, PcMirrorMath.appRailWidth(58.dp, 0.dp))
+        assertEquals(0.dp, PcMirrorMath.appRailWidth(58.dp, 40.dp))
+        assertEquals(0.dp, PcMirrorMath.appRailWidth(0.dp, 0.dp))
+    }
+
+    @Test
+    fun pcMirrorMatchingAspectFillsTheViewport() {
+        val viewport = PcMirrorMath.computeVideoViewport(1920f, 1080f, 16f / 9f)
+        assertEquals(0f, viewport.left, 1e-3f)
+        assertEquals(0f, viewport.top, 1e-3f)
+        assertEquals(1920f, viewport.width, 1e-3f)
+        assertEquals(1080f, viewport.height, 1e-3f)
     }
 
     @Test
@@ -302,6 +345,33 @@ class RemoteMathTest {
     }
 
     // A 16:9 picture pillarboxed in a 2000 x 900 container: 1600 x 900 at x = 200.
+    @Test
+    fun theCardIsAsWideAsTheColumnWhenThePicturesHeightFits() {
+        // A 16:9 picture in a 1080 wide column with plenty of height: 1080 x 607.
+        assertEquals(IntSize(1080, 607), PcMirrorMath.fitPicture(1080, 2000, 16f / 9f))
+    }
+
+    @Test
+    fun aPortraitMonitorIsAsTallAsTheRoomAndNarrower() {
+        // A 9:16 picture in 1080 x 1200: 1200 tall, 675 wide.
+        assertEquals(IntSize(675, 1200), PcMirrorMath.fitPicture(1080, 1200, 9f / 16f))
+    }
+
+    @Test
+    fun withNoHeightTheCardTakesNoRoomRatherThanSpillingOverItsNeighbours() {
+        // A very short split-screen window can leave the viewer 0 tall.
+        assertEquals(IntSize(0, 0), PcMirrorMath.fitPicture(1080, 0, 16f / 9f))
+        // And a little height never grows past it.
+        val fit = PcMirrorMath.fitPicture(1080, 40, 16f / 9f)
+        assertTrue(fit.height <= 40 && fit.width <= 1080)
+    }
+
+    @Test
+    fun anUnboundedHeightFollowsFromTheWidth() {
+        assertEquals(IntSize(1600, 900), PcMirrorMath.fitPicture(1600, Constraints.Infinity, 16f / 9f))
+        assertEquals(IntSize.Zero, PcMirrorMath.fitPicture(Constraints.Infinity, Constraints.Infinity, 16f / 9f))
+    }
+
     private val zoomViewport = PcMirrorMath.computeVideoViewport(2000f, 900f, 16f / 9f)
 
     @Test
@@ -347,5 +417,22 @@ class RemoteMathTest {
         // A broken factor (no movement between events) changes nothing.
         val zoom = PcZoom(scale = 2f, x = -0.5f, y = -0.25f)
         assertEquals(zoom, PcMirrorMath.pinch(zoom, zoomViewport, 1000f, 450f, factor = Float.NaN, panX = 0f, panY = 0f))
+    }
+
+    @Test
+    fun fullScreenControlsLayoutSwitchesAtFiftySixAndSeventyTwoDp() {
+        assertEquals(FullScreenControlsLayout.Overlay, PcMirrorMath.fullScreenControlsLayout(0f))
+        assertEquals(FullScreenControlsLayout.Overlay, PcMirrorMath.fullScreenControlsLayout(55.9f))
+        assertEquals(FullScreenControlsLayout.Overlay, PcMirrorMath.fullScreenControlsLayout(Float.NaN))
+        assertEquals(FullScreenControlsLayout.IconRails, PcMirrorMath.fullScreenControlsLayout(56f))
+        assertEquals(FullScreenControlsLayout.IconRails, PcMirrorMath.fullScreenControlsLayout(66.7f))
+        assertEquals(FullScreenControlsLayout.IconRails, PcMirrorMath.fullScreenControlsLayout(71.9f))
+        assertEquals(FullScreenControlsLayout.LabelRails, PcMirrorMath.fullScreenControlsLayout(72f))
+        assertEquals(FullScreenControlsLayout.LabelRails, PcMirrorMath.fullScreenControlsLayout(120f))
+
+        // 2664x1236 phone at 3.5 density viewing a 16:9 PC gets ~66.7 dp side space -> IconRails.
+        val vp = PcMirrorMath.computeVideoViewport(2664f, 1236f, 16f / 9f)
+        val marginDp = vp.left / 3.5f
+        assertEquals(FullScreenControlsLayout.IconRails, PcMirrorMath.fullScreenControlsLayout(marginDp))
     }
 }

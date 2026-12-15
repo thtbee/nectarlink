@@ -21,8 +21,8 @@ use crate::{
     bridge::app::show_message,
     core_host,
     i18n::tr,
+    platform::audio_out::Player,
     state::{AppState, Changes},
-    win::audio_out::Player,
 };
 
 /// How long the phone's prompt may go unanswered.
@@ -41,6 +41,17 @@ struct Session {
     device: DeviceId,
     request: u64,
     phase: Phase,
+    /// For app windows (`no_prompt`): the phone doesn't ask its user, so
+    /// while it's asked, nothing waits on anyone (#1061).
+    quiet: bool,
+}
+
+impl Session {
+    /// Asked for app windows and not playing yet: a phone that can't share
+    /// its sound without asking ends it quietly, so there's nothing to show.
+    fn waiting_quietly(self) -> bool {
+        self.quiet && self.phase == Phase::Asking
+    }
 }
 
 /// The one phone whose sound plays here, if any.
@@ -187,7 +198,7 @@ pub fn playing(device: &DeviceId) -> bool {
 }
 
 fn state_for(session: Option<Session>, device: &DeviceId) -> &'static str {
-    match session.filter(|s| s.device == *device) {
+    match session.filter(|s| s.device == *device && !s.waiting_quietly()) {
         None => "off",
         Some(Session { phase: Phase::Asking, .. }) => "asking",
         Some(Session { phase: Phase::Playing, .. }) => "playing",
@@ -197,6 +208,12 @@ fn state_for(session: Option<Session>, device: &DeviceId) -> &'static str {
 /// "off", "asking" (waiting for this phone) or "playing".
 pub fn state(device: &DeviceId) -> &'static str {
     state_for(active(), device)
+}
+
+/// The phone whose sound plays here, or that's being asked for it (not
+/// quietly, for app windows: turning it on here asks again).
+pub fn target() -> Option<DeviceId> {
+    active().filter(|s| !s.waiting_quietly()).map(|session| session.device)
 }
 
 /// Starts or stops playing the selected phone's sound here.
@@ -237,13 +254,19 @@ fn start(device: DeviceId, name: String, quiet: bool) {
                 return;
             }
             FOR_APPS.store(false, Ordering::Relaxed);
-            if current.device == device {
+            // Asked for quietly for app windows, the phone may have gone
+            // without: turned on here, it's asked again, and may ask its user.
+            if current.device == device && !current.waiting_quietly() {
                 return;
             }
         }
         FOR_APPS.store(quiet, Ordering::Relaxed);
-        let session =
-            Session { device, request: NEXT_REQUEST.fetch_add(1, Ordering::Relaxed), phase: Phase::Asking };
+        let session = Session {
+            device,
+            request: NEXT_REQUEST.fetch_add(1, Ordering::Relaxed),
+            phase: Phase::Asking,
+            quiet,
+        };
         *active = Some(session);
         session
     };
@@ -273,7 +296,20 @@ fn start(device: DeviceId, name: String, quiet: bool) {
             sound_only: true,
             display: None,
             app_user: None,
+            window: None,
+            // App windows work without it: no screen-capture prompt for it (#1061).
+            no_prompt: quiet,
+            notification_key: None,
         };
+        // The phone creates its remote volume session when the stream starts.
+        // Tell it the saved level first, in the same ordered control stream,
+        // so that session never comes up at the 100% default (#882).
+        let level = crate::settings::phone_sound_volume();
+        if let Err(e) = node.mirror_volume(device, level).await
+            && !matches!(e, Error::Unsupported)
+        {
+            tracing::debug!(error = %e, "couldn't tell the phone its sound volume");
+        }
         if let Err(e) = node.mirror_start(device, options).await {
             *remote = None;
             if !update_current(session, None) {
@@ -283,22 +319,7 @@ fn start(device: DeviceId, name: String, quiet: bool) {
                 tracing::info!(error = %e, "the phone's sound didn't come with its app windows");
                 return;
             }
-            show_message(match e {
-                Error::Denied => tr!("PhoneSound", "Mirroring is turned off for this phone."),
-                Error::Unsupported => {
-                    tr!("PhoneSound", "Update NectarLink on %1 to play its sound here.", name)
-                }
-                Error::Offline | Error::NotPaired => tr!("PhoneSound", "The phone isn't connected."),
-                // The phone couldn't show its request (notifications off, say).
-                e => {
-                    tracing::warn!(error = %e, "the phone couldn't share its sound");
-                    tr!(
-                        "PhoneSound",
-                        "%1 couldn't ask to share its sound. Check that NectarLink can show notifications on the phone.",
-                        name
-                    )
-                }
-            });
+            show_message(start_problem(&e, &name));
             return;
         }
         drop(remote);
@@ -308,6 +329,33 @@ fn start(device: DeviceId, name: String, quiet: bool) {
             stop_remote(session);
         }
     });
+}
+
+/// The phone's answer to `mirror.start` when it shares no sound and asks
+/// nobody for it: core's `mirror.rs` sends this when the phone's app said no.
+const COULD_NOT_ASK: &str = "the phone couldn't ask";
+
+/// What the person is told when `name` didn't start sharing its sound. Only
+/// the phone's own "couldn't ask" says so: a timeout or a dropped link has
+/// nothing to do with its notifications (#1327).
+fn start_problem(e: &Error, name: &str) -> String {
+    match e {
+        Error::Denied => tr!("PhoneSound", "Mirroring is turned off for this phone."),
+        Error::Unsupported => tr!("PhoneSound", "Update NectarLink on %1 to play its sound here.", name),
+        Error::Offline | Error::NotPaired => tr!("PhoneSound", "The phone isn't connected."),
+        Error::Protocol(reason) if reason.ends_with(COULD_NOT_ASK) => {
+            tracing::warn!(error = %e, "the phone couldn't ask to share its sound");
+            tr!(
+                "PhoneSound",
+                "%1 couldn't ask to share its sound. Restart Elevated on the phone if it's running, or check that NectarLink can show notifications there.",
+                name
+            )
+        }
+        e => {
+            tracing::warn!(error = %e, "the phone couldn't share its sound");
+            tr!("PhoneSound", "%1 didn't start sharing its sound. Try again.", name)
+        }
+    }
 }
 
 /// Stops this request and tells its phone.
@@ -365,6 +413,22 @@ pub fn sink(device: &DeviceId) -> Option<Arc<dyn MirrorSink>> {
         .map(|session| Arc::new(Sink { session, player: Mutex::new(None) }) as Arc<dyn MirrorSink>)
 }
 
+/// What the PC says when it can't start playing a phone's sound.
+fn cannot_play_message() -> String {
+    #[cfg(target_os = "linux")]
+    {
+        tr!(
+            "PhoneSound",
+            "The phone's sound can't play on this PC: it needs pacat, pw-play or aplay. Install \
+             pulseaudio-utils or pipewire-bin, then try again."
+        )
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        tr!("PhoneSound", "The phone's sound can't play on this PC: its speakers couldn't be started.")
+    }
+}
+
 /// Plays the sound stream; there's no picture with it.
 struct Sink {
     session: Session,
@@ -391,6 +455,13 @@ impl MirrorSink for Sink {
         if playing {
             update_current(self.session, Some(Session { phase: Phase::Playing, ..self.session }));
             tell_phone(self.session.device);
+        } else {
+            // Nothing here can play it: stop and say why, rather than show
+            // "asking" for two minutes and play nothing (#1263).
+            stop(self.session);
+            if !self.session.quiet {
+                show_message(cannot_play_message());
+            }
         }
     }
 
@@ -430,7 +501,7 @@ mod tests {
 
     #[test]
     fn ended_stream_clears_only_its_own_playing_request() {
-        let request = Session { device: SECOND, request: 1, phase: Phase::Asking };
+        let request = Session { device: SECOND, request: 1, phase: Phase::Asking, quiet: false };
         let playing = Session { phase: Phase::Playing, ..request };
         let mut active = Some(playing);
         assert_eq!(take_current(&mut active, request, None), Some(playing));
@@ -441,7 +512,7 @@ mod tests {
 
     #[test]
     fn timeouts_and_old_streams_cannot_end_playing_or_newer_requests() {
-        let old = Session { device: SECOND, request: 1, phase: Phase::Asking };
+        let old = Session { device: SECOND, request: 1, phase: Phase::Asking, quiet: false };
         let playing = Session { phase: Phase::Playing, ..old };
         let mut active = Some(playing);
         assert_eq!(take_current(&mut active, old, Some(Phase::Asking)), None);
@@ -455,7 +526,7 @@ mod tests {
 
     #[test]
     fn empty_elevated_stream_keeps_waiting_for_phone_consent() {
-        let request = Session { device: SECOND, request: 1, phase: Phase::Asking };
+        let request = Session { device: SECOND, request: 1, phase: Phase::Asking, quiet: false };
         let mut active = Some(request);
         assert_eq!(take_current(&mut active, request, Some(Phase::Playing)), None);
         assert_eq!(active, Some(request));
@@ -528,8 +599,8 @@ mod tests {
     #[test]
     fn each_phone_shows_only_its_own_sound_state() {
         for phase in [Phase::Asking, Phase::Playing] {
-            let first = Session { device: FIRST, request: 0, phase };
-            let second = Session { device: SECOND, request: 1, phase };
+            let first = Session { device: FIRST, request: 0, phase, quiet: false };
+            let second = Session { device: SECOND, request: 1, phase, quiet: false };
             assert_eq!(state_for(Some(first), &SECOND), "off");
             assert_eq!(state_for(Some(second), &FIRST), "off");
             let expected = if phase == Phase::Asking { "asking" } else { "playing" };
@@ -539,9 +610,25 @@ mod tests {
     }
 
     #[test]
+    fn app_windows_quiet_request_shows_nothing_until_the_sound_plays() {
+        // The phone doesn't ask its user for app windows' sound (#1061), so
+        // Home doesn't say to allow it, and turning it on there asks again.
+        let quiet = Session { device: SECOND, request: 1, phase: Phase::Asking, quiet: true };
+        assert!(quiet.waiting_quietly());
+        assert_eq!(state_for(Some(quiet), &SECOND), "off");
+        let playing = Session { phase: Phase::Playing, ..quiet };
+        assert!(!playing.waiting_quietly());
+        assert_eq!(state_for(Some(playing), &SECOND), "playing");
+        // Turned on here, it may ask: that shows.
+        let asked = Session { quiet: false, ..quiet };
+        assert!(!asked.waiting_quietly());
+        assert_eq!(state_for(Some(asked), &SECOND), "asking");
+    }
+
+    #[test]
     fn old_phone_callbacks_and_stop_do_not_clear_the_selected_phone() {
-        let first = Session { device: FIRST, request: 0, phase: Phase::Playing };
-        let second = Session { device: SECOND, request: 1, phase: Phase::Asking };
+        let first = Session { device: FIRST, request: 0, phase: Phase::Playing, quiet: false };
+        let second = Session { device: SECOND, request: 1, phase: Phase::Asking, quiet: false };
         let mut active = Some(second);
         assert!(!replace_current(&mut active, first, None));
         assert!(!replace_current(&mut active, first, Some(first)));
@@ -555,7 +642,7 @@ mod tests {
 
     #[test]
     fn switching_back_does_not_accept_callbacks_from_the_old_request() {
-        let old = Session { device: FIRST, request: 0, phase: Phase::Asking };
+        let old = Session { device: FIRST, request: 0, phase: Phase::Asking, quiet: false };
         let new = Session { request: 2, ..old };
         let mut active = Some(new);
         // A late error, end-of-stream, or timeout from the earlier request.
@@ -563,5 +650,26 @@ mod tests {
         // A late audio format must not mark the new request as playing.
         assert!(!replace_current(&mut active, old, Some(Session { phase: Phase::Playing, ..old })));
         assert_eq!(active, Some(new));
+    }
+
+    #[test]
+    fn only_the_phone_saying_it_could_not_ask_points_at_the_phone() {
+        // What core makes of the phone's `INTERNAL: the phone couldn't ask` (#1327).
+        let asked = start_problem(&Error::Protocol("INTERNAL: the phone couldn't ask".into()), "GT Pro");
+        assert!(asked.starts_with("GT Pro couldn't ask"), "{asked}");
+        assert!(asked.contains("Elevated") && asked.contains("notifications"), "{asked}");
+        // Nothing else blames the phone's notifications or repeats its reason.
+        for e in [
+            Error::Timeout,
+            Error::Network("reset".into()),
+            Error::Protocol("INTERNAL: invalid mirroring options".into()),
+            Error::Internal("x".into()),
+        ] {
+            let said = start_problem(&e, "GT Pro");
+            assert_eq!(said, "GT Pro didn't start sharing its sound. Try again.");
+        }
+        assert!(start_problem(&Error::Denied, "GT Pro").contains("turned off"));
+        assert!(start_problem(&Error::Unsupported, "GT Pro").contains("Update NectarLink on GT Pro"));
+        assert!(start_problem(&Error::Offline, "GT Pro").contains("isn't connected"));
     }
 }

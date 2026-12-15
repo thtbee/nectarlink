@@ -26,8 +26,8 @@ body:
   - type: input
     id: windows
     attributes:
-      label: Windows version and build
-      placeholder: Windows 11 24H2 (26100.1234), x64
+      label: OS version and build
+      placeholder: Windows 11 24H2 (26100.1234), x64 / Ubuntu 24.04 / macOS 15.2
   - type: input
     id: phone
     attributes:

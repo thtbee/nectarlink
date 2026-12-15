@@ -109,7 +109,6 @@ internal object LinuxUnlockKeys {
                 }
             }
             val authorized = UnlockPrompts.askToSign(context, pcName, userName, signature, remainingMs(), attempt, confirmed)
-                ?: throw UnlockRefusal.Declined()
             val fingerprint = synchronized(this) {
                 remainingMs()
                 val store = keyStore()
@@ -229,9 +228,10 @@ internal object LinuxUnlockKeys {
             val alias = record.getString("alias")
             if (!alias.startsWith(account)) throw UnlockRefusal.KeyGone()
             val key = keyStore().getKey(alias, null) as? PrivateKey ?: throw UnlockRefusal.KeyGone()
+            // Declined, or Dismissed when the prompt closed without an answer (#929).
             val authorized = UnlockPrompts.askToSign(
                 context, record.getString("pc"), record.getString("user"), signer(key), timeoutMs, attempt,
-            ) ?: throw UnlockRefusal.Declined()
+            )
             return synchronized(this) {
                 if (attempt?.isCancelled() == true) throw UnlockRefusal.Declined()
                 if (prefs(context).getString(account, null) != stored) throw UnlockRefusal.KeyGone()

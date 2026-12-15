@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Fills the Cachix binary cache for Nix users (README, "With Nix"): after a
+# stable release or a nightly is published, builds the flake's package for
+# x86_64-linux from the commit that release was made from and pushes what it
+# built, so `nix run github:thtbee/nectarlink/<tag>` downloads it instead of
+# building for twenty minutes. Runs on its own after Release and Nightly, so
+# it never holds up publishing, and Cachix being down can't fail a release.
+#
+# The cache is `vars.CACHIX_CACHE` (default `nectarlink`), written with the
+# CACHIX_AUTH_TOKEN secret. Without the secret (a fork) it says so and stops.
+name: Cachix
+
+on:
+  workflow_run:
+    workflows: [Release, Nightly]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag or commit to build and push (a release or nightly tag, such as v0.1.6)"
+        type: string
+        required: true
+
+# Reads the code; writes nothing to the repository.
+permissions:
+  contents: read
+
+# One push per release at a time; a newer release doesn't cancel an older one.
+concurrency:
+  group: cachix-${{ github.event.workflow_run.head_sha || inputs.ref }}
+  cancel-in-progress: false
+
+jobs:
+  push:
+    name: Build and push to Cachix
+    # After a Release or Nightly run that passed; by hand for a given ref.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CACHE: ${{ vars.CACHIX_CACHE || 'nectarlink' }}
+      HAS_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN != '' }}
+      REF: ${{ github.event.workflow_run.head_sha || inputs.ref }}
+    steps:
+      - name: Is there anything to push?
+        id: due
+        run: |
+          set -euo pipefail
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::notice::CACHIX_AUTH_TOKEN isn't set, so nothing is pushed to Cachix."
+            echo "due=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "due=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: steps.due.outputs.due == 'true'
+        with:
+          ref: ${{ env.REF }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      # A Nightly run that found nothing new published nothing: there's no
+      # tag on its commit, and nothing worth caching.
+      - name: Was a release made from it?
+        id: tagged
+        if: steps.due.outputs.due == 'true'
+        run: |
+          set -euo pipefail
+          tags=$(git tag --points-at HEAD | grep -E '^v[0-9]' || true)
+          if [ -z "$tags" ]; then
+            echo "::notice::No release tag on $(git rev-parse --short HEAD): nothing to push."
+            echo "push=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Pushing the build of: $tags"
+            echo "push=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        if: steps.tagged.outputs.push == 'true'
+
+      # Pushes what the build adds to the store once the job ends. A Cachix
+      # that's down shows up here as a failed step, never in the release.
+      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
+        if: steps.tagged.outputs.push == 'true'
+        continue-on-error: true
+        with:
+          name: ${{ env.CACHE }}
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+
+      # The one package holds the desktop app, `nectarlink` (the CLI, what
+      # `nix run .#cli` starts) and the MCP server.
+      - name: Build the flake's package
+        if: steps.tagged.outputs.push == 'true'
+        run: nix build --print-build-logs .#default

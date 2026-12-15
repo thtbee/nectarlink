@@ -24,11 +24,11 @@ use crate::{
     bridge::app::{describe, request_activation},
     core_host,
     launch::Request,
-    state::{Changes, CoreStatus},
-    win::{
+    platform::{
         shortcut::{self, Shortcut},
         toast::{self, Progress, Toast},
     },
+    state::{Changes, CoreStatus},
 };
 
 /// The command-line option the shortcuts pass.
@@ -40,6 +40,10 @@ pub const ACTION_CANCEL: &str = "cancel";
 
 /// How long a send from Explorer waits for the app to start.
 const START_TIMEOUT: Duration = Duration::from_secs(60);
+/// How long a clicked text link waits, once the core is up, for its phones
+/// to be listed, and how often it looks.
+const READY_WAIT: Duration = Duration::from_secs(5);
+const READY_POLL: Duration = Duration::from_millis(100);
 /// Progress bars move at most this often (Windows animates in between).
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(500);
 
@@ -105,7 +109,7 @@ fn sync() {
                 return;
             }
             #[cfg(windows)]
-            if let Err(e) = crate::win::send_menu::write(&desired) {
+            if let Err(e) = crate::platform::send_menu::write(&desired) {
                 tracing::warn!(error = %e, "can't update Explorer's Send with NectarLink entry");
             }
             match reconcile(&dir, &desired, &exe) {
@@ -126,7 +130,7 @@ fn sync() {
 /// Removes this app's shortcuts (when uninstalling).
 pub fn remove_all() -> io::Result<()> {
     #[cfg(windows)]
-    if let Err(e) = crate::win::send_menu::clear() {
+    if let Err(e) = crate::platform::send_menu::clear() {
         tracing::warn!(error = %e, "can't remove Explorer's Send with NectarLink entry");
     }
     let res = match (shortcut::send_to_dir(), std::env::current_exe()) {
@@ -224,8 +228,28 @@ pub fn handle(request: Request) {
         Request::Share { files, url, text } => share(files, url, text),
         Request::TaskNotify { device, task } => task_notify(device, task),
         Request::OpenDialer { number } => crate::bridge::app::open_dialer(None, &number),
+        Request::OpenMessages { to, body } => open_text_link(to, body),
         Request::Task { action } => crate::bridge::app::handle_jump_task(&action),
     }
+}
+
+/// Starts a text from a clicked link once the phones are known: at launch,
+/// they're listed a moment after the core starts.
+fn open_text_link(to: Vec<String>, body: Option<String>) {
+    core_host::spawn(async move {
+        let Ok(Some(_)) = tokio::time::timeout(START_TIMEOUT, core_host::wait_for_node()).await else {
+            tracing::warn!("text link wasn't handled: the core didn't start");
+            request_activation();
+            return;
+        };
+        let ready = || core_host::host().hub.read(|s| matches!(s.status, Some(CoreStatus::Ready { .. })));
+        let mut waited = Duration::ZERO;
+        while !ready() && waited < READY_WAIT {
+            tokio::time::sleep(READY_POLL).await;
+            waited += READY_POLL;
+        }
+        crate::bridge::app::open_text_link(to, body);
+    });
 }
 
 fn share(files: Vec<PathBuf>, url: Option<String>, text: Option<String>) {
@@ -270,9 +294,12 @@ fn share(files: Vec<PathBuf>, url: Option<String>, text: Option<String>) {
             crate::links::send_to(device_id, url);
         }
         if let Some(text) = text.filter(|t| !t.trim().is_empty()) {
-            let is_online = core_host::host().hub.read(|s| {
-                s.device(&device_id)
-                    .is_some_and(|d| matches!(d.link, nectarlink_core::LinkState::Online { .. }))
+            let (is_online, to_pc) = core_host::host().hub.read(|s| {
+                let device = s.device(&device_id);
+                (
+                    device.is_some_and(|d| matches!(d.link, nectarlink_core::LinkState::Online { .. })),
+                    device.is_some_and(|d| d.is_pc()),
+                )
             });
             match node.send_clipboard(device_id, text).await {
                 Ok(()) => {
@@ -281,7 +308,11 @@ fn share(files: Vec<PathBuf>, url: Option<String>, text: Option<String>) {
                             device: TOAST_GROUP.into(),
                             key: "share-text".into(),
                             title: tr!("SendTo", "Sent to %1", device_name),
-                            body: tr!("SendTo", "Copied to your phone's clipboard."),
+                            body: if to_pc {
+                                tr!("SendTo", "Copied to the clipboard there.")
+                            } else {
+                                tr!("SendTo", "Copied to your phone's clipboard.")
+                            },
                             attribution: "NectarLink".into(),
                             icon: None,
                             image: None,
@@ -290,6 +321,7 @@ fn share(files: Vec<PathBuf>, url: Option<String>, text: Option<String>) {
                             silent: true,
                             progress: None,
                             call: false,
+                            persistent: false,
                         });
                     } else {
                         let _ = crate::bridge::app::show_offline_queued_toast(device_id, None);
@@ -427,6 +459,7 @@ fn failed(title: &str, body: &str) {
         silent: false,
         progress: None,
         call: false,
+        persistent: false,
     });
 }
 
@@ -456,6 +489,7 @@ fn track(id: String, device_name: String) {
             silent: true,
             progress: None,
             call: false,
+            persistent: false,
         });
     }
 }
@@ -486,6 +520,7 @@ fn update(map: &mut HashMap<String, Tracked>, transfer: &Transfer) {
         silent: false,
         progress: None,
         call: false,
+        persistent: false,
     };
     match &transfer.state {
         TransferState::Requested

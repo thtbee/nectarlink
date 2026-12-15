@@ -18,8 +18,8 @@ use nectarlink_core::{DeviceId, Error, NodeEvent, Notification};
 
 use crate::{
     core_host, icons,
+    platform::toast::{self, Toast, ToastEvent},
     state::{AppRule, Changes},
-    win::toast::{self, Toast, ToastEvent},
 };
 
 /// Local toast action ID for copying a detected one-time code.
@@ -37,6 +37,19 @@ static QUIET_WHEN_LOCKED: AtomicBool = AtomicBool::new(false);
 static HOLD_WHEN_LOCKED: AtomicBool = AtomicBool::new(false);
 /// How often the lock is looked at, for the phone to stop within moments of it.
 const LOCK_LOOK_EVERY: std::time::Duration = std::time::Duration::from_secs(2);
+/// How often the lock is looked at on Windows while it reports locks and
+/// unlocks as they happen: only in case one is missed.
+#[cfg(windows)]
+const LOCK_LOOK_WITH_EVENTS: std::time::Duration = std::time::Duration::from_secs(30);
+/// After Windows reports a lock or unlock, the lock is looked at this often for
+/// [`LOCK_FOLLOW_UP_FOR`]: the report can come a moment before the session
+/// shows the change, and the next look would otherwise be the fallback's.
+const LOCK_FOLLOW_UP_EVERY: std::time::Duration = std::time::Duration::from_millis(400);
+const LOCK_FOLLOW_UP_FOR: std::time::Duration = std::time::Duration::from_secs(5);
+/// Wakes [`start_lock_watch`] when the setting or the session's lock changes.
+static LOCK_WATCH_WAKE: tokio::sync::Notify = tokio::sync::Notify::const_new();
+/// Windows reported a lock or unlock since the watch last looked.
+static SESSION_LOCK_CHANGED: AtomicBool = AtomicBool::new(false);
 
 /// Keys that have a toast, per device, so a snapshot can remove the toasts
 /// of notifications that went away meanwhile.
@@ -54,6 +67,22 @@ static OTP_CODES: Mutex<Option<HashMap<(DeviceId, String), String>>> = Mutex::ne
 /// Last auto-copied OTP and when it was copied, to avoid copying the same code
 /// twice when both a notification and an SMS sync event arrive for one text.
 static LAST_AUTO_OTP: Mutex<Option<(String, Instant)>> = Mutex::new(None);
+
+/// Nectar Island's floating pill shows new phone notifications right now
+/// (macOS, with its Alerts on and nothing more important showing), so their
+/// banners are left out: one notification never shows in two places.
+static ISLAND_TAKES_ALERTS: AtomicBool = AtomicBool::new(false);
+
+/// The notification just posted, when Nectar Island will alert for it
+/// (non-live, allowed app, changed content, and kept in the feed). Only those
+/// are left to the pill; live updates and anything the pill skips still get
+/// their banner.
+static POSTED_FOR_ISLAND: Mutex<Option<(DeviceId, String)>> = Mutex::new(None);
+
+/// The notification just posted when that `(device, key)` was already in the
+/// feed (including from a reconnect snapshot), so a silent `ONLY_ALERT_ONCE`
+/// refresh updates the feed without popping a fresh banner (#1124).
+static POSTED_EXISTING: Mutex<Option<(DeviceId, String)>> = Mutex::new(None);
 
 fn toasted<T>(f: impl FnOnce(&mut HashMap<DeviceId, HashSet<String>>) -> T) -> T {
     f(TOASTED.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(HashMap::new))
@@ -83,8 +112,65 @@ pub fn set_paused(on: bool) {
     PAUSED.store(on, Ordering::Relaxed);
 }
 
+/// Whether the Island's pill would show a new phone notification now (see
+/// [`ISLAND_TAKES_ALERTS`]). Set by the Island as what it shows changes.
+pub fn set_island_takes_alerts(on: bool) {
+    ISLAND_TAKES_ALERTS.store(on, Ordering::Relaxed);
+}
+
+/// Whether the posted notification `(device, key)` is left to the Island:
+/// it takes alerts, and the pill will alert for this post (`posted_for_island`).
+fn left_to_island(
+    takes_alerts: bool,
+    posted_for_island: Option<&(DeviceId, String)>,
+    device: DeviceId,
+    key: &str,
+) -> bool {
+    takes_alerts && posted_for_island.is_some_and(|(d, k)| *d == device && k == key)
+}
+
+/// Whether the floating pill can be seen where it is. On a Mac it isn't over
+/// full-screen apps, so it counts as seen only while the menu bar is on
+/// screen, which NectarLink's menu bar item tells (with the item hidden or
+/// behind the camera housing that can't be told, so the banner shows too).
+fn pill_in_sight() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        crate::platform::tray::item_in_sight()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        true
+    }
+}
+
 pub fn set_hold_when_locked(on: bool) {
     HOLD_WHEN_LOCKED.store(on, Ordering::Relaxed);
+    LOCK_WATCH_WAKE.notify_one();
+}
+
+/// Windows reported that the session was locked or unlocked
+/// (`WM_WTSSESSION_CHANGE`): the lock watch looks at once, and again shortly
+/// after in case the session didn't show it yet.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn session_lock_changed() {
+    SESSION_LOCK_CHANGED.store(true, Ordering::Release);
+    LOCK_WATCH_WAKE.notify_one();
+    crate::discord_presence::session_lock_changed();
+    crate::deck::session_lock_changed();
+}
+
+/// How long the lock watch waits before its next look: `poll_every`, or
+/// sooner while following up a reported lock or unlock (until `follow_up_until`).
+fn next_lock_look(
+    poll_every: std::time::Duration,
+    follow_up_until: Option<std::time::Instant>,
+    now: std::time::Instant,
+) -> std::time::Duration {
+    match follow_up_until {
+        Some(until) if now < until => poll_every.min(LOCK_FOLLOW_UP_EVERY),
+        _ => poll_every,
+    }
 }
 
 /// What a look at the lock changes: `Some` when phones need telling.
@@ -98,13 +184,44 @@ pub fn start_lock_watch() {
     core_host::spawn(async {
         let Some(node) = core_host::wait_for_node().await else { return };
         let mut holding = false;
-        let mut look = tokio::time::interval(LOCK_LOOK_EVERY);
+        // Until when a reported lock or unlock is followed up.
+        let mut follow_up_until = None;
         loop {
-            look.tick().await;
+            // Keeps a wake-up that comes while this looks (`notify_one`).
+            let wake = LOCK_WATCH_WAKE.notified();
+            if SESSION_LOCK_CHANGED.swap(false, Ordering::AcqRel) {
+                follow_up_until = Some(std::time::Instant::now() + LOCK_FOLLOW_UP_FOR);
+            }
             let wanted = HOLD_WHEN_LOCKED.load(Ordering::Relaxed);
-            if let Some(hold) = hold_change(holding, wanted, crate::win::session_locked) {
+            if let Some(hold) = hold_change(holding, wanted, crate::platform::session_locked) {
                 node.hold_notifications(hold).await;
                 holding = hold;
+                // The change showed: nothing left to follow up.
+                follow_up_until = None;
+            }
+            if !wanted && !holding {
+                wake.await;
+                continue;
+            }
+            if !holding && !core_host::has_online_device() {
+                tokio::select! {
+                    () = wake => {}
+                    () = core_host::wait_for_online_device() => {}
+                }
+                continue;
+            }
+            #[cfg(windows)]
+            let poll_every = if crate::platform::tray::has_session_notifications() {
+                LOCK_LOOK_WITH_EVENTS
+            } else {
+                LOCK_LOOK_EVERY
+            };
+            #[cfg(not(windows))]
+            let poll_every = LOCK_LOOK_EVERY;
+            let wait = next_lock_look(poll_every, follow_up_until, std::time::Instant::now());
+            tokio::select! {
+                () = wake => {}
+                () = tokio::time::sleep(wait) => {}
             }
         }
     });
@@ -123,7 +240,13 @@ fn stays_quiet(paused: bool, quiet_when_locked: bool, locked: impl FnOnce() -> b
 /// Whether pop-ups stay quiet now: paused, or the PC is locked and the user
 /// asked for quiet then.
 pub(crate) fn quiet_now() -> bool {
-    stays_quiet(paused(), QUIET_WHEN_LOCKED.load(Ordering::Relaxed), crate::win::session_locked)
+    stays_quiet(paused(), QUIET_WHEN_LOCKED.load(Ordering::Relaxed), crate::platform::session_locked)
+}
+
+/// Whether the user asked the phone's Do Not Disturb to quiet pop-ups here;
+/// incoming calls follow it too (#1058, `calls::dnd_keeps_quiet`).
+pub(crate) fn follows_phone_dnd() -> bool {
+    SYNC_DND.load(Ordering::Relaxed)
 }
 
 pub fn set_sync_dnd(on: bool) {
@@ -180,10 +303,10 @@ pub fn copy_otp(code: &str) {
 /// clipboard again later (`crate::otp::copied`).
 fn copy_otp_as(code: &str, automatically: bool) {
     let trimmed = code.trim();
-    if trimmed.is_empty() {
+    if trimmed.is_empty() || crate::platform::session_locked() {
         return;
     }
-    if let Ok(mark) = crate::win::clipboard::write_secret(trimmed) {
+    if let Ok(mark) = crate::platform::clipboard::write_secret(trimmed) {
         crate::otp::copied(trimmed, automatically, mark);
         crate::bridge::app::show_message(tr!("Notifications", "Code copied"));
     }
@@ -192,6 +315,11 @@ fn copy_otp_as(code: &str, automatically: bool) {
 /// A one-time code arrived from the phone: kept for the shortcut that types
 /// it, and copied when the setting says so.
 pub fn otp_received(code: &str) {
+    // Both text messages and notifications arrive here. Codes always wait
+    // for an unlocked session, even when pop-ups are allowed while locked.
+    if stays_quiet(paused(), true, crate::platform::session_locked) {
+        return;
+    }
     crate::otp::received(code);
     maybe_auto_copy_otp(code);
 }
@@ -203,7 +331,7 @@ pub fn copy_text(title: &str, text: &str) {
     if copied.is_empty() {
         return;
     }
-    if crate::win::clipboard::write(&copied).is_ok() {
+    if crate::platform::clipboard::write(&copied).is_ok() {
         crate::bridge::app::show_message(tr!("Notifications", "Copied"));
     }
 }
@@ -272,10 +400,7 @@ fn save_images(event: &NodeEvent) -> Vec<((DeviceId, String), Option<std::path::
             };
             // Named after the notification and the picture: an update with a
             // new picture gets a new file (the UI caches by name).
-            let name = format!(
-                "{:016x}.jpg",
-                fnv(&[device.to_string().as_bytes(), n.key.as_bytes(), image].concat())
-            );
+            let name = format!("{:016x}.jpg", fnv(&[device.to_string().as_bytes(), n.key.as_bytes(), image]));
             let path = dir.join(name);
             let saved = std::fs::create_dir_all(&dir)
                 .and_then(|()| if path.exists() { Ok(()) } else { std::fs::write(&path, image) });
@@ -290,36 +415,34 @@ fn save_images(event: &NodeEvent) -> Vec<((DeviceId, String), Option<std::path::
         .collect()
 }
 
-/// Deletes pictures older than [`KEEP_IMAGES`].
+/// Deletes notification pictures older than the configured retention period.
 pub fn prune_images() {
-    let Ok(entries) = std::fs::read_dir(images_dir()) else { return };
-    let now = std::time::SystemTime::now();
-    for entry in entries.flatten() {
-        let old = entry
-            .metadata()
-            .and_then(|m| m.modified())
-            .is_ok_and(|t| now.duration_since(t).unwrap_or_default() > keep_images());
-        if old {
-            let _ = std::fs::remove_file(entry.path());
-        }
-    }
+    remove_images(&images_dir(), Some(keep_images()));
 }
 
 fn is_notification_image_file(name: &str) -> bool {
-    !name.starts_with("sms-")
-        && !name.starts_with("mms-")
-        && !name.starts_with("chat-")
-        && !name.starts_with("photo-")
+    name.strip_suffix(".jpg")
+        .is_some_and(|hash| hash.len() == 16 && hash.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
 /// Immediately removes cached notification images from `cache/images/`.
 pub fn clear_cached_images() {
-    let Ok(entries) = std::fs::read_dir(images_dir()) else { return };
+    remove_images(&images_dir(), None);
+}
+
+fn remove_images(dir: &std::path::Path, keep: Option<std::time::Duration>) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    let now = std::time::SystemTime::now();
     for entry in entries.flatten() {
-        let path = entry.path();
-        let is_notif = path.file_name().and_then(|n| n.to_str()).is_some_and(is_notification_image_file);
-        if is_notif {
-            let _ = std::fs::remove_file(path);
+        if entry.file_name().to_str().is_some_and(is_notification_image_file)
+            && keep.is_none_or(|age| {
+                entry
+                    .metadata()
+                    .and_then(|m| m.modified())
+                    .is_ok_and(|t| now.duration_since(t).unwrap_or_default() > age)
+            })
+        {
+            let _ = std::fs::remove_file(entry.path());
         }
     }
 }
@@ -341,8 +464,10 @@ pub fn cached_image_bytes() -> u64 {
         .sum()
 }
 
-fn fnv(bytes: &[u8]) -> u64 {
-    bytes.iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3))
+fn fnv(parts: &[&[u8]]) -> u64 {
+    parts.iter().fold(0xcbf2_9ce4_8422_2325_u64, |hash, part| {
+        part.iter().fold(hash, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3))
+    })
 }
 
 /// Saves the app icons an event carries; returns where each app's went.
@@ -368,18 +493,44 @@ fn save_icons(event: &NodeEvent) -> Vec<(String, std::path::PathBuf)> {
         .collect()
 }
 
+/// Whether a silent notification update should stay quiet instead of popping a
+/// fresh desktop toast (#1124). Live updates keep updating their progress bar.
+fn suppress_silent_update(silent: bool, is_live: bool, seen_before: bool) -> bool {
+    silent && !is_live && seen_before
+}
+
 /// Folds an event into the hub, saving icons first.
 pub fn apply(event: &NodeEvent) {
+    let mut island_alerted = None;
+    let mut existed_before = None;
     let icons = save_icons(event);
     let images = save_images(event);
     core_host::host().hub.update(|s| {
+        let before = s.notification_alert_revision;
+        if let NodeEvent::NotificationPosted { device, notification } = event
+            && s.notifications.iter().any(|v| v.device == *device && v.notification.key == notification.key)
+        {
+            existed_before = Some((*device, notification.key.clone()));
+        }
         let mut changes = Changes::NONE;
         for (app, path) in icons {
             changes |= s.set_app_icon(&app, path);
         }
         changes |= s.apply_with_images(event, images);
+        if cfg!(target_os = "macos")
+            && s.notification_alert_revision != before
+            && let NodeEvent::NotificationPosted { device, notification } = event
+        {
+            island_alerted = Some((*device, notification.key.clone()));
+        }
         changes
     });
+    if matches!(event, NodeEvent::NotificationPosted { .. }) {
+        *POSTED_EXISTING.lock().unwrap_or_else(|e| e.into_inner()) = existed_before;
+    }
+    if cfg!(target_os = "macos") && matches!(event, NodeEvent::NotificationPosted { .. }) {
+        *POSTED_FOR_ISLAND.lock().unwrap_or_else(|e| e.into_inner()) = island_alerted;
+    }
 }
 
 /// Shows, updates or removes toasts after an event.
@@ -394,8 +545,11 @@ pub fn update_toasts(event: &NodeEvent) {
         }
         NodeEvent::NotificationsReset { device, items } => {
             for n in items {
-                if let Some(code) = notification_otp(n) {
+                let rule = core_host::host().hub.read(|s| s.app_rule(&n.app));
+                if let Some(code) = visible_code(n, rule) {
                     otp_codes(|c| c.insert((*device, n.key.clone()), code));
+                } else {
+                    otp_codes(|c| c.remove(&(*device, n.key.clone())));
                 }
             }
             let keep: HashSet<&str> = items.iter().map(|n| n.key.as_str()).collect();
@@ -454,15 +608,14 @@ fn live_toast_progress(n: &Notification) -> Option<toast::Progress> {
     Some(toast::Progress { status, value, label })
 }
 
+fn visible_code(n: &Notification, rule: AppRule) -> Option<String> {
+    (rule != AppRule::Hidden).then(|| notification_otp(n)).flatten()
+}
+
 fn show(device: DeviceId, n: &Notification) {
     // Cleared here already: the same post sent again doesn't pop up again.
     if core_host::host().hub.read(|s| s.is_cleared(device, n)) {
         return;
-    }
-    let otp = notification_otp(n);
-    if let Some(code) = &otp {
-        otp_codes(|c| c.insert((device, n.key.clone()), code.clone()));
-        otp_received(code);
     }
     let (device_name, icon, rule, image, phone_dnd) = core_host::host().hub.read(|s| {
         let dnd = s.toggles.get(&device).is_some_and(|t| t.dnd);
@@ -474,12 +627,30 @@ fn show(device: DeviceId, n: &Notification) {
             dnd,
         )
     });
+    let otp = visible_code(n, rule);
+    if let Some(code) = &otp {
+        otp_codes(|c| c.insert((device, n.key.clone()), code.clone()));
+        otp_received(code);
+    } else {
+        otp_codes(|c| c.remove(&(device, n.key.clone())));
+    }
     // The user chose no pop-ups (or nothing at all) for this app, or the phone
     // is in Do Not Disturb while DND quieting is turned on.
     if rule != AppRule::Show || (SYNC_DND.load(Ordering::Relaxed) && phone_dnd) {
         return;
     }
-    if stays_quiet(paused(), QUIET_WHEN_LOCKED.load(Ordering::Relaxed), crate::win::session_locked) {
+    if stays_quiet(paused(), QUIET_WHEN_LOCKED.load(Ordering::Relaxed), crate::platform::session_locked) {
+        return;
+    }
+    crate::media_interruptions::notification(n.sounded && !n.silent);
+    let posted_for_island = POSTED_FOR_ISLAND.lock().unwrap_or_else(|e| e.into_inner()).take();
+    let was_existing = POSTED_EXISTING
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .take()
+        .is_some_and(|(d, k)| d == device && k == n.key);
+    let takes_alerts = ISLAND_TAKES_ALERTS.load(Ordering::Relaxed) && pill_in_sight();
+    if left_to_island(takes_alerts, posted_for_island.as_ref(), device, &n.key) {
         return;
     }
     let progress = live_toast_progress(n);
@@ -492,6 +663,14 @@ fn show(device: DeviceId, n: &Notification) {
         }
     } else {
         live_toasts(|l| l.remove(&id));
+    }
+    // Android still reports an ONLY_ALERT_ONCE notification when its app
+    // re-posts it (for instance Telegram cold-starting hours later). That
+    // update is silent on the phone, so it refreshes the feed here without
+    // popping a fresh banner (#1124).
+    let already_toasted = toasted(|t| t.get(&device).is_some_and(|keys| keys.contains(&n.key)));
+    if suppress_silent_update(n.silent, progress.is_some(), already_toasted || was_existing) {
+        return;
     }
     let mut actions: Vec<(String, String)> = Vec::new();
     if otp.is_some() {
@@ -515,6 +694,7 @@ fn show(device: DeviceId, n: &Notification) {
         silent: n.silent,
         progress: progress.clone(),
         call: false,
+        persistent: false,
     };
     toasted(|t| t.entry(device).or_default().insert(n.key.clone()));
     if progress.is_some() {
@@ -586,6 +766,21 @@ pub fn on_toast(event: ToastEvent) {
         {
             return;
         }
+        // Phone disconnected alert: opening shows the app; dismissing does nothing.
+        ToastEvent::Dismissed { device, .. } | ToastEvent::Action { device, .. }
+            if device == crate::disconnect_alerts::TOAST_GROUP =>
+        {
+            return;
+        }
+        ToastEvent::Opened { device, .. } if device == crate::disconnect_alerts::TOAST_GROUP => {
+            return crate::bridge::app::request_activation();
+        }
+        // Photo backup's notice: opening it opens the app, as below.
+        ToastEvent::Dismissed { device, .. } | ToastEvent::Action { device, .. }
+            if device == crate::photo_backup::TOAST_GROUP =>
+        {
+            return;
+        }
         ToastEvent::Action { device, action, .. } if device == crate::clipboard::TOAST_GROUP => {
             if action == crate::clipboard::ACTION_CLIP_SUGGESTION {
                 crate::clipboard::run_last_suggestion();
@@ -606,6 +801,23 @@ pub fn on_toast(event: ToastEvent) {
         ToastEvent::Opened { device, key } if device == crate::report_requests::TOAST_GROUP => {
             return crate::report_requests::on_opened(key);
         }
+        // An agent asking: opening the toast or its Open button shows the app
+        // and its confirmation. Allowing or denying stays in the app.
+        ToastEvent::Opened { device, .. } if device == crate::agents::TOAST_GROUP => {
+            return crate::bridge::app::request_activation();
+        }
+        ToastEvent::Action { device, action, .. }
+            if device == crate::agents::TOAST_GROUP && action == crate::agents::ACTION_OPEN =>
+        {
+            return crate::bridge::app::request_activation();
+        }
+        ToastEvent::Dismissed { device, .. }
+        | ToastEvent::Action { device, .. }
+        | ToastEvent::Reply { device, .. }
+            if device == crate::agents::TOAST_GROUP =>
+        {
+            return;
+        }
         // A note in the chat with a device: opening shows the chat.
         ToastEvent::Opened { device, .. }
         | ToastEvent::Action { device, .. }
@@ -620,6 +832,8 @@ pub fn on_toast(event: ToastEvent) {
     match event {
         ToastEvent::Opened { device, key } => {
             if let Ok(dev) = device.parse::<DeviceId>() {
+                // Opened from its pop-up: it's been looked at (#1104).
+                crate::badges::notification_seen(dev, &key);
                 // A text opens its conversation, at the message.
                 if let Some(text) = text_notification(dev, &key)
                     && crate::messages::open_from_notification(dev, text)
@@ -646,7 +860,7 @@ pub fn on_toast(event: ToastEvent) {
                 });
                 if let Some((pkg, app_name)) = app_target {
                     let label = if app_name.is_empty() { pkg.clone() } else { app_name };
-                    crate::mirror::start_app(dev, pkg, label);
+                    crate::mirror::start_app_from_notification(dev, pkg, label, key);
                     return;
                 }
             }
@@ -659,7 +873,7 @@ pub fn on_toast(event: ToastEvent) {
                         s.notifications
                             .iter()
                             .find(|n| n.device == dev && n.notification.key == key)
-                            .and_then(|n| notification_otp(&n.notification))
+                            .and_then(|n| visible_code(&n.notification, s.app_rule(&n.notification.app)))
                     })
                 });
                 if let Some(code) = code {
@@ -720,9 +934,25 @@ pub fn set_app_rule(app: &str, rule: AppRule) {
             .collect()
     });
     for (device, key) in shown {
+        otp_codes(|c| c.remove(&(device, key.clone())));
         toasted(|t| t.get_mut(&device).map(|keys| keys.remove(&key)));
         live_toasts(|l| l.remove(&(device, key.clone())));
         toast::remove(&device.to_string(), &key);
+    }
+}
+
+/// Takes an app off the Settings list, with its rule (#1063). A hidden one
+/// is no longer kept on the phones, so its next notification reaches this
+/// PC and brings it back.
+pub fn forget_app(app: &str) {
+    let mut hidden = false;
+    core_host::host().hub.update(|s| {
+        hidden = s.app_rule(app) == AppRule::Hidden;
+        s.forget_app(app)
+    });
+    if hidden {
+        crate::badges::publish();
+        send_hidden_apps();
     }
 }
 
@@ -748,6 +978,8 @@ pub fn dismiss(device: &str, key: String) {
 /// Runs a notification's action on the phone (`reply` for a reply action).
 pub fn run_action(device: &str, key: String, action: String, reply: Option<String>) {
     let (Ok(device), Some(node)) = (device.parse::<DeviceId>(), core_host::node()) else { return };
+    // Acted on here: it's been looked at (#1104).
+    crate::badges::notification_seen(device, &key);
     let hub = &core_host::host().hub;
     // A reply shows under its notification right away, faded until the
     // phone has taken it.
@@ -778,6 +1010,56 @@ mod tests {
     use nectarlink_core::NotificationLive;
 
     use super::*;
+
+    #[test]
+    fn hashing_picture_parts_keeps_existing_cache_names() {
+        assert_eq!(fnv(&[b"h", b"el", b"lo"]), 0xa430_d846_80aa_bd0b);
+    }
+
+    #[test]
+    fn notification_cleanup_keeps_message_state_and_avatars() {
+        let dir = tempfile::tempdir().unwrap();
+        let others =
+            ["sms-seen-1.json", "sms-1.jpg", "chat-a.jpg", "call-a.jpg", "contact-a.jpg", "pccontact-a.jpg"];
+        for keep in [Some(keep_images()), None] {
+            let picture = "0123456789abcdef.jpg";
+            for name in others.into_iter().chain([picture]) {
+                std::fs::File::create(dir.path().join(name))
+                    .unwrap()
+                    .set_modified(std::time::SystemTime::UNIX_EPOCH)
+                    .unwrap();
+            }
+            remove_images(dir.path(), keep);
+            assert!(!dir.path().join(picture).exists());
+            assert!(others.iter().all(|name| dir.path().join(name).exists()));
+        }
+    }
+
+    #[test]
+    fn a_new_notification_is_left_to_the_island_only_while_it_takes_alerts() {
+        let phone = DeviceId([0x21; 32]);
+        let posted = (phone, "chat".to_owned());
+        assert!(left_to_island(true, Some(&posted), phone, "chat"));
+        assert!(!left_to_island(false, Some(&posted), phone, "chat"), "Alerts off, or something else shows");
+    }
+
+    #[test]
+    fn notifications_the_island_skips_keep_their_banner() {
+        let phone = DeviceId([0x23; 32]);
+        // Live updates and anything the pill didn't alert on keep their banner.
+        assert!(!left_to_island(true, None, phone, "chat"));
+        let posted = (phone, "other".to_owned());
+        assert!(!left_to_island(true, Some(&posted), phone, "chat"));
+        assert!(!left_to_island(true, Some(&posted), DeviceId([0x24; 32]), "other"));
+    }
+
+    #[test]
+    fn silent_updates_for_seen_notifications_do_not_pop_up_again() {
+        assert!(suppress_silent_update(true, false, true));
+        assert!(!suppress_silent_update(true, false, false), "first arrival still shows");
+        assert!(!suppress_silent_update(false, false, true), "non-silent update still alerts");
+        assert!(!suppress_silent_update(true, true, true), "live updates still update progress");
+    }
 
     #[test]
     fn copies_the_text_with_or_without_its_title() {
@@ -833,6 +1115,27 @@ mod tests {
         assert_eq!(hold_change(false, false, || panic!("no need to look")), None);
     }
 
+    #[test]
+    fn a_reported_lock_is_looked_at_again_soon_not_at_the_fallback() {
+        use std::time::{Duration, Instant};
+        let now = Instant::now();
+        let fallback = Duration::from_secs(30);
+        // Windows reported a lock the session doesn't show yet: the next look is soon.
+        let wait = next_lock_look(fallback, Some(now + LOCK_FOLLOW_UP_FOR), now);
+        assert!(wait <= Duration::from_millis(500), "{wait:?}");
+        assert!(wait >= Duration::from_millis(300), "{wait:?}");
+        // Still soon near the end of the follow-up, and back to the fallback after it.
+        let near_end = now + LOCK_FOLLOW_UP_FOR - Duration::from_millis(1);
+        assert_eq!(next_lock_look(fallback, Some(now + LOCK_FOLLOW_UP_FOR), near_end), LOCK_FOLLOW_UP_EVERY);
+        assert_eq!(next_lock_look(fallback, Some(now), now + Duration::from_millis(1)), fallback);
+        assert_eq!(next_lock_look(fallback, None, now), fallback);
+        // A poll that is already quicker isn't slowed down.
+        assert_eq!(
+            next_lock_look(Duration::from_millis(100), Some(now + LOCK_FOLLOW_UP_FOR), now),
+            Duration::from_millis(100)
+        );
+    }
+
     fn make_note(title: Option<&str>, text: Option<&str>) -> Notification {
         Notification {
             key: "k1".into(),
@@ -845,11 +1148,21 @@ mod tests {
             actions: Vec::new(),
             silent: false,
             ongoing: false,
+            sounded: false,
             icon: None,
             image: None,
             live: None,
             conversation: None,
         }
+    }
+
+    #[test]
+    fn only_visible_apps_supply_codes() {
+        let n = make_note(None, Some("Your verification code is 482913"));
+        assert_eq!(visible_code(&n, AppRule::Hidden), None);
+        assert_eq!(visible_code(&n, AppRule::Quiet).as_deref(), Some("482913"));
+        assert!(stays_quiet(false, true, || true));
+        assert!(stays_quiet(true, true, || false));
     }
 
     #[test]

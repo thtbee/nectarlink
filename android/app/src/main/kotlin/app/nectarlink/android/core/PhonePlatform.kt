@@ -7,27 +7,29 @@ import app.nectarlink.android.unlock.UnlockPrompts
 import app.nectarlink.core.LinuxUnlockAttempt
 import app.nectarlink.core.UnlockRefusal
 import android.app.Notification
-import android.app.PendingIntent
-import android.app.RemoteInput
 import android.content.Context
-import android.content.Intent
 import android.os.Build
-import android.os.Bundle
 import android.util.Log
+import app.nectarlink.android.BuildConfig
+import app.nectarlink.android.R
 import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.android.camera.ContinuityCameraRequests
 import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.contacts.PhoneContacts
+import app.nectarlink.android.notifications.NotificationActions
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.media.PhoneMedia
 import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.mirror.AppManage
 import app.nectarlink.android.mirror.AppWindows
 import app.nectarlink.android.mirror.InputService
 import app.nectarlink.android.mirror.MirrorRequest
 import app.nectarlink.android.mirror.MirrorRequests
 import app.nectarlink.android.mirror.MirrorService
 import app.nectarlink.android.mirror.PcSoundVolume
+import app.nectarlink.android.mirror.PcTyping
+import app.nectarlink.android.mirror.SoundFallback
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.sms.SmsNotificationMatch
 import app.nectarlink.android.storage.PhoneStorage
@@ -106,6 +108,8 @@ internal class PhonePlatform(
     private val nameOf: (String) -> String = { "" },
     /** Notifies when a PC starts or stops typing on this phone without mirroring. */
     private val onKeyboardFromPc: (String, Boolean) -> Unit = { _, _ -> },
+    /** Notifies when a clip from a paired device was written to this phone's clipboard (#1315). */
+    private val onClipboardSynced: () -> Unit = {},
 ) : Platform {
     private val context = context.applicationContext
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -114,17 +118,37 @@ internal class PhonePlatform(
 
     override fun stopRinging() = ringer.stopRinging()
 
-    override fun setClipboard(text: String): Boolean = PhoneClipboard.write(context, text)
+    override fun setClipboard(text: String): Boolean = PhoneClipboard.write(context, text).also {
+        if (it) {
+            PhoneClipboard.recordSyncedText(context, text, null)
+            onClipboardSynced()
+        }
+    }
 
-    override fun setClipboardPrivate(text: String): Boolean = PhoneClipboard.writeSensitive(context, text)
+    override fun setClipboardPrivate(text: String): Boolean = PhoneClipboard.writeSensitive(context, text).also {
+        if (it) {
+            PhoneClipboard.recordSyncedText(context, text, null)
+            onClipboardSynced()
+        }
+    }
 
     override fun clearClipboardPrivate(text: String) = PhoneClipboard.clearSensitive(context, text)
 
     override fun setClipboardRich(text: String, html: String?, rtf: String?): Boolean =
-        PhoneClipboard.write(context, text, html)
+        PhoneClipboard.write(context, text, html).also {
+            if (it) {
+                PhoneClipboard.recordSyncedText(context, text, html)
+                onClipboardSynced()
+            }
+        }
 
     override fun setClipboardImage(mime: String, bytes: ByteArray): Boolean =
-        PhoneClipboard.writeImage(context, mime, bytes)
+        PhoneClipboard.writeImage(context, mime, bytes).also {
+            if (it) {
+                PhoneClipboard.recordSyncedNonText(context)
+                onClipboardSynced()
+            }
+        }
 
     override fun mediaCommand(player: String, action: MediaAction, position: ULong?) =
         media.command(player, action, position)
@@ -149,9 +173,21 @@ internal class PhonePlatform(
     override fun photoList(album: String?, before: Long?, beforeId: String, limit: UInt): List<PhotoItem> =
         RecentPhotos.list(context, album, before, beforeId, limit.toInt())
 
-    override fun photoDelete(ids: List<String>): UInt = RecentPhotos.moveToTrash(context, ids).toUInt()
+    override fun photoDelete(ids: List<String>): UInt {
+        // The Play build has no All files access: Android's own "Move to trash?" asks on
+        // the phone, and the PC's list follows once the user says yes (none gone yet).
+        if (BuildConfig.PLAY && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !PhoneStorage.hasAllFilesAccess(context)) {
+            // Which PC asked doesn't come with it: "Your PC" (a sentence starts with it).
+            val pc = context.getString(R.string.your_pc).replaceFirstChar { it.titlecase() }
+            PhoneConfirm.trash(context, pc, RecentPhotos.contentUris(ids))
+            return 0u
+        }
+        return RecentPhotos.moveToTrash(context, ids).toUInt()
+    }
 
     override fun photoThumbs(ids: List<String>): List<PhotoThumb> = RecentPhotos.thumbs(context, ids)
+
+    override fun endCallIfIdle(id: String): Boolean = calls().endCallIfIdle(id)
 
     override fun callCommand(id: String, command: CallCommand): Boolean =
         appCalls().command(id, command) ?: calls().command(id, command)
@@ -177,9 +213,10 @@ internal class PhonePlatform(
      * helper runs the command on its own).
      */
     override fun appUninstallRequested(pcId: String, pkg: String): Boolean {
-        if (!app.nectarlink.services.client.NectarlinkServiceContract.isAllowedUninstallPackage(pkg, context.packageName) ||
-            !Elevated.hasCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_UNINSTALL_PACKAGES)
-        ) {
+        if (!AppManage.canUninstall(context, pkg)) return false
+        if (BuildConfig.PLAY) return uninstallWithDialog(pcId, pkg)
+        if (!AppManage.isOn(context, pcId)) return false
+        if (!Elevated.hasCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_UNINSTALL_PACKAGES)) {
             return false
         }
         if (!Elevated.runCommand("pm uninstall $pkg")) return false
@@ -190,6 +227,37 @@ internal class PhonePlatform(
         }
         return false
     }
+
+    /**
+     * The Google Play build's uninstall: Android's own dialog on the phone, with or
+     * without Elevated (never `pm uninstall`). True once the user said yes and the app
+     * is gone, within the time the PC waits for an answer.
+     */
+    private fun uninstallWithDialog(pcId: String, pkg: String): Boolean {
+        val info = runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: return false
+        val label = runCatching { context.packageManager.getApplicationLabel(info).toString() }.getOrDefault(pkg)
+        val pc = nameOf(pcId).ifEmpty { context.getString(R.string.your_pc).replaceFirstChar { it.titlecase() } }
+        // The PC waits 20 s for the answer (node.rs uninstall_phone_app); the ask lasts as long.
+        PhoneConfirm.uninstall(context, pc, pkg, label, waitMs = UNINSTALL_WAITS * 250L)
+        repeat(UNINSTALL_WAITS) {
+            Thread.sleep(250)
+            val installed = runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess
+            if (!installed) {
+                PhoneConfirm.uninstalled(context, pkg)
+                return true
+            }
+        }
+        // The PC is told it wasn't uninstalled: the phone no longer offers it.
+        PhoneConfirm.gaveUp(context, pkg)
+        return false
+    }
+
+    /**
+     * A PC asked to do [action] to [pkg] (#762): through the Elevated helper,
+     * after the per-PC switch and the apps the phone protects ([AppManage]).
+     */
+    override fun appManageRequested(pcId: String, pkg: String, action: String): app.nectarlink.core.AppManageResult =
+        AppManage.run(context, pcId, pkg, action)
 
     override fun mirrorRequested(pcId: String, options: MirrorOptions): Boolean =
         if (options.app != null) {
@@ -206,15 +274,36 @@ internal class PhonePlatform(
                 options.stayAwake,
                 options.screenOff,
                 options.soundOnly,
+                noPrompt = options.soundOnly && options.noPrompt,
             )
             // Elevated shares at once, unless the user wants this PC to ask each time.
             val ask = app.nectarlink.android.mirror.MirrorAsk.isOn(context, pcId)
-            if (Elevated.running && !ask && MirrorService.startElevated(context, request)) {
-                true
+            val elevated = Elevated.running && !ask
+            // The sound alone, once the helper couldn't record it (#1061).
+            val sound = if (request.soundOnly && elevated) {
+                SoundFallback.start(request.noPrompt, Elevated.helperGeneration)
             } else {
-                onMirror(pcId, request)
+                SoundFallback.Start.Helper
+            }
+            when {
+                sound == SoundFallback.Start.Refuse -> false
+                sound == SoundFallback.Start.Helper && elevated && MirrorService.startElevated(context, request) -> true
+                // App windows go without their sound rather than ask for it.
+                request.noPrompt -> false
+                else -> {
+                    if (sound == SoundFallback.Start.Prompt) SoundFallback.prompted(Elevated.helperGeneration)
+                    onMirror(pcId, request)
+                }
             }
         }
+
+    /**
+     * The phone's screen was lit on the phone (#1424): the mirror and app
+     * windows of [only] (every PC when null) stop turning it off, for the rest
+     * of their mirroring, until their PC asks again. The PCs it was off for.
+     */
+    fun screenLitHere(only: String?): Set<String> =
+        setOfNotNull(MirrorService.screenLitHere(only)) + appWindows.screenLitHere(only)
 
     override fun mirrorPowerRequested(pcId: String, stayAwake: Boolean, screenOff: Boolean) {
         MirrorService.setPower(pcId, stayAwake, screenOff)
@@ -230,7 +319,12 @@ internal class PhonePlatform(
     override fun mirrorStopRequested(pcId: String, session: UInt) {
         // No more typing from that PC: a password it typed isn't kept.
         InputService.forgetTyping()
-        if (session != SCREEN) return appWindows.close(pcId, session)
+        // Nor fingers it held down for a game (#739), should the link have dropped mid-press.
+        if (session != SCREEN) {
+            appWindows.displayOf(pcId, session)?.let { Elevated.liftFingers(it) }
+            return appWindows.close(pcId, session)
+        }
+        Elevated.liftFingers(null)
         onKeyboardFromPc(pcId, false)
         MirrorRequests.dismiss(context, pcId)
         MirrorService.stop(pcId)
@@ -238,6 +332,10 @@ internal class PhonePlatform(
 
     override fun mirrorKeyframeRequested(pcId: String, session: UInt) =
         if (session == SCREEN) MirrorService.keyframe(pcId) else appWindows.keyframe(pcId, session)
+
+    override fun mirrorOpenNotification(pcId: String, session: UInt, key: String) {
+        appWindows.openNotification(pcId, session, key)
+    }
 
     override fun mirrorResizeRequested(pcId: String, session: UInt, width: UInt, height: UInt, zoom: UInt) {
         if (session != SCREEN) appWindows.resize(pcId, session, width.toInt(), height.toInt(), zoom.toInt())
@@ -248,6 +346,9 @@ internal class PhonePlatform(
     override fun pointerEnter(pcId: String, edge: String, y: Float): PointerScreen? {
         if (edge != "left" && edge != "right") return null
         val info = Elevated.pointerStart(edge, y) ?: return null
+        // Its keys type on the phone now: with Assist on demand, Assist comes
+        // on for them, to hide the phone's keyboard as they type (#892, #921).
+        app.nectarlink.android.banking.AssistOnDemand.pointer(context, pcId, true)
         return PointerScreen(info.width.toUInt(), info.height.toUInt(), info.scale)
     }
 
@@ -259,6 +360,8 @@ internal class PhonePlatform(
         Elevated.pointerWhere()?.let { (x, y) -> PointerPosition(x, y) }
 
     override fun pointerLeave(pcId: String) {
+        app.nectarlink.android.mirror.SoftKeyboardHider.onSessionEnded(pcId)
+        app.nectarlink.android.banking.AssistOnDemand.pointer(context, pcId, false)
         Elevated.pointerStop()
     }
 
@@ -270,13 +373,36 @@ internal class PhonePlatform(
     // Real events when Elevated runs; gestures through the accessibility service otherwise.
     override fun mirrorInput(pcId: String, session: UInt, requested: MirrorInputEvent) {
         lastMirrorInput = pcId to session
+        // Hide the phone's on-screen keyboard while a PC types on its screen (#921).
+        if (session == SCREEN) {
+            when (requested) {
+                is MirrorInputEvent.Text -> app.nectarlink.android.mirror.SoftKeyboardHider.onTypingInput(pcId)
+                is MirrorInputEvent.Key -> when {
+                    requested.key == "lock" -> app.nectarlink.android.mirror.SoftKeyboardHider.onReset()
+                    app.nectarlink.android.mirror.SoftKeyboardState.isTypingKey(requested.key) ->
+                        app.nectarlink.android.mirror.SoftKeyboardHider.onTypingInput(pcId)
+                }
+                else -> {}
+            }
+        }
         // Send needs the accessibility service. Without it, it's a plain Enter.
         var input = requested
         if (requested is MirrorInputEvent.Key && requested.key == "send") {
             // An app window's box is on that window's display, not the screen's (#220).
             val display = if (session == SCREEN) null else appWindows.displayOf(pcId, session)
-            if ((session == SCREEN || display != null) && InputService.pressSend(display)) return
-            input = MirrorInputEvent.Key("enter")
+            val enter = MirrorInputEvent.Key("enter")
+            if (session == SCREEN || display != null) {
+                val queued = InputService.pressSend(display) {
+                    if (session == SCREEN) {
+                        Elevated.takesInput(InputService.running) && Elevated.handle(enter)
+                    } else {
+                        appWindows.input(pcId, session, enter)
+                        true
+                    }
+                }
+                if (queued) return
+            }
+            input = enter
         }
         if (session != SCREEN) return appWindows.input(pcId, session, input)
         if (input is MirrorInputEvent.Key) {
@@ -292,11 +418,21 @@ internal class PhonePlatform(
                 }
             }
         }
-        if (input is MirrorInputEvent.Text && input.text.any { it.code > 127 } && InputService.running) {
-            InputService.handle(input)
+        if (input is MirrorInputEvent.Text && PcTyping.assistFirst(input.text, InputService.running)) {
+            // A word from the PC's input method, an emoji, an accented letter: Assist writes it
+            // into the field. Where it can't, the helper pastes it, as with Assist off (#1249).
+            val typed: MirrorInputEvent.Text = input
+            InputService.typeOr(typed.text) {
+                if (Elevated.handle(typed)) InputService.forgetTyping()
+            }
             return
         }
-        if (!Elevated.handle(input)) {
+        // A phone that refuses the helper's taps (Xiaomi without USB debugging (Security
+        // settings), #1288) gets them through Assist when it's on.
+        if (!Elevated.takesInput(InputService.running) || !Elevated.handle(input)) {
+            // Assist plays one finger's finished gesture: another finger (#739) would
+            // only spoil it, and the PC sends them only while the helper runs.
+            if (input is MirrorInputEvent.Touch && input.pointer.toInt() != 0) return
             InputService.handle(input)
         } else if (input is MirrorInputEvent.Key || input is MirrorInputEvent.Text ||
             (input is MirrorInputEvent.Touch && input.action == TouchPhase.DOWN)
@@ -337,10 +473,11 @@ internal class PhonePlatform(
             UnlockPrompts.keyRefused(context, pcName)
             throw UnlockRefusal.Unsupported()
         }
-        val authorized = UnlockPrompts.ask(context, pcName, userName, enroll = true, cipher, ENROLL_WAIT_MS)
-        if (authorized == null) {
+        val authorized = try {
+            UnlockPrompts.ask(context, pcName, userName, enroll = true, cipher, ENROLL_WAIT_MS)
+        } catch (refusal: UnlockRefusal) {
             UnlockKeys.forget(pc, user)
-            throw UnlockRefusal.Declined()
+            throw refusal
         }
         return runCatching { UnlockKeys.wrapped(authorized, authorized.doFinal(key)) }
             .getOrElse { throw UnlockRefusal.Declined() }
@@ -353,8 +490,8 @@ internal class PhonePlatform(
         } catch (_: UnlockKeys.KeyGone) {
             throw UnlockRefusal.KeyGone()
         }
+        // Declined, or Dismissed when the prompt closed without an answer (#929).
         val authorized = UnlockPrompts.ask(context, pcName, userName, enroll = false, cipher, UNLOCK_WAIT_MS)
-            ?: throw UnlockRefusal.Declined()
         // A key that doesn't decrypt it (a changed copy on the PC) gives nothing back.
         return runCatching { authorized.doFinal(UnlockKeys.ciphertext(wrapped)) }
             .getOrElse { throw UnlockRefusal.KeyGone() }
@@ -422,7 +559,13 @@ internal class PhonePlatform(
         mainHandler.post { ContinuityCameraRequests.cancelFromPc(context, pcId, requestId) }
     }
 
-    override fun phoneApps(): List<PhoneApp> = AppWindows.list(context)
+    /** The apps a PC may show: on Play, only once the user allowed it (its disclosure). */
+    override fun phoneApps(withOff: Boolean): List<PhoneApp> =
+        if (app.nectarlink.android.ui.Disclosures.appsShared(context)) AppWindows.list(context, withOff) else emptyList()
+
+    /** Every app of the main user, for a PC's System apps (#762), through the Elevated helper. */
+    override fun allPhoneApps(): List<PhoneApp> =
+        if (app.nectarlink.android.ui.Disclosures.appsShared(context)) AppManage.allApps(context) else emptyList()
 
     override fun smsThreads(limit: UInt): List<SmsThread> = sms().threads(limit.toInt())
 
@@ -438,6 +581,9 @@ internal class PhonePlatform(
 
     override fun smsSendOn(to: List<String>, body: String, attachments: List<SmsAttachment>, sim: String): Boolean =
         sms().send(to, body, attachments, sim)
+
+    override fun smsSendGroup(to: List<String>, body: String, attachments: List<SmsAttachment>, sim: String?): Boolean =
+        sms().sendGroup(to, body, attachments, sim)
 
     /**
      * Marks a conversation read the way its messaging app does: by its notification's
@@ -471,11 +617,13 @@ internal class PhonePlatform(
     /**
      * Deletes a conversation ([messages] empty), or only those of its messages, from the phone's
      * messages, through the Elevated helper. The PC asked after its user chose to: not undoable.
+     * [before] (ms) bounds a whole conversation to what the PC showed: a text dated after it,
+     * which the user never saw, stays.
      */
-    override fun smsDelete(thread: String, messages: List<String>): Boolean {
+    override fun smsDelete(thread: String, messages: List<String>, before: Long?): Boolean {
         val id = thread.toLongOrNull()?.takeIf { it > 0 && thread.all { c -> c in '0'..'9' } } ?: return false
         val ids = messages.map { PhoneSms.parseMessageId(it) ?: return false }
-        return Elevated.deleteSms(id, ids)
+        return Elevated.deleteSms(id, ids, before)
     }
 
     private fun markReadInApp(thread: Long): Boolean {
@@ -490,18 +638,18 @@ internal class PhonePlatform(
             if (n.category != Notification.CATEGORY_MESSAGE) continue
             val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: continue
             if (!SmsNotificationMatch.titleMatches(title, people)) continue
-            val button = n.actions.orEmpty().firstOrNull { action ->
+            val buttonIndex = n.actions.orEmpty().indexOfFirst { action ->
                 action.actionIntent != null &&
-                    SmsNotificationMatch.marksRead(
+                    !action.remoteInputs.orEmpty().any { it.allowFreeFormInput } &&
+                    NotificationActions.isMarkAsRead(
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) action.semanticAction else 0,
                         action.title,
-                        MARK_AS_READ,
                     )
             }
-            Log.i(TAG, "marking ${sbn.packageName}'s conversation read ${if (button != null) "with its button" else "by dismissing it"}")
+            Log.i(TAG, "marking a conversation read ${if (buttonIndex >= 0) "with its button" else "by dismissing it"}")
             done = runCatching {
-                if (button != null) {
-                    button.actionIntent.send(context, 0, Intent(), null, null, null, app.nectarlink.android.notifications.ActionStarts.options())
+                if (buttonIndex >= 0) {
+                    NotificationActions.run(context, listener, sbn.key, "$buttonIndex:read", null)
                 } else {
                     listener.dismiss(sbn.key)
                 }
@@ -512,8 +660,21 @@ internal class PhonePlatform(
 
     override fun smsPart(id: String): SmsPartData? = sms().part(id)
 
+    // A PC's backup of texts and calls (#755): reads only.
+    override fun backupRows(set: app.nectarlink.core.BackupSet, after: Long, limit: UInt): app.nectarlink.core.BackupPage? =
+        if (!StoreCapabilities.backup()) null else
+            app.nectarlink.android.sms.PhoneBackup.rows(context, set, after, limit.toInt().coerceAtLeast(0))
+
+    override fun backupPart(id: Long, offset: ULong, max: UInt): app.nectarlink.core.BackupPartChunk? =
+        if (!StoreCapabilities.backup()) null else
+            app.nectarlink.android.sms.PhoneBackup.part(context, id, offset.toLong(), max.toInt().coerceAtLeast(0))
+
     override fun setPhoneToggle(id: String, value: PhoneToggleValue): Boolean =
         toggles().set(id, value)
+
+    // A PC shows this phone's wallpaper on its Home (docs/protocol/wallpaper.md).
+    override fun phoneWallpaper(): app.nectarlink.core.PhoneWallpaper =
+        app.nectarlink.android.wallpaper.PhoneWallpaper.read(context)
 
     override fun storageList(path: String): List<StorageEntry> = storage().list(path)
 
@@ -528,6 +689,8 @@ internal class PhonePlatform(
 
     override fun storageDelete(path: String, confirmed: Boolean) = storage().delete(path, confirmed)
 
+    override fun storageThumb(path: String): ByteArray = storage().thumb(path)
+
     override fun dismissNotification(key: String) {
         val listener = NotificationListener.instance ?: throw NotificationFailure.Unsupported()
         listener.dismiss(key)
@@ -535,28 +698,7 @@ internal class PhonePlatform(
 
     override fun runNotificationAction(key: String, action: String, reply: String?) {
         val listener = NotificationListener.instance ?: throw NotificationFailure.Unsupported()
-        val sbn = listener.find(key) ?: throw NotificationFailure.NotFound()
-        val target = action.toIntOrNull()?.let { sbn.notification.actions?.getOrNull(it) }
-            ?: throw NotificationFailure.NotFound()
-        val intent = target.actionIntent ?: throw NotificationFailure.NotFound()
-
-        // A reply goes to the app the way the notification shade sends it:
-        // the text as the result of the action's free-form input.
-        val fillIn = Intent()
-        if (reply != null) {
-            val inputs = target.remoteInputs.orEmpty().filter { it.allowFreeFormInput }
-            if (inputs.isEmpty()) throw NotificationFailure.NotFound()
-            val results = Bundle().apply { inputs.forEach { putCharSequence(it.resultKey, reply) } }
-            RemoteInput.addResultsToIntent(inputs.toTypedArray(), fillIn, results)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                RemoteInput.setResultsSource(fillIn, RemoteInput.SOURCE_FREE_FORM_INPUT)
-            }
-        }
-        try {
-            intent.send(context, 0, fillIn, null, null, null, app.nectarlink.android.notifications.ActionStarts.options())
-        } catch (e: PendingIntent.CanceledException) {
-            throw NotificationFailure.NotFound()
-        }
+        NotificationActions.run(context, listener, key, action, reply)
     }
 
     companion object {
@@ -565,8 +707,8 @@ internal class PhonePlatform(
 
         private const val TAG = "PhonePlatform"
 
-        /** Android's own kind for a "Mark as read" button (API 28). */
-        private const val MARK_AS_READ = 2
+        /** Quarter seconds the Play build waits for the user's answer to Android's uninstall dialog: 18 s, under the PC's 20. */
+        private const val UNINSTALL_WAITS = 72
 
         /** The phone's own screen's mirroring session. */
         private const val SCREEN = 0u

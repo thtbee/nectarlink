@@ -4,6 +4,8 @@
 //! (`~/.config/gtk-3.0/bookmarks`) and KDE/freedesktop (`~/.local/share/user-places.xbel`)
 //! file manager sidebar bookmarks.
 
+#![allow(unsafe_code)]
+
 use std::{
     collections::{HashMap, HashSet},
     fs,
@@ -11,7 +13,7 @@ use std::{
         fd::{AsRawFd, FromRawFd, OwnedFd},
         unix::fs::{FileExt, OpenOptionsExt},
     },
-    path::{Component, Path, PathBuf},
+    path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::{
         Arc, Mutex, MutexGuard, OnceLock,
@@ -24,7 +26,7 @@ use nectarlink_core::{DeviceId, LinkState, NodeEvent, StorageEntry};
 
 use crate::core_host;
 use crate::state::{Changes, CoreStatus};
-use crate::storage::{base_sync_dir, folder_names, relative_path_under_root, sanitize_folder_name};
+use crate::storage::{base_sync_dir, folder_names, sanitize_folder_name};
 
 const FUSE_KERNEL_VERSION: u32 = 7;
 const FUSE_KERNEL_MINOR_VERSION: u32 = 27;
@@ -553,29 +555,6 @@ fn remove_xbel_blocks_matching(existing: &str, predicate: impl Fn(&str) -> bool)
     out
 }
 
-/// Converts a local path inside `mount_root` into a normalized forward-slash relative remote path
-/// (`""` for `mount_root` itself). Returns `None` if `local_path` is outside `mount_root` or
-/// contains parent/current directory traversal components.
-pub fn to_remote_rel_path(mount_root: &Path, local_path: &Path) -> Option<String> {
-    if let Ok(stripped) = local_path.strip_prefix(mount_root) {
-        let mut parts: Vec<String> = Vec::new();
-        for comp in stripped.components() {
-            match comp {
-                Component::Normal(os) => {
-                    let s = os.to_string_lossy();
-                    if !s.is_empty() {
-                        parts.push(s.into_owned());
-                    }
-                }
-                Component::CurDir => {}
-                Component::ParentDir | Component::RootDir | Component::Prefix(_) => return None,
-            }
-        }
-        return Some(parts.join("/"));
-    }
-    relative_path_under_root(mount_root, local_path)
-}
-
 #[derive(Debug, Clone)]
 struct InodeMeta {
     is_dir: bool,
@@ -802,7 +781,6 @@ fn parent_and_name(rel_path: &str) -> (&str, &str) {
 }
 
 struct MountedDevice {
-    device: DeviceId,
     device_name: String,
     mount_path: PathBuf,
     stop: Arc<AtomicBool>,
@@ -866,17 +844,6 @@ fn get_mounted_device(device: &DeviceId) -> Option<Arc<MountedDevice>> {
 
 pub fn mounted_path_for(device: &DeviceId) -> Option<PathBuf> {
     get_mounted_device(device).filter(|m| !m.is_dead()).map(|m| m.mount_path.clone())
-}
-
-pub fn sync_root_path_for(device: &DeviceId) -> Option<PathBuf> {
-    mounted_path_for(device)
-}
-
-pub fn open_in_explorer(device: &DeviceId) -> bool {
-    let Some(path) = mounted_path_for(device) else {
-        return false;
-    };
-    super::shell::open_folder(&path).is_ok()
 }
 
 fn gtk_bookmarks_path() -> Option<PathBuf> {
@@ -1041,27 +1008,47 @@ fn recv_fd_via_scm_rights(sock_fd: i32) -> Option<OwnedFd> {
     msg.msg_controllen = cmsg_space as _;
 
     // SAFETY: `msg` references live stack buffers and `sock_fd` is open.
-    let n = unsafe { libc::recvmsg(sock_fd, &mut msg, 0) };
+    let n = unsafe { libc::recvmsg(sock_fd, &mut msg, libc::MSG_CMSG_CLOEXEC) };
     if n < 0 {
         return None;
     }
 
+    let truncated = (msg.msg_flags & libc::MSG_CTRUNC) != 0;
+    // SAFETY: `CMSG_LEN` is a pure size calculation macro.
+    let min_cmsg_len = unsafe { libc::CMSG_LEN(std::mem::size_of::<i32>() as u32) as usize };
+
     // SAFETY: walking the kernel-populated control message headers.
+    let mut received: Option<OwnedFd> = None;
     unsafe {
         let mut cmsg = libc::CMSG_FIRSTHDR(&msg);
         while !cmsg.is_null() {
-            if (*cmsg).cmsg_level == libc::SOL_SOCKET && (*cmsg).cmsg_type == libc::SCM_RIGHTS {
+            #[allow(clippy::unnecessary_cast)]
+            let cmsg_len = (*cmsg).cmsg_len as usize;
+            if (*cmsg).cmsg_level == libc::SOL_SOCKET
+                && (*cmsg).cmsg_type == libc::SCM_RIGHTS
+                && cmsg_len >= min_cmsg_len
+            {
+                let data_len = cmsg_len - min_cmsg_len + std::mem::size_of::<i32>();
+                let fd_count = data_len / std::mem::size_of::<i32>();
                 let fd_ptr = libc::CMSG_DATA(cmsg).cast::<i32>();
-                let received_fd = std::ptr::read_unaligned(fd_ptr);
-                if received_fd >= 0 {
-                    let _ = libc::fcntl(received_fd, libc::F_SETFD, libc::FD_CLOEXEC);
-                    return Some(OwnedFd::from_raw_fd(received_fd));
+                for i in 0..fd_count {
+                    let received_fd = std::ptr::read_unaligned(fd_ptr.add(i));
+                    if received_fd >= 0 {
+                        let _ = libc::fcntl(received_fd, libc::F_SETFD, libc::FD_CLOEXEC);
+                        let owned = OwnedFd::from_raw_fd(received_fd);
+                        if !truncated && received.is_none() {
+                            received = Some(owned);
+                        }
+                    }
                 }
             }
             cmsg = libc::CMSG_NXTHDR(&msg, cmsg);
         }
     }
-    None
+    if truncated {
+        return None;
+    }
+    received
 }
 
 fn open_fuse_mount(mount_path: &Path) -> Option<OwnedFd> {
@@ -1288,7 +1275,7 @@ fn download_to_spool(device: DeviceId, rel_path: &str) -> Result<Spool, i32> {
 /// Gives an open file its spool, starting from the phone's copy, before the first
 /// change that keeps what's already there.
 fn load_for_writing(state_arc: &Arc<Mutex<FuseState>>, fh: u64) -> Result<(), i32> {
-    let (device, rel_path, size) = {
+    let (device, rel_path) = {
         let state = lock(state_arc);
         let Some(h) = state.handles.get(&fh) else {
             return Err(-libc::EBADF);
@@ -1296,10 +1283,11 @@ fn load_for_writing(state_arc: &Arc<Mutex<FuseState>>, fh: u64) -> Result<(), i3
         if h.spool.is_some() {
             return Ok(());
         }
-        let size = state.meta_by_ino.get(&h.nodeid).map_or(0, |m| m.size);
-        (state.device, h.rel_path.clone(), size)
+        (state.device, h.rel_path.clone())
     };
-    let spool = if size > 0 { download_to_spool(device, &rel_path)? } else { new_spool()? };
+    // Never trust the cached size here: the phone can fill an empty file after
+    // the listing was taken. Starting empty then would save over those bytes.
+    let spool = download_to_spool(device, &rel_path)?;
     let mut state = lock(state_arc);
     let Some(h) = state.handles.get_mut(&fh) else {
         return Err(-libc::EBADF);
@@ -1839,6 +1827,27 @@ fn handle_fuse_request(
                 send_fuse_reply(fuse_fd, hdr.unique, -libc::ENOTCONN, &[]);
                 return true;
             };
+            if hdr.opcode == FUSE_RMDIR {
+                // rmdir(2) may remove only an empty directory. `storage_delete`
+                // recursively removes a folder and everything in it, so a plain
+                // rmdir of a populated phone folder must stop here, not empty it.
+                let list_node = node.clone();
+                let list_path = child_rel.clone();
+                let listed = core_host::host()
+                    .runtime
+                    .block_on(async move { list_node.storage_list(dev, &list_path).await });
+                match listed {
+                    Ok(entries) if !entries.is_empty() => {
+                        send_fuse_reply(fuse_fd, hdr.unique, -libc::ENOTEMPTY, &[]);
+                        return true;
+                    }
+                    Ok(_) => {}
+                    Err(e) => {
+                        send_fuse_reply(fuse_fd, hdr.unique, storage_errno(&e), &[]);
+                        return true;
+                    }
+                }
+            }
             let child_clone = child_rel.clone();
             let res = core_host::host()
                 .runtime
@@ -2118,7 +2127,6 @@ fn reconcile(desired: &[DesiredMount], disabled: &[(DeviceId, String)]) {
         let stop = Arc::new(AtomicBool::new(false));
         let fuse_state = Arc::new(Mutex::new(FuseState::new(*device)));
         let mounted = Arc::new(MountedDevice {
-            device: *device,
             device_name: name.clone(),
             mount_path,
             stop,
@@ -2302,17 +2310,6 @@ mod tests {
     }
 
     #[test]
-    fn to_remote_rel_path_converts_linux_mount_paths_to_slash_relative_paths() {
-        let root = Path::new("/home/alice/Nectarlink/Pixel 9");
-        assert_eq!(to_remote_rel_path(root, root), Some(String::new()));
-        assert_eq!(
-            to_remote_rel_path(root, Path::new("/home/alice/Nectarlink/Pixel 9/DCIM/Camera/IMG_001.jpg")),
-            Some("DCIM/Camera/IMG_001.jpg".to_owned())
-        );
-        assert_eq!(to_remote_rel_path(root, Path::new("/home/alice/Nectarlink/OtherPhone/DCIM")), None);
-    }
-
-    #[test]
     fn finds_a_mount_left_by_an_earlier_run() {
         let mounts = "sysfs /sys sysfs rw 0 0\n\
                       nectarlink /home/bee/Nectarlink/Pixel\\0409 fuse.nectarlink rw,nosuid,nodev 0 0\n\
@@ -2435,12 +2432,71 @@ mod tests {
     }
 
     #[test]
-    fn normalize_rel_path_rejects_parent_traversal() {
-        let root = Path::new("/home/alice/Nectarlink/Pixel 9");
-        assert_eq!(to_remote_rel_path(root, Path::new("/home/alice/Nectarlink/Pixel 9/../secret")), None);
+    fn parse_cstr_rejects_dot_names_and_paths() {
         assert_eq!(parse_cstr(b"..\0"), None);
         assert_eq!(parse_cstr(b".\0"), None);
         assert_eq!(parse_cstr(b"sub/dir\0"), None);
         assert_eq!(parse_cstr(b"photo.jpg\0"), Some("photo.jpg"));
+    }
+
+    #[test]
+    fn scm_rights_sets_cloexec_and_rejects_truncated_control_messages() {
+        let mut sv = [0i32; 2];
+        // SAFETY: creating a connected Unix stream socket pair for the test.
+        assert_eq!(
+            unsafe {
+                libc::socketpair(libc::AF_UNIX, libc::SOCK_STREAM | libc::SOCK_CLOEXEC, 0, sv.as_mut_ptr())
+            },
+            0
+        );
+        // SAFETY: both socket fds were just created by `socketpair`.
+        let recv_sock = unsafe { OwnedFd::from_raw_fd(sv[0]) };
+        let send_sock = unsafe { OwnedFd::from_raw_fd(sv[1]) };
+
+        let send_fds = |fds: &[i32]| {
+            let mut byte = *b"x";
+            let mut iov = libc::iovec { iov_base: byte.as_mut_ptr().cast(), iov_len: byte.len() };
+            let mut cmsg_storage = CmsgAligned { buf: [0u8; 64] };
+            let payload_len = std::mem::size_of_val(fds) as u32;
+            // SAFETY: `CMSG_SPACE` is a pure size calculation macro.
+            let cmsg_space = unsafe { libc::CMSG_SPACE(payload_len) as usize };
+            assert!(cmsg_space <= 64);
+
+            // SAFETY: zero-initializing `msghdr` and populating pointers to live stack buffers.
+            let mut msg: libc::msghdr = unsafe { std::mem::zeroed() };
+            msg.msg_iov = &raw mut iov;
+            msg.msg_iovlen = 1;
+            // SAFETY: accessing the aligned byte buffer for `msg_control`.
+            msg.msg_control = unsafe { cmsg_storage.buf.as_mut_ptr().cast() };
+            msg.msg_controllen = cmsg_space as _;
+
+            // SAFETY: writing a single `SCM_RIGHTS` control message within `cmsg_storage`.
+            unsafe {
+                let cmsg = libc::CMSG_FIRSTHDR(&msg);
+                assert!(!cmsg.is_null());
+                (*cmsg).cmsg_level = libc::SOL_SOCKET;
+                (*cmsg).cmsg_type = libc::SCM_RIGHTS;
+                (*cmsg).cmsg_len = libc::CMSG_LEN(payload_len) as _;
+                std::ptr::copy_nonoverlapping(
+                    fds.as_ptr().cast::<u8>(),
+                    libc::CMSG_DATA(cmsg),
+                    payload_len as usize,
+                );
+                assert!(libc::sendmsg(send_sock.as_raw_fd(), &msg, 0) >= 0);
+            }
+        };
+
+        // Single fd is received with FD_CLOEXEC set.
+        send_fds(&[send_sock.as_raw_fd()]);
+        let got = recv_fd_via_scm_rights(recv_sock.as_raw_fd()).expect("single fd");
+        // SAFETY: querying flags on a valid owned file descriptor.
+        let fd_flags = unsafe { libc::fcntl(got.as_raw_fd(), libc::F_GETFD) };
+        assert!(fd_flags >= 0);
+        assert_ne!(fd_flags & libc::FD_CLOEXEC, 0);
+
+        // Sending more fds than fit in a 1-fd control buffer sets MSG_CTRUNC and is rejected.
+        let raw = send_sock.as_raw_fd();
+        send_fds(&[raw, raw, raw]);
+        assert!(recv_fd_via_scm_rights(recv_sock.as_raw_fd()).is_none());
     }
 }

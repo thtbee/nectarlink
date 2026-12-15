@@ -19,11 +19,16 @@ fi
 ARCH="${ARCH:-$(uname -m)}"
 
 # Locate Qt 6 qmake if available so we can bundle the matching Qt 6.12+ runtime.
+# Qt's folder for this architecture, as aqtinstall names it.
+case "${ARCH}" in
+    aarch64|arm64) QT_ARCH_DIR=gcc_arm64 ;;
+    *) QT_ARCH_DIR=gcc_64 ;;
+esac
 if [[ -z "${QMAKE:-}" ]]; then
     if [[ -n "${QT_ROOT_DIR:-}" && -x "${QT_ROOT_DIR}/bin/qmake" ]]; then
         export QMAKE="${QT_ROOT_DIR}/bin/qmake"
-    elif [[ -x "${REPO_ROOT}/.qt6-sysroot/6.12.0/gcc_64/bin/qmake" ]]; then
-        export QMAKE="${REPO_ROOT}/.qt6-sysroot/6.12.0/gcc_64/bin/qmake"
+    elif [[ -x "${REPO_ROOT}/.qt6-sysroot/6.12.0/${QT_ARCH_DIR}/bin/qmake" ]]; then
+        export QMAKE="${REPO_ROOT}/.qt6-sysroot/6.12.0/${QT_ARCH_DIR}/bin/qmake"
     elif command -v qmake6 >/dev/null 2>&1; then
         export QMAKE="$(command -v qmake6)"
     elif command -v qmake >/dev/null 2>&1; then
@@ -48,10 +53,7 @@ mkdir -p \
     "${APPDIR}/usr/lib" \
     "${APPDIR}/usr/share/nectarlink" \
     "${APPDIR}/usr/share/applications" \
-    "${APPDIR}/usr/share/metainfo" \
-    "${APPDIR}/usr/share/icons/hicolor/256x256/apps" \
-    "${APPDIR}/usr/share/icons/hicolor/512x512/apps" \
-    "${APPDIR}/usr/share/icons/hicolor/scalable/apps"
+    "${APPDIR}/usr/share/metainfo"
 
 install -m 0755 "${BIN_PATH}" "${APPDIR}/usr/bin/nectarlink-desktop"
 AGENT_PATH="${AGENT_PATH:-$(dirname "${BIN_PATH}")/nectarlink-agent}"
@@ -84,25 +86,20 @@ install -m 0644 "${STAGE_DIR}/nectarlink.desktop" "${APPDIR}/usr/share/applicati
 install -m 0644 "${STAGE_DIR}/nectarlink.desktop" "${APPDIR}/nectarlink.desktop"
 install -m 0644 "${SCRIPT_DIR}/org.nectarlink.desktop.metainfo.xml" "${APPDIR}/usr/share/metainfo/org.nectarlink.desktop.metainfo.xml"
 
-if [[ -f "${REPO_ROOT}/assets/brand/icon.svg" ]]; then
-    install -m 0644 "${REPO_ROOT}/assets/brand/icon.svg" "${APPDIR}/usr/share/icons/hicolor/scalable/apps/nectarlink.svg"
-    install -m 0644 "${REPO_ROOT}/assets/brand/icon.svg" "${APPDIR}/nectarlink.svg"
-fi
-if [[ -f "${REPO_ROOT}/assets/brand/icon-512.png" ]]; then
-    install -m 0644 "${REPO_ROOT}/assets/brand/icon-512.png" "${APPDIR}/usr/share/icons/hicolor/512x512/apps/nectarlink.png"
-    install -m 0644 "${REPO_ROOT}/assets/brand/icon-512.png" "${APPDIR}/usr/share/icons/hicolor/256x256/apps/nectarlink.png"
-    install -m 0644 "${REPO_ROOT}/assets/brand/icon-512.png" "${APPDIR}/nectarlink.png"
-fi
+bash "${SCRIPT_DIR}/install-icons.sh" "${APPDIR}/usr/share/icons/hicolor"
+# The AppImage's own icon, at its top level.
+install -m 0644 "${REPO_ROOT}/assets/brand/icon.svg" "${APPDIR}/nectarlink.svg"
+install -m 0644 "${APPDIR}/usr/share/icons/hicolor/512x512/apps/nectarlink.png" "${APPDIR}/nectarlink.png"
 
+# The Qt install the copy came from and where it went, for the notices.
+QT_NOTICES=()
 bundle_qt_runtime() {
     local qmake_bin="${QMAKE:-}"
     if [[ -z "${qmake_bin}" || ! -x "${qmake_bin}" ]]; then
         return 0
     fi
-    local qt_libs qt_plugins qt_qml
+    local qt_libs
     qt_libs="$("${qmake_bin}" -query QT_INSTALL_LIBS 2>/dev/null || true)"
-    qt_plugins="$("${qmake_bin}" -query QT_INSTALL_PLUGINS 2>/dev/null || true)"
-    qt_qml="$("${qmake_bin}" -query QT_INSTALL_QML 2>/dev/null || true)"
     if [[ -z "${qt_libs}" || ! -d "${qt_libs}" ]]; then
         return 0
     fi
@@ -110,60 +107,9 @@ bundle_qt_runtime() {
     echo "Bundling Qt runtime from ${qt_libs}..."
     mkdir -p "${APPDIR}/usr/lib" "${APPDIR}/usr/plugins" "${APPDIR}/usr/qml"
 
-    local pattern
-    for pattern in \
-        "libQt6Core.so*" \
-        "libQt6Gui.so*" \
-        "libQt6Widgets.so*" \
-        "libQt6Qml*.so*" \
-        "libQt6Quick*.so*" \
-        "libQt6Network.so*" \
-        "libQt6OpenGL.so*" \
-        "libQt6Svg.so*" \
-        "libQt6DBus.so*" \
-        "libQt6XcbQpa.so*" \
-        "libQt6WaylandClient.so*" \
-        "libQt6WaylandEglClientHwIntegration.so*" \
-        "libQt6WlShellIntegration.so*" \
-        "libQt6ShaderTools.so*" \
-        "libQt6LabsFolderListModel.so*" \
-        "libicui18n.so*" \
-        "libicuuc.so*" \
-        "libicudata.so*"
-    do
-        compgen -G "${qt_libs}/${pattern}" >/dev/null && cp -a "${qt_libs}"/${pattern} "${APPDIR}/usr/lib/" || true
-    done
-    # Caught by the patterns above but unused, and they need Qt modules that
-    # aren't bundled (Sql, Test).
-    rm -f "${APPDIR}/usr/lib"/libQt6QmlLocalStorage.so* "${APPDIR}/usr/lib"/libQt6QuickTest.so*
-
-    if [[ -n "${qt_plugins}" && -d "${qt_plugins}" ]]; then
-        local plug_dir
-        for plug_dir in \
-            platforms \
-            platformthemes \
-            wayland-decoration-client \
-            wayland-graphics-integration-client \
-            wayland-shell-integration \
-            xcbglintegrations \
-            imageformats \
-            iconengines \
-            tls
-        do
-            if [[ -d "${qt_plugins}/${plug_dir}" ]]; then
-                cp -a "${qt_plugins}/${plug_dir}" "${APPDIR}/usr/plugins/"
-            fi
-        done
-    fi
-
-    if [[ -n "${qt_qml}" && -d "${qt_qml}" ]]; then
-        local qml_dir
-        for qml_dir in QtQuick QtQml QtCore Qt; do
-            if [[ -d "${qt_qml}/${qml_dir}" ]]; then
-                cp -a "${qt_qml}/${qml_dir}" "${APPDIR}/usr/qml/"
-            fi
-        done
-    fi
+    # Only what the app loads (qt-bundle.sh lists it).
+    bash "${SCRIPT_DIR}/qt-bundle.sh" "${qmake_bin}" "${APPDIR}/usr/lib" "${APPDIR}/usr/plugins" "${APPDIR}/usr/qml"
+    QT_NOTICES=("$("${qmake_bin}" -query QT_INSTALL_PREFIX)" "${APPDIR}/usr")
 
     cat > "${APPDIR}/usr/bin/qt.conf" <<'QTEOF'
 [Paths]
@@ -175,6 +121,7 @@ QTEOF
 }
 
 bundle_qt_runtime
+bash "${SCRIPT_DIR}/write-notices.sh" "${APPDIR}/usr/share/doc/nectarlink" "${ARCH}" "${QT_NOTICES[@]}"
 
 cat > "${APPDIR}/AppRun" <<'EOF'
 #!/usr/bin/env sh
@@ -183,6 +130,13 @@ export PATH="${HERE}/usr/bin:${PATH}"
 export LD_LIBRARY_PATH="${HERE}/usr/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
 export QT_PLUGIN_PATH="${HERE}/usr/plugins${QT_PLUGIN_PATH:+:${QT_PLUGIN_PATH}}"
 export QML2_IMPORT_PATH="${HERE}/usr/qml${QML2_IMPORT_PATH:+:${QML2_IMPORT_PATH}}"
+# This Qt can't load the distribution's Fcitx plugin, built for its own Qt:
+# when Fcitx is asked for, IBus's plugin, which Fcitx 5 also answers.
+im="${QT_IM_MODULES:-${QT_IM_MODULE:-}}"
+case ";${im};" in
+    *";ibus;"*) ;;
+    *";fcitx"*) export QT_IM_MODULES="${im};ibus" ;;
+esac
 exec "${HERE}/usr/bin/nectarlink-desktop" "$@"
 EOF
 chmod 0755 "${APPDIR}/AppRun"
@@ -223,8 +177,12 @@ if [[ -n "${update_tag}" ]]; then
     UPDATE_INFO="gh-releases-zsync|${REPOSITORY%%/*}|${REPOSITORY#*/}|${update_tag}|Nectarlink-*-${ARCH}.AppImage.zsync"
     update_args=(-u "${UPDATE_INFO}")
 fi
+# zstd, appimagetool's default, at level 19 instead of 15: smaller, and just
+# as fast to unpack at start. appimagetool's 128K blocks stay, since bigger
+# ones make the app start slower.
+comp_args=(--comp zstd --mksquashfs-opt=-Xcompression-level --mksquashfs-opt=19)
 rm -f "${OUT_APPIMAGE}.zsync"
-ARCH="${ARCH}" appimagetool "${runtime_args[@]}" "${update_args[@]}" "${APPDIR}" "${OUT_APPIMAGE}"
+ARCH="${ARCH}" appimagetool "${runtime_args[@]}" "${comp_args[@]}" "${update_args[@]}" "${APPDIR}" "${OUT_APPIMAGE}"
 # appimagetool (1.9) writes the .zsync beside it; an older one may need
 # zsyncmake, and the workflow checks it's there.
 if [[ -n "${update_tag}" && ! -f "${OUT_APPIMAGE}.zsync" ]]; then

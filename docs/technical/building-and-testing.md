@@ -75,7 +75,7 @@ The compiled executable is placed at `target/release/nectarlink-desktop.exe`.
 cargo build --release -p nectarlink-vcam
 ```
 
-Produces `target/release/nectarlink_vcam.dll`. The DLL exports only `DllGetClassObject` and `DllCanUnloadNow`; it does not export `DllRegisterServer`, so `regsvr32` cannot register it. The desktop app writes the COM and Frame Server registry keys instead. Build the desktop app (section 2), then run in an elevated PowerShell prompt:
+Produces `target/release/nectarlink_vcam.dll`. The desktop app registers its COM classes and the Frame Server source on Windows 11 or the DirectShow capture filter on Windows 10. Build the desktop app (section 2), then run in an elevated PowerShell prompt:
 
 ```powershell
 target\release\nectarlink-desktop.exe --register-vcam
@@ -104,8 +104,13 @@ cargo xtask tokens
 # Verify generated token files are up to date without modifying disk
 cargo xtask tokens --check
 
-# Generate THIRD-PARTY-NOTICES.txt from Cargo.lock and Android dependencies
-cargo xtask notices
+# Write the third-party notices a desktop package ships (Windows by default;
+# the packaging scripts pass --target for Linux and macOS). A package that
+# bundles Qt also passes the Qt install and the folder it ships, so the notices
+# list the third-party code inside Qt's libraries, from Qt's own bill of
+# materials (<Qt>/sbom, Qt 6.8 and later)
+cargo xtask notices THIRD-PARTY-NOTICES.txt --target x86_64-unknown-linux-gnu \
+  --qt ~/Qt/6.12.0/gcc_64 --shipped path/to/package/usr/lib/nectarlink
 ```
 
 ### 5. Android Native Library, Kotlin Bindings, and APK
@@ -115,15 +120,21 @@ cargo xtask notices
 ```powershell
 Push-Location android
 # Debug APK (builds arm64-v8a + x86_64 JNI libs and regenerates UniFFI Kotlin bindings):
-.\gradlew.bat assembleDebug
+.\gradlew.bat assembleGithubDebug
 
 # Fast single-ABI build for an attached arm64 phone:
-.\gradlew.bat assembleDebug -Pabi=arm64-v8a
+.\gradlew.bat assembleGithubDebug -Pnectarlink.abis=arm64-v8a
 
-# Release APK:
-.\gradlew.bat assembleRelease
+# Release APK (the GitHub build):
+.\gradlew.bat assembleGithubRelease
+
+# The Google Play bundle and the F-Droid APK, unsigned (see app-stores.md):
+.\gradlew.bat bundlePlayRelease assembleFdroidRelease -Pnectarlink.abis=arm64-v8a,armeabi-v7a,x86_64
 Pop-Location
 ```
+
+The app comes in three builds (`github`, `play`, `fdroid`); [app-stores.md](app-stores.md)
+says what each leaves out and how CI checks them.
 
 ### 6. Full Release Packaging (`scripts/package.ps1`)
 
@@ -153,7 +164,7 @@ The canonical one-command verification script runs `cargo fmt --all -- --check`,
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1
 
-# Also verify Android NDK cross-compilation and Gradle assembleDebug:
+# Also verify Android NDK cross-compilation and Gradle assembleGithubDebug:
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -Android -Arm64
 ```
 
@@ -163,14 +174,17 @@ powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -Android -Arm64
 # Protocol framing, pairing SAS/QR proofs, and video packetization tests
 cargo test -p nectarlink-protocol
 
-# Core unit tests (SQLite store v7, send_queue FIFO/TTL/replacement, ADB/USB tunnel, OKLab palette, clipboard vault)
+# Core unit tests (SQLite store v12, send_queue FIFO/TTL/replacement, ADB/USB tunnel, OKLab palette, clipboard vault)
 cargo test -p nectarlink-core --lib
 
 # End-to-end two-device QUIC integration tests (pairing, capabilities, transfers, pause/resume)
 cargo test -p nectarlink-core --test two_devices
 
 # Scale benchmarks, opt-in (4 GiB transfer, 10,000 notifications, 5,000 timeline entries, encrypted clipboard history)
-cargo test -p nectarlink-core --release --test scale_tests -- --ignored
+cargo test -p nectarlink-core --release --features perf-tests --test scale_tests -- --ignored
+
+# The weekly workflow (.github/workflows/weekly.yml) runs these, the transfer
+# benchmarks and the real relay tests on GitHub every Monday, or by hand
 
 # UniFFI binding round-trip tests
 cargo test -p nectarlink-ffi
@@ -179,10 +193,15 @@ cargo test -p nectarlink-ffi
 cargo test -p nectarlink-desktop -p nectarlink-vcam
 ```
 
+### Frame Times
+
+To measure how smoothly the desktop app draws before and after a change, see
+[Measuring Smoothness](measuring-smoothness.md).
+
 ### Android Lint and Unit Tests
 
 ```powershell
 Push-Location android
-.\gradlew.bat compileDebugKotlin testDebugUnitTest
+.\gradlew.bat compileGithubDebugKotlin testGithubDebugUnitTest
 Pop-Location
 ```

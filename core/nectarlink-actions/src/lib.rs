@@ -8,6 +8,7 @@
 //! the rate limit and the user's confirmation; then it runs the action and
 //! logs it. See `docs/agents/README.md`.
 
+pub mod deck;
 pub mod def;
 pub mod error;
 pub mod events;

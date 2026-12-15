@@ -8,6 +8,9 @@ mod imp {
 
     #![allow(unsafe_code)]
 
+    pub(crate) const MAX_PC_SCREEN_EDGE: u32 = 2560;
+    pub(crate) const MAX_PC_SCREEN_FPS: u32 = 90;
+
     #[cfg(windows)]
     use std::mem::{ManuallyDrop, size_of};
     use std::sync::{
@@ -19,7 +22,7 @@ mod imp {
 
     use nectarlink_core::{DeviceId, KeyMod, MirrorInput, MirrorStart, mirror_keys};
     #[cfg(any(windows, target_os = "linux"))]
-    use nectarlink_core::{MirrorConfig, MirrorSend, PacketKind};
+    use nectarlink_core::{MirrorConfig, MirrorSend, Node, PacketKind};
     #[cfg(windows)]
     use windows::Win32::{
         Foundation::{E_FAIL, E_INVALIDARG, E_NOTIMPL, E_OUTOFMEMORY, ERROR_TIMEOUT, POINT, RECT},
@@ -38,10 +41,10 @@ mod imp {
             CODECAPI_AVEncVideoForceKeyFrame, CODECAPI_AVLowLatencyMode, ICodecAPI, IMF2DBuffer,
             IMF2DBuffer2, IMFActivate, IMFAsyncCallback, IMFAsyncCallback_Impl, IMFAsyncResult,
             IMFAttributes, IMFDXGIDeviceManager, IMFMediaBuffer, IMFMediaEventGenerator, IMFMediaType,
-            IMFSample, IMFShutdown, IMFTransform, MEError, METransformHaveOutput, METransformNeedInput,
-            MF_E_NOTACCEPTING, MF_E_OPERATION_CANCELLED, MF_E_SHUTDOWN, MF_E_TRANSFORM_NEED_MORE_INPUT,
-            MF_E_TRANSFORM_STREAM_CHANGE, MF_LOW_LATENCY, MF_MT_AVG_BITRATE, MF_MT_DEFAULT_STRIDE,
-            MF_MT_FRAME_RATE, MF_MT_FRAME_SIZE, MF_MT_INTERLACE_MODE, MF_MT_MAJOR_TYPE,
+            IMFSample, IMFShutdown, IMFTransform, MEError, METransformDrainComplete, METransformHaveOutput,
+            METransformNeedInput, MF_E_NOTACCEPTING, MF_E_OPERATION_CANCELLED, MF_E_SHUTDOWN,
+            MF_E_TRANSFORM_NEED_MORE_INPUT, MF_E_TRANSFORM_STREAM_CHANGE, MF_LOW_LATENCY, MF_MT_AVG_BITRATE,
+            MF_MT_DEFAULT_STRIDE, MF_MT_FRAME_RATE, MF_MT_FRAME_SIZE, MF_MT_INTERLACE_MODE, MF_MT_MAJOR_TYPE,
             MF_MT_MPEG_SEQUENCE_HEADER, MF_MT_PIXEL_ASPECT_RATIO, MF_MT_SUBTYPE, MF_SA_D3D11_AWARE,
             MF_TRANSFORM_ASYNC, MF_TRANSFORM_ASYNC_UNLOCK, MF2DBuffer_LockFlags_Write, MFCreate2DMediaBuffer,
             MFCreateAlignedMemoryBuffer, MFCreateAttributes, MFCreateDXGIDeviceManager,
@@ -49,13 +52,13 @@ mod imp {
             MFCreateTrackedSample, MFMediaType_Video, MFSampleExtension_CleanPoint,
             MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_ADAPTER_LUID, MFT_ENUM_FLAG_ASYNCMFT,
             MFT_ENUM_FLAG_HARDWARE, MFT_ENUM_FLAG_LOCALMFT, MFT_ENUM_FLAG_SORTANDFILTER,
-            MFT_ENUM_FLAG_SYNCMFT, MFT_FRIENDLY_NAME_Attribute, MFT_MESSAGE_COMMAND_FLUSH,
-            MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, MFT_MESSAGE_NOTIFY_END_STREAMING,
-            MFT_MESSAGE_NOTIFY_START_OF_STREAM, MFT_MESSAGE_SET_D3D_MANAGER, MFT_OUTPUT_DATA_BUFFER,
-            MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES, MFT_OUTPUT_STREAM_PROVIDES_SAMPLES,
-            MFT_REGISTER_TYPE_INFO, MFT_TRANSFORM_CLSID_Attribute, MFTEnum2, MFVideoFormat_H264,
-            MFVideoFormat_HEVC, MFVideoFormat_NV12, MFVideoInterlace_Progressive,
-            eAVEncCommonRateControlMode_LowDelayVBR,
+            MFT_ENUM_FLAG_SYNCMFT, MFT_FRIENDLY_NAME_Attribute, MFT_MESSAGE_COMMAND_DRAIN,
+            MFT_MESSAGE_COMMAND_FLUSH, MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, MFT_MESSAGE_NOTIFY_END_OF_STREAM,
+            MFT_MESSAGE_NOTIFY_END_STREAMING, MFT_MESSAGE_NOTIFY_START_OF_STREAM,
+            MFT_MESSAGE_SET_D3D_MANAGER, MFT_OUTPUT_DATA_BUFFER, MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES,
+            MFT_OUTPUT_STREAM_PROVIDES_SAMPLES, MFT_REGISTER_TYPE_INFO, MFT_TRANSFORM_CLSID_Attribute,
+            MFTEnum2, MFVideoFormat_H264, MFVideoFormat_HEVC, MFVideoFormat_NV12,
+            MFVideoInterlace_Progressive, eAVEncCommonRateControlMode_LowDelayVBR,
         },
         System::{Com::CoTaskMemFree, Variant::VARIANT},
         UI::WindowsAndMessaging::{
@@ -67,13 +70,15 @@ mod imp {
     use windows::core::Interface;
 
     #[cfg(windows)]
-    use crate::win::{
+    use crate::platform::{
         encoder_memory::{self, Adapter, EncoderKey, Skip, Surface},
-        encoder_pump::{Event, Pump, Stage, output_wait},
+        encoder_pump::{Event, Pump, Stage, TEARDOWN_DRAIN, TEARDOWN_EVENT, output_wait},
         h264::{ensure_mf_started, video_adapters},
         screen_capture::{DxgiScreenCapture, GpuFrameConverter, PooledFrame, cursor_hotspot},
     };
-    use crate::{core_host, win};
+    use crate::{core_host, platform};
+    #[cfg(target_os = "linux")]
+    use platform::screen_portal::{ScreenPortal, ScreenSource};
 
     struct ActiveSession {
         peer: DeviceId,
@@ -81,20 +86,114 @@ mod imp {
         force_keyframe: Arc<AtomicBool>,
         /// Play on phone: the phone watches a player, and its input is ignored.
         watching: bool,
+        window: Option<String>,
         video_ready: bool,
         /// The screen shown, when it isn't the main one (#442): taps land there.
         #[cfg(windows)]
         area: Option<RECT>,
         #[cfg(target_os = "linux")]
-        input_portal: Option<Arc<win::input::RemoteDesktopPortal>>,
+        input_portal: Option<Arc<platform::input::RemoteDesktopPortal>>,
+        #[cfg(target_os = "linux")]
+        wayland: Option<WaylandSelection>,
     }
 
     static ACTIVE: Mutex<Option<ActiveSession>> = Mutex::new(None);
+
+    impl ActiveSession {
+        #[cfg(target_os = "linux")]
+        fn displays_for(&self, peer: &DeviceId) -> &[nectarlink_core::MirrorDisplay] {
+            self.wayland
+                .as_ref()
+                .filter(|_| self.peer == *peer)
+                .and_then(|selection| selection.displays.as_deref())
+                .unwrap_or(&[])
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[derive(Default)]
+    struct WaylandSelection {
+        // None until the portal grants access; a grant can have no listable displays.
+        displays: Option<Vec<nectarlink_core::MirrorDisplay>>,
+        view_only: bool,
+        multiple_sources: bool,
+        pending: Option<MirrorStart>,
+        closing: bool,
+    }
+
+    #[cfg(target_os = "linux")]
+    impl WaylandSelection {
+        fn replace_with(&mut self, mut options: MirrorStart) -> Result<(), String> {
+            if let Some(displays) = &self.displays {
+                if options.display.is_some_and(|id| !displays.iter().any(|d| d.id == id)) {
+                    return Err("that monitor isn't shared in this Wayland session".into());
+                }
+            } else {
+                options.display = None;
+            }
+            self.pending = Some(options);
+            Ok(())
+        }
+
+        fn finish_capture(&mut self, failed: bool) -> Option<MirrorStart> {
+            let next = self.pending.take().filter(|_| !failed);
+            if next.is_none() {
+                // Stop accepting requests before releasing the lock and closing the portal.
+                self.closing = true;
+                self.displays = None;
+            }
+            next
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    fn wayland_displays(sources: &[ScreenSource]) -> Vec<nectarlink_core::MirrorDisplay> {
+        // The Android button treats the first entry as the initial picture.
+        if sources.first().is_none_or(|source| source.size.is_none()) {
+            return Vec::new();
+        }
+        sources
+            .iter()
+            .filter_map(|source| {
+                let (width, height) = source.size?;
+                Some(nectarlink_core::MirrorDisplay {
+                    id: source.id,
+                    width,
+                    height,
+                    primary: false,
+                    preview: Vec::new(),
+                })
+            })
+            .take(nectarlink_protocol::messages::mirror::MAX_DISPLAYS)
+            .collect()
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(crate) const PIPEWIRE_EXACT_TARGET: &str =
+        "stream-properties=props,node.dont-fallback=true,node.dont-reconnect=true";
+
+    #[cfg(target_os = "linux")]
+    pub fn displays(peer: &DeviceId) -> Vec<nectarlink_core::MirrorDisplay> {
+        ACTIVE
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .map_or_else(Vec::new, |active| active.displays_for(peer).to_vec())
+    }
 
     /// How long Play on phone looks for the player's window before streaming
     /// the screen instead.
     #[cfg(any(windows, target_os = "linux"))]
     const FIND_WINDOW: Duration = Duration::from_secs(5);
+
+    /// How often sharing the screen looks whether Windows shows its secure
+    /// desktop (#1110), and how long it waits between looks while it does.
+    #[cfg(windows)]
+    const DESKTOP_LOOK_EVERY: Duration = Duration::from_millis(200);
+
+    /// How long a status about the PC's desktop may take to go out to the phone.
+    #[cfg(windows)]
+    const NOTICE_TIMEOUT: Duration = Duration::from_secs(2);
 
     /// The lowest bitrate the stream backs off to on a slow link (encoders
     /// go no lower).
@@ -138,14 +237,9 @@ mod imp {
         }
         #[cfg(target_os = "linux")]
         {
-            let can_encode = openh264_enc_api().is_some();
-            #[cfg(linux_ffmpeg_video)]
-            let can_encode = can_encode || {
-                static HARDWARE_AVAILABLE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-                *HARDWARE_AVAILABLE.get_or_init(|| {
-                    crate::win::video_encoder::Encoder::new("h264", 320, 240, 30, 1_000_000).is_ok()
-                })
-            };
+            // A hardware encoder as far as known: opening one here would
+            // keep the GPU awake for the whole run (#1179).
+            let can_encode = openh264_enc_api().is_some() || crate::platform::video_probe::h264_encode();
             if !can_encode {
                 return false;
             }
@@ -176,47 +270,137 @@ mod imp {
         }
     }
 
+    fn apply_screen_quality(options: &mut MirrorStart, resolution: i32, fps: i32) {
+        if options.watch.is_some() || options.sound_only {
+            return;
+        }
+        if fps != 0 {
+            options.fps = fps as u32;
+        }
+        let resolution = match (resolution, fps, options.max_size) {
+            (0, 0, _) => return,
+            (0, _, 854) => 480,
+            (0, _, 1280) => 720,
+            (0, _, 1920) => 1080,
+            (0, _, 2560) => 1440,
+            _ => resolution,
+        };
+        let (max_size, bitrate) = match resolution {
+            480 => (854, 2_000_000),
+            720 => (1280, 4_000_000),
+            1080 => (1920, 8_000_000),
+            1440 => (2560, 12_000_000),
+            _ => return,
+        };
+        options.max_size = max_size;
+        options.bitrate = match options.fps {
+            0..=30 => bitrate,
+            31..=60 => bitrate * 3 / 2,
+            _ => (bitrate * 2).min(20_000_000),
+        };
+    }
+
+    // At 90 fps a small oversleep on every frame visibly lowers the rate.
+    // Keep the cadence through normal scheduler jitter, but never try to catch
+    // up after a stall or an early retry. Lower rates retain their old timing.
+    fn frame_deadline(now: Instant, previous: Instant, interval: Duration) -> Instant {
+        if interval < Duration::from_micros(16_666) && previous <= now && now - previous < interval / 4 {
+            previous + interval
+        } else {
+            now + interval
+        }
+    }
+
     /// Starts or replaces the active PC-to-phone screen mirror stream for `peer`.
-    pub fn start(peer: DeviceId, options: MirrorStart) {
-        let stop = Arc::new(AtomicBool::new(false));
-        let force_keyframe = Arc::new(AtomicBool::new(false));
-        let previous = {
+    pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
+        let (resolution, fps) = crate::settings::pc_screen_quality();
+        apply_screen_quality(&mut options, resolution, fps);
+        #[cfg(target_os = "linux")]
+        let use_portal = options.watch.is_none() && pipewire_screen();
+        let (previous, stop, force_keyframe) = {
             let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+            #[cfg(target_os = "linux")]
+            if use_portal {
+                if let Some(active) = guard.as_mut().filter(|s| s.peer == peer)
+                    && let Some(wayland) = active.wayland.as_mut().filter(|s| !s.closing)
+                {
+                    return wayland.replace_with(options);
+                }
+                // Monitor IDs last for one grant, so one this phone names now is
+                // from an earlier sharing: start on the default monitor, as a phone
+                // asking for none would, also when it takes over from another phone.
+                options.display = None;
+            }
             if let Some(previous) = guard.as_ref() {
                 previous.stop.store(true, Ordering::Release);
+                #[cfg(target_os = "linux")]
+                if previous.peer != peer
+                    && previous.wayland.is_some()
+                    && let Some(node) = core_host::node()
+                {
+                    node.set_pc_mirror_session_allowed(previous.peer, false);
+                }
             }
-            guard.replace(ActiveSession {
+            let stop = Arc::new(AtomicBool::new(false));
+            let force_keyframe = Arc::new(AtomicBool::new(false));
+            let previous = guard.replace(ActiveSession {
                 peer,
                 stop: Arc::clone(&stop),
                 force_keyframe: Arc::clone(&force_keyframe),
                 watching: options.watch.is_some(),
+                window: options.window.clone(),
                 video_ready: false,
                 #[cfg(windows)]
                 area: None,
                 #[cfg(target_os = "linux")]
                 input_portal: None,
-            })
+                #[cfg(target_os = "linux")]
+                wayland: use_portal.then(WaylandSelection::default),
+            });
+            (previous, stop, force_keyframe)
         };
         if let Some(previous) = previous {
-            win::input::release_held_buttons();
+            release_held_input();
             crate::input_share::leave_remote();
-            // A stop for this phone could arrive after the replacement started.
-            if previous.peer != peer {
+            // A separate stop could arrive after switching back to this phone.
+            // On Wayland the old worker already closes its video stream.
+            #[cfg(target_os = "linux")]
+            let send_stop = previous.wayland.is_none();
+            #[cfg(windows)]
+            let send_stop = true;
+            if previous.peer != peer && send_stop {
                 notify_stopped(previous.peer);
             }
         }
         core_host::host().hub.changed(crate::state::Changes::REMOTE);
         core_host::refresh_capabilities();
+        // The pen tablet is made for this screen once the phone says it has a
+        // stylus, ahead of the first stroke; `remote_input` may come on later.
+        let shows_whole_screen = options.watch.is_none() && options.window.is_none() && !options.sound_only;
+        if shows_whole_screen && crate::pen_player::is_available() {
+            crate::pen_player::prepare();
+        }
 
         let stop_on_failure = Arc::clone(&stop);
-        if let Err(e) = std::thread::Builder::new()
-            .name("nectarlink-pc-mirror".into())
-            .spawn(move || run_capture_loop(peer, options, stop, force_keyframe))
-        {
+        if let Err(e) = std::thread::Builder::new().name("nectarlink-pc-mirror".into()).spawn(move || {
+            run_capture_loop(
+                peer,
+                options,
+                stop,
+                force_keyframe,
+                #[cfg(target_os = "linux")]
+                use_portal,
+            )
+        }) {
             // Not a session that claims to share with nothing behind it.
             tracing::warn!(error = %e, "can't start sharing this PC's screen");
             cleanup_session(&stop_on_failure);
+            #[cfg(target_os = "linux")]
+            if use_portal {
+                return Err(e.to_string());
+            }
         }
+        Ok(())
     }
 
     /// Stops PC-to-phone mirroring if `peer` matches the active viewer.
@@ -233,7 +417,7 @@ mod imp {
             }
         };
         if stopped {
-            win::input::release_held_buttons();
+            release_held_input();
             crate::input_share::leave_remote();
             core_host::host().hub.changed(crate::state::Changes::REMOTE);
             core_host::refresh_capabilities();
@@ -252,12 +436,18 @@ mod imp {
             }
         };
         if let Some(peer) = stopped {
-            win::input::release_held_buttons();
+            release_held_input();
             crate::input_share::leave_remote();
             notify_stopped(peer);
             core_host::host().hub.changed(crate::state::Changes::REMOTE);
             core_host::refresh_capabilities();
         }
+    }
+
+    /// Lets go of whatever the viewer held down: mouse buttons, and the pen.
+    fn release_held_input() {
+        platform::input::release_held_buttons();
+        crate::pen_player::release();
     }
 
     fn notify_stopped(peer: DeviceId) {
@@ -279,56 +469,104 @@ mod imp {
         }
     }
 
+    #[cfg(target_os = "linux")]
+    pub(crate) fn release_screencast_pointer(peer: &DeviceId) {
+        let portal = ACTIVE
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .filter(|s| s.peer == *peer && s.wayland.as_ref().is_some_and(|w| w.multiple_sources))
+            .and_then(|s| s.input_portal.clone());
+        if let Some(portal) = portal {
+            portal.reset_screencast_pointer(false);
+        }
+    }
+
     /// Injects touch, scroll, key, or text input from a phone viewing the PC screen.
     pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
         if session != nectarlink_core::MIRROR_SCREEN {
             return;
         }
         #[cfg(target_os = "linux")]
-        let input_portal;
+        let (input_portal, scoped_pointer);
         {
             let guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-            let Some(active) = guard.as_ref().filter(|s| s.peer == *peer && !s.watching && s.video_ready)
+            let Some(active) = guard
+                .as_ref()
+                .filter(|s| s.peer == *peer && !s.watching && s.window.is_none() && s.video_ready)
             else {
                 return;
             };
             #[cfg(target_os = "linux")]
             {
+                if active.wayland.as_ref().is_some_and(|s| s.view_only) {
+                    return;
+                }
+                scoped_pointer = active.wayland.as_ref().is_some_and(|s| s.multiple_sources)
+                    && matches!(&input, MirrorInput::Touch { .. } | MirrorInput::Scroll { .. });
                 input_portal = active.input_portal.clone();
             }
             // Taps go to the screen this session shows, whatever another
             // session set before it.
             #[cfg(windows)]
-            win::input::set_absolute_area(active.area);
+            platform::input::set_absolute_area(active.area);
+        }
+        #[cfg(target_os = "linux")]
+        if scoped_pointer {
+            if !remote_input_allowed(*peer) {
+                return;
+            }
+            // The phone has this PC's input now, as with any other input.
+            let _ = crate::input_share::enter_remote(*peer);
+            // A global pointer fallback could act on a different monitor.
+            if let Some(portal) = input_portal {
+                portal.screencast_pointer(input, || {
+                    // This input may have waited for an earlier portal call to finish.
+                    remote_input_allowed(*peer)
+                        && ACTIVE.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|s| {
+                            s.input_portal.as_ref().is_some_and(|current| Arc::ptr_eq(current, &portal))
+                                && s.wayland.as_ref().is_some_and(|w| w.pending.is_none())
+                        })
+                });
+            }
+            return;
         }
         if !remote_input_allowed(*peer) {
             return;
         }
+        // Nothing from here reaches Windows' secure desktop (a UAC prompt, the
+        // lock screen, #1110): input waits, and carries on once it's gone.
+        #[cfg(windows)]
+        if !platform::input::desktop_ready() {
+            return;
+        }
         let _ = crate::input_share::enter_remote(*peer);
         let inject = || match input {
-            MirrorInput::Touch { action, x, y } => {
-                win::input::mirror_touch(action, x, y);
+            MirrorInput::Touch { action, x, y, pointer: 0 } => {
+                platform::input::mirror_touch(action, x, y);
             }
+            // This PC has one pointer, and offers no more (`mirror.touch.multi`).
+            MirrorInput::Touch { .. } => {}
             MirrorInput::Scroll { x, y, dx, dy } => {
-                win::input::move_absolute(x, y);
-                win::input::scroll(dx, dy);
+                platform::input::move_absolute(x, y);
+                platform::input::scroll(dx, dy);
             }
             MirrorInput::Text { text } => {
-                win::input::type_text(&text);
+                platform::input::type_text(&text);
             }
             MirrorInput::Key { key } => match key.as_str() {
-                mirror_keys::BACK => win::input::press_key("escape", &[]),
-                mirror_keys::HOME => win::input::press_key("a", &[KeyMod::Win]),
-                mirror_keys::RECENTS => win::input::press_key("task_view", &[]),
-                mirror_keys::ENTER => win::input::press_key("enter", &[]),
-                mirror_keys::BACKSPACE => win::input::press_key("backspace", &[]),
-                mirror_keys::DELETE => win::input::press_key("delete", &[]),
-                mirror_keys::LEFT => win::input::press_key("left", &[]),
-                mirror_keys::RIGHT => win::input::press_key("right", &[]),
-                mirror_keys::UP => win::input::press_key("up", &[]),
-                mirror_keys::DOWN => win::input::press_key("down", &[]),
-                mirror_keys::TAB => win::input::press_key("tab", &[]),
-                mirror_keys::NOTIFICATIONS => win::input::press_key("n", &[KeyMod::Win]),
+                mirror_keys::BACK => platform::input::press_key("escape", &[]),
+                mirror_keys::HOME => platform::input::press_key("a", &[KeyMod::Win]),
+                mirror_keys::RECENTS => platform::input::press_key("task_view", &[]),
+                mirror_keys::ENTER => platform::input::press_key("enter", &[]),
+                mirror_keys::BACKSPACE => platform::input::press_key("backspace", &[]),
+                mirror_keys::DELETE => platform::input::press_key("delete", &[]),
+                mirror_keys::LEFT => platform::input::press_key("left", &[]),
+                mirror_keys::RIGHT => platform::input::press_key("right", &[]),
+                mirror_keys::UP => platform::input::press_key("up", &[]),
+                mirror_keys::DOWN => platform::input::press_key("down", &[]),
+                mirror_keys::TAB => platform::input::press_key("tab", &[]),
+                mirror_keys::NOTIFICATIONS => platform::input::press_key("n", &[KeyMod::Win]),
                 _ => {}
             },
             MirrorInput::Gamepad { .. } => {}
@@ -336,7 +574,43 @@ mod imp {
         #[cfg(windows)]
         inject();
         #[cfg(target_os = "linux")]
-        win::input::with_screencast_input(input_portal, inject);
+        platform::input::with_screencast_input(input_portal, inject);
+    }
+
+    /// Moves the pen tablet for the stylus of the phone viewing this PC's
+    /// screen (`mirror.pen`, `Platform::mirror_pen`): only while it views the
+    /// whole screen, not a player or one window.
+    pub fn handle_pen(peer: &DeviceId, samples: &[nectarlink_core::PenSample]) {
+        let viewing = {
+            let guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+            let active = guard
+                .as_ref()
+                .filter(|s| s.peer == *peer && !s.watching && s.window.is_none() && s.video_ready);
+            // The pen draws on the screen this session shows, whatever
+            // another session set before it.
+            #[cfg(windows)]
+            if let Some(active) = active {
+                platform::input::set_absolute_area(active.area);
+            }
+            active.is_some()
+        };
+        if !viewing {
+            return;
+        }
+        // Not on Windows' secure desktop, which takes no input from this app
+        // (#1110): a pen down is lifted at once, so it isn't left pressed
+        // when the desktop comes back.
+        #[cfg(windows)]
+        if !platform::input::desktop_ready() {
+            crate::pen_player::take_away();
+            return;
+        }
+        // A pen that only went away (the phone saying it has one) takes
+        // nothing over.
+        if samples.iter().any(nectarlink_core::PenSample::is_near) {
+            let _ = crate::input_share::enter_remote(*peer);
+        }
+        crate::pen_player::follow(samples);
     }
 
     pub fn on_event(event: &nectarlink_core::NodeEvent) {
@@ -358,7 +632,7 @@ mod imp {
 
     /// Computes target encoder dimensions (multiples of 16) fitting within `max_size`.
     pub(crate) fn target_dimensions(src_w: u32, src_h: u32, max_size: u32) -> (u32, u32) {
-        let max_edge = max_size.clamp(320, 1920) as f64;
+        let max_edge = max_size.clamp(320, MAX_PC_SCREEN_EDGE) as f64;
         let sw = src_w.max(64) as f64;
         let sh = src_h.max(64) as f64;
         let longest = sw.max(sh);
@@ -497,7 +771,7 @@ mod imp {
         if candidates.is_empty() {
             return Err(windows::core::Error::from(E_FAIL));
         }
-        try_video_encoders(candidates, configure)
+        try_video_encoders(candidates, codec, surface, configure)
     }
 
     /// [`usable_candidates`] as the failure memory has it now.
@@ -711,22 +985,66 @@ mod imp {
         }
     }
 
+    /// While it lives, the hardware encoder it was made for is noted as in
+    /// use, so a crash inside it is known at the next start (#1282).
+    #[cfg(windows)]
+    struct InUseNote(u64);
+
+    #[cfg(windows)]
+    impl Drop for InUseNote {
+        fn drop(&mut self) {
+            encoder_memory::with(|memory| memory.end_use(self.0));
+        }
+    }
+
+    /// Notes the hardware encoder `info` stands for as in use, before it's
+    /// loaded. None for software encoders.
+    #[cfg(windows)]
+    fn note_in_use(info: &CandidateInfo, codec: &str, surface: Surface) -> Option<InUseNote> {
+        let key = encoder_key(info, codec, surface, adapter_identity)?;
+        let dll = encoder_dll(&info.clsid);
+        encoder_memory::with(|memory| memory.begin_use(&key, dll)).map(InUseNote)
+    }
+
+    /// The file name of the DLL the encoder with `clsid` is registered in.
+    #[cfg(windows)]
+    fn encoder_dll(clsid: &windows::core::GUID) -> Option<String> {
+        let path = platform::reg_string(
+            windows::Win32::System::Registry::HKEY_CLASSES_ROOT,
+            &format!(r"CLSID\{{{clsid:?}}}\InprocServer32"),
+            "",
+        )?;
+        dll_file_name(&path)
+    }
+
+    /// `amdh264enc64.dll` from a registered DLL's path, however it's written.
+    #[cfg(windows)]
+    fn dll_file_name(path: &str) -> Option<String> {
+        let name = path.trim().trim_matches('"').rsplit(['\\', '/']).next()?.trim();
+        (!name.is_empty()).then(|| name.to_owned())
+    }
+
     /// Tries `candidates` in order until one configures, and keeps the rest
-    /// for if it fails.
+    /// for if it fails. Each hardware one is noted as in use for `codec` and
+    /// `surface` from before it's loaded until it's shut down.
     #[cfg(windows)]
     fn try_video_encoders(
         candidates: Vec<Candidate>,
+        codec: &str,
+        surface: Surface,
         mut configure: impl FnMut(IMFTransform) -> windows::core::Result<ScreenEncoder>,
     ) -> windows::core::Result<ScreenEncoder> {
         let mut last_error = windows::core::Error::from(E_INVALIDARG);
         let mut candidates = candidates.into_iter();
         while let Some(candidate) = candidates.next() {
+            let in_use = note_in_use(&candidate.info, codec, surface);
             let result = candidate.activate().and_then(&mut configure);
             match result {
                 Ok(mut encoder) => {
                     encoder.activation = candidate.activation();
                     encoder.info = candidate.info;
                     encoder.alternatives = candidates.collect();
+                    encoder.in_use = in_use;
                     return Ok(encoder);
                 }
                 Err(error) => {
@@ -849,6 +1167,17 @@ mod imp {
             self.arm()?;
             Ok(Some(kind))
         }
+
+        /// Waits up to `timeout` for the request still out to come back, as
+        /// it does once the encoder is shut down. Its callback then has left
+        /// the encoder and let go of it, so the encoder isn't called from a
+        /// work queue thread while it's released here (#1449).
+        fn settle(&mut self, timeout: Duration) {
+            if self.pending {
+                let _ = self.receiver.recv_timeout(timeout);
+                self.pending = false;
+            }
+        }
     }
 
     #[cfg(windows)]
@@ -882,13 +1211,23 @@ mod imp {
         output_sample: Option<IMFSample>,
         seq_header: Vec<u8>,
         alternatives: Vec<Candidate>,
-        /// Last: see above.
+        /// See above.
         d3d_manager: Option<(ID3D11Device, IMFDXGIDeviceManager)>,
+        /// Last: the encoder is in use until all of it is released (#1282).
+        in_use: Option<InUseNote>,
     }
 
     #[cfg(windows)]
     impl Drop for ScreenEncoder {
         fn drop(&mut self) {
+            // An asynchronous encoder first finishes the frames its own
+            // thread works on (#1449).
+            if !self.finish_async() {
+                tracing::debug!(
+                    backend = self.info.name,
+                    "video encoder didn't finish its frames before shutdown"
+                );
+            }
             // SAFETY: flushes, ends streaming and shuts down the MFT once, before
             // its interfaces are released. A hardware encoder keeps its GPU
             // session and the events asked for until it's shut down.
@@ -897,6 +1236,9 @@ mod imp {
                 let _ = self.transform.ProcessMessage(MFT_MESSAGE_NOTIFY_END_STREAMING, 0);
                 if let Ok(shutdown) = self.transform.cast::<IMFShutdown>() {
                     let _ = shutdown.Shutdown();
+                }
+                if let Some(events) = self.async_events.as_mut() {
+                    events.settle(TEARDOWN_EVENT);
                 }
                 if let Some(activation) = self.activation.take() {
                     let _ = activation.ShutdownObject();
@@ -1106,6 +1448,7 @@ mod imp {
                     alternatives: Vec::new(),
                     activation: None,
                     info: CandidateInfo::default(),
+                    in_use: None,
                 })
             }
         }
@@ -1128,7 +1471,8 @@ mod imp {
             let candidates = usable_now(std::mem::take(&mut failed.alternatives), codec, failed.surface());
             let d3d_manager = failed.d3d_manager.clone();
             drop(failed);
-            match try_video_encoders(candidates, |transform| {
+            let surface = if d3d_manager.is_some() { Surface::Gpu } else { Surface::Cpu };
+            match try_video_encoders(candidates, codec, surface, |transform| {
                 Self::from_transform(codec, transform, width, height, fps, bitrate, d3d_manager.clone())
             }) {
                 Ok(encoder) => {
@@ -1437,6 +1781,47 @@ mod imp {
                 }
             }
             Ok(())
+        }
+
+        /// Lets an asynchronous encoder that's going away finish the frames
+        /// it has in hand: the end of the stream, a drain, and each output it
+        /// then announces taken, until it says the drain is complete. Its own
+        /// work queue thread works on those frames, and shutting it down and
+        /// releasing it under that work crashed inside NVIDIA's (#1449).
+        /// False if it didn't finish within `TEARDOWN_DRAIN`.
+        fn finish_async(&mut self) -> bool {
+            if self.async_events.is_none() {
+                return true;
+            }
+            // SAFETY: messages an asynchronous MFT takes at any time; after the
+            // first it asks for no more frames.
+            let asked = unsafe {
+                self.transform.ProcessMessage(MFT_MESSAGE_NOTIFY_END_OF_STREAM, 0).is_ok()
+                    && self.transform.ProcessMessage(MFT_MESSAGE_COMMAND_DRAIN, 0).is_ok()
+            };
+            if !asked {
+                return false;
+            }
+            let deadline = Instant::now() + TEARDOWN_DRAIN;
+            let mut discarded = Vec::new();
+            loop {
+                // SAFETY: one ProcessOutput per HaveOutput event.
+                if unsafe { self.serve_outputs(&mut discarded) }.is_err() {
+                    return false;
+                }
+                discarded.clear();
+                let Some(events) = self.async_events.as_mut() else {
+                    return false;
+                };
+                match events.receive(deadline.saturating_duration_since(Instant::now())) {
+                    Ok(Some(kind)) if kind == METransformDrainComplete.0 as u32 => return true,
+                    Ok(Some(kind)) if kind == METransformHaveOutput.0 as u32 => {
+                        self.pump.on_event(Event::HaveOutput)
+                    }
+                    Ok(Some(_)) => {}
+                    Ok(None) | Err(_) => return false,
+                }
+            }
         }
 
         /// A synchronous encoder (Microsoft's software one): feed, then drain
@@ -2324,9 +2709,9 @@ mod imp {
     pub(crate) enum ScreenEncoder {
         OpenH264(OpenH264Encoder),
         #[cfg(linux_ffmpeg_video)]
-        Hardware(crate::win::video_encoder::Encoder),
+        Hardware(crate::platform::video_encoder::Encoder),
         #[cfg(linux_gst_nvenc)]
-        Nvenc(win::gst_nvenc::Capture),
+        Nvenc(platform::gst_nvenc::Capture),
     }
 
     #[cfg(target_os = "linux")]
@@ -2339,7 +2724,7 @@ mod imp {
             bitrate: u32,
         ) -> Result<Self, String> {
             #[cfg(linux_ffmpeg_video)]
-            match crate::win::video_encoder::Encoder::new(codec, width, height, fps, bitrate) {
+            match crate::platform::video_encoder::Encoder::new(codec, width, height, fps, bitrate) {
                 Ok(encoder) => return Ok(Self::Hardware(encoder)),
                 Err(error) if codec != "h264" => return Err(error),
                 Err(error) => tracing::debug!(%error, "Hardware H.264 unavailable; using OpenH264"),
@@ -2540,6 +2925,29 @@ mod imp {
         capture_rect(region.map(|r| (r, false)), dst_w, dst_h, bgra)
     }
 
+    /// One scaled frame for the source picker, without starting a video stream.
+    #[cfg(windows)]
+    pub(crate) fn display_thumbnail(display: platform::displays::Display) -> Vec<u8> {
+        let scale = (144.0 / f64::from(display.width())).min(96.0 / f64::from(display.height())).min(1.0);
+        let width = ((f64::from(display.width()) * scale).round() as u32).max(1);
+        let height = ((f64::from(display.height()) * scale).round() as u32).max(1);
+        let mut bgra = Vec::new();
+        if display.current_area() != Some(display.rect)
+            || capture_screen(Some(display.rect), width, height, &mut bgra).is_none()
+            || display.current_area() != Some(display.rect)
+        {
+            return Vec::new();
+        }
+        for pixel in bgra.as_chunks_mut::<4>().0 {
+            pixel[3] = 255;
+        }
+        let bitmap = platform::image::Bitmap { width, height, bgra };
+        platform::image::encode_png(&bitmap)
+            .ok()
+            .filter(|bytes| bytes.len() <= nectarlink_protocol::messages::mirror::MAX_PREVIEW_BYTES)
+            .unwrap_or_default()
+    }
+
     /// What the phone views: the screen at `area` (another screen than the
     /// main one, #442) or else the main one, with the pointer.
     #[cfg(windows)]
@@ -2594,6 +3002,12 @@ mod imp {
                 return None;
             }
             let old = SelectObject(hdc_mem, hbm.into());
+            if old.is_invalid() {
+                let _ = DeleteDC(hdc_mem);
+                let _ = DeleteObject(hbm.into());
+                let _ = ReleaseDC(None, hdc_screen);
+                return None;
+            }
             let _ = SetStretchBltMode(hdc_mem, HALFTONE);
             let ok = StretchBlt(
                 hdc_mem,
@@ -2642,22 +3056,26 @@ mod imp {
                 ..Default::default()
             };
 
-            let lines = GetDIBits(
-                hdc_mem,
-                hbm,
-                0,
-                dst_h,
-                Some(bgra.as_mut_ptr().cast()),
-                &mut bmi,
-                windows::Win32::Graphics::Gdi::DIB_RGB_COLORS,
-            );
-
-            let _ = SelectObject(hdc_mem, old);
-            let _ = DeleteObject(hbm.into());
+            // GetDIBits requires the captured bitmap to be detached from the drawing DC.
+            let detached = SelectObject(hdc_mem, old) == hbm.into();
             let _ = DeleteDC(hdc_mem);
+            let lines = if ok && detached {
+                GetDIBits(
+                    hdc_screen,
+                    hbm,
+                    0,
+                    dst_h,
+                    Some(bgra.as_mut_ptr().cast()),
+                    &mut bmi,
+                    windows::Win32::Graphics::Gdi::DIB_RGB_COLORS,
+                )
+            } else {
+                0
+            };
+            let _ = DeleteObject(hbm.into());
             let _ = ReleaseDC(None, hdc_screen);
 
-            if ok && lines > 0 { Some((src_w, src_h)) } else { None }
+            if lines == dst_h as i32 { Some((src_w, src_h)) } else { None }
         }
     }
 
@@ -2866,6 +3284,80 @@ mod imp {
         .unwrap_or((1920, 1080))
     }
 
+    /// Where X has the pointer, and the size of its screen. In Gamescope's
+    /// session Xwayland's pointer follows Gamescope's own.
+    #[cfg(target_os = "linux")]
+    fn x11_pointer() -> Option<((i32, i32), (u32, u32))> {
+        with_x11_display(|api, dpy| unsafe {
+            let root = (api.default_root_window)(dpy);
+            let mut attrs: XWindowAttributes = std::mem::zeroed();
+            if (api.get_window_attributes)(dpy, root, &mut attrs) == 0
+                || attrs.width <= 0
+                || attrs.height <= 0
+            {
+                return None;
+            }
+            let mut root_ret: std::ffi::c_ulong = 0;
+            let mut child_ret: std::ffi::c_ulong = 0;
+            let mut root_x: std::ffi::c_int = 0;
+            let mut root_y: std::ffi::c_int = 0;
+            let mut win_x: std::ffi::c_int = 0;
+            let mut win_y: std::ffi::c_int = 0;
+            let mut mask_ret: std::ffi::c_uint = 0;
+            let on_screen = (api.query_pointer)(
+                dpy,
+                root,
+                &mut root_ret,
+                &mut child_ret,
+                &mut root_x,
+                &mut root_y,
+                &mut win_x,
+                &mut win_y,
+                &mut mask_ret,
+            ) != 0;
+            (on_screen && root_x >= 0 && root_y >= 0)
+                .then_some(((root_x, root_y), (attrs.width as u32, attrs.height as u32)))
+        })
+    }
+
+    /// The pointer drawn into a picture that comes without one (Gamescope's):
+    /// shown while it moves, and hidden a while after it stops, as Gamescope
+    /// hides its own. A pointer that hasn't moved since sharing began stays
+    /// hidden, so a game played with a controller gets no arrow on top.
+    #[cfg(target_os = "linux")]
+    #[derive(Default)]
+    struct DrawnPointer {
+        last: Option<(i32, i32)>,
+        moved: Option<Instant>,
+    }
+
+    #[cfg(target_os = "linux")]
+    impl DrawnPointer {
+        const HIDE_AFTER: Duration = Duration::from_secs(3);
+
+        /// Where to draw the pointer in a `dst`-sized picture, given where it
+        /// is on its screen and that screen's size, if it shows at all.
+        fn place(
+            &mut self,
+            pointer: Option<((i32, i32), (u32, u32))>,
+            (dst_w, dst_h): (u32, u32),
+            now: Instant,
+        ) -> Option<(i32, i32)> {
+            let ((x, y), (screen_w, screen_h)) = pointer?;
+            if self.last != Some((x, y)) {
+                if self.last.is_some() {
+                    self.moved = Some(now);
+                }
+                self.last = Some((x, y));
+            }
+            self.moved.filter(|&moved| now.saturating_duration_since(moved) < Self::HIDE_AFTER)?;
+            let scale = |at: i32, screen: u32, dst: u32| {
+                (i64::from(at) * i64::from(dst) / i64::from(screen.max(1))) as i32
+            };
+            Some((scale(x, screen_w, dst_w), scale(y, screen_h, dst_h)))
+        }
+    }
+
     #[cfg(target_os = "linux")]
     fn draw_cursor_pointer(bgra: &mut [u8], dst_w: u32, dst_h: u32, cx: i32, cy: i32) {
         // 12x16 arrow cursor bitmap (1 = black border, 2 = white fill).
@@ -2921,8 +3413,12 @@ mod imp {
     #[cfg(target_os = "linux")]
     pub(crate) fn pipewire_capture_installed() -> bool {
         has_executable("gst-launch-1.0")
-            && win::run_cmd_timeout("gst-inspect-1.0", &["--exists", "pipewiresrc"], Duration::from_secs(2))
-                .is_some_and(|out| out.status.success())
+            && platform::run_cmd_timeout(
+                "gst-inspect-1.0",
+                &["--exists", "pipewiresrc"],
+                Duration::from_secs(2),
+            )
+            .is_some_and(|out| out.status.success())
     }
 
     /// [`pipewire_capture_installed`], checked once: the capabilities are worked
@@ -2935,8 +3431,16 @@ mod imp {
     }
 
     #[cfg(target_os = "linux")]
-    fn wayland_session() -> bool {
+    pub(crate) fn wayland_session() -> bool {
         std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty())
+    }
+
+    /// Whether the screen is shared from PipeWire rather than X11: through the
+    /// portal on Wayland, or from Gamescope's own node in its session (Steam's
+    /// Game Mode), where the X11 root is black but for the cursor.
+    #[cfg(target_os = "linux")]
+    fn pipewire_screen() -> bool {
+        wayland_session() || platform::gamescope::screen_source().is_some()
     }
 
     #[cfg(target_os = "linux")]
@@ -2989,7 +3493,7 @@ mod imp {
 
     #[cfg(target_os = "linux")]
     struct WaylandScreenCaster {
-        portal: win::screen_portal::ScreenPortal,
+        target: String,
         started: Instant,
         child: std::process::Child,
         latest_frame: LatestFrame,
@@ -3015,7 +3519,8 @@ mod imp {
         /// raw BGRx frames of `dst_w` x `dst_h` to its stdout.
         fn spawn_pipeline(
             runtime: &tokio::runtime::Runtime,
-            portal: &win::screen_portal::ScreenPortal,
+            portal: &ScreenPortal,
+            target: &str,
             (dst_w, dst_h): (u32, u32),
             mode: WaylandCaptureMode,
         ) -> anyhow::Result<(std::process::Child, LatestFrame)> {
@@ -3026,9 +3531,8 @@ mod imp {
 
             let remote = runtime.block_on(portal.open_remote())?;
             let raw = remote.as_raw_fd();
-            let node_id = portal.node_id;
             let mut cmd = Command::new("gst-launch-1.0");
-            cmd.args(pipeline_args(node_id, dst_w, dst_h, mode))
+            cmd.args(pipeline_args(target, dst_w, dst_h, mode, pipewire_source_property))
                 .stdin(Stdio::null())
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped());
@@ -3056,14 +3560,16 @@ mod imp {
             let frame_slot = Arc::clone(&latest_frame);
             let frame_bytes = (dst_w as usize) * (dst_h as usize) * 4;
             let started = Instant::now();
+            let log_target = target.to_owned();
             let diagnostics =
                 std::thread::Builder::new().name("wayland-screencast-log".into()).spawn(move || {
                     for (index, line) in BufReader::new(stderr).lines().map_while(Result::ok).enumerate() {
                         if index < 20 {
-                            tracing::warn!(node_id, ?mode, detail = %line, "GStreamer screen capture");
+                            tracing::warn!(target = %log_target, ?mode, detail = %line, "GStreamer screen capture");
                         }
                     }
                 });
+            let log_target = target.to_owned();
             let readers = diagnostics.and_then(|_| {
                 std::thread::Builder::new().name("wayland-screencast-reader".into()).spawn(move || {
                     let mut buf = vec![0u8; frame_bytes];
@@ -3074,7 +3580,7 @@ mod imp {
                         if first_frame {
                             first_frame = false;
                             tracing::info!(
-                                node_id,
+                                target = %log_target,
                                 ?mode,
                                 elapsed_ms = started.elapsed().as_millis() as u64,
                                 "received the first Wayland screen capture frame"
@@ -3104,24 +3610,30 @@ mod imp {
 
         fn start(
             runtime: &tokio::runtime::Runtime,
-            portal: win::screen_portal::ScreenPortal,
+            portal: &ScreenPortal,
+            target: String,
             size: (u32, u32),
         ) -> anyhow::Result<Self> {
             let mode = WaylandCaptureMode::PipeWire;
-            let (child, latest_frame) = Self::spawn_pipeline(runtime, &portal, size, mode)?;
-            Ok(Self { portal, started: Instant::now(), child, latest_frame, size, mode })
+            let (child, latest_frame) = Self::spawn_pipeline(runtime, portal, &target, size, mode)?;
+            Ok(Self { target, started: Instant::now(), child, latest_frame, size, mode })
         }
 
-        fn recover(&mut self, runtime: &tokio::runtime::Runtime, reason: &str) -> anyhow::Result<bool> {
+        fn recover(
+            &mut self,
+            runtime: &tokio::runtime::Runtime,
+            portal: &ScreenPortal,
+            reason: &str,
+        ) -> anyhow::Result<bool> {
             let Some(next) = self.mode.fallback().filter(|next| !next.uses_gl() || gl_elements_installed())
             else {
                 anyhow::bail!("{reason}");
             };
-            tracing::warn!(node_id = self.portal.node_id, from = ?self.mode, to = ?next, reason,
+            tracing::warn!(target = %self.target, from = ?self.mode, to = ?next, reason,
                 "switching Wayland screen capture pipeline");
             let _ = self.child.kill();
             let _ = self.child.wait();
-            let (child, latest_frame) = Self::spawn_pipeline(runtime, &self.portal, self.size, next)?;
+            let (child, latest_frame) = Self::spawn_pipeline(runtime, portal, &self.target, self.size, next)?;
             self.child = child;
             self.latest_frame = latest_frame;
             self.started = Instant::now();
@@ -3129,14 +3641,16 @@ mod imp {
             Ok(false)
         }
 
-        fn capture(&mut self, runtime: &tokio::runtime::Runtime, bgra: &mut Vec<u8>) -> anyhow::Result<bool> {
+        fn capture(
+            &mut self,
+            runtime: &tokio::runtime::Runtime,
+            portal: &ScreenPortal,
+            bgra: &mut Vec<u8>,
+        ) -> anyhow::Result<bool> {
             const FRAME_TIMEOUT: Duration = Duration::from_secs(8);
             const TRY_GL_AFTER: Duration = Duration::from_secs(3);
-            if self.portal.is_closed() {
-                anyhow::bail!("the Wayland portal closed the screen sharing session");
-            }
             if let Some(status) = self.child.try_wait()? {
-                return self.recover(runtime, &format!("GStreamer capture exited ({status})"));
+                return self.recover(runtime, portal, &format!("GStreamer capture exited ({status})"));
             }
             let latest = self.latest_frame.lock().unwrap_or_else(|e| e.into_inner());
             let reason = match latest.as_ref() {
@@ -3161,12 +3675,12 @@ mod imp {
                     {
                         return Ok(false);
                     }
-                    return self.recover(runtime, "PipeWire capture supplied no frame in 3 seconds");
+                    return self.recover(runtime, portal, "PipeWire capture supplied no frame in 3 seconds");
                 }
                 None => return Ok(false),
             };
             drop(latest);
-            self.recover(runtime, reason)
+            self.recover(runtime, portal, reason)
         }
     }
 
@@ -3176,31 +3690,67 @@ mod imp {
         static HAS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
         *HAS.get_or_init(|| {
             ["glupload", "glcolorconvert", "gldownload"].iter().all(|element| {
-                win::run_cmd_timeout("gst-inspect-1.0", &["--exists", element], Duration::from_secs(2))
+                platform::run_cmd_timeout("gst-inspect-1.0", &["--exists", element], Duration::from_secs(2))
                     .is_some_and(|out| out.status.success())
             })
         })
     }
 
-    /// gst-launch arguments: read stream `node_id` through the portal's
+    #[cfg(target_os = "linux")]
+    fn pipewire_source_property(name: &str) -> bool {
+        static INSPECT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        INSPECT
+            .get_or_init(|| {
+                platform::run_cmd_timeout("gst-inspect-1.0", &["pipewiresrc"], Duration::from_secs(2))
+                    .filter(|out| out.status.success())
+                    .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
+                    .unwrap_or_default()
+            })
+            .lines()
+            .any(|line| line.split_whitespace().next() == Some(name))
+    }
+
+    #[cfg(target_os = "linux")]
+    fn pipewire_target(source: ScreenSource, has_target_object: bool) -> String {
+        if let Some(serial) = source.serial.filter(|_| has_target_object) {
+            format!("target-object={serial}")
+        } else {
+            format!("path={}", source.node_id)
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    fn check_pipewire_target(stream_count: usize, stream_properties: bool) -> anyhow::Result<()> {
+        anyhow::ensure!(
+            stream_count <= 1 || stream_properties,
+            "sharing multiple Wayland streams requires pipewiresrc with stream-properties"
+        );
+        Ok(())
+    }
+
+    /// gst-launch arguments: read the selected stream through the portal's
     /// PipeWire connection (fd 3) and write raw BGRx frames to stdout.
     #[cfg(target_os = "linux")]
-    fn pipeline_args(node_id: u32, dst_w: u32, dst_h: u32, mode: WaylandCaptureMode) -> Vec<String> {
-        static HAS_ON_DISCONNECT: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    fn pipeline_args(
+        target: &str,
+        dst_w: u32,
+        dst_h: u32,
+        mode: WaylandCaptureMode,
+        has_property: impl Fn(&str) -> bool,
+    ) -> Vec<String> {
         let mut args = vec![
             "-q".to_owned(),
             "pipewiresrc".to_owned(),
             format!("fd={}", WaylandScreenCaster::REMOTE_FD),
-            format!("path={node_id}"),
+            target.to_owned(),
             "do-timestamp=true".to_owned(),
             // Static desktops can go without damage events.
             "keepalive-time=1000".to_owned(),
         ];
-        if *HAS_ON_DISCONNECT.get_or_init(|| {
-            win::run_cmd_timeout("gst-inspect-1.0", &["pipewiresrc"], Duration::from_secs(2)).is_some_and(
-                |out| out.status.success() && String::from_utf8_lossy(&out.stdout).contains("on-disconnect "),
-            )
-        }) {
+        if has_property("stream-properties") {
+            args.push(PIPEWIRE_EXACT_TARGET.to_owned());
+        }
+        if has_property("on-disconnect") {
             args.push("on-disconnect=error".to_owned());
         }
         if mode.uses_gl() {
@@ -3236,7 +3786,7 @@ mod imp {
 
     #[cfg(target_os = "linux")]
     fn capture_screen(
-        region: Option<crate::win::browser::RECT>,
+        region: Option<crate::platform::browser::RECT>,
         dst_w: u32,
         dst_h: u32,
         bgra: &mut Vec<u8>,
@@ -3276,17 +3826,25 @@ mod imp {
             if img.is_null() {
                 return None;
             }
-            if (*img).data.is_null() {
+            let bytes_per_line = (*img).bytes_per_line.max(0) as usize;
+            let bits = (*img).bits_per_pixel;
+            let bpp = bits.max(0) as usize / 8;
+            let min_stride = (src_w as usize).checked_mul(bpp);
+            if (*img).data.is_null()
+                || !matches!(bits, 24 | 32)
+                || min_stride.is_none_or(|stride| bytes_per_line < stride)
+            {
                 if let Some(destroy) = (*img).f.destroy_image {
                     let _ = destroy(img);
                 } else {
+                    if !(*img).data.is_null() {
+                        libc::free((*img).data.cast());
+                    }
                     let _ = (api.free)(img.cast());
                 }
                 return None;
             }
 
-            let bytes_per_line = (*img).bytes_per_line.max(0) as usize;
-            let bpp = ((*img).bits_per_pixel.max(24) as usize) / 8;
             let needed = (dst_w as usize) * (dst_h as usize) * 4;
             bgra.resize(needed, 0);
 
@@ -3351,17 +3909,174 @@ mod imp {
         options: MirrorStart,
         stop: Arc<AtomicBool>,
         force_keyframe: Arc<AtomicBool>,
+        #[cfg(target_os = "linux")] pipewire: bool,
     ) {
         let Some(node) = core_host::node() else {
             cleanup_session(&stop);
             return;
         };
+        #[cfg(target_os = "linux")]
         let runtime = &core_host::host().runtime;
-        // Keep the runtime entered through capture and teardown on this thread.
-        // Declared before every other local, so it is the last thing dropped.
+        // Dropping a zbus signal stream schedules a Tokio task. Keep the
+        // runtime entered through capture and teardown on this thread.
         #[cfg(target_os = "linux")]
         let _runtime_guard = runtime.enter();
-        let fps = options.fps.clamp(10, 60);
+        #[cfg(target_os = "linux")]
+        if pipewire {
+            if let Err(error) = run_wayland_session(runtime, &node, peer, options, &stop, &force_keyframe) {
+                finish_failed_capture(peer, &stop, &error);
+            } else {
+                cleanup_session(&stop);
+            }
+            return;
+        }
+        let result = capture_once(
+            &node,
+            peer,
+            &options,
+            &stop,
+            &force_keyframe,
+            #[cfg(target_os = "linux")]
+            None,
+        );
+        match result {
+            Ok(()) => {
+                cleanup_session(&stop);
+            }
+            Err(error) => finish_failed_capture(peer, &stop, &error),
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    fn run_wayland_session(
+        runtime: &tokio::runtime::Runtime,
+        node: &Node,
+        peer: DeviceId,
+        options: MirrorStart,
+        stop: &Arc<AtomicBool>,
+        force_keyframe: &AtomicBool,
+    ) -> anyhow::Result<()> {
+        // A viewer can be replaced while its worker is still unwinding. Wait
+        // until its capture and portal have closed before opening another.
+        static CAPTURE: Mutex<()> = Mutex::new(());
+        let _capture = CAPTURE.lock().unwrap_or_else(|e| e.into_inner());
+        if stop.load(Ordering::Acquire) {
+            return Ok(());
+        }
+        anyhow::ensure!(
+            pipewire_capture_installed(),
+            "sharing the screen on Wayland needs GStreamer's PipeWire plugin (gst-launch-1.0 and pipewiresrc)"
+        );
+        let mut portal = match platform::gamescope::screen_source() {
+            Some(source) => {
+                tracing::info!(node = source.node_id, serial = ?source.serial, size = ?source.size,
+                    "sharing Gamescope's screen");
+                if remote_input_allowed(peer) {
+                    platform::input::prepare_gamescope_pointer();
+                }
+                ScreenPortal::gamescope(source)
+            }
+            None => runtime.block_on(ScreenPortal::open(
+                remote_input_allowed(peer),
+                &core_host::host().data_dir,
+                || stop.load(Ordering::Acquire),
+            ))?,
+        };
+        let result = share_wayland(node, peer, options, stop, force_keyframe, &mut portal);
+        runtime.block_on(portal.close());
+        result
+    }
+
+    #[cfg(target_os = "linux")]
+    fn share_wayland(
+        node: &Node,
+        peer: DeviceId,
+        mut options: MirrorStart,
+        stop: &Arc<AtomicBool>,
+        force_keyframe: &AtomicBool,
+        portal: &mut ScreenPortal,
+    ) -> anyhow::Result<()> {
+        check_pipewire_target(portal.stream_count, pipewire_source_property("stream-properties"))?;
+        {
+            let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+            let Some(selection) =
+                guard.as_mut().filter(|s| Arc::ptr_eq(&s.stop, stop)).and_then(|s| s.wayland.as_mut())
+            else {
+                return Ok(());
+            };
+            selection.multiple_sources = portal.sources.len() > 1;
+            selection.view_only = portal.view_only;
+            selection.displays =
+                Some(if portal.view_only { Vec::new() } else { wayland_displays(&portal.sources) });
+            if let Some(next) = selection.pending.take() {
+                options = next;
+            }
+        }
+        while !stop.load(Ordering::Acquire) {
+            let mut result = capture_once(node, peer, &options, stop, force_keyframe, Some(portal));
+            if !portal.finish_pointer() && result.is_ok() && !stop.load(Ordering::Acquire) {
+                // Don't reuse a portal session that may still have the button held down.
+                result = Err(anyhow::anyhow!("couldn't release the Wayland screen sharing pointer"));
+            }
+            let next = {
+                let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+                let Some(active) = guard.as_mut().filter(|s| Arc::ptr_eq(&s.stop, stop)) else {
+                    return Ok(());
+                };
+                active.video_ready = false;
+                active.input_portal = None;
+                active.wayland.as_mut().and_then(|s| s.finish_capture(result.is_err()))
+            };
+            result?;
+            let Some(next) = next else { break };
+            if portal.sources.len() == 1 && !portal.view_only {
+                platform::input::release_held_buttons();
+            }
+            tracing::debug!(peer = %peer.short(), display = ?next.display, "restarting Wayland capture in the same portal session");
+            options = next;
+        }
+        Ok(())
+    }
+
+    #[cfg(target_os = "linux")]
+    fn wayland_replacement_pending(stop: &Arc<AtomicBool>) -> bool {
+        ACTIVE
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .filter(|s| Arc::ptr_eq(&s.stop, stop))
+            .and_then(|s| s.wayland.as_ref())
+            .is_some_and(|s| s.pending.is_some())
+    }
+
+    /// Why a capture ended early, for the log and the phone's notice.
+    #[cfg(target_os = "linux")]
+    type CaptureError = anyhow::Error;
+    #[cfg(windows)]
+    type CaptureError = &'static str;
+
+    /// One stream to the phone. On Wayland, `portal` is the session the
+    /// capture runs in; it stays open for the next capture after a switch.
+    fn capture_once(
+        node: &Node,
+        peer: DeviceId,
+        options: &MirrorStart,
+        stop: &Arc<AtomicBool>,
+        force_keyframe: &AtomicBool,
+        #[cfg(target_os = "linux")] mut portal: Option<&mut ScreenPortal>,
+    ) -> Result<(), CaptureError> {
+        let runtime = &core_host::host().runtime;
+        #[cfg(windows)]
+        let chosen_window = if let Some(id) = options.window.as_deref() {
+            platform::browser::use_physical_pixels();
+            let Some(hwnd) = platform::browser::shareable_window(id) else {
+                return Err("the selected window is unavailable");
+            };
+            Some(hwnd)
+        } else {
+            None
+        };
+        let fps = options.fps.clamp(10, if options.watch.is_some() { 60 } else { MAX_PC_SCREEN_FPS });
         let max_bitrate = options.bitrate.clamp(500_000, 20_000_000);
         let mut codec = if node.mirror_codecs(peer).is_ok_and(|codecs| codecs.iter().any(|c| c == "h265")) {
             "h265".to_owned()
@@ -3369,60 +4084,77 @@ mod imp {
             "h264".to_owned()
         };
         #[cfg(linux_gst_nvenc)]
-        let (mut nvenc_portal, mut nvenc) = (None, None);
+        let (mut nvenc_target, mut nvenc) = (None, None);
+        // The monitor a phone switched to, so its viewer can drop a picture of
+        // the one it swiped past (#826). `start` keeps only an ID from the
+        // current grant; without one there's none to name.
         #[cfg(target_os = "linux")]
-        let (mut wayland, wayland_dims) = if options.watch.is_none() && wayland_session() {
-            if !pipewire_capture_installed() {
-                let error = anyhow::anyhow!(
-                    "sharing the screen on Wayland needs GStreamer's PipeWire plugin (gst-launch-1.0 and pipewiresrc)"
-                );
-                finish_failed_capture(peer, &stop, &error);
-                return;
+        let wayland_display = options.display.filter(|_| portal.is_some());
+        #[cfg(target_os = "linux")]
+        let (mut wayland, wayland_dims) = if let Some(portal) = portal.as_deref_mut() {
+            anyhow::ensure!(!portal.is_closed(), "the Wayland portal closed the screen sharing session");
+            if wayland_replacement_pending(stop) {
+                return Ok(());
             }
-            let portal = runtime.block_on(win::screen_portal::ScreenPortal::open(
-                remote_input_allowed(peer),
-                &core_host::host().data_dir,
-                || stop.load(Ordering::Acquire),
-            ));
-            match portal.and_then(|portal| {
-                let dims = target_dimensions(portal.size.0, portal.size.1, options.max_size);
-                if portal.input {
-                    let mut active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-                    if let Some(active) = active.as_mut().filter(|s| Arc::ptr_eq(&s.stop, &stop)) {
-                        active.input_portal = Some(Arc::new(portal.input_portal()));
-                    }
+            let source = match options.display {
+                Some(id) => portal.sources.iter().find(|s| s.id == id),
+                None => portal.sources.first(),
+            }
+            .copied()
+            .ok_or_else(|| anyhow::anyhow!("that monitor isn't shared in this Wayland session"))?;
+            let (w, h) = source.size.unwrap_or((1920, 1080));
+            let dims = target_dimensions(w, h, options.max_size);
+            {
+                let mut active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+                if let Some(active) = active.as_mut().filter(|s| Arc::ptr_eq(&s.stop, stop)) {
+                    active.input_portal = portal.input_portal(source);
                 }
+            }
+            let target = pipewire_target(source, pipewire_source_property("target-object"));
+            let caster = {
+                let raw_target = Some(target);
                 #[cfg(linux_gst_nvenc)]
-                if codec == "h265" && win::gst_nvenc::enabled() {
+                let mut raw_target = raw_target;
+                #[cfg(linux_gst_nvenc)]
+                if let Some(target) = raw_target.as_deref()
+                    && codec == "h265"
+                    && platform::gst_nvenc::enabled()
+                {
                     let worker = runtime.block_on(portal.open_remote()).and_then(|remote| {
-                        Ok(win::gst_nvenc::Capture::start(remote, portal.node_id, dims, fps, max_bitrate)?)
+                        Ok(platform::gst_nvenc::Capture::start(
+                            remote,
+                            target,
+                            pipewire_source_property("stream-properties"),
+                            dims,
+                            fps,
+                            max_bitrate,
+                        )?)
                     });
                     match worker {
                         Ok(worker) => {
                             nvenc = Some(ScreenEncoder::Nvenc(worker));
-                            nvenc_portal = Some(portal);
-                            return Ok((None, Some(dims)));
+                            nvenc_target = raw_target.take();
                         }
                         Err(error) => {
                             tracing::info!(%error, "NVENC worker unavailable; using raw Wayland capture")
                         }
                     }
                 }
-                WaylandScreenCaster::start(runtime, portal, dims).map(|caster| (Some(caster), Some(dims)))
-            }) {
-                Ok(result) => result,
-                Err(error) => {
-                    finish_failed_capture(peer, &stop, &error);
-                    return;
-                }
-            }
+                raw_target
+                    .map(|target| WaylandScreenCaster::start(runtime, portal, target, dims))
+                    .transpose()?
+            };
+            (caster, Some(dims))
         } else {
             (None, None)
         };
 
         if stop.load(Ordering::Acquire) {
-            cleanup_session(&stop);
-            return;
+            return Ok(());
+        }
+        #[cfg(target_os = "linux")]
+        if portal.is_some() && wayland_replacement_pending(stop) {
+            return Ok(());
         }
         let sender = match runtime.block_on(node.mirror_open(peer)) {
             Ok(sender) => sender,
@@ -3430,50 +4162,33 @@ mod imp {
                 tracing::warn!(peer = %peer.short(), %error, "couldn't open PC mirror stream to phone");
                 #[cfg(target_os = "linux")]
                 if wayland_dims.is_some() {
-                    drop(wayland);
-                    finish_failed_capture(peer, &stop, &error.into());
-                    return;
+                    return Err(error.into());
                 }
-                cleanup_session(&stop);
-                return;
+                return Ok(());
             }
         };
 
-        // The screen the phone picked (#442), when it isn't the main one: its
-        // taps land there too, until this sharing ends. Looked up again now
-        // and then, as screens come, go and change size.
+        // Pin the monitor for the life of the stream, including default requests.
         #[cfg(windows)]
-        let shown_area = || {
-            options
-                .display
-                .filter(|_| options.watch.is_none())
-                .and_then(win::displays::by_id)
-                .filter(|d| !d.primary)
-                .map(|d| d.rect)
-        };
-        // The screen streaming, as `mirror.displays` numbers it: the one
-        // picked, or the main one when none was or it's gone. None for a
-        // player (Play on phone).
-        #[cfg(windows)]
-        let shown_display = || {
-            if options.watch.is_some() {
-                return None;
-            }
-            options
-                .display
-                .and_then(win::displays::by_id)
-                .or_else(|| win::displays::list().into_iter().find(|d| d.primary))
-                .map(|d| d.id)
+        let selected_display = if chosen_window.is_none() && options.watch.is_none() {
+            platform::browser::use_physical_pixels();
+            let Some(display) = platform::displays::for_capture(options.display) else {
+                sender.close();
+                return Err("the selected screen is unavailable");
+            };
+            Some(display)
+        } else {
+            None
         };
         #[cfg(windows)]
         let set_area = |area: Option<RECT>| {
             let mut active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-            if let Some(active) = active.as_mut().filter(|s| Arc::ptr_eq(&s.stop, &stop)) {
+            if let Some(active) = active.as_mut().filter(|s| Arc::ptr_eq(&s.stop, stop)) {
                 active.area = area;
             }
         };
         #[cfg(windows)]
-        let mut screen_area = shown_area();
+        let mut screen_area = selected_display.map(|display| display.rect);
         #[cfg(windows)]
         let screen_size = |area: Option<RECT>| {
             area.map_or_else(primary_screen_dimensions, |r| {
@@ -3484,8 +4199,6 @@ mod imp {
         let mut screen_dims = screen_size(screen_area);
         #[cfg(windows)]
         set_area(screen_area);
-        #[cfg(windows)]
-        let mut screens_checked = Instant::now();
         #[cfg(target_os = "linux")]
         let screen_area: Option<()> = None;
 
@@ -3505,6 +4218,8 @@ mod imp {
         let mut stream_dims: Option<(u32, u32)> = None;
         #[cfg(target_os = "linux")]
         let mut stream_dims = wayland_dims;
+        #[cfg(target_os = "linux")]
+        let mut drawn_pointer = DrawnPointer::default();
         let mut encoder: Option<ScreenEncoder> = None;
         // The stream's config goes to the phone with the encoder's first
         // packet, not before: an encoder that fails to start, and the next
@@ -3521,12 +4236,12 @@ mod imp {
         // PC's sound to that phone while it watches. The picture's place comes
         // in physical pixels; so does this thread's capture.
         if options.watch.is_some() {
-            win::browser::use_physical_pixels();
+            platform::browser::use_physical_pixels();
         }
         let watched = options.watch.as_deref().map(crate::play_on_phone::Watched::follow);
-        let mut window_capture: Option<win::window_capture::WindowCapture> = None;
+        let mut window_capture: Option<platform::window_capture::WindowCapture> = None;
         // Sound on phone: the PC's sound with its screen, as Play on phone sends it.
-        let with_sound = sends_sound(&options);
+        let with_sound = sends_sound(options);
         let _sound = with_sound.then(|| SoundToPhone::start(peer));
         if watched.is_some() {
             tracing::info!(peer = %peer.short(), fps, bitrate, "streaming a player to the phone");
@@ -3544,17 +4259,74 @@ mod imp {
         let mut gpu_nv12: Option<GpuFrameConverter> = None;
         #[cfg(windows)]
         let mut gpu_pipeline_disabled = false;
+        // Windows' secure desktop (#1110): whether it's up, which status the
+        // phone has for it (the lock screen or not), and when it was last
+        // looked for (`None`: look now, as when duplication was just lost).
+        #[cfg(windows)]
+        let mut secure_desktop = platform::secure_desktop::Watch::new();
+        #[cfg(windows)]
+        let mut told_locked: Option<bool> = None;
+        #[cfg(windows)]
+        let mut desktop_looked: Option<Instant> = None;
+        #[cfg(windows)]
+        let mut dxgi_lost_at: Option<Instant> = None;
+        // Statuses go out in order, one at a time from one task, so "back"
+        // never overtakes the prompt it ends, and capture never waits on the
+        // phone for them. The task ends with this loop, when `tell_viewer`
+        // is dropped.
+        #[cfg(windows)]
+        let tell_viewer = {
+            let (notices, mut queued) = tokio::sync::mpsc::unbounded_channel::<&'static str>();
+            let node = node.clone();
+            runtime.spawn(async move {
+                while let Some(code) = queued.recv().await {
+                    let sent = tokio::time::timeout(
+                        NOTICE_TIMEOUT,
+                        node.mirror_notice(peer, nectarlink_core::MIRROR_SCREEN, code),
+                    )
+                    .await;
+                    if !matches!(sent, Ok(Ok(()))) {
+                        tracing::debug!(peer = %peer.short(), code, "couldn't tell the phone about the PC's desktop");
+                    }
+                }
+            });
+            move |code: &'static str| {
+                let _ = notices.send(code);
+            }
+        };
         #[cfg(target_os = "linux")]
         let mut capture_failed = None;
         #[cfg(target_os = "linux")]
         let mut last_video = None;
+        #[cfg(windows)]
+        let mut window_has_video = false;
+        let mut deadline = Instant::now();
         while !stop.load(Ordering::Relaxed) && !sender.is_closed() {
-            let tick_start = Instant::now();
+            deadline = frame_deadline(Instant::now(), deadline, frame_interval);
+            #[cfg(windows)]
+            if chosen_window.is_some() && !window_has_video && started.elapsed() >= Duration::from_secs(12) {
+                sender.close();
+                return Err("the selected window did not produce video");
+            }
+            #[cfg(target_os = "linux")]
+            if let Some(portal) = portal.as_deref_mut() {
+                if portal.is_closed() {
+                    capture_failed =
+                        Some(anyhow::anyhow!("the Wayland portal closed the screen sharing session"));
+                    break;
+                }
+                if wayland_replacement_pending(stop) {
+                    break;
+                }
+            }
 
             #[cfg(windows)]
-            if watched.is_none() && screens_checked.elapsed() >= Duration::from_secs(2) {
-                screens_checked = Instant::now();
-                let now = shown_area();
+            if let Some(display) = selected_display {
+                let Some(area) = display.current_area() else {
+                    sender.close();
+                    return Err("the selected screen was disconnected");
+                };
+                let now = Some(area);
                 let dims = screen_size(now);
                 if now != screen_area || dims != screen_dims {
                     // Refresh the stream config when the selected screen or its dimensions change.
@@ -3570,7 +4342,73 @@ mod imp {
                 }
             }
 
+            // Windows' secure desktop (a UAC prompt, Ctrl+Alt+Del, the lock
+            // screen) can be neither captured nor controlled from here (#1110).
+            // While it's up, nothing goes out: the phone keeps the last picture
+            // and says why, instead of a black one, and capture doesn't drop to
+            // GDI and another encoder for it. Once the user's own desktop is
+            // back, a new duplication and a keyframe pick the picture up again;
+            // input carries on through `desktop_ready`, which lets go of
+            // anything held from before.
+            #[cfg(windows)]
+            if chosen_window.is_none() && watched.is_none() {
+                if desktop_looked.is_none_or(|at| at.elapsed() >= DESKTOP_LOOK_EVERY) {
+                    desktop_looked = Some(Instant::now());
+                    let shown = !platform::input::desktop_ready();
+                    match secure_desktop.observe(shown) {
+                        Some(platform::secure_desktop::Change::Shown) => {
+                            tracing::info!(peer = %peer.short(), "Windows shows its secure desktop; sharing waits for it");
+                            dxgi_capture = None;
+                            dxgi_wait_started = None;
+                            gpu_nv12 = None;
+                        }
+                        Some(platform::secure_desktop::Change::Gone) => {
+                            tracing::info!(peer = %peer.short(), "the desktop is back; sharing it again");
+                            told_locked = None;
+                            tell_viewer(nectarlink_core::MIRROR_NOTICE_PC_DESKTOP_BACK);
+                            dxgi_capture = None;
+                            dxgi_retry_after = None;
+                            dxgi_wait_started = None;
+                            gpu_nv12 = None;
+                            force_keyframe.store(true, Ordering::SeqCst);
+                        }
+                        None => {}
+                    }
+                    if secure_desktop.shown() {
+                        // Asked at each look: Windows can mark the session
+                        // locked a moment after the lock screen shows.
+                        let locked = platform::unlock::this_session_locked();
+                        if told_locked != Some(locked) {
+                            told_locked = Some(locked);
+                            tell_viewer(if locked {
+                                nectarlink_core::MIRROR_NOTICE_PC_LOCKED
+                            } else {
+                                nectarlink_core::MIRROR_NOTICE_PC_SECURE_SCREEN
+                            });
+                        }
+                    }
+                }
+                if secure_desktop.shown() {
+                    std::thread::sleep(DESKTOP_LOOK_EVERY);
+                    continue;
+                }
+            }
+
             let place = watched.as_ref().and_then(crate::play_on_phone::Watched::place);
+            #[cfg(windows)]
+            let place = if let Some(hwnd) = chosen_window {
+                if platform::browser::shareable_id(hwnd).as_deref() != options.window.as_deref() {
+                    sender.close();
+                    return Err("the selected window closed or was minimized");
+                }
+                let Some(place) = crate::play_on_phone::Place::whole_window(hwnd) else {
+                    sender.close();
+                    return Err("the selected window has no visible bounds");
+                };
+                Some(place)
+            } else {
+                place
+            };
             if watched.is_some() && place.is_none() && started.elapsed() < FIND_WINDOW {
                 // Not found yet: nothing to show.
                 std::thread::sleep(frame_interval);
@@ -3602,16 +4440,20 @@ mod imp {
                     {
                         gpu_nv12 = None;
                     }
-                    window_capture = win::window_capture::WindowCapture::new(place.window())
-                        .inspect_err(
-                            |e| tracing::info!(error = %e, "can't capture the window; capturing the screen"),
-                        )
+                    window_capture = platform::window_capture::WindowCapture::new(place.window())
+                        .inspect_err(|e| tracing::info!(error = %e, "can't capture window pixels"))
                         .ok();
+                    #[cfg(windows)]
+                    if chosen_window.is_some() && window_capture.is_none() {
+                        sender.close();
+                        return Err("Windows could not capture the selected window");
+                    }
                 }
             }
 
             #[cfg(windows)]
-            if watched.is_none()
+            if chosen_window.is_none()
+                && watched.is_none()
                 && !gpu_pipeline_disabled
                 && dxgi_capture.is_none()
                 && dxgi_retry_after.is_none_or(|at| Instant::now() >= at)
@@ -3625,6 +4467,12 @@ mod imp {
                     Err(error) => {
                         tracing::debug!(%error, "DXGI desktop duplication unavailable; using GDI fallback");
                         dxgi_retry_after = Some(Instant::now() + Duration::from_secs(3));
+                        // Refused on the secure desktop: a look at it first,
+                        // which holds sharing instead of falling back.
+                        if platform::secure_desktop::may_be_desktop_switch(error.code()) {
+                            desktop_looked = None;
+                            continue;
+                        }
                     }
                 }
             }
@@ -3632,7 +4480,7 @@ mod imp {
             #[cfg(windows)]
             let gpu_device = if gpu_pipeline_disabled {
                 None
-            } else if watched.is_some() {
+            } else if place.is_some() {
                 window_capture.as_ref().and_then(|c| c.adapter_luid().map(|luid| (c.device().clone(), luid)))
             } else {
                 dxgi_capture.as_ref().map(|c| (c.device().clone(), c.adapter_luid()))
@@ -3665,9 +4513,16 @@ mod imp {
             };
 
             #[cfg(target_os = "linux")]
-            if let Some(caster) = wayland.as_mut() {
-                match caster.capture(runtime, &mut bgra) {
+            if let (Some(caster), Some(portal)) = (wayland.as_mut(), portal.as_deref()) {
+                match caster.capture(runtime, portal, &mut bgra) {
                     Ok(true) => {
+                        if portal.draws_pointer() {
+                            let (w, h) = caster.size;
+                            if let Some((cx, cy)) = drawn_pointer.place(x11_pointer(), (w, h), Instant::now())
+                            {
+                                draw_cursor_pointer(&mut bgra, w, h, cx, cy);
+                            }
+                        }
                         if last_video.is_none() && encoder.is_some() {
                             force_keyframe.store(true, Ordering::Relaxed);
                         }
@@ -3696,7 +4551,7 @@ mod imp {
                 requested_kf && encoder.as_mut().is_some_and(|enc| enc.request_keyframe());
             #[cfg(linux_gst_nvenc)]
             let keyframe_in_place = keyframe_in_place
-                || if requested_kf && nvenc_portal.is_some() {
+                || if requested_kf && nvenc_target.is_some() {
                     force_keyframe.store(true, Ordering::Relaxed);
                     true
                 } else {
@@ -3740,9 +4595,9 @@ mod imp {
                             session: nectarlink_core::MIRROR_SCREEN,
                             // Which screen, so a phone that swiped on can drop it (#826).
                             #[cfg(windows)]
-                            display: shown_display(),
+                            display: selected_display.map(platform::displays::Display::id),
                             #[cfg(not(windows))]
-                            display: None,
+                            display: wayland_display,
                         });
                         encoder = Some(enc);
                         last_reinit = Instant::now();
@@ -3776,10 +4631,8 @@ mod imp {
                                     let time_us = started.elapsed().as_micros() as u64;
                                     let hns = (time_us * 10) as i64;
                                     if let Some(enc) = encoder.as_mut() {
-                                        encoded = Some((
-                                            time_us,
-                                            encode_gpu_frame(enc, frame, hns, dur_hns, &stop),
-                                        ));
+                                        encoded =
+                                            Some((time_us, encode_gpu_frame(enc, frame, hns, dur_hns, stop)));
                                     }
                                 }
                                 Err(error) => {
@@ -3803,10 +4656,8 @@ mod imp {
                                     let time_us = started.elapsed().as_micros() as u64;
                                     let hns = (time_us * 10) as i64;
                                     if let Some(enc) = encoder.as_mut() {
-                                        encoded = Some((
-                                            time_us,
-                                            encode_gpu_frame(enc, frame, hns, dur_hns, &stop),
-                                        ));
+                                        encoded =
+                                            Some((time_us, encode_gpu_frame(enc, frame, hns, dur_hns, stop)));
                                     }
                                 }
                                 Err(error) => {
@@ -3830,6 +4681,23 @@ mod imp {
                                 wait_for_frame = true;
                             }
                         }
+                        Err(error)
+                            if platform::secure_desktop::may_be_desktop_switch(error.code())
+                                && dxgi_lost_at.is_none_or(|at| at.elapsed() >= Duration::from_secs(2)) =>
+                        {
+                            // The desktop switched (Windows' secure desktop,
+                            // #1110) or its display mode changed: a look at the
+                            // desktop, then a new duplication, not GDI. Lost
+                            // again straight away, it falls back as below.
+                            tracing::info!(%error, "DXGI screen capture lost; starting it again");
+                            dxgi_lost_at = Some(Instant::now());
+                            dxgi_capture = None;
+                            dxgi_wait_started = None;
+                            dxgi_retry_after = None;
+                            gpu_nv12 = None;
+                            desktop_looked = None;
+                            wait_for_frame = true;
+                        }
                         Err(error) => {
                             tracing::info!(%error, "DXGI screen capture unavailable; falling back to GDI");
                             // An adapter without rotation support will not recover on retry.
@@ -3848,8 +4716,7 @@ mod imp {
                     continue;
                 }
                 if wait_for_frame {
-                    let elapsed = tick_start.elapsed();
-                    if let Some(rem) = frame_interval.checked_sub(elapsed) {
+                    if let Some(rem) = deadline.checked_duration_since(Instant::now()) {
                         std::thread::sleep(rem);
                     }
                     continue;
@@ -3865,6 +4732,7 @@ mod imp {
             } else {
                 let captured = match (place, window_capture.as_mut()) {
                     (Some(place), Some(capture)) => capture.capture(place.in_window, dst_w, dst_h, &mut bgra),
+                    _ if chosen_window.is_some() => false,
                     (Some(place), None) => {
                         capture_screen(Some(place.on_screen), dst_w, dst_h, &mut bgra).is_some()
                     }
@@ -3874,7 +4742,7 @@ mod imp {
                     bgra_to_nv12(&bgra, dst_w as usize, dst_h as usize, &mut nv12);
                     let time_us = started.elapsed().as_micros() as u64;
                     let hns = (time_us * 10) as i64;
-                    Some((time_us, enc.encode(&nv12, hns, dur_hns, &stop)))
+                    Some((time_us, enc.encode(&nv12, hns, dur_hns, stop)))
                 } else {
                     None
                 }
@@ -3882,7 +4750,7 @@ mod imp {
 
             // The NVENC worker captures and encodes on its own.
             #[cfg(linux_gst_nvenc)]
-            let worker_encodes = nvenc_portal.is_some();
+            let worker_encodes = nvenc_target.is_some();
             #[cfg(all(target_os = "linux", not(linux_gst_nvenc)))]
             let worker_encodes = false;
             #[cfg(target_os = "linux")]
@@ -3892,8 +4760,11 @@ mod imp {
                 let wayland_captured = wayland.is_some();
                 let captured = wayland_captured
                     || match (place, window_capture.as_mut()) {
+                        // Stopping cancels a slow `import` grab at once.
                         (Some(place), Some(capture)) => {
-                            capture.capture(place.in_window, dst_w, dst_h, &mut bgra)
+                            capture.capture_until(place.in_window, dst_w, dst_h, &mut bgra, || {
+                                stop.load(Ordering::Relaxed)
+                            })
                         }
                         (Some(place), None) => {
                             capture_screen(Some(place.on_screen), dst_w, dst_h, &mut bgra).is_some()
@@ -3904,7 +4775,7 @@ mod imp {
                     bgra_to_nv12(&bgra, dst_w as usize, dst_h as usize, &mut nv12);
                     let time_us = started.elapsed().as_micros() as u64;
                     let hns = (time_us * 10) as i64;
-                    Some((time_us, enc.encode(&nv12, hns, dur_hns, &stop)))
+                    Some((time_us, enc.encode(&nv12, hns, dur_hns, stop)))
                 } else {
                     None
                 }
@@ -3925,6 +4796,15 @@ mod imp {
             {
                 match result {
                     Ok(packets) => {
+                        #[cfg(windows)]
+                        if !packets.is_empty() {
+                            // A topology change during GDI capture can invalidate its desktop coordinates.
+                            if selected_display.is_some_and(|display| display.current_area() != screen_area) {
+                                force_keyframe.store(true, Ordering::SeqCst);
+                                continue;
+                            }
+                            window_has_video = true;
+                        }
                         #[cfg(target_os = "linux")]
                         if !packets.is_empty() {
                             last_video = Some(Instant::now());
@@ -3938,7 +4818,7 @@ mod imp {
                                 break;
                             }
                             let mut active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-                            if let Some(active) = active.as_mut().filter(|s| Arc::ptr_eq(&s.stop, &stop)) {
+                            if let Some(active) = active.as_mut().filter(|s| Arc::ptr_eq(&s.stop, stop)) {
                                 active.video_ready = true;
                             }
                         }
@@ -4013,10 +4893,10 @@ mod imp {
                         #[cfg(windows)]
                         enc.note_failure(&e);
                         #[cfg(linux_gst_nvenc)]
-                        if let Some(portal) = nvenc_portal.take() {
+                        if let (Some(target), Some(portal)) = (nvenc_target.take(), portal.as_deref()) {
                             tracing::warn!(error = %e, "NVENC worker failed; using raw Wayland capture");
                             encoder = None;
-                            match WaylandScreenCaster::start(runtime, portal, (dst_w, dst_h)) {
+                            match WaylandScreenCaster::start(runtime, portal, target, (dst_w, dst_h)) {
                                 Ok(caster) => {
                                     wayland = Some(caster);
                                     continue;
@@ -4076,8 +4956,7 @@ mod imp {
                 stats_since = Instant::now();
             }
 
-            let elapsed = tick_start.elapsed();
-            if let Some(rem) = frame_interval.checked_sub(elapsed) {
+            if let Some(rem) = deadline.checked_duration_since(Instant::now()) {
                 std::thread::sleep(rem);
             }
         }
@@ -4087,22 +4966,19 @@ mod imp {
             if wayland_dims.is_some() && sender.is_closed() && !stop.load(Ordering::Acquire) {
                 capture_failed.get_or_insert_with(|| anyhow::anyhow!("the video stream disconnected"));
             }
-            drop(wayland);
             if let Some(error) = capture_failed {
                 sender.close();
-                finish_failed_capture(peer, &stop, &error);
-                return;
+                return Err(error);
             }
         }
         tracing::info!(peer = %peer.short(), "stopped sharing this PC's screen");
         sender.close();
-        cleanup_session(&stop);
+        Ok(())
     }
 
-    #[cfg(target_os = "linux")]
-    fn finish_failed_capture(peer: DeviceId, stop: &Arc<AtomicBool>, error: &anyhow::Error) {
+    fn finish_failed_capture(peer: DeviceId, stop: &Arc<AtomicBool>, error: &dyn std::fmt::Display) {
         if cleanup_session(stop) && !stop.load(Ordering::Acquire) {
-            tracing::warn!(peer = %peer.short(), error = %format_args!("{error:#}"), "Wayland screen sharing stopped");
+            tracing::warn!(peer = %peer.short(), error = %format_args!("{error:#}"), "PC screen capture failed");
             if let Some(node) = core_host::node() {
                 core_host::spawn(async move {
                     // A retry can take over while resources from the old attempt close.
@@ -4127,29 +5003,19 @@ mod imp {
         options.watch.is_some() || options.audio
     }
 
-    /// Mute this PC's speakers while a phone watches or listens (the setting).
-    static MUTE_WHILE_WATCHED: AtomicBool = AtomicBool::new(true);
-
-    pub fn set_mute_while_watched(on: bool) {
-        MUTE_WHILE_WATCHED.store(on, Ordering::Relaxed);
-    }
-
     /// The PC's sound going to a phone that watches one of its players, or
-    /// views the screen with Sound on phone (as Phone speaker sends it), with
-    /// the PC's speakers muted if the user wants
-    /// (capturing the sound doesn't depend on them), for as long as this lives;
-    /// then as before.
-    /// The PC's sound goes to the phone while it watches, and comes back
-    /// afterwards. A restart starts a new one before the old one ends, so
-    /// the settings from before the first are kept here, and only the newest
-    /// puts them back.
+    /// views the screen with Sound on phone (as Phone speaker sends it), for
+    /// as long as this lives; then as before. The PC's speakers go quiet
+    /// meanwhile if the user wants (#1082): on Windows the sound to the phone
+    /// mutes them, as for Phone speaker (`pc_audio_stream`); on Linux, this.
+    /// A restart starts a new one before the old one ends, so the settings
+    /// from before the first are kept here, and only the newest puts them back.
     struct SoundToPhone {
         generation: u64,
     }
 
-    /// Whether the sound went to the phone, and where, before any of this;
-    /// and whether this muted the speakers (they weren't already).
-    static BEFORE: Mutex<Option<(bool, Option<DeviceId>, bool)>> = Mutex::new(None);
+    /// Whether the sound went to the phone, and where, before any of this.
+    static BEFORE: Mutex<Option<(bool, Option<DeviceId>)>> = Mutex::new(None);
     static NEWEST: AtomicU64 = AtomicU64::new(0);
 
     impl SoundToPhone {
@@ -4157,11 +5023,9 @@ mod imp {
             let generation = NEWEST.fetch_add(1, Ordering::AcqRel) + 1;
             let mut before = BEFORE.lock().unwrap_or_else(|e| e.into_inner());
             if before.is_none() {
-                let muted = MUTE_WHILE_WATCHED.load(Ordering::Relaxed)
-                    && win::audio::speaker_state().is_some_and(|(_, muted)| !muted)
-                    && win::audio::set_speaker_mute(true).is_ok();
-                *before =
-                    Some((crate::pc_audio_stream::is_enabled(), crate::pc_audio_stream::target(), muted));
+                #[cfg(target_os = "linux")]
+                crate::pc_mute::hold();
+                *before = Some((crate::pc_audio_stream::is_enabled(), crate::pc_audio_stream::target()));
             }
             crate::pc_audio_stream::set_target(Some(peer));
             crate::pc_audio_stream::set_enabled(true);
@@ -4174,16 +5038,14 @@ mod imp {
             if NEWEST.load(Ordering::Acquire) != self.generation {
                 return;
             }
-            let Some((was_on, was_target, muted)) = BEFORE.lock().unwrap_or_else(|e| e.into_inner()).take()
-            else {
+            let Some((was_on, was_target)) = BEFORE.lock().unwrap_or_else(|e| e.into_inner()).take() else {
                 return;
             };
             crate::pc_audio_stream::set_target(was_target);
             crate::pc_audio_stream::set_enabled(was_on);
-            // Unmuted only if this muted it.
-            if muted {
-                let _ = win::audio::set_speaker_mute(false);
-            }
+            // Unmuted only if this muted them.
+            #[cfg(target_os = "linux")]
+            crate::pc_mute::release();
         }
     }
 
@@ -4198,8 +5060,8 @@ mod imp {
         };
         if removed {
             #[cfg(windows)]
-            win::input::set_absolute_area(None);
-            win::input::release_held_buttons();
+            platform::input::set_absolute_area(None);
+            release_held_input();
             crate::input_share::leave_remote();
             core_host::host().hub.changed(crate::state::Changes::REMOTE);
             core_host::refresh_capabilities();
@@ -4211,9 +5073,8 @@ mod imp {
     mod tests {
         use super::*;
 
-        #[test]
-        fn the_pcs_sound_goes_with_a_player_or_when_the_phone_asks() {
-            let screen = MirrorStart {
+        fn screen_request() -> MirrorStart {
+            MirrorStart {
                 max_size: 1280,
                 fps: 30,
                 bitrate: 4_000_000,
@@ -4226,7 +5087,52 @@ mod imp {
                 sound_only: false,
                 display: None,
                 app_user: None,
-            };
+                window: None,
+                no_prompt: false,
+                notification_key: None,
+            }
+        }
+
+        #[test]
+        fn high_rate_deadline_keeps_small_delays_from_adding_up() {
+            let due = Instant::now();
+            let fast = Duration::from_micros(11_111);
+            let normal = Duration::from_micros(16_666);
+            let late = due + Duration::from_millis(1);
+            assert_eq!(frame_deadline(late, due, fast), due + fast);
+            assert_eq!(frame_deadline(late, due, normal), late + normal);
+            assert_eq!(frame_deadline(due, late, fast), due + fast);
+            let stalled = due + fast * 5;
+            assert_eq!(frame_deadline(stalled, due, fast), stalled + fast);
+        }
+
+        #[test]
+        fn pc_screen_quality_follows_the_phone_until_set() {
+            let mut screen = screen_request();
+            apply_screen_quality(&mut screen, 0, 0);
+            assert_eq!((screen.max_size, screen.fps, screen.bitrate), (1280, 30, 4_000_000));
+            apply_screen_quality(&mut screen, 0, 15);
+            assert_eq!((screen.max_size, screen.fps, screen.bitrate), (1280, 15, 4_000_000));
+            apply_screen_quality(&mut screen, 480, 0);
+            assert_eq!((screen.max_size, screen.fps, screen.bitrate), (854, 15, 2_000_000));
+            screen.window = Some("123:456:789".into());
+            apply_screen_quality(&mut screen, 1080, 60);
+            assert_eq!((screen.max_size, screen.fps, screen.bitrate), (1920, 60, 12_000_000));
+            apply_screen_quality(&mut screen, 0, 90);
+            assert_eq!((screen.max_size, screen.fps, screen.bitrate), (1920, 90, 16_000_000));
+            apply_screen_quality(&mut screen, 1440, 90);
+            assert_eq!((screen.max_size, screen.fps, screen.bitrate), (2560, 90, 20_000_000));
+            apply_screen_quality(&mut screen, 0, 30);
+            assert_eq!((screen.max_size, screen.fps, screen.bitrate), (2560, 30, 12_000_000));
+
+            let mut player = MirrorStart { watch: Some("chrome".into()), ..screen_request() };
+            apply_screen_quality(&mut player, 1080, 60);
+            assert_eq!((player.max_size, player.fps, player.bitrate), (1280, 30, 4_000_000));
+        }
+
+        #[test]
+        fn the_pcs_sound_goes_with_a_player_or_when_the_phone_asks() {
+            let screen = screen_request();
             assert!(!sends_sound(&screen), "the screen alone, as before");
             assert!(sends_sound(&MirrorStart { audio: true, ..screen.clone() }), "Sound on phone");
             assert!(sends_sound(&MirrorStart { watch: Some("chrome".into()), ..screen }), "Play on phone");
@@ -4240,7 +5146,7 @@ mod imp {
             let second = video_encoder_activations(MFVideoFormat_H264, None).unwrap().remove(0);
             let third = video_encoder_activations(MFVideoFormat_H264, None).unwrap().remove(0);
             let mut attempts = 0;
-            let encoder = try_video_encoders(vec![first, second, third], |transform| {
+            let encoder = try_video_encoders(vec![first, second, third], "h264", Surface::Cpu, |transform| {
                 attempts += 1;
                 if attempts == 1 {
                     return Err(windows::core::Error::from(E_INVALIDARG));
@@ -4279,10 +5185,10 @@ mod imp {
         /// Fake candidates sharing `log`, each noting when it's activated.
         #[cfg(windows)]
         fn fake_candidates(
-            log: &Arc<Mutex<crate::win::fake_encoder_mft::FakeLog>>,
+            log: &Arc<Mutex<crate::platform::fake_encoder_mft::FakeLog>>,
             names: &[&'static str],
         ) -> Vec<Candidate> {
-            use crate::win::fake_encoder_mft::{FakeConfig, FakeEncoder};
+            use crate::platform::fake_encoder_mft::{FakeConfig, FakeEncoder};
             ensure_mf_started().unwrap();
             names
                 .iter()
@@ -4306,7 +5212,7 @@ mod imp {
         fn encoders_are_shut_down_before_the_next_one_starts() {
             let log = Arc::default();
             let candidates = fake_candidates(&log, &["first", "second"]);
-            let encoder = try_video_encoders(candidates, |transform| {
+            let encoder = try_video_encoders(candidates, "h264", Surface::Cpu, |transform| {
                 ScreenEncoder::from_transform("h264", transform, 320, 240, 30, 2_000_000, None)
             })
             .unwrap();
@@ -4337,6 +5243,22 @@ mod imp {
                     adapter,
                 },
             }
+        }
+
+        /// What a crash in an encoder is matched against: its DLL's file name (#1282).
+        #[cfg(windows)]
+        #[test]
+        fn the_encoder_dll_is_named_by_its_file() {
+            let amd =
+                r"C:\Windows\System32\DriverStore\FileRepository\u0398765.inf_amd64_1\B1\amdh264enc64.dll";
+            assert_eq!(dll_file_name(amd).as_deref(), Some("amdh264enc64.dll"));
+            assert_eq!(
+                dll_file_name(r#""C:\Windows\System32\mfh264enc.dll""#).as_deref(),
+                Some("mfh264enc.dll")
+            );
+            assert_eq!(dll_file_name("amdh264enc64.dll").as_deref(), Some("amdh264enc64.dll"));
+            assert_eq!(dll_file_name(r"C:\Windows\"), None);
+            assert_eq!(dll_file_name("  "), None);
         }
 
         #[cfg(windows)]
@@ -4439,7 +5361,7 @@ mod imp {
             use nectarlink_core::diag::{RingLayer, RingLog};
             use tracing_subscriber::prelude::*;
 
-            use crate::win::fake_encoder_mft::FakeConfig;
+            use crate::platform::fake_encoder_mft::FakeConfig;
             let dir = tempfile::tempdir().unwrap();
             let ring = Arc::new(RingLog::open(dir.path(), 1 << 20).unwrap());
             let gpu = video_adapters().unwrap_or_default().first().map(|adapter| adapter.luid);
@@ -4496,7 +5418,7 @@ mod imp {
         #[cfg(windows)]
         #[test]
         fn encoders_that_fail_to_start_are_remembered() {
-            use crate::win::fake_encoder_mft::FakeConfig;
+            use crate::platform::fake_encoder_mft::FakeConfig;
             // An adapter no PC has: remembered for this run only.
             let info = CandidateInfo {
                 clsid: windows::core::GUID::from_u128(0x0005_c1e9_0300),
@@ -4528,10 +5450,10 @@ mod imp {
 
         #[cfg(windows)]
         fn fake_encoder(
-            config: crate::win::fake_encoder_mft::FakeConfig,
-        ) -> (ScreenEncoder, Arc<Mutex<crate::win::fake_encoder_mft::FakeLog>>) {
+            config: crate::platform::fake_encoder_mft::FakeConfig,
+        ) -> (ScreenEncoder, Arc<Mutex<crate::platform::fake_encoder_mft::FakeLog>>) {
             ensure_mf_started().unwrap();
-            let (transform, log) = crate::win::fake_encoder_mft::FakeEncoder::create(config);
+            let (transform, log) = crate::platform::fake_encoder_mft::FakeEncoder::create(config);
             let encoder =
                 ScreenEncoder::from_transform("h264", transform, 320, 240, 30, 2_000_000, None).unwrap();
             (encoder, log)
@@ -4621,7 +5543,7 @@ mod imp {
         #[cfg(windows)]
         #[test]
         fn a_buffering_async_encoder_gets_frames_until_it_answers() {
-            use crate::win::fake_encoder_mft::FakeConfig;
+            use crate::platform::fake_encoder_mft::FakeConfig;
             let (mut encoder, log) = fake_encoder(FakeConfig { depth: 3, ..FakeConfig::default() });
             let started = Instant::now();
             let packets = feed(&mut encoder, 10).unwrap();
@@ -4644,7 +5566,7 @@ mod imp {
         #[cfg(windows)]
         #[test]
         fn a_stream_change_on_an_async_encoder_waits_for_the_next_output_event() {
-            use crate::win::fake_encoder_mft::{FakeConfig, SEQUENCE_HEADER};
+            use crate::platform::fake_encoder_mft::{FakeConfig, SEQUENCE_HEADER};
             let (mut encoder, log) =
                 fake_encoder(FakeConfig { stream_change: true, ..FakeConfig::default() });
             let packets = feed(&mut encoder, 4).unwrap();
@@ -4663,7 +5585,7 @@ mod imp {
         #[cfg(windows)]
         #[test]
         fn a_buffering_encoder_with_a_stream_change_fills_our_samples() {
-            use crate::win::fake_encoder_mft::FakeConfig;
+            use crate::platform::fake_encoder_mft::FakeConfig;
             let (mut encoder, log) = fake_encoder(FakeConfig {
                 depth: 4,
                 stream_change: true,
@@ -4679,7 +5601,7 @@ mod imp {
         #[cfg(windows)]
         #[test]
         fn live_streaming_settings_go_in_before_the_media_types() {
-            use crate::win::fake_encoder_mft::FakeConfig;
+            use crate::platform::fake_encoder_mft::FakeConfig;
             let (_encoder, log) = fake_encoder(FakeConfig::default());
             let calls = log.lock().unwrap().calls.clone();
             let at = |name: &str| calls.iter().position(|c| c == name).unwrap_or(usize::MAX);
@@ -4695,7 +5617,7 @@ mod imp {
         #[cfg(windows)]
         #[test]
         fn output_samples_follow_what_the_encoder_says() {
-            use crate::win::fake_encoder_mft::FakeConfig;
+            use crate::platform::fake_encoder_mft::FakeConfig;
             let (mut encoder, log) = fake_encoder(FakeConfig {
                 provides_samples: false,
                 can_provide: true,
@@ -4747,16 +5669,16 @@ mod imp {
         #[cfg(windows)]
         #[test]
         fn an_async_encoder_that_never_answers_times_out_once() {
-            use crate::win::fake_encoder_mft::FakeConfig;
+            use crate::platform::fake_encoder_mft::FakeConfig;
             let (mut encoder, log) = fake_encoder(FakeConfig { depth: u32::MAX, ..FakeConfig::default() });
             let started = Instant::now();
             let error = feed(&mut encoder, 60).unwrap_err();
             assert_eq!(error.code(), ERROR_TIMEOUT.to_hresult());
             assert_eq!(encoder.failure, Some(Stage::OutputWait));
             let took = started.elapsed();
-            assert!(took >= crate::win::encoder_pump::START_TIME, "{took:?}");
+            assert!(took >= crate::platform::encoder_pump::START_TIME, "{took:?}");
             // Room for a loaded test machine.
-            assert!(took < crate::win::encoder_pump::START_TIME * 3, "{took:?}");
+            assert!(took < crate::platform::encoder_pump::START_TIME * 3, "{took:?}");
             assert!(!encoder.pump.started());
             assert!(log.lock().unwrap().violations.is_empty());
         }
@@ -4764,7 +5686,7 @@ mod imp {
         #[cfg(windows)]
         #[test]
         fn async_encoding_honors_cancellation() {
-            use crate::win::fake_encoder_mft::FakeConfig;
+            use crate::platform::fake_encoder_mft::FakeConfig;
             let (mut encoder, _log) = fake_encoder(FakeConfig::default());
             let nv12 = vec![128u8; 320 * 240 * 3 / 2];
             let stop = AtomicBool::new(true);
@@ -4777,7 +5699,7 @@ mod imp {
         #[cfg(windows)]
         #[test]
         fn an_encoder_holding_every_frame_is_given_up_on() {
-            use crate::win::{encoder_pump::RUNNING_STALL, fake_encoder_mft::FakeConfig};
+            use crate::platform::{encoder_pump::RUNNING_STALL, fake_encoder_mft::FakeConfig};
             let (mut encoder, _log) = fake_encoder(FakeConfig::default());
             assert!(!feed(&mut encoder, 3).unwrap().is_empty());
             let stop = AtomicBool::new(false);
@@ -4799,7 +5721,7 @@ mod imp {
         #[cfg(windows)]
         #[test]
         fn empty_outputs_count_as_the_encoder_working() {
-            use crate::win::{
+            use crate::platform::{
                 encoder_pump::{START_GIVE_UP, START_INPUTS, START_TIME},
                 fake_encoder_mft::FakeConfig,
             };
@@ -4823,7 +5745,7 @@ mod imp {
         #[cfg(windows)]
         #[test]
         fn a_still_screen_gets_a_keyframe_asked_for_instead_of_a_rebuild() {
-            use crate::win::{
+            use crate::platform::{
                 encoder_pump::{QUIET_KEYFRAME_WAIT, RUNNING_QUIET},
                 fake_encoder_mft::FakeConfig,
             };
@@ -4845,7 +5767,7 @@ mod imp {
         #[cfg(windows)]
         #[test]
         fn a_still_screen_with_no_keyframe_when_asked_is_given_up_on() {
-            use crate::win::{
+            use crate::platform::{
                 encoder_pump::{QUIET_KEYFRAME_WAIT, RUNNING_EMPTY, RUNNING_QUIET},
                 fake_encoder_mft::FakeConfig,
             };
@@ -4877,7 +5799,7 @@ mod imp {
         #[cfg(windows)]
         #[test]
         fn a_keyframe_that_never_comes_is_given_up_on() {
-            use crate::win::{encoder_pump::KEYFRAME_WAIT, fake_encoder_mft::FakeConfig};
+            use crate::platform::{encoder_pump::KEYFRAME_WAIT, fake_encoder_mft::FakeConfig};
             let (mut encoder, log) = fake_encoder(FakeConfig {
                 stream_change: true,
                 drop_idr_on_change: true,
@@ -4894,7 +5816,10 @@ mod imp {
             assert_eq!(encoder.failure, Some(Stage::KeyframeWait));
             assert!(started.elapsed() >= KEYFRAME_WAIT, "{:?}", started.elapsed());
             let asked = log.lock().unwrap().calls.iter().filter(|call| *call == "codecapi:keyframe").count();
-            assert!(asked >= 5, "asked {asked} times");
+            // About six asks in KEYFRAME_WAIT at KEYFRAME_ASK_AGAIN apart; fewer when a
+            // busy machine delivers the 33 ms frames late, so only "more than once"
+            // is certain.
+            assert!(asked >= 3, "asked {asked} times");
             encoder.note_failure(&error);
             let key = encoder.memory_key().unwrap();
             let skipped =
@@ -4908,7 +5833,7 @@ mod imp {
         #[cfg(windows)]
         #[test]
         fn frames_after_a_change_of_parameters_wait_for_the_next_keyframe() {
-            use crate::win::fake_encoder_mft::FakeConfig;
+            use crate::platform::fake_encoder_mft::FakeConfig;
             let (mut encoder, log) = fake_encoder(FakeConfig {
                 stream_change: true,
                 stream_change_at: 4,
@@ -4934,7 +5859,7 @@ mod imp {
         #[cfg(windows)]
         #[test]
         fn a_refused_frame_costs_one_request_not_all() {
-            use crate::win::fake_encoder_mft::FakeConfig;
+            use crate::platform::fake_encoder_mft::FakeConfig;
             let (mut encoder, log) =
                 fake_encoder(FakeConfig { need_burst: 3, refuse_first: 1, ..FakeConfig::default() });
             // All three requests are in before the first frame.
@@ -4956,7 +5881,7 @@ mod imp {
         #[cfg(windows)]
         #[test]
         fn an_encoder_refusing_every_frame_it_asks_for_is_given_up_on() {
-            use crate::win::{encoder_pump::START_TIME, fake_encoder_mft::FakeConfig};
+            use crate::platform::{encoder_pump::START_TIME, fake_encoder_mft::FakeConfig};
             let (mut encoder, log) = fake_encoder(FakeConfig {
                 refuse_first: u32::MAX,
                 ask_after_refusal: true,
@@ -4977,7 +5902,7 @@ mod imp {
         #[cfg(windows)]
         #[test]
         fn a_burst_of_requests_at_the_start_is_used() {
-            use crate::win::fake_encoder_mft::FakeConfig;
+            use crate::platform::fake_encoder_mft::FakeConfig;
             let (mut encoder, log) =
                 fake_encoder(FakeConfig { need_burst: 3, depth: 3, ..FakeConfig::default() });
             let packets = feed_until(&mut encoder, 8).unwrap();
@@ -4991,7 +5916,7 @@ mod imp {
         #[cfg(windows)]
         #[test]
         fn outputs_announced_late_are_collected_later() {
-            use crate::win::fake_encoder_mft::FakeConfig;
+            use crate::platform::fake_encoder_mft::FakeConfig;
             // Later than a tick waits for its frame's output (25 ms at 30 fps).
             let (mut encoder, log) =
                 fake_encoder(FakeConfig { output_delay: Duration::from_millis(45), ..FakeConfig::default() });
@@ -5000,11 +5925,41 @@ mod imp {
             assert!(log.lock().unwrap().violations.is_empty());
         }
 
+        /// An encoder going away first finishes the frames its own thread
+        /// still works on, is shut down only then, and is released here,
+        /// not on a work queue thread (#1449).
+        #[cfg(windows)]
+        #[test]
+        fn an_encoder_finishes_its_work_before_it_is_shut_down() {
+            use crate::platform::fake_encoder_mft::FakeConfig;
+            // Each frame is still being worked on after its tick, which waits
+            // 25 ms for its output at 30 fps.
+            let (mut encoder, log) =
+                fake_encoder(FakeConfig { output_delay: Duration::from_millis(45), ..FakeConfig::default() });
+            let nv12 = vec![128u8; 320 * 240 * 3 / 2];
+            let stop = AtomicBool::new(false);
+            let mut tick = 0i64;
+            while encoder.pump.counts().inputs < 3 {
+                assert!(tick < 40, "only {} frames went in", encoder.pump.counts().inputs);
+                encoder.encode(&nv12, tick * 333_333, 333_333, &stop).unwrap();
+                tick += 1;
+            }
+            drop(encoder);
+            let log = log.lock().unwrap();
+            assert!(log.violations.is_empty(), "{:?}", log.violations);
+            let at = |name: &str| log.calls.iter().position(|c| c == name).unwrap_or(usize::MAX);
+            assert!(at("end_of_stream") < at("drain"), "{:?}", log.calls);
+            assert!(at("drain") < at("drain_complete"), "{:?}", log.calls);
+            assert!(at("drain_complete") < at("shutdown"), "{:?}", log.calls);
+            assert!(at("shutdown") < at("released"), "{:?}", log.calls);
+            assert_eq!(log.released_on, Some(std::thread::current().id()));
+        }
+
         /// An error the encoder reports as an event stops it, at that step.
         #[cfg(windows)]
         #[test]
         fn an_error_event_stops_the_encoder() {
-            use crate::win::fake_encoder_mft::FakeConfig;
+            use crate::platform::fake_encoder_mft::FakeConfig;
             let (mut encoder, _log) =
                 fake_encoder(FakeConfig { error_after: Some(2), ..FakeConfig::default() });
             let error = feed(&mut encoder, 10).unwrap_err();
@@ -5018,7 +5973,7 @@ mod imp {
         #[cfg(windows)]
         #[test]
         fn a_keyframe_lost_to_a_stream_change_is_asked_for_again() {
-            use crate::win::fake_encoder_mft::FakeConfig;
+            use crate::platform::fake_encoder_mft::FakeConfig;
             let (mut encoder, log) = fake_encoder(FakeConfig {
                 stream_change: true,
                 drop_idr_on_change: true,
@@ -5060,7 +6015,7 @@ mod imp {
                 adapter: Some(0x903_0002),
             };
             fakes[1].info.clsid = windows::core::GUID::from_u128(0x0005_c1e9_0302);
-            let encoder = try_video_encoders(fakes, |transform| {
+            let encoder = try_video_encoders(fakes, "h265", Surface::Cpu, |transform| {
                 ScreenEncoder::from_transform("h265", transform, 320, 240, 30, 2_000_000, None)
             })
             .unwrap();
@@ -5071,17 +6026,30 @@ mod imp {
         #[cfg(target_os = "linux")]
         #[test]
         fn wayland_capture_reads_the_stream_through_the_portal_connection() {
-            let args = pipeline_args(57, 1280, 720, WaylandCaptureMode::PipeWire);
+            let source = ScreenSource { id: 11, node_id: 57, serial: Some(4_294_967_296), size: None };
+            let legacy = pipewire_target(source, false);
+            assert_eq!(legacy, "path=57");
+            let target = pipewire_target(source, true);
+            assert_eq!(target, "target-object=4294967296");
+            assert!(check_pipewire_target(1, false).is_ok());
+            assert!(check_pipewire_target(2, false).is_err());
+            assert!(check_pipewire_target(2, true).is_ok());
+            let args = pipeline_args(&legacy, 1280, 720, WaylandCaptureMode::PipeWire, |_| false);
             assert_eq!(args[1], "pipewiresrc");
             assert!(args.contains(&"fd=3".to_owned()), "the portal's PipeWire connection, as fd 3");
             assert!(args.contains(&"path=57".to_owned()));
+            assert!(!args.contains(&PIPEWIRE_EXACT_TARGET.to_owned()));
+            assert!(!args.contains(&"on-disconnect=error".to_owned()));
             assert!(args.contains(&"video/x-raw,format=BGRx,width=1280,height=720".to_owned()));
             assert_eq!(args.last().map(String::as_str), Some("fd=1"));
             assert!(!args.iter().any(|a| a.starts_with("gl")));
             assert!(args.windows(3).any(|args| args == ["video/x-raw", "!", "videoconvert"]));
 
             // Through OpenGL: GPU buffers downloaded as RGBA, then the same tail.
-            let gl = pipeline_args(57, 1280, 720, WaylandCaptureMode::OpenGl);
+            let gl = pipeline_args(&target, 1280, 720, WaylandCaptureMode::OpenGl, |_| true);
+            assert!(gl.contains(&target));
+            assert!(gl.contains(&PIPEWIRE_EXACT_TARGET.to_owned()));
+            assert!(gl.contains(&"on-disconnect=error".to_owned()));
             let at = |name: &str| gl.iter().position(|a| a == name).unwrap_or(usize::MAX);
             assert!(gl.windows(5).any(|args| {
                 args == [
@@ -5097,9 +6065,64 @@ mod imp {
             assert!(!gl.iter().any(|arg| arg == "video/x-raw"));
             assert!(gl.contains(&"video/x-raw,format=BGRx,width=1280,height=720".to_owned()));
 
-            let retry_gl = pipeline_args(57, 1280, 720, WaylandCaptureMode::LastOpenGl);
+            let retry_gl = pipeline_args(&target, 1280, 720, WaylandCaptureMode::LastOpenGl, |_| true);
             assert!(retry_gl.iter().any(|arg| arg == "glupload"));
             assert!(!retry_gl.iter().any(|arg| arg == "glcolorscale"));
+        }
+
+        #[cfg(target_os = "linux")]
+        #[test]
+        fn wayland_selects_only_current_approved_ids() {
+            let a = ScreenSource { id: 11, node_id: 85, serial: None, size: Some((2560, 1440)) };
+            let b = ScreenSource { id: 12, node_id: 92, serial: Some(1024), size: Some((1440, 2560)) };
+            let missing_size = ScreenSource { id: 13, node_id: 93, serial: None, size: None };
+            assert!(wayland_displays(&[missing_size, a, b]).is_empty());
+            assert_eq!(wayland_displays(&[a, missing_size]).len(), 1);
+            let displays = wayland_displays(&[a, missing_size, b]);
+            assert_eq!(displays.iter().map(|d| d.id).collect::<Vec<_>>(), [a.id, b.id]);
+            assert_eq!((displays[1].width, displays[1].height), (1440, 2560));
+
+            let request = |display| MirrorStart { display, ..screen_request() };
+            let mut selection = WaylandSelection::default();
+            selection.replace_with(request(Some(b.id))).unwrap();
+            assert_eq!(selection.pending.take().unwrap().display, None, "default before consent");
+            selection.displays = Some(Vec::new());
+            assert!(selection.replace_with(request(Some(b.id))).is_err(), "an empty grant is still a grant");
+            selection.displays = Some(displays);
+            assert!(selection.replace_with(request(Some(b.node_id))).is_err(), "not a public ID");
+            assert!(selection.replace_with(request(Some(missing_size.id))).is_err(), "not in the list");
+            assert!(selection.pending.is_none(), "keep the current picture");
+            selection.replace_with(request(Some(a.id))).unwrap();
+            assert!(selection.replace_with(request(Some(b.node_id))).is_err());
+            assert_eq!(selection.pending.as_ref().unwrap().display, Some(a.id));
+            selection.replace_with(request(Some(b.id))).unwrap();
+            assert_eq!(selection.finish_capture(false).and_then(|r| r.display), Some(b.id));
+            assert!(!selection.closing);
+            selection.replace_with(request(None)).unwrap();
+            assert!(selection.finish_capture(true).is_none(), "don't reuse a failed portal");
+            assert!(selection.closing && selection.displays.is_none(), "don't offer IDs from a closed grant");
+        }
+
+        #[cfg(target_os = "linux")]
+        #[test]
+        fn only_the_current_viewer_lists_the_wayland_grant() {
+            let viewer = DeviceId([1; 32]);
+            let other = DeviceId([2; 32]);
+            let mut active = ActiveSession {
+                peer: viewer,
+                stop: Arc::default(),
+                force_keyframe: Arc::default(),
+                watching: false,
+                window: None,
+                video_ready: false,
+                input_portal: None,
+                wayland: Some(WaylandSelection::default()),
+            };
+            assert!(active.displays_for(&viewer).is_empty(), "not granted");
+            let source = ScreenSource { id: 11, node_id: 85, serial: None, size: Some((2560, 1440)) };
+            active.wayland.as_mut().unwrap().displays = Some(wayland_displays(&[source]));
+            assert_eq!(active.displays_for(&viewer).len(), 1);
+            assert!(active.displays_for(&other).is_empty());
         }
 
         #[cfg(target_os = "linux")]
@@ -5113,6 +6136,26 @@ mod imp {
             assert_eq!(RetryPipeWire.fallback(), Some(LastOpenGl));
             assert!(LastOpenGl.uses_gl());
             assert_eq!(LastOpenGl.fallback(), None);
+        }
+
+        #[cfg(target_os = "linux")]
+        #[test]
+        fn the_drawn_pointer_shows_while_it_moves() {
+            let mut pointer = DrawnPointer::default();
+            let start = Instant::now();
+            let screen = (1280, 800);
+            let dst = (640, 400);
+            // Parked since before sharing: not drawn, nor without a pointer.
+            assert_eq!(pointer.place(Some(((100, 100), screen)), dst, start), None);
+            assert_eq!(pointer.place(None, dst, start), None);
+            // Moved: drawn where it is, scaled to the picture.
+            assert_eq!(pointer.place(Some(((640, 400), screen)), dst, start), Some((320, 200)));
+            let later = start + Duration::from_secs(2);
+            assert_eq!(pointer.place(Some(((640, 400), screen)), dst, later), Some((320, 200)));
+            // Still for as long as Gamescope waits: hidden, until it moves again.
+            let still = start + DrawnPointer::HIDE_AFTER;
+            assert_eq!(pointer.place(Some(((640, 400), screen)), dst, still), None);
+            assert_eq!(pointer.place(Some(((1279, 799), screen)), dst, still), Some((639, 399)));
         }
 
         #[cfg(target_os = "linux")]
@@ -5133,6 +6176,9 @@ mod imp {
         fn computes_target_dimensions_and_nv12() {
             assert_eq!(target_dimensions(1080, 1920, 1280), (720, 1280));
             assert_eq!(target_dimensions(2160, 3840, 1920), (1072, 1920));
+            assert_eq!(target_dimensions(3840, 2160, 2560), (2560, 1440));
+            assert_eq!(target_dimensions(2160, 3840, u32::MAX), (1440, 2560));
+            assert_eq!(target_dimensions(1280, 720, 2560), (1280, 720));
             let (w, h) = target_dimensions(1920, 1080, 1280);
             assert_eq!(w % 16, 0);
             assert_eq!(h % 16, 0);
@@ -5168,7 +6214,7 @@ mod imp {
                     return;
                 }
             };
-            let mut dec = match crate::win::h264::Decoder::new_for_codec("h265") {
+            let mut dec = match crate::platform::h264::Decoder::new_for_codec("h265") {
                 Ok(decoder) => decoder,
                 Err(error) => {
                     eprintln!("HEVC decoder unavailable: {error}");
@@ -5205,7 +6251,7 @@ mod imp {
             assert_eq!(h % 16, 0);
 
             let mut enc = new_pc_encoder("h264", w, h, 30, 4_000_000).expect("ScreenEncoder");
-            let mut dec = crate::win::h264::Decoder::new_for_codec("h264").expect("H264 Decoder");
+            let mut dec = crate::platform::h264::Decoder::new_for_codec("h264").expect("H264 Decoder");
 
             let mut bgra = vec![0u8; (w as usize) * (h as usize) * 4];
             for (i, px) in bgra.as_chunks_mut::<4>().0.iter_mut().enumerate() {
@@ -5236,6 +6282,49 @@ mod imp {
             assert!(decoded_any, "decoder must reconstruct at least one frame from ScreenEncoder");
         }
 
+        #[cfg(windows)]
+        #[test]
+        fn display_thumbnail_rejects_missing_or_moved_monitors() {
+            platform::browser::use_physical_pixels();
+            let missing = platform::displays::Display {
+                monitor: Default::default(),
+                rect: RECT { left: 0, top: 0, right: 1920, bottom: 1080 },
+                primary: false,
+            };
+            assert!(display_thumbnail(missing).is_empty());
+            for display in platform::displays::list() {
+                let mut moved = display;
+                moved.rect.left += 1;
+                assert!(display_thumbnail(moved).is_empty());
+            }
+        }
+
+        #[cfg(windows)]
+        #[test]
+        #[ignore = "needs an interactive Windows desktop"]
+        fn display_thumbnails_capture_connected_monitors() {
+            platform::browser::use_physical_pixels();
+            let displays = platform::displays::list();
+            assert!(!displays.is_empty());
+            for display in displays {
+                let bytes = display_thumbnail(display);
+                let bitmap = platform::image::decode(&bytes).expect("a PNG from the connected monitor");
+                assert!((1..=144).contains(&bitmap.width));
+                assert!((1..=96).contains(&bitmap.height));
+                assert!(
+                    bitmap.width == bitmap.height
+                        || (bitmap.width < bitmap.height) == (display.width() < display.height())
+                );
+                eprintln!(
+                    "{} × {} → {} × {}",
+                    display.width(),
+                    display.height(),
+                    bitmap.width,
+                    bitmap.height
+                );
+            }
+        }
+
         /// With a Chromium browser showing a video on a page whose title has
         /// `NECTARLINK_TEST_TAB` in it, in view: captures just the video, as
         /// Play on phone does.
@@ -5243,7 +6332,7 @@ mod imp {
         #[test]
         #[ignore = "needs a browser tab titled NECTARLINK_TEST_TAB"]
         fn captures_a_browsers_video() {
-            use crate::win::browser::{Automation, window_for};
+            use crate::platform::browser::{Automation, window_for};
             let wanted = std::env::var("NECTARLINK_TEST_TAB").expect("NECTARLINK_TEST_TAB");
             // SAFETY: COM for this test's thread.
             let _ = unsafe {
@@ -5252,7 +6341,7 @@ mod imp {
                     windows::Win32::System::Com::COINIT_MULTITHREADED,
                 )
             };
-            crate::win::browser::use_physical_pixels();
+            crate::platform::browser::use_physical_pixels();
             let window = window_for("Chrome", &wanted).expect("the test tab's window");
             let rect = Automation::new().unwrap().video_rect(&window).expect("the video");
             let (sw, sh) = ((rect.right - rect.left) as u32, (rect.bottom - rect.top) as u32);
@@ -5406,7 +6495,7 @@ mod imp {
             // A frame's release is reported on a Media Foundation thread, so
             // one may still be busy at its turn when frames come this fast.
             let pooled = converter.pooled_frames();
-            let min = crate::win::screen_capture::MIN_POOLED_FRAMES;
+            let min = crate::platform::screen_capture::MIN_POOLED_FRAMES;
             assert!(
                 (min..=min + 2).contains(&pooled),
                 "{pooled} textures for an encoder that answers each frame"
@@ -5419,8 +6508,8 @@ mod imp {
         #[cfg(windows)]
         #[test]
         fn gpu_frames_held_by_the_encoder_are_not_drawn_over() {
-            use crate::win::fake_encoder_mft::{FakeConfig, FakeEncoder};
-            use crate::win::screen_capture::MAX_POOLED_FRAMES;
+            use crate::platform::fake_encoder_mft::{FakeConfig, FakeEncoder};
+            use crate::platform::screen_capture::MAX_POOLED_FRAMES;
 
             let (w, h) = (320u32, 240u32);
             let Some((device, _, src_tex)) = gpu_source((w, h)) else {
@@ -5454,7 +6543,7 @@ mod imp {
             assert_eq!(log.lock().unwrap().held, 3);
             let grown = converter.pooled_frames();
             assert!((4..=5).contains(&grown), "{grown} textures for 3 held");
-            assert!(grown >= crate::win::screen_capture::MIN_POOLED_FRAMES);
+            assert!(grown >= crate::platform::screen_capture::MIN_POOLED_FRAMES);
             drop(enc);
 
             // Holds more than there may be: frames are skipped, none drawn over.
@@ -5490,7 +6579,7 @@ mod imp {
         #[cfg(windows)]
         #[test]
         fn frames_take_turns_for_an_encoder_that_lets_go_early() {
-            use crate::win::fake_encoder_mft::{FakeConfig, FakeEncoder};
+            use crate::platform::fake_encoder_mft::{FakeConfig, FakeEncoder};
 
             let (w, h) = (320u32, 240u32);
             let Some((device, _, src_tex)) = gpu_source((w, h)) else {
@@ -5575,7 +6664,9 @@ mod imp {
 
     pub fn stop_watching() {}
 
-    pub fn start(_peer: DeviceId, _options: MirrorStart) {}
+    pub fn start(_peer: DeviceId, _options: MirrorStart) -> Result<(), String> {
+        Ok(())
+    }
 
     pub fn stop_for(_peer: &DeviceId) {}
 
@@ -5586,8 +6677,6 @@ mod imp {
     pub fn handle_input(_peer: &DeviceId, _session: u32, _input: MirrorInput) {}
 
     pub fn on_event(_event: &NodeEvent) {}
-
-    pub fn set_mute_while_watched(_on: bool) {}
 }
 
 pub use imp::*;

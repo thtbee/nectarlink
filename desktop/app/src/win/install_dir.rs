@@ -12,6 +12,8 @@
 //! the install folder: when all of them are admin-only, updates stay silent;
 //! otherwise there's no update task and updates ask for permission.
 
+#![allow(unsafe_code)]
+
 use std::path::{Component, Path, PathBuf, Prefix};
 
 use windows::{
@@ -165,7 +167,7 @@ fn is_reparse_point(path: &Path) -> bool {
 /// A folder's owner and permissions, as SID strings. `None` when they can't
 /// be read, when the entry is a junction or symbolic link, or when there are
 /// no permissions at all (a null DACL lets everyone do everything).
-fn security(folder: &Path) -> Option<(String, Vec<Ace>)> {
+pub(crate) fn security(folder: &Path) -> Option<(String, Vec<Ace>)> {
     if is_reparse_point(folder) {
         return None;
     }
@@ -225,7 +227,7 @@ fn security(folder: &Path) -> Option<(String, Vec<Ace>)> {
     result
 }
 
-fn sid_string(sid: PSID) -> Option<String> {
+pub(crate) fn sid_string(sid: PSID) -> Option<String> {
     let mut text = PWSTR::null();
     // SAFETY: `sid` is a valid SID; the string is freed below.
     unsafe { ConvertSidToStringSidW(sid, &mut text) }.ok()?;

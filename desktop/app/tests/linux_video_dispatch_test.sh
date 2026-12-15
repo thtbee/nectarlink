@@ -25,4 +25,6 @@ g++ -std=c++17 -Wall -Wextra -Werror "${root}/cpp/linux_video_dispatch.cpp" \
 "${stage}/test-with-builtin" ffmpeg9
 g++ -std=c++17 -Wall -Wextra -Werror "${root}/tests/linux_video_software_test.cpp" \
     $(pkg-config --cflags libavcodec libavutil) -ldl -o "${stage}/software-test"
-"${stage}/software-test"
+echo 'extern "C" int cuInit(unsigned) { return 0; }' |
+    g++ -x c++ -fPIC -shared - -o "${stage}/libcuda.so.1"
+LD_LIBRARY_PATH="${stage}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}" "${stage}/software-test" cuda-stub

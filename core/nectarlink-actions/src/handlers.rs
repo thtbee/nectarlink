@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 use crate::{
     def::HandlerFuture,
-    error::ActionError,
+    error::{ActionError, Code},
     gateway::Ctx,
     untrusted::{FIELD_MAX, clean, clean_message, clean_opt, search_query, shown_contains},
 };
@@ -259,21 +259,28 @@ pub struct MediaControlArgs {
 handler!(devices_list, NoArgs, |ctx, _a| {
     let node = ctx.node()?;
     let devices = node.paired_devices()?;
-    Ok(json!({ "devices": devices.iter().map(|d| {
-        let (online, link) = match &d.link {
-            LinkState::Online { path, .. } => (true, format!("{path:?}").to_lowercase()),
-            LinkState::Connecting => (false, "connecting".to_owned()),
-            LinkState::Offline { .. } => (false, "offline".to_owned()),
-        };
-        json!({
-            "id": d.id.to_string(),
-            "name": clean(&d.info.name, 80),
-            "kind": format!("{:?}", d.info.kind).to_lowercase(),
-            "os": clean(&d.info.os, 40),
-            "online": online,
-            "link": link,
-        })
-    }).collect::<Vec<_>>(), "_untrusted": ["devices[].name"] }))
+    Ok(json!({
+        "devices": devices
+            .iter()
+            .filter(|d| ctx.may_see(d.id, crate::def::Scope::Devices))
+            .map(|d| {
+                let (online, link) = match &d.link {
+                    LinkState::Online { path, .. } => (true, format!("{path:?}").to_lowercase()),
+                    LinkState::Connecting => (false, "connecting".to_owned()),
+                    LinkState::Offline { .. } => (false, "offline".to_owned()),
+                };
+                json!({
+                    "id": d.id.to_string(),
+                    "name": clean(&d.info.name, 80),
+                    "kind": format!("{:?}", d.info.kind).to_lowercase(),
+                    "os": clean(&d.info.os, 40),
+                    "online": online,
+                    "link": link,
+                })
+            })
+            .collect::<Vec<_>>(),
+        "_untrusted": ["devices[].name"],
+    }))
 });
 
 handler!(device_get, DeviceOnly, |ctx, _a| {
@@ -358,33 +365,48 @@ fn notification_matches(
 }
 
 handler!(notifications_history, ListArgs, |ctx, a| {
-    let node = ctx.node()?;
+    let device = ctx.device;
     let query = search_query(a.query.as_deref());
-    // Searched here rather than by the node, which matches the raw text.
-    let items: Vec<Value> = node
-        .notification_history(None, usize::MAX)
-        .iter()
+    let items: Vec<Value> = ctx
+        .host
+        .notification_history()
+        .into_iter()
+        .filter(|(d, _)| device.is_none() || Some(*d) == device)
+        .filter(|(d, _)| ctx.may_see(*d, crate::def::Scope::Notifications))
+        .map(|(_, n)| n)
         .filter(|n| query.as_deref().is_none_or(|q| notification_matches(n, q, ctx.show_codes)))
         .take(limit(a.limit) as usize)
-        .map(|n| notification_json(n, ctx.show_codes))
+        .map(|n| notification_json(&n, ctx.show_codes))
         .collect();
     Ok(
-        json!({ "notifications": items, "_untrusted": ["notifications[].title", "notifications[].body", "notifications[].app_name"] }),
+        json!({ "notifications": items, "_untrusted": ["notifications[].title", "notifications[].body", "notifications[].app_name", "notifications[].actions[].label"] }),
     )
 });
 
 handler!(notification_dismiss, NotificationKey, |ctx, a| {
-    ctx.node()?.dismiss_notification(ctx.device()?, a.key).await?;
+    let device = ctx.device()?;
+    if ctx.host.is_notification_hidden(device, &a.key) {
+        return Err(ActionError::new(Code::NotFound, "No notification with that key."));
+    }
+    ctx.node()?.dismiss_notification(device, a.key).await?;
     Ok(ok())
 });
 
 handler!(notification_action, NotificationActionArgs, |ctx, a| {
-    ctx.node()?.run_notification_action(ctx.device()?, a.key, a.action, None).await?;
+    let device = ctx.device()?;
+    if ctx.host.is_notification_hidden(device, &a.key) {
+        return Err(ActionError::new(Code::NotFound, "No notification with that key."));
+    }
+    ctx.node()?.run_notification_action(device, a.key, a.action, None).await?;
     Ok(ok())
 });
 
 handler!(notification_reply, NotificationReplyArgs, |ctx, a| {
-    ctx.node()?.run_notification_action(ctx.device()?, a.key, a.action, Some(a.text)).await?;
+    let device = ctx.device()?;
+    if ctx.host.is_notification_hidden(device, &a.key) {
+        return Err(ActionError::new(Code::NotFound, "No notification with that key."));
+    }
+    ctx.node()?.run_notification_action(device, a.key, a.action, Some(a.text)).await?;
     Ok(ok())
 });
 
@@ -441,13 +463,23 @@ handler!(sms_send, SmsSendArgs, |ctx, a| {
         return Err(ActionError::invalid("The text must be 1 to 1600 characters."));
     }
     let count = a.to.len();
-    ctx.node()?.send_sms(ctx.device()?, a.to, a.body).await?;
+    ctx.node()?.sms_send(ctx.device()?, a.to, a.body).await?;
     Ok(json!({ "sent": true, "recipients": count }))
 });
 
+fn require_chat_notifications(ctx: &Ctx, device: nectarlink_core::DeviceId) -> Result<(), ActionError> {
+    if !ctx.may_see(device, crate::def::Scope::Notifications) {
+        return Err(ActionError::new(Code::Denied, "Notifications are turned off for this device."));
+    }
+    Ok(())
+}
+
 handler!(chat_threads, ListArgs, |ctx, a| {
-    let threads = ctx.node()?.chat_threads(ctx.device()?);
-    Ok(json!({ "threads": threads.iter().take(limit(a.limit) as usize).map(|t| json!({
+    let device = ctx.device()?;
+    require_chat_notifications(&ctx, device)?;
+    let threads = ctx.node()?.chat_threads(device);
+    Ok(
+        json!({ "threads": threads.iter().filter(|t| !ctx.host.is_app_hidden(&t.app)).take(limit(a.limit) as usize).map(|t| json!({
         "id": t.thread_id,
         "app_name": clean(&t.app_name, 80),
         "title": clean(&t.title, 200),
@@ -457,11 +489,18 @@ handler!(chat_threads, ListArgs, |ctx, a| {
         "updated_ms": t.updated_ms,
         "unread": t.unread,
         "can_reply": t.active && t.reply_action_id.is_some(),
-    })).collect::<Vec<_>>(), "_untrusted": ["threads[].title", "threads[].snippet", "threads[].last_sender"] }))
+    })).collect::<Vec<_>>(), "_untrusted": ["threads[].title", "threads[].snippet", "threads[].last_sender"] }),
+    )
 });
 
 handler!(chat_messages, ThreadArgs, |ctx, a| {
-    let msgs = ctx.node()?.chat_messages(ctx.device()?, &a.thread, limit(a.limit));
+    let device = ctx.device()?;
+    require_chat_notifications(&ctx, device)?;
+    let node = ctx.node()?;
+    let Some(thread) = node.chat_thread(device, &a.thread).filter(|t| !ctx.host.is_app_hidden(&t.app)) else {
+        return Err(ActionError::new(Code::NotFound, "No chat thread with that id."));
+    };
+    let msgs = node.chat_messages(device, &thread.thread_id, limit(a.limit));
     Ok(json!({ "messages": msgs.iter().map(|m| json!({
         "from": if m.self_sent { Some("me".to_owned()) } else { clean_opt(m.sender.as_deref(), 80) },
         "text": clean_message(&m.text, FIELD_MAX, ctx.show_codes),
@@ -470,7 +509,13 @@ handler!(chat_messages, ThreadArgs, |ctx, a| {
 });
 
 handler!(chat_reply, ChatReplyArgs, |ctx, a| {
-    ctx.node()?.reply_chat_thread(ctx.device()?, &a.thread, a.text).await?;
+    let device = ctx.device()?;
+    require_chat_notifications(&ctx, device)?;
+    let node = ctx.node()?;
+    if node.chat_thread(device, &a.thread).is_none_or(|t| ctx.host.is_app_hidden(&t.app)) {
+        return Err(ActionError::new(Code::NotFound, "No chat thread with that id."));
+    }
+    node.reply_chat_thread(device, &a.thread, a.text).await?;
     Ok(ok())
 });
 
@@ -552,18 +597,55 @@ handler!(clipboard_get, NoArgs, |ctx, _a| {
     Ok(json!({ "text": clean_message(&text, 20_000, ctx.show_codes), "_untrusted": ["text"] }))
 });
 
+/// Whether a clipboard history entry may be shown: clips from this PC
+/// always, a device's clips only when `may_see` allows that device. Clips
+/// kept before devices were recorded go by name, shown only when every
+/// paired device with that name is allowed.
+fn clip_visible(
+    e: &nectarlink_core::ClipboardHistoryEntry,
+    paired: &[(nectarlink_core::DeviceId, String)],
+    may_see: impl Fn(nectarlink_core::DeviceId) -> bool,
+) -> bool {
+    match e.device_id {
+        Some(device) => may_see(device),
+        None if !e.incoming => true,
+        None => {
+            let mut named = paired.iter().filter(|(_, name)| *name == e.device_name).peekable();
+            named.peek().is_some() && named.all(|(device, _)| may_see(*device))
+        }
+    }
+}
+
+pub(crate) fn clip_visible_for_id(
+    node: &nectarlink_core::Node,
+    id: &str,
+    may_see: impl Fn(nectarlink_core::DeviceId) -> bool,
+) -> Result<bool, ActionError> {
+    let entries = node.clipboard_history(None);
+    let Some(entry) = entries.iter().find(|e| e.id == id) else {
+        return Ok(false);
+    };
+    let paired: Vec<_> = node.paired_devices()?.into_iter().map(|d| (d.id, d.info.name)).collect();
+    Ok(clip_visible(entry, &paired, may_see))
+}
+
 handler!(clipboard_history, QueryArgs, |ctx, a| {
     let query = search_query(a.query.as_deref());
-    let entries = ctx.node()?.clipboard_history(query.as_deref());
+    let node = ctx.node()?;
+    let entries = node.clipboard_history(query.as_deref());
+    let paired: Vec<_> = node.paired_devices()?.into_iter().map(|d| (d.id, d.info.name)).collect();
     // The node matched the raw text; keep what still matches as shown, so a
     // search can't find a hidden code. Pictures have no text to hide.
-    let shown = entries.iter().filter(|e| {
-        query.as_deref().is_none_or(|q| {
-            e.kind == nectarlink_core::ClipboardItemKind::Image
-                || shown_contains(&e.text, FIELD_MAX, ctx.show_codes, q)
-                || e.device_name.to_lowercase().contains(q)
-        })
-    });
+    let shown = entries
+        .iter()
+        .filter(|e| clip_visible(e, &paired, |device| ctx.may_see(device, crate::def::Scope::Clipboard)))
+        .filter(|e| {
+            query.as_deref().is_none_or(|q| {
+                e.kind == nectarlink_core::ClipboardItemKind::Image
+                    || shown_contains(&e.text, FIELD_MAX, ctx.show_codes, q)
+                    || e.device_name.to_lowercase().contains(q)
+            })
+        });
     Ok(json!({ "entries": shown.take(limit(a.limit) as usize).map(|e| json!({
         "id": e.id,
         "text": clean_message(&e.text, FIELD_MAX, ctx.show_codes),
@@ -581,14 +663,22 @@ handler!(clipboard_set, ClipboardSetArgs, |ctx, a| {
 });
 
 handler!(clipboard_history_pin, HistoryPinArgs, |ctx, a| {
-    if !ctx.node()?.pin_clipboard_history(&a.id, a.pinned) {
+    let node = ctx.node()?;
+    if !clip_visible_for_id(node, &a.id, |device| ctx.may_see(device, crate::def::Scope::Clipboard))? {
+        return Err(ActionError::new(crate::error::Code::NotFound, "No clipboard entry with that id."));
+    }
+    if !node.pin_clipboard_history(&a.id, a.pinned) {
         return Err(ActionError::new(crate::error::Code::NotFound, "No clipboard entry with that id."));
     }
     Ok(ok())
 });
 
 handler!(clipboard_history_delete, IdArgs, |ctx, a| {
-    if !ctx.node()?.delete_clipboard_history(&a.id) {
+    let node = ctx.node()?;
+    if !clip_visible_for_id(node, &a.id, |device| ctx.may_see(device, crate::def::Scope::Clipboard))? {
+        return Err(ActionError::new(crate::error::Code::NotFound, "No clipboard entry with that id."));
+    }
+    if !node.delete_clipboard_history(&a.id) {
         return Err(ActionError::new(crate::error::Code::NotFound, "No clipboard entry with that id."));
     }
     Ok(ok())
@@ -598,7 +688,11 @@ handler!(clipboard_history_delete, IdArgs, |ctx, a| {
 
 handler!(files_send, FilesSendArgs, |ctx, a| {
     let paths = a.paths.iter().map(|p| crate::paths::checked(p)).collect::<Result<Vec<PathBuf>, _>>()?;
-    let files = nectarlink_core::outgoing_paths(&paths).map_err(ActionError::from)?;
+    // A folder is walked file by file: not on the runtime's own threads.
+    let files = tokio::task::spawn_blocking(move || nectarlink_core::outgoing_paths(&paths))
+        .await
+        .map_err(|e| ActionError::internal(e.to_string()))?
+        .map_err(ActionError::from)?;
     crate::paths::check_contents(&files)?;
     if files.is_empty() {
         return Err(ActionError::invalid("Nothing to send there."));
@@ -621,12 +715,51 @@ handler!(link_open, LinkArgs, |ctx, a| {
     Ok(ok())
 });
 
+fn transfer_device(t: &Value) -> Option<nectarlink_core::DeviceId> {
+    t.get("device").and_then(Value::as_str).and_then(|d| d.parse().ok())
+}
+
+fn may_see_transfer(ctx: &Ctx, device: nectarlink_core::DeviceId) -> bool {
+    ctx.may_see(device, crate::def::Scope::Files)
+        || (ctx.devices.is_none()
+            && ctx
+                .node()
+                .is_ok_and(|n| matches!(n.device_toggles(device), Err(nectarlink_core::Error::NotPaired))))
+}
+
 handler!(transfers_list, NoArgs, |ctx, _a| {
-    Ok(json!({ "transfers": ctx.host.transfers(), "_untrusted": ["transfers[].name"] }))
+    let transfers: Vec<Value> = ctx
+        .host
+        .transfers()
+        .into_iter()
+        .filter(|t| transfer_device(t).is_none_or(|d| may_see_transfer(&ctx, d)))
+        .collect();
+    Ok(json!({ "transfers": transfers, "_untrusted": ["transfers[].names"] }))
 });
 
 handler!(transfer_control, TransferControlArgs, |ctx, a| {
     let node = ctx.node()?;
+    let owner = ctx
+        .host
+        .transfers()
+        .into_iter()
+        .find(|t| t.get("id").and_then(Value::as_str) == Some(a.id.as_str()))
+        .and_then(|t| transfer_device(&t))
+        .or_else(|| {
+            node.send_queue(None).ok()?.into_iter().find(|item| item.id == a.id).map(|item| item.peer)
+        });
+    let Some(device) = owner else {
+        return Err(ActionError::new(Code::NotFound, "No transfer with that id."));
+    };
+    if ctx.devices.as_ref().is_some_and(|set| !set.contains(&device.to_string())) {
+        return Err(ActionError::new(
+            Code::DeviceNotAllowed,
+            "This agent isn't allowed to control transfers for that device.",
+        ));
+    }
+    if !may_see_transfer(&ctx, device) {
+        return Err(ActionError::new(Code::Denied, "Files sharing is turned off for that device."));
+    }
     match a.action {
         TransferAction::Pause => node.pause_transfer(&a.id),
         TransferAction::Resume => node.resume_transfer(&a.id),
@@ -704,6 +837,7 @@ mod notification_search_tests {
             actions: Vec::new(),
             silent: false,
             ongoing: false,
+            sounded: false,
             icon: None,
             image: None,
             live: None,
@@ -717,5 +851,64 @@ mod notification_search_tests {
         for shown in ["bank", "com.bank", "SIGN", "login code"] {
             assert!(notification_matches(&n, &q(shown), false), "{shown}");
         }
+    }
+}
+
+#[cfg(test)]
+mod clipboard_history_tests {
+    use nectarlink_core::{ClipboardHistoryEntry, ClipboardItemKind, DeviceId};
+
+    use super::*;
+
+    const PIXEL: DeviceId = DeviceId([1; 32]);
+    const TAB: DeviceId = DeviceId([2; 32]);
+    const LAPTOP: DeviceId = DeviceId([3; 32]);
+
+    fn clip(device_name: &str, device_id: Option<DeviceId>, incoming: bool) -> ClipboardHistoryEntry {
+        ClipboardHistoryEntry {
+            id: "clip_00000001".into(),
+            kind: ClipboardItemKind::Text,
+            text: "dinner at eight".into(),
+            mime: None,
+            device_name: device_name.into(),
+            device_id,
+            incoming,
+            timestamp: 1_700_000_000,
+            pinned: false,
+        }
+    }
+
+    fn paired() -> Vec<(DeviceId, String)> {
+        vec![(PIXEL, "Pixel".into()), (TAB, "Galaxy Tab".into()), (LAPTOP, "Pixel".into())]
+    }
+
+    // Only the Pixel may be seen: the tablet's clipboard sharing is off, or
+    // the agent may not use it.
+    fn only_pixel(device: DeviceId) -> bool {
+        device == PIXEL
+    }
+
+    #[test]
+    fn clips_from_a_hidden_device_are_left_out() {
+        assert!(clip_visible(&clip("Pixel", Some(PIXEL), true), &paired(), only_pixel));
+        assert!(!clip_visible(&clip("Galaxy Tab", Some(TAB), true), &paired(), only_pixel));
+        // Sent on from here, it still came from the tablet.
+        assert!(!clip_visible(&clip("Pixel", Some(TAB), false), &paired(), only_pixel));
+    }
+
+    #[test]
+    fn clips_copied_on_this_pc_are_shown() {
+        assert!(clip_visible(&clip("Galaxy Tab", None, false), &paired(), |_| false));
+        assert!(clip_visible(&clip("", None, false), &[], |_| false));
+    }
+
+    #[test]
+    fn older_clips_show_only_when_their_name_is_an_allowed_device() {
+        assert!(clip_visible(&clip("Galaxy Tab", None, true), &paired(), |d| d == TAB));
+        assert!(!clip_visible(&clip("Galaxy Tab", None, true), &paired(), only_pixel));
+        assert!(!clip_visible(&clip("Old Phone", None, true), &paired(), |_| true), "no longer paired");
+        // Two devices share the name and one is hidden: can't tell which.
+        assert!(!clip_visible(&clip("Pixel", None, true), &paired(), only_pixel));
+        assert!(clip_visible(&clip("Pixel", None, true), &paired(), |d| d != TAB));
     }
 }

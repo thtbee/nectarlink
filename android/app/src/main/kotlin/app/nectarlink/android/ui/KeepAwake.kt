@@ -9,6 +9,7 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.SystemClock
 import android.view.MotionEvent
+import android.view.View
 import android.view.Window
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -21,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.content.ContextCompat
+import java.util.WeakHashMap
 import kotlinx.coroutines.delay
 
 /**
@@ -30,15 +32,37 @@ import kotlinx.coroutines.delay
  */
 const val KEEP_AWAKE_AFTER_TOUCH_MS = 10 * 60_000L
 
+// Effects on the same Compose view can overlap and leave in either order.
+private class AwakeRequests(val before: Boolean, var count: Int = 0)
+private val awakeRequests = WeakHashMap<View, AwakeRequests>()
+
 /** Keeps the display on while [on] and this screen is shown. */
 @Composable
 fun KeepScreenOn(on: Boolean) {
     val view = LocalView.current
     DisposableEffect(view, on) {
         if (!on) return@DisposableEffect onDispose {}
-        val before = view.keepScreenOn
+        val requests = awakeRequests.getOrPut(view) { AwakeRequests(view.keepScreenOn) }
+        requests.count++
         view.keepScreenOn = true
-        onDispose { view.keepScreenOn = before }
+        onDispose {
+            if (--requests.count == 0) {
+                awakeRequests.remove(view)
+                view.keepScreenOn = requests.before
+            }
+        }
+    }
+}
+
+private class TouchWatcher(val original: Window.Callback) : Window.Callback by original {
+    val listeners = mutableSetOf<(Long) -> Unit>()
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            val now = SystemClock.uptimeMillis()
+            listeners.forEach { it(now) }
+        }
+        return original.dispatchTouchEvent(event)
     }
 }
 
@@ -53,17 +77,13 @@ fun rememberTouchedRecently(timeoutMs: Long = KEEP_AWAKE_AFTER_TOUCH_MS): Boolea
     var recent by remember { mutableStateOf(true) }
     DisposableEffect(context) {
         val window = (context as? Activity)?.window ?: return@DisposableEffect onDispose {}
-        val original = window.callback
-        val watching = object : Window.Callback by original {
-            override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-                if (event.actionMasked == MotionEvent.ACTION_DOWN) lastTouch = SystemClock.uptimeMillis()
-                return original.dispatchTouchEvent(event)
-            }
-        }
-        window.callback = watching
+        val original = window.callback ?: return@DisposableEffect onDispose {}
+        val watching = original as? TouchWatcher ?: TouchWatcher(original).also { window.callback = it }
+        val listener: (Long) -> Unit = { lastTouch = it }
+        watching.listeners.add(listener)
         onDispose {
-            // Only if nothing replaced it since: then it's ours to undo.
-            if (window.callback === watching) window.callback = original
+            watching.listeners.remove(listener)
+            if (watching.listeners.isEmpty() && window.callback === watching) window.callback = watching.original
         }
     }
     LaunchedEffect(lastTouch, timeoutMs) {

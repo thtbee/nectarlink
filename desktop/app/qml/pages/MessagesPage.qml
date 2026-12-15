@@ -15,22 +15,131 @@ Item {
     property string deviceName
     // Writing to someone new (no conversation open).
     property bool composing: false
+    // Recipients chosen for a new text ({ name, number }); `toField` holds the
+    // recipient currently being typed.
+    property var composeRecipients: []
+    // A text goes to one person, or to up to 20 as one group text when the
+    // phone can send those (sms::MAX_RECIPIENTS in the protocol).
+    readonly property int groupLimit: 20
+    readonly property int recipientLimit: Messages.canGroup ? groupLimit : 1
+    readonly property bool canAddRecipient: composeRecipients.length < recipientLimit
+
+    function hasRecipient(number) {
+        const clean = (number || "").trim()
+        return clean.length > 0 && composeRecipients.some(r => r.number === clean)
+    }
+
+    function addRecipient(number, name) {
+        const raw = (number || "").split(/[,;]/)
+        let added = false
+        let next = composeRecipients.slice()
+        const single = raw.filter(p => p.trim().length > 0).length === 1
+        const label = single ? (name || "").trim() : ""
+        for (let i = 0; i < raw.length; i++) {
+            const n = raw[i].trim()
+            if (n.length === 0 || next.some(r => r.number === n))
+                continue
+            if (next.length >= recipientLimit)
+                break
+            next.push({ name: label, number: n })
+            added = true
+        }
+        if (added)
+            composeRecipients = next
+        return added
+    }
+
+    function removeRecipient(index) {
+        if (index < 0 || index >= composeRecipients.length)
+            return
+        const next = composeRecipients.slice()
+        next.splice(index, 1)
+        composeRecipients = next
+    }
+
+    function commitRecipientInput() {
+        const q = toField.text.trim()
+        if (q.length === 0)
+            return false
+        const match = !/\d/.test(q) && recipientMatches.length > 0 ? recipientMatches[0] : null
+        const added = match ? addRecipient(match.number, match.name) : addRecipient(q, "")
+        // Clear it once it is a chip; when the list is full, keep what was typed.
+        if (added || hasRecipient(match ? match.number : q))
+            toField.text = ""
+        return added
+    }
+
+    function allComposeNumbers() {
+        const out = []
+        for (let i = 0; i < composeRecipients.length; i++) {
+            const n = composeRecipients[i].number
+            if (n.length > 0 && out.indexOf(n) < 0)
+                out.push(n)
+        }
+        const q = toField.text.trim()
+        if (q.length > 0) {
+            if (!/\d/.test(q) && recipientMatches.length > 0) {
+                const n = recipientMatches[0].number
+                if (n.length > 0 && out.indexOf(n) < 0)
+                    out.push(n)
+            } else {
+                const parts = q.split(/[,;]/)
+                for (let i = 0; i < parts.length; i++) {
+                    const p = parts[i].trim()
+                    if (p.length > 0 && out.indexOf(p) < 0)
+                        out.push(p)
+                }
+            }
+        }
+        return out
+    }
 
     readonly property var threads: { try { return JSON.parse(Messages.threads) } catch (e) { return [] } }
     readonly property var messages: { try { return JSON.parse(Messages.messages) } catch (e) { return [] } }
     readonly property var contacts: { try { return JSON.parse(PhoneCall.contacts) } catch (e) { return [] } }
     readonly property var availableApps: { try { return JSON.parse(Messages.availableApps) } catch (e) { return [] } }
-    readonly property var openThread: threads.find(t => t.id === Messages.thread) || null
+    // Something Mark as read would change in `t`: a badge, a mark of unread here, or, when read
+    // state is synced, texts the phone calls unread (otherwise those stay bold).
+    function readChanges(t) {
+        return (t.fresh === undefined ? t.unread : t.fresh) > 0
+            || t.markedUnread === true || (Preferences.markReadOnPhone && t.unread > 0)
+    }
+    // Mark all as read covers the archived conversations too: they count in the badges.
+    readonly property bool hasUnreadThreads: threads.some(readChanges) || archivedThreads.some(readChanges)
+    readonly property string activeAppLabel: {
+        if (Messages.appFilter === "sms") return qsTr("SMS")
+        for (let i = 0; i < availableApps.length; i++) {
+            if (availableApps[i].key === Messages.appFilter)
+                return availableApps[i].label
+        }
+        return ""
+    }
+    // Archived here: listed apart, above the others, folded until opened.
+    readonly property var archivedThreads: { try { return JSON.parse(Messages.archivedThreads) } catch (e) { return [] } }
+    readonly property var archivedIds: {
+        const out = {}
+        for (let i = 0; i < archivedThreads.length; i++)
+            out[archivedThreads[i].id] = true
+        return out
+    }
+    property bool archivedExpanded: false
+    readonly property var openThread: threads.find(t => t.id === Messages.thread) || archivedThreads.find(t => t.id === Messages.thread) || null
     readonly property bool ready: Messages.status === "ready"
     // The lists follow the phone's by changing only what differs, so a list
     // keeps its place (and the pictures its bubbles loaded) when one is read again.
     SyncModel { id: threadModel }
+    SyncModel { id: archivedModel }
     SyncModel { id: messageModel }
     // What is selected: conversations in the list, or messages in the open one.
     Selection { id: threadSel }
     Selection { id: msgSel }
-    readonly property var threadOrder: shownThreads.map(t => t.id)
+    // The conversations that can be seen, in the order they show: the archived ones first, while
+    // their section is open. Select all, Shift + click and the selection follow it.
+    readonly property var threadOrder: (archivedExpanded ? shownArchivedThreads.map(t => t.id) : [])
+        .concat(shownThreads.map(t => t.id))
     readonly property var selectedThreads: threadSel.inOrder(threadOrder)
+    // How many of those are archived: the selection bar offers Archive or Unarchive by it.
+    readonly property int selectedArchived: selectedThreads.filter(id => archivedIds[id] === true).length
     readonly property var selectedMessages: msgSel.inOrder(messageOrder)
     // Oldest first, as the messages are read.
     readonly property var messageOrder: messages.map(m => m.id)
@@ -49,19 +158,13 @@ Item {
         }
         return out
     }
-    onShownThreadsChanged: {
-        threadModel.sync(shownThreads)
-        threadSel.prune(threadOrder)
-    }
+    onShownThreadsChanged: threadModel.sync(shownThreads)
+    onShownArchivedThreadsChanged: archivedModel.sync(shownArchivedThreads)
+    // What can no longer be seen (gone, filtered out, folded away) is no longer selected.
+    onThreadOrderChanged: threadSel.prune(threadOrder)
     onMessageRowsChanged: {
         messageModel.sync(messageRows)
         msgSel.prune(messageOrder)
-    }
-    // A conversation opens at its newest message, whatever was read before.
-    function resetMessages() {
-        messageModel.clear()
-        messageModel.sync(messageRows)
-        messageList.positionViewAtBeginning()
     }
     // Conversations matching the search box. Names (the title and the last
     // sender) also match their pinyin (search.rs); the rest only as typed.
@@ -70,11 +173,16 @@ Item {
         : threads.filter(t => AppController.textMatches(query,
             t.title + " " + t.addresses + " " + (t.appName || "") + " " + (t.lastSender || "") + " " + t.snippet,
             t.title + " " + (t.lastSender || "")))
+    readonly property var shownArchivedThreads: query.length === 0 ? archivedThreads
+        : archivedThreads.filter(t => AppController.textMatches(query,
+            t.title + " " + t.addresses + " " + (t.appName || "") + " " + (t.lastSender || "") + " " + t.snippet,
+            t.title + " " + (t.lastSender || "")))
 
     // Contacts matching the "To" field when starting a new message.
     readonly property string recipientQuery: toField.text.trim()
     readonly property var recipientMatches: {
         if (!composing || recipientQuery.length === 0) return []
+        const chosen = composeRecipients
         const out = []
         const queryDigits = recipientQuery.replace(/\D/g, "")
         for (let i = 0; i < contacts.length && out.length < 6; i++) {
@@ -83,8 +191,8 @@ Item {
             for (let j = 0; j < nums.length && out.length < 6; j++) {
                 const num = nums[j].number || ""
                 const label = nums[j].label || ""
-                // Don't show a suggestion if its number is already selected verbatim.
-                if (num === toField.text.trim()) continue
+                // Don't show a suggestion if its number is already selected.
+                if (page.hasRecipient(num) || num === toField.text.trim()) continue
                 // Digits typed as "06 12" or "+33 6 12" find "+33 6 12 34 56 78".
                 const numDigits = num.replace(/\D/g, "")
                 const digitsMatch = queryDigits.length >= 3
@@ -152,6 +260,7 @@ Item {
     function closeChat() {
         Messages.closeThread()
         composing = false
+        composeRecipients = []
         toField.text = ""
     }
 
@@ -160,10 +269,23 @@ Item {
         Messages.markThreadsUnread(deviceId, JSON.stringify(ids))
         threadSel.clear()
     }
-    // Marks the open conversation unread, all of it, and leaves it.
-    function markOpenUnread() {
+    function markThreadsRead(ids) {
+        Messages.markThreadsRead(deviceId, JSON.stringify(ids))
+        threadSel.clear()
+    }
+    function archiveThreads(ids) {
+        Messages.archiveThreads(deviceId, JSON.stringify(ids))
+        threadSel.clear()
+    }
+    function unarchiveThreads(ids) {
+        Messages.unarchiveThreads(deviceId, JSON.stringify(ids))
+        threadSel.clear()
+    }
+    // Marks the messages unread (all of the conversation, on this PC) and leaves it; on the
+    // phone, when it can, each of them.
+    function markMessagesUnread(ids) {
         msgSel.clear()
-        Messages.markOpenUnread(deviceId, Messages.thread)
+        Messages.markMessagesUnread(deviceId, Messages.thread, JSON.stringify(ids))
     }
     // The text of the selected messages, oldest first.
     function textOf(ids) {
@@ -176,18 +298,21 @@ Item {
         pendingDelete = { kind: kind, ids: ids, device: deviceId, thread: Messages.thread }
         deleteSheet.open()
     }
-    function confirmDelete() {
+    // `onPhone`: also delete on the phone, which the user chose for this once; never by default.
+    function confirmDelete(onPhone) {
         deleteSheet.close()
+        // Read before the question is cleared: it says whether the phone can delete these.
+        const phone = onPhone === true && deleteSheet.phoneToo
         const pending = pendingDelete
         pendingDelete = { kind: "threads", ids: [], device: "", thread: "" }
         if (pending.device !== deviceId || pending.ids.length === 0)
             return
         const ids = JSON.stringify(pending.ids)
         if (pending.kind === "threads") {
-            Messages.deleteThreads(pending.device, ids)
+            Messages.deleteThreads(pending.device, ids, phone)
             threadSel.clear()
         } else {
-            Messages.deleteMessages(pending.device, pending.thread, ids)
+            Messages.deleteMessages(pending.device, pending.thread, ids, phone)
             msgSel.clear()
         }
     }
@@ -206,11 +331,38 @@ Item {
     // selection when it is part of it.
     property string menuKind: ""
     property var menuTargets: []
-    function threadEntries(n, selecting) {
+    function threadById(id) {
+        for (let i = 0; i < threads.length; i++)
+            if (threads[i].id === id) return threads[i]
+        for (let i = 0; i < archivedThreads.length; i++)
+            if (archivedThreads[i].id === id) return archivedThreads[i]
+        return null
+    }
+    // `ids`' entries: Mark as read when that would change one of them (the open conversation is
+    // read already), else Mark as unread; Archive when none is archived, Unarchive when all
+    // are, and neither for a mix.
+    function threadEntries(ids, selecting) {
+        const n = ids.length
+        let readable = false
+        let archived = 0
+        for (let i = 0; i < n; i++) {
+            const t = threadById(ids[i])
+            if (t && t.id !== Messages.thread && readChanges(t))
+                readable = true
+            if (archivedIds[ids[i]] === true)
+                archived++
+        }
         const out = []
         if (!selecting)
             out.push({ key: "select", label: qsTr("Select"), icon: Icons.checkSquare })
-        out.push({ key: "unread", icon: Icons.mail, label: n > 1 ? qsTr("Mark %n as unread", "", n) : qsTr("Mark as unread") })
+        if (readable)
+            out.push({ key: "read", icon: Icons.check, label: n > 1 ? qsTr("Mark %n as read", "", n) : qsTr("Mark as read") })
+        else
+            out.push({ key: "unread", icon: Icons.mail, label: n > 1 ? qsTr("Mark %n as unread", "", n) : qsTr("Mark as unread") })
+        if (archived === 0)
+            out.push({ key: "archive", icon: Icons.archive, label: n > 1 ? qsTr("Archive %n conversation(s)", "", n) : qsTr("Archive") })
+        else if (archived === n)
+            out.push({ key: "unarchive", icon: Icons.unarchive, label: n > 1 ? qsTr("Unarchive %n conversation(s)", "", n) : qsTr("Unarchive") })
         out.push({
             key: "delete", icon: Icons.trash, danger: true,
             label: n > 1 ? qsTr("Delete %n conversation(s)", "", n) : qsTr("Delete")
@@ -221,7 +373,7 @@ Item {
         const inSelection = threadSel.has(thread.id)
         menuKind = "thread"
         menuTargets = inSelection ? threadSel.inOrder(threadOrder) : [thread.id]
-        menu.openAt(source, x, y, threadEntries(menuTargets.length, inSelection))
+        menu.openAt(source, x, y, threadEntries(menuTargets, inSelection))
     }
     function messageEntries(ids, selecting) {
         const n = ids.length
@@ -230,7 +382,7 @@ Item {
             out.push({ key: "select", label: qsTr("Select"), icon: Icons.checkSquare })
         if (textOf(ids).length > 0)
             out.push({ key: "copy", label: n > 1 ? qsTr("Copy text of %n messages", "", n) : qsTr("Copy text"), icon: Icons.copy })
-        out.push({ key: "unread", icon: Icons.mail, label: qsTr("Mark conversation as unread") })
+        out.push({ key: "unread", icon: Icons.mail, label: n > 1 ? qsTr("Mark %n messages as unread", "", n) : qsTr("Mark as unread") })
         out.push({
             key: "delete", icon: Icons.trash, danger: true,
             label: n > 1 ? qsTr("Delete %n messages", "", n) : qsTr("Delete message")
@@ -247,11 +399,16 @@ Item {
     function openConversationMenu(source) {
         if (!page.openThread)
             return
+        const archived = archivedIds[page.openThread.id] === true
         menuKind = "conversation"
         menuTargets = [page.openThread.id]
+        // Open, it's read: what the phone still calls unread (read state not synced) is no
+        // reason to offer Mark as read.
         menu.openAt(source, 0, source.height + 4, [
             { key: "select", label: qsTr("Select messages"), icon: Icons.checkSquare },
             { key: "unread", label: qsTr("Mark as unread"), icon: Icons.mail },
+            archived ? { key: "unarchive", label: qsTr("Unarchive"), icon: Icons.unarchive }
+                     : { key: "archive", label: qsTr("Archive"), icon: Icons.archive },
             { key: "delete", label: qsTr("Delete"), icon: Icons.trash, danger: true }
         ])
     }
@@ -259,16 +416,21 @@ Item {
         const ids = menuTargets
         if (menuKind === "thread") {
             if (key === "select") threadSel.toggle(ids[0])
+            else if (key === "read") markThreadsRead(ids)
             else if (key === "unread") markThreadsUnread(ids)
+            else if (key === "archive") archiveThreads(ids)
+            else if (key === "unarchive") unarchiveThreads(ids)
             else if (key === "delete") askDelete("threads", ids)
         } else if (menuKind === "message") {
             if (key === "select") msgSel.toggle(ids[0])
             else if (key === "copy") Messages.copy(textOf(ids))
-            else if (key === "unread") markOpenUnread()
+            else if (key === "unread") markMessagesUnread(ids)
             else if (key === "delete") askDelete("messages", ids)
         } else if (menuKind === "conversation") {
             if (key === "select") msgSel.start()
             else if (key === "unread") markThreadsUnread(ids)
+            else if (key === "archive") archiveThreads(ids)
+            else if (key === "unarchive") unarchiveThreads(ids)
             else if (key === "delete") askDelete("threads", ids)
         }
     }
@@ -324,7 +486,15 @@ Item {
     function applyComposeTarget() {
         if (Messages.composeTo.length > 0) {
             composing = true
-            toField.text = Messages.composeTo
+            composeRecipients = []
+            toField.text = ""
+            const parts = Messages.composeTo.split(/[,;]/).map(s => s.trim()).filter(s => s.length > 0)
+            if (parts.length === 1)
+                addRecipient(parts[0], Messages.composeName)
+            else {
+                for (let i = 0; i < parts.length; i++)
+                    addRecipient(parts[i], "")
+            }
             // A first message that didn't go out comes back to the box.
             const unsentKey = deviceId + "|to:" + Messages.composeTo
             const unsent = Messages.draft(unsentKey)
@@ -336,7 +506,24 @@ Item {
             Qt.callLater(() => composer.focusText())
         } else if (Messages.thread.length > 0) {
             composing = false
+            composeRecipients = []
         }
+        takeComposeBody()
+    }
+
+    // Text a clicked link starts the message with (#1057), into the box of
+    // the conversation it's for once that shows. What's typed there stays.
+    function takeComposeBody() {
+        if (!active || Messages.composeBody.length === 0 || Messages.device !== deviceId
+                || draftKey !== deviceId + "|" + Messages.thread
+                || (Messages.thread.length === 0 && !composing))
+            return
+        const body = Messages.takeComposeBody()
+        if (input.text.trim().length === 0) {
+            input.text = body
+            input.cursorPosition = input.length
+        }
+        Qt.callLater(() => composer.focusText())
     }
 
     // The message a clicked notification is about, ringed for a moment.
@@ -350,15 +537,20 @@ Item {
     Connections {
         target: Messages
         function onComposeToChanged() { page.applyComposeTarget() }
+        function onComposeBodyChanged() { page.takeComposeBody() }
         function onThreadChanged() {
             page.switchDraft()
             page.dropPending(false)
             msgSel.clear()
-            page.resetMessages()
+            // The bridge sends the new messages first. Keep those delegates.
+            messageList.forceLayout()
+            messageList.positionViewAtBeginning()
             if (Messages.thread.length > 0) {
                 page.composing = false
+                page.composeRecipients = []
                 Qt.callLater(() => composer.focusText())
             }
+            page.takeComposeBody()
         }
         function onFocusMessageChanged() {
             page.focusId = Messages.focusMessage
@@ -391,9 +583,11 @@ Item {
     onOnScreenChanged: Messages.setOnScreen(onScreen)
     Component.onCompleted: {
         threadModel.sync(shownThreads)
+        archivedModel.sync(shownArchivedThreads)
         messageModel.sync(messageRows)
         load()
         switchDraft()
+        takeComposeBody()
         Messages.setOnScreen(onScreen)
     }
     // What's typed stays for when you come back, even from another page.
@@ -446,7 +640,7 @@ Item {
     }
     Shortcut {
         sequences: [StandardKey.Paste]
-        enabled: page.active && (!!page.openThread || page.composing) && !composer.isChat && !composer.groupSms && !input.activeFocus
+        enabled: page.active && (!!page.openThread || page.composing) && !composer.isChat && !composer.groupBlocked && !input.activeFocus
         onActivated: {
             if (Messages.pasteClipboardImage()) {
                 composer.focusText()
@@ -456,10 +650,11 @@ Item {
     function startNew() {
         Messages.closeThread()
         composing = true
+        composeRecipients = []
         toField.text = ""
         toField.forceActiveFocus()
     }
-    onDeviceIdChanged: { dropPending(true); composing = false; threadSel.clear(); msgSel.clear(); switchDraft(); load() }
+    onDeviceIdChanged: { dropPending(true); composing = false; composeRecipients = []; threadSel.clear(); msgSel.clear(); switchDraft(); load() }
 
     // What was typed in each conversation, so text written for one is never
     // sent to another and comes back when you return to it. Kept by the app,
@@ -497,9 +692,9 @@ Item {
         visible: !list.visible && (page.deviceId.length === 0 || Messages.status !== "loading")
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 40; height: 40
+            size: 40
+            name: Icons.messages
             stroke: 1.5
-            path: Icons.messages
             color: Theme.surfaceContentVariant
         }
         Txt {
@@ -535,13 +730,14 @@ Item {
 
     Spinner {
         anchors.centerIn: parent
-        visible: Messages.status === "loading" && page.threads.length === 0 && !Messages.hasChatThreads
+        visible: Messages.status === "loading" && page.threads.length === 0 && page.archivedThreads.length === 0 && !Messages.hasChatThreads
     }
 
     // ---- Conversations ----
     Item {
         id: list
-        visible: page.threads.length > 0 || Messages.hasChatThreads || (page.ready && page.deviceId.length > 0)
+        anchors.left: parent.left
+        visible: page.threads.length > 0 || page.archivedThreads.length > 0 || Messages.hasChatThreads || (page.ready && page.deviceId.length > 0)
         width: Math.min(340, Math.max(260, page.width * 0.34))
         height: parent.height
 
@@ -552,8 +748,11 @@ Item {
             Txt {
                 anchors.left: parent.left
                 anchors.leftMargin: 20
+                anchors.right: selectThreadsButton.left
+                anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !threadSel.active
+                elide: Text.ElideRight
                 text: qsTr("Conversations")
                 role: "title"
             }
@@ -580,13 +779,27 @@ Item {
                 onClicked: Messages.refresh()
             }
             IconButton {
+                id: markAllReadButton
+                objectName: "markAllReadButton"
                 anchors.right: refreshButton.left
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !threadSel.active
+                iconPath: Icons.check
+                label: Messages.appFilter.length === 0 ? qsTr("Mark all as read")
+                    : page.activeAppLabel.length > 0 ? qsTr("Mark all %1 conversations as read").arg(page.activeAppLabel)
+                    : qsTr("Mark all as read")
+                enabled: page.hasUnreadThreads
+                onClicked: Messages.markAllRead(page.deviceId, Messages.appFilter)
+            }
+            IconButton {
+                id: selectThreadsButton
+                anchors.right: markAllReadButton.left
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !threadSel.active
                 objectName: "selectThreads"
                 iconPath: Icons.checkSquare
                 label: qsTr("Select conversations (or Ctrl+click)")
-                enabled: page.shownThreads.length > 0
+                enabled: page.threadOrder.length > 0
                 onClicked: threadSel.start()
             }
             // Selecting: how many, and what to do with them.
@@ -606,7 +819,7 @@ Item {
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.max(40, parent.width - 3 * 36 - 6)
+                    width: Math.max(40, parent.width - 4 * 36 - 6)
                     leftPadding: 6
                     elide: Text.ElideRight
                     role: "body"
@@ -620,6 +833,24 @@ Item {
                     iconPath: Icons.mail
                     label: qsTr("Mark as unread")
                     onClicked: page.markThreadsUnread(threadSel.inOrder(page.threadOrder))
+                }
+                // Archive when none of them is archived, Unarchive when all are; a mix has neither.
+                IconButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    objectName: "archiveSelected"
+                    visible: page.selectedArchived === 0
+                    enabled: threadSel.count > 0
+                    iconPath: Icons.archive
+                    label: qsTr("Archive")
+                    onClicked: page.archiveThreads(page.selectedThreads)
+                }
+                IconButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    objectName: "unarchiveSelected"
+                    visible: page.selectedArchived > 0 && page.selectedArchived === page.selectedThreads.length
+                    iconPath: Icons.unarchive
+                    label: qsTr("Unarchive")
+                    onClicked: page.unarchiveThreads(page.selectedThreads)
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
@@ -650,8 +881,8 @@ Item {
                 anchors.left: parent.left
                 anchors.leftMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
-                width: 16; height: 16
-                path: Icons.search
+                size: 18
+                name: Icons.search
                 color: Theme.surfaceContentVariant
             }
             TextInput {
@@ -662,7 +893,9 @@ Item {
                 anchors.right: clearSearch.left
                 anchors.verticalCenter: parent.verticalCenter
                 font.family: Theme.fontUi
-                font.pixelSize: 14
+                font.variableAxes: Theme.fieldAxes
+                font.pixelSize: Theme.textPx(14)
+                renderType: Theme.textRenderType
                 color: Theme.surfaceContent
                 selectionColor: Theme.primaryContainer
                 selectedTextColor: Theme.primaryContainerContent
@@ -674,6 +907,7 @@ Item {
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
                     visible: Theme.hintShown(search)
                     role: "body"
                     muted: true
@@ -702,9 +936,19 @@ Item {
             anchors.right: parent.right
             height: visible ? 34 : 0
             visible: Messages.hasChatThreads && page.availableApps.length > 2
-            contentWidth: filterRow.implicitWidth + 32
+            // At least as wide as the bar: the chips start at its right end in
+            // a right-to-left language, scrolled there (#1251).
+            contentWidth: Math.max(width, filterRow.implicitWidth + 32)
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+            readonly property bool rtl: LayoutMirroring.enabled
+            function startAtEnd() {
+                if (rtl)
+                    contentX = Math.max(0, contentWidth - width)
+            }
+            onContentWidthChanged: startAtEnd()
+            onWidthChanged: startAtEnd()
+            onRtlChanged: contentX = rtl ? Math.max(0, contentWidth - width) : 0
 
             // A mouse wheel only turns up and down: let it move the chips
             // sideways, so the ones past the edge can be reached.
@@ -722,7 +966,8 @@ Item {
 
             Row {
                 id: filterRow
-                x: 16
+                anchors.left: parent.left
+                anchors.leftMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
                 Repeater {
@@ -738,16 +983,139 @@ Item {
             }
         }
 
+        // Archived conversations: a header that opens and folds them, above the others. Folded,
+        // they can't be reached (by Tab, a screen reader, Select all or Shift + click).
+        Item {
+            id: archivedSection
+            readonly property bool shown: page.shownArchivedThreads.length > 0
+            anchors.top: appFilterBar.bottom
+            anchors.topMargin: shown ? 4 : 0
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: shown ? archivedHeader.height + (page.archivedExpanded ? archivedList.height + archivedDivider.height + 4 : 0) : 0
+            visible: shown
+            clip: true
+            Behavior on height {
+                enabled: !Theme.reduceMotion
+                NumberAnimation { id: archivedFold; duration: 180; easing.type: Easing.OutCubic }
+            }
+
+            Item {
+                id: archivedHeader
+                objectName: "archivedHeader"
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: 44
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: archivedLabel.text
+                Accessible.expandable: true
+                Accessible.expanded: page.archivedExpanded
+                Accessible.onPressAction: toggle()
+                function toggle() {
+                    page.archivedExpanded = !page.archivedExpanded
+                }
+                Keys.onPressed: (event) => {
+                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                        toggle()
+                        event.accepted = true
+                    }
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.leftMargin: 8
+                    anchors.rightMargin: 8
+                    radius: Theme.radiusLg
+                    color: archivedHeaderHover.hovered ? Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0.06) : "transparent"
+                    border.width: Theme.focusVisible(archivedHeader) ? 2 : 0
+                    border.color: Theme.primary
+                }
+
+                Icon {
+                    id: archivedIcon
+                    anchors.left: parent.left
+                    anchors.leftMargin: 20
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 18
+                    name: Icons.archive
+                    color: Theme.surfaceContentVariant
+                }
+
+                Txt {
+                    id: archivedLabel
+                    anchors.left: archivedIcon.right
+                    anchors.leftMargin: 12
+                    anchors.right: archivedChevron.left
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    elide: Text.ElideRight
+                    text: qsTr("Archived (%1)").arg(page.shownArchivedThreads.length)
+                    role: "body"
+                    // Bold while one of them is unread, as a conversation is: they still count
+                    // in the badges.
+                    weight: page.shownArchivedThreads.some(t => t.unread > 0) ? 700 : 500
+                }
+
+                Icon {
+                    id: archivedChevron
+                    anchors.right: parent.right
+                    anchors.rightMargin: 20
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 16
+                    name: page.archivedExpanded ? Icons.chevronDown : Icons.chevronRight
+                    color: Theme.surfaceContentVariant
+                }
+
+                HoverHandler { id: archivedHeaderHover; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: archivedHeader.toggle() }
+            }
+
+            ListView {
+                id: archivedList
+                objectName: "archivedList"
+                anchors.top: archivedHeader.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: Math.min(contentHeight, 72 * 4)
+                // Folded away once the fold has played.
+                visible: page.archivedExpanded || archivedFold.running
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                model: archivedModel
+                delegate: ThreadRow {
+                    required property string json
+                    width: archivedList.width
+                    thread: JSON.parse(json)
+                }
+            }
+            ScrollRail { flick: archivedList }
+
+            Rectangle {
+                id: archivedDivider
+                anchors.top: archivedList.bottom
+                anchors.topMargin: 4
+                anchors.left: parent.left
+                anchors.leftMargin: 20
+                anchors.right: parent.right
+                anchors.rightMargin: 20
+                height: 1
+                color: Theme.outlineVariant
+                opacity: page.archivedExpanded ? 1 : 0
+                Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
+            }
+        }
+
         ScrollRail { flick: threadList }
-        WheelScroll { flick: threadList }
         ListView {
             id: threadList
             objectName: "threadList"
-            anchors.top: appFilterBar.bottom
-            anchors.topMargin: 8
+            anchors.top: archivedSection.bottom
+            anchors.topMargin: archivedSection.shown ? 4 : 8
             anchors.bottom: parent.bottom
             width: parent.width
             clip: true
+            cacheBuffer: 480
             boundsBehavior: Flickable.StopAtBounds
             model: threadModel
             delegate: ThreadRow {
@@ -758,7 +1126,7 @@ Item {
             Txt {
                 objectName: "emptyThreads"
                 anchors.centerIn: parent
-                visible: (page.ready || Messages.hasChatThreads) && page.shownThreads.length === 0
+                visible: (page.ready || Messages.hasChatThreads) && page.shownThreads.length === 0 && page.shownArchivedThreads.length === 0
                 role: "body"
                 muted: true
                 text: page.query.length > 0 ? qsTr("No conversations match.") : qsTr("No conversations yet.")
@@ -779,7 +1147,7 @@ Item {
         DropArea {
             id: mmsDropArea
             anchors.fill: parent
-            enabled: (!!page.openThread || page.composing) && !composer.isChat && !composer.groupSms
+            enabled: (!!page.openThread || page.composing) && !composer.isChat && !composer.groupBlocked
             onDropped: (drop) => {
                 if (drop.hasUrls && drop.urls.length > 0) {
                     if (Messages.attachFile(drop.urls[0].toString())) {
@@ -804,8 +1172,8 @@ Item {
                 spacing: 8
                 Icon {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 32; height: 32
-                    path: Icons.photo
+                    size: 32
+                    name: Icons.photo
                     color: Theme.primaryContainerContent
                 }
                 Txt {
@@ -835,7 +1203,7 @@ Item {
             id: chatHeader
             visible: !!page.openThread || page.composing
             width: parent.width
-            height: 64
+            height: page.composing ? Math.max(64, composeHeaderRow.implicitHeight + 24) : 64
             IconButton {
                 id: backButton
                 anchors.left: parent.left
@@ -960,8 +1328,8 @@ Item {
                     objectName: "unreadSelectedMessages"
                     enabled: msgSel.count > 0
                     iconPath: Icons.mail
-                    label: qsTr("Mark conversation as unread")
-                    onClicked: page.markOpenUnread()
+                    label: msgSel.count > 1 ? qsTr("Mark %n messages as unread", "", msgSel.count) : qsTr("Mark as unread")
+                    onClicked: page.markMessagesUnread(msgSel.inOrder(page.messageOrder))
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
@@ -972,39 +1340,167 @@ Item {
                     onClicked: page.askDelete("messages", msgSel.inOrder(page.messageOrder))
                 }
             }
-            // New message: who to.
-            Row {
+            // New message: who to (one or more recipients).
+            Item {
+                id: composeHeaderRow
                 anchors.left: backButton.right
                 anchors.leftMargin: 8
                 anchors.right: parent.right
-                anchors.rightMargin: 24
+                anchors.rightMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 12
+                height: implicitHeight
+                implicitHeight: Math.max(36, Math.max(composeToLabel.implicitHeight, composeHeaderFlow.implicitHeight, addRecipientButton.height))
                 visible: page.composing
-                Txt { anchors.verticalCenter: parent.verticalCenter; text: qsTr("To"); role: "title" }
-                TextInput {
-                    id: toField
+                Txt {
+                    id: composeToLabel
+                    anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 40
-                    font.family: Theme.fontUi
-                    font.pixelSize: 15
-                    color: Theme.surfaceContent
-                    selectionColor: Theme.primaryContainer
-                    selectedTextColor: Theme.primaryContainerContent
-                    clip: true
-                    Accessible.name: qsTr("Name or phone number")
-                    Keys.onReturnPressed: {
-                        if (page.recipientMatches.length > 0 && !/\d/.test(toField.text)) {
-                            toField.text = page.recipientMatches[0].number
+                    text: qsTr("To")
+                    role: "title"
+                }
+                Flow {
+                    id: composeHeaderFlow
+                    objectName: "composeRecipientsFlow"
+                    anchors.left: composeToLabel.right
+                    anchors.leftMargin: 12
+                    anchors.right: addRecipientButton.left
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 6
+
+                    Repeater {
+                        model: page.composeRecipients
+                        delegate: Rectangle {
+                            id: rcChip
+                            required property int index
+                            required property var modelData
+                            readonly property string labelText: modelData.name && modelData.name.length > 0
+                                ? modelData.name : modelData.number
+                            objectName: "recipientChip_" + index
+                            height: Math.max(28, rcLabel.implicitHeight + 10)
+                            width: composeHeaderFlow.width > 0
+                                ? Math.min(composeHeaderFlow.width, rcLabel.implicitWidth + 38)
+                                : rcLabel.implicitWidth + 38
+                            radius: height / 2
+                            color: Theme.secondaryContainer
+                            border.width: Theme.graphite || Theme.glass ? 1 : 0
+                            border.color: Theme.outlineVariant
+                            Txt {
+                                id: rcLabel
+                                anchors.left: parent.left
+                                anchors.leftMargin: 10
+                                anchors.right: rcRemove.left
+                                anchors.rightMargin: 4
+                                anchors.verticalCenter: parent.verticalCenter
+                                role: "label"
+                                elide: Text.ElideRight
+                                color: Theme.secondaryContainerContent
+                                text: rcChip.labelText
+                            }
+                            Item {
+                                id: rcRemove
+                                objectName: "removeRecipientBtn_" + rcChip.index
+                                anchors.right: parent.right
+                                anchors.rightMargin: 4
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 18; height: 18
+                                activeFocusOnTab: true
+                                Accessible.role: Accessible.Button
+                                Accessible.name: qsTr("Remove %1").arg(rcChip.labelText)
+                                Accessible.onPressAction: page.removeRecipient(rcChip.index)
+                                Icon {
+                                    anchors.centerIn: parent
+                                    size: 16
+                                    name: Icons.close
+                                    color: rcRemoveMouse.containsMouse
+                                        ? Theme.secondaryContainerContent
+                                        : Theme.surfaceContentVariant
+                                }
+                                MouseArea {
+                                    id: rcRemoveMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: page.removeRecipient(rcChip.index)
+                                }
+                            }
                         }
-                        composer.focusText()
                     }
-                    Txt {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: Theme.hintShown(toField)
-                        role: "body"
-                        muted: true
-                        text: qsTr("Name or phone number")
+
+                    TextInput {
+                        id: toField
+                        objectName: "toField"
+                        width: page.composeRecipients.length === 0
+                            ? composeHeaderFlow.width
+                            : Math.min(composeHeaderFlow.width, 220)
+                        height: Math.max(28, implicitHeight + 6)
+                        verticalAlignment: TextInput.AlignVCenter
+                        font.family: Theme.fontUi
+                        font.variableAxes: Theme.fieldAxes
+                        font.pixelSize: Theme.textPx(15)
+                        renderType: Theme.textRenderType
+                        color: Theme.surfaceContent
+                        selectionColor: Theme.primaryContainer
+                        selectedTextColor: Theme.primaryContainerContent
+                        clip: true
+                        readOnly: !page.canAddRecipient && text.length === 0
+                        Accessible.name: toHint.text
+                        onTextChanged: {
+                            if (text.indexOf(",") < 0 && text.indexOf(";") < 0)
+                                return
+                            const parts = text.split(/[,;]/)
+                            const trailing = parts.pop()
+                            for (let i = 0; i < parts.length; i++)
+                                page.addRecipient(parts[i], "")
+                            text = trailing.replace(/^\s+/, "")
+                        }
+                        Keys.onReturnPressed: {
+                            if (toField.text.trim().length > 0)
+                                page.commitRecipientInput()
+                            else if (page.composeRecipients.length > 0)
+                                composer.focusText()
+                        }
+                        Keys.onEnterPressed: {
+                            if (toField.text.trim().length > 0)
+                                page.commitRecipientInput()
+                            else if (page.composeRecipients.length > 0)
+                                composer.focusText()
+                        }
+                        Keys.onPressed: (event) => {
+                            if (event.key === Qt.Key_Backspace && toField.text.length === 0
+                                && page.composeRecipients.length > 0) {
+                                page.removeRecipient(page.composeRecipients.length - 1)
+                                event.accepted = true
+                            }
+                        }
+                        Txt {
+                            id: toHint
+                            width: parent.width
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: Theme.hintShown(toField)
+                            role: "body"
+                            muted: true
+                            text: page.composeRecipients.length === 0
+                                ? qsTr("Name or phone number")
+                                : page.canAddRecipient
+                                    ? qsTr("Add another recipient")
+                                    : Messages.canGroup
+                                        ? qsTr("Up to %1 people in a group text").arg(page.groupLimit)
+                                        : qsTr("Update NectarLink on the phone to text a group")
+                        }
+                    }
+                }
+                IconButton {
+                    id: addRecipientButton
+                    objectName: "addRecipientButton"
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    iconPath: Icons.plus
+                    label: qsTr("Add recipient")
+                    enabled: toField.text.trim().length > 0
+                    onClicked: {
+                        page.commitRecipientInput()
+                        toField.forceActiveFocus()
                     }
                 }
             }
@@ -1044,8 +1540,9 @@ Item {
                         Accessible.name: modelData.name + ", " + modelData.number
                         Accessible.onPressAction: choose()
                         function choose() {
-                            toField.text = modelData.number
-                            composer.focusText()
+                            page.addRecipient(modelData.number, modelData.name)
+                            toField.text = ""
+                            toField.forceActiveFocus()
                         }
                         Keys.onPressed: (event) => {
                             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
@@ -1066,7 +1563,8 @@ Item {
                         }
                         Item {
                             id: sFace
-                            x: 16
+                            anchors.left: parent.left
+                            anchors.leftMargin: 16
                             anchors.verticalCenter: parent.verticalCenter
                             width: 34; height: 34
                             RoundedImage {
@@ -1114,7 +1612,7 @@ Item {
             }
         }
 
-        ScrollRail { flick: messageList }
+        ScrollRail { flick: messageList; wheel: false }
         WheelScroll {
             flick: messageList
             onMoved: page.focusId = ""
@@ -1203,7 +1701,8 @@ Item {
 
             RoundedImage {
                 id: attThumb
-                x: 8
+                anchors.left: parent.left
+                anchors.leftMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
                 width: 48; height: 48
                 radius: Theme.radiusSm
@@ -1233,7 +1732,7 @@ Item {
                     elide: Text.ElideRight
                     text: Messages.attachmentError.length > 0
                         ? Messages.attachmentError
-                        : qsTr("%1 · Sent as MMS").arg(Messages.attachmentSize)
+                        : Messages.attachmentSize.length === 0 ? "…" : qsTr("%1 · Sent as MMS").arg(Messages.attachmentSize)
                 }
             }
             IconButton {
@@ -1254,25 +1753,29 @@ Item {
             visible: !!page.openThread || page.composing
             readonly property bool isChat: Messages.currentIsChat && !page.composing
             readonly property bool groupSms: !isChat && !!page.openThread && page.openThread.group
+            // An open group thread, or a new text to more than one person.
+            readonly property bool groupText: groupSms || (page.composing && page.composeRecipients.length > 1)
+            readonly property bool groupBlocked: groupSms && !Messages.canGroup
             readonly property bool chatReplyDisabled: isChat && !Messages.currentCanReply
-            readonly property bool inputDisabled: groupSms || chatReplyDisabled
-            readonly property bool validAttachment: !isChat && Messages.hasAttachment && Messages.attachmentError.length === 0
-            readonly property bool hasAttachmentError: !isChat && Messages.hasAttachment && Messages.attachmentError.length > 0
+            readonly property bool inputDisabled: groupBlocked || chatReplyDisabled
+            readonly property bool validAttachment: !isChat && Messages.hasAttachment && Messages.attachmentError.length === 0 && Messages.attachmentSize.length > 0
+            readonly property bool attachmentBlocked: !isChat && Messages.hasAttachment && !validAttachment
             readonly property bool canSend: !Messages.sending
                 && !inputDisabled
-                && !hasAttachmentError
+                && !attachmentBlocked
                 && (isChat ? Messages.currentCanReply : page.ready)
                 && (input.text.trim().length > 0 || validAttachment)
-                && (!page.composing || toField.text.trim().length > 0)
+                && (!page.composing || page.composeRecipients.length > 0 || toField.text.trim().length > 0)
+                && (!page.composing || page.allComposeNumbers().length <= page.recipientLimit)
             function focusText() { input.forceActiveFocus() }
             function send() {
                 if (!canSend)
                     return
                 if (page.composing) {
-                    // A name typed in To is its contact's number, as Return makes it.
-                    if (!/\d/.test(toField.text) && page.recipientMatches.length > 0)
-                        toField.text = page.recipientMatches[0].number
-                    Messages.sendTo(toField.text.trim(), input.text)
+                    const recipients = page.allComposeNumbers()
+                    if (recipients.length === 0)
+                        return
+                    Messages.sendTo(recipients.join(", "), input.text)
                 }
                 else
                     Messages.send(input.text)
@@ -1281,6 +1784,7 @@ Item {
                 input.text = ""
                 Messages.saveDraft(page.draftKey, "")
                 page.composing = false
+                page.composeRecipients = []
                 toField.text = ""
             }
             anchors.left: parent.left
@@ -1299,7 +1803,7 @@ Item {
                 anchors.leftMargin: 6
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 6
-                visible: !composer.isChat && !composer.groupSms
+                visible: !composer.isChat && !composer.groupBlocked
                 enabled: page.ready && !Messages.sending
                 iconPath: Icons.photo
                 label: qsTr("Attach image (MMS)")
@@ -1320,7 +1824,7 @@ Item {
                 readonly property var sims: { try { return JSON.parse(Messages.sims || "[]") } catch (e) { return [] } }
                 readonly property int current: Math.max(0, sims.findIndex(s => s.id === Messages.sim))
                 readonly property string fullLabel: sims.length > 0 ? sims[current].label : ""
-                visible: sims.length > 1 && !composer.isChat && !composer.groupSms
+                visible: sims.length > 1 && !composer.isChat && !composer.groupBlocked
                 anchors.left: attachButton.visible ? attachButton.right : parent.left
                 anchors.leftMargin: 4
                 anchors.bottom: parent.bottom
@@ -1348,11 +1852,14 @@ Item {
                 boundsBehavior: Flickable.StopAtBounds
                 TextEdit {
                     id: input
+                    objectName: "composeBodyInput"
                     width: inputScroll.width
                     wrapMode: TextEdit.Wrap
                     readOnly: composer.inputDisabled
                     font.family: Theme.fontUi
-                    font.pixelSize: 14
+                    font.variableAxes: Theme.fieldAxes
+                    font.pixelSize: Theme.textPx(14)
+                    renderType: Theme.textRenderType
                     color: Theme.surfaceContent
                     selectionColor: Theme.primaryContainer
                     selectedTextColor: Theme.primaryContainerContent
@@ -1361,7 +1868,7 @@ Item {
                         : qsTr("Text message")
                     // Enter sends; Shift+Enter starts a new line; Ctrl+V pastes clipboard image when available.
                     Keys.onPressed: (event) => {
-                        if (!composer.isChat && !composer.groupSms
+                        if (!composer.isChat && !composer.groupBlocked
                             && ((event.key === Qt.Key_V && (event.modifiers & Qt.ControlModifier))
                                 || event.matches(StandardKey.Paste))) {
                             if (Messages.pasteClipboardImage()) {
@@ -1390,16 +1897,19 @@ Item {
                             ? qsTr("Replies are available while the notification is active on your phone")
                             : composer.isChat
                                 ? qsTr("Reply in %1…").arg(Messages.currentAppName)
-                                : composer.groupSms
-                                    ? qsTr("Group texts can't be sent from the PC yet")
+                                : composer.groupBlocked
+                                    ? qsTr("Update NectarLink on the phone to reply to a group")
                                     : Messages.hasAttachment
                                         ? qsTr("Add a caption (optional)…")
-                                        : qsTr("Text message")
+                                        : composer.groupText
+                                            ? qsTr("Group text (MMS)")
+                                            : qsTr("Text message")
                     }
                 }
             }
             IconButton {
                 id: sendButton
+                objectName: "composeSendButton"
                 anchors.right: parent.right
                 anchors.rightMargin: 6
                 anchors.bottom: parent.bottom
@@ -1449,6 +1959,7 @@ Item {
         Accessible.onPressAction: open()
         function open() {
             page.composing = false
+            page.composeRecipients = []
             Messages.openThread(thread.id)
         }
         // A click: Ctrl (Cmd) toggles it, Shift selects up to it, and while
@@ -1480,7 +1991,8 @@ Item {
         }
         Item {
             id: face
-            x: 20
+            anchors.left: parent.left
+            anchors.leftMargin: 20
             anchors.verticalCenter: parent.verticalCenter
             width: 40; height: 40
             RoundedImage {
@@ -1523,7 +2035,8 @@ Item {
         }
         // Chosen: a check over the picture; selecting: a ring to choose it by.
         Rectangle {
-            x: face.x - 4
+            // On the picture's top left corner, its top right when mirrored.
+            x: LayoutMirroring.enabled ? face.x + face.width + 4 - width : face.x - 4
             y: face.y - 4
             width: 22; height: 22
             radius: 11
@@ -1533,9 +2046,9 @@ Item {
             border.color: row.picked ? Theme.primary : Theme.outline
             Icon {
                 anchors.centerIn: parent
-                width: 12; height: 12
+                size: 16
                 visible: row.picked
-                path: Icons.check
+                name: Icons.check
                 color: Theme.primaryContent
             }
         }
@@ -1555,7 +2068,7 @@ Item {
                     width: Math.min(implicitWidth, parent.width - when.width - (appTag.visible ? appTag.width + 12 : 8))
                     text: row.thread.title
                     role: "body"
-                    weight: row.unread > 0 ? 850 : 500
+                    weight: row.unread > 0 ? 700 : 500
                     elide: Text.ElideRight
                 }
                 Rectangle {
@@ -1693,7 +2206,8 @@ Item {
         Txt {
             id: sender
             anchors.top: day.bottom
-            x: 30
+            anchors.left: parent.left
+            anchors.leftMargin: 30
             height: bubble.showSender ? implicitHeight + 2 : 0
             visible: bubble.showSender
             role: "bodySmall"
@@ -1784,7 +2298,8 @@ Item {
                         radius: 14
                         color: "transparent"
                         Row {
-                            x: 12
+                            anchors.left: parent.left
+                            anchors.leftMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 10
                             Rectangle {
@@ -1793,8 +2308,8 @@ Item {
                                 color: bubble.mine ? Theme.primary : Theme.secondaryContainer
                                 Icon {
                                     anchors.centerIn: parent
-                                    width: 14; height: 14
-                                    path: Icons.speaker
+                                    size: 16
+                                    name: Icons.speaker
                                     color: bubble.mine ? Theme.primaryContent : Theme.secondaryContainerContent
                                 }
                             }
@@ -1829,7 +2344,8 @@ Item {
                 id: text
                 anchors.top: audiosCol.bottom
                 anchors.topMargin: 9
-                x: 14
+                anchors.left: parent.left
+                anchors.leftMargin: 14
                 width: Math.min(implicitWidth, bubble.maxWidth - 28)
                 visible: bubble.message.body.length > 0 || bubble.message.attachments > 0
                 text: bubble.message.body.length > 0
@@ -1842,7 +2358,10 @@ Item {
                 onLinkActivated: (link) => page.openWebLink(link)
                 HoverHandler { cursorShape: text.hoveredLink.length > 0 ? Qt.PointingHandCursor : Qt.IBeamCursor }
                 font.family: Theme.fontUi
-                font.pixelSize: 14
+                // Upright unless the bubble is italic on purpose.
+                font.variableAxes: font.italic ? ({}) : Theme.fieldAxes
+                font.pixelSize: Theme.textPx(14)
+                renderType: Theme.textRenderType
                 font.italic: bubble.message.body.length === 0
                 color: bubble.mine ? Theme.primaryContainerContent : Theme.surfaceContent
                 selectionColor: Theme.primary
@@ -1851,7 +2370,8 @@ Item {
         }
         // A ring to choose it by while selecting, a check when chosen.
         Rectangle {
-            x: 3
+            anchors.left: parent.left
+            anchors.leftMargin: 3
             anchors.verticalCenter: content.verticalCenter
             width: 18; height: 18
             radius: 9
@@ -1861,9 +2381,9 @@ Item {
             border.color: bubble.picked ? Theme.primary : Theme.outline
             Icon {
                 anchors.centerIn: parent
-                width: 10; height: 10
+                size: 12
                 visible: bubble.picked
-                path: Icons.check
+                name: Icons.check
                 color: Theme.primaryContent
             }
         }
@@ -1954,7 +2474,8 @@ Item {
             visible: !!bubble.message.code
             Button {
                 id: codeButton
-                x: 24
+                anchors.left: parent.left
+                anchors.leftMargin: 24
                 y: 4
                 variant: "tonal"
                 size: "sm"
@@ -2016,7 +2537,9 @@ Item {
                     id: msgPreviewImg
                     anchors.fill: parent
                     anchors.margins: 8
-                    source: msgImagePreviewSheet.imageUrl
+                    source: msgImagePreviewSheet.visible ? msgImagePreviewSheet.imageUrl : ""
+                    sourceSize: Qt.size(1360, 960)
+                    asynchronous: true
                     fillMode: Image.PreserveAspectFit
                     smooth: true
                     mipmap: true
@@ -2078,7 +2601,7 @@ Item {
 
         Shortcut {
             sequence: "Esc"
-            enabled: page.attachMenuOpen
+            enabled: page.active && page.attachMenuOpen
             onActivated: page.attachMenuOpen = false
         }
         MouseArea {
@@ -2088,7 +2611,9 @@ Item {
 
         Rectangle {
             id: attachCard
-            x: Math.max(8, Math.min(attachMenu.origin.x, page.width - width - 8))
+            // From the button's left edge, or its right one in a right-to-left language.
+            x: Math.max(8, Math.min(LayoutMirroring.enabled ? attachMenu.origin.x + attachButton.width - width : attachMenu.origin.x,
+                page.width - width - 8))
             y: attachMenu.origin.y - height - 6
             width: 220
             height: attachCol.height + 10
@@ -2103,7 +2628,8 @@ Item {
 
             Column {
                 id: attachCol
-                x: 5
+                anchors.left: parent.left
+                anchors.leftMargin: 5
                 y: 5
                 width: parent.width - 10
                 spacing: 2
@@ -2140,13 +2666,14 @@ Item {
                             }
                         }
                         Row {
-                            x: 10
+                            anchors.left: parent.left
+                            anchors.leftMargin: 10
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 10
                             Icon {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 16; height: 16
-                                path: attachItem.modelData.icon
+                                size: 18
+                                name: attachItem.modelData.icon
                                 color: Theme.surfaceContentVariant
                             }
                             Txt {
@@ -2163,13 +2690,17 @@ Item {
         }
     }
 
-    // Deleting asks first, and says what it does: it is only on this PC.
+    // Deleting asks first, and says what it does: on this PC only, or (asked each time, when the
+    // phone can) on the phone too, which can't be undone.
     Sheet {
         id: deleteSheet
         objectName: "deleteSheet"
         cardWidth: 420
         readonly property int count: page.pendingDelete.ids.length
         readonly property bool threads: page.pendingDelete.kind === "threads"
+        // Chats read from notifications aren't on the phone's messages.
+        readonly property bool phoneToo: Messages.phoneCanDelete
+            && (threads ? page.pendingDelete.ids.some(id => id.indexOf("chat:") !== 0) : !Messages.currentIsChat)
         Column {
             width: parent.width
             spacing: 14
@@ -2185,22 +2716,61 @@ Item {
                 wrapMode: Text.WordWrap
                 role: "body"
                 muted: true
-                text: deleteSheet.count > 1 ? qsTr("Removes them from this PC. They stay on your phone.")
+                text: deleteSheet.phoneToo ? qsTr("Choose where to delete. Deleting on the phone can't be undone.")
+                    : deleteSheet.count > 1 ? qsTr("Removes them from this PC. They stay on your phone.")
                     : qsTr("Removes it from this PC. It stays on your phone.")
+            }
+            // The phone can delete too: two clear choices.
+            Column {
+                visible: deleteSheet.phoneToo
+                width: parent.width
+                spacing: 6
+                Button {
+                    objectName: "confirmDeleteOnPhone"
+                    width: parent.width
+                    variant: "danger"
+                    text: qsTr("Delete here and on the phone")
+                    iconPath: Icons.trash
+                    onClicked: page.confirmDelete(true)
+                }
+                Txt {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    role: "bodySmall"
+                    muted: true
+                    text: qsTr("Also deletes it from your phone's messages. This can't be undone.")
+                }
+                Item { width: 1; height: 6 }
+                Button {
+                    objectName: "confirmDeleteHere"
+                    width: parent.width
+                    variant: "tonal"
+                    text: qsTr("Remove from this PC only")
+                    onClicked: page.confirmDelete(false)
+                }
+                Txt {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    role: "bodySmall"
+                    muted: true
+                    text: qsTr("It stays on your phone.")
+                }
             }
             Row {
                 anchors.right: parent.right
                 spacing: 8
                 Button {
+                    objectName: "cancelDelete"
                     variant: "text"
                     text: qsTr("Cancel")
                     onClicked: deleteSheet.close()
                 }
                 Button {
                     objectName: "confirmDelete"
+                    visible: !deleteSheet.phoneToo
                     text: qsTr("Delete")
                     iconPath: Icons.trash
-                    onClicked: page.confirmDelete()
+                    onClicked: page.confirmDelete(false)
                 }
             }
         }

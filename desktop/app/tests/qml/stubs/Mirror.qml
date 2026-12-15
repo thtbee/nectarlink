@@ -9,16 +9,69 @@ QtObject {
         key: "test", name: "Pixel", phase: "showing", online: true, canControl: true, app: false
     }])
     property bool muted: false
+    // HarmonyOS phones that HDC can control (#541), and what Settings asked of it.
+    property string hdc: "{}"
+    property var hdcCalls: []
     property var lastResize: null
     property var presses: []
+    // Text sent to the phone, in order.
+    property var texts: []
+    // Windows that asked their phone to turn control on.
+    property var controlRequests: []
     property var startedApps: []
+    // The Apps page (#762): the phone's apps as the bridge gives them, and what was asked.
+    property string apps: "[]"
+    property string appsDevice: ""
+    property string appsState: ""
+    property string appsError: ""
+    property string recentApps: "[]"
+    property var loadedApps: []
+    // System apps (#762): every app on the phone, and the loads asked for.
+    property string allApps: "[]"
+    property string allAppsState: ""
+    property string allAppsError: ""
+    property var loadedAllApps: []
+    property var managed: []
+    property var installs: []
+    property var uninstalled: []
 
     function reset() {
         startedApps = []
+        apps = "[]"
+        appsDevice = ""
+        appsState = ""
+        appsError = ""
+        recentApps = "[]"
+        loadedApps = []
+        allApps = "[]"
+        allAppsState = ""
+        allAppsError = ""
+        loadedAllApps = []
+        managed = []
+        installs = []
+        uninstalled = []
     }
 
     function startApp(device, app, label) {
-        startedApps = startedApps.concat([{ device: device, app: app, label: label }])
+        startedApps = startedApps.concat([{ device: device, app: app, label: label, notificationKey: "" }])
+    }
+    function loadApps(device) { loadedApps = loadedApps.concat([device]) }
+    function loadAllApps(device) { loadedAllApps = loadedAllApps.concat([device]) }
+    function manageApp(device, pkg, label, action) {
+        managed = managed.concat([{ device: device, pkg: pkg, label: label, action: action }])
+    }
+    function installApks(device, urls) {
+        const apks = urls.filter(u => /\.apk$/i.test(u))
+        installs = installs.concat([{ device: device, urls: urls }])
+        return apks.length
+    }
+    function uninstallApp(device, pkg, label) { uninstalled = uninstalled.concat([pkg]) }
+    function appShortcutsSupported() { return false }
+    function hasAppShortcut(device, key) { return false }
+    function addAppShortcut(device, key, label) {}
+    function removeAppShortcut(device, key, label) {}
+    function startAppFromNotification(device, app, label, notificationKey) {
+        startedApps = startedApps.concat([{ device: device, app: app, label: label, notificationKey: notificationKey }])
     }
     function resize(key, w, h) { lastResize = { width: w, height: h } }
     function press(key, what) { presses = presses.concat([what]) }
@@ -31,12 +84,12 @@ QtObject {
     function enterWindow(key) {}
     function leaveWindow() {}
     function touch(key, kind, x, y) {}
-    function requestControl(key) {}
+    function requestControl(key) { controlRequests = controlRequests.concat([key]) }
     function scroll(key, x, y, dx, dy) {}
     function screenshotClipboard(key) {}
     function screenshotFile(key) {}
     function toggleRecording(key) {}
-    function text(key, t) {}
+    function text(key, t) { texts = texts.concat([t]) }
     function paste(key) {}
     function stop(key) {}
     function reopen(key) {}
@@ -46,4 +99,23 @@ QtObject {
     function setScreenOff(key, on) {}
     function rotate(key, landscape) {}
     function toggleSound() {}
+
+    // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
+    property string keepScreenOffPhones: "[]"
+    property string keyboardDevice: ""
+    function keyboardPaste(device) {}
+    function keyboardPress(device, name) {}
+    function keyboardText(device, text) {}
+    function setKeepScreenOff(device, on) {}
+    function start(device) {}
+    function stopKeyboard() {}
+    function toggleKeyboard(device) {}
+
+    // HDC control of a HarmonyOS phone (#541): each call kept as [name, device, value].
+    function setHdcEnabled(device, on) { hdcCalls = hdcCalls.concat([["enabled", device, on]]) }
+    function setHdcProgram(device, url) { hdcCalls = hdcCalls.concat([["program", device, url]]) }
+    function setHdcTarget(device, target) { hdcCalls = hdcCalls.concat([["target", device, target]]) }
+    function refreshHdcTargets(device) { hdcCalls = hdcCalls.concat([["refresh", device, ""]]) }
+    function addHdcWireless(device, address) { hdcCalls = hdcCalls.concat([["wireless", device, address]]) }
+    function testHdc(device) { hdcCalls = hdcCalls.concat([["test", device, ""]]) }
 }

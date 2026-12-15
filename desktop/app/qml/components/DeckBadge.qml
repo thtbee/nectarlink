@@ -11,7 +11,7 @@ Rectangle {
     property string imageUrl: ""
     property string iconPath: ""
     property color iconColor: Theme.surfaceContent
-    property real iconSize: 18
+    property real iconSize: Theme.iconMd
     readonly property bool showsPicture: imageUrl.length > 0 && picture.status !== Image.Error
 
     radius: Theme.radiusSm
@@ -19,10 +19,9 @@ Rectangle {
     Icon {
         objectName: "deckBadgeIcon"
         anchors.centerIn: parent
-        width: badge.iconSize
-        height: badge.iconSize
+        size: badge.iconSize
         visible: !badge.showsPicture
-        path: badge.iconPath
+        name: badge.iconPath
         color: badge.iconColor
     }
 

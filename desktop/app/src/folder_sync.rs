@@ -7,12 +7,16 @@
 use crate::i18n::tr;
 use std::{
     collections::{HashMap, HashSet},
-    path::{Path, PathBuf},
-    sync::{Mutex, OnceLock},
+    hash::{DefaultHasher, Hash, Hasher},
+    path::{Component, Path, PathBuf},
+    sync::{
+        Mutex, OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use nectarlink_core::{ConnectionPath, DeviceId, LinkState, Node};
+use nectarlink_core::{ConnectionPath, DeviceId, LinkState, Node, NodeEvent};
 use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 
@@ -63,13 +67,13 @@ pub fn pc_folder_keeping_name(base: &str, phone_folder: &str) -> Option<String> 
 fn show_progress(rule: &FolderSyncRule, phone: &str, done: usize, total: usize, first: bool) {
     let status = tr!("FolderSync", "Syncing with %1", phone);
     let label = tr!("FolderSync", "%1 of %2 files", done, total);
-    let progress = crate::win::toast::Progress {
+    let progress = crate::platform::toast::Progress {
         status,
         value: Some(if total == 0 { 1.0 } else { done as f64 / total as f64 }),
         label,
     };
     if first {
-        crate::win::toast::show(crate::win::toast::Toast {
+        crate::platform::toast::show(crate::platform::toast::Toast {
             device: TOAST_GROUP.into(),
             key: rule.id.clone(),
             title: rule.phone_folder.clone(),
@@ -82,9 +86,10 @@ fn show_progress(rule: &FolderSyncRule, phone: &str, done: usize, total: usize, 
             silent: true,
             progress: Some(progress),
             call: false,
+            persistent: false,
         });
     } else {
-        crate::win::toast::update_progress(TOAST_GROUP, &rule.id, progress);
+        crate::platform::toast::update_progress(TOAST_GROUP, &rule.id, progress);
     }
 }
 pub const MODE_PC_TO_PHONE: &str = "one_way_pc_to_phone";
@@ -211,12 +216,29 @@ type RuleBaselineMap = HashMap<String, Baseline>;
 static LAST_SYNCED: OnceLock<Mutex<RuleBaselineMap>> = OnceLock::new();
 
 /// A phone folder as typed or picked (`DCIM/Camera`, `/Download/`,
-/// `Documents\Notes`), relative to the phone's storage and tidied; `None`
-/// for an empty path or one that climbs out with `..`.
+/// `Documents\Notes`, `/storage/emulated/0/Download`), relative to the
+/// phone's storage and tidied; `None` for an empty path or one that climbs
+/// out with `..`.
 pub fn phone_folder_path(raw: &str) -> Option<String> {
     let parts: Vec<&str> =
         raw.split(['/', '\\']).map(str::trim).filter(|p| !p.is_empty() && *p != ".").collect();
+    // Typed from the storage's root, as file managers show paths
+    // (`/storage/emulated/0/Download`): folders on the phone are sent
+    // relative to it, and the phone looked for `storage/emulated/0/Download`
+    // inside it, where it isn't (#1166). The Files page's path bar does the same.
+    let parts = &parts[crate::phone_files::storage_root_len(&parts)..];
     (!parts.is_empty() && !parts.contains(&"..")).then(|| parts.join("/"))
+}
+
+/// A rule's phone folder as the phone's storage takes it: relative, without
+/// the storage root that rules saved before #1166 may still start with.
+/// `None` when nothing is left: a rule saved as the root alone
+/// (`storage/emulated/0`, `sdcard`) named a folder that couldn't be read
+/// then, and mustn't become the whole of the phone's storage now.
+fn phone_storage_relative(folder: &str) -> Option<String> {
+    let parts: Vec<&str> = folder.split('/').filter(|p| !p.is_empty()).collect();
+    let root = crate::phone_files::storage_root_len(&parts);
+    (root == 0 || root < parts.len()).then(|| parts[root..].join("/"))
 }
 
 /// Where `phone_folder` could go on this PC: photos and screenshots in
@@ -238,11 +260,22 @@ pub fn suggested_pc_folder(phone_folder: &str) -> Option<PathBuf> {
     Some(base.join(format!("Phone {name}")))
 }
 
-/// Drops what a removed rule last synced.
-pub fn forget_rule(rule_id: &str) {
-    baselines().lock().unwrap_or_else(|e| e.into_inner()).remove(rule_id);
-    backoff().forget_rule(rule_id);
-    save_baselines();
+/// Publish the new folders and forget the old baseline together, before another pass can commit.
+pub fn replace_rules(rules: Vec<FolderSyncRule>, forgotten: &str) {
+    let mut map = baselines().lock().unwrap_or_else(|e| e.into_inner());
+    settings::set_folder_sync_rules(rules);
+    map.remove(forgotten);
+    backoff().forget_rule(forgotten);
+    save_baselines(&map);
+}
+
+fn still_syncing(rule: &FolderSyncRule, rules: &[FolderSyncRule]) -> bool {
+    rules.iter().any(|r| {
+        r.id == rule.id
+            && r.phone_id == rule.phone_id
+            && r.phone_folder == rule.phone_folder
+            && r.pc_folder == rule.pc_folder
+    })
 }
 
 fn baselines() -> &'static Mutex<RuleBaselineMap> {
@@ -280,11 +313,9 @@ fn baselines_path() -> PathBuf {
 
 /// Kept across restarts, so a file removed while the app was closed is still
 /// recognised as removed rather than as one that was never synced.
-fn save_baselines() {
-    let bytes = {
-        let map = baselines().lock().unwrap_or_else(|e| e.into_inner());
-        serde_json::to_vec(&*map)
-    };
+fn save_baselines(map: &std::sync::MutexGuard<'_, RuleBaselineMap>) {
+    // Keep the map locked from snapshot through rename so saves cannot overtake one another.
+    let bytes = serde_json::to_vec(&**map);
     let path = baselines_path();
     let tmp = path.with_extension("json.tmp");
     let saved = bytes
@@ -448,6 +479,45 @@ fn filter_removed_actions(
             SyncAction::PushToPhone { .. } => !removal_set.contains(&action.key()),
             SyncAction::ConflictRenamePcAndPull { .. } => true,
         })
+        .collect()
+}
+
+fn under_skipped_symlink(rel_path: &str, skipped_symlinks: &[String]) -> bool {
+    if skipped_symlinks.is_empty() {
+        return false;
+    }
+    let key = sync_key(rel_path);
+    skipped_symlinks
+        .iter()
+        .any(|s| key == *s || key.strip_prefix(s.as_str()).is_some_and(|rest| rest.starts_with('/')))
+}
+
+fn filter_symlink_actions(actions: Vec<SyncAction>, skipped_symlinks: &[String]) -> Vec<SyncAction> {
+    if skipped_symlinks.is_empty() {
+        return actions;
+    }
+    actions
+        .into_iter()
+        .filter(|action| match action {
+            SyncAction::PullToPc { pc_path, .. } | SyncAction::PushToPhone { pc_path, .. } => {
+                !under_skipped_symlink(pc_path, skipped_symlinks)
+            }
+            SyncAction::ConflictRenamePcAndPull { pc_path, conflict_rel_path, .. } => {
+                !under_skipped_symlink(pc_path, skipped_symlinks)
+                    && !under_skipped_symlink(conflict_rel_path, skipped_symlinks)
+            }
+        })
+        .collect()
+}
+
+fn filter_symlink_baseline(last_synced: &Baseline, skipped_symlinks: &[String]) -> Baseline {
+    if skipped_symlinks.is_empty() {
+        return last_synced.clone();
+    }
+    last_synced
+        .iter()
+        .filter(|(key, _)| !under_skipped_symlink(key, skipped_symlinks))
+        .map(|(key, synced)| (key.clone(), *synced))
         .collect()
 }
 
@@ -673,13 +743,24 @@ pub const MAX_SUBFOLDER_DEPTH: usize = 3;
 const STREAM_CHUNK_SIZE: usize = 64 * 1024;
 
 fn read_pc_entries(dir: &Path) -> Vec<SyncEntry> {
-    let mut out = Vec::new();
-    read_pc_entries_inner(dir, "", 0, &mut out);
-    out.sort_by(|a, b| a.rel_path.cmp(&b.rel_path));
-    out
+    read_pc_entries_with_symlinks(dir).0
 }
 
-fn read_pc_entries_inner(dir: &Path, prefix: &str, depth: usize, out: &mut Vec<SyncEntry>) {
+fn read_pc_entries_with_symlinks(dir: &Path) -> (Vec<SyncEntry>, Vec<String>) {
+    let mut out = Vec::new();
+    let mut skipped_symlinks = Vec::new();
+    read_pc_entries_inner(dir, "", 0, &mut out, &mut skipped_symlinks);
+    out.sort_by(|a, b| a.rel_path.cmp(&b.rel_path));
+    (out, skipped_symlinks)
+}
+
+fn read_pc_entries_inner(
+    dir: &Path,
+    prefix: &str,
+    depth: usize,
+    out: &mut Vec<SyncEntry>,
+    skipped_symlinks: &mut Vec<String>,
+) {
     let Ok(rd) = std::fs::read_dir(dir) else {
         return;
     };
@@ -693,7 +774,9 @@ fn read_pc_entries_inner(dir: &Path, prefix: &str, depth: usize, out: &mut Vec<S
         let Ok(ft) = item.file_type() else {
             continue;
         };
+        let rel_path = if prefix.is_empty() { name.clone() } else { format!("{prefix}/{name}") };
         if ft.is_symlink() {
+            skipped_symlinks.push(sync_key(&rel_path));
             continue;
         }
         let Ok(meta) = item.metadata() else {
@@ -702,10 +785,9 @@ fn read_pc_entries_inner(dir: &Path, prefix: &str, depth: usize, out: &mut Vec<S
         if hidden_by_windows(&meta) {
             continue;
         }
-        let rel_path = if prefix.is_empty() { name.clone() } else { format!("{prefix}/{name}") };
         if ft.is_dir() {
             if depth < MAX_SUBFOLDER_DEPTH {
-                read_pc_entries_inner(&item.path(), &rel_path, depth + 1, out);
+                read_pc_entries_inner(&item.path(), &rel_path, depth + 1, out, skipped_symlinks);
             }
             continue;
         }
@@ -713,6 +795,144 @@ fn read_pc_entries_inner(dir: &Path, prefix: &str, depth: usize, out: &mut Vec<S
             continue;
         }
         out.push(SyncEntry { rel_path, size: meta.len(), modified_ms: mtime_ms(&meta) });
+    }
+}
+
+/// Resolves `rel_path` inside `pc_dir`, refusing path traversal, any symlink or
+/// junction component along the path, non-directory parents, and any existing
+/// ancestor whose canonical path escapes `pc_dir`.
+fn resolve_inside_pc_dir(pc_dir: &Path, rel_path: &str) -> std::io::Result<PathBuf> {
+    let canon_root = std::fs::canonicalize(pc_dir).ok();
+    let mut parts = Vec::new();
+    for component in Path::new(rel_path).components() {
+        match component {
+            Component::Normal(part) => parts.push(part),
+            _ => {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidInput,
+                    "path must stay relative inside the synced folder",
+                ));
+            }
+        }
+    }
+    if parts.is_empty() {
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "empty relative path"));
+    }
+
+    let mut cur = pc_dir.to_path_buf();
+    let mut deepest_existing = pc_dir.to_path_buf();
+    let mut missing_seen = false;
+    for (idx, part) in parts.iter().enumerate() {
+        let is_last = idx + 1 == parts.len();
+        cur.push(part);
+        if missing_seen {
+            continue;
+        }
+        match std::fs::symlink_metadata(&cur) {
+            Ok(meta) => {
+                if meta.file_type().is_symlink() {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::InvalidInput,
+                        "refusing to follow symlink inside synced folder",
+                    ));
+                }
+                if !is_last && !meta.is_dir() {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::InvalidInput,
+                        "parent inside synced folder is not a directory",
+                    ));
+                }
+                deepest_existing = cur.clone();
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                missing_seen = true;
+            }
+            Err(e) => return Err(e),
+        }
+    }
+
+    if canonical_escape(canon_root.as_deref(), &deepest_existing) {
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "path escapes synced folder"));
+    }
+    Ok(cur)
+}
+
+/// A second check after the walk above, which already refuses every link along
+/// the path. Some virtual drives (RAM disks and the like) can't be canonicalized
+/// at all, so a failed canonicalize doesn't stop the sync; only a canonical path
+/// that lands outside the synced folder does.
+fn canonical_escape(canon_root: Option<&Path>, path: &Path) -> bool {
+    match (canon_root, std::fs::canonicalize(path)) {
+        (Some(root), Ok(canon)) => !canon.starts_with(root),
+        _ => false,
+    }
+}
+
+/// Ensures every parent directory of `rel_path` exists inside `pc_dir` without
+/// traversing or creating through any symlink/junction, and verifies the final
+/// path is not a symlink.
+fn ensure_parent_dirs_inside_pc_dir(pc_dir: &Path, rel_path: &str) -> std::io::Result<PathBuf> {
+    let dest = resolve_inside_pc_dir(pc_dir, rel_path)?;
+    let canon_root = std::fs::canonicalize(pc_dir).ok();
+    let parts: Vec<_> = Path::new(rel_path)
+        .components()
+        .filter_map(|c| match c {
+            Component::Normal(part) => Some(part),
+            _ => None,
+        })
+        .collect();
+    let mut cur = pc_dir.to_path_buf();
+    for part in parts.iter().take(parts.len().saturating_sub(1)) {
+        cur.push(part);
+        match std::fs::symlink_metadata(&cur) {
+            Ok(meta) => {
+                if meta.file_type().is_symlink() || !meta.is_dir() {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::InvalidInput,
+                        "parent inside synced folder is a symlink or non-directory",
+                    ));
+                }
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                if let Err(create_err) = std::fs::create_dir(&cur)
+                    && create_err.kind() != std::io::ErrorKind::AlreadyExists
+                {
+                    return Err(create_err);
+                }
+                let meta = std::fs::symlink_metadata(&cur)?;
+                if meta.file_type().is_symlink() || !meta.is_dir() {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::InvalidInput,
+                        "parent inside synced folder is a symlink or non-directory",
+                    ));
+                }
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    if canonical_escape(canon_root.as_deref(), &cur) {
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "parent escapes synced folder"));
+    }
+    if let Ok(meta) = std::fs::symlink_metadata(&dest)
+        && meta.file_type().is_symlink()
+    {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "refusing to follow symlink inside synced folder",
+        ));
+    }
+    Ok(dest)
+}
+
+/// Removes a `.nectarlink.part` file only if its parent directory still stays
+/// inside `pc_dir` without symlinks and the part path itself is a regular file.
+fn safe_remove_part(pc_dir: &Path, pc_path: &str, part: &Path) {
+    let parent_ok = match pc_path.rsplit_once('/') {
+        Some((parent_rel, _)) => resolve_inside_pc_dir(pc_dir, parent_rel).is_ok(),
+        None => pc_dir.is_dir(),
+    };
+    if parent_ok && std::fs::symlink_metadata(part).is_ok_and(|m| m.is_file()) {
+        let _ = std::fs::remove_file(part);
     }
 }
 
@@ -735,12 +955,14 @@ fn hidden_by_windows(_meta: &std::fs::Metadata) -> bool {
     false
 }
 
+/// `rel_path` inside a rule's `folder`. Sync never gets this far for a folder
+/// [`phone_storage_relative`] turns down.
 fn join_phone_path(folder: &str, rel_path: &str) -> String {
-    let trimmed = folder.trim_matches('/');
+    let trimmed = phone_storage_relative(folder).unwrap_or_default();
     if trimmed.is_empty() {
         rel_path.to_owned()
     } else if rel_path.is_empty() {
-        trimmed.to_owned()
+        trimmed
     } else {
         format!("{trimmed}/{rel_path}")
     }
@@ -898,21 +1120,35 @@ struct Fetched {
     hash: blake3::Hash,
 }
 
-/// Copies a phone file to `dest`, giving it the phone's date. Returns the size
-/// and date the phone gave for it.
-async fn pull_phone_file_streaming(
-    node: &Node,
-    peer: DeviceId,
-    remote: String,
-    dest: &Path,
-) -> Result<(u64, i64), String> {
-    let fetched = fetch_phone_file(node, peer, remote, dest).await?;
-    if let Err(error) = tokio::fs::rename(&fetched.part, dest).await {
-        let _ = tokio::fs::remove_file(&fetched.part).await;
-        return Err(error.to_string());
+fn still_as_listed(path: &Path, listed: Option<(u64, i64)>) -> std::io::Result<bool> {
+    match std::fs::symlink_metadata(path) {
+        Ok(m) => Ok(m.is_file() && listed == Some((m.len(), mtime_ms(&m)))),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(listed.is_none()),
+        Err(e) => Err(e),
     }
-    keep_phone_date(dest, fetched.phone_ms);
-    Ok((fetched.size, fetched.phone_ms))
+}
+
+fn place_pull(
+    part: &Path,
+    dest: &Path,
+    listed: Option<(u64, i64)>,
+    conflict: impl FnOnce() -> PathBuf,
+) -> std::io::Result<bool> {
+    let placed = still_as_listed(dest, listed).and_then(|unchanged| {
+        if unchanged {
+            std::fs::rename(part, dest)?;
+        } else if std::fs::symlink_metadata(dest).is_ok_and(|m| m.is_file()) {
+            // In phone-to-PC mode even the next pass may replace the edit.
+            keep_both(part, dest, &conflict())?;
+        } else {
+            return Ok(false);
+        }
+        Ok(true)
+    });
+    if !matches!(placed, Ok(true)) {
+        let _ = std::fs::remove_file(part);
+    }
+    placed
 }
 
 /// Reads a phone file into a `.nectarlink.part` file beside `dest` and checks
@@ -921,21 +1157,48 @@ async fn fetch_phone_file(
     node: &Node,
     peer: DeviceId,
     remote: String,
-    dest: &Path,
+    pc_dir: &Path,
+    pc_path: &str,
 ) -> Result<Fetched, String> {
     use tokio::io::AsyncWriteExt;
 
+    let (check_dir, check_path) = (pc_dir.to_path_buf(), pc_path.to_owned());
+    tokio::task::spawn_blocking(move || resolve_inside_pc_dir(&check_dir, &check_path))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
     let (meta, mut recv) =
         node.storage_read_stream(peer, remote, 0, None).await.map_err(|e| e.to_string())?;
     if meta.length != meta.size {
         return Err("the phone sent part of the file".into());
     }
-    let part_path = temp_part_path(dest).ok_or("no file name")?;
-    if let Some(parent) = dest.parent() {
-        tokio::fs::create_dir_all(parent).await.map_err(|e| e.to_string())?;
-    }
+    let pc_dir_owned = pc_dir.to_path_buf();
+    let pc_path_owned = pc_path.to_owned();
+    // The folder walk and the leftover part file are plain file calls, so they
+    // run off the async runtime.
+    let part_path = tokio::task::spawn_blocking(move || -> Result<PathBuf, String> {
+        let dest =
+            ensure_parent_dirs_inside_pc_dir(&pc_dir_owned, &pc_path_owned).map_err(|e| e.to_string())?;
+        let part_path = temp_part_path(&dest).ok_or("no file name")?;
+        match std::fs::symlink_metadata(&part_path) {
+            Ok(m) if m.is_file() => {
+                let _ = std::fs::remove_file(&part_path);
+            }
+            Ok(_) => return Err("refusing to follow symlink or non-file for part file".into()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e.to_string()),
+        }
+        Ok(part_path)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
 
-    let mut file = tokio::fs::File::create(&part_path).await.map_err(|e| e.to_string())?;
+    let mut file = tokio::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&part_path)
+        .await
+        .map_err(|e| e.to_string())?;
     let mut stream_hasher = blake3::Hasher::new();
     let mut written = 0u64;
 
@@ -962,7 +1225,7 @@ async fn fetch_phone_file(
 
     drop(file);
     if ok.is_none() {
-        let _ = tokio::fs::remove_file(&part_path).await;
+        safe_remove_part(pc_dir, pc_path, &part_path);
         return Err("the copy from the phone didn't finish".into());
     }
 
@@ -980,11 +1243,11 @@ async fn fetch_phone_file(
     .flatten();
 
     let Some((disk_len, disk_hash)) = verified else {
-        let _ = tokio::fs::remove_file(&part_path).await;
+        safe_remove_part(pc_dir, pc_path, &part_path);
         return Err("can't read the copy back".into());
     };
     if disk_len != meta.length || disk_hash != streamed_hash {
-        let _ = tokio::fs::remove_file(&part_path).await;
+        safe_remove_part(pc_dir, pc_path, &part_path);
         return Err("the copy on disk doesn't match what the phone sent".into());
     }
     Ok(Fetched { part: part_path, size: meta.size, phone_ms: meta.modified, hash: disk_hash })
@@ -1036,7 +1299,7 @@ enum Settled {
 
 /// A PC file's size and date, to tell whether it changed while it was read.
 fn file_state(path: &Path) -> Option<(u64, Option<SystemTime>)> {
-    std::fs::metadata(path).ok().map(|m| (m.len(), m.modified().ok()))
+    std::fs::symlink_metadata(path).ok().filter(|m| m.is_file()).map(|m| (m.len(), m.modified().ok()))
 }
 
 /// Puts the phone's copy (`part`, already read and checked) at `dest`. The
@@ -1059,7 +1322,13 @@ fn settle_conflict_hashing(
     conflict_dst: &Path,
     hash: impl Fn(&Path) -> std::io::Result<blake3::Hash>,
 ) -> std::io::Result<Settled> {
-    match std::fs::metadata(dest) {
+    match std::fs::symlink_metadata(dest) {
+        Ok(before) if !before.is_file() => {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "refusing to replace non-file or symlink in synced folder",
+            ));
+        }
         Ok(before) if before.len() == std::fs::metadata(part)?.len() => {
             let alike = hash(dest)? == phone_hash;
             // An edit while it was read: neither these bytes nor this date
@@ -1081,6 +1350,10 @@ fn settle_conflict_hashing(
         }
         Err(error) => return Err(error),
     }
+    keep_both(part, dest, conflict_dst)
+}
+
+fn keep_both(part: &Path, dest: &Path, conflict_dst: &Path) -> std::io::Result<Settled> {
     if let Some(parent) = conflict_dst.parent() {
         std::fs::create_dir_all(parent)?;
     }
@@ -1211,7 +1484,7 @@ struct Copied {
     unsure: Option<WriteWindow>,
 }
 
-/// Carries out one copy. `pc_ms` is the PC file's date when the pass looked.
+/// Carries out one copy. `listed` is the PC file's size and date when the pass looked.
 /// `None`: the PC's file changed while it was compared, and nothing was done.
 async fn copy(
     node: &Node,
@@ -1219,56 +1492,92 @@ async fn copy(
     rule: &FolderSyncRule,
     pc_dir: &Path,
     action: SyncAction,
-    pc_ms: Option<i64>,
+    listed: Option<(u64, i64)>,
 ) -> Result<Option<Copied>, String> {
+    let pc_ms = listed.map(|(_, ms)| ms);
     let pulled = |size: u64, phone_ms: i64, dest: &Path| {
         // The date the PC really kept: FAT drives round it, for one.
-        let pc_ms = std::fs::metadata(dest).map_or(phone_ms, |m| mtime_ms(&m));
+        let pc_ms = std::fs::symlink_metadata(dest).map_or(phone_ms, |m| mtime_ms(&m));
         Some(Copied { synced: Synced::new(size, phone_ms, pc_ms), unsure: None })
     };
     match action {
         SyncAction::PullToPc { phone_path, pc_path } => {
             let remote = join_phone_path(&rule.phone_folder, &phone_path);
-            let dest = pc_dir.join(&pc_path);
-            let (size, phone_ms) = pull_phone_file_streaming(node, peer, remote, &dest).await?;
-            Ok(pulled(size, phone_ms, &dest))
+            let fetched = fetch_phone_file(node, peer, remote, pc_dir, &pc_path).await?;
+            let pc_dir = pc_dir.to_path_buf();
+            tokio::task::spawn_blocking(move || {
+                let dest = match resolve_inside_pc_dir(&pc_dir, &pc_path) {
+                    Ok(dest) => dest,
+                    Err(e) => {
+                        safe_remove_part(&pc_dir, &pc_path, &fetched.part);
+                        return Err(e.to_string());
+                    }
+                };
+                let conflict = || {
+                    let host = hostname::get()
+                        .ok()
+                        .and_then(|h| h.into_string().ok())
+                        .unwrap_or_else(|| "PC".into());
+                    dest.with_file_name(conflict_file_name(
+                        pc_path.rsplit('/').next().unwrap_or(&pc_path),
+                        &current_date_yyyymmdd(),
+                        &host,
+                    ))
+                };
+                if !place_pull(&fetched.part, &dest, listed, conflict).map_err(|e| e.to_string())? {
+                    return Ok(None);
+                }
+                keep_phone_date(&dest, fetched.phone_ms);
+                Ok(pulled(fetched.size, fetched.phone_ms, &dest))
+            })
+            .await
+            .map_err(|e| e.to_string())?
         }
         SyncAction::PushToPhone { pc_path, phone_path } => {
+            let src = resolve_inside_pc_dir(pc_dir, &pc_path).map_err(|e| e.to_string())?;
+            if !std::fs::symlink_metadata(&src).is_ok_and(|m| m.is_file()) {
+                return Err("refusing to push non-file or symlink from synced folder".into());
+            }
             if let Some((parent_rel, _)) = phone_path.rsplit_once('/') {
                 let remote_parent = join_phone_path(&rule.phone_folder, parent_rel);
                 let _ = node.storage_mkdir(peer, remote_parent).await;
             }
             let remote = join_phone_path(&rule.phone_folder, &phone_path);
-            let src = pc_dir.join(&pc_path);
             let from_ms = now_ms();
             let done = node.storage_write(peer, remote, &src).await.map_err(|e| e.to_string())?;
             Ok(Some(pushed(&done, pc_ms, WriteWindow { from_ms, to_ms: now_ms() })))
         }
         SyncAction::ConflictRenamePcAndPull { phone_path, pc_path, conflict_rel_path } => {
-            let dest = pc_dir.join(&pc_path);
+            let _ = resolve_inside_pc_dir(pc_dir, &conflict_rel_path).map_err(|e| e.to_string())?;
             let remote = join_phone_path(&rule.phone_folder, &phone_path);
-            let fetched = fetch_phone_file(node, peer, remote, &dest).await?;
+            let fetched = fetch_phone_file(node, peer, remote, pc_dir, &pc_path).await?;
+            let pc_dir_owned = pc_dir.to_path_buf();
+            let pc_path_for_cleanup = pc_path.clone();
             let settled = tokio::task::spawn_blocking({
-                let (part, dest) = (fetched.part.clone(), dest.clone());
-                let conflict_dst = pc_dir.join(&conflict_rel_path);
-                move || settle_conflict(&part, fetched.hash, &dest, &conflict_dst)
+                let part = fetched.part.clone();
+                move || {
+                    let dest = resolve_inside_pc_dir(&pc_dir_owned, &pc_path)?;
+                    let conflict_dst = resolve_inside_pc_dir(&pc_dir_owned, &conflict_rel_path)?;
+                    let settled = settle_conflict(&part, fetched.hash, &dest, &conflict_dst)?;
+                    Ok::<_, std::io::Error>((dest, settled))
+                }
             })
             .await
             .map_err(|e| e.to_string())
             .and_then(|settled| settled.map_err(|e| e.to_string()));
             match settled {
-                Ok(Settled::Placed(_)) => {
+                Ok((dest, Settled::Placed(_))) => {
                     keep_phone_date(&dest, fetched.phone_ms);
                     Ok(pulled(fetched.size, fetched.phone_ms, &dest))
                 }
                 // What was compared, not a fresh look: an edit since is still an edit.
-                Ok(Settled::Alike { pc_ms }) => Ok(Some(Copied {
+                Ok((_, Settled::Alike { pc_ms })) => Ok(Some(Copied {
                     synced: Synced::new(fetched.size, fetched.phone_ms, pc_ms),
                     unsure: None,
                 })),
-                Ok(Settled::Changed) => Ok(None),
+                Ok((_, Settled::Changed)) => Ok(None),
                 Err(error) => {
-                    let _ = tokio::fs::remove_file(&fetched.part).await;
+                    safe_remove_part(pc_dir, &pc_path_for_cleanup, &fetched.part);
                     Err(error)
                 }
             }
@@ -1315,10 +1624,14 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
             continue;
         }
         let pc_dir = PathBuf::from(&rule.pc_folder);
-        if std::fs::create_dir_all(&pc_dir).is_err() {
+        if tokio::fs::create_dir_all(&pc_dir).await.is_err() {
             continue;
         }
-        let phone_folder = rule.phone_folder.trim_matches('/').to_owned();
+        let Some(phone_folder) = phone_storage_relative(&rule.phone_folder) else {
+            tracing::warn!(rule = %rule.id, "the phone folder is the storage root alone");
+            report.unreadable += 1;
+            continue;
+        };
         let (phone_files, listed_all) = match list_phone_entries(node, peer, &phone_folder).await {
             Ok(listed) => listed,
             Err(nectarlink_core::Error::Denied) => {
@@ -1326,30 +1639,44 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
                 continue;
             }
             Err(err) => {
-                tracing::debug!(rule = %rule.id, %err, "can't list the phone folder");
+                // A warning: it's what the "Couldn't read the folder" message rests on (#1166).
+                tracing::warn!(rule = %rule.id, %err, "can't list the phone folder");
                 report.unreadable += 1;
                 continue;
             }
         };
-        let pc_files = tokio::task::spawn_blocking({
+        let Ok(((pc_files, skipped_symlinks), last_synced)) = tokio::task::spawn_blocking({
             let pc_dir = pc_dir.clone();
-            move || read_pc_entries(&pc_dir)
+            let id = rule.id.clone();
+            move || {
+                let files = read_pc_entries_with_symlinks(&pc_dir);
+                let last = baselines()
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .get(&id)
+                    .cloned()
+                    .unwrap_or_default();
+                (files, last)
+            }
         })
         .await
-        .unwrap_or_default();
-
-        let last_synced =
-            baselines().lock().unwrap_or_else(|e| e.into_inner()).get(&rule.id).cloned().unwrap_or_default();
+        else {
+            report.unreadable += 1;
+            continue;
+        };
 
         let actions = plan_two_way_sync(&phone_files, &pc_files, &last_synced, &rule.mode, &pc_hostname);
+        // Skipped symlinks aren't deletions on the PC and must neither cause
+        // phone deletions nor inflate the `too_many_removals` safety threshold.
+        let removal_baseline = filter_symlink_baseline(&last_synced, &skipped_symlinks);
         // A subfolder that couldn't be read would look like its files were removed.
         let (removals, phone_removals) = if !rule.remove_deleted || !listed_all {
             (Vec::new(), Vec::new())
         } else if rule.mode == MODE_TWO_WAY {
-            plan_two_way_removals(&phone_files, &pc_files, &last_synced)
+            plan_two_way_removals(&phone_files, &pc_files, &removal_baseline)
         } else if rule.mode == MODE_PHONE_TO_PC {
-            let removals = plan_removals(&phone_files, &pc_files, &last_synced);
-            if too_many_removals(removals.len(), last_synced.len()) {
+            let removals = plan_removals(&phone_files, &pc_files, &removal_baseline);
+            if too_many_removals(removals.len(), removal_baseline.len()) {
                 (Vec::new(), Vec::new())
             } else {
                 (removals, Vec::new())
@@ -1358,7 +1685,10 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
             (Vec::new(), Vec::new())
         };
         // What's being removed isn't copied back from the side it's leaving.
-        let actions = filter_removed_actions(actions, &removals, &phone_removals);
+        let actions = filter_symlink_actions(
+            filter_removed_actions(actions, &removals, &phone_removals),
+            &skipped_symlinks,
+        );
         let mut updated_baseline = reconcile_baseline(last_synced, &phone_files, &pc_files);
 
         let ambiguous = ambiguous_keys(&phone_files, &pc_files);
@@ -1392,8 +1722,7 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
                 report.held_back += 1;
                 break;
             }
-            let pc_ms = states.1.map(|(_, ms)| ms);
-            match copy(node, peer, &rule, &pc_dir, action, pc_ms).await {
+            match copy(node, peer, &rule, &pc_dir, action, states.1).await {
                 Ok(None) => {
                     // Being edited on the PC: the next pass looks again.
                     if toast_shown {
@@ -1429,10 +1758,22 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
         }
 
         for rel_path in removals {
-            let path = pc_dir.join(&rel_path);
-            let recycled = tokio::task::spawn_blocking(move || crate::win::shell::recycle_file(&path)).await;
+            let Some(entry) = pc_map.get(&sync_key(&rel_path)) else { continue };
+            let listed = (entry.size, entry.modified_ms);
+            let pc_dir_for_remove = pc_dir.clone();
+            let rel_for_remove = rel_path.clone();
+            let recycled = tokio::task::spawn_blocking(move || {
+                let path =
+                    resolve_inside_pc_dir(&pc_dir_for_remove, &rel_for_remove).map_err(|e| e.to_string())?;
+                if !still_as_listed(&path, Some(listed)).map_err(|e| e.to_string())? {
+                    return Ok(false);
+                }
+                crate::platform::shell::recycle_file(&path).map(|()| true)
+            })
+            .await;
             match recycled {
-                Ok(Ok(())) => {
+                Ok(Ok(false)) => continue,
+                Ok(Ok(true)) => {
                     updated_baseline.remove(&sync_key(&rel_path));
                     report.removed += 1;
                 }
@@ -1458,8 +1799,17 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
             }
         }
 
-        baselines().lock().unwrap_or_else(|e| e.into_inner()).insert(rule.id, updated_baseline);
-        save_baselines();
+        if let Err(error) = tokio::task::spawn_blocking(move || {
+            let mut map = baselines().lock().unwrap_or_else(|e| e.into_inner());
+            if still_syncing(&rule, &settings::folder_sync_rules()) {
+                map.insert(rule.id, updated_baseline);
+                save_baselines(&map);
+            }
+        })
+        .await
+        {
+            tracing::warn!(%error, "can't save the folder sync baseline");
+        }
     }
 
     report
@@ -1494,14 +1844,207 @@ pub fn trigger_sync_now() {
     });
 }
 
-/// Starts a periodic background task that runs enabled folder sync rules.
+static POLLER_WAKE: tokio::sync::Notify = tokio::sync::Notify::const_new();
+/// The poller should run a pass now.
+static RUN_NOW: AtomicBool = AtomicBool::new(false);
+/// The poller should go back to its fast pace.
+static HURRY: AtomicBool = AtomicBool::new(false);
+/// The user changed the sync interval setting (#1335).
+static INTERVAL_CHANGED: AtomicBool = AtomicBool::new(false);
+
+/// Default interval between background passes while files are changing (#1335).
+pub const DEFAULT_INTERVAL_SECS: u32 = 60;
+/// Allowed choices for the folder sync interval setting, in seconds (#1335).
+pub const INTERVAL_CHOICES_SECS: [u32; 5] = [15, 30, 60, 300, 900];
+/// After each pass that finds nothing, the poller waits twice as long, up to
+/// at least this (or the chosen interval if longer). Each pass lists the whole
+/// of every synced folder on the phone, which would keep a phone with nothing
+/// to sync busy all day.
+const POLL_SLOWEST: Duration = Duration::from_secs(10 * 60);
+
+/// Normalises a stored or UI-supplied folder sync interval to one of
+/// [`INTERVAL_CHOICES_SECS`], falling back to [`DEFAULT_INTERVAL_SECS`].
+pub fn sane_interval_secs(secs: u32) -> u32 {
+    if INTERVAL_CHOICES_SECS.contains(&secs) { secs } else { DEFAULT_INTERVAL_SECS }
+}
+
+fn poll_base() -> Duration {
+    Duration::from_secs(u64::from(sane_interval_secs(settings::folder_sync_interval_secs())))
+}
+
+/// Wakes the background folder-sync poller to run a pass now (e.g. after rules change).
+pub fn wake_poller() {
+    RUN_NOW.store(true, Ordering::SeqCst);
+    POLLER_WAKE.notify_one();
+}
+
+/// Puts the poller back to its chosen interval: something may have changed, so
+/// the next pass is at most the configured interval after the last one.
+pub fn hurry_poller() {
+    HURRY.store(true, Ordering::SeqCst);
+    POLLER_WAKE.notify_one();
+}
+
+/// Tells the poller that the sync interval setting changed (#1335).
+pub fn on_interval_changed() {
+    INTERVAL_CHANGED.store(true, Ordering::SeqCst);
+    POLLER_WAKE.notify_one();
+}
+
+/// How long the poller waits after `quiet` passes in a row that found nothing
+/// to do, starting from `base` and doubling up to `POLL_SLOWEST.max(base)`.
+fn poll_wait(base: Duration, quiet: u32) -> Duration {
+    let slowest = POLL_SLOWEST.max(base);
+    // 2^6 = 64 covers even 15 s -> 960 s > 600 s without overflowing u32.
+    let factor = 1u32 << quiet.min(6);
+    base.saturating_mul(factor).min(slowest)
+}
+
+/// How often the poller checks local PC folders while waiting `wait` between
+/// phone passes, or `None` when the next pass is already at `base`.
+fn local_check_interval(base: Duration, wait: Duration) -> Option<Duration> {
+    (wait > base).then_some(base)
+}
+
+/// Whether a pass found files to copy or remove (copies that failed included).
+fn found_work(report: &SyncReport) -> bool {
+    report.copied + report.removed + report.failed > 0
+}
+
+/// A fingerprint of what's in every enabled rule's folder on this PC (names,
+/// sizes and dates): a file changed here between passes shows in it without
+/// asking the phone anything.
+fn local_fingerprint() -> u64 {
+    fingerprint_of(&settings::folder_sync_rules())
+}
+
+fn fingerprint_of(rules: &[FolderSyncRule]) -> u64 {
+    let mut h = DefaultHasher::new();
+    for rule in rules.iter().filter(|r| r.enabled) {
+        rule.id.hash(&mut h);
+        for entry in read_pc_entries(Path::new(&rule.pc_folder)) {
+            (entry.rel_path, entry.size, entry.modified_ms).hash(&mut h);
+        }
+    }
+    h.finish()
+}
+
+async fn local_fingerprint_now() -> u64 {
+    tokio::task::spawn_blocking(local_fingerprint).await.unwrap_or_default()
+}
+
+/// Whether `rule` syncs `path` (a folder that changed) on `device`'s storage.
+fn rule_covers(rule: &FolderSyncRule, device: &DeviceId, path: &str) -> bool {
+    if !rule.enabled || rule.phone_id.parse::<DeviceId>().ok() != Some(*device) {
+        return false;
+    }
+    let Some(folder) = phone_storage_relative(&rule.phone_folder) else {
+        return false;
+    };
+    let path = path.trim_matches('/');
+    folder.is_empty()
+        || path == folder
+        || path.strip_prefix(folder.as_str()).is_some_and(|rest| rest.starts_with('/'))
+}
+
+/// Follows the core: a change in a synced folder on the phone, or a phone
+/// connecting anew, brings the next pass forward.
+pub fn on_event(event: &NodeEvent) {
+    match event {
+        NodeEvent::StorageChanged { device, path } => {
+            if settings::folder_sync_rules().iter().any(|r| rule_covers(r, device, path)) {
+                hurry_poller();
+            }
+        }
+        NodeEvent::LinkChanged { device, link: LinkState::Online { .. } }
+            if core_host::link_is_news(device) =>
+        {
+            let synced = settings::folder_sync_rules()
+                .iter()
+                .any(|r| r.enabled && r.phone_id.parse::<DeviceId>().ok() == Some(*device));
+            if synced {
+                hurry_poller();
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Starts a background task that runs enabled folder sync rules at the chosen
+/// interval while passes find something to do, and less often while they don't.
+/// A change in a synced folder on either side, a phone connecting, Settings'
+/// synced folders being opened or the rules changing bring it back.
 pub fn start_poller() {
     core_host::spawn(async {
-        let mut interval = tokio::time::interval(Duration::from_secs(60));
+        let mut quiet: u32 = 0;
         loop {
-            interval.tick().await;
+            let wake = POLLER_WAKE.notified();
+            let has_enabled = settings::folder_sync_rules().iter().any(|r| r.enabled);
+            if !has_enabled {
+                wake.await;
+                quiet = 0;
+                continue;
+            }
+            if !core_host::has_online_device() {
+                tokio::select! {
+                    () = core_host::wait_for_online_device() => {}
+                    () = wake => {}
+                }
+                quiet = 0;
+                continue;
+            }
+            RUN_NOW.store(false, Ordering::SeqCst);
+            HURRY.store(false, Ordering::SeqCst);
+            INTERVAL_CHANGED.store(false, Ordering::SeqCst);
             if let Some(node) = core_host::node() {
-                let _ = sync_now(&node, false).await;
+                let report = sync_now(&node, false).await;
+                quiet = if found_work(&report) { 0 } else { quiet.saturating_add(1) };
+            }
+            let ran = tokio::time::Instant::now();
+            let mut base = poll_base();
+            let mut wait = poll_wait(base, quiet);
+            // While slower than the chosen interval, look at this PC's folders
+            // on that cadence so a file changed here goes across promptly
+            // without polling the phone.
+            let mut local = if local_check_interval(base, wait).is_some() {
+                Some(local_fingerprint_now().await)
+            } else {
+                None
+            };
+            loop {
+                let left = (ran + wait).saturating_duration_since(tokio::time::Instant::now());
+                if left.is_zero() {
+                    break;
+                }
+                tokio::select! {
+                    () = tokio::time::sleep(left.min(base)) => {
+                        if let Some(before) = local
+                            && tokio::time::Instant::now() < ran + wait
+                            && local_fingerprint_now().await != before
+                        {
+                            quiet = 0;
+                            break;
+                        }
+                    }
+                    () = POLLER_WAKE.notified() => {
+                        if RUN_NOW.swap(false, Ordering::SeqCst) {
+                            quiet = 0;
+                            break;
+                        }
+                        if INTERVAL_CHANGED.swap(false, Ordering::SeqCst) {
+                            quiet = 0;
+                            base = poll_base();
+                            wait = poll_wait(base, quiet);
+                            local = None;
+                        }
+                        if HURRY.swap(false, Ordering::SeqCst) {
+                            quiet = 0;
+                            base = poll_base();
+                            wait = wait.min(base);
+                            local = None;
+                        }
+                    }
+                }
             }
         }
     });
@@ -1654,6 +2197,18 @@ mod tests {
     }
 
     #[test]
+    fn a_completed_pass_cannot_restore_removed_or_retargeted_folders() {
+        let rule: FolderSyncRule = serde_json::from_str(
+            r#"{"id":"r","phoneId":"p","phoneFolder":"Download","pcFolder":"d","mode":"two_way","enabled":true}"#,
+        ).unwrap();
+        assert!(still_syncing(&rule, std::slice::from_ref(&rule)));
+        assert!(!still_syncing(&rule, &[]));
+        let mut changed = rule.clone();
+        changed.pc_folder = "new".into();
+        assert!(!still_syncing(&rule, &[changed]));
+    }
+
+    #[test]
     fn wifi_only_holds_back_the_relay_and_nothing_else() {
         let on = |path| LinkState::Online { path, rtt_ms: 5 };
         assert!(!link_allows_sync(&on(ConnectionPath::Relay), true));
@@ -1715,6 +2270,115 @@ mod tests {
     }
 
     #[test]
+    fn quiet_passes_slow_the_poller_down_to_ten_minutes() {
+        let base = Duration::from_secs(u64::from(DEFAULT_INTERVAL_SECS));
+        assert_eq!(poll_wait(base, 0), Duration::from_secs(60));
+        assert_eq!(poll_wait(base, 1), Duration::from_secs(120));
+        assert_eq!(poll_wait(base, 2), Duration::from_secs(240));
+        assert_eq!(poll_wait(base, 3), Duration::from_secs(480));
+        assert_eq!(poll_wait(base, 4), POLL_SLOWEST);
+        assert_eq!(poll_wait(base, u32::MAX), POLL_SLOWEST);
+
+        assert!(!found_work(&SyncReport::default()));
+        assert!(!found_work(&SyncReport { held_back: 1, unreadable: 1, refused: 1, ..Default::default() }));
+        assert!(found_work(&SyncReport { copied: 1, ..Default::default() }));
+        assert!(found_work(&SyncReport { removed: 1, ..Default::default() }));
+        assert!(found_work(&SyncReport { failed: 1, ..Default::default() }), "it tries again soon");
+    }
+
+    #[test]
+    fn sync_interval_choices_backoff_and_local_cadence() {
+        for valid in INTERVAL_CHOICES_SECS {
+            assert_eq!(sane_interval_secs(valid), valid);
+        }
+        for invalid in [0, 1, 10, 45, 120, 600, 3600, u32::MAX] {
+            assert_eq!(sane_interval_secs(invalid), DEFAULT_INTERVAL_SECS, "invalid {invalid}");
+        }
+
+        // 15 s doubles through 30, 60, 120, 240, 480 and caps at 10 min.
+        let fast = Duration::from_secs(15);
+        assert_eq!(poll_wait(fast, 0), Duration::from_secs(15));
+        assert_eq!(poll_wait(fast, 1), Duration::from_secs(30));
+        assert_eq!(poll_wait(fast, 2), Duration::from_secs(60));
+        assert_eq!(poll_wait(fast, 3), Duration::from_secs(120));
+        assert_eq!(poll_wait(fast, 4), Duration::from_secs(240));
+        assert_eq!(poll_wait(fast, 5), Duration::from_secs(480));
+        assert_eq!(poll_wait(fast, 6), POLL_SLOWEST);
+        assert_eq!(poll_wait(fast, u32::MAX), POLL_SLOWEST);
+        assert_eq!(local_check_interval(fast, poll_wait(fast, 0)), None);
+        assert_eq!(local_check_interval(fast, poll_wait(fast, 1)), Some(fast));
+
+        // 30 s doubles through 60, 120, 240, 480 and caps at 10 min.
+        let half = Duration::from_secs(30);
+        assert_eq!(poll_wait(half, 0), Duration::from_secs(30));
+        assert_eq!(poll_wait(half, 1), Duration::from_secs(60));
+        assert_eq!(poll_wait(half, 4), Duration::from_secs(480));
+        assert_eq!(poll_wait(half, 5), POLL_SLOWEST);
+
+        // 5 min doubles once to 10 min.
+        let five = Duration::from_secs(300);
+        assert_eq!(poll_wait(five, 0), Duration::from_secs(300));
+        assert_eq!(poll_wait(five, 1), POLL_SLOWEST);
+        assert_eq!(local_check_interval(five, poll_wait(five, 1)), Some(five));
+
+        // 15 min is longer than 10 min and must not be clamped shorter.
+        let fifteen = Duration::from_secs(900);
+        assert_eq!(poll_wait(fifteen, 0), Duration::from_secs(900));
+        assert_eq!(poll_wait(fifteen, 1), Duration::from_secs(900));
+        assert_eq!(poll_wait(fifteen, u32::MAX), Duration::from_secs(900));
+        assert_eq!(local_check_interval(fifteen, poll_wait(fifteen, 1)), None);
+    }
+
+    #[test]
+    fn a_change_on_the_phone_counts_only_inside_a_synced_folder() {
+        let phone = DeviceId([6; 32]);
+        let rule = FolderSyncRule {
+            id: "r".into(),
+            phone_id: phone.to_string(),
+            phone_folder: "DCIM/Camera".into(),
+            pc_folder: "C:\\Phone".into(),
+            mode: MODE_PHONE_TO_PC.into(),
+            enabled: true,
+            remove_deleted: false,
+        };
+        assert!(rule_covers(&rule, &phone, "DCIM/Camera"));
+        assert!(rule_covers(&rule, &phone, "/DCIM/Camera/2026/"));
+        assert!(!rule_covers(&rule, &phone, "DCIM/Camera2"), "another folder with a longer name");
+        assert!(!rule_covers(&rule, &phone, "DCIM"));
+        assert!(!rule_covers(&rule, &phone, "Download"));
+        assert!(!rule_covers(&rule, &DeviceId([7; 32]), "DCIM/Camera"), "another phone");
+        assert!(!rule_covers(&FolderSyncRule { enabled: false, ..rule.clone() }, &phone, "DCIM/Camera"));
+        let everything = FolderSyncRule { phone_folder: "/".into(), ..rule };
+        assert!(rule_covers(&everything, &phone, "Download"));
+    }
+
+    #[test]
+    fn a_file_changed_on_this_pc_changes_the_fingerprint() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("sub")).unwrap();
+        std::fs::write(dir.path().join("sub").join("a.txt"), b"one").unwrap();
+        let rule = FolderSyncRule {
+            id: "r".into(),
+            phone_id: DeviceId([6; 32]).to_string(),
+            phone_folder: "Documents".into(),
+            pc_folder: dir.path().to_string_lossy().into_owned(),
+            mode: MODE_TWO_WAY.into(),
+            enabled: true,
+            remove_deleted: false,
+        };
+        let rules = [rule.clone()];
+        let before = fingerprint_of(&rules);
+        assert_eq!(fingerprint_of(&rules), before, "nothing changed");
+        std::fs::write(dir.path().join("sub").join("a.txt"), b"three").unwrap();
+        let edited = fingerprint_of(&rules);
+        assert_ne!(edited, before, "a file edited");
+        std::fs::write(dir.path().join("b.txt"), b"new").unwrap();
+        assert_ne!(fingerprint_of(&rules), edited, "a file added");
+        let off = [FolderSyncRule { enabled: false, ..rule }];
+        assert_eq!(fingerprint_of(&off), fingerprint_of(&[]), "a rule that's off isn't looked at");
+    }
+
+    #[test]
     fn read_pc_entries_scans_subfolders_and_skips_part_files() {
         let dir = tempfile::tempdir().unwrap();
         let sub = dir.path().join("albums").join("2026");
@@ -1760,6 +2424,97 @@ mod tests {
         assert_eq!(phone_folder_path(""), None);
         assert_eq!(phone_folder_path(" / "), None);
         assert_eq!(phone_folder_path("Download/../../data"), None);
+    }
+
+    /// The folder from #1166: spaces, Chinese characters, and typed from the
+    /// root of the phone's storage as Android file managers show it.
+    const ACE_FOLDER: &str = "一加 Ace 5 Pro玩机文件";
+
+    #[test]
+    fn a_folder_typed_from_the_storage_root_is_kept_relative_to_it() {
+        for typed in [
+            format!("/storage/emulated/0/{ACE_FOLDER}"),
+            format!("storage/emulated/0/{ACE_FOLDER}/"),
+            format!(" /storage/emulated/0/{ACE_FOLDER} "),
+            format!(r"\storage\emulated\0\{ACE_FOLDER}"),
+            format!("/Storage/Emulated/0/{ACE_FOLDER}"),
+            format!("/storage/self/primary/{ACE_FOLDER}"),
+            format!("/sdcard/{ACE_FOLDER}"),
+            format!("/mnt/sdcard/{ACE_FOLDER}"),
+            ACE_FOLDER.to_owned(),
+        ] {
+            assert_eq!(phone_folder_path(&typed).as_deref(), Some(ACE_FOLDER), "{typed}");
+        }
+        // Another user's storage, and the folders inside.
+        assert_eq!(
+            phone_folder_path(&format!("/storage/emulated/10/Download/{ACE_FOLDER}")).as_deref(),
+            Some(format!("Download/{ACE_FOLDER}").as_str())
+        );
+        // The root alone is the whole storage, which can't be typed, as "/" can't.
+        assert_eq!(phone_folder_path("/storage/emulated/0"), None);
+        assert_eq!(phone_folder_path("/sdcard/"), None);
+        // Still kept inside the storage.
+        assert_eq!(phone_folder_path("/storage/emulated/0/../../data"), None);
+        // Only a storage root is taken off: folders that merely share a name stay.
+        for kept in
+            ["storage/Download", "storage/emulated/Download", "storage/emulated/x/Download", "Music/sdcard"]
+        {
+            assert_eq!(phone_folder_path(kept).as_deref(), Some(kept), "{kept}");
+        }
+    }
+
+    #[test]
+    fn a_rule_saved_as_the_storage_root_alone_syncs_nothing() {
+        // Saved before #1166 from a typed `/sdcard`: a folder the phone couldn't
+        // find then, which mustn't turn into all of its storage now.
+        let phone = DeviceId([6; 32]);
+        for saved in ["storage/emulated/0", "sdcard", "/storage/emulated/10/", "SDCard", "mnt/sdcard"] {
+            assert_eq!(phone_storage_relative(saved), None, "{saved}");
+            let rule = FolderSyncRule {
+                id: "r".into(),
+                phone_id: phone.to_string(),
+                phone_folder: saved.into(),
+                pc_folder: "C:\\Phone".into(),
+                mode: MODE_TWO_WAY.into(),
+                enabled: true,
+                remove_deleted: true,
+            };
+            assert!(!rule_covers(&rule, &phone, "Download"), "{saved}");
+            assert!(!rule_covers(&rule, &phone, ""), "{saved}");
+        }
+        // A folder inside it is still that folder.
+        assert_eq!(phone_storage_relative("sdcard/Download").as_deref(), Some("Download"));
+        assert_eq!(phone_storage_relative("DCIM").as_deref(), Some("DCIM"));
+    }
+
+    #[test]
+    fn a_rule_saved_with_the_storage_root_reads_the_folder_inside_it() {
+        // Saved before #1166: the leading "/" went, the root stayed.
+        let saved = format!("storage/emulated/0/{ACE_FOLDER}");
+        assert_eq!(phone_storage_relative(&saved).as_deref(), Some(ACE_FOLDER));
+        // What's listed and copied on the phone.
+        assert_eq!(join_phone_path(&saved, ""), ACE_FOLDER);
+        assert_eq!(join_phone_path(&saved, "截图/2026 12.png"), format!("{ACE_FOLDER}/截图/2026 12.png"));
+        // Rules saved as intended are untouched.
+        assert_eq!(join_phone_path(ACE_FOLDER, "a b.txt"), format!("{ACE_FOLDER}/a b.txt"));
+        assert_eq!(join_phone_path("/DCIM/Camera/", "x.jpg"), "DCIM/Camera/x.jpg");
+        assert_eq!(join_phone_path("/", "Download"), "Download");
+        assert_eq!(join_phone_path("", ""), "");
+
+        let phone = DeviceId([6; 32]);
+        let rule = FolderSyncRule {
+            id: "r".into(),
+            phone_id: phone.to_string(),
+            phone_folder: saved,
+            pc_folder: format!("D:\\文档\\1重要文件\\{ACE_FOLDER}"),
+            mode: MODE_PHONE_TO_PC.into(),
+            enabled: true,
+            remove_deleted: false,
+        };
+        // A change the phone reports in the folder brings the next pass forward.
+        assert!(rule_covers(&rule, &phone, ACE_FOLDER));
+        assert!(rule_covers(&rule, &phone, &format!("{ACE_FOLDER}/截图")));
+        assert!(!rule_covers(&rule, &phone, "Download"));
     }
 
     #[test]
@@ -2329,6 +3084,26 @@ mod tests {
     }
 
     #[test]
+    fn a_pc_edit_during_a_pull_gets_a_conflict_copy() {
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("notes");
+        let part = temp_part_path(&dest).unwrap();
+        std::fs::write(&dest, b"old").unwrap();
+        let listed = Some((3, mtime_ms(&std::fs::metadata(&dest).unwrap())));
+        assert!(still_as_listed(&dest, listed).unwrap());
+        for snapshot in [listed, None] {
+            std::fs::write(&dest, b"edited").unwrap();
+            std::fs::write(&part, b"phone").unwrap();
+            let conflict = dir.path().join(if snapshot.is_some() { "changed" } else { "new" });
+            assert!(!still_as_listed(&dest, snapshot).unwrap());
+            assert!(place_pull(&part, &dest, snapshot, || conflict.clone()).unwrap());
+            assert!(!part.exists());
+            assert_eq!(std::fs::read(&dest).unwrap(), b"phone");
+            assert_eq!(std::fs::read(&conflict).unwrap(), b"edited");
+        }
+    }
+
+    #[test]
     fn two_conflicts_the_same_day_keep_both_copies() {
         let dir = tempfile::tempdir().unwrap();
         let notes = dir.path().join("notes");
@@ -2469,5 +3244,125 @@ mod tests {
             paths,
             vec!["Rock/song.mp3".to_owned(), "hid by me.mp3".to_owned(), "song.mp3".to_owned()]
         );
+    }
+
+    fn make_dir_link(link: &Path, target: &Path) -> bool {
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(target, link).is_ok()
+        }
+        #[cfg(windows)]
+        {
+            // Always test NTFS junctions on Windows (no Developer Mode or admin needed).
+            std::process::Command::new("cmd")
+                .args(["/C", "mklink", "/J"])
+                .arg(link)
+                .arg(target)
+                .status()
+                .is_ok_and(|s| s.success())
+        }
+    }
+
+    fn make_file_link(link: &Path, target: &Path) -> bool {
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(target, link).is_ok()
+        }
+        #[cfg(windows)]
+        {
+            std::os::windows::fs::symlink_file(target, link).is_ok()
+        }
+    }
+
+    #[test]
+    fn resolve_inside_pc_dir_rejects_traversal_and_symlinks() {
+        let root = tempfile::tempdir().unwrap();
+        let pc_dir = root.path().join("synced");
+        let outside = root.path().join("outside");
+        std::fs::create_dir_all(&pc_dir).unwrap();
+        std::fs::create_dir_all(&outside).unwrap();
+        let victim = outside.join("victim.txt");
+        std::fs::write(&victim, b"keep").unwrap();
+
+        assert!(resolve_inside_pc_dir(&pc_dir, "nested/new.txt").is_ok());
+        assert!(ensure_parent_dirs_inside_pc_dir(&pc_dir, "nested/new.txt").is_ok());
+        assert!(pc_dir.join("nested").is_dir());
+        assert!(resolve_inside_pc_dir(&pc_dir, "../outside/victim.txt").is_err());
+        assert!(resolve_inside_pc_dir(&pc_dir, "").is_err());
+
+        let link = pc_dir.join("sub");
+        assert!(make_dir_link(&link, &outside), "creating test directory symlink/junction failed");
+        assert!(resolve_inside_pc_dir(&pc_dir, "sub/victim.txt").is_err());
+        assert!(resolve_inside_pc_dir(&pc_dir, "sub/new.txt").is_err());
+        assert!(ensure_parent_dirs_inside_pc_dir(&pc_dir, "sub/deeper/new.txt").is_err());
+        assert!(!outside.join("deeper").exists());
+        assert_eq!(std::fs::read(&victim).unwrap(), b"keep");
+
+        // Error-path cleanup must never delete files outside `pc_dir` through a dir symlink.
+        let outside_part = outside.join(".victim.txt.nectarlink.part");
+        std::fs::write(&outside_part, b"outside").unwrap();
+        safe_remove_part(&pc_dir, "sub/victim.txt", &link.join(".victim.txt.nectarlink.part"));
+        assert!(outside_part.exists());
+
+        // File symlinks (live and dangling) are also rejected by resolve & settle_conflict_hashing.
+        let file_link = pc_dir.join("linked.txt");
+        let dangling_link = pc_dir.join("dangling.txt");
+        if make_file_link(&file_link, &victim) {
+            assert!(resolve_inside_pc_dir(&pc_dir, "linked.txt").is_err());
+            let part = pc_dir.join(".linked.txt.nectarlink.part");
+            std::fs::write(&part, b"phone").unwrap();
+            let conflict_dst = pc_dir.join("linked (conflict-20260101-PC).txt");
+            assert!(
+                settle_conflict_hashing(&part, blake3::hash(b"phone"), &file_link, &conflict_dst, hash_file)
+                    .is_err()
+            );
+            assert_eq!(std::fs::read(&victim).unwrap(), b"keep");
+            if make_file_link(&dangling_link, &outside.join("missing.txt")) {
+                assert!(resolve_inside_pc_dir(&pc_dir, "dangling.txt").is_err());
+            }
+        }
+    }
+
+    #[test]
+    fn skipped_symlinks_block_pulls_and_two_way_phone_deletions_without_tripping_threshold() {
+        let root = tempfile::tempdir().unwrap();
+        let pc_dir = root.path().join("synced");
+        let outside = root.path().join("outside");
+        std::fs::create_dir_all(&pc_dir).unwrap();
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::write(pc_dir.join("keep.txt"), b"ok").unwrap();
+        let link = pc_dir.join("Docs");
+        assert!(make_dir_link(&link, &outside), "creating test directory symlink/junction failed");
+
+        let (pc_files, skipped_symlinks) = read_pc_entries_with_symlinks(&pc_dir);
+        assert_eq!(pc_files.len(), 1);
+        assert!(under_skipped_symlink("Docs/report.txt", &skipped_symlinks));
+        assert!(under_skipped_symlink("docs/report.txt", &skipped_symlinks));
+        assert!(!under_skipped_symlink("Docs2/report.txt", &skipped_symlinks));
+
+        // More than MANY_REMOVALS (10) files under the skipped symlink must not trip
+        // `too_many_removals` and cancel the genuine deletion of `gone.txt`.
+        let mut phone_files = vec![entry("keep.txt", 2, 1000), entry("gone.txt", 5, 1000)];
+        let mut last_synced = baseline([("keep.txt", 2, 1000), ("gone.txt", 5, 1000)]);
+        for i in 0..12 {
+            let rel = format!("Docs/file_{i}.txt");
+            phone_files.push(entry(&rel, 10, 1000));
+            last_synced.insert(sync_key(&rel), same(10, 1000));
+        }
+
+        let removal_baseline = filter_symlink_baseline(&last_synced, &skipped_symlinks);
+        let (_pc_removals, phone_removals) =
+            plan_two_way_removals(&phone_files, &pc_files, &removal_baseline);
+        assert_eq!(phone_removals, vec!["gone.txt".to_owned()]);
+
+        let actions = filter_symlink_actions(
+            vec![
+                pull("Docs/report.txt"),
+                pull("other.txt"),
+                conflict("Docs/report.txt", "Docs/report (conflict-20260101-PC).txt"),
+            ],
+            &skipped_symlinks,
+        );
+        assert_eq!(actions, vec![pull("other.txt")]);
     }
 }

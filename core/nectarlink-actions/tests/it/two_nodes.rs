@@ -1,0 +1,967 @@
+// SPDX-License-Identifier: MPL-2.0
+//! The phone actions end to end: a real phone node and PC node in one
+//! process, paired, with the gateway on the PC and a fake host that approves.
+//! Photos, phone storage and quick settings go over the real protocol.
+
+use std::{
+    collections::BTreeSet,
+    path::PathBuf,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
+
+use nectarlink_actions::{
+    Access, ActionHost, Caller, Code, ConfirmRequest, Decision, Gateway, Grant, Scope, Store, Switches,
+    deck::DeckTile, host::BoxFuture,
+};
+use nectarlink_core::{
+    DeckAction, DeviceId, DeviceInfo, DeviceKind, FolderStorage, LinkState, MediaPlayer, Node, NodeConfig,
+    NodeEvent, Notification, PhoneToggleValue, PhoneToggles, PhotoAlbum, PhotoItem, PhotoThumb,
+    PlainKeyProtector, Platform, StorageEntry, StorageError, StorageReadFile, StorageWriteDone,
+};
+use serde_json::{Value, json};
+use tempfile::TempDir;
+
+/// A phone with two photos and a folder of files.
+#[derive(Debug)]
+struct Phone {
+    storage: FolderStorage,
+    set: Mutex<Vec<(String, PhoneToggleValue)>>,
+    deleted: Mutex<Vec<String>>,
+}
+
+impl Platform for Phone {
+    fn photo_albums(&self) -> Result<Vec<PhotoAlbum>, String> {
+        Ok(vec![PhotoAlbum { id: "cam".into(), name: "Camera".into(), count: 2, cover: None }])
+    }
+    fn photo_list(
+        &self,
+        _album: Option<&str>,
+        _before: Option<(i64, &str)>,
+        _limit: u32,
+    ) -> Result<Vec<PhotoItem>, String> {
+        let item = |id: &str, date| PhotoItem {
+            id: id.into(),
+            name: format!("{id}.jpg"),
+            date,
+            size: 1000,
+            width: 4,
+            height: 3,
+            duration: None,
+            album: Some("cam".into()),
+        };
+        Ok(vec![item("p2", 2_000), item("p1", 1_000)])
+    }
+    fn photo_thumbs(&self, ids: &[String]) -> Result<Vec<PhotoThumb>, String> {
+        let jpeg = vec![0xFF, 0xD8, 0xFF, 0xC0, 0x00, 0x0B, 8, 0, 1, 0, 1, 1, 1, 0x11, 0, 0xFF, 0xD9];
+        Ok(ids.iter().map(|id| PhotoThumb { id: id.clone(), data: jpeg.clone() }).collect())
+    }
+    fn photo_delete(&self, ids: &[String]) -> Result<u32, String> {
+        self.deleted.lock().unwrap().extend(ids.iter().cloned());
+        Ok(ids.len() as u32)
+    }
+    fn set_phone_toggle(&self, id: &str, value: &PhoneToggleValue) -> Result<(), String> {
+        self.set.lock().unwrap().push((id.to_owned(), value.clone()));
+        Ok(())
+    }
+    fn storage_list(&self, path: &str) -> Result<Vec<StorageEntry>, StorageError> {
+        self.storage.list(path)
+    }
+    fn storage_open_read(&self, path: &str) -> Result<StorageReadFile, StorageError> {
+        self.storage.open_read(path)
+    }
+    fn storage_write(
+        &self,
+        path: &str,
+        staged: &std::path::Path,
+        modified: Option<i64>,
+    ) -> Result<StorageWriteDone, StorageError> {
+        self.storage.write(path, staged, modified)
+    }
+    fn storage_mkdir(&self, path: &str) -> Result<(), StorageError> {
+        self.storage.mkdir(path)
+    }
+    fn storage_rename(&self, from: &str, to: &str, replace: bool) -> Result<(), StorageError> {
+        self.storage.rename(from, to, replace)
+    }
+    fn storage_delete(&self, path: &str, confirmed: bool) -> Result<(), StorageError> {
+        self.storage.delete(path, confirmed)
+    }
+}
+
+/// Approves everything, saves into a temp folder and has one Deck tile,
+/// which runs a command.
+#[derive(Debug)]
+struct Host {
+    save: PathBuf,
+    asked: Mutex<Vec<ConfirmRequest>>,
+    pressed: Mutex<Vec<String>>,
+    transfers: Mutex<Vec<Value>>,
+    history: Mutex<Vec<(DeviceId, Notification)>>,
+    hidden_apps: Mutex<BTreeSet<String>>,
+    hidden_keys: Mutex<BTreeSet<(DeviceId, String)>>,
+    confirm_delay: Mutex<Duration>,
+}
+
+impl Host {
+    fn new(save: PathBuf) -> Host {
+        Host {
+            save,
+            asked: Mutex::new(Vec::new()),
+            pressed: Mutex::new(Vec::new()),
+            transfers: Mutex::new(Vec::new()),
+            history: Mutex::new(Vec::new()),
+            hidden_apps: Mutex::new(BTreeSet::new()),
+            hidden_keys: Mutex::new(BTreeSet::new()),
+            confirm_delay: Mutex::new(Duration::ZERO),
+        }
+    }
+}
+
+impl ActionHost for Host {
+    fn confirm(&self, request: ConfirmRequest, _expires_s: u64) -> BoxFuture<Decision> {
+        self.asked.lock().unwrap().push(request);
+        let delay = *self.confirm_delay.lock().unwrap();
+        // "Always allow" where it's offered, to show when it isn't kept.
+        Box::pin(async move {
+            if !delay.is_zero() {
+                tokio::time::sleep(delay).await;
+            }
+            Decision::AllowAlways
+        })
+    }
+    fn notifications(&self) -> Vec<(DeviceId, Notification)> {
+        Vec::new()
+    }
+    fn notification_history(&self) -> Vec<(DeviceId, Notification)> {
+        self.history.lock().unwrap().clone()
+    }
+    fn is_app_hidden(&self, app: &str) -> bool {
+        self.hidden_apps.lock().unwrap().contains(app)
+    }
+    fn is_notification_hidden(&self, device: DeviceId, key: &str) -> bool {
+        self.hidden_keys.lock().unwrap().contains(&(device, key.to_owned()))
+    }
+    fn media_players(&self) -> Vec<(Option<DeviceId>, MediaPlayer)> {
+        Vec::new()
+    }
+    fn pc_clipboard_read(&self) -> Result<String, String> {
+        Ok(String::new())
+    }
+    fn pc_clipboard_write(&self, _text: &str) -> Result<(), String> {
+        Ok(())
+    }
+    fn pc_lock(&self) -> Result<(), String> {
+        Ok(())
+    }
+    fn transfers(&self) -> Vec<Value> {
+        self.transfers.lock().unwrap().clone()
+    }
+    fn calls(&self) -> Vec<(DeviceId, Value)> {
+        Vec::new()
+    }
+    fn save_dir(&self) -> Option<PathBuf> {
+        Some(self.save.clone())
+    }
+    fn deck_tile(&self, tile: &str) -> Option<DeckTile> {
+        (tile == "backup").then(|| DeckTile {
+            label: "Back up".into(),
+            action: DeckAction::RunCommand { command: "backup.bat".into() },
+        })
+    }
+    fn deck_run(&self, tile: &str) -> Result<(), String> {
+        self.pressed.lock().unwrap().push(tile.to_owned());
+        Ok(())
+    }
+}
+
+fn config(dir: &TempDir, name: &str, kind: DeviceKind) -> NodeConfig {
+    let mut cfg = NodeConfig::new(
+        dir.path().to_path_buf(),
+        DeviceInfo {
+            name: name.into(),
+            kind,
+            os: if kind == DeviceKind::Phone { "android" } else { "windows" }.into(),
+            os_ver: "14".into(),
+            model: None,
+            accent: None,
+            screen: None,
+            install_id: None,
+        },
+        "0.1.0-agents",
+    );
+    cfg.lan_discovery = false;
+    cfg.away_mode = false;
+    cfg.localsend_port = 0;
+    cfg.key_protector = Some(Arc::new(PlainKeyProtector));
+    cfg
+}
+
+async fn online(events: &mut tokio::sync::broadcast::Receiver<NodeEvent>, target: DeviceId) {
+    loop {
+        match events.recv().await {
+            Ok(NodeEvent::LinkChanged { device, link: LinkState::Online { .. } }) if device == target => {
+                return;
+            }
+            Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
+            Err(e) => panic!("events closed: {e}"),
+        }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn photos_storage_and_quick_settings_through_the_gateway() {
+    let (phone_dir, pc_dir, files, save) =
+        (TempDir::new().unwrap(), TempDir::new().unwrap(), TempDir::new().unwrap(), TempDir::new().unwrap());
+    std::fs::create_dir_all(files.path().join("Download")).unwrap();
+    std::fs::write(files.path().join("Download").join("notes.txt"), "Buy oats. Your code is 482913.")
+        .unwrap();
+    std::fs::write(files.path().join("Download").join("cat.png"), [0x89, b'P', b'N', b'G']).unwrap();
+    let platform = Arc::new(Phone {
+        storage: FolderStorage::new(files.path().to_path_buf())
+            .with_trash_dir(phone_dir.path().join("trash")),
+        set: Mutex::new(Vec::new()),
+        deleted: Mutex::new(Vec::new()),
+    });
+    let mut phone_cfg = config(&phone_dir, "Test Phone", DeviceKind::Phone);
+    phone_cfg.capabilities.push(nectarlink_core::STORAGE_READ.into());
+    phone_cfg.capabilities.push(nectarlink_core::STORAGE_WRITE.into());
+    phone_cfg.capabilities.push(nectarlink_core::PHOTOS_READ.into());
+    for t in [nectarlink_core::TOGGLES_READ, nectarlink_core::TOGGLES_DND, nectarlink_core::TOGGLES_RINGER] {
+        phone_cfg.capabilities.push(t.into());
+    }
+    let phone = Node::start(phone_cfg, platform.clone()).await.unwrap();
+    let mut pc_cfg = config(&pc_dir, "Test PC", DeviceKind::Desktop);
+    pc_cfg.capabilities.push(nectarlink_core::TOGGLES_SHOW.into());
+    let pc = Node::start(pc_cfg, Arc::new(nectarlink_core::NoopPlatform)).await.unwrap();
+    let (mut phone_events, mut pc_events) = (phone.events(), pc.events());
+    let uri = pc.pairing_start_qr().await.unwrap();
+    phone.pairing_join(&uri.to_uri()).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(20), async {
+        tokio::join!(online(&mut phone_events, pc.device_id()), online(&mut pc_events, phone.device_id()));
+    })
+    .await
+    .expect("paired and connected");
+    // Phone storage is off for a PC until the user turns it on, on both sides.
+    pc.set_device_toggle(phone.device_id(), "storage", true).unwrap();
+    phone.set_device_toggle(pc.device_id(), "storage", true).unwrap();
+    phone
+        .toggles_changed(PhoneToggles {
+            dnd: false,
+            ringer: "ring".into(),
+            flashlight: Some(false),
+            volume: 40,
+            brightness: 60,
+            wifi: true,
+            bluetooth: false,
+            location: None,
+        })
+        .await
+        .unwrap();
+    tokio::time::timeout(Duration::from_secs(10), async {
+        while pc.phone_toggles(phone.device_id()).is_none() {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    })
+    .await
+    .expect("the PC got the phone's quick settings");
+
+    let store = Arc::new(Store::in_memory().unwrap());
+    let grants: BTreeSet<Grant> = [Scope::Devices, Scope::Photos, Scope::Storage, Scope::PhoneSettings]
+        .into_iter()
+        .map(|s| Grant::new(s, Access::Write))
+        .collect();
+    let (_client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
+    let gw = Gateway::new(Arc::new(Host::new(save.path().to_path_buf())), store);
+    gw.set_switches(Switches { enabled: true, read_only: false });
+    gw.set_node(Some(Arc::new(pc.clone())));
+    let caller = Caller { token, channel: "cli".into() };
+    let call = |action: &'static str, args: Value| {
+        let (gw, caller) = (&gw, &caller);
+        async move { gw.invoke(caller, action, args).await }
+    };
+
+    // Photos.
+    let albums = call("photos.albums", json!({})).await.unwrap();
+    assert_eq!(albums["albums"][0]["name"], "Camera");
+    let list = call("photos.list", json!({ "limit": 10 })).await.unwrap();
+    assert_eq!(list["items"][0]["id"], "p2");
+    let thumbs = call("photos.thumbnails", json!({ "ids": ["p1", "p2"] })).await.unwrap();
+    assert_eq!(thumbs["_images"].as_array().unwrap().len(), 2);
+    assert_eq!(thumbs["_images"][0]["mime"], "image/jpeg");
+    assert_eq!(thumbs["_images"][0]["data"], "/9j/wAALCAABAAEBAREA/9k=");
+    let gone = call("photos.delete", json!({ "ids": ["p1"] })).await.unwrap();
+    assert_eq!(gone["moved_to_trash"], 1);
+    assert_eq!(*platform.deleted.lock().unwrap(), ["p1"]);
+
+    // Phone storage.
+    let listed = call("storage.list", json!({ "path": "Download" })).await.unwrap();
+    let names: Vec<_> = listed["entries"].as_array().unwrap().iter().map(|e| e["name"].clone()).collect();
+    assert!(names.contains(&json!("notes.txt")) && names.contains(&json!("cat.png")), "{names:?}");
+    let text = call("storage.read", json!({ "path": "Download/notes.txt" })).await.unwrap();
+    let body = text["text"].as_str().unwrap();
+    assert!(body.starts_with("Buy oats.") && !body.contains("482913"), "{body}");
+    let picture = call("storage.read", json!({ "path": "Download/cat.png" })).await.unwrap();
+    assert_eq!(picture["_images"][0]["mime"], "image/png");
+    let saved = call("storage.save", json!({ "path": "Download/notes.txt" })).await.unwrap();
+    let saved_path = PathBuf::from(saved["saved"].as_str().unwrap());
+    assert_eq!(std::fs::read_to_string(&saved_path).unwrap(), "Buy oats. Your code is 482913.");
+    assert!(saved_path.starts_with(save.path()));
+    #[cfg(windows)]
+    {
+        let mut stream = saved_path.clone().into_os_string();
+        stream.push(":Zone.Identifier");
+        assert!(std::fs::read_to_string(stream).unwrap().contains("ZoneId=3"), "marked as from elsewhere");
+    }
+    let again = call("storage.save", json!({ "path": "Download/notes.txt" })).await.unwrap();
+    assert_ne!(again["saved"], saved["saved"], "a second copy gets its own name");
+    let left: Vec<_> = std::fs::read_dir(save.path())
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|n| n.ends_with(".nectarlink-part"))
+        .collect();
+    assert!(left.is_empty(), "no part files left: {left:?}");
+    call("storage.mkdir", json!({ "path": "Download/Agent" })).await.unwrap();
+    call(
+        "storage.upload",
+        json!({ "source": saved_path.to_string_lossy(), "path": "Download/Agent/copy.txt" }),
+    )
+    .await
+    .unwrap();
+    assert!(files.path().join("Download").join("Agent").join("copy.txt").is_file());
+    call("storage.rename", json!({ "from": "Download/Agent/copy.txt", "to": "Download/Agent/moved.txt" }))
+        .await
+        .unwrap();
+    assert!(files.path().join("Download").join("Agent").join("moved.txt").is_file());
+    call("storage.delete", json!({ "path": "Download/Agent" })).await.unwrap();
+    assert!(!files.path().join("Download").join("Agent").exists());
+    let escape = call("storage.list", json!({ "path": "../.." })).await.unwrap_err();
+    assert_eq!(escape.code, Code::InvalidArguments);
+
+    // Quick settings.
+    let settings = call("phone.settings", json!({})).await.unwrap();
+    assert_eq!(settings["volume"], 40);
+    call("phone.settings_set", json!({ "setting": "dnd", "on": true })).await.unwrap();
+    call("phone.settings_set", json!({ "setting": "ringer", "mode": "vibrate" })).await.unwrap();
+    let bad = call("phone.settings_set", json!({ "setting": "volume" })).await.unwrap_err();
+    assert_eq!(bad.code, Code::InvalidArguments);
+    let set = platform.set.lock().unwrap().clone();
+    assert_eq!(set[0], ("dnd".into(), PhoneToggleValue::Bool(true)));
+    assert_eq!(set[1], ("ringer".into(), PhoneToggleValue::Mode("vibrate".into())));
+
+    // With the device's own storage permission off, the gateway says no first.
+    pc.set_device_toggle(phone.device_id(), "storage", false).unwrap();
+    let off = call("storage.list", json!({ "path": "" })).await.unwrap_err();
+    assert_eq!(off.code, Code::Denied);
+
+    pc.shutdown().await;
+    phone.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn searching_notification_history_cannot_find_a_hidden_code() {
+    let dir = TempDir::new().unwrap();
+    let host = Arc::new(Host::new(dir.path().to_path_buf()));
+    host.history.lock().unwrap().push((
+        DeviceId([1; 32]),
+        Notification {
+            key: "k".into(),
+            app: "com.bank".into(),
+            app_name: "Bank".into(),
+            title: Some("Sign-in".into()),
+            text: Some("Your login code is 482913".into()),
+            sub: None,
+            when: 1,
+            actions: Vec::new(),
+            silent: false,
+            ongoing: false,
+            sounded: false,
+            icon: None,
+            image: None,
+            live: None,
+            conversation: None,
+        },
+    ));
+    let store = Arc::new(Store::in_memory().unwrap());
+    let grants: BTreeSet<Grant> = [Grant::new(Scope::Notifications, Access::Read)].into_iter().collect();
+    let (_client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
+    let gw = Gateway::new(host, store);
+    gw.set_switches(Switches { enabled: true, read_only: false });
+    let caller = Caller { token, channel: "cli".into() };
+    let found = |query: &'static str| {
+        let (gw, caller) = (&gw, &caller);
+        async move {
+            let out = gw.invoke(caller, "notifications.history", json!({ "query": query })).await.unwrap();
+            out["notifications"].as_array().unwrap().len()
+        }
+    };
+    assert_eq!(found("login code").await, 1);
+    for probe in ["4", "48", "482913"] {
+        assert_eq!(found(probe).await, 0, "{probe} found a hidden code");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn chat_actions_and_notification_writes_respect_hidden_apps_and_toggle() {
+    use nectarlink_protocol::messages::{
+        NotificationAction, NotificationChatMessage, NotificationConversation,
+    };
+
+    let (phone_dir, pc_dir) = (TempDir::new().unwrap(), TempDir::new().unwrap());
+    let phone = Node::start(
+        config(&phone_dir, "Test Phone", DeviceKind::Phone),
+        Arc::new(nectarlink_core::NoopPlatform),
+    )
+    .await
+    .unwrap();
+    let pc =
+        Node::start(config(&pc_dir, "Test PC", DeviceKind::Desktop), Arc::new(nectarlink_core::NoopPlatform))
+            .await
+            .unwrap();
+    let (mut phone_events, mut pc_events) = (phone.events(), pc.events());
+    let uri = pc.pairing_start_qr().await.unwrap();
+    phone.pairing_join(&uri.to_uri()).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(20), async {
+        tokio::join!(online(&mut phone_events, pc.device_id()), online(&mut pc_events, phone.device_id()));
+    })
+    .await
+    .expect("paired and connected");
+
+    let chat_note = |key: &str, app: &str, title: &str, text: &str| Notification {
+        key: key.into(),
+        app: app.into(),
+        app_name: app.into(),
+        title: Some(title.into()),
+        text: Some(text.into()),
+        sub: None,
+        when: 1_700_000_000_000,
+        actions: vec![NotificationAction { id: "reply".into(), title: "Reply".into(), reply: true }],
+        silent: false,
+        ongoing: false,
+        sounded: false,
+        icon: None,
+        image: None,
+        live: None,
+        conversation: Some(NotificationConversation {
+            v: 1,
+            title: title.into(),
+            group: false,
+            avatar: None,
+            messages: vec![NotificationChatMessage {
+                sender: Some(title.into()),
+                text: text.into(),
+                time: 1_700_000_000_000,
+                self_sent: false,
+                avatar: None,
+            }],
+        }),
+    };
+    phone.notification_posted(chat_note("k-show", "com.visible", "Alice", "hello")).await;
+    phone.notification_posted(chat_note("k-hidden", "com.hidden", "Bob", "secret")).await;
+
+    tokio::time::timeout(Duration::from_secs(10), async {
+        while pc.chat_threads(phone.device_id()).len() < 2 {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    })
+    .await
+    .expect("both chat threads stored on PC");
+
+    let host = Arc::new(Host::new(pc_dir.path().to_path_buf()));
+    host.hidden_apps.lock().unwrap().insert("com.hidden".into());
+    host.hidden_keys.lock().unwrap().insert((phone.device_id(), "k-hidden".into()));
+
+    let store = Arc::new(Store::in_memory().unwrap());
+    let grants: BTreeSet<Grant> =
+        [Grant::new(Scope::Messages, Access::Write), Grant::new(Scope::Notifications, Access::Write)]
+            .into_iter()
+            .collect();
+    let (_client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
+    let gw = Gateway::new(host.clone(), store);
+    gw.set_switches(Switches { enabled: true, read_only: false });
+    gw.set_node(Some(Arc::new(pc.clone())));
+    let caller = Caller { token, channel: "cli".into() };
+
+    let listed = gw.invoke(&caller, "chat.threads", json!({})).await.unwrap();
+    let threads = listed["threads"].as_array().unwrap();
+    assert_eq!(threads.len(), 1);
+    assert_eq!(threads[0]["id"], "chat:com.visible:alice");
+
+    let visible_msgs =
+        gw.invoke(&caller, "chat.messages", json!({ "thread": "chat:com.visible:alice" })).await.unwrap();
+    assert_eq!(visible_msgs["messages"].as_array().unwrap().len(), 1);
+
+    let hidden_msgs =
+        gw.invoke(&caller, "chat.messages", json!({ "thread": "chat:com.hidden:bob" })).await.unwrap_err();
+    assert_eq!(hidden_msgs.code, Code::NotFound);
+
+    let hidden_reply = gw
+        .invoke(&caller, "chat.reply", json!({ "thread": "chat:com.hidden:bob", "text": "hi" }))
+        .await
+        .unwrap_err();
+    assert_eq!(hidden_reply.code, Code::NotFound);
+
+    let hidden_dismiss =
+        gw.invoke(&caller, "notification.dismiss", json!({ "key": "k-hidden" })).await.unwrap_err();
+    assert_eq!(hidden_dismiss.code, Code::NotFound);
+
+    let hidden_action = gw
+        .invoke(&caller, "notification.action", json!({ "key": "k-hidden", "action": "reply" }))
+        .await
+        .unwrap_err();
+    assert_eq!(hidden_action.code, Code::NotFound);
+
+    let hidden_note_reply = gw
+        .invoke(&caller, "notification.reply", json!({ "key": "k-hidden", "action": "reply", "text": "hi" }))
+        .await
+        .unwrap_err();
+    assert_eq!(hidden_note_reply.code, Code::NotFound);
+
+    // Turning off the device's notifications toggle also gates chat.* actions.
+    pc.set_device_toggle(phone.device_id(), "notifications", false).unwrap();
+    assert_eq!(gw.invoke(&caller, "chat.threads", json!({})).await.unwrap_err().code, Code::Denied);
+    assert_eq!(
+        gw.invoke(&caller, "chat.messages", json!({ "thread": "chat:com.visible:alice" }))
+            .await
+            .unwrap_err()
+            .code,
+        Code::Denied
+    );
+    assert_eq!(
+        gw.invoke(&caller, "chat.reply", json!({ "thread": "chat:com.visible:alice", "text": "hi" }))
+            .await
+            .unwrap_err()
+            .code,
+        Code::Denied
+    );
+    assert!(
+        host.asked.lock().unwrap().is_empty(),
+        "rejected hidden/denied writes must fail before prompting for confirmation"
+    );
+
+    pc.shutdown().await;
+    phone.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn agent_command_tile_always_asks_and_follows_the_commands_switch() {
+    let (phone_dir, pc_dir) = (TempDir::new().unwrap(), TempDir::new().unwrap());
+    let phone = Node::start(
+        config(&phone_dir, "Test Phone", DeviceKind::Phone),
+        Arc::new(nectarlink_core::NoopPlatform),
+    )
+    .await
+    .unwrap();
+    let pc =
+        Node::start(config(&pc_dir, "Test PC", DeviceKind::Desktop), Arc::new(nectarlink_core::NoopPlatform))
+            .await
+            .unwrap();
+    let (mut phone_events, mut pc_events) = (phone.events(), pc.events());
+    let uri = pc.pairing_start_qr().await.unwrap();
+    phone.pairing_join(&uri.to_uri()).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(20), async {
+        tokio::join!(online(&mut phone_events, pc.device_id()), online(&mut pc_events, phone.device_id()));
+    })
+    .await
+    .expect("paired and connected");
+
+    let store = Arc::new(Store::in_memory().unwrap());
+    let grants: BTreeSet<Grant> = [Grant::new(Scope::Deck, Access::Write)].into_iter().collect();
+    let (client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
+    let host = Arc::new(Host::new(pc_dir.path().to_path_buf()));
+    let gw = Gateway::new(host.clone(), store.clone());
+    gw.set_switches(Switches { enabled: true, read_only: false });
+    gw.set_node(Some(Arc::new(pc.clone())));
+    let caller = Caller { token, channel: "cli".into() };
+    let press = || {
+        let (gw, caller) = (&gw, &caller);
+        async move { gw.invoke(caller, "deck.run", json!({ "tile": "backup" })).await }
+    };
+
+    // Deck commands are off for every device until the user turns them on,
+    // as for a phone pressing the tile.
+    let off = press().await.unwrap_err();
+    assert_eq!(off.code, Code::Denied);
+    assert!(host.asked.lock().unwrap().is_empty(), "refused before asking");
+
+    pc.set_device_toggle(phone.device_id(), nectarlink_core::DECK_COMMANDS_TOGGLE, true).unwrap();
+    press().await.unwrap();
+    press().await.unwrap();
+    {
+        let asked = host.asked.lock().unwrap();
+        assert_eq!(asked.len(), 2, "asked every time, though the user chose \"Always allow\"");
+        assert!(asked.iter().all(|r| !r.can_remember));
+        assert_eq!(
+            asked[0].details,
+            [
+                ("Tile".to_owned(), "Back up".to_owned()),
+                ("Does".to_owned(), "Runs a command".to_owned()),
+                ("Command".to_owned(), "backup.bat".to_owned()),
+            ]
+        );
+    }
+    assert_eq!(*host.pressed.lock().unwrap(), ["backup", "backup"]);
+
+    // An agent that may use no device with the switch on may not.
+    let mut limited = store.client(&client.id).unwrap().unwrap();
+    limited.devices = Some(BTreeSet::new());
+    store.update_client(&limited).unwrap();
+    assert_eq!(press().await.unwrap_err().code, Code::Denied);
+    assert_eq!(host.pressed.lock().unwrap().len(), 2);
+
+    pc.shutdown().await;
+    phone.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn devices_list_and_transfers_list_enforce_device_allowlist_and_files_toggle() {
+    let (phone_dir, pc_dir) = (TempDir::new().unwrap(), TempDir::new().unwrap());
+    let phone = Node::start(
+        config(&phone_dir, "Test Phone", DeviceKind::Phone),
+        Arc::new(nectarlink_core::NoopPlatform),
+    )
+    .await
+    .unwrap();
+    let pc =
+        Node::start(config(&pc_dir, "Test PC", DeviceKind::Desktop), Arc::new(nectarlink_core::NoopPlatform))
+            .await
+            .unwrap();
+    let (mut phone_events, mut pc_events) = (phone.events(), pc.events());
+    let uri = pc.pairing_start_qr().await.unwrap();
+    phone.pairing_join(&uri.to_uri()).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(20), async {
+        tokio::join!(online(&mut phone_events, pc.device_id()), online(&mut pc_events, phone.device_id()));
+    })
+    .await
+    .expect("paired and connected");
+
+    let store = Arc::new(Store::in_memory().unwrap());
+    let grants: BTreeSet<Grant> =
+        [Grant::new(Scope::Devices, Access::Read), Grant::new(Scope::Files, Access::Read)]
+            .into_iter()
+            .collect();
+    let (client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
+    let host = Arc::new(Host::new(pc_dir.path().to_path_buf()));
+    let localsend_peer = DeviceId([9; 32]);
+    *host.transfers.lock().unwrap() = vec![
+        json!({ "id": "t-paired", "device": phone.device_id().to_string(), "names": ["photo.jpg"] }),
+        json!({ "id": "t-localsend", "device": localsend_peer.to_string(), "names": ["drop.pdf"] }),
+    ];
+    let gw = Gateway::new(host, store.clone());
+    gw.set_switches(Switches { enabled: true, read_only: false });
+    gw.set_node(Some(Arc::new(pc.clone())));
+    let caller = Caller { token, channel: "cli".into() };
+
+    let devices_out = gw.invoke(&caller, "devices.list", json!({})).await.unwrap();
+    assert_eq!(devices_out["devices"].as_array().unwrap().len(), 1);
+    let transfers_out = gw.invoke(&caller, "transfers.list", json!({})).await.unwrap();
+    assert_eq!(transfers_out["transfers"].as_array().unwrap().len(), 2);
+
+    // Turning off `files` for the paired phone hides its transfers while keeping devices.list and LocalSend offers.
+    pc.set_device_toggle(phone.device_id(), "files", false).unwrap();
+    let devices_out = gw.invoke(&caller, "devices.list", json!({})).await.unwrap();
+    assert_eq!(devices_out["devices"].as_array().unwrap().len(), 1);
+    let transfers_out = gw.invoke(&caller, "transfers.list", json!({})).await.unwrap();
+    let list = transfers_out["transfers"].as_array().unwrap();
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0]["id"], "t-localsend");
+
+    // Restricting `client.devices` hides disallowed paired phones and unpaired LocalSend transfers alike.
+    pc.set_device_toggle(phone.device_id(), "files", true).unwrap();
+    let mut limited = store.client(&client.id).unwrap().unwrap();
+    limited.devices = Some([DeviceId([8; 32]).to_string()].into_iter().collect());
+    store.update_client(&limited).unwrap();
+    let devices_out = gw.invoke(&caller, "devices.list", json!({})).await.unwrap();
+    assert!(devices_out["devices"].as_array().unwrap().is_empty());
+    let transfers_out = gw.invoke(&caller, "transfers.list", json!({})).await.unwrap();
+    assert!(transfers_out["transfers"].as_array().unwrap().is_empty());
+
+    pc.shutdown().await;
+    phone.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn transfer_control_and_transfer_accept_enforce_device_allowlist_and_files_toggle() {
+    let (phone_dir, pc_dir) = (TempDir::new().unwrap(), TempDir::new().unwrap());
+    let phone = Node::start(
+        config(&phone_dir, "Test Phone", DeviceKind::Phone),
+        Arc::new(nectarlink_core::NoopPlatform),
+    )
+    .await
+    .unwrap();
+    let pc =
+        Node::start(config(&pc_dir, "Test PC", DeviceKind::Desktop), Arc::new(nectarlink_core::NoopPlatform))
+            .await
+            .unwrap();
+    let (mut phone_events, mut pc_events) = (phone.events(), pc.events());
+    let uri = pc.pairing_start_qr().await.unwrap();
+    phone.pairing_join(&uri.to_uri()).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(20), async {
+        tokio::join!(online(&mut phone_events, pc.device_id()), online(&mut pc_events, phone.device_id()));
+    })
+    .await
+    .expect("paired and connected");
+
+    let store = Arc::new(Store::in_memory().unwrap());
+    let grants: BTreeSet<Grant> = [Grant::new(Scope::Files, Access::Write)].into_iter().collect();
+    let (client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
+    let host = Arc::new(Host::new(pc_dir.path().to_path_buf()));
+    let unpaired_peer = DeviceId([9; 32]);
+    *host.transfers.lock().unwrap() = vec![
+        json!({ "id": "t-paired", "device": phone.device_id().to_string(), "names": ["photo.jpg"] }),
+        json!({ "id": "t-localsend", "device": unpaired_peer.to_string(), "names": ["drop.pdf"] }),
+    ];
+    let gw = Gateway::new(host, store.clone());
+    gw.set_switches(Switches { enabled: true, read_only: false });
+    gw.set_node(Some(Arc::new(pc.clone())));
+    let caller = Caller { token, channel: "cli".into() };
+
+    let missing =
+        gw.invoke(&caller, "transfer.control", json!({ "id": "t-missing", "action": "cancel" })).await;
+    assert_eq!(missing.unwrap_err().code, Code::NotFound);
+
+    pc.set_device_toggle(phone.device_id(), "files", false).unwrap();
+    let denied =
+        gw.invoke(&caller, "transfer.control", json!({ "id": "t-paired", "action": "cancel" })).await;
+    assert_eq!(denied.unwrap_err().code, Code::Denied);
+
+    pc.set_device_toggle(phone.device_id(), "files", true).unwrap();
+    gw.invoke(&caller, "transfer.control", json!({ "id": "t-paired", "action": "cancel" })).await.unwrap();
+
+    let mut limited = store.client(&client.id).unwrap().unwrap();
+    limited.devices = Some([phone.device_id().to_string()].into_iter().collect());
+    store.update_client(&limited).unwrap();
+
+    let other_ctrl =
+        gw.invoke(&caller, "transfer.control", json!({ "id": "t-localsend", "action": "cancel" })).await;
+    assert_eq!(other_ctrl.unwrap_err().code, Code::DeviceNotAllowed);
+
+    let accept = gw.invoke(&caller, "transfer.accept", json!({ "id": "t-localsend" })).await;
+    assert_eq!(accept.unwrap_err().code, Code::DeviceNotAllowed);
+
+    pc.shutdown().await;
+    phone.shutdown().await;
+}
+
+/// A PC whose clipboard takes whatever arrives.
+struct PcClipboard;
+
+impl Platform for PcClipboard {
+    fn set_clipboard(&self, _text: &str) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn clipboard_history_shows_only_clips_from_devices_the_agent_may_use() {
+    let (phone_dir, pc_dir) = (TempDir::new().unwrap(), TempDir::new().unwrap());
+    let phone = Node::start(
+        config(&phone_dir, "Test Phone", DeviceKind::Phone),
+        Arc::new(nectarlink_core::NoopPlatform),
+    )
+    .await
+    .unwrap();
+    let pc =
+        Node::start(config(&pc_dir, "Test PC", DeviceKind::Desktop), Arc::new(PcClipboard)).await.unwrap();
+    let (mut phone_events, mut pc_events) = (phone.events(), pc.events());
+    let uri = pc.pairing_start_qr().await.unwrap();
+    phone.pairing_join(&uri.to_uri()).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(20), async {
+        tokio::join!(online(&mut phone_events, pc.device_id()), online(&mut pc_events, phone.device_id()));
+    })
+    .await
+    .expect("paired and connected");
+    phone.send_clipboard(pc.device_id(), "dinner at eight".into()).await.unwrap();
+    assert_eq!(pc.clipboard_history(None)[0].device_id, Some(phone.device_id()));
+
+    let store = Arc::new(Store::in_memory().unwrap());
+    let grants: BTreeSet<Grant> = [Grant::new(Scope::Clipboard, Access::Read)].into_iter().collect();
+    let (client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
+    let gw = Gateway::new(Arc::new(Host::new(pc_dir.path().to_path_buf())), store.clone());
+    gw.set_switches(Switches { enabled: true, read_only: false });
+    gw.set_node(Some(Arc::new(pc.clone())));
+    let caller = Caller { token, channel: "cli".into() };
+    let texts = || {
+        let (gw, caller) = (&gw, &caller);
+        async move {
+            let out = gw.invoke(caller, "clipboard.history", json!({})).await.unwrap();
+            out["entries"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|e| e["text"].as_str().unwrap().to_owned())
+                .collect::<Vec<_>>()
+        }
+    };
+    assert_eq!(texts().await, ["dinner at eight"]);
+
+    // The phone's clipboard switch off hides what it sent earlier.
+    pc.set_device_toggle(phone.device_id(), "clipboard", false).unwrap();
+    assert!(texts().await.is_empty());
+    pc.set_device_toggle(phone.device_id(), "clipboard", true).unwrap();
+    assert_eq!(texts().await, ["dinner at eight"]);
+
+    // So does limiting the agent to another device.
+    let mut limited = store.client(&client.id).unwrap().unwrap();
+    limited.devices = Some([DeviceId([8; 32]).to_string()].into_iter().collect());
+    store.update_client(&limited).unwrap();
+    assert!(texts().await.is_empty());
+
+    pc.shutdown().await;
+    phone.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn clipboard_history_mutations_enforce_device_allowlist_and_clipboard_toggle() {
+    let (phone_dir, pc_dir) = (TempDir::new().unwrap(), TempDir::new().unwrap());
+    let phone = Node::start(config(&phone_dir, "Test Phone", DeviceKind::Phone), Arc::new(PcClipboard))
+        .await
+        .unwrap();
+    let pc =
+        Node::start(config(&pc_dir, "Test PC", DeviceKind::Desktop), Arc::new(PcClipboard)).await.unwrap();
+    let (mut phone_events, mut pc_events) = (phone.events(), pc.events());
+    let uri = pc.pairing_start_qr().await.unwrap();
+    phone.pairing_join(&uri.to_uri()).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(20), async {
+        tokio::join!(online(&mut phone_events, pc.device_id()), online(&mut pc_events, phone.device_id()));
+    })
+    .await
+    .expect("paired and connected");
+    phone.send_clipboard(pc.device_id(), "phone secret".into()).await.unwrap();
+    pc.send_clipboard(phone.device_id(), "pc note".into()).await.unwrap();
+    let history = pc.clipboard_history(None);
+    let phone_clip_id = history
+        .iter()
+        .find(|e| e.device_id == Some(phone.device_id()))
+        .expect("phone clip recorded")
+        .id
+        .clone();
+    let pc_clip_id =
+        history.iter().find(|e| e.device_id.is_none() && !e.incoming).expect("pc clip recorded").id.clone();
+
+    let store = Arc::new(Store::in_memory().unwrap());
+    let grants: BTreeSet<Grant> = [Grant::new(Scope::Clipboard, Access::Write)].into_iter().collect();
+    let (client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
+    let host = Arc::new(Host::new(pc_dir.path().to_path_buf()));
+    let gw = Gateway::new(host.clone(), store.clone());
+    gw.set_switches(Switches { enabled: true, read_only: false });
+    gw.set_node(Some(Arc::new(pc.clone())));
+    let caller = Caller { token, channel: "cli".into() };
+
+    // Nonexistent and malformed ids fail before asking for confirmation.
+    assert_eq!(
+        gw.invoke(&caller, "clipboard.history_pin", json!({ "id": "clip_missing", "pinned": true }))
+            .await
+            .unwrap_err()
+            .code,
+        Code::NotFound
+    );
+    assert_eq!(
+        gw.invoke(&caller, "clipboard.history_delete", json!({ "id": "clip_missing" }))
+            .await
+            .unwrap_err()
+            .code,
+        Code::NotFound
+    );
+    assert_eq!(
+        gw.invoke(&caller, "clipboard.history_delete", json!({ "id": 123 })).await.unwrap_err().code,
+        Code::InvalidArguments
+    );
+    assert!(host.asked.lock().unwrap().is_empty());
+
+    // Clipboard toggle off hides the phone clip from pin and delete without prompting.
+    pc.set_device_toggle(phone.device_id(), "clipboard", false).unwrap();
+    assert_eq!(
+        gw.invoke(&caller, "clipboard.history_pin", json!({ "id": phone_clip_id, "pinned": true }))
+            .await
+            .unwrap_err()
+            .code,
+        Code::NotFound
+    );
+    assert_eq!(
+        gw.invoke(&caller, "clipboard.history_delete", json!({ "id": phone_clip_id }))
+            .await
+            .unwrap_err()
+            .code,
+        Code::NotFound
+    );
+    assert!(host.asked.lock().unwrap().is_empty(), "hidden clip must not ask for confirmation");
+    assert!(
+        pc.clipboard_history(None).iter().any(|e| e.id == phone_clip_id && !e.pinned),
+        "hidden phone clip must stay unpinned and intact"
+    );
+
+    // Re-enabling clipboard while restricting `client.devices` to another device still blocks the phone clip,
+    // while allowing this PC's own clip.
+    pc.set_device_toggle(phone.device_id(), "clipboard", true).unwrap();
+    let mut limited = store.client(&client.id).unwrap().unwrap();
+    limited.devices = Some([DeviceId([8; 32]).to_string()].into_iter().collect());
+    store.update_client(&limited).unwrap();
+    assert_eq!(
+        gw.invoke(&caller, "clipboard.history_pin", json!({ "id": phone_clip_id, "pinned": true }))
+            .await
+            .unwrap_err()
+            .code,
+        Code::NotFound
+    );
+    assert_eq!(
+        gw.invoke(&caller, "clipboard.history_delete", json!({ "id": phone_clip_id }))
+            .await
+            .unwrap_err()
+            .code,
+        Code::NotFound
+    );
+    assert!(host.asked.lock().unwrap().is_empty());
+
+    // Use a fresh client for the allowed/post-confirmation deletions so each client
+    // stays within the 5/min sensitive rate-limit budget.
+    let (client2, token2) = store.create_client("e2e-2", "E2E 2", "cli", &grants).unwrap();
+    let mut limited2 = store.client(&client2.id).unwrap().unwrap();
+    limited2.devices = Some([DeviceId([8; 32]).to_string()].into_iter().collect());
+    store.update_client(&limited2).unwrap();
+    let caller2 = Caller { token: token2, channel: "cli".into() };
+
+    // This PC's own clip remains accessible for both pin and delete even when restricted to another device.
+    gw.invoke(&caller2, "clipboard.history_pin", json!({ "id": pc_clip_id, "pinned": true })).await.unwrap();
+    assert!(pc.clipboard_history(None).iter().any(|e| e.id == pc_clip_id && e.pinned));
+    gw.invoke(&caller2, "clipboard.history_delete", json!({ "id": pc_clip_id })).await.unwrap();
+    assert_eq!(host.asked.lock().unwrap().len(), 1);
+    assert!(pc.clipboard_history(None).iter().all(|e| e.id != pc_clip_id));
+
+    // Allowing the phone unlocks pin, and revoking its clipboard toggle while delete confirmation is open
+    // still blocks deletion after approval.
+    limited2.devices = Some([phone.device_id().to_string()].into_iter().collect());
+    store.update_client(&limited2).unwrap();
+    gw.invoke(&caller2, "clipboard.history_pin", json!({ "id": phone_clip_id, "pinned": true }))
+        .await
+        .unwrap();
+    assert!(pc.clipboard_history(None).iter().any(|e| e.id == phone_clip_id && e.pinned));
+
+    *host.confirm_delay.lock().unwrap() = Duration::from_millis(250);
+    let delete_call = gw.invoke(&caller2, "clipboard.history_delete", json!({ "id": phone_clip_id }));
+    let revoke_while_asking = async {
+        for _ in 0..200 {
+            if host.asked.lock().unwrap().len() >= 2 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        assert_eq!(host.asked.lock().unwrap().len(), 2, "delete confirmation should be open");
+        pc.set_device_toggle(phone.device_id(), "clipboard", false).unwrap();
+    };
+    let (revoked_res, ()) = tokio::join!(delete_call, revoke_while_asking);
+    assert_eq!(revoked_res.unwrap_err().code, Code::NotFound);
+    assert!(
+        pc.clipboard_history(None).iter().any(|e| e.id == phone_clip_id),
+        "clip must remain when clipboard toggle was turned off during confirmation"
+    );
+
+    *host.confirm_delay.lock().unwrap() = Duration::ZERO;
+    pc.set_device_toggle(phone.device_id(), "clipboard", true).unwrap();
+    gw.invoke(&caller2, "clipboard.history_delete", json!({ "id": phone_clip_id })).await.unwrap();
+    assert_eq!(host.asked.lock().unwrap().len(), 3);
+    assert!(pc.clipboard_history(None).iter().all(|e| e.id != phone_clip_id));
+
+    pc.shutdown().await;
+    phone.shutdown().await;
+}

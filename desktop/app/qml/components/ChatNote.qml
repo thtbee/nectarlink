@@ -19,6 +19,7 @@ Item {
     signal copyRequested
     signal editRequested
     signal deleteRequested
+    signal menuRequested(Item source, real x, real y)
 
     readonly property real maxWidth: Math.min(width * 0.72, 560)
     readonly property bool hasUrl: text.indexOf("http://") >= 0 || text.indexOf("https://") >= 0
@@ -78,7 +79,8 @@ Item {
 
         TextEdit {
             id: body
-            x: 14
+            anchors.left: parent.left
+            anchors.leftMargin: 14
             y: 9
             width: Math.min(implicitWidth, note.maxWidth - 28)
             text: note.hasUrl ? note.linkified(note.text) : note.text
@@ -89,7 +91,9 @@ Item {
             onLinkActivated: (link) => note.openWebLink(link)
             HoverHandler { cursorShape: body.hoveredLink.length > 0 ? Qt.PointingHandCursor : Qt.IBeamCursor }
             font.family: Theme.fontUi
-            font.pixelSize: 14
+            font.variableAxes: Theme.fieldAxes
+            font.pixelSize: Theme.textPx(14)
+            renderType: Theme.textRenderType
             color: note.mine ? Theme.primaryContainerContent : Theme.surfaceContent
             selectionColor: Theme.primary
             selectedTextColor: Theme.primaryContent
@@ -112,8 +116,26 @@ Item {
         text: note.timeText
     }
 
+    // Right-click, or press and hold on a touch screen, opens the menu,
+    // sitting above the text so left-clicks still select or follow links.
+    Item {
+        id: pointer
+        anchors.fill: parent
+        anchors.topMargin: day.height
+        z: 1
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            onTapped: (point) => note.menuRequested(pointer, point.position.x, point.position.y)
+        }
+        TapHandler {
+            acceptedDevices: PointerDevice.TouchScreen
+            onLongPressed: note.menuRequested(pointer, point.position.x, point.position.y)
+        }
+    }
+
     Row {
         objectName: "actions"
+        z: 2
         anchors.verticalCenter: bubble.verticalCenter
         anchors.right: note.mine ? bubble.left : undefined
         anchors.left: note.mine ? undefined : bubble.right

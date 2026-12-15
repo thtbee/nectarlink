@@ -1,4 +1,8 @@
-# NectarLink Security Review
+# NectarLink Security Review: 0.1.5
+
+> Historical snapshot of 0.1.5, not a review of the current version.
+> See the current [security model](technical/security-model.md) and
+> [privacy guide](guide/privacy-and-security.md).
 
 **First reviewed:** 2026-10-10. **Checked against the code and corrected:** 2026-11-05, for 0.1.5.
 **Scope:** every network, local IPC, elevated privilege, shared-memory and filesystem surface in `nectarlink-protocol`, `nectarlink-core`, `nectarlink-adb`, `nectarlink-desktop`, `nectarlink-vcam` and the Android app.

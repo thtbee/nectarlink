@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Phone notifications on macOS, through UserNotifications
-//! (`cpp/mac_notifications.mm`), which needs an `.app` bundle. Without one
-//! (`cargo run`) they are plain `osascript` banners: no buttons, no events.
+//! macOS notifications through `UNUserNotificationCenter` (`mac_notify.mm`):
+//! buttons (Answer and Decline on a call), a reply field, progress updated in
+//! place, removal when the phone clears one, and Focus applied by macOS.
+//!
+//! What macOS allows decides how one shows. Allowed: through the centre.
+//! Turned off for NectarLink by the user: not at all (the feed still has it,
+//! and Home says notifications are off). Not asked yet: macOS is asked, and
+//! they wait for the answer. Not to be had (a build run from a terminal has
+//! no app bundle, or asking failed): as a plain AppleScript notification.
 
 use std::{
     collections::HashMap,
@@ -13,12 +19,30 @@ use std::{
     },
 };
 
+use serde_json::{Value, json};
+
+use crate::i18n::tr;
+
 #[allow(dead_code)]
-pub const AUMID: &str = "app.nectarlink.desktop";
+pub const AUMID: &str = "com.thtbee.nectarlink";
 pub const CALL_ANSWER: &str = "answer";
 pub const CALL_DECLINE: &str = "decline";
 pub const CALL_END: &str = "end";
 
+/// What NectarLink's own notifications say they're from; macOS shows the
+/// app's name already, so it isn't repeated under the title.
+const APP_NAME: &str = "NectarLink";
+
+/// The most buttons a notification gets, besides a reply field.
+const MAX_ACTIONS: usize = 4;
+
+/// The most notifications kept waiting while what macOS allows is read.
+const MAX_WAITING: usize = 16;
+
+/// The most notifications with progress kept for updating in place.
+const MAX_SHOWN: usize = 64;
+
+#[allow(dead_code)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ToastEvent {
     Opened { device: String, key: String },
@@ -27,6 +51,7 @@ pub enum ToastEvent {
     Dismissed { device: String, key: String },
 }
 
+#[allow(dead_code)]
 #[derive(Clone)]
 pub struct Toast {
     pub device: String,
@@ -41,6 +66,9 @@ pub struct Toast {
     pub silent: bool,
     pub progress: Option<Progress>,
     pub call: bool,
+    /// Stays on screen on platforms that allow it (macOS leaves banner vs.
+    /// alert style to the user in System Settings › Notifications).
+    pub persistent: bool,
 }
 
 impl std::fmt::Debug for Toast {
@@ -58,144 +86,106 @@ pub struct Progress {
 
 type OnEvent = Box<dyn Fn(ToastEvent) + Send + Sync>;
 static ON_EVENT: OnceLock<OnEvent> = OnceLock::new();
-
-/// Running from a bundle, so the system notification center is usable.
-static NATIVE: AtomicBool = AtomicBool::new(false);
-
-/// The last toast of each progress notification, so an update keeps the rest.
-static PROGRESS_TOASTS: Mutex<Option<HashMap<(String, String), Toast>>> = Mutex::new(None);
+/// Notifications play a sound (Settings › Notifications, #1102).
+static SOUND: AtomicBool = AtomicBool::new(true);
 
 #[allow(unsafe_code)]
-mod ffi {
-    use std::ffi::c_char;
+unsafe extern "C" {
+    /// Starts listening and reads what macOS allows; false without an app bundle.
+    fn nl_mac_notify_start(
+        on_event: extern "C" fn(i32, *const c_char, *const c_char, *const c_char, *const c_char),
+        on_status: extern "C" fn(i32),
+    ) -> bool;
+    /// What macOS allows (see [`Allowed::from_code`]).
+    fn nl_mac_notify_status() -> i32;
+    /// Reads what macOS allows again.
+    fn nl_mac_notify_refresh();
+    /// Asks the user, once a run.
+    fn nl_mac_notify_request();
+    /// Shows a notification from a [`request_json`] request.
+    fn nl_mac_notify_post(request_json: *const c_char);
+    fn nl_mac_notify_remove(identifier: *const c_char);
+    /// Removes every notification of a device (its toast group).
+    fn nl_mac_notify_remove_group(device: *const c_char);
+}
 
-    /// `kind`: 0 opened, 1 action button, 2 inline reply, 3 dismissed.
-    pub type EventCallback = unsafe extern "C" fn(
-        kind: i32,
-        device: *const c_char,
-        key: *const c_char,
-        action: *const c_char,
-        text: *const c_char,
-    );
+/// What macOS allows NectarLink.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Allowed {
+    /// Not read yet: just started.
+    Checking,
+    NotAsked,
+    Yes,
+    /// Turned off for NectarLink in System Settings.
+    No,
+    /// No app bundle, or asking failed.
+    Unavailable,
+}
 
-    unsafe extern "C" {
-        pub fn nl_notif_start(callback: EventCallback) -> bool;
-        pub fn nl_notif_authorization() -> i32;
-        pub fn nl_notif_show(
-            device: *const c_char,
-            key: *const c_char,
-            title: *const c_char,
-            subtitle: *const c_char,
-            body: *const c_char,
-            attachment_path: *const c_char,
-            action_ids: *const *const c_char,
-            action_titles: *const *const c_char,
-            action_count: usize,
-            reply_id: *const c_char,
-            reply_title: *const c_char,
-            silent: bool,
-            call: bool,
-            quiet: bool,
-        );
-        pub fn nl_notif_remove(device: *const c_char, key: *const c_char);
-        pub fn nl_notif_remove_device(device: *const c_char);
-        pub fn nl_notif_remove_all();
+impl Allowed {
+    /// From `nl_mac_notify_status`'s number.
+    fn from_code(code: i32) -> Allowed {
+        match code {
+            -1 => Allowed::Checking,
+            0 => Allowed::NotAsked,
+            1 => Allowed::Yes,
+            2 => Allowed::No,
+            _ => Allowed::Unavailable,
+        }
     }
 }
 
+/// How a notification shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Route {
-    Native,
-    /// No bundle, permission not known yet, or refused by the system.
-    Banner,
-    /// The user turned them off: show nothing.
-    Off,
+    /// Through the notification centre.
+    Centre,
+    /// Kept until what macOS allows is known, or the user answers.
+    Wait,
+    /// As a plain AppleScript notification.
+    AppleScript,
+    /// Not at all: the user turned NectarLink's notifications off.
+    Nowhere,
 }
 
-/// `authorization` is the bridge's: -1 unknown, 0 off, 1 allowed, 2 refused.
-fn route_for(native: bool, authorization: i32) -> Route {
-    match (native, authorization) {
-        (false, _) => Route::Banner,
-        (true, 1) => Route::Native,
-        (true, 0) => Route::Off,
-        (true, _) => Route::Banner,
+fn route(allowed: Allowed) -> Route {
+    match allowed {
+        Allowed::Checking | Allowed::NotAsked => Route::Wait,
+        Allowed::Yes => Route::Centre,
+        Allowed::No => Route::Nowhere,
+        Allowed::Unavailable => Route::AppleScript,
     }
 }
 
-fn route() -> Route {
-    let native = NATIVE.load(Ordering::Acquire);
-    if !native {
-        return route_for(false, -1);
-    }
-    // SAFETY: takes no arguments.
-    #[allow(unsafe_code)]
-    let state = unsafe { ffi::nl_notif_authorization() };
-    route_for(true, state)
-}
-
-/// Whether the user hasn't turned notifications off in System Settings.
-pub fn enabled() -> bool {
-    route() != Route::Off
-}
-
-pub fn set_process_id() {}
-
-/// Removes the app's notifications (when uninstalling).
-pub fn unregister() {
-    if NATIVE.load(Ordering::Acquire) {
-        // SAFETY: takes no arguments.
-        #[allow(unsafe_code)]
-        unsafe {
-            ffi::nl_notif_remove_all();
-        }
-    }
-}
-
-/// Takes over the notification center and asks for permission. The icon is
-/// the bundle's, so `_icon` isn't used.
-pub fn start(_icon: PathBuf, on_event: impl Fn(ToastEvent) + Send + Sync + 'static) {
-    let _ = ON_EVENT.set(Box::new(on_event));
-    // SAFETY: the callback is a plain function.
-    #[allow(unsafe_code)]
-    let native = unsafe { ffi::nl_notif_start(on_native_event) };
-    NATIVE.store(native, Ordering::Release);
-    if native {
-        tracing::info!("notifications use the macOS notification center");
-    } else {
-        tracing::info!("not in an app bundle: notifications are plain banners");
-    }
-}
-
-/// Called on a thread of the system's.
 #[allow(unsafe_code)]
-unsafe extern "C" fn on_native_event(
-    kind: i32,
-    device: *const c_char,
-    key: *const c_char,
-    action: *const c_char,
-    text: *const c_char,
-) {
-    let read = |p: *const c_char| {
-        if p.is_null() {
-            String::new()
-        } else {
-            // SAFETY: a non-null pointer from the bridge is a NUL-terminated string.
-            unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned()
-        }
-    };
-    let event = event_from_raw(kind, read(device), read(key), read(action), read(text));
-    if let (Some(event), Some(handler)) = (event, ON_EVENT.get()) {
-        handler(event);
-    }
+fn allowed_now() -> Allowed {
+    // SAFETY: reads a number; no arguments.
+    Allowed::from_code(unsafe { nl_mac_notify_status() })
 }
 
-fn event_from_raw(
-    kind: i32,
-    device: String,
-    key: String,
-    action: String,
-    text: String,
-) -> Option<ToastEvent> {
+#[derive(Default)]
+struct State {
+    /// Notifications with progress shown through the centre, by identifier:
+    /// what an update rebuilds.
+    shown: HashMap<String, Toast>,
+    /// Waiting while what macOS allows is read, oldest first.
+    waiting: Vec<Toast>,
+}
+
+static STATE: Mutex<Option<State>> = Mutex::new(None);
+
+fn state<T>(f: impl FnOnce(&mut State) -> T) -> T {
+    f(STATE.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(State::default))
+}
+
+/// The identifier of a device's notification `key`, unique per notification.
+fn identifier(device: &str, key: &str) -> String {
+    format!("{device}\u{1f}{key}")
+}
+
+/// What the user did, from `mac_notify.mm`'s numbers: 0 opened, 1 a button,
+/// 2 a reply, 3 cleared.
+fn event_from(kind: i32, device: String, key: String, action: String, text: String) -> Option<ToastEvent> {
     match kind {
         0 => Some(ToastEvent::Opened { device, key }),
         1 => Some(ToastEvent::Action { device, key, action }),
@@ -205,274 +195,498 @@ fn event_from_raw(
     }
 }
 
-pub fn show(toast: Toast) {
-    if toast.device.trim().is_empty() || toast.key.trim().is_empty() {
-        return;
-    }
-    let id = (toast.device.clone(), toast.key.clone());
-    {
-        let mut shown = PROGRESS_TOASTS.lock().unwrap_or_else(|e| e.into_inner());
-        let shown = shown.get_or_insert_with(HashMap::new);
-        if toast.progress.is_some() {
-            shown.insert(id, toast.clone());
+#[allow(unsafe_code)]
+extern "C" fn on_native_event(
+    kind: i32,
+    device: *const c_char,
+    key: *const c_char,
+    action: *const c_char,
+    text: *const c_char,
+) {
+    let owned = |p: *const c_char| {
+        if p.is_null() {
+            String::new()
         } else {
-            shown.remove(&id);
+            // SAFETY: a NUL-terminated string that lives through this call.
+            unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned()
         }
-    }
-    post(&toast, false);
+    };
+    let Some(event) = event_from(kind, owned(device), owned(key), owned(action), owned(text)) else { return };
+    // Never unwinds into Objective-C.
+    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        if let Some(handler) = ON_EVENT.get() {
+            handler(event);
+        }
+    }));
 }
 
-/// Moves a notification's progress in place: no banner, no sound.
-pub fn update_progress(device: &str, key: &str, progress: Progress) {
-    let id = (device.to_owned(), key.to_owned());
-    let mut shown = PROGRESS_TOASTS.lock().unwrap_or_else(|e| e.into_inner());
-    let Some(toast) = shown.get_or_insert_with(HashMap::new).get_mut(&id) else {
+/// What macOS allows changed: what waited shows now, the way it allows.
+extern "C" fn on_native_status(_status: i32) {
+    let _ = std::panic::catch_unwind(show_waiting);
+}
+
+/// Shows what waited for what macOS allows, once that's known. Read as not
+/// asked yet with notifications waiting (they came in while it was being
+/// read at start): macOS is asked now.
+fn show_waiting() {
+    if route(allowed_now()) == Route::Wait {
+        if !state(|s| s.waiting.is_empty()) {
+            ask_once();
+        }
         return;
-    };
-    toast.progress = Some(progress);
-    let toast = toast.clone();
-    drop(shown);
-    post(&toast, true);
+    }
+    for toast in state(|s| std::mem::take(&mut s.waiting)) {
+        show(toast);
+    }
 }
 
-pub fn remove(device: &str, key: &str) {
-    forget(|shown| {
-        shown.remove(&(device.to_owned(), key.to_owned()));
-    });
-    if NATIVE.load(Ordering::Acquire) {
-        let (device, key) = (c_string(device), c_string(key));
-        // SAFETY: NUL-terminated, outlive the call.
-        #[allow(unsafe_code)]
-        unsafe {
-            ffi::nl_notif_remove(device.as_ptr(), key.as_ptr());
+#[allow(unsafe_code)]
+pub fn enabled() -> bool {
+    // The user may have just turned them on or off: read again for next time.
+    // SAFETY: no arguments; does nothing without an app bundle.
+    unsafe { nl_mac_notify_refresh() };
+    allowed_now() != Allowed::No
+}
+
+pub fn set_process_id() {}
+
+/// Whether notifications that pop up play a sound. A call rings either way.
+pub fn set_sound(on: bool) {
+    SOUND.store(on, Ordering::Relaxed);
+}
+
+pub fn unregister() {}
+
+#[allow(unsafe_code)]
+pub fn start(_icon: PathBuf, on_event: impl Fn(ToastEvent) + Send + Sync + 'static) {
+    let _ = ON_EVENT.set(Box::new(on_event));
+    // SAFETY: two functions that live as long as the program.
+    if !unsafe { nl_mac_notify_start(on_native_event, on_native_status) } {
+        tracing::info!("not in an app bundle: notifications show through AppleScript");
+    }
+}
+
+pub fn show(toast: Toast) {
+    match route(allowed_now()) {
+        Route::Centre => post(&toast, false),
+        Route::Wait => {
+            // Not asked yet: macOS asks now, and these show once it's answered.
+            ask_once();
+            state(|s| {
+                s.waiting.retain(|t| t.device != toast.device || t.key != toast.key);
+                s.waiting.push(toast);
+                if s.waiting.len() > MAX_WAITING {
+                    s.waiting.remove(0);
+                }
+            });
+            // It may have become known meanwhile, with nothing left to say so.
+            show_waiting();
         }
+        Route::AppleScript => show_with_applescript(&toast),
+        Route::Nowhere => {}
     }
 }
 
-/// Removes every notification of a device.
-pub fn remove_device(device: &str) {
-    forget(|shown| shown.retain(|(d, _), _| d != device));
-    if NATIVE.load(Ordering::Acquire) {
-        let device = c_string(device);
-        // SAFETY: NUL-terminated, outlives the call.
-        #[allow(unsafe_code)]
-        unsafe {
-            ffi::nl_notif_remove_device(device.as_ptr());
-        }
+/// Asks macOS for permission, the first time it's needed.
+#[allow(unsafe_code)]
+fn ask_once() {
+    if allowed_now() == Allowed::NotAsked {
+        // SAFETY: no arguments; the native side asks once a run.
+        unsafe { nl_mac_notify_request() };
     }
 }
 
-fn forget(edit: impl FnOnce(&mut HashMap<(String, String), Toast>)) {
-    let mut shown = PROGRESS_TOASTS.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(shown) = shown.as_mut() {
-        edit(shown);
-    }
-}
-
-/// `quiet` updates one that's already up.
-fn post(toast: &Toast, quiet: bool) {
-    let body = body_with_progress(&toast.body, toast.progress.as_ref());
-    match route() {
-        Route::Native => {}
-        Route::Banner => {
-            if !quiet {
-                banner(&toast.title, &body, &toast.attribution);
+/// Shows `toast` through the centre, or replaces the one it updates
+/// (`update`: quietly, straight to Notification Centre).
+#[allow(unsafe_code)]
+fn post(toast: &Toast, update: bool) {
+    let id = identifier(&toast.device, &toast.key);
+    state(|s| {
+        if toast.progress.is_some() {
+            if s.shown.len() >= MAX_SHOWN && !s.shown.contains_key(&id) {
+                s.shown.clear();
             }
-            return;
+            s.shown.insert(id, toast.clone());
+        } else {
+            s.shown.remove(&id);
         }
-        Route::Off => return,
-    }
-
-    let device = c_string(&toast.device);
-    let key = c_string(&toast.key);
-    let title = c_string(&toast.title);
-    let subtitle = c_string(&toast.attribution);
-    let body = c_string(&body);
-    // The picture, or else the app's icon: a thumbnail on the right.
-    let attachment = toast
-        .image
-        .as_ref()
-        .or(toast.icon.as_ref())
-        .map(|p| c_string(&p.to_string_lossy()))
-        .unwrap_or_default();
-    let ids: Vec<CString> = toast.actions.iter().map(|(id, _)| c_string(id)).collect();
-    let titles: Vec<CString> = toast.actions.iter().map(|(_, title)| c_string(title)).collect();
-    let id_ptrs: Vec<*const c_char> = ids.iter().map(|s| s.as_ptr()).collect();
-    let title_ptrs: Vec<*const c_char> = titles.iter().map(|s| s.as_ptr()).collect();
-    let (reply_id, reply_title) =
-        toast.reply.as_ref().map(|(id, title)| (c_string(id), c_string(title))).unwrap_or_default();
-    // SAFETY: NUL-terminated strings (and arrays of them, `action_count` long) that outlive the call; the bridge copies what it keeps.
-    #[allow(unsafe_code)]
-    unsafe {
-        ffi::nl_notif_show(
-            device.as_ptr(),
-            key.as_ptr(),
-            title.as_ptr(),
-            subtitle.as_ptr(),
-            body.as_ptr(),
-            attachment.as_ptr(),
-            id_ptrs.as_ptr(),
-            title_ptrs.as_ptr(),
-            id_ptrs.len(),
-            reply_id.as_ptr(),
-            reply_title.as_ptr(),
-            toast.silent,
-            toast.call,
-            quiet,
-        );
-    }
-}
-
-/// A C string; NULs would end it early, so they go.
-fn c_string(text: &str) -> CString {
-    CString::new(text.replace('\0', "")).unwrap_or_default()
-}
-
-/// The body with the progress as a line of text, as macOS has no progress
-/// bar in a notification: "▰▰▰▱▱▱▱▱▱▱ Sending… 30%".
-fn body_with_progress(body: &str, progress: Option<&Progress>) -> String {
-    let Some(progress) = progress else {
-        return body.to_owned();
-    };
-    let bar = progress.value.map(|value| {
-        let filled = (value.clamp(0.0, 1.0) * 10.0).round() as usize;
-        format!("{}{}", "▰".repeat(filled), "▱".repeat(10 - filled))
     });
-    let line = [bar.as_deref(), Some(progress.status.as_str()), Some(progress.label.as_str())]
-        .into_iter()
-        .flatten()
-        .filter(|part| !part.is_empty())
-        .collect::<Vec<_>>()
-        .join(" ");
-    match (body.is_empty(), line.is_empty()) {
-        (_, true) => body.to_owned(),
+    let request = request_json(toast, update, &tr!("Notifications", "Reply"), &tr!("Notifications", "Send"));
+    // JSON writes a NUL as an escape, so there's none inside.
+    let Ok(request) = CString::new(request.to_string()) else { return };
+    // SAFETY: a NUL-terminated string that outlives the call, which copies it.
+    unsafe { nl_mac_notify_post(request.as_ptr()) };
+}
+
+/// The request `mac_notify.mm` makes a notification from.
+fn request_json(toast: &Toast, update: bool, reply_title: &str, send: &str) -> Value {
+    let ends_call = toast.actions.iter().any(|(id, _)| id == CALL_END);
+    // Quiet ones go straight to Notification Centre, as on Windows; a call's
+    // (ringing, or with End) still shows, without a sound.
+    let quiet = toast.silent && !toast.call && !ends_call;
+    let actions: Vec<Value> = toast
+        .actions
+        .iter()
+        .filter(|(id, _)| !id.trim().is_empty())
+        .take(MAX_ACTIONS)
+        .map(|(id, title)| {
+            let destructive = id == CALL_DECLINE || id == CALL_END;
+            json!({ "id": id, "title": title, "destructive": destructive })
+        })
+        .collect();
+    let reply = toast.reply.as_ref().map(|(id, placeholder)| {
+        json!({ "id": id, "title": reply_title, "button": send, "placeholder": placeholder })
+    });
+    let category = category_id(&actions, reply.as_ref());
+    let picture = toast.image.as_ref().or(toast.icon.as_ref());
+    let attachment = picture.map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+    let subtitle = if toast.attribution == APP_NAME { "" } else { toast.attribution.as_str() };
+    let sound = !toast.silent && !update && (toast.call || SOUND.load(Ordering::Relaxed));
+    let passive = update || quiet;
+    json!({
+        "id": identifier(&toast.device, &toast.key),
+        "device": toast.device,
+        "key": toast.key,
+        "title": toast.title,
+        "subtitle": subtitle,
+        "body": body(toast),
+        "thread": toast.device,
+        "attachment": attachment,
+        "sound": sound,
+        "passive": passive,
+        "category": category,
+        "actions": actions,
+        "reply": reply,
+    })
+}
+
+/// The category for a set of buttons and a reply field: the same set always
+/// gets the same one, across runs too.
+fn category_id(actions: &[Value], reply: Option<&Value>) -> String {
+    let canonical = json!([actions, reply]).to_string();
+    format!("nl.{:016x}", fnv1a(canonical.as_bytes()))
+}
+
+/// 64-bit FNV-1a: small, and the same everywhere and every run.
+fn fnv1a(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0xcbf2_9ce4_8422_2325, |hash, &b| (hash ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3))
+}
+
+/// The text with its progress under it.
+fn body(toast: &Toast) -> String {
+    let line = toast.progress.as_ref().map(progress_line).unwrap_or_default();
+    match (toast.body.is_empty(), line.is_empty()) {
+        (_, true) => toast.body.clone(),
         (true, false) => line,
-        (false, false) => format!("{body}\n{line}"),
+        (false, false) => format!("{}\n{line}", toast.body),
     }
 }
 
-/// A plain banner, for a process without a bundle.
-fn banner(title: &str, body: &str, subtitle: &str) {
-    let script = banner_script(title, body, subtitle);
-    let _ = std::thread::Builder::new().name("toast-banner".into()).spawn(move || {
-        let _ = std::process::Command::new("osascript").args(["-e", &script]).status();
-    });
+/// "Sending… · 12 MB of 80 MB", or the percentage when there's no label.
+fn progress_line(progress: &Progress) -> String {
+    let amount = if progress.label.is_empty() {
+        progress.value.map(|v| format!("{}%", percent(v))).unwrap_or_default()
+    } else {
+        progress.label.clone()
+    };
+    [progress.status.as_str(), amount.as_str()]
+        .into_iter()
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join(" · ")
 }
 
-fn banner_script(title: &str, body: &str, subtitle: &str) -> String {
-    let mut script =
-        format!("display notification {} with title {}", applescript_string(body), applescript_string(title));
-    if !subtitle.is_empty() {
-        script.push_str(&format!(" subtitle {}", applescript_string(subtitle)));
-    }
-    script
+fn percent(value: f64) -> u32 {
+    (value.clamp(0.0, 1.0) * 100.0).round() as u32
 }
 
-/// `text` as an AppleScript string literal (Rust's `{:?}` writes `\u{..}` escapes it doesn't know).
-fn applescript_string(text: &str) -> String {
-    let mut out = String::with_capacity(text.len() + 2);
-    out.push('"');
-    for ch in text.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' | '\t' => out.push(' '),
-            c if c.is_control() => {}
-            c => out.push(c),
+/// Whether an update says something new: a notification is replaced once
+/// per percent at most, not for every byte.
+fn progress_changed(old: &Progress, new: &Progress) -> bool {
+    old.status != new.status || old.label != new.label || old.value.map(percent) != new.value.map(percent)
+}
+
+pub fn update_progress(device: &str, key: &str, progress: Progress) {
+    let id = identifier(device, key);
+    let changed = state(|s| {
+        if let Some(waiting) = s.waiting.iter_mut().find(|t| t.device == device && t.key == key) {
+            waiting.progress = Some(progress);
+            return None;
         }
+        let shown = s.shown.get_mut(&id)?;
+        let worth = shown.progress.as_ref().is_none_or(|old| progress_changed(old, &progress));
+        shown.progress = Some(progress);
+        worth.then(|| shown.clone())
+    });
+    if let Some(toast) = changed
+        && route(allowed_now()) == Route::Centre
+    {
+        post(&toast, true);
     }
-    out.push('"');
-    out
+}
+
+#[allow(unsafe_code)]
+pub fn remove(device: &str, key: &str) {
+    let id = identifier(device, key);
+    state(|s| {
+        s.shown.remove(&id);
+        s.waiting.retain(|t| t.device != device || t.key != key);
+    });
+    let Ok(id) = CString::new(id) else { return };
+    // SAFETY: a NUL-terminated string that outlives the call.
+    unsafe { nl_mac_notify_remove(id.as_ptr()) };
+}
+
+#[allow(unsafe_code)]
+pub fn remove_device(device: &str) {
+    state(|s| {
+        s.shown.retain(|_, t| t.device != device);
+        s.waiting.retain(|t| t.device != device);
+    });
+    let Ok(group) = CString::new(device) else { return };
+    // SAFETY: a NUL-terminated string that outlives the call.
+    unsafe { nl_mac_notify_remove_group(group.as_ptr()) };
+}
+
+/// A plain notification through AppleScript: no buttons, no progress bar,
+/// and it can't be taken away again.
+fn show_with_applescript(toast: &Toast) {
+    let script = applescript(&toast.title, &body(toast), &toast.attribution);
+    let mut cmd = std::process::Command::new("osascript");
+    cmd.args(["-e", &script]);
+    let _ = super::spawn_and_reap(cmd);
+}
+
+fn applescript(title: &str, body: &str, subtitle: &str) -> String {
+    if subtitle.is_empty() {
+        format!("display notification {body:?} with title {title:?}")
+    } else {
+        format!("display notification {body:?} with title {title:?} subtitle {subtitle:?}")
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn progress(value: Option<f64>, status: &str, label: &str) -> Progress {
-        Progress { status: status.into(), value, label: label.into() }
+    fn toast() -> Toast {
+        Toast {
+            device: "phone".into(),
+            key: "0|com.whatsapp|1".into(),
+            title: "Ana".into(),
+            body: "Lunch?".into(),
+            attribution: "WhatsApp · Pixel 9".into(),
+            icon: Some(PathBuf::from("/tmp/icons/whatsapp.png")),
+            image: None,
+            actions: vec![("mark_read".into(), "Mark as read".into())],
+            reply: Some(("r".into(), "Message Ana".into())),
+            silent: false,
+            progress: None,
+            call: false,
+            persistent: false,
+        }
     }
 
     #[test]
-    fn events_map_from_the_bridge_kinds() {
-        let d = || "dev".to_owned();
-        let k = || "key".to_owned();
+    fn what_macos_allows_decides_how_it_shows() {
+        assert_eq!(route(Allowed::from_code(1)), Route::Centre);
+        assert_eq!(route(Allowed::from_code(-1)), Route::Wait, "still reading it at the start");
+        assert_eq!(route(Allowed::from_code(0)), Route::Wait, "until macOS has been answered");
+        assert_eq!(route(Allowed::from_code(3)), Route::AppleScript, "no app bundle");
+        assert_eq!(route(Allowed::from_code(2)), Route::Nowhere, "the user turned them off");
+        assert_eq!(Allowed::from_code(42), Allowed::Unavailable);
+    }
+
+    #[test]
+    fn a_notification_carries_its_buttons_reply_picture_and_whos_it_from() {
+        let request = request_json(&toast(), false, "Reply", "Send");
+        assert_eq!(request["id"], identifier("phone", "0|com.whatsapp|1"));
+        assert_eq!(request["device"], "phone");
+        assert_eq!(request["key"], "0|com.whatsapp|1");
+        assert_eq!(request["title"], "Ana");
+        assert_eq!(request["subtitle"], "WhatsApp · Pixel 9");
+        assert_eq!(request["body"], "Lunch?");
+        assert_eq!(request["thread"], "phone");
+        assert_eq!(request["attachment"], "/tmp/icons/whatsapp.png");
+        assert_eq!(request["sound"], true);
+        assert_eq!(request["passive"], false);
         assert_eq!(
-            event_from_raw(0, d(), k(), String::new(), String::new()),
-            Some(ToastEvent::Opened { device: d(), key: k() })
+            request["actions"],
+            json!([{ "id": "mark_read", "title": "Mark as read", "destructive": false }])
         );
         assert_eq!(
-            event_from_raw(1, d(), k(), "accept".into(), String::new()),
-            Some(ToastEvent::Action { device: d(), key: k(), action: "accept".into() })
+            request["reply"],
+            json!({ "id": "r", "title": "Reply", "button": "Send", "placeholder": "Message Ana" })
+        );
+        assert!(request["category"].as_str().unwrap().starts_with("nl."));
+    }
+
+    #[test]
+    fn a_ringing_call_has_answer_and_a_red_decline_and_rings_even_when_quiet() {
+        let call = Toast {
+            attribution: APP_NAME.into(),
+            actions: vec![(CALL_ANSWER.into(), "Answer".into()), (CALL_DECLINE.into(), "Decline".into())],
+            reply: None,
+            silent: true,
+            call: true,
+            ..toast()
+        };
+        let request = request_json(&call, false, "Reply", "Send");
+        assert_eq!(request["subtitle"], "", "macOS shows the app's name already");
+        assert_eq!(request["passive"], false, "a call always shows");
+        assert_eq!(request["sound"], false);
+        assert_eq!(
+            request["actions"],
+            json!([
+                { "id": "answer", "title": "Answer", "destructive": false },
+                { "id": "decline", "title": "Decline", "destructive": true }
+            ])
+        );
+        assert_eq!(request["reply"], Value::Null);
+    }
+
+    #[test]
+    fn a_quiet_notification_goes_straight_to_notification_centre_unless_it_ends_a_call() {
+        let quiet = Toast { silent: true, ..toast() };
+        assert_eq!(request_json(&quiet, false, "Reply", "Send")["passive"], true);
+        let in_call = Toast { silent: true, actions: vec![(CALL_END.into(), "End".into())], ..toast() };
+        let request = request_json(&in_call, false, "Reply", "Send");
+        assert_eq!(request["passive"], false);
+        assert_eq!(request["actions"][0]["destructive"], true);
+    }
+
+    #[test]
+    fn an_update_replaces_it_quietly() {
+        let request = request_json(&toast(), true, "Reply", "Send");
+        assert_eq!(request["passive"], true);
+        assert_eq!(request["sound"], false);
+        assert_eq!(request["id"], request_json(&toast(), false, "Reply", "Send")["id"]);
+    }
+
+    #[test]
+    fn a_big_picture_wins_over_the_icon() {
+        let picture = Toast { image: Some(PathBuf::from("/tmp/images/photo.jpg")), ..toast() };
+        assert_eq!(request_json(&picture, false, "Reply", "Send")["attachment"], "/tmp/images/photo.jpg");
+        let bare = Toast { icon: None, ..toast() };
+        assert_eq!(request_json(&bare, false, "Reply", "Send")["attachment"], "");
+    }
+
+    #[test]
+    fn at_most_four_buttons_and_none_without_an_id() {
+        let many = Toast {
+            actions: (0..7)
+                .map(|i| (format!("a{i}"), format!("Action {i}")))
+                .chain([(" ".into(), "Blank".into())])
+                .collect(),
+            ..toast()
+        };
+        let actions = request_json(&many, false, "Reply", "Send")["actions"].as_array().unwrap().clone();
+        assert_eq!(actions.len(), MAX_ACTIONS);
+        let blank_first =
+            Toast { actions: vec![("".into(), "Blank".into()), ("ok".into(), "OK".into())], ..toast() };
+        assert_eq!(request_json(&blank_first, false, "Reply", "Send")["actions"][0]["id"], "ok");
+    }
+
+    #[test]
+    fn the_same_buttons_share_a_category_and_others_dont() {
+        let a = request_json(&toast(), false, "Reply", "Send");
+        let b = request_json(
+            &Toast { title: "Ben".into(), key: "other".into(), ..toast() },
+            false,
+            "Reply",
+            "Send",
+        );
+        assert_eq!(a["category"], b["category"]);
+        let c = request_json(&Toast { reply: None, ..toast() }, false, "Reply", "Send");
+        assert_ne!(a["category"], c["category"]);
+        let d = request_json(&Toast { actions: Vec::new(), reply: None, ..toast() }, false, "Reply", "Send");
+        assert_ne!(c["category"], d["category"]);
+    }
+
+    #[test]
+    fn the_category_is_the_same_every_run() {
+        // FNV-1a's published values.
+        assert_eq!(fnv1a(b""), 0xcbf2_9ce4_8422_2325);
+        assert_eq!(fnv1a(b"a"), 0xaf63_dc4c_8601_ec8c);
+        assert_eq!(category_id(&[], None), format!("nl.{:016x}", fnv1a(b"[[],null]")));
+    }
+
+    #[test]
+    fn progress_goes_under_the_text() {
+        let sending = Progress { status: "Sending…".into(), value: Some(0.42), label: String::new() };
+        let with_progress = Toast { progress: Some(sending.clone()), ..toast() };
+        assert_eq!(body(&with_progress), "Lunch?\nSending… · 42%");
+        let alone = Toast { body: String::new(), progress: Some(sending), ..toast() };
+        assert_eq!(body(&alone), "Sending… · 42%");
+        let labelled =
+            Progress { status: "Syncing".into(), value: Some(0.5), label: "12 MB of 80 MB".into() };
+        assert_eq!(progress_line(&labelled), "Syncing · 12 MB of 80 MB");
+        let unknown = Progress { status: "Waiting".into(), value: None, label: String::new() };
+        assert_eq!(progress_line(&unknown), "Waiting");
+        assert_eq!(
+            progress_line(&Progress { status: String::new(), value: Some(1.7), label: String::new() }),
+            "100%"
+        );
+    }
+
+    #[test]
+    fn an_update_is_shown_only_when_it_says_something_new() {
+        let at = |v: f64| Progress { status: "Sending…".into(), value: Some(v), label: String::new() };
+        assert!(!progress_changed(&at(0.421), &at(0.424)), "the same percent");
+        assert!(progress_changed(&at(0.42), &at(0.43)));
+        assert!(progress_changed(&at(0.42), &Progress { status: "Done".into(), ..at(0.42) }));
+        assert!(progress_changed(&at(0.42), &Progress { label: "42 MB".into(), ..at(0.42) }));
+        assert!(progress_changed(&at(0.42), &Progress { value: None, ..at(0.42) }));
+    }
+
+    #[test]
+    fn what_the_user_does_comes_back_as_events() {
+        let event = |kind| event_from(kind, "phone".into(), "k".into(), "r".into(), "On my way".into());
+        assert_eq!(event(0), Some(ToastEvent::Opened { device: "phone".into(), key: "k".into() }));
+        assert_eq!(
+            event(1),
+            Some(ToastEvent::Action { device: "phone".into(), key: "k".into(), action: "r".into() })
         );
         assert_eq!(
-            event_from_raw(2, d(), k(), "reply".into(), "on my way".into()),
+            event(2),
             Some(ToastEvent::Reply {
-                device: d(),
-                key: k(),
-                action: "reply".into(),
-                text: "on my way".into()
+                device: "phone".into(),
+                key: "k".into(),
+                action: "r".into(),
+                text: "On my way".into()
             })
         );
+        assert_eq!(event(3), Some(ToastEvent::Dismissed { device: "phone".into(), key: "k".into() }));
+        assert_eq!(event(9), None);
+    }
+
+    #[test]
+    fn notifications_from_different_devices_never_share_an_identifier() {
+        assert_ne!(identifier("ab", "c"), identifier("a", "bc"));
+    }
+
+    #[test]
+    fn applescript_quotes_what_it_shows() {
         assert_eq!(
-            event_from_raw(3, d(), k(), String::new(), String::new()),
-            Some(ToastEvent::Dismissed { device: d(), key: k() })
+            applescript("Ana \"A\"", "Hi\nthere", ""),
+            r#"display notification "Hi\nthere" with title "Ana \"A\"""#
         );
-        assert_eq!(event_from_raw(9, d(), k(), String::new(), String::new()), None);
+        assert_eq!(
+            applescript("Ana", "Hi", "WhatsApp"),
+            r#"display notification "Hi" with title "Ana" subtitle "WhatsApp""#
+        );
     }
 
     #[test]
-    fn a_body_without_progress_is_left_alone() {
-        assert_eq!(body_with_progress("hello", None), "hello");
-    }
-
-    #[test]
-    fn progress_adds_a_bar_under_the_body() {
-        let p = progress(Some(0.3), "Sending…", "30%");
-        assert_eq!(body_with_progress("photo.jpg", Some(&p)), "photo.jpg\n▰▰▰▱▱▱▱▱▱▱ Sending… 30%");
-        assert_eq!(body_with_progress("", Some(&p)), "▰▰▰▱▱▱▱▱▱▱ Sending… 30%");
-    }
-
-    #[test]
-    fn progress_without_a_value_has_no_bar_and_stays_in_range() {
-        let unknown = progress(None, "Waiting…", "");
-        assert_eq!(body_with_progress("a", Some(&unknown)), "a\nWaiting…");
-        let over = progress(Some(1.7), "", "done");
-        assert_eq!(body_with_progress("a", Some(&over)), "a\n▰▰▰▰▰▰▰▰▰▰ done");
-        let under = progress(Some(-1.0), "", "");
-        assert_eq!(body_with_progress("a", Some(&under)), "a\n▱▱▱▱▱▱▱▱▱▱");
-    }
-
-    #[test]
-    fn applescript_strings_escape_quotes_and_drop_control_characters() {
-        assert_eq!(applescript_string(r#"say "hi" \o/"#), r#""say \"hi\" \\o/""#);
-        assert_eq!(applescript_string("a\nb\tc\u{1b}d"), "\"a\\nb cd\"");
-        assert_eq!(applescript_string("héllo 🐝"), "\"héllo 🐝\"");
-    }
-
-    #[test]
-    fn the_banner_script_has_a_subtitle_only_when_there_is_one() {
-        assert_eq!(banner_script("T", "B", ""), r#"display notification "B" with title "T""#);
-        assert_eq!(banner_script("T", "B", "S"), r#"display notification "B" with title "T" subtitle "S""#);
-    }
-
-    #[test]
-    fn notifications_go_where_the_system_allows_them() {
-        // Not in a bundle.
-        assert_eq!(route_for(false, 1), Route::Banner);
-        assert_eq!(route_for(false, 0), Route::Banner);
-        // Allowed.
-        assert_eq!(route_for(true, 1), Route::Native);
-        // Turned off by the user: not even a banner.
-        assert_eq!(route_for(true, 0), Route::Off);
-        // Refused, or not answered yet.
-        assert_eq!(route_for(true, 2), Route::Banner);
-        assert_eq!(route_for(true, -1), Route::Banner);
-    }
-
-    #[test]
-    fn a_nul_in_text_does_not_cut_the_string_short() {
-        assert_eq!(c_string("a\0b").to_str().unwrap(), "ab");
+    fn without_an_app_bundle_everything_is_a_quiet_no_op() {
+        // The tests run outside an app bundle: the centre is never touched.
+        assert!(enabled());
+        remove("phone", "k");
+        remove_device("phone");
+        update_progress(
+            "phone",
+            "nothing",
+            Progress { status: String::new(), value: None, label: String::new() },
+        );
     }
 }

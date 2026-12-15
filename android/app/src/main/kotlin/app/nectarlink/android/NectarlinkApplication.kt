@@ -31,7 +31,12 @@ import kotlinx.coroutines.launch
 class NectarlinkApplication : Application(), DefaultLifecycleObserver {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    val core: Core by lazy { Core(this, scope) }
+    @Volatile private var initializedCore: Core? = null
+
+    val core: Core by lazy { Core(this, scope).also { initializedCore = it } }
+
+    /** Returns [core] if already initialized without triggering lazy startup on callers. */
+    fun coreIfInitialized(): Core? = initializedCore
 
     /** Updates from GitHub releases (release builds only). */
     val updater: AppUpdater by lazy { AppUpdater(this) }
@@ -59,23 +64,33 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         // Before the core starts: its network code reads the phone's DNS servers.
         app.nectarlink.android.core.AndroidContext.install(this)
         // Before Elevated: it waits while paused for a banking app.
-        BankingPause.init(this)
-        BankingPause.restoreIfStranded(this)
+        if (BuildConfig.BANKING_PAUSE) {
+            BankingPause.init(this)
+            BankingPause.restoreIfStranded(this)
+        }
         // The media volume, if the app stopped while the phone's sound played on the PC.
         app.nectarlink.android.mirror.PhoneQuiet.end(this)
         // The call volume, if it stopped while a call's sound was on a PC (#133).
         app.nectarlink.android.calls.CallEarpiece.end(this)
         Elevated.init(this)
+        // Hide the phone's on-screen keyboard while a PC types on it (#921).
+        app.nectarlink.android.mirror.SoftKeyboardHider.init(this)
         // Assist only while a PC uses the phone, if the user chose that (#400).
         app.nectarlink.android.banking.AssistOnDemand.init(this)
+        // Assist's service hidden from other apps while it's off (#931); after
+        // the two above, which may turn it back on.
+        app.nectarlink.android.mirror.AssistListing.init(this)
         // What the phone offers PCs follows Elevated starting and stopping.
         Elevated.onChange = {
             core.refreshNotificationAccess()
+            core.onElevatedChanged()
             app.nectarlink.android.banking.AssistOnDemand.reconcile(this)
         }
-        Elevated.onClipboardChanged = { text, html -> core.onElevatedClipboardChanged(text, html) }
-        Elevated.onSensitiveCopied = { text -> core.onElevatedSensitiveCopied(text) }
+        Elevated.onClipboardChanged = { text, html, timestampMs -> core.onElevatedClipboardChanged(text, html, timestampMs) }
+        Elevated.onSensitiveCopied = { text, timestampMs -> core.onElevatedSensitiveCopied(text, timestampMs) }
         Elevated.onInputBlocked = { core.onElevatedInputBlocked() }
+        // The phone's screen, dark for PCs, lit again on the phone (#1424).
+        Elevated.onScreenLitHere = { core.screenLitHere(app.nectarlink.core.ScreenLit.PICKED_UP) }
 
         // A build the phone sees in a feed is passed on to its PCs.
         updater.onFeedSeen = { channel, version -> core.announceUpdate(channel, version) }
@@ -86,13 +101,17 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         getSharedPreferences("appearance", Context.MODE_PRIVATE)
             .registerOnSharedPreferenceChangeListener(prefListener)
 
-        if (Preferences.isBackgroundServiceEnabled(this)) {
+        // USB-only starts through UsbWakeReceiver or a visible activity, not a widget redraw.
+        fun startInBackground() {
+            if (Preferences.canReconnectInBackground(this)) core.start()
+        }
+        if (Preferences.canReconnectInBackground(this)) {
             android.view.Choreographer.getInstance().postFrameCallback {
-                scope.launch { core.start() }
+                scope.launch { startInBackground() }
             }
             scope.launch {
                 delay(120)
-                core.start()
+                startInBackground()
             }
         }
     }
@@ -119,6 +138,7 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
 
     fun quitApp(): Job {
         Preferences.setAppQuit(this, true)
+        app.nectarlink.android.mirror.SoftKeyboardHider.onReset()
         pendingStopJob?.cancel()
         pendingStopJob = null
         NotificationListener.setPcActive(false)

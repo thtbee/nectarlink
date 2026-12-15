@@ -6,11 +6,14 @@ import QtQuick
 Item {
     property string stream
     property bool keepShape: false
+    property bool shapeTurned: false
     property bool fillsNearShape: false
     property string windowIcon
     property string windowAppId
     property string windowRelaunch
     property bool acceptsText: false
+    // Tests set it to stand for an input method composing.
+    property string preedit: ""
     property bool frosted: false
     property bool frozen: false
     property bool watchChanges: false
@@ -20,5 +23,7 @@ Item {
     signal textCommitted(string text)
 
     function pictureRect() { return Qt.rect(0, 0, width, height) }
+    // No keyboard in tests: every key press is made up (see Keymap.keyName).
+    function nativeKey() { return -1 }
     function setWindowFullscreen(on) {}
 }

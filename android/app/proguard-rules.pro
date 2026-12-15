@@ -38,6 +38,10 @@
     public static void main(java.lang.String[]);
 }
 -keep class app.nectarlink.android.elevated.SurfaceControl { *; }
+# The helper starts PanelProbe the same way, as a child that may be killed (#1314).
+-keep class app.nectarlink.android.elevated.PanelProbe {
+    public static void main(java.lang.String[]);
+}
 # Shizuku creates the Elevated service by name, with a Context (ShizukuShell.kt).
 -keep class app.nectarlink.android.elevated.ShizukuShell {
     public <init>(android.content.Context);
@@ -47,5 +51,5 @@
 -keep class org.conscrypt.** { *; }
 -dontwarn org.conscrypt.**
 
-# Custom ROM Nectarlink Services AIDL contract
--keep class app.nectarlink.services.** { *; }
+# The custom ROM's Nectarlink Services contract is kept in the builds that look
+# for it (proguard-services.pro, GitHub and F-Droid), not in the Play build.

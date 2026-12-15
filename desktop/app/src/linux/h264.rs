@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+
+#![allow(unsafe_code)]
+
 use std::ffi::{CStr, c_char, c_int, c_uchar, c_void};
 use std::io::{Error, ErrorKind, Result};
 use std::ptr;
@@ -80,46 +83,46 @@ unsafe fn load_sym<T: Copy>(lib: *mut c_void, name: &CStr) -> Option<T> {
     if raw.is_null() { None } else { Some(unsafe { std::mem::transmute_copy(&raw) }) }
 }
 
+fn supported_ffmpeg_pair(codec: u32, util: u32) -> bool {
+    (58..=62).contains(&codec) && util == codec - 2
+}
+
 fn avcodec_api() -> Option<&'static AvCodecApi> {
     static API: OnceLock<Option<AvCodecApi>> = OnceLock::new();
     API.get_or_init(|| unsafe {
-        let avutil_candidates =
-            [c"libavutil.so.60", c"libavutil.so.59", c"libavutil.so.58", c"libavutil.so.57", c"libavutil.so"];
-        let mut avutil = ptr::null_mut();
-        for name in avutil_candidates {
-            avutil = libc::dlopen(name.as_ptr(), libc::RTLD_NOW | libc::RTLD_GLOBAL);
-            if !avutil.is_null() {
-                break;
-            }
-        }
-        if avutil.is_null() {
-            return None;
-        }
-
         let avcodec_candidates = [
             c"libavcodec.so.62",
             c"libavcodec.so.61",
             c"libavcodec.so.60",
             c"libavcodec.so.59",
+            c"libavcodec.so.58",
             c"libavcodec.so",
         ];
-        let mut avcodec = ptr::null_mut();
         for name in avcodec_candidates {
-            avcodec = libc::dlopen(name.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL);
-            if !avcodec.is_null() {
-                break;
+            let avcodec = libc::dlopen(name.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL);
+            if avcodec.is_null() {
+                continue;
             }
+            if let Some(api) = load_avcodec(avcodec) {
+                return Some(api);
+            }
+            libc::dlclose(avcodec);
         }
-        if avcodec.is_null() {
-            return None;
-        }
+        None
+    })
+    .as_ref()
+}
 
+unsafe fn load_avcodec(avcodec: *mut c_void) -> Option<AvCodecApi> {
+    // dlsym searches dependencies too. Use the libavutil that this codec loaded.
+    unsafe {
+        let avutil = avcodec;
         let avutil_version: unsafe extern "C" fn() -> std::ffi::c_uint = load_sym(avutil, c"avutil_version")?;
         let avcodec_version: unsafe extern "C" fn() -> std::ffi::c_uint =
             load_sym(avcodec, c"avcodec_version")?;
         let avutil_major = avutil_version() >> 16;
         let avcodec_major = avcodec_version() >> 16;
-        if !(56..=60).contains(&avutil_major) || !(58..=62).contains(&avcodec_major) {
+        if !supported_ffmpeg_pair(avcodec_major, avutil_major) || !cfg!(target_pointer_width = "64") {
             tracing::warn!(
                 avcodec_major,
                 avutil_major,
@@ -145,8 +148,7 @@ fn avcodec_api() -> Option<&'static AvCodecApi> {
             av_frame_unref: load_sym(avutil, c"av_frame_unref")?,
             av_opt_set_int: load_sym(avutil, c"av_opt_set_int"),
         })
-    })
-    .as_ref()
+    }
 }
 
 fn openh264_api() -> Option<&'static OpenH264Api> {
@@ -183,7 +185,7 @@ fn openh264_api() -> Option<&'static OpenH264Api> {
 
 enum Backend {
     #[cfg(linux_ffmpeg_video)]
-    Native(super::video_decoder::Decoder),
+    Native(super::video_decoder::Decoder, u8),
     AvCodec {
         ctx: *mut c_void,
         pkt: *mut c_void,
@@ -201,7 +203,7 @@ impl std::fmt::Debug for Backend {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             #[cfg(linux_ffmpeg_video)]
-            Backend::Native(_) => f.write_str("Backend::Native"),
+            Backend::Native(..) => f.write_str("Backend::Native"),
             Backend::AvCodec { .. } => f.write_str("Backend::AvCodec"),
             Backend::OpenH264 { .. } => f.write_str("Backend::OpenH264"),
         }
@@ -212,7 +214,7 @@ impl Drop for Backend {
     fn drop(&mut self) {
         match self {
             #[cfg(linux_ffmpeg_video)]
-            Backend::Native(_) => {}
+            Backend::Native(..) => {}
             Backend::AvCodec { ctx, pkt, frame } => {
                 if let Some(api) = avcodec_api() {
                     unsafe {
@@ -256,21 +258,38 @@ pub(crate) fn ensure_mf_started() -> Result<()> {
     Ok(())
 }
 
-impl Decoder {
-    pub fn new() -> Result<Decoder> {
-        Self::new_for_codec("h264")
+fn codec_names(codec: &str) -> (&'static str, &'static CStr) {
+    if codec.eq_ignore_ascii_case("hevc") || codec.eq_ignore_ascii_case("h265") {
+        ("h265", c"hevc")
+    } else if codec.eq_ignore_ascii_case("av1") {
+        ("av1", c"av1")
+    } else {
+        ("h264", c"h264")
     }
+}
 
+// Mirror and webcam flush and request a keyframe on errors. Only a picture
+// proves recovery: a decoder can accept headers without producing output.
+#[cfg(any(linux_ffmpeg_video, test))]
+fn should_switch_device<T>(failures: &mut u8, decoded: &Result<Vec<T>>) -> bool {
+    match decoded {
+        Ok(frames) if !frames.is_empty() => *failures = 0,
+        Ok(_) => {}
+        Err(_) => {
+            *failures += 1;
+            if *failures >= 3 {
+                *failures = 0;
+                return true;
+            }
+        }
+    }
+    false
+}
+
+impl Decoder {
     pub fn new_for_codec(codec: &str) -> Result<Decoder> {
         ensure_mf_started()?;
-        let (codec_name, c_name) = if codec.eq_ignore_ascii_case("hevc") || codec.eq_ignore_ascii_case("h265")
-        {
-            ("hevc", c"hevc")
-        } else if codec.eq_ignore_ascii_case("av1") {
-            ("av1", c"av1")
-        } else {
-            ("h264", c"h264")
-        };
+        let (codec_name, c_name) = codec_names(codec);
 
         if let Some(backend) = Self::try_new_avcodec(c_name) {
             return Ok(Decoder { codec_name, backend, stream_colors: None });
@@ -348,8 +367,8 @@ impl Decoder {
         match super::video_decoder::Decoder::new(codec) {
             Ok(decoder) => {
                 return Ok(Self {
-                    codec_name: if codec == "h265" || codec == "hevc" { "hevc" } else { "h264" },
-                    backend: Backend::Native(decoder),
+                    codec_name: codec_names(codec).0,
+                    backend: Backend::Native(decoder, 0),
                     stream_colors: None,
                 });
             }
@@ -360,10 +379,15 @@ impl Decoder {
 
     pub fn on_gpu(&self) -> bool {
         #[cfg(linux_ffmpeg_video)]
-        if let Backend::Native(decoder) = &self.backend {
+        if let Backend::Native(decoder, _) = &self.backend {
             return decoder.on_gpu();
         }
         false
+    }
+
+    /// [`Decoder::on_gpu`] for the log: known as soon as the decoder is made.
+    pub fn gpu_known(&self) -> Option<bool> {
+        Some(self.on_gpu())
     }
 
     pub fn codec(&self) -> &str {
@@ -381,25 +405,20 @@ impl Decoder {
         }
         let stream_colors = self.stream_colors;
         #[cfg(linux_ffmpeg_video)]
-        if let Backend::Native(decoder) = &mut self.backend {
-            match decoder.decode(data) {
-                Ok(pictures) => return Ok(pictures),
-                Err(error) => {
-                    if decoder.next_device() {
-                        return Err(error);
-                    }
-                    tracing::warn!(%error, codec = self.codec_name, "Video decoder failed; trying another software decoder");
-                    if let Ok(mut software) = Self::new_for_codec(self.codec_name) {
-                        software.stream_colors = stream_colors;
-                        *self = software;
-                    }
-                    return Err(error);
-                }
+        if let Backend::Native(decoder, failures) = &mut self.backend {
+            let decoded = decoder.decode(data);
+            if should_switch_device(failures, &decoded)
+                && !(decoder.on_gpu() && decoder.next_device())
+                && let Ok(mut software) = Self::new_for_codec(self.codec_name)
+            {
+                software.stream_colors = stream_colors;
+                *self = software;
             }
+            return decoded;
         }
         match &mut self.backend {
             #[cfg(linux_ffmpeg_video)]
-            Backend::Native(_) => unreachable!("native decoding handled above"),
+            Backend::Native(..) => unreachable!("native decoding handled above"),
             Backend::OpenH264 { dec } => Self::decode_openh264(*dec, data, stream_colors),
             Backend::AvCodec { ctx, pkt, frame } => {
                 Self::decode_avcodec(*ctx, *pkt, *frame, data, stream_colors)
@@ -437,6 +456,8 @@ impl Decoder {
                 if info.buffer_status == 1
                     && info.width > 0
                     && info.height > 0
+                    && info.y_stride > 0
+                    && info.uv_stride > 0
                     && !dst[0].is_null()
                     && !dst[1].is_null()
                     && !dst[2].is_null()
@@ -446,8 +467,9 @@ impl Decoder {
                         dst[2],
                         info.width as u32,
                         info.height as u32,
-                        info.y_stride.max(info.width) as usize,
-                        info.uv_stride.max(info.width / 2) as usize,
+                        info.y_stride as usize,
+                        info.uv_stride as usize,
+                        info.uv_stride as usize,
                         stream_colors.unwrap_or_default(),
                     )
                 {
@@ -506,7 +528,7 @@ impl Decoder {
     pub fn flush(&mut self) {
         match &mut self.backend {
             #[cfg(linux_ffmpeg_video)]
-            Backend::Native(decoder) => decoder.flush(),
+            Backend::Native(decoder, _) => decoder.flush(),
             Backend::AvCodec { ctx, .. } => {
                 if let Some(api) = avcodec_api()
                     && !ctx.is_null()
@@ -532,11 +554,6 @@ impl Decoder {
             }
         }
     }
-}
-
-pub(crate) fn supports_hevc_hardware() -> bool {
-    static SUPPORTED: OnceLock<bool> = OnceLock::new();
-    *SUPPORTED.get_or_init(|| Decoder::new_gpu("h265").is_ok_and(|decoder| decoder.on_gpu()))
 }
 
 /// Split an Annex-B bitstream (`00 00 01` or `00 00 00 01` start codes) into individual
@@ -754,24 +771,36 @@ fn parse_sps_rbsp_colors(rbsp: &[u8]) -> Option<Colors> {
 }
 
 unsafe fn extract_avframe_picture(frame: *const c_void, stream_colors: Option<Colors>) -> Option<Picture> {
+    if frame.is_null() {
+        return None;
+    }
     unsafe {
         let data = ptr::slice_from_raw_parts(frame as *const *const u8, 8).as_ref()?;
         let linesize = ptr::slice_from_raw_parts(frame.byte_add(0x40) as *const c_int, 8).as_ref()?;
         let width = *(frame.byte_add(0x68) as *const c_int);
         let height = *(frame.byte_add(0x6c) as *const c_int);
         let format = *(frame.byte_add(0x74) as *const c_int);
-        if width <= 0 || height <= 0 || data[0].is_null() {
+        if width <= 0 || height <= 0 || data[0].is_null() || linesize[0] <= 0 {
             return None;
         }
         let w = width as u32;
         let h = height as u32;
-        let y_stride = linesize[0].max(width) as usize;
+        let even_w = (w as usize) & !1;
+        let even_h = (h as usize) & !1;
+        if even_w == 0 || even_h == 0 {
+            return None;
+        }
+        let y_stride = linesize[0] as usize;
+        if y_stride < even_w {
+            return None;
+        }
         // AV_PIX_FMT_NV12 = 23
-        if format == 23 && !data[1].is_null() {
-            let uv_stride = linesize[1].max(width) as usize;
-            let even_w = (w as usize) & !1;
-            let even_h = (h as usize) & !1;
-            if even_w == 0 || even_h == 0 {
+        if format == 23 {
+            if data[1].is_null() || linesize[1] <= 0 {
+                return None;
+            }
+            let uv_stride = linesize[1] as usize;
+            if uv_stride < even_w {
                 return None;
             }
             let mut nv12 = vec![0u8; even_w * even_h + even_w * (even_h / 2)];
@@ -796,10 +825,23 @@ unsafe fn extract_avframe_picture(frame: *const c_void, stream_colors: Option<Co
 
         // AV_PIX_FMT_YUV420P = 0, AV_PIX_FMT_YUVJ420P = 12. Anything else, such as
         // 10-bit video, would read as garbage.
-        if matches!(format, 0 | 12) && !data[1].is_null() && !data[2].is_null() {
-            let uv_stride = linesize[1].max(width / 2) as usize;
+        if matches!(format, 0 | 12) {
+            let uv_cols = even_w / 2;
+            if data[1].is_null()
+                || data[2].is_null()
+                || linesize[1] <= 0
+                || linesize[2] <= 0
+                || (linesize[1] as usize) < uv_cols
+                || (linesize[2] as usize) < uv_cols
+            {
+                return None;
+            }
+            let u_stride = linesize[1] as usize;
+            let v_stride = linesize[2] as usize;
             let colors = stream_colors.unwrap_or(Colors { bt601: false, full_range: format == 12 });
-            return i420_to_nv12_picture(data[0], data[1], data[2], w, h, y_stride, uv_stride, colors);
+            return i420_to_nv12_picture(
+                data[0], data[1], data[2], w, h, y_stride, u_stride, v_stride, colors,
+            );
         }
         None
     }
@@ -813,9 +855,13 @@ unsafe fn i420_to_nv12_picture(
     width: u32,
     height: u32,
     y_stride: usize,
-    uv_stride: usize,
+    u_stride: usize,
+    v_stride: usize,
     colors: Colors,
 ) -> Option<Picture> {
+    if y_ptr.is_null() || u_ptr.is_null() || v_ptr.is_null() {
+        return None;
+    }
     let w = (width as usize) & !1;
     let h = (height as usize) & !1;
     if w == 0 || h == 0 {
@@ -823,6 +869,9 @@ unsafe fn i420_to_nv12_picture(
     }
     let uv_rows = h / 2;
     let uv_cols = w / 2;
+    if y_stride < w || u_stride < uv_cols || v_stride < uv_cols {
+        return None;
+    }
     let mut nv12 = vec![0u8; w * h + w * uv_rows];
     unsafe {
         for row in 0..h {
@@ -831,8 +880,8 @@ unsafe fn i420_to_nv12_picture(
         }
         let uv_base = w * h;
         for row in 0..uv_rows {
-            let u_row = std::slice::from_raw_parts(u_ptr.add(row * uv_stride), uv_cols);
-            let v_row = std::slice::from_raw_parts(v_ptr.add(row * uv_stride), uv_cols);
+            let u_row = std::slice::from_raw_parts(u_ptr.add(row * u_stride), uv_cols);
+            let v_row = std::slice::from_raw_parts(v_ptr.add(row * v_stride), uv_cols);
             let dst_row = &mut nv12[uv_base + row * w..uv_base + (row + 1) * w];
             for col in 0..uv_cols {
                 dst_row[col * 2] = u_row[col];
@@ -889,6 +938,38 @@ fn convert_rows(p: &Picture, w: usize, first: usize, out: &mut [u8]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn decoder_reports_wire_codec_not_ffmpeg_name() {
+        for name in ["h265", "hevc", "HEVC"] {
+            assert_eq!(codec_names(name), ("h265", c"hevc"));
+        }
+        assert_eq!(codec_names("h264"), ("h264", c"h264"));
+        assert_eq!(codec_names("av1"), ("av1", c"av1"));
+    }
+
+    #[test]
+    fn decoder_retries_until_three_errors_without_a_picture() {
+        let mut failures = 0;
+        let error: Result<Vec<()>> = Err(Error::other("bad packet"));
+        assert!(!should_switch_device(&mut failures, &error));
+        assert!(!should_switch_device(&mut failures, &Ok(vec![()])));
+        assert!(!should_switch_device(&mut failures, &error));
+        assert!(!should_switch_device(&mut failures, &Ok(Vec::<()>::new())));
+        assert!(!should_switch_device(&mut failures, &error));
+        assert!(should_switch_device(&mut failures, &error));
+        assert!(!should_switch_device(&mut failures, &error));
+    }
+
+    #[test]
+    fn software_decoder_requires_matching_ffmpeg_abis() {
+        for (codec, util) in [(58, 56), (59, 57), (60, 58), (61, 59), (62, 60)] {
+            assert!(supported_ffmpeg_pair(codec, util));
+            assert!(!supported_ffmpeg_pair(codec, util + 1));
+            assert!(!supported_ffmpeg_pair(codec, util - 1));
+        }
+        assert!(!supported_ffmpeg_pair(63, 61));
+    }
 
     const SAMPLE_H264_KEYFRAME_64X64: &[u8] = &[
         0x00, 0x00, 0x00, 0x01, 0x67, 0x42, 0xc0, 0x0a, 0xd9, 0x04, 0x26, 0xc0, 0x44, 0x00, 0x00, 0x03, 0x00,
@@ -966,7 +1047,7 @@ mod tests {
 
     #[test]
     fn decoder_decodes_real_h264_keyframe_immediately() {
-        let mut dec = Decoder::new().expect("H.264 decoder should initialize on Linux");
+        let mut dec = Decoder::new_for_codec("h264").expect("H.264 decoder should initialize on Linux");
         let pics = dec.decode(SAMPLE_H264_KEYFRAME_64X64, 0).expect("H.264 keyframe should decode");
         assert_eq!(pics.len(), 1, "expected immediate zero-delay decoded frame");
         let pic = &pics[0];
@@ -1053,5 +1134,115 @@ mod tests {
         let bgrx = to_bgrx(first, 320, 240);
         let distinct: std::collections::HashSet<&[u8; 4]> = bgrx.as_chunks::<4>().0.iter().collect();
         assert!(distinct.len() > 50, "{} colors", distinct.len());
+    }
+
+    #[cfg(target_pointer_width = "64")]
+    #[test]
+    fn avframe_rejects_non_positive_strides_and_null_planes() {
+        #[repr(C)]
+        #[derive(Clone, Copy)]
+        struct FakeAvFrame {
+            data: [*const u8; 8],
+            linesize: [c_int; 8],
+            extended_data: *const u8,
+            width: c_int,
+            height: c_int,
+            nb_samples: c_int,
+            format: c_int,
+        }
+        assert_eq!(std::mem::offset_of!(FakeAvFrame, linesize), 0x40);
+        assert_eq!(std::mem::offset_of!(FakeAvFrame, width), 0x68);
+        assert_eq!(std::mem::offset_of!(FakeAvFrame, height), 0x6c);
+        assert_eq!(std::mem::offset_of!(FakeAvFrame, format), 0x74);
+
+        let y = [16u8; 16];
+        let uv = [128u8; 16];
+        let v = [200u8; 16];
+        let base_nv12 = FakeAvFrame {
+            data: [
+                y.as_ptr(),
+                uv.as_ptr(),
+                ptr::null(),
+                ptr::null(),
+                ptr::null(),
+                ptr::null(),
+                ptr::null(),
+                ptr::null(),
+            ],
+            linesize: [4, 4, 0, 0, 0, 0, 0, 0],
+            extended_data: ptr::null(),
+            width: 4,
+            height: 2,
+            nb_samples: 0,
+            format: 23,
+        };
+        let as_ptr = |f: &FakeAvFrame| (f as *const FakeAvFrame).cast::<c_void>();
+
+        unsafe {
+            assert!(extract_avframe_picture(ptr::null(), None).is_none());
+            assert!(extract_avframe_picture(as_ptr(&base_nv12), None).is_some());
+
+            let neg_y = FakeAvFrame { linesize: [-4, 4, 0, 0, 0, 0, 0, 0], ..base_nv12 };
+            assert!(extract_avframe_picture(as_ptr(&neg_y), None).is_none());
+
+            let zero_y = FakeAvFrame { linesize: [0, 4, 0, 0, 0, 0, 0, 0], ..base_nv12 };
+            assert!(extract_avframe_picture(as_ptr(&zero_y), None).is_none());
+
+            let short_y = FakeAvFrame { linesize: [2, 4, 0, 0, 0, 0, 0, 0], ..base_nv12 };
+            assert!(extract_avframe_picture(as_ptr(&short_y), None).is_none());
+
+            let neg_uv = FakeAvFrame { linesize: [4, -4, 0, 0, 0, 0, 0, 0], ..base_nv12 };
+            assert!(extract_avframe_picture(as_ptr(&neg_uv), None).is_none());
+
+            let null_uv = FakeAvFrame {
+                data: [
+                    y.as_ptr(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                ],
+                ..base_nv12
+            };
+            assert!(extract_avframe_picture(as_ptr(&null_uv), None).is_none());
+
+            let yuv420 = FakeAvFrame {
+                data: [
+                    y.as_ptr(),
+                    uv.as_ptr(),
+                    v.as_ptr(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                ],
+                linesize: [4, 2, 2, 0, 0, 0, 0, 0],
+                format: 0,
+                ..base_nv12
+            };
+            assert!(extract_avframe_picture(as_ptr(&yuv420), None).is_some());
+
+            let neg_v = FakeAvFrame { linesize: [4, 2, -2, 0, 0, 0, 0, 0], ..yuv420 };
+            assert!(extract_avframe_picture(as_ptr(&neg_v), None).is_none());
+
+            let null_v = FakeAvFrame {
+                data: [
+                    y.as_ptr(),
+                    uv.as_ptr(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                ],
+                ..yuv420
+            };
+            assert!(extract_avframe_picture(as_ptr(&null_v), None).is_none());
+        }
     }
 }

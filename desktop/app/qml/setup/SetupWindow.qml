@@ -9,9 +9,15 @@ import app.nectarlink
 // paper, or on charcoal), following the system's light or dark mode.
 NativeWindow {
     id: window
+    // Right-to-left languages (Arabic) mirror the whole window.
+    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
 
     readonly property bool dark: Setup.dark
     readonly property bool removing: Setup.mode === "remove"
+    readonly property bool windowShown: window.visible
+        && window.visibility !== Window.Hidden
+        && window.visibility !== Window.Minimized
     readonly property bool animate: !Setup.reduceMotion
     readonly property string phase: Setup.phase
 
@@ -167,7 +173,8 @@ NativeWindow {
 
             property real breath: 0
             SequentialAnimation on breath {
-                running: window.animate && window.phase === "working" && !window.removing
+                running: window.animate && window.windowShown && emblem.visible
+                    && window.phase === "working" && !window.removing
                 loops: Animation.Infinite
                 NumberAnimation { from: 0; to: 1; duration: 1500; easing.type: Easing.InOutSine }
                 NumberAnimation { from: 1; to: 0; duration: 1500; easing.type: Easing.InOutSine }

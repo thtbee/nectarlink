@@ -144,6 +144,37 @@ QtObject {
         return localMediaRow
     }
 
+    // The player the tray acts on when nothing plays (#1083): the one last
+    // played, paused, skipped or picked in NectarLink, or that last started
+    // playing. The card follows it, and tells the app what's picked here, so
+    // the card, the tray and the flyout all act on the same player.
+    readonly property string remembered: MediaList.remembered
+    onRememberedChanged: followRemembered()
+    Component.onCompleted: followRemembered()
+    onPickedLocalPlayerChanged: {
+        if (pickedLocalPlayer !== "")
+            MediaList.remember("local", pickedLocalPlayer)
+    }
+    onPickedPhoneChanged: {
+        const cut = pickedPhone.indexOf("|")
+        if (cut > 0)
+            MediaList.remember(pickedPhone.slice(0, cut), pickedPhone.slice(cut + 1))
+    }
+
+    function followRemembered() {
+        const cut = remembered.indexOf("|")
+        if (cut <= 0)
+            return
+        const device = remembered.slice(0, cut)
+        if (device === "local") {
+            pickedLocalPlayer = remembered.slice(cut + 1)
+            preferredMediaSource = "local"
+        } else if (sel.phoneDevice === "phone" || sel.phoneDevice === device) {
+            pickedPhone = remembered
+            preferredMediaSource = "phone"
+        }
+    }
+
     // Makes a player the one the card shows: one of this PC's ("local") or a phone's.
     function pick(device, playerId) {
         if (device === "local") {

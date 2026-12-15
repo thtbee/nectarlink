@@ -5,8 +5,10 @@ import android.app.ActivityManager.RunningAppProcessInfo
 import android.app.ApplicationExitInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 class CrashesTest {
     @Test
@@ -108,6 +110,7 @@ class CrashesTest {
             assertEquals("app.nectarlink.android.X.y:12", json.getString("frames"))
             assertEquals("app.nectarlink.android.X.y:12", json.getString("cause"))
             assertEquals(10_700L, json.getLong("build"))
+            assertFalse(json.has("memory"))
         } finally {
             dir.deleteRecursively()
         }
@@ -153,5 +156,142 @@ class CrashesTest {
         assertTrue(Crashes.systemDying(SystemGone(), dead))
         assertFalse(Crashes.systemDying(RuntimeException(IllegalStateException()), dead))
         assertFalse(Crashes.systemDying(IllegalStateException("android.os.DeadSystemException")))
+    }
+
+    @Test
+    fun memoryFactsAreWholeMegabytesAndLeaveOutWhatCouldntBeRead() {
+        val mb = 1024L * 1024L
+        assertEquals(
+            "max 256 MB, total 256 MB, free 0 MB, native 88 MB, binder proxies 6012, threads 143",
+            Crashes.memoryFacts(256 * mb, 256 * mb, mb - 1, 88 * mb + 5, 6012, 143),
+        )
+        // A ROM that throws from the binder count, and no thread group.
+        assertEquals(
+            "max 512 MB, total 300 MB, free 12 MB, native 40 MB",
+            Crashes.memoryFacts(512 * mb, 300 * mb, 12 * mb, 40 * mb, -1, -1),
+        )
+        assertEquals("", Crashes.memoryFacts(-1, -1, -1, -1, -1, -1))
+    }
+
+    @Test
+    fun memoryNowReadsWhatItCanAndNeverThrows() {
+        // Android's Debug isn't there in a unit test: those facts are left out, the rest stay.
+        val facts = Crashes.memoryNow()!!
+        assertTrue(facts, facts.startsWith("max "))
+        assertTrue(facts, facts.contains("threads "))
+        // Names and numbers, nothing else.
+        assertTrue(facts, Regex("[a-z ]+ \\d+( MB)?(, [a-z ]+ \\d+( MB)?)*").matches(facts))
+    }
+
+    @Test
+    fun runningOutOfMemoryIsFoundAsACauseToo() {
+        assertTrue(Crashes.outOfMemory(OutOfMemoryError()))
+        assertTrue(Crashes.outOfMemory(RuntimeException(IllegalStateException(OutOfMemoryError()))))
+        assertFalse(Crashes.outOfMemory(StackOverflowError()))
+        assertFalse(Crashes.outOfMemory(IllegalStateException("java.lang.OutOfMemoryError")))
+    }
+
+    @Test
+    fun anOutOfMemoryRecordCarriesItsMemoryOutsideTheSignature() {
+        val dir = java.nio.file.Files.createTempDirectory("crashes").toFile()
+        try {
+            val error = OutOfMemoryError("Failed to allocate a 24 byte allocation").apply {
+                stackTrace = arrayOf(
+                    StackTraceElement("android.os.BinderProxy", "getInstance", "BinderProxy.java", 1),
+                    StackTraceElement("app.nectarlink.android.X", "y", "X.kt", 12),
+                )
+            }
+            val plain = Crashes.exceptionRecord(error, "main", "0.1.7", 100)
+            val record = plain.copy(memory = "max 256 MB, free 0 MB, binder proxies 6012")
+            assertEquals(plain.sig, record.sig)
+            Crashes.save(dir, record)
+            val json = org.json.JSONObject(dir.listFiles()!!.single().readText())
+            assertEquals("max 256 MB, free 0 MB, binder proxies 6012", json.getString("memory"))
+            assertEquals("java.lang.OutOfMemoryError", json.getString("message"))
+            assertFalse(json.toString().contains("24 byte"))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun foregroundTimeoutNamesOnlyKnownServicesWithoutChangingTheSignature() {
+        val timeout = IllegalStateException(
+            "Context.startForegroundService() did not then call Service.startForeground(): " +
+                "ServiceRecord{abc u0 app.nectarlink/.service.ConnectionService}",
+        ).apply {
+            stackTrace = arrayOf(
+                StackTraceElement(
+                    "android.app.ActivityThread",
+                    "generateForegroundServiceDidNotStartInTimeException",
+                    "ActivityThread.java",
+                    2889,
+                ),
+            )
+        }
+        val plain = Crashes.exceptionRecord(timeout, "main", "0.1.7", 100)
+        val withService = Crashes.exceptionRecord(
+            timeout,
+            "main",
+            "0.1.7",
+            100,
+            timeoutClass = IllegalStateException::class.java.name,
+        )
+        assertEquals("ConnectionService", Crashes.foregroundTimeoutService(timeout, IllegalStateException::class.java.name))
+        assertEquals(plain.sig, withService.sig)
+        assertEquals(plain.location, withService.location)
+        assertEquals(plain.message, withService.message)
+        assertEquals(
+            "service:ConnectionService < android.app.ActivityThread.generateForegroundServiceDidNotStartInTimeException:2889",
+            withService.frames,
+        )
+
+        val unknown = IllegalStateException("Context.startForegroundService() for com.example/.SecretService user=alice")
+        assertEquals(null, Crashes.foregroundTimeoutService(unknown, IllegalStateException::class.java.name))
+        assertEquals(null, Crashes.foregroundTimeoutService(timeout))
+    }
+
+    @Test
+    fun recordTimestampParsesAsciiAndLegacyUnicodeDigits() {
+        assertEquals(1700000123L, Crashes.recordTimestamp("01700000123-abcdef012345.json"))
+        // Legacy Arabic-Indic (U+0660..U+0669) and Extended Arabic-Indic (U+06F0..U+06F9) digits.
+        assertEquals(103L, Crashes.recordTimestamp("\u0660\u0660\u0660\u0660\u0660\u0660\u0660\u0660\u0661\u0660\u0663-abcdef012345.json"))
+        assertEquals(104L, Crashes.recordTimestamp("\u06F0\u06F0\u06F0\u06F0\u06F0\u06F0\u06F0\u06F0\u06F1\u06F0\u06F4-abcdef012345.json"))
+        assertNull(Crashes.recordTimestamp("corrupt.json"))
+        assertNull(Crashes.recordTimestamp("-abcdef012345.json"))
+        assertNull(Crashes.recordTimestamp("12a45-abcdef012345.json"))
+        assertNull(Crashes.recordTimestamp("99999999999999999999999999-abcdef012345.json"))
+    }
+
+    @Test
+    fun saveUsesAsciiDigitsUnderArabicLocaleAndPrunesMixedLegacyNamesChronologically() {
+        val dir = java.nio.file.Files.createTempDirectory("crashes-locale").toFile()
+        val previousLocale = Locale.getDefault()
+        try {
+            // Seed legacy localized-digit filenames alongside an ASCII filename.
+            val legacy100 = "\u0660\u0660\u0660\u0660\u0660\u0660\u0660\u0660\u0661\u0660\u0660-111111111111.json"
+            val legacy101 = "\u0660\u0660\u0660\u0660\u0660\u0660\u0660\u0660\u0661\u0660\u0661-222222222222.json"
+            val ascii102 = "00000000102-333333333333.json"
+            val legacy103 = "\u0660\u0660\u0660\u0660\u0660\u0660\u0660\u0660\u0661\u0660\u0663-444444444444.json"
+            val legacy104 = "\u06F0\u06F0\u06F0\u06F0\u06F0\u06F0\u06F0\u06F0\u06F1\u06F0\u06F4-555555555555.json"
+            for (name in listOf(legacy100, legacy101, ascii102, legacy103, legacy104)) {
+                dir.resolve(name).writeText("{}")
+            }
+
+            Locale.setDefault(Locale.forLanguageTag("ar-EG"))
+            val record105 = Crashes.Record("exception", "app.nectarlink.A.b", "java.lang.IllegalStateException", "main", "0.1.7", at = 105L)
+            val record106 = Crashes.Record("exception", "app.nectarlink.A.c", "java.lang.IllegalStateException", "main", "0.1.7", at = 106L)
+            Crashes.save(dir, record105)
+            Crashes.save(dir, record106)
+
+            val expected105 = "00000000105-${record105.sig}.json"
+            val expected106 = "00000000106-${record106.sig}.json"
+            val kept = dir.listFiles()!!.map { it.name }.toSet()
+            assertEquals(5, kept.size)
+            assertEquals(setOf(ascii102, legacy103, legacy104, expected105, expected106), kept)
+        } finally {
+            Locale.setDefault(previousLocale)
+            dir.deleteRecursively()
+        }
     }
 }

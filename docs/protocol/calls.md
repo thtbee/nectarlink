@@ -35,14 +35,16 @@ On the control stream.
 
 ```
 t = "call.state"            b = {
-  id:        text,      // The phone's ID for this call: 1 to 64 bytes, the same in each of its messages
-  state:     "ringing" | "active" | "ended",
+  id:        text,      // The phone's ID for this call: 1 to 64 bytes, the same in each of its messages ("" with "none")
+  state:     "ringing" | "active" | "ended" | "none",
   ? incoming: bool,     // Default true; false for calls the phone's user made
   ? number:  text,      // At most 256 bytes, when the phone knows it
   ? name:    text,      // The contact's name, when the number is a contact
   ? photo:   bytes,     // The contact's photo, a JPEG of at most 64 KiB, with "ringing"
   ? missed:  bool,      // With "ended": it rang and nobody answered (default false)
   ? app:     text,      // The app the call is in ("WhatsApp"), when it isn't a phone call; answered, declined and ended through the app (its sound stays on the phone)
+  ? quiet:   bool,      // With "ringing" and a missed "ended": the phone's Do Not Disturb keeps this call from ringing (true), or lets it ring through (false); absent from phones before it
+  ? silenced: bool,     // With "ringing": the phone's ringer stopped (its volume key, or a PC's "silence") while the call still rings for the caller; absent when false and from phones before it
   ? since:   int,       // With "active": when it was answered, in Unix milliseconds
   ? controls: {         // With "active", from a phone offering call.incall
       ? muted:    bool,     // The phone's microphone is muted
@@ -89,8 +91,28 @@ such as the number), when it's answered, whenever its `controls` change,
 and when it ends. Not answered. A PC that connects during a call gets its
 latest `call.state` right away.
 
+A PC that connects while the phone has no call gets `state: "none"` with an
+empty `id` instead. A call the PC still shows from before is over: its
+`ended` was lost with the link, which can come back before the PC noticed
+it drop. PCs from before `none` find it invalid and ignore it.
+
+A PC also takes a call it shows as over when the phone answers its
+`decline` with `NOT_FOUND`: the phone has no such call.
+
 `controls` is there only while the phone can change them: a PC shows
 mute, speaker, hold and the keypad only then.
+
+`silenced` comes with a `ringing` call once the phone's ringer stopped
+for it while it still rings for the caller: the user pressed the phone's
+volume key, or a PC sent `silence`. Every PC then stops its own ring and
+keeps showing the call, which can still be answered or declined. The
+phone says it again in each later `ringing` report of that call, and to
+a PC that connects while it rings. PCs from before it ignore the field
+and go on ringing, as before. A phone tells by Android's playback
+callback (the ringtone player stopping while the call rings, with no
+permission) and, while its calling companion is bound, by Telecom's
+`onSilenceRinger`; a phone set to vibrate or silent plays no ringtone,
+so only the companion can tell there.
 
 A call that was declined, on the phone or from a PC, ends without
 `missed`.
@@ -100,6 +122,13 @@ A call that was declined, on the phone or from a PC, ends without
 - `answer`: answers the ringing call; the conversation happens on the phone.
 - `decline`: declines the ringing call, or hangs up the active one.
 - `silence`: stops the phone ringing; the call still rings for the caller.
+  How depends on what the phone may do: Telecom's own silencing (the
+  phone app, or a system build); with `Elevated`, a press of the volume
+  key, which Android takes as silencing a ringing call; else the ring
+  stream muted for that call (unmuted when it ends), which some phones
+  allow only with Do Not Disturb access. `Assist` adds nothing here: an
+  accessibility service can't press volume keys. When it worked, the
+  phone reports the call `silenced` to every PC.
 - `volume_up`, `volume_down`: the active call's volume (`call.control`).
 - `mute`, `unmute`, `speaker`, `earpiece`, `hold`, `unhold`: as named, on
   the active call (`call.incall`). The new state comes back in
@@ -181,7 +210,7 @@ Moves the call in progress's sound to the PC, and back:
 ```
 t = "call.audio.start"  id = n  body = { id: "<call id>" }   // PC to phone
 t = "ok"                re = n
-t = "call.audio.stop"   [id = n]                             // either way
+t = "call.audio.stop"   [id = n]  [body = { ? reason: "lost", ? detail: "<text>" }]  // either way
 t = "ok"                re = n                               // when it had an id
 ```
 
@@ -196,6 +225,28 @@ can't reach the call's sound after all (its audio HAL doesn't allow it).
 phone stops carrying it; from the phone (its user tapped Back to phone),
 the PC stops playing and recording. Ending either stream means the same.
 The call ending ends both streams.
+
+A phone that stops carrying the sound by itself while the call goes on (its
+system stopped letting it reach the sound) sends `reason: "lost"`, and the
+PC tells its user the sound went back to the phone and why, rather than
+going quiet. The body is optional: older phones send none, older PCs ignore
+it, and a reason a PC doesn't know reads as a plain stop. That call then stays
+on the phone, which says so too: a `call.audio.start` for it again gets
+`UNSUPPORTED` without the phone trying, since it would only flip back. The
+next call tries afresh.
+
+With `reason: "lost"`, newer phones add `detail`: what the phone saw of it,
+such as which way to the call's sound failed and how (`nothing left to hear
+the call with: REDIRECTED: read error -6 DEAD_OBJECT; ...`). It is one line of
+at most 512 bytes, for the PC's log only; a PC logs none that is longer or
+holds control characters. Older PCs skip it, and older phones don't send it.
+
+A phone doesn't wait for QUIC's idle timeout to notice a PC that went quiet: it
+takes the sound back when the link goes offline, and when the PC's `uplink`
+stops delivering packets for 3 seconds (10 seconds, at the start, for a PC still
+opening its microphone). A PC records without pause while it has the call, so a
+gap means the link is gone. After a gap, the phone also sends `call.audio.stop`,
+which reaches the PC if the link comes back.
 
 Each direction is its own bidirectional QUIC stream, written one way with
 the packets of the [webcam stream](webcam.md) §3, a `config` packet
@@ -224,6 +275,19 @@ HAL to have the telephony Rx and Tx devices
 (`isPstnCallAudioInterceptable`), which is up to the phone's maker. The
 phone checks it each time Elevated starts and offers `call.audio` only
 when it holds.
+
+Some phones pass that check but refuse or drop those streams once a real
+call runs. The helper then falls back, at the start and whenever one stops
+mid-call: for the other party to the plain `VOICE_DOWNLINK` source, then
+`VOICE_CALL`; for the PC's voice to `USAGE_CALL_ASSISTANT` without
+redirection. A fallback source that brings only exact silence for 3 seconds
+counts as stopped. A stream stopping is never taken for the call ending, and
+the helper never ends the sound by its own look at the call: on some phones
+Telecom asked as the shell, and the audio mode, say no call once the sound is
+redirected. The app, which asks Telecom (`isInCall`) with its own
+permission, ends it when the call ends. When nothing works any more while
+Telecom still has the call, the phone sends `call.audio.stop` with
+`reason: "lost"`.
 
 #### 2.6.1 `call.audio.test.start` and `call.audio.test.stop`
 

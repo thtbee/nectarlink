@@ -8,6 +8,7 @@
 //! (`org.bluez.Profile1.NewConnection`), which exposes it to the core on a
 //! loopback port, like an adb forward. The core checks it's really that phone
 //! and runs the usual encrypted session over it (light messages only).
+//! When to look and what Settings shows is [`crate::bluetooth_link`]'s.
 
 use std::{
     collections::HashMap,
@@ -18,15 +19,93 @@ use std::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use nectarlink_core::{DeviceId, Node};
 use zbus::zvariant::{OwnedObjectPath, OwnedValue};
 
+use crate::bluetooth_link::{self as pace, Facts, LinkStatus, Pacer};
+
 const PROFILE_PATH: &str = "/app/nectarlink/BluetoothLink";
-const FIRST_WAIT: Duration = Duration::from_secs(20);
-const LONGEST_WAIT: Duration = Duration::from_secs(300);
+/// How long the forwarding listener waits for the core's loopback TCP
+/// connection before giving up (covers runtime scheduling and slow startup).
+const ACCEPT_TIMEOUT: Duration = Duration::from_secs(15);
+
+/// Signals a pending [`accept_pending`] to stop when connection startup fails
+/// or is dropped before the core connects. Has no effect once the pipe has
+/// already accepted the TCP stream.
+struct AcceptCancel {
+    cancelled: Arc<AtomicBool>,
+    wake: Option<std::io::PipeWriter>,
+}
+
+impl AcceptCancel {
+    fn new(cancelled: Arc<AtomicBool>, wake: std::io::PipeWriter) -> Self {
+        Self { cancelled, wake: Some(wake) }
+    }
+}
+
+impl Drop for AcceptCancel {
+    fn drop(&mut self) {
+        self.cancelled.store(true, Ordering::Release);
+        self.wake.take();
+    }
+}
+
+/// Waits for the core's loopback connection on `listener` until it arrives,
+/// `cancelled` fires (waking `wake_rx`), or `timeout` elapses.
+#[allow(unsafe_code)]
+fn accept_pending(
+    listener: &TcpListener,
+    wake_rx: &std::io::PipeReader,
+    cancelled: &AtomicBool,
+    timeout: Duration,
+) -> Option<TcpStream> {
+    use std::os::fd::AsRawFd;
+
+    listener.set_nonblocking(true).ok()?;
+    let deadline = Instant::now() + timeout;
+    loop {
+        if cancelled.load(Ordering::Acquire) {
+            return None;
+        }
+        match listener.accept() {
+            Ok((core, _)) => {
+                let _ = core.set_nonblocking(false);
+                return Some(core);
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {}
+            Err(_) => return None,
+        }
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return None;
+        }
+        let mut fds = [
+            libc::pollfd { fd: listener.as_raw_fd(), events: libc::POLLIN, revents: 0 },
+            libc::pollfd { fd: wake_rx.as_raw_fd(), events: libc::POLLIN, revents: 0 },
+        ];
+        let wait_ms = left.as_millis().clamp(1, i32::MAX as u128) as libc::c_int;
+        // SAFETY: `fds` points to two valid `pollfd` entries whose descriptors stay open for this call.
+        let ready = unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, wait_ms) };
+        if ready < 0 {
+            if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {
+                continue;
+            }
+            return None;
+        }
+        if ready == 0 {
+            return None;
+        }
+        if (fds[1].revents & (libc::POLLIN | libc::POLLHUP | libc::POLLERR | libc::POLLNVAL)) != 0 {
+            return None;
+        }
+        if (fds[0].revents & (libc::POLLERR | libc::POLLNVAL)) != 0 {
+            return None;
+        }
+    }
+}
 
 static ENABLED: AtomicBool = AtomicBool::new(false);
 static STARTED: AtomicBool = AtomicBool::new(false);
@@ -35,7 +114,9 @@ type ManagedObjects = HashMap<OwnedObjectPath, HashMap<String, HashMap<String, O
 
 /// Turns looking for phones over Bluetooth on or off.
 pub fn set_enabled(on: bool) {
-    ENABLED.store(on, Ordering::Relaxed);
+    if ENABLED.swap(on, Ordering::Relaxed) != on {
+        pace::poke();
+    }
 }
 
 /// Starts the loop (once); it only acts while [`set_enabled`] is on.
@@ -71,8 +152,14 @@ impl Profile {
         let socket = UnixStream::from(std::os::fd::OwnedFd::from(fd));
         let Ok(listener) = TcpListener::bind(("127.0.0.1", 0)) else { return };
         let Ok(forward) = listener.local_addr() else { return };
+        let Ok((wake_rx, wake_tx)) = std::io::pipe() else { return };
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let accept_cancel = AcceptCancel::new(cancelled.clone(), wake_tx);
+        let worker_cancelled = cancelled.clone();
         let piped = std::thread::Builder::new().name("bt-link-pipe".into()).spawn(move || {
-            if let Ok((core, _)) = listener.accept() {
+            if let Some(core) = accept_pending(&listener, &wake_rx, &worker_cancelled, ACCEPT_TIMEOUT) {
+                drop(listener);
+                drop(wake_rx);
                 let _ = core.set_nodelay(true);
                 pipe(socket, core);
             }
@@ -84,6 +171,7 @@ impl Profile {
         let connected = self.connected.clone();
         *self.last.lock().unwrap_or_else(|e| e.into_inner()) = Some(device);
         crate::core_host::spawn(async move {
+            let _accept_cancel = accept_cancel;
             match node.connect_bluetooth(forward).await {
                 Ok(phone) => {
                     connected.store(true, Ordering::SeqCst);
@@ -108,32 +196,45 @@ fn run(node: Node) {
         Ok(conn) => conn,
         Err(e) => {
             tracing::info!(error = %e, "no D-Bus system bus: no Bluetooth links");
+            no_bus_loop();
             return;
         }
     };
     let mut registered = false;
     // Which BlueZ device turned out to be which phone.
     let mut known: HashMap<DeviceId, OwnedObjectPath> = HashMap::new();
-    let mut wait = FIRST_WAIT;
+    let mut pacer = Pacer::default();
+    let mut phones: Vec<(OwnedObjectPath, String)> = Vec::new();
     loop {
-        std::thread::sleep(wait);
+        let poked = pace::sleep(pace::LOOK_EVERY);
         if !ENABLED.load(Ordering::Relaxed) {
-            wait = FIRST_WAIT;
+            pacer.off();
+            pace::report(LinkStatus::Off);
             continue;
         }
         let wanted = node.bluetooth_wanted();
-        if wanted.is_empty() {
-            wait = FIRST_WAIT;
+        if pacer.should_look(Instant::now(), poked, !wanted.is_empty()) {
+            pacer.looked(Instant::now(), crate::platform::radios::read().1);
+            phones = paired_phones(&conn);
+        }
+        let status = pace::status_of(&Facts {
+            enabled: true,
+            radio_on: pacer.radio(),
+            paired_phones: phones.len(),
+            connected: pace::connected(),
+            phone_offline: !wanted.is_empty(),
+        });
+        pace::report(status);
+        if !pacer.should_try(Instant::now(), status, poked) {
             continue;
         }
         if !registered {
             registered = register(&conn);
             if !registered {
-                wait = LONGEST_WAIT;
+                pacer.tried(Instant::now(), false);
                 continue;
             }
         }
-        let phones = paired_phones(&conn);
         let mut linked = false;
         for path in likeliest_first(&phones, &wanted, &known) {
             connected.store(false, Ordering::SeqCst);
@@ -157,7 +258,18 @@ fn run(node: Node) {
             }
         }
         *last.lock().unwrap_or_else(|e| e.into_inner()) = None;
-        wait = if linked { FIRST_WAIT } else { (wait * 2).min(LONGEST_WAIT) };
+        if let Some(wait) = pacer.tried(Instant::now(), linked) {
+            tracing::info!(retry_in = wait.as_secs(), "no phone answered over Bluetooth");
+        }
+    }
+}
+
+/// Without the system bus there's no BlueZ: Settings says so while the switch is on.
+fn no_bus_loop() {
+    loop {
+        let on = ENABLED.load(Ordering::Relaxed);
+        pace::report(if on { LinkStatus::NoAdapter } else { LinkStatus::Off });
+        pace::sleep(pace::RECHECK_EVERY);
     }
 }
 
@@ -303,5 +415,55 @@ mod tests {
         assert_eq!(likeliest_first(&phones, &wanted, &HashMap::new()), vec![path("/b"), path("/a")]);
         let known = HashMap::from([(pixel, path("/a"))]);
         assert_eq!(likeliest_first(&phones, &wanted, &known), vec![path("/a"), path("/b")]);
+    }
+
+    #[test]
+    fn accept_pending_cancels_when_startup_drops_before_connect() {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let (wake_rx, wake_tx) = std::io::pipe().unwrap();
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let cancel = AcceptCancel::new(cancelled.clone(), wake_tx);
+
+        let started = Instant::now();
+        let worker = std::thread::spawn(move || {
+            accept_pending(&listener, &wake_rx, &cancelled, Duration::from_secs(10)).is_some()
+        });
+        std::thread::sleep(Duration::from_millis(30));
+        drop(cancel);
+
+        assert!(!worker.join().unwrap());
+        assert!(started.elapsed() < Duration::from_secs(2));
+    }
+
+    #[test]
+    fn accept_pending_times_out_without_connection() {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let (wake_rx, wake_tx) = std::io::pipe().unwrap();
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let _cancel = AcceptCancel::new(cancelled.clone(), wake_tx);
+
+        assert!(accept_pending(&listener, &wake_rx, &cancelled, Duration::from_millis(40)).is_none());
+    }
+
+    #[test]
+    fn accept_pending_accepts_stream_and_survives_later_cancel() {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let addr = listener.local_addr().unwrap();
+        let (wake_rx, wake_tx) = std::io::pipe().unwrap();
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let cancel = AcceptCancel::new(cancelled.clone(), wake_tx);
+
+        let worker = std::thread::spawn(move || {
+            accept_pending(&listener, &wake_rx, &cancelled, Duration::from_secs(5))
+        });
+        let mut client = TcpStream::connect(addr).unwrap();
+        let mut server = worker.join().unwrap().expect("accepted core stream");
+        // Dropping startup cancel after accept must not disrupt the connected stream.
+        drop(cancel);
+
+        client.write_all(b"ping").unwrap();
+        let mut buf = [0u8; 4];
+        server.read_exact(&mut buf).unwrap();
+        assert_eq!(&buf, b"ping");
     }
 }

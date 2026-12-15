@@ -18,9 +18,10 @@ use bytes::Bytes;
 use iroh::endpoint::{RecvStream, SendStream};
 pub use nectarlink_protocol::messages::{
     StorageChanged, StorageDelete, StorageEntries, StorageEntry, StorageList, StorageMkdir, StorageRead,
-    StorageReadMeta, StorageRename, StorageWriteAccept, StorageWriteDone, StorageWriteOffer,
-    is_valid_storage_dir_path, is_valid_storage_id, is_valid_storage_name, is_valid_storage_path,
-    storage::{MOUNT as STORAGE_MOUNT, READ as STORAGE_READ, WRITE as STORAGE_WRITE},
+    StorageReadMeta, StorageRename, StorageThumb, StorageThumbData, StorageWriteAccept, StorageWriteDone,
+    StorageWriteOffer, is_valid_storage_dir_path, is_valid_storage_id, is_valid_storage_name,
+    is_valid_storage_path,
+    storage::{MOUNT as STORAGE_MOUNT, READ as STORAGE_READ, THUMB as STORAGE_THUMB, WRITE as STORAGE_WRITE},
 };
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode, MAX_FRAME_LEN,
@@ -28,6 +29,7 @@ use nectarlink_protocol::{
     read_frame, write_frame,
 };
 use tokio::io::{AsyncSeekExt, AsyncWriteExt};
+use tokio_util::sync::CancellationToken;
 
 use crate::{
     Error, NodeEvent, Result,
@@ -93,6 +95,15 @@ pub(crate) struct StorageState {
     prompted: HashSet<DeviceId>,
     open_folders: HashMap<DeviceId, HashSet<String>>,
     last_changed: HashMap<(DeviceId, String), Instant>,
+    /// Read/write streams running now, so taking access away stops them too.
+    active: HashMap<DeviceId, HashMap<u64, ActiveStream>>,
+    next_active: u64,
+}
+
+#[derive(Debug)]
+struct ActiveStream {
+    cancel: CancellationToken,
+    relay: bool,
 }
 
 impl StorageState {
@@ -146,11 +157,71 @@ impl StorageState {
         peers
     }
 
+    fn begin_active(&mut self, peer: DeviceId, relay: bool) -> (u64, CancellationToken) {
+        let id = self.next_active;
+        self.next_active += 1;
+        let cancel = CancellationToken::new();
+        self.active.entry(peer).or_default().insert(id, ActiveStream { cancel: cancel.clone(), relay });
+        (id, cancel)
+    }
+
+    fn end_active(&mut self, peer: &DeviceId, id: u64) {
+        if let Some(streams) = self.active.get_mut(peer) {
+            streams.remove(&id);
+            if streams.is_empty() {
+                self.active.remove(peer);
+            }
+        }
+    }
+
+    /// Removes this peer's state and stops every stream it had in progress.
     pub fn remove_peer(&mut self, peer: &DeviceId) {
         self.prompted.remove(peer);
         self.open_folders.remove(peer);
         self.last_changed.retain(|(p, _), _| p != peer);
+        if let Some(streams) = self.active.remove(peer) {
+            for stream in streams.into_values() {
+                stream.cancel.cancel();
+            }
+        }
     }
+
+    /// Stops only streams using away mode, when remote file access is revoked.
+    pub fn remove_remote_peer(&mut self, peer: &DeviceId) {
+        let Some(streams) = self.active.get_mut(peer) else { return };
+        let relay: Vec<u64> = streams.iter().filter_map(|(id, s)| s.relay.then_some(*id)).collect();
+        for id in relay {
+            if let Some(stream) = streams.remove(&id) {
+                stream.cancel.cancel();
+            }
+        }
+        if streams.is_empty() {
+            self.active.remove(peer);
+        }
+    }
+}
+
+/// A storage stream's place in [`StorageState::active`]; dropping it unregisters.
+struct ActiveStorage {
+    shared: Arc<Shared>,
+    peer: DeviceId,
+    id: u64,
+    cancel: CancellationToken,
+}
+
+impl Drop for ActiveStorage {
+    fn drop(&mut self) {
+        self.shared.storage.lock().unwrap_or_else(|e| e.into_inner()).end_active(&self.peer, self.id);
+    }
+}
+
+/// Marks a stream active before its permission checks: access removed either
+/// before or just after them cannot slip past both.
+fn begin_active(shared: &Arc<Shared>, session: &Session) -> ActiveStorage {
+    let peer = session.peer;
+    let relay = session.path() == crate::ConnectionPath::Relay;
+    let (id, cancel) = shared.storage.lock().unwrap_or_else(|e| e.into_inner()).begin_active(peer, relay);
+    ActiveStorage { shared: shared.clone(), peer, id, cancel }
 }
 
 fn peer_offers(shared: &Shared, peer: &DeviceId, cap: &str) -> Result<bool> {
@@ -212,7 +283,7 @@ fn check_phone_allowed(
 }
 
 /// Whether this device is a phone or tablet, sharing its own storage.
-fn serves_phone_storage(shared: &Shared) -> bool {
+pub(crate) fn serves_phone_storage(shared: &Shared) -> bool {
     matches!(
         shared.local.read().unwrap_or_else(|e| e.into_inner()).device.kind,
         nectarlink_protocol::messages::DeviceKind::Phone | nectarlink_protocol::messages::DeviceKind::Tablet
@@ -242,7 +313,10 @@ pub(crate) async fn notify_changed(shared: &Arc<Shared>, path: String) {
         return;
     };
     for peer in peers {
-        if shared.toggle_on(&peer, TOGGLE)
+        // A phone's `storage` toggle gates access to the phone. On a PC the
+        // same toggle means browsing that phone here, so it must not silence
+        // changes in the PC folders the phone is allowed to browse.
+        if (!serves_phone_storage(shared) || shared.toggle_on(&peer, TOGGLE))
             && let Some(session) = shared.session(&peer)
         {
             if session.path() == crate::ConnectionPath::Relay && !shared.toggle_on(&peer, REMOTE_FILES_TOGGLE)
@@ -256,6 +330,56 @@ pub(crate) async fn notify_changed(shared: &Arc<Shared>, path: String) {
 
 async fn notify_parent_changed(shared: &Arc<Shared>, path: &str) {
     notify_changed(shared, parent_dir_of(path).to_owned()).await;
+}
+
+/// Borrowed view of [`StorageEntries`] with identical CBOR wire layout, used to
+/// size and serialize paginated slices without cloning candidate pages.
+#[derive(serde::Serialize)]
+struct StorageEntriesRef<'a> {
+    entries: &'a [StorageEntry],
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    more: bool,
+}
+
+/// Sanitizes, sorts, paginates, and frames a `storage.entries` reply so it
+/// fits within `max_frame_len`.
+fn build_storage_list_reply(
+    raw_entries: Vec<StorageEntry>,
+    offset: u64,
+    reply_to: Option<u64>,
+    max_frame_len: usize,
+) -> Result<Envelope> {
+    let mut keyed: Vec<(StorageEntry, String)> = raw_entries
+        .into_iter()
+        .filter_map(StorageEntry::sanitized)
+        .map(|e| {
+            let lower = e.name.to_lowercase();
+            (e, lower)
+        })
+        .collect();
+    // Sort directories first, then case-insensitively by name with original tie-break.
+    keyed.sort_by(|(a, a_lower), (b, b_lower)| {
+        b.is_dir.cmp(&a.is_dir).then_with(|| a_lower.cmp(b_lower)).then_with(|| a.name.cmp(&b.name))
+    });
+    // From `offset`, as many as fit one frame; the rest are another page (`more`).
+    let offset = usize::try_from(offset).unwrap_or(usize::MAX);
+    let entries: Vec<StorageEntry> = keyed.into_iter().skip(offset).map(|(e, _)| e).collect();
+    let left = entries.len();
+    let mut count = left;
+    let mut frame_buf = Vec::new();
+    loop {
+        let more = count < left;
+        let body = StorageEntriesRef { entries: &entries[..count], more };
+        let candidate = Envelope::new(types::STORAGE_ENTRIES, &body)?.reply_to(reply_to);
+        frame_buf.clear();
+        candidate.write_cbor(&mut frame_buf);
+        if frame_buf.len() <= max_frame_len || count == 0 {
+            return Ok(candidate);
+        }
+        // A quarter at a time: one at a time meant thousands of
+        // 1 MiB encodings for a big folder.
+        count = (count * 3 / 4).min(count.saturating_sub(1));
+    }
 }
 
 /// Handles incoming `storage.*` messages on the control stream.
@@ -294,32 +418,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 .unwrap_or_else(|e| Err(StorageError::Failed(e.to_string())));
             match res {
                 Ok(raw_entries) => {
-                    let mut entries: Vec<StorageEntry> =
-                        raw_entries.into_iter().filter_map(StorageEntry::sanitized).collect();
-                    // Sort directories first, then case-insensitively by name.
-                    entries.sort_by(|a, b| {
-                        b.is_dir
-                            .cmp(&a.is_dir)
-                            .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
-                            .then_with(|| a.name.cmp(&b.name))
-                    });
-                    // From `offset`, as many as fit one frame; the rest are
-                    // another page (`more`).
-                    let mut entries: Vec<StorageEntry> =
-                        entries.into_iter().skip(usize::try_from(req.offset).unwrap_or(usize::MAX)).collect();
-                    let left = entries.len();
-                    let reply = loop {
-                        let more = entries.len() < left;
-                        let body = StorageEntries { entries: entries.clone(), more };
-                        let candidate = Envelope::new(types::STORAGE_ENTRIES, &body)?.reply_to(env.id);
-                        if candidate.to_cbor().len() <= MAX_FRAME_LEN || entries.is_empty() {
-                            break candidate;
-                        }
-                        // A quarter at a time: one at a time meant thousands of
-                        // 1 MiB encodings for a big folder.
-                        let new_len = (entries.len() * 3 / 4).min(entries.len().saturating_sub(1));
-                        entries.truncate(new_len);
-                    };
+                    let reply = build_storage_list_reply(raw_entries, req.offset, env.id, MAX_FRAME_LEN)?;
                     session.send(reply).await?;
                 }
                 Err(err) => {
@@ -428,6 +527,55 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             }
             Ok(true)
         }
+        types::STORAGE_THUMB => {
+            let req = match env.body::<StorageThumb>() {
+                Ok(r) if r.is_valid() => r,
+                _ => {
+                    let reply =
+                        Envelope::error(ErrorCode::BadMessage, "invalid storage.thumb path").reply_to(env.id);
+                    session.send(reply).await?;
+                    return Ok(true);
+                }
+            };
+            if !shared.we_offer(STORAGE_READ) {
+                session
+                    .send(
+                        Envelope::error(
+                            ErrorCode::Unsupported,
+                            format!("{STORAGE_READ} is not offered by this device"),
+                        )
+                        .reply_to(env.id),
+                    )
+                    .await?;
+                return Ok(true);
+            }
+            if let Err((code, msg)) = check_phone_allowed(shared, &peer, STORAGE_THUMB) {
+                session.send(Envelope::error(code, msg).reply_to(env.id)).await?;
+                return Ok(true);
+            }
+            let platform = shared.platform.clone();
+            let path = req.path;
+            let res = tokio::task::spawn_blocking(move || platform.storage_thumb(&path))
+                .await
+                .unwrap_or_else(|e| Err(StorageError::Failed(e.to_string())));
+            match res {
+                Ok(data) if !data.is_empty() && data.len() <= storage::MAX_THUMB_BYTES => {
+                    let body = StorageThumbData { data };
+                    let reply = Envelope::new(types::STORAGE_THUMB_DATA, &body)?.reply_to(env.id);
+                    session.send(reply).await?;
+                }
+                Ok(_) => {
+                    session
+                        .send(Envelope::error(ErrorCode::NotFound, "no thumbnail").reply_to(env.id))
+                        .await?;
+                }
+                Err(err) => {
+                    let (code, msg) = err.into_code_and_msg();
+                    session.send(Envelope::error(code, msg).reply_to(env.id)).await?;
+                }
+            }
+            Ok(true)
+        }
         types::STORAGE_CHANGED => {
             if let Ok(changed) = env.body::<StorageChanged>()
                 && changed.is_valid()
@@ -444,10 +592,11 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
 /// Serves an incoming `storage/read` stream on the phone (`docs/protocol/storage.md` §4.1).
 pub(crate) async fn serve_read(
     shared: Arc<Shared>,
-    peer: DeviceId,
+    session: &Session,
     mut send: SendStream,
     mut recv: RecvStream,
 ) {
+    let peer = session.peer;
     let Ok(Ok(Some(bytes))) = tokio::time::timeout(STREAM_TIMEOUT, read_frame(&mut recv)).await else {
         return;
     };
@@ -463,10 +612,23 @@ pub(crate) async fn serve_read(
             return;
         }
     };
+    let active = begin_active(&shared, session);
+    if serves_phone_storage(&shared)
+        && shared.toggle_on(&peer, TOGGLE)
+        && let Err(refusal) =
+            crate::proximity::check(&shared, session, crate::proximity::Trusted::Storage).await
+    {
+        let _ = write_frame(&mut send, &refusal.reply_to(env.id).to_cbor()).await;
+        let _ = send.finish();
+        return;
+    }
     if let Err((code, msg)) = check_phone_allowed(&shared, &peer, STORAGE_READ) {
         let reply = Envelope::error(code, msg).reply_to(env.id);
         let _ = write_frame(&mut send, &reply.to_cbor()).await;
         let _ = send.finish();
+        return;
+    }
+    if active.cancel.is_cancelled() {
         return;
     }
 
@@ -541,7 +703,10 @@ pub(crate) async fn serve_read(
         }
     });
 
-    while let Some(chunk) = rx.recv().await {
+    while let Some(chunk) = tokio::select! {
+        () = active.cancel.cancelled() => return,
+        chunk = rx.recv() => chunk,
+    } {
         match chunk {
             Ok(bytes) => {
                 if send.write_chunk(bytes).await.is_err() {
@@ -579,6 +744,18 @@ impl Drop for Writing {
     }
 }
 
+fn staging_id(id: &str) -> String {
+    let mut out = String::with_capacity(id.len());
+    for b in id.bytes() {
+        if b.is_ascii_alphanumeric() || b == b'-' || b == b'_' {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
 fn staging_file_path(shared: &Shared, peer: &DeviceId, offer: &StorageWriteOffer) -> PathBuf {
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
@@ -591,16 +768,17 @@ fn staging_file_path(shared: &Shared, peer: &DeviceId, offer: &StorageWriteOffer
         .incoming_dir()
         .join("storage")
         .join(peer.to_string())
-        .join(format!("{}-{path_hash:016x}.part", offer.id))
+        .join(format!("{}-{path_hash:016x}.part", staging_id(&offer.id)))
 }
 
 /// Serves an incoming `storage/write` stream on the phone (`docs/protocol/storage.md` §4.2).
 pub(crate) async fn serve_write(
     shared: Arc<Shared>,
-    peer: DeviceId,
+    session: &Session,
     mut send: SendStream,
     mut recv: RecvStream,
 ) {
+    let peer = session.peer;
     let Ok(Ok(Some(bytes))) = tokio::time::timeout(STREAM_TIMEOUT, read_frame(&mut recv)).await else {
         return;
     };
@@ -616,10 +794,23 @@ pub(crate) async fn serve_write(
             return;
         }
     };
+    let active = begin_active(&shared, session);
+    if serves_phone_storage(&shared)
+        && shared.toggle_on(&peer, TOGGLE)
+        && let Err(refusal) =
+            crate::proximity::check(&shared, session, crate::proximity::Trusted::Storage).await
+    {
+        let _ = write_frame(&mut send, &refusal.reply_to(env.id).to_cbor()).await;
+        let _ = send.finish();
+        return;
+    }
     if let Err((code, msg)) = check_phone_allowed(&shared, &peer, STORAGE_WRITE) {
         let reply = Envelope::error(code, msg).reply_to(env.id);
         let _ = write_frame(&mut send, &reply.to_cbor()).await;
         let _ = send.finish();
+        return;
+    }
+    if active.cancel.is_cancelled() {
         return;
     }
 
@@ -684,7 +875,14 @@ pub(crate) async fn serve_write(
 
     let mut received = have;
     while received < offer.size {
-        match tokio::time::timeout(STREAM_TIMEOUT, recv.read_chunk(CHUNK_SIZE)).await {
+        let read = tokio::select! {
+            () = active.cancel.cancelled() => {
+                let _ = file.flush().await;
+                return;
+            }
+            read = tokio::time::timeout(STREAM_TIMEOUT, recv.read_chunk(CHUNK_SIZE)) => read,
+        };
+        match read {
             Ok(Ok(Some(chunk))) => {
                 if chunk.is_empty() {
                     break;
@@ -868,6 +1066,30 @@ pub(crate) async fn delete(
     let req = Envelope::new(types::STORAGE_DELETE, &body)?;
     session.request(req, REQUEST_TIMEOUT).await?.expect(types::OK)?;
     Ok(())
+}
+
+/// Fetches a small JPEG thumbnail (<= 32 KiB, ~256 px) for a photo or video at
+/// `path` on `session` (`storage.thumb`).
+pub(crate) async fn thumb(shared: &Arc<Shared>, session: &Arc<Session>, path: String) -> Result<Vec<u8>> {
+    let body = StorageThumb { path };
+    if !body.is_valid() {
+        return Err(Error::Protocol("invalid storage thumb path".into()));
+    }
+    if !peer_offers(shared, &session.peer, STORAGE_READ)?
+        || !peer_offers(shared, &session.peer, STORAGE_THUMB)?
+    {
+        return Err(Error::Unsupported);
+    }
+    if !pc_allows(shared, &session.peer)? {
+        return Err(Error::Denied);
+    }
+    let req = Envelope::new(types::STORAGE_THUMB, &body)?;
+    let reply = session.request(req, REQUEST_TIMEOUT).await?;
+    let thumb: StorageThumbData = reply.expect_body(types::STORAGE_THUMB_DATA)?;
+    if !thumb.is_valid() {
+        return Err(Error::Protocol("invalid storage thumbnail".into()));
+    }
+    Ok(thumb.data)
 }
 
 /// Opens a ranged read stream for `path` on `session`, returning the
@@ -1142,6 +1364,31 @@ impl FolderStorage {
         Ok(canon)
     }
 
+    /// Resolves an existing entry relative to `root` without following a
+    /// symlink at the final path segment. Intermediate symlinks must still
+    /// resolve inside `canonical_root`, and the returned path is never
+    /// `canonical_root` itself.
+    fn resolve_entry(&self, rel: &str) -> std::result::Result<(PathBuf, std::fs::Metadata), StorageError> {
+        if !is_valid_storage_path(rel) {
+            return Err(StorageError::Invalid("invalid storage path".into()));
+        }
+        let canon_root = self.canonical_root()?;
+        let (parent_rel, name) = match rel.rsplit_once('/') {
+            Some((parent, name)) => (parent, name),
+            None => ("", rel),
+        };
+        let parent = self.resolve_existing(parent_rel, true)?;
+        let entry = parent.join(name);
+        if self.is_blocked(&entry) {
+            return Err(StorageError::Denied);
+        }
+        let meta = std::fs::symlink_metadata(&entry).map_err(|_| StorageError::NotFound)?;
+        if entry == canon_root {
+            return Err(StorageError::Denied);
+        }
+        Ok((entry, meta))
+    }
+
     /// Resolves a destination path (whose final segment or parent directories
     /// might not exist yet) inside `root`, rejecting any symlink along the
     /// existing prefix that points outside `canonical_root`.
@@ -1282,17 +1529,25 @@ impl FolderStorage {
     }
 
     pub fn rename(&self, from: &str, to: &str, replace: bool) -> std::result::Result<(), StorageError> {
-        let src = self.resolve_existing(from, false)?;
+        let (src, src_meta) = self.resolve_entry(from)?;
         let dst = self.resolve_target(to)?;
         // A rename replaces another file only when asked to, and only a file
         // with a file, never a folder or a link (a case-only rename on a
         // case-insensitive disk finds itself, which is fine).
-        if let Ok(existing) = std::fs::symlink_metadata(&dst)
-            && std::fs::canonicalize(&dst).ok().as_ref() != Some(&src)
-        {
-            let file_over_file = existing.file_type().is_file() && src.is_file();
-            if !(replace && file_over_file) {
-                return Err(StorageError::Failed("a file or folder with that name already exists".into()));
+        if let Ok(existing) = std::fs::symlink_metadata(&dst) {
+            let same_entry = !src_meta.file_type().is_symlink()
+                && !existing.file_type().is_symlink()
+                && matches!(
+                    (std::fs::canonicalize(&src), std::fs::canonicalize(&dst)),
+                    (Ok(cs), Ok(cd)) if cs == cd
+                );
+            if !same_entry {
+                let file_over_file = existing.file_type().is_file() && src_meta.file_type().is_file();
+                if !(replace && file_over_file) {
+                    return Err(StorageError::Failed(
+                        "a file or folder with that name already exists".into(),
+                    ));
+                }
             }
         }
         if let Some(parent) = dst.parent() {
@@ -1305,10 +1560,15 @@ impl FolderStorage {
     }
 
     pub fn delete(&self, path: &str, confirmed: bool) -> std::result::Result<(), StorageError> {
-        let target = self.resolve_existing(path, false)?;
-        let md = std::fs::metadata(&target).map_err(|_| StorageError::NotFound)?;
+        let (target, meta) = self.resolve_entry(path)?;
+        if meta.file_type().is_symlink() {
+            if !confirmed {
+                return Err(StorageError::Denied);
+            }
+            return remove_symlink(&target).map_err(|e| StorageError::Failed(e.to_string()));
+        }
         if let Some(trash_dir) = &self.trash_dir
-            && md.is_file()
+            && meta.is_file()
             && is_media_extension(&target)
         {
             std::fs::create_dir_all(trash_dir).map_err(|e| StorageError::Failed(e.to_string()))?;
@@ -1327,11 +1587,22 @@ impl FolderStorage {
         if !confirmed {
             return Err(StorageError::Denied);
         }
-        if md.is_dir() {
+        if meta.is_dir() {
             std::fs::remove_dir_all(&target).map_err(|e| StorageError::Failed(e.to_string()))
         } else {
             std::fs::remove_file(&target).map_err(|e| StorageError::Failed(e.to_string()))
         }
+    }
+}
+
+fn remove_symlink(path: &Path) -> std::io::Result<()> {
+    #[cfg(windows)]
+    {
+        std::fs::remove_file(path).or_else(|_| std::fs::remove_dir(path))
+    }
+    #[cfg(not(windows))]
+    {
+        std::fs::remove_file(path)
     }
 }
 
@@ -1432,6 +1703,20 @@ mod tests {
     }
 
     #[test]
+    fn staging_ids_are_filename_safe_and_unambiguous() {
+        assert_eq!(staging_id("abcXYZ09-_"), "abcXYZ09-_");
+        for id in ["upload:1", "star*?", "<|>", "a%", "a%3A", "quote\""] {
+            let encoded = staging_id(id);
+            assert!(
+                encoded.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'%')),
+                "{id} became {encoded}"
+            );
+        }
+        assert_eq!(staging_id("upload:1"), "upload%3A1");
+        assert_ne!(staging_id("a:"), staging_id("a%3A"), "escaping must not collide");
+    }
+
+    #[test]
     fn folder_storage_rejects_traversal_and_symlinks_outside_root() {
         let root_dir = tempfile::tempdir().unwrap();
         let outside_dir = tempfile::tempdir().unwrap();
@@ -1485,5 +1770,165 @@ mod tests {
         storage_with_block.blocked_prefixes.push(blocked_sub.clone());
         assert_eq!(storage_with_block.mkdir("Private/Sub/Nested"), Err(StorageError::Denied));
         assert!(!blocked_sub.join("Sub").exists(), "must not create directories inside a blocked prefix");
+    }
+
+    #[test]
+    fn removing_a_device_cancels_its_active_storage_streams() {
+        let peer = DeviceId([1; 32]);
+        let other = DeviceId([2; 32]);
+        let mut state = StorageState::default();
+        let (first_id, first) = state.begin_active(peer, false);
+        let (_, second) = state.begin_active(peer, true);
+        let (_, unrelated) = state.begin_active(other, false);
+
+        state.end_active(&peer, first_id);
+        state.remove_peer(&peer);
+
+        assert!(!first.is_cancelled(), "finished streams are not marked active");
+        assert!(second.is_cancelled());
+        assert!(!unrelated.is_cancelled());
+    }
+
+    #[test]
+    fn removing_remote_access_cancels_only_relay_storage_streams() {
+        let peer = DeviceId([1; 32]);
+        let mut state = StorageState::default();
+        let (_, direct) = state.begin_active(peer, false);
+        let (_, relay) = state.begin_active(peer, true);
+
+        state.remove_remote_peer(&peer);
+
+        assert!(!direct.is_cancelled());
+        assert!(relay.is_cancelled());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn delete_and_rename_operate_on_symlinks_not_their_targets() {
+        use std::os::unix::fs::symlink;
+
+        let root = tempfile::tempdir().unwrap();
+        let trash = tempfile::tempdir().unwrap();
+        let storage = FolderStorage::new(root.path()).with_trash_dir(trash.path());
+
+        std::fs::write(root.path().join("real.jpg"), "photo").unwrap();
+        std::fs::create_dir(root.path().join("real_dir")).unwrap();
+        std::fs::write(root.path().join("real_dir/keep.txt"), "safe").unwrap();
+
+        symlink(root.path().join("real.jpg"), root.path().join("link.jpg")).unwrap();
+        symlink(root.path().join("real_dir"), root.path().join("link_dir")).unwrap();
+        symlink(".", root.path().join("link_root")).unwrap();
+
+        // Media-named symlink must require confirmation and never trash its target.
+        assert_eq!(storage.delete("link.jpg", false), Err(StorageError::Denied));
+        storage.delete("link.jpg", true).unwrap();
+        assert!(std::fs::symlink_metadata(root.path().join("link.jpg")).is_err());
+        assert_eq!(std::fs::read_to_string(root.path().join("real.jpg")).unwrap(), "photo");
+        assert!(std::fs::read_dir(trash.path()).unwrap().next().is_none());
+
+        // Renaming a symlink moves the link, leaving the target untouched.
+        storage.rename("link_dir", "moved_link", false).unwrap();
+        assert!(std::fs::symlink_metadata(root.path().join("link_dir")).is_err());
+        assert!(std::fs::symlink_metadata(root.path().join("moved_link")).unwrap().file_type().is_symlink());
+        assert_eq!(std::fs::read_to_string(root.path().join("real_dir/keep.txt")).unwrap(), "safe");
+
+        // Deleting a directory symlink removes only the link, never the target directory.
+        storage.delete("moved_link", true).unwrap();
+        assert!(std::fs::symlink_metadata(root.path().join("moved_link")).is_err());
+        assert_eq!(std::fs::read_to_string(root.path().join("real_dir/keep.txt")).unwrap(), "safe");
+
+        // Deleting a symlink to `.` removes only the link, never the storage root.
+        storage.delete("link_root", true).unwrap();
+        assert!(std::fs::symlink_metadata(root.path().join("link_root")).is_err());
+        assert!(root.path().exists());
+        assert_eq!(std::fs::read_to_string(root.path().join("real.jpg")).unwrap(), "photo");
+        assert_eq!(std::fs::read_to_string(root.path().join("real_dir/keep.txt")).unwrap(), "safe");
+    }
+
+    #[test]
+    fn storage_list_reply_sorts_dirs_first_case_insensitively_with_tiebreak() {
+        let entry = |name: &str, is_dir: bool| StorageEntry {
+            name: name.into(),
+            size: if is_dir { 42 } else { 10 },
+            modified: 1_700_000_000_000,
+            is_dir,
+        };
+        let raw = vec![
+            entry("zeta.txt", false),
+            entry("beta.txt", false),
+            entry("Beta.txt", false),
+            entry("alpha.txt", false),
+            entry("photos", true),
+            entry("Docs", true),
+            entry("docs", true),
+            entry("../bad", false),
+        ];
+        let env = build_storage_list_reply(raw, 0, Some(7), MAX_FRAME_LEN).unwrap();
+        assert_eq!(env.re, Some(7));
+        let body: StorageEntries = env.expect_body(types::STORAGE_ENTRIES).unwrap();
+        assert!(!body.more);
+        let names: Vec<(&str, bool)> = body.entries.iter().map(|e| (e.name.as_str(), e.is_dir)).collect();
+        assert_eq!(
+            names,
+            vec![
+                ("Docs", true),
+                ("docs", true),
+                ("photos", true),
+                ("alpha.txt", false),
+                ("Beta.txt", false),
+                ("beta.txt", false),
+                ("zeta.txt", false),
+            ]
+        );
+        assert_eq!(body.entries[0].size, 0, "sanitized directories report zero size");
+    }
+
+    #[test]
+    fn storage_list_reply_pages_within_frame_limit_and_matches_wire_format() {
+        let raw: Vec<StorageEntry> = (0..25)
+            .map(|i| StorageEntry {
+                name: format!("file-{i:02}.txt"),
+                size: i as u64 * 100,
+                modified: 1_700_000_000_000 + i as i64,
+                is_dir: false,
+            })
+            .collect();
+
+        // Borrowed serialization matches owned `StorageEntries` byte for byte.
+        for more in [false, true] {
+            let owned =
+                Envelope::new(types::STORAGE_ENTRIES, &StorageEntries { entries: raw[..3].to_vec(), more })
+                    .unwrap()
+                    .reply_to(Some(9));
+            let borrowed =
+                Envelope::new(types::STORAGE_ENTRIES, &StorageEntriesRef { entries: &raw[..3], more })
+                    .unwrap()
+                    .reply_to(Some(9));
+            assert_eq!(borrowed.to_cbor(), owned.to_cbor());
+        }
+
+        // Paginating under a tight frame budget preserves offset, more, and order.
+        let limit = 256;
+        let mut collected = Vec::new();
+        let mut pages = 0usize;
+        loop {
+            let env = build_storage_list_reply(raw.clone(), collected.len() as u64, Some(1), limit).unwrap();
+            assert!(env.to_cbor().len() <= limit);
+            let body: StorageEntries = env.expect_body(types::STORAGE_ENTRIES).unwrap();
+            assert!(!body.entries.is_empty());
+            pages += 1;
+            collected.extend(body.entries);
+            if !body.more {
+                break;
+            }
+        }
+        assert!(pages > 1, "must split across multiple pages under a tight limit");
+        assert_eq!(collected, raw);
+
+        // Offset past the end returns an empty page with `more = false`.
+        let tail = build_storage_list_reply(raw, 100, Some(2), limit).unwrap();
+        let tail_body: StorageEntries = tail.expect_body(types::STORAGE_ENTRIES).unwrap();
+        assert!(tail_body.entries.is_empty());
+        assert!(!tail_body.more);
     }
 }

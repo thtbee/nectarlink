@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package app.nectarlink.android.mirror
+
+import app.nectarlink.android.mirror.MirrorRequests.Step
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** How a PC's mirror request reaches Android's prompt: by itself with asking off, asking with it on (#1420, #1435). */
+class MirrorConsentTest {
+    private fun byHelper(
+        available: Boolean = true,
+        inForeground: Boolean = false,
+        askOn: Boolean = false,
+        noPrompt: Boolean = false,
+        promptWaived: Boolean = true,
+    ) = MirrorRequests.openByHelper(available, inForeground, askOn, noPrompt, promptWaived)
+
+    @Test
+    fun theHelperOpensARequestWithAskingOffAndThePromptWaived() {
+        assertTrue(byHelper())
+    }
+
+    @Test
+    fun theGooglePlayBuildAlwaysWaitsForATap() {
+        assertFalse(byHelper(available = false))
+    }
+
+    @Test
+    fun aPcTheUserWantsAskedWaitsForATap() {
+        assertFalse(byHelper(askOn = true))
+    }
+
+    @Test
+    fun androidsPromptNeverPopsUpUninvited() {
+        // PROJECT_MEDIA not allowed (Elevated never granted it, or it was given back).
+        assertFalse(byHelper(promptWaived = false))
+    }
+
+    @Test
+    fun theOpenAppAndQuietRequestsGoTheirOwnWay() {
+        // In front, the consent screen opens by itself.
+        assertFalse(byHelper(inForeground = true))
+        // A request that goes without rather than ask never asks at all.
+        assertFalse(byHelper(noPrompt = true))
+    }
+
+    @Test
+    fun openedByTheHelperItSharesAtOnceSoundAndAll() {
+        assertEquals(Step.Share, MirrorRequests.firstStep(audio = false, openedUnasked = false, byHelper = true, askOn = false))
+        assertEquals(Step.Share, MirrorRequests.firstStep(audio = true, openedUnasked = false, byHelper = true, askOn = false))
+    }
+
+    @Test
+    fun openedByItselfItAsksOnlyAPcTheUserWantsAsked() {
+        assertEquals(Step.Ask, MirrorRequests.firstStep(audio = false, openedUnasked = true, byHelper = false, askOn = true))
+        // Asking off: no Allow or Cancel of NectarLink's own (#1435).
+        assertEquals(Step.Share, MirrorRequests.firstStep(audio = false, openedUnasked = true, byHelper = false, askOn = false))
+        // Asking turned on after the helper opened it still asks.
+        assertEquals(Step.Ask, MirrorRequests.firstStep(audio = false, openedUnasked = false, byHelper = true, askOn = true))
+    }
+
+    @Test
+    fun theSoundIsExplainedOtherwise() {
+        assertEquals(Step.ExplainSound, MirrorRequests.firstStep(audio = true, openedUnasked = false, byHelper = false, askOn = false))
+        assertEquals(Step.ExplainSound, MirrorRequests.firstStep(audio = true, openedUnasked = true, byHelper = false, askOn = true))
+        assertEquals(Step.ExplainSound, MirrorRequests.firstStep(audio = true, openedUnasked = false, byHelper = true, askOn = true))
+    }
+
+    @Test
+    fun aTappedRequestGoesStraightToAndroidsPrompt() {
+        assertEquals(Step.Share, MirrorRequests.firstStep(audio = false, openedUnasked = false, byHelper = false, askOn = true))
+        assertEquals(Step.Share, MirrorRequests.firstStep(audio = false, openedUnasked = false, byHelper = false, askOn = false))
+    }
+}

@@ -66,6 +66,10 @@ const MAGIC: &[u8; 4] = b"NLQU";
 const MAX_HELLO_BYTES: usize = 4096;
 pub(crate) const HELLO_TIMEOUT: Duration = Duration::from_secs(3);
 const ADB_RETRY_DELAY: Duration = Duration::from_secs(2);
+/// The longest wait between looks for an adb server while none answers.
+/// Starting one pokes the watch at once, so this only bounds how soon one
+/// another app starts is found (#1283).
+const ADB_RETRY_MAX_DELAY: Duration = Duration::from_secs(16);
 /// How often, at most, the adb server is started while adb can't be reached.
 const ADB_START_EVERY: Duration = Duration::from_secs(60);
 /// How often, at most, a profile port nothing answered on is tried again.
@@ -86,6 +90,7 @@ const _: () = assert!(RELAY_BATCH_BYTES >= FRAME_ROOM);
 /// user can grant DUMP to an app: nothing that decides pairing relies on it.
 const PHONE_PACKAGE: &str = "app.nectarlink";
 const WAKE_ACTION: &str = "app.nectarlink.action.USB_WAKE";
+const WAKE_FOREGROUND_EXTRA: &str = "app.nectarlink.extra.FOREGROUND_START";
 const WAKE_RECEIVER: &str = "app.nectarlink.android.service.UsbWakeReceiver";
 const WAKE_SERVICE: &str = "app.nectarlink.android.service.ConnectionService";
 /// How often, at most, a phone nobody answers on is woken.
@@ -114,7 +119,9 @@ impl Wake {
                 format!("am broadcast -n {PHONE_PACKAGE}/{WAKE_RECEIVER} -a {WAKE_ACTION} -f 32")
             }
             Wake::Service => {
-                format!("am start-foreground-service -n {PHONE_PACKAGE}/{WAKE_SERVICE} -a {WAKE_ACTION}")
+                format!(
+                    "am start-foreground-service -n {PHONE_PACKAGE}/{WAKE_SERVICE} -a {WAKE_ACTION} --ez {WAKE_FOREGROUND_EXTRA} true"
+                )
             }
         }
     }
@@ -539,6 +546,9 @@ fn bind_phone_listener(preferred_port: u16) -> Option<std::net::TcpListener> {
     listener
 }
 
+/// Maximum concurrent accepted connections on the phone loopback listener.
+const MAX_PHONE_LISTENER_CONNECTIONS: usize = 16;
+
 /// Starts the phone-side loopback TCP listener (`127.0.0.1:<preferred_port>`,
 /// falling back to an ephemeral port if busy). Returns the bound TCP port.
 pub(crate) fn start_phone_listener(shared: &Arc<Shared>, preferred_port: u16) -> Option<u16> {
@@ -550,6 +560,7 @@ pub(crate) fn start_phone_listener(shared: &Arc<Shared>, preferred_port: u16) ->
 
     let weak = Arc::downgrade(shared);
     let cancel = shared.cancel.clone();
+    let permits = Arc::new(tokio::sync::Semaphore::new(MAX_PHONE_LISTENER_CONNECTIONS));
     tokio::spawn(async move {
         loop {
             let accepted = tokio::select! {
@@ -567,9 +578,15 @@ pub(crate) fn start_phone_listener(shared: &Arc<Shared>, preferred_port: u16) ->
             if !peer_addr.ip().to_canonical().is_loopback() {
                 continue;
             }
+            let Ok(permit) = Arc::clone(&permits).try_acquire_owned() else {
+                tracing::debug!("USB listener at connection limit; dropping excess connection");
+                drop(stream);
+                continue;
+            };
             let _ = stream.set_nodelay(true);
             let Some(node) = weak.upgrade() else { return };
             tokio::spawn(async move {
+                let _permit = permit;
                 let local_name = node.local.read().unwrap_or_else(|e| e.into_inner()).device.name.clone();
                 let Ok(Ok(hello)) = tokio::time::timeout(HELLO_TIMEOUT, read_hello(&mut stream)).await else {
                     return;
@@ -691,6 +708,9 @@ pub(crate) fn start_adb_watcher(shared: &Arc<Shared>, adb_addr: SocketAddr) {
     tokio::spawn(async move {
         let mut active: HashMap<String, CancellationToken> = HashMap::new();
         let mut started_adb: Option<Instant> = None;
+        // Half the first wait, so the first look without a server waits ADB_RETRY_DELAY.
+        let mut retry = ADB_RETRY_DELAY / 2;
+        let mut said_no_server = false;
         loop {
             if cancel.is_cancelled() {
                 break;
@@ -702,14 +722,19 @@ pub(crate) fn start_adb_watcher(shared: &Arc<Shared>, adb_addr: SocketAddr) {
             if started_adb.is_none_or(|at| at.elapsed() >= ADB_START_EVERY) {
                 started_adb = Some(Instant::now());
                 let poke_thread = Arc::clone(&poke);
-                std::thread::spawn(move || {
+                crate::threads::spawn("adb-start", move || {
                     if nectarlink_adb::start_server(adb_addr) && nectarlink_adb::server_answers(adb_addr) {
                         poke_thread.notify_one();
                     }
                 });
             }
             let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-            tracing::debug!("watching adb for USB phones");
+            if !said_no_server {
+                tracing::debug!("watching adb for USB phones");
+            }
+            // adb sends its list as soon as a watch starts: one that never
+            // came means no adb server answered.
+            let mut watched = false;
             let track_cancel = cancel.child_token();
             let track_cancel_task = track_cancel.clone();
             tokio::spawn(async move {
@@ -728,7 +753,14 @@ pub(crate) fn start_adb_watcher(shared: &Arc<Shared>, adb_addr: SocketAddr) {
                     }
                     maybe_devices = rx.recv() => {
                         match maybe_devices {
-                            Some(devices) => reconcile_adb_devices(&node, adb_addr, &devices, &mut active),
+                            Some(devices) => {
+                                if said_no_server {
+                                    tracing::debug!("an adb server answers; watching it for USB phones");
+                                    said_no_server = false;
+                                }
+                                watched = true;
+                                reconcile_adb_devices(&node, adb_addr, &devices, &mut active);
+                            }
                             None => break,
                         }
                     }
@@ -737,8 +769,16 @@ pub(crate) fn start_adb_watcher(shared: &Arc<Shared>, adb_addr: SocketAddr) {
             track_cancel.cancel();
             clear_wireless_adb(&node);
             drop(node);
-            tracing::debug!("lost the adb watch; starting it again");
-            if !wait_retry_or_poke(&cancel, &poke, ADB_RETRY_DELAY).await {
+            // Without a server, Windows takes about 2 s to refuse each look:
+            // looking every 2 s after that filled the log with this pair (#1283).
+            if watched {
+                tracing::debug!("lost the adb watch; starting it again");
+            } else if !said_no_server {
+                tracing::debug!("no adb server answers; looking again now and then");
+                said_no_server = true;
+            }
+            retry = next_adb_retry(retry, watched);
+            if !wait_retry_or_poke(&cancel, &poke, retry).await {
                 break;
             }
         }
@@ -746,6 +786,30 @@ pub(crate) fn start_adb_watcher(shared: &Arc<Shared>, adb_addr: SocketAddr) {
             token.cancel();
         }
     });
+}
+
+/// How long a phone port's worker waits before trying again, after waiting
+/// `previous`. The usual port is kept up; the others usually have nobody
+/// listening (one profile), so they're tried less and less often until
+/// something answers. While adb itself won't forward (its server is gone,
+/// or the phone went offline in it), the usual port backs off too, until a
+/// poke says adb is back.
+fn next_port_delay(previous: Duration, answered: bool, default_port: bool, forward_failed: bool) -> Duration {
+    if forward_failed {
+        let most = if default_port { ADB_RETRY_MAX_DELAY } else { SPARE_PORT_MAX_DELAY };
+        (previous * 2).clamp(ADB_RETRY_DELAY, most)
+    } else if answered || default_port {
+        ADB_RETRY_DELAY
+    } else {
+        (previous * 2).min(SPARE_PORT_MAX_DELAY)
+    }
+}
+
+/// How long to wait before watching adb again, after waiting `previous`:
+/// soon after a watch that worked and ended, and longer each time while no
+/// adb server answers at all.
+fn next_adb_retry(previous: Duration, watched: bool) -> Duration {
+    if watched { ADB_RETRY_DELAY } else { (previous * 2).clamp(ADB_RETRY_DELAY, ADB_RETRY_MAX_DELAY) }
 }
 
 fn clear_wireless_adb(shared: &Shared) {
@@ -798,16 +862,14 @@ fn reconcile_adb_devices(
         crate::elevated_usb::stop_for_serial(shared, &serial);
     }
 
-    active.retain(|serial, token| {
-        let still_online = devices
-            .iter()
-            .any(|d| d.serial == *serial && d.is_online() && nectarlink_adb::is_serial_allowed(&d.serial));
-        if !still_online {
-            tracing::info!(serial = %shown_serial(serial), "a USB phone is gone from adb");
+    for serial in gone_usb_serials(active.keys(), devices) {
+        tracing::info!(serial = %shown_serial(&serial), "a USB phone is gone from adb");
+        if let Some(token) = active.remove(&serial) {
             token.cancel();
         }
-        still_online
-    });
+        // The cable is out (or adb lost the phone): a helper started over it went with it.
+        crate::elevated_usb::stop_for_serial(shared, &serial);
+    }
 
     for dev in devices {
         if !dev.is_online() || !nectarlink_adb::is_serial_allowed(&dev.serial) {
@@ -833,6 +895,21 @@ fn reconcile_adb_devices(
             run_serial_worker(node, adb_addr, serial, token).await;
         });
     }
+}
+
+/// The USB phones being worked on that adb no longer lists as online and allowed.
+fn gone_usb_serials<'a>(
+    active: impl Iterator<Item = &'a String>,
+    devices: &[nectarlink_adb::AdbDevice],
+) -> Vec<String> {
+    active
+        .filter(|serial| {
+            !devices.iter().any(|d| {
+                d.serial == **serial && d.is_online() && nectarlink_adb::is_serial_allowed(&d.serial)
+            })
+        })
+        .cloned()
+        .collect()
 }
 
 /// One plugged-in phone: a tunnel per profile port (see [`USB_PORT_COUNT`]).
@@ -893,6 +970,7 @@ async fn run_port_worker(
         }
         let mut answered = false;
         let forward = nectarlink_adb::forward_tcp(adb_addr, &serial, 0, phone_port).await;
+        let forward_failed = forward.is_err();
         if let Err(e) = &forward {
             tracing::debug!(serial = %shown_serial(&serial), phone_port, error = %e, "adb wouldn't forward the tunnel port");
         }
@@ -953,13 +1031,7 @@ async fn run_port_worker(
                 delay = ADB_RETRY_DELAY;
             }
         }
-        // The usual port is kept up; the others usually have nobody listening (one
-        // profile), so they're tried less and less often until something answers.
-        delay = if answered || phone_port == DEFAULT_USB_PORT {
-            ADB_RETRY_DELAY
-        } else {
-            (delay * 2).min(SPARE_PORT_MAX_DELAY)
-        };
+        delay = next_port_delay(delay, answered, phone_port == DEFAULT_USB_PORT, forward_failed);
         tokio::select! {
             _ = cancel.cancelled() => return,
             _ = shared.usb_poke.notified() => delay = ADB_RETRY_DELAY,
@@ -1233,10 +1305,9 @@ async fn relay_until_silent(
     let udp_send = udp_recv.clone();
     let target = Arc::new(Mutex::new(default_target));
     let target_for_recv = target.clone();
-    // Since when frames have gone out with nothing coming back.
-    let unanswered: Arc<Mutex<Option<Instant>>> = Arc::default();
-    let unanswered_on_send = unanswered.clone();
-    let unanswered_on_recv = unanswered.clone();
+    let watch = Arc::new(SilenceWatch::default());
+    let watch_on_send = watch.clone();
+    let watch_on_recv = watch.clone();
     // A frame on its way out: it can sit forever on a far end that stopped reading,
     // so an answer that arrives meanwhile restarts the wait instead of ending it.
     let writing = Arc::new(AtomicBool::new(false));
@@ -1248,7 +1319,11 @@ async fn relay_until_silent(
         // datagram written apart made two (and two TCP segments, with Nagle off).
         let mut batch = vec![0u8; RELAY_BATCH_BYTES];
         loop {
-            let (n, mut from) = udp_recv.recv_from(&mut batch[2..FRAME_ROOM]).await?;
+            let (n, mut from) = match udp_recv.recv_from(&mut batch[2..FRAME_ROOM]).await {
+                Ok(got) => got,
+                Err(e) if reports_a_closed_port(&e) => continue,
+                Err(e) => return Err(e),
+            };
             let mut len = 0;
             if n > 0 {
                 batch[..2].copy_from_slice(&(n as u16).to_be_bytes());
@@ -1264,6 +1339,7 @@ async fn relay_until_silent(
                         from = at;
                     }
                     Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => break,
+                    Err(e) if reports_a_closed_port(&e) => {}
                     // Reported after what's gathered goes out, as it would have been.
                     Err(e) => {
                         failed = Some(e);
@@ -1274,7 +1350,7 @@ async fn relay_until_silent(
             if len > 0 {
                 *target_for_recv.lock().unwrap_or_else(|e| e.into_inner()) = from;
                 writing.store(true, Ordering::Relaxed);
-                unanswered_on_send.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(Instant::now);
+                watch_on_send.sent();
                 tcp_write.write_all(&batch[..len]).await?;
                 writing.store(false, Ordering::Relaxed);
             }
@@ -1293,8 +1369,7 @@ async fn relay_until_silent(
         loop {
             let mut len_buf = [0u8; 2];
             tcp_read.read_exact(&mut len_buf).await?;
-            *unanswered_on_recv.lock().unwrap_or_else(|e| e.into_inner()) =
-                writing_on_recv.load(Ordering::Relaxed).then(Instant::now);
+            watch_on_recv.answered(writing_on_recv.load(Ordering::Relaxed));
             let len = u16::from_be_bytes(len_buf) as usize;
             if len == 0 {
                 continue;
@@ -1307,28 +1382,181 @@ async fn relay_until_silent(
         Ok::<(), std::io::Error>(())
     };
 
-    let silent = async {
-        let check = (silence_limit / 4).clamp(Duration::from_millis(10), Duration::from_secs(5));
-        loop {
-            tokio::time::sleep(check).await;
-            let since = *unanswered.lock().unwrap_or_else(|e| e.into_inner());
-            if since.is_some_and(|t| t.elapsed() >= silence_limit) {
-                break;
-            }
-        }
-    };
-
     tokio::select! {
         _ = cancel.cancelled() => {}
         _ = udp_to_tcp => {}
         _ = tcp_to_udp => {}
-        _ = silent => tracing::info!("USB tunnel stopped answering; closing it"),
+        () = watch.silent_for(silence_limit) => tracing::info!("USB tunnel stopped answering; closing it"),
+    }
+}
+
+/// Whether a failed receive on a bridge's UDP socket only reports that an earlier
+/// datagram found its port closed: Windows fails the socket's next receive with
+/// `WSAECONNRESET` on the ICMP "port unreachable" for an unconnected socket's send.
+/// A bridge answers whichever local socket sent last, and the PC's tunnel probe
+/// (`Shared::probe_usb_tunnel`) closes its own once it has dialed through, so the
+/// phone's last word to the probe can find it closed. The socket itself is fine,
+/// and the tunnel must stay up for the dial that comes next.
+fn reports_a_closed_port(e: &std::io::Error) -> bool {
+    matches!(e.kind(), std::io::ErrorKind::ConnectionReset | std::io::ErrorKind::ConnectionRefused)
+}
+
+/// Since when a tunnel's frames have gone out with nothing coming back, and a
+/// wake-up for the watchdog when that starts: it sleeps without a timer while
+/// everything sent has been answered, instead of looking every few seconds.
+#[derive(Default)]
+struct SilenceWatch {
+    since: Mutex<Option<Instant>>,
+    started: tokio::sync::Notify,
+}
+
+impl SilenceWatch {
+    fn since(&self) -> std::sync::MutexGuard<'_, Option<Instant>> {
+        self.since.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Frames went out: starts the wait for an answer unless one is running.
+    fn sent(&self) {
+        let mut since = self.since();
+        if since.is_none() {
+            *since = Some(Instant::now());
+            drop(since);
+            // A stored permit if the watchdog isn't waiting yet: it looks again.
+            self.started.notify_one();
+        }
+    }
+
+    /// A frame came back. While a frame is still on its way out the wait
+    /// starts over (the far end is alive but may not be reading); otherwise
+    /// everything sent has been answered.
+    fn answered(&self, still_writing: bool) {
+        let mut since = self.since();
+        let was_waiting = since.is_some();
+        *since = still_writing.then(Instant::now);
+        drop(since);
+        if still_writing && !was_waiting {
+            self.started.notify_one();
+        }
+    }
+
+    /// Returns once frames have gone `limit` without an answer.
+    async fn silent_for(&self, limit: Duration) {
+        loop {
+            let started = self.started.notified();
+            tokio::pin!(started);
+            started.as_mut().enable();
+            let since = *self.since();
+            match since {
+                None => started.await,
+                Some(at) => {
+                    let waited = at.elapsed();
+                    if waited >= limit {
+                        return;
+                    }
+                    // An answer meanwhile moves `since` on; it's read again after this.
+                    tokio::time::sleep(limit - waited).await;
+                }
+            }
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn without_an_adb_server_the_watch_looks_less_and_less_often() {
+        let mut wait = ADB_RETRY_DELAY / 2;
+        let waits: Vec<u64> = (0..6)
+            .map(|_| {
+                wait = next_adb_retry(wait, false);
+                wait.as_secs()
+            })
+            .collect();
+        assert_eq!(waits, [2, 4, 8, 16, 16, 16]);
+        assert_eq!(
+            next_adb_retry(ADB_RETRY_MAX_DELAY, true),
+            ADB_RETRY_DELAY,
+            "soon again after a watch that worked"
+        );
+    }
+
+    #[test]
+    fn a_phone_port_backs_off_while_adb_wont_forward() {
+        let mut wait = ADB_RETRY_DELAY;
+        let waits: Vec<u64> = (0..6)
+            .map(|_| {
+                wait = next_port_delay(wait, false, true, true);
+                wait.as_secs()
+            })
+            .collect();
+        assert_eq!(waits, [4, 8, 16, 16, 16, 16], "the usual port, with no adb server");
+        assert_eq!(
+            next_port_delay(wait, false, true, false),
+            ADB_RETRY_DELAY,
+            "forwarded again: back to 2 s"
+        );
+        assert_eq!(
+            next_port_delay(ADB_RETRY_DELAY, false, true, false),
+            ADB_RETRY_DELAY,
+            "nobody listening yet"
+        );
+        assert_eq!(next_port_delay(Duration::from_secs(16), false, false, true), SPARE_PORT_MAX_DELAY);
+        assert_eq!(next_port_delay(Duration::from_secs(16), false, false, false), SPARE_PORT_MAX_DELAY);
+        assert_eq!(next_port_delay(Duration::from_secs(16), true, false, false), ADB_RETRY_DELAY);
+    }
+
+    #[tokio::test]
+    async fn the_watchdog_sleeps_while_everything_is_answered_and_wakes_for_new_frames() {
+        let watch = Arc::new(SilenceWatch::default());
+        // Nothing sent: no timeout, however long.
+        assert!(
+            tokio::time::timeout(Duration::from_millis(150), watch.silent_for(Duration::from_millis(20)))
+                .await
+                .is_err()
+        );
+
+        // Frames sent while it waits wake it, and it times out after the limit.
+        let w = watch.clone();
+        let started = Instant::now();
+        let watchdog = tokio::spawn(async move { w.silent_for(Duration::from_millis(60)).await });
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        watch.sent();
+        tokio::time::timeout(Duration::from_secs(5), watchdog).await.expect("woken by the frame").unwrap();
+        assert!(started.elapsed() >= Duration::from_millis(80), "it waited the limit after the frame");
+    }
+
+    #[tokio::test]
+    async fn frames_sent_before_the_watchdog_looks_still_time_out() {
+        let watch = SilenceWatch::default();
+        watch.sent();
+        tokio::time::timeout(Duration::from_secs(5), watch.silent_for(Duration::from_millis(30)))
+            .await
+            .expect("a frame sent before the watchdog started is timed too");
+    }
+
+    #[tokio::test]
+    async fn answers_keep_the_tunnel_open_and_an_answered_tunnel_stays_quiet() {
+        let watch = Arc::new(SilenceWatch::default());
+        // A limit far above the 30 ms between answers, so a slow runner can't miss one.
+        let limit = Duration::from_millis(800);
+        let w = watch.clone();
+        let mut watchdog = tokio::spawn(async move { w.silent_for(limit).await });
+        watch.sent();
+        // Answers while a frame is still going out restart the wait each time.
+        for _ in 0..8 {
+            tokio::time::sleep(Duration::from_millis(30)).await;
+            watch.answered(true);
+        }
+        assert!(!watchdog.is_finished(), "answered within the limit every time");
+        // Everything answered: the watchdog has nothing to time.
+        watch.answered(false);
+        assert!(tokio::time::timeout(limit * 3, &mut watchdog).await.is_err());
+        // Sent again and never answered: it ends.
+        watch.sent();
+        tokio::time::timeout(Duration::from_secs(5), watchdog).await.expect("silence ends it").unwrap();
+    }
 
     #[test]
     fn the_log_never_shows_a_phones_serial() {
@@ -1380,6 +1608,7 @@ mod tests {
                 .starts_with("am broadcast -n app.nectarlink/app.nectarlink.android.service.UsbWakeReceiver")
         );
         assert!(Wake::Service.command().starts_with("am start-foreground-service -n app.nectarlink/"));
+        assert!(Wake::Service.command().contains("--ez app.nectarlink.extra.FOREGROUND_START true"));
         // Nothing but letters, digits and the punctuation a shell reads as one word.
         for command in [process, Wake::Service.command()] {
             assert!(command.chars().all(|c| c.is_ascii_alphanumeric() || " ._/=-:".contains(c)), "{command}");
@@ -1861,6 +2090,32 @@ mod tests {
         assert!(auto_pairs("adb-R58M123ABC-xyz._adb-tls-connect._tcp"));
     }
 
+    #[test]
+    fn a_plugged_in_phone_stays_while_wireless_debugging_shows_up_beside_it() {
+        // #1272: Wi-Fi came on and adb also listed the phone over Wireless debugging.
+        let active = ["R58M123ABC".to_owned()];
+        let devices = nectarlink_adb::parse_devices_l(
+            "List of devices attached\n\
+             R58M123ABC device product:a24 model:SM_A245F transport_id:1\n\
+             adb-R58M123ABC-xyz._adb-tls-connect._tcp device product:a24 model:SM_A245F transport_id:2\n",
+        );
+        assert!(gone_usb_serials(active.iter(), &devices).is_empty());
+        // And when the wireless one goes again.
+        let devices = nectarlink_adb::parse_devices_l("R58M123ABC device transport_id:1\n");
+        assert!(gone_usb_serials(active.iter(), &devices).is_empty());
+    }
+
+    #[test]
+    fn a_phone_unplugged_or_offline_is_gone() {
+        let active = ["R58M123ABC".to_owned(), "emulator-5554".to_owned()];
+        let unplugged = nectarlink_adb::parse_devices_l("emulator-5554 device transport_id:3\n");
+        assert_eq!(gone_usb_serials(active.iter(), &unplugged), vec!["R58M123ABC".to_owned()]);
+        let offline = nectarlink_adb::parse_devices_l("R58M123ABC offline\nemulator-5554 device\n");
+        assert_eq!(gone_usb_serials(active.iter(), &offline), vec!["R58M123ABC".to_owned()]);
+        let unauthorized = nectarlink_adb::parse_devices_l("R58M123ABC unauthorized\nemulator-5554 device\n");
+        assert_eq!(gone_usb_serials(active.iter(), &unauthorized), vec!["R58M123ABC".to_owned()]);
+    }
+
     /// A connected loopback TCP pair: (the relay's end, the far end).
     async fn tcp_pair() -> (TcpStream, TcpStream) {
         let listener = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
@@ -2062,6 +2317,59 @@ mod tests {
             tokio::time::timeout(Duration::from_millis(50), &mut relay).await.is_err(),
             "a tunnel that is being answered must not be closed"
         );
+        relay.abort();
+    }
+
+    /// The PC's tunnel probe dials through the bridge from a socket of its own and closes
+    /// it, and the phone's last word to the probe comes back after that. Windows reports
+    /// the closed port on the bridge's next receive; the tunnel stays up for the dial that
+    /// comes next.
+    #[tokio::test]
+    async fn a_tunnel_outlives_an_answer_to_a_socket_that_closed() {
+        let (near, mut far) = tcp_pair().await;
+        let udp = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let bridge = udp.local_addr().unwrap();
+        let mut relay = tokio::spawn(relay_until_silent(
+            near,
+            udp,
+            SocketAddr::from((Ipv4Addr::LOCALHOST, 9)),
+            CancellationToken::new(),
+            Duration::from_secs(30),
+        ));
+        async fn read_frame(far: &mut TcpStream) -> Vec<u8> {
+            let mut len = [0u8; 2];
+            far.read_exact(&mut len).await.unwrap();
+            let mut body = vec![0u8; u16::from_be_bytes(len) as usize];
+            far.read_exact(&mut body).await.unwrap();
+            body
+        }
+
+        let probe = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        probe.send_to(b"probe", bridge).await.unwrap();
+        assert_eq!(read_frame(&mut far).await, b"probe");
+        drop(probe);
+        // The answer goes to the probe's port, closed by now.
+        far.write_all(&[0, 4]).await.unwrap();
+        far.write_all(b"late").await.unwrap();
+        // Room for the closed port to be reported, if it is.
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert!(
+            tokio::time::timeout(Duration::from_millis(10), &mut relay).await.is_err(),
+            "the tunnel closed over an answer to a socket that had closed"
+        );
+
+        let dial = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        dial.send_to(b"dial", bridge).await.unwrap();
+        let carried = tokio::time::timeout(Duration::from_secs(5), read_frame(&mut far)).await;
+        assert_eq!(carried.expect("the next dial goes through"), b"dial");
+        far.write_all(&[0, 2]).await.unwrap();
+        far.write_all(b"ok").await.unwrap();
+        let mut buf = [0u8; 16];
+        let (n, _) = tokio::time::timeout(Duration::from_secs(5), dial.recv_from(&mut buf))
+            .await
+            .expect("the answer reaches the dial")
+            .unwrap();
+        assert_eq!(&buf[..n], b"ok");
         relay.abort();
     }
 

@@ -3,39 +3,368 @@ import QtQuick
 import QtQuick.Window
 import app.nectarlink
 
-// Slide-out edge panel ("The Shelf") showing the latest photo, latest
-// screenshot, current clipboard item, and recent received files. Dragging
-// anything into the panel sends it to the connected phone; dragging any card
-// out starts a native OS drag so it can be dropped into Explorer, browsers,
-// or editors. Styled with WS_EX_NOACTIVATE so it never steals focus from the
-// active application, and only instantiated while AppController.shelfOpen is
-// true so nothing runs while hidden.
+// The Shelf stays lightweight by using the shared clipboard history previews
+// and is only instantiated while AppController.shelfOpen is true. It takes focus
+// when it opens and closes when focus goes elsewhere. Over a full-screen app it
+// opens without focus instead (taking it can minimise a game) until a click into
+// search or an edit needs the keyboard; while it has no focus, a click outside it
+// closes it. A press outside closes it once the button comes up away from it,
+// not as it goes down: dragging a file in from another app starts with one (#1324).
 Window {
     id: shelfWin
+    // Right-to-left languages (Arabic) mirror the whole window.
+    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
+    objectName: "nectarShelf"
 
     title: qsTr("NectarLink Shelf")
-    flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
+    flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+        | (noActivate ? Qt.WindowDoesNotAcceptFocus : 0)
     color: "transparent"
-    visible: true
+    visible: false
 
-    readonly property int availW: Screen.desktopAvailableWidth > 0 ? Screen.desktopAvailableWidth : 1920
-    readonly property int availH: Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight : 1080
+    // Opened over a full-screen app: shown without taking focus. Read once as it
+    // opens, so nothing changes the window on its way out.
+    property bool noActivate: false
+    // It asked for focus and Windows said no, so it never hears focus leave.
+    property bool focusRefused: false
+    // Without focus, losing it can't close the Shelf: the app watches for a click
+    // outside it instead.
+    readonly property bool watchOutside: visible && !closing && !active && !heldAway
+        && !autoClosePending
+        && (noActivate || focusRefused || keptByDrop)
+        && !keepOpen && !nativeDragActive && !nativeFocusGrabSupported
+    onWatchOutsideChanged: outsideWatchSync.restart()
 
-    // The work area (the screen minus the taskbar, wherever the taskbar is). Qt only knows
-    // its size, so Windows reports the position; refreshed when the work area changes.
-    property var workArea: AppController.workArea()
-    readonly property int workAreaKey: Screen.desktopAvailableWidth * 100000 + Screen.desktopAvailableHeight
-    onWorkAreaKeyChanged: workArea = AppController.workArea()
-    readonly property real dpr: Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1
-    readonly property real areaX: workArea && workArea.width ? workArea.x / dpr : Screen.virtualX
-    readonly property real areaY: workArea && workArea.height ? workArea.y / dpr : Screen.virtualY
-    readonly property real areaW: workArea && workArea.width ? workArea.width / dpr : availW
-    readonly property real areaH: workArea && workArea.height ? workArea.height / dpr : availH
+    readonly property bool compositorPlacesWindow: Qt.platform.pluginName.startsWith("wayland")
+    property rect edgeZone: Qt.rect(0, 0, 0, 0)
+    property bool edgeOnLeft: false
+    readonly property bool edgeOpened: edgeZone.width > 0
+    // Opened by the hover trigger, it closes when the pointer leaves it and the
+    // trigger. Once it takes focus (a click in the search box), it closes like
+    // a Shelf opened any other way, so typing doesn't depend on the pointer.
+    readonly property bool edgeCanDismiss: edgeOpened && !wasActive && !keepOpen && !nativeDragActive
+        && !deviceMenu.opened && !clipMenu.opened && !clearMenu.opened && !clearSheet.opened
+        && !editSheet.opened && !headerMove.active && !resizeGrip.pressed
+    property bool trackingGeometry: false
+    property bool geometryDirty: false
+    readonly property var controls: JSON.parse(Preferences.shelfControls || "{}")
+    // Overrideable in tests so the timer fires in milliseconds instead of seconds (#1344).
+    property int autoCloseMs: Math.max(0, Number(controls.autoCloseSeconds) || 0) * 1000
+    readonly property bool autoClosePending: autoCloseTimer.running
+    readonly property bool showClipDevice: controls.showClipDevice !== false
+    onAutoCloseMsChanged: {
+        if (!autoCloseTimer.running)
+            return
+        if (autoCloseMs <= 0) {
+            autoCloseTimer.stop()
+            dismiss()
+        } else {
+            autoCloseTimer.restart()
+        }
+    }
 
-    width: 348
-    height: Math.min(620, Math.max(420, availH - 48))
-    x: areaX + areaW - width - 12
-    y: areaY + Math.round((areaH - height) / 2)
+    readonly property int preferredMinWidth: 300
+    readonly property int preferredMinHeight: 420
+    minimumWidth: preferredMinWidth
+    minimumHeight: preferredMinHeight
+    maximumWidth: 900
+    maximumHeight: 1200
+    width: 440
+    height: 620
+
+    function clampGeometry(rect, area) {
+        const w = Math.min(area[2], Math.max(Math.min(preferredMinWidth, area[2]), Math.min(maximumWidth, rect[2])))
+        const h = Math.min(area[3], Math.max(Math.min(preferredMinHeight, area[3]), Math.min(maximumHeight, rect[3])))
+        return [Math.max(area[0], Math.min(rect[0], area[0] + area[2] - w)),
+            Math.max(area[1], Math.min(rect[1], area[1] + area[3] - h)), w, h]
+    }
+
+    function restoreGeometry() {
+        const remembered = JSON.parse(Preferences.shelfGeometry || "null")
+        const candidate = remembered || [0, 0, 0, 0]
+        const area = JSON.parse(edgeOpened
+            ? AppController.shelfWorkArea(0, 0, 0, 0)
+            : AppController.shelfWorkArea(...candidate))
+        if (area[2] <= 0 || area[3] <= 0)
+            return
+        const w = remembered ? remembered[2] : width
+        const h = remembered ? remembered[3] : height
+        let rect = remembered || [area[0] + area[2] - w - 12, area[1] + Math.round((area[3] - h) / 2), w, h]
+        if (edgeOpened)
+            rect = [edgeOnLeft ? edgeZone.x : edgeZone.x + edgeZone.width - Math.min(w, area[2]),
+                edgeZone.y + Math.round((edgeZone.height - h) / 2), w, h]
+        place(clampGeometry(rect, area))
+    }
+
+    function place(rect) {
+        minimumWidth = Math.min(preferredMinWidth, rect[2])
+        minimumHeight = Math.min(preferredMinHeight, rect[3])
+        width = rect[2]
+        height = rect[3]
+        if (!compositorPlacesWindow) {
+            x = rect[0]
+            y = rect[1]
+        }
+    }
+
+    function scheduleGeometrySave() {
+        if (trackingGeometry && !closing) {
+            geometryDirty = true
+            geometryTimer.restart()
+        }
+    }
+
+    function saveGeometry() {
+        if (!geometryDirty)
+            return
+        geometryTimer.stop()
+        trackingGeometry = false
+        const area = JSON.parse(AppController.shelfWorkArea(x, y, width, height))
+        if (!compositorPlacesWindow && area[2] > 0 && area[3] > 0)
+            place(clampGeometry([x, y, width, height], area))
+        Preferences.saveShelfGeometry(compositorPlacesWindow ? 0 : x,
+            compositorPlacesWindow ? 0 : y, width, height)
+        geometryDirty = false
+        trackingGeometry = true
+        syncOutsideWatch()
+    }
+
+    function fitCurrentWorkArea() {
+        if (!trackingGeometry || compositorPlacesWindow || closing)
+            return
+        const area = JSON.parse(AppController.shelfWorkArea(x, y, width, height))
+        if (area[2] <= 0 || area[3] <= 0)
+            return
+        const rect = clampGeometry([x, y, width, height], area)
+        if (rect[0] !== x || rect[1] !== y || rect[2] !== width || rect[3] !== height)
+            place(rect)
+    }
+
+    onXChanged: scheduleGeometrySave()
+    onYChanged: scheduleGeometrySave()
+    onWidthChanged: scheduleGeometrySave()
+    onHeightChanged: scheduleGeometrySave()
+
+    readonly property size desktopWorkSize: Qt.size(Screen.desktopAvailableWidth, Screen.desktopAvailableHeight)
+    onDesktopWorkSizeChanged: Qt.callLater(fitCurrentWorkArea)
+    Connections {
+        target: Qt.application
+        function onScreensChanged() { Qt.callLater(shelfWin.fitCurrentWorkArea) }
+    }
+
+    Timer {
+        id: geometryTimer
+        interval: 400
+        onTriggered: {
+            if (headerMove.active || resizeGrip.pressed)
+                restart()
+            else
+                shelfWin.saveGeometry()
+        }
+    }
+
+    function copyHistoryClip(id) {
+        cancelAutoClose()
+        if (AppController.copyClipboardHistory(id) && controls.closeOnCopy && !keepOpen)
+            dismiss()
+    }
+
+    property bool keepOpen: false
+    property bool wasActive: false
+    property bool closing: false
+    property bool nativeDragActive: false
+    property bool nativeFocusGrabSupported: false
+    // A press outside it is still held: it may be a file on its way in.
+    property bool heldAway: false
+    // Something was dropped on it during that press.
+    property bool droppedWhileHeld: false
+    // It stayed open for that drop, without focus, so a click outside closes it.
+    property bool keptByDrop: false
+    property string filter: "all"
+    property var selectedClip: null
+    readonly property bool canReorder: filter === "all" && search.query.length === 0
+    readonly property var history: {
+        try {
+            return JSON.parse(AppController.clipboardHistory)
+        } catch (e) {
+            return []
+        }
+    }
+    readonly property var historyPolicy: JSON.parse(AppController.clipboardHistoryPolicy || "{}")
+
+    // Where a clip came from, worded as Home words it (#1280): the device it
+    // came from, or the devices this PC sent it to. The bare name read as
+    // where it was copied, so a clip copied here showed a phone. What's on
+    // the clipboard now, with no history to come from, says nothing.
+    function clipSource(clip) {
+        if (!clip || !clip.id)
+            return ""
+        if (clip.incoming)
+            return clip.deviceName ? qsTranslate("HomePage", "From %1").arg(clip.deviceName)
+                                   : qsTranslate("HomePage", "From phone")
+        return clip.deviceName ? qsTranslate("HomePage", "Sent to %1").arg(clip.deviceName)
+                               : qsTranslate("HomePage", "From this PC")
+    }
+    readonly property var pinnedClips: history.filter(clip => clip.pinned)
+    readonly property var recentClips: history.filter(clip => !clip.pinned)
+    readonly property var liveClip: history.length === 0 && shelfData.currentClip
+        && !shelfData.currentClip.id ? shelfData.currentClip : null
+    readonly property var historyRows: {
+        if (filter === "files")
+            return []
+        const rows = []
+        for (const group of [
+            { title: qsTranslate("HomePage", "Pinned"), clips: pinnedClips },
+            { title: qsTranslate("AppsPage", "Recent"), clips: recentClips },
+            { title: qsTr("Current clipboard"), clips: liveClip ? [liveClip] : [] }
+        ]) {
+            const matching = group.clips.filter(clipMatches)
+            if (matching.length > 0) {
+                rows.push({ heading: group.title })
+                for (const clip of matching)
+                    rows.push({ clip: clip })
+            }
+        }
+        return rows
+    }
+
+    function matches(value) {
+        return String(value || "").toLocaleLowerCase().includes(search.query)
+    }
+
+    function clipType(clip) {
+        if (clip.kind === "image")
+            return "images"
+        return /^https?:\/\/\S+$/i.test(String(clip.text || "").trim()) ? "links" : "text"
+    }
+
+    function clipMatches(clip) {
+        const type = clipType(clip)
+        return (filter === "all" || filter === type)
+            && (matches(clip.text) || (showClipDevice && matches(clip.deviceName))
+                || (type === "images" && matches(qsTranslate("HomePage", "Image"))))
+    }
+
+    function syncOutsideWatch() {
+        AppController.setShelfWatchingOutside(watchOutside)
+    }
+
+    function activate() {
+        requestActivate()
+        activationCheck.restart()
+    }
+
+    function checkActivation() {
+        if (visible && !closing && !active && !wasActive)
+            focusRefused = true
+    }
+
+    // Takes focus when the keyboard is needed (search, editing a clip), which
+    // also lets Esc close it.
+    function promote() {
+        if (!noActivate && !focusRefused)
+            return
+        noActivate = false
+        focusRefused = false
+        activate()
+    }
+
+    function cancelAutoClose() {
+        autoCloseTimer.stop()
+    }
+
+    function closeOnFocusLoss() {
+        if (closing || keepOpen || nativeDragActive)
+            return
+        if (autoCloseMs > 0)
+            autoCloseTimer.restart()
+        else
+            dismiss()
+    }
+
+    // Focus went elsewhere, or a click outside it while it had none. With a
+    // button still down it waits to see where that press lets go.
+    function pressedAway() {
+        if (closing || heldAway || keepOpen || nativeDragActive || nativeFocusGrabSupported)
+            return
+        if (AppController.shelfPointerHeld()) {
+            droppedWhileHeld = false
+            heldAway = true
+        } else {
+            closeOnFocusLoss()
+        }
+    }
+
+    // While the press is held, and while a drag is still over it (the drop
+    // lands just after the button comes up), nothing changes.
+    function checkHeldAway() {
+        if (!heldAway || AppController.shelfPointerHeld() || shelfDropArea.containsDrag)
+            return
+        heldAway = false
+        if (active || keepOpen)
+            return
+        if (droppedWhileHeld)
+            keptByDrop = true
+        else
+            closeOnFocusLoss()
+    }
+
+    function acceptDrop(urls, text) {
+        if (heldAway)
+            droppedWhileHeld = true
+        else if (autoClosePending) {
+            cancelAutoClose()
+            if (!active && !keepOpen)
+                keptByDrop = true
+        }
+        if (urls.length > 0 || text.trim().length > 0)
+            queueSendToPhone(urls, text, "")
+    }
+
+    function dismiss() {
+        if (closing)
+            return
+        cancelAutoClose()
+        closing = true
+        saveGeometry()
+        commitPendingSend()
+        AppController.closeShelf()
+    }
+
+    function nativeDrag(kind, id, text) {
+        if (closing || nativeDragActive)
+            return
+        // Unwind MouseArea/DragHandler pointer delivery before starting the
+        // nested OS drag loop so a concurrent Shelf refresh cannot destroy the
+        // delegate mid-delivery (#1143, #1354). Mark active immediately so a
+        // focus change or second drag cannot slip in before the deferred call.
+        nativeDragActive = true
+        Qt.callLater(shelfWin.runNativeDrag, kind, id, text)
+    }
+
+    function runNativeDrag(kind, id, text) {
+        if (closing) {
+            nativeDragActive = false
+            return
+        }
+        try {
+            AppController.startShelfDrag(kind, id, text)
+        } finally {
+            nativeDragActive = false
+        }
+    }
+
+    function moveClip(clipId, offset) {
+        const index = pinnedClips.findIndex(clip => clip.id === clipId)
+        if (index < 0)
+            return
+        const destination = index + offset
+        if (destination < 0 || destination >= pinnedClips.length)
+            return
+        const before = pinnedClips[destination + (offset > 0 ? 1 : 0)]
+        AppController.movePinnedClipboardHistory(clipId, before ? before.id : "")
+    }
 
     property bool justDropped: false
     property bool undoPending: false
@@ -45,6 +374,9 @@ Window {
     property string pendingLabel: ""
     /// An image clip waiting out the undo; it's sent from clipboard history.
     property string pendingClipId: ""
+    property string pendingDeviceId: ""
+    property string sendDeviceName: ""
+    property bool sentToOnlineDevice: false
     property real undoProgress: 0.0
     property double undoStartedAt: 0
 
@@ -60,7 +392,7 @@ Window {
             return
         if (!shelfData.hasDevice) {
             // Nothing to send to: the app says no phone is paired yet.
-            AppController.dropToShelf(cleanUrls, cleanText)
+            AppController.dropToShelf("", cleanUrls, cleanText)
             return
         }
         if (undoPending) {
@@ -70,6 +402,8 @@ Window {
         pendingText = cleanText
         pendingLabel = label ? String(label) : ""
         pendingClipId = cleanClip
+        pendingDeviceId = shelfData.deviceId || ""
+        sendDeviceName = targetPhoneName
         undoCancelled = false
         justDropped = false
         undoPending = true
@@ -92,19 +426,23 @@ Window {
         const urls = pendingUrls
         const text = pendingText
         const clipId = pendingClipId
+        const deviceId = pendingDeviceId
+        const destination = (shelfData.devices || []).find(device => device.id === deviceId)
+        sentToOnlineDevice = Boolean(destination && destination.online)
         undoPending = false
         pendingUrls = []
         pendingText = ""
         pendingLabel = ""
         pendingClipId = ""
+        pendingDeviceId = ""
         undoProgress = 0.0
         if (clipId.length > 0) {
-            AppController.sendClipboardHistory(shelfData.deviceId, clipId)
-            justDropped = true
+            AppController.sendClipboardHistory(deviceId, clipId)
+            justDropped = Boolean(destination)
             dropConfirmTimer.restart()
         } else if (urls.length > 0 || text.trim().length > 0) {
-            AppController.dropToShelf(urls, text)
-            justDropped = true
+            AppController.dropToShelf(deviceId, urls, text)
+            justDropped = Boolean(destination)
             dropConfirmTimer.restart()
         }
     }
@@ -120,6 +458,7 @@ Window {
         pendingText = ""
         pendingLabel = ""
         pendingClipId = ""
+        pendingDeviceId = ""
         undoProgress = 0.0
         justDropped = false
         undoCancelled = true
@@ -131,6 +470,7 @@ Window {
             return ({
                 hasDevice: false,
                 deviceName: "",
+                deviceIsPc: false,
                 latestPhoto: null,
                 latestScreenshot: null,
                 currentClip: null,
@@ -143,6 +483,7 @@ Window {
             return ({
                 hasDevice: false,
                 deviceName: "",
+                deviceIsPc: false,
                 latestPhoto: null,
                 latestScreenshot: null,
                 currentClip: null,
@@ -164,7 +505,13 @@ Window {
     }
 
     Component.onCompleted: {
-        Qt.callLater(() => AppController.styleShelfWindow())
+        restoreGeometry()
+        noActivate = AppController.shelfNoActivate
+        AppController.styleShelfWindow()
+        visible = true
+        Qt.callLater(() => { trackingGeometry = true })
+        if (!noActivate)
+            activateLater.start()
         if (!Theme.reduceMotion) {
             slideAnim.restart()
         }
@@ -178,9 +525,120 @@ Window {
         }
     }
 
-    // No keyboard shortcuts: the window never takes focus
-    // (WindowDoesNotAcceptFocus), so window shortcuts could never fire, and
-    // app-wide ones would take Ctrl+Z from the app you're working in.
+    onFilterChanged: {
+        cancelAutoClose()
+        if (contentFlick)
+            contentFlick.contentY = 0
+    }
+    onKeepOpenChanged: {
+        if (keepOpen)
+            cancelAutoClose()
+        AppController.styleShelfWindow()
+    }
+    onNativeDragActiveChanged: {
+        if (nativeDragActive)
+            cancelAutoClose()
+        else if (visible && wasActive && !active && !keepOpen)
+            Qt.callLater(() => {
+                if (visible && !active)
+                    pressedAway()
+            })
+        AppController.styleShelfWindow()
+    }
+
+    onActiveChanged: {
+        if (active) {
+            // Opened to be used: typing searches straight away.
+            if (!wasActive && !search.activeFocus)
+                search.forceActiveFocus()
+            wasActive = true
+            heldAway = false
+            keptByDrop = false
+            cancelAutoClose()
+            if (nativeFocusGrabSupported)
+                AppController.styleShelfWindow()
+        } else if (wasActive && !keepOpen && !nativeDragActive && !nativeFocusGrabSupported) {
+            Qt.callLater(() => {
+                if (visible && !active)
+                    pressedAway()
+            })
+        }
+    }
+
+    Connections {
+        target: AppController
+        function onShelfPressedAway() { shelfWin.pressedAway() }
+    }
+
+    Component.onDestruction: saveGeometry()
+
+    onClosing: (event) => {
+        event.accepted = false
+        dismiss()
+    }
+
+    Shortcut {
+        sequences: [StandardKey.Find]
+        enabled: !deviceMenu.opened && !clipMenu.opened && !editSheet.opened && !clearSheet.opened && !clearMenu.opened
+        onActivated: {
+            search.forceActiveFocus()
+            search.selectAll()
+        }
+    }
+
+    Shortcut {
+        objectName: "shelfCancelShortcut"
+        sequences: [StandardKey.Cancel]
+        enabled: !deviceMenu.opened && !clipMenu.opened && !editSheet.opened && !clearSheet.opened && !clearMenu.opened
+        onActivated: shelfWin.dismiss()
+    }
+
+    // Waits out the configured auto-close delay after focus leaves an unpinned Shelf (#1344).
+    Timer {
+        id: autoCloseTimer
+        interval: shelfWin.autoCloseMs
+        repeat: false
+        onTriggered: {
+            if (shelfWin.closing || shelfWin.keepOpen || shelfWin.active
+                || shelfWin.nativeDragActive || shelfWin.heldAway)
+                return
+            // Keep the countdown pending so a drop can still cancel it.
+            if (shelfDropArea.containsDrag)
+                restart()
+            else
+                shelfWin.dismiss()
+        }
+    }
+
+    // Windows can refuse a window focus (another app is busy in front); then
+    // click-away falls back to watching for a click outside.
+    Timer {
+        id: activationCheck
+        interval: 400
+        onTriggered: shelfWin.checkActivation()
+    }
+
+    Timer {
+        interval: 50
+        repeat: true
+        running: shelfWin.heldAway && !shelfWin.closing
+        onTriggered: shelfWin.checkHeldAway()
+    }
+
+    // Tells the app once the window has settled; like the one below, it goes
+    // with the window if that closes first (closing stops the watch anyway).
+    Timer {
+        id: outsideWatchSync
+        interval: 0
+        onTriggered: shelfWin.syncOutsideWatch()
+    }
+
+    // Once it's shown.
+    Timer {
+        id: activateLater
+        interval: 0
+        onTriggered: shelfWin.activate()
+    }
 
     Timer {
         id: undoSendTimer
@@ -251,6 +709,7 @@ Window {
             DropArea {
                 id: shelfDropArea
                 anchors.fill: parent
+                enabled: !shelfWin.nativeDragActive
                 onDropped: (drop) => {
                     const urls = []
                     if (drop.urls) {
@@ -258,10 +717,7 @@ Window {
                             urls.push(drop.urls[i].toString())
                         }
                     }
-                    const text = drop.text ? String(drop.text) : ""
-                    if (urls.length > 0 || text.trim().length > 0) {
-                        shelfWin.queueSendToPhone(urls, text, "")
-                    }
+                    shelfWin.acceptDrop(urls, drop.text ? String(drop.text) : "")
                     drop.acceptProposedAction()
                 }
             }
@@ -277,11 +733,26 @@ Window {
                     width: parent.width
                     height: 36
 
-                    // Wayland ignores where we ask to put the window, so let it be dragged.
                     DragHandler {
+                        id: headerMove
                         target: null
-                        enabled: Qt.platform.pluginName === "wayland"
-                        onActiveChanged: if (active) shelfWin.startSystemMove()
+                        enabled: !shelfWin.compositorPlacesWindow || !AppController.layerShellSupported
+                        property bool manual: false
+                        property point origin
+                        onActiveChanged: {
+                            if (active) {
+                                origin = Qt.point(shelfWin.x, shelfWin.y)
+                                manual = !shelfWin.startSystemMove() && !shelfWin.compositorPlacesWindow
+                            } else {
+                                manual = false
+                            }
+                        }
+                        onActiveTranslationChanged: {
+                            if (manual) {
+                                shelfWin.x = Math.round(origin.x + activeTranslation.x)
+                                shelfWin.y = Math.round(origin.y + activeTranslation.y)
+                            }
+                        }
                     }
 
                     Row {
@@ -298,32 +769,18 @@ Window {
 
                             Icon {
                                 anchors.centerIn: parent
-                                width: 15
-                                height: 15
-                                path: Icons.shelf
+                                size: 18
+                                name: Icons.shelf
                                 color: Theme.primaryContainerContent
                             }
                         }
 
-                        Column {
+                        Txt {
                             anchors.verticalCenter: parent.verticalCenter
-                            spacing: 0
-
-                            Txt {
-                                role: "title"
-                                size: 15
-                                weight: 650
-                                text: qsTr("Shelf")
-                            }
-
-                            Txt {
-                                role: "caption"
-                                size: 11
-                                muted: true
-                                text: shelfWin.shelfData.hasDevice
-                                    ? shelfWin.shelfData.deviceName
-                                    : qsTr("No phone connected")
-                            }
+                            role: "title"
+                            size: 15
+                            weight: 650
+                            text: qsTr("Shelf")
                         }
                     }
 
@@ -339,127 +796,166 @@ Window {
                         }
 
                         IconButton {
+                            objectName: "shelfIncognito"
+                            iconPath: Icons.eyeOff
+                            tonal: Boolean(shelfWin.historyPolicy.incognito)
+                            enabled: Boolean(AppController.clipboardHistoryPolicy)
+                            label: qsTr("Incognito mode")
+                            Accessible.checkable: true
+                            Accessible.checked: Boolean(shelfWin.historyPolicy.incognito)
+                            onClicked: AppController.applyClipboardHistoryPolicy(
+                                !shelfWin.historyPolicy.incognito, shelfWin.historyPolicy.items,
+                                shelfWin.historyPolicy.seconds)
+                        }
+
+                        IconButton {
+                            objectName: "shelfKeepOpen"
+                            iconPath: Icons.pin
+                            iconFilled: shelfWin.keepOpen
+                            tonal: shelfWin.keepOpen
+                            label: shelfWin.keepOpen ? qsTr("Unpin Shelf") : qsTr("Keep Shelf open")
+                            Accessible.checkable: true
+                            Accessible.checked: shelfWin.keepOpen
+                            onClicked: shelfWin.keepOpen = !shelfWin.keepOpen
+                        }
+
+                        IconButton {
+                            objectName: "shelfClose"
                             iconPath: Icons.close
                             label: qsTr("Close Shelf")
-                            onClicked: AppController.closeShelf()
+                            onClicked: shelfWin.dismiss()
                         }
                     }
                 }
 
-                // ---- Drop Zone / Undo Banner ----
                 Rectangle {
-                    id: dropBanner
+                    id: incognitoNotice
+                    objectName: "shelfIncognitoNotice"
+                    visible: Boolean(shelfWin.historyPolicy.incognito)
                     width: parent.width
-                    height: 52
-                    radius: Theme.radiusMd
-                    clip: true
-                    color: shelfDropArea.containsDrag || shelfWin.undoPending
-                        ? Theme.primaryContainer
-                        : (shelfWin.justDropped ? Theme.secondaryContainer : Theme.surfaceContainerLow)
-                    border.width: 1
-                    border.color: shelfDropArea.containsDrag || shelfWin.undoPending ? Theme.primary : Theme.outlineVariant
+                    height: visible ? noticeText.implicitHeight + 12 : 0
+                    radius: Theme.radiusSm
+                    color: Theme.primaryContainer
 
-                    Accessible.role: Accessible.StaticText
-                    Accessible.name: shelfWin.undoPending
-                        ? undoBannerText.text
-                        : dropLabel.text
+                    Txt {
+                        id: noticeText
+                        width: parent.width - 16
+                        anchors.centerIn: parent
+                        role: "bodySmall"
+                        wrapMode: Text.WordWrap
+                        color: Theme.primaryContainerContent
+                        text: qsTr("Incognito is on. New clips aren't saved.")
+                    }
+                }
 
-                    Behavior on color {
-                        enabled: !Theme.reduceMotion
-                        ColorAnimation { duration: Theme.fadeFast }
+
+                Row {
+                    id: pickerAndSearch
+                    width: parent.width
+                    height: 36
+                    spacing: 12
+
+                    ShelfDevicePicker {
+                        id: devicePicker
+                        width: Math.min(implicitWidth, pickerAndSearch.width * 0.37)
+                        anchors.verticalCenter: parent.verticalCenter
+                        menu: deviceMenu
+                        devices: shelfWin.shelfData.devices || []
+                        currentId: shelfWin.shelfData.deviceId || ""
+                        text: shelfWin.shelfData.hasDevice
+                            ? shelfWin.shelfData.deviceName
+                            : qsTr("No phone connected")
+                        onPicked: (deviceId) => AppController.setShelfDevice(deviceId)
                     }
 
-                    // Normal drop / confirmation state
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: 8
-                        visible: !shelfWin.undoPending
+                    Rectangle {
+                        width: pickerAndSearch.width - devicePicker.width - pickerAndSearch.spacing
+                        height: parent.height
+                        radius: Theme.graphite ? Theme.radiusSm : Theme.pill(height)
+                        color: Theme.surfaceContainerHighest
+                        border.width: search.activeFocus ? 2 : 1
+                        border.color: search.activeFocus ? Theme.primary : Theme.outlineVariant
 
                         Icon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 16
-                            height: 16
-                            path: shelfWin.justDropped ? Icons.check : Icons.send
-                            color: shelfDropArea.containsDrag
-                                ? Theme.primaryContainerContent
-                                : (shelfWin.justDropped ? Theme.secondaryContainerContent : Theme.primary)
-                        }
-
-                        Txt {
-                            id: dropLabel
-                            anchors.verticalCenter: parent.verticalCenter
-                            role: "bodySmall"
-                            weight: 600
-                            color: shelfDropArea.containsDrag
-                                ? Theme.primaryContainerContent
-                                : (shelfWin.justDropped ? Theme.secondaryContainerContent : Theme.surfaceContent)
-                            text: shelfDropArea.containsDrag
-                                ? qsTr("Release to send to %1").arg(shelfWin.targetPhoneName)
-                                : (shelfWin.justDropped
-                                    ? (shelfWin.shelfData.online
-                                        ? qsTr("Sent to %1").arg(shelfWin.targetPhoneName)
-                                        : qsTr("Queued for %1").arg(shelfWin.targetPhoneName))
-                                    : (shelfWin.undoCancelled
-                                        ? qsTr("Send cancelled")
-                                        : qsTr("Drop or flick items here to send")))
-                        }
-                    }
-
-                    // 3-second "Sending to <phone>… [Undo]" bar
-                    Item {
-                        anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 10
-                        visible: shelfWin.undoPending
-
-                        Row {
+                            id: searchIcon
                             anchors.left: parent.left
-                            anchors.right: undoBtn.left
-                            anchors.rightMargin: 8
+                            anchors.leftMargin: 11
                             anchors.verticalCenter: parent.verticalCenter
-                            spacing: 8
+                            name: Icons.search
+                            size: Theme.iconSm
+                            color: Theme.surfaceContentVariant
+                        }
 
-                            Icon {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 15
-                                height: 15
-                                path: Icons.send
-                                color: Theme.primaryContainerContent
-                            }
+                        TextInput {
+                            id: search
+                            objectName: "shelfSearch"
+                            readonly property string query: text.trim().toLocaleLowerCase()
+                            onQueryChanged: if (contentFlick) contentFlick.contentY = 0
+                            anchors.left: searchIcon.right
+                            anchors.leftMargin: 8
+                            anchors.right: parent.right
+                            anchors.rightMargin: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            activeFocusOnTab: true
+                            clip: true
+                            font.family: Theme.fontUi
+                            font.variableAxes: Theme.fieldAxes
+                            font.pixelSize: Theme.textPx(13)
+                            renderType: Theme.textRenderType
+                            color: Theme.surfaceContent
+                            selectionColor: Theme.primaryContainer
+                            selectedTextColor: Theme.primaryContainerContent
+                            selectByMouse: true
+                            Accessible.name: qsTr("Search Shelf")
 
                             Txt {
-                                id: undoBannerText
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - 23
+                                width: parent.width
                                 role: "bodySmall"
-                                weight: 600
+                                muted: true
+                                visible: Theme.hintShown(search)
+                                text: qsTr("Search Shelf")
                                 elide: Text.ElideRight
-                                color: Theme.primaryContainerContent
-                                text: shelfWin.pendingLabel.length > 0
-                                    ? qsTr("Sending %1 to %2…").arg(shelfWin.pendingLabel).arg(shelfWin.targetPhoneName)
-                                    : qsTr("Sending to %1…").arg(shelfWin.targetPhoneName)
                             }
                         }
 
-                        Button {
-                            id: undoBtn
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            variant: "tonal"
-                            size: "sm"
-                            text: qsTr("Undo")
-                            onClicked: shelfWin.cancelPendingSend()
+                        // Typing needs focus: a press here takes it, and still
+                        // reaches the field underneath.
+                        MouseArea {
+                            objectName: "shelfSearchFocus"
+                            anchors.fill: parent
+                            enabled: shelfWin.noActivate || shelfWin.focusRefused
+                            onPressed: (mouse) => {
+                                shelfWin.promote()
+                                search.forceActiveFocus()
+                                mouse.accepted = false
+                            }
                         }
                     }
+                }
 
-                    // Countdown progress bar along the bottom edge of the Undo pill
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.bottom: parent.bottom
-                        height: 3
-                        width: parent.width * Math.max(0, Math.min(1, shelfWin.undoProgress))
-                        color: Theme.primary
-                        visible: shelfWin.undoPending
+                Flow {
+                    id: filters
+                    width: parent.width
+                    spacing: 6
+
+                    Repeater {
+                        model: [
+                            { key: "all", label: qsTranslate("TimelinePage", "All") },
+                            { key: "text", label: qsTranslate("SettingsPage", "Text") },
+                            { key: "links", label: qsTranslate("TimelinePage", "Links") },
+                            { key: "images", label: qsTr("Images") },
+                            { key: "files", label: qsTranslate("TimelinePage", "Files") }
+                        ]
+                        delegate: Chip {
+                            required property var modelData
+                            objectName: "shelfFilterChip_" + modelData.key
+                            text: modelData.label
+                            selected: shelfWin.filter === modelData.key
+                            interactive: true
+                            Accessible.checkable: true
+                            Accessible.checked: selected
+                            onClicked: shelfWin.filter = modelData.key
+                        }
                     }
                 }
 
@@ -467,7 +963,8 @@ Window {
                 Flickable {
                     id: contentFlick
                     width: parent.width
-                    height: parent.height - 36 - 52 - 20
+                    height: Math.max(0, parent.height - 72 - filters.height - clearRecent.height - dropBanner.height - incognitoNotice.height
+                        - mainColumn.spacing * (3 + (clearRecent.visible ? 1 : 0) + (dropBanner.visible ? 1 : 0) + (incognitoNotice.visible ? 1 : 0)))
                     contentWidth: width
                     contentHeight: cardsColumn.implicitHeight
                     clip: true
@@ -482,6 +979,10 @@ Window {
                         Row {
                             width: parent.width
                             spacing: 8
+                            visible: shelfWin.filter === "files" && (
+                                (shelfWin.shelfData.latestPhoto && shelfWin.matches(shelfWin.shelfData.latestPhoto.name))
+                                || (shelfWin.shelfData.latestScreenshot && shelfWin.matches(shelfWin.shelfData.latestScreenshot.name))
+                                || search.query.length === 0)
 
                             Repeater {
                                 model: [
@@ -514,6 +1015,7 @@ Window {
                                     property real flickOffsetX: 0
                                     property real flickOffsetY: 0
 
+                                    visible: search.query.length === 0 || (hasItem && shelfWin.matches(itemData.name))
                                     width: Math.floor((cardsColumn.width - 8) / 2)
                                     height: 152
                                     radius: Theme.radiusMd
@@ -568,15 +1070,14 @@ Window {
 
                                             Icon {
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                width: 13
-                                                height: 13
-                                                path: modelData.icon
+                                                size: 16
+                                                name: modelData.icon
                                                 color: Theme.surfaceContentVariant
                                             }
 
                                             Txt {
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                width: parent.width - 18
+                                                width: parent.width - 21
                                                 role: "caption"
                                                 weight: 600
                                                 muted: true
@@ -611,6 +1112,7 @@ Window {
                                                 radius: Theme.radiusSm
                                                 visible: mediaCard.hasItem && mediaCard.thumbSource !== ""
                                                 source: mediaCard.thumbSource
+                                                sourceSize: Qt.size(320, 200)
                                             }
 
                                             MouseArea {
@@ -666,7 +1168,7 @@ Window {
                                                         dragged = true
                                                         mediaCard.flickOffsetX = 0
                                                         mediaCard.flickOffsetY = 0
-                                                        AppController.startShelfDrag(
+                                                        shelfWin.nativeDrag(
                                                             modelData.slotKind,
                                                             mediaCard.targetRef,
                                                             mediaCard.itemData.name
@@ -762,257 +1264,276 @@ Window {
                             }
                         }
 
-                        // ---- Current Clip Card ----
-                        Rectangle {
-                            id: clipCard
-                            readonly property var clipData: shelfWin.shelfData.currentClip
-                            readonly property bool hasClip: clipData !== null && clipData !== undefined
-                            readonly property string clipId: hasClip ? (clipData.id || "") : ""
-
-                            property real flickOffsetX: 0
-                            property real flickOffsetY: 0
-
+                        Column {
+                            id: historyList
+                            property string draggingId: ""
+                            property string dropBeforeId: ""
                             width: parent.width
-                            implicitHeight: clipColumn.implicitHeight + 16
-                            radius: Theme.radiusMd
-                            color: Theme.surfaceContainer
-                            border.width: clipDragArea.flicking ? 1.5 : (Theme.graphite ? 1 : 0)
-                            border.color: clipDragArea.flicking ? Theme.primary : Theme.outlineVariant
-                            z: (flickOffsetY !== 0 || clipDragArea.flicking) ? 10 : 0
+                            spacing: 6
+                            visible: shelfWin.filter !== "files"
 
-                            transform: Translate {
-                                x: clipCard.flickOffsetX
-                                y: clipCard.flickOffsetY
-                            }
-
-                            Behavior on flickOffsetX {
-                                enabled: !Theme.reduceMotion && !clipDragArea.pressed
-                                SpringAnimation { spring: 4.5; damping: 0.35; epsilon: 0.25 }
-                            }
-
-                            Behavior on flickOffsetY {
-                                enabled: !Theme.reduceMotion && !clipDragArea.pressed && !clipFlickAnim.running
-                                SpringAnimation { spring: 4.5; damping: 0.35; epsilon: 0.25 }
-                            }
-
-                            SequentialAnimation {
-                                id: clipFlickAnim
-                                NumberAnimation {
-                                    target: clipCard
-                                    property: "flickOffsetY"
-                                    to: -54
-                                    duration: Theme.reduceMotion ? 0 : 140
-                                    easing.type: Easing.OutBack
+                            // Only the unfiltered list exposes handles; all pinned clips then
+                            // have visible, stable drop positions.
+                            function beforeIdAt(y, movedId) {
+                                for (let i = 0; i < historyRepeater.count; i++) {
+                                    const row = historyRepeater.itemAt(i)
+                                    const clip = row ? row.clip : null
+                                    if (clip && clip.pinned && clip.id !== movedId && y < row.y + row.height / 2)
+                                        return clip.id
                                 }
-                                SpringAnimation {
-                                    target: clipCard
-                                    property: "flickOffsetY"
-                                    to: 0
-                                    spring: 4.5
-                                    damping: 0.35
-                                    epsilon: 0.25
-                                }
+                                return ""
                             }
 
-                            Column {
-                                id: clipColumn
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.top: parent.top
-                                anchors.margins: 8
-                                spacing: 6
-
-                                Item {
-                                    width: parent.width
-                                    height: 24
-
-                                    Row {
-                                        anchors.left: parent.left
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        spacing: 6
-
-                                        Icon {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: 14
-                                            height: 14
-                                            path: Icons.clipboard
-                                            color: Theme.surfaceContentVariant
-                                        }
-
-                                        Txt {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            role: "caption"
-                                            weight: 600
-                                            muted: true
-                                            text: qsTr("Current clip")
-                                        }
-                                    }
-
-                                    Row {
-                                        anchors.right: parent.right
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        spacing: 2
-                                        visible: clipCard.hasClip
-
-                                        IconButton {
-                                            width: 24
-                                            height: 24
-                                            visible: clipCard.hasClip
-                                                && ((clipCard.clipData.text || "").length > 0
-                                                    || (clipCard.clipData.kind === "image" && clipCard.clipId.length > 0))
-                                            iconPath: Icons.send
-                                            label: qsTr("Send clip to phone")
-                                            onClicked: {
-                                                clipFlickAnim.restart()
-                                                if (clipCard.clipData.kind === "image")
-                                                    shelfWin.queueSendToPhone([], "", qsTr("the copied image"), clipCard.clipId)
-                                                else
-                                                    shelfWin.queueSendToPhone([], clipCard.clipData.text || "", qsTr("the copied text"))
-                                            }
-                                        }
-
-                                        IconButton {
-                                            width: 24
-                                            height: 24
-                                            iconPath: Icons.copy
-                                            label: qsTr("Copy clip")
-                                            onClicked: AppController.activateShelfItem("clip", "copy", clipCard.clipId)
-                                        }
-                                    }
-                                }
-
-                                Rectangle {
-                                    width: parent.width
-                                    height: clipCard.hasClip && clipCard.clipData.kind === "image" ? 76 : 54
-                                    radius: Theme.radiusSm
-                                    color: Theme.surfaceContainerHigh
-
-                                    RoundedImage {
-                                        anchors.fill: parent
-                                        anchors.margins: 4
-                                        radius: Theme.radiusXs
-                                        fillMode: Image.PreserveAspectFit
-                                        visible: clipCard.hasClip && clipCard.clipData.kind === "image"
-                                        source: clipCard.hasClip && clipCard.clipData.imageDataUrl
-                                            ? clipCard.clipData.imageDataUrl : ""
-                                    }
+                            Repeater {
+                                id: historyRepeater
+                                model: shelfWin.historyRows
+                                delegate: Item {
+                                    id: historyRow
+                                    required property var modelData
+                                    readonly property var clip: modelData.clip || null
+                                    readonly property string accessibleClipName: clip
+                                        ? (clip.kind === "image" && clipDetails.text
+                                            ? clipTitle.text + ", " + clipDetails.text : clipTitle.text)
+                                            .replace(/\s+/g, " ").trim().slice(0, 120)
+                                        : ""
+                                    readonly property bool dragTarget: Boolean(clip && clip.pinned && historyList.draggingId.length > 0
+                                        && (clip.id === historyList.dropBeforeId
+                                            || (!historyList.dropBeforeId && shelfWin.pinnedClips.length > 0
+                                                && clip.id === shelfWin.pinnedClips[shelfWin.pinnedClips.length - 1].id)))
+                                    width: historyList.width
+                                    height: clip ? 54 : 23
 
                                     Txt {
-                                        anchors.fill: parent
-                                        anchors.margins: 8
-                                        visible: !clipCard.hasClip || clipCard.clipData.kind !== "image"
-                                        role: clipCard.hasClip ? "code" : "caption"
-                                        size: 12
-                                        muted: !clipCard.hasClip
-                                        wrapMode: Text.Wrap
-                                        maximumLineCount: 2
-                                        elide: Text.ElideRight
-                                        text: clipCard.hasClip
-                                            ? clipCard.clipData.text
-                                            : qsTr("Clipboard is empty")
+                                        width: parent.width
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: !historyRow.clip
+                                        role: "caption"
+                                        weight: 650
+                                        muted: true
+                                        text: historyRow.modelData.heading || ""
                                     }
 
-                                    MouseArea {
-                                        id: clipDragArea
+                                    Rectangle {
+                                        id: clipCard
                                         anchors.fill: parent
-                                        enabled: clipCard.hasClip
-                                        hoverEnabled: true
-                                        cursorShape: enabled ? Qt.OpenHandCursor : Qt.ArrowCursor
+                                        visible: Boolean(historyRow.clip)
+                                        radius: Theme.radiusMd
+                                        color: Theme.surfaceContainer
+                                        border.width: pinDrag.active ? 2 : (Theme.graphite ? 1 : 0)
+                                        border.color: pinDrag.active ? Theme.primary : Theme.outlineVariant
 
-                                        property real pressX: 0
-                                        property real pressY: 0
-                                        property real lastY: 0
-                                        property double lastTime: 0
-                                        property real velY: 0
-                                        property bool dragged: false
-                                        property bool flicking: false
-
-                                        Accessible.role: Accessible.Button
-                                        Accessible.name: clipCard.hasClip
-                                            ? qsTr("Current clip: %1").arg(clipCard.clipData.text)
-                                            : qsTr("Clipboard is empty")
-                                        Accessible.onPressAction: {
-                                            if (clipCard.hasClip)
-                                                AppController.activateShelfItem("clip", "copy", clipCard.clipId)
+                                        Rectangle {
+                                            visible: historyRow.dragTarget
+                                            x: 3
+                                            y: historyList.dropBeforeId ? -3 : parent.height + 1
+                                            width: parent.width - 6
+                                            height: 2
+                                            radius: 1
+                                            color: Theme.primary
                                         }
 
-                                        onPressed: (mouse) => {
-                                            pressX = mouse.x
-                                            pressY = mouse.y
-                                            lastY = mouse.y
-                                            lastTime = Date.now()
-                                            velY = 0
-                                            dragged = false
-                                            flicking = false
-                                        }
-
-                                        onPositionChanged: (mouse) => {
-                                            if (!pressed || dragged || !clipCard.hasClip)
-                                                return
-                                            const dx = mouse.x - pressX
-                                            const dy = mouse.y - pressY
-                                            const now = Date.now()
-                                            const dt = Math.max(1, now - lastTime)
-                                            velY = ((mouse.y - lastY) * 1000.0) / dt
-                                            lastY = mouse.y
-                                            lastTime = now
-
-                                            if (dy < -8 && Math.abs(dy) >= Math.abs(dx) * 0.75) {
-                                                flicking = true
-                                                clipCard.flickOffsetX = dx * 0.2
-                                                clipCard.flickOffsetY = Math.max(-68, dy * 0.65)
-                                            } else if (!flicking && (dx * dx + dy * dy > 64)) {
-                                                dragged = true
-                                                clipCard.flickOffsetX = 0
-                                                clipCard.flickOffsetY = 0
-                                                AppController.startShelfDrag(
-                                                    "clip",
-                                                    clipCard.clipId,
-                                                    clipCard.clipData.text || ""
-                                                )
+                                        Item {
+                                            id: reorderHandle
+                                            visible: Boolean(historyRow.clip && historyRow.clip.pinned && shelfWin.canReorder)
+                                            width: visible ? 26 : 0
+                                            anchors.left: parent.left
+                                            anchors.top: parent.top
+                                            anchors.bottom: parent.bottom
+                                            Icon {
+                                                anchors.centerIn: parent
+                                                name: Icons.grip
+                                                size: Theme.iconSm
+                                                color: Theme.surfaceContentVariant
+                                            }
+                                            HoverHandler { cursorShape: Qt.SizeVerCursor }
+                                            DragHandler {
+                                                id: pinDrag
+                                                target: null
+                                                xAxis.enabled: false
+                                                property bool cancelled: false
+                                                function updateDropPosition() {
+                                                    const y = reorderHandle.mapToItem(historyList, centroid.position).y
+                                                    historyList.dropBeforeId = historyList.beforeIdAt(y, historyList.draggingId)
+                                                }
+                                                onCentroidChanged: if (active) updateDropPosition()
+                                                onCanceled: cancelled = true
+                                                onActiveChanged: {
+                                                    if (active) {
+                                                        cancelled = false
+                                                        historyList.draggingId = historyRow.clip.id
+                                                        updateDropPosition()
+                                                    } else {
+                                                        const id = historyList.draggingId
+                                                        const before = historyList.dropBeforeId
+                                                        historyList.draggingId = ""
+                                                        historyList.dropBeforeId = ""
+                                                        if (!cancelled && id)
+                                                            AppController.movePinnedClipboardHistory(id, before)
+                                                    }
+                                                }
                                             }
                                         }
 
-                                        onReleased: (mouse) => {
-                                            if (!flicking)
-                                                return
-                                            const dy = mouse.y - pressY
-                                            const shouldSend = (dy < -24 && velY < -280) || (dy < -48)
-                                            flicking = false
-                                            dragged = true
-                                            clipCard.flickOffsetX = 0
-                                            const isImage = clipCard.clipData.kind === "image"
-                                            if (shouldSend && isImage && clipCard.clipId.length > 0) {
-                                                clipFlickAnim.restart()
-                                                shelfWin.queueSendToPhone([], "", qsTr("the copied image"), clipCard.clipId)
-                                            } else if (shouldSend && (clipCard.clipData.text || "").length > 0) {
-                                                clipFlickAnim.restart()
-                                                shelfWin.queueSendToPhone([], clipCard.clipData.text || "", qsTr("the copied text"))
-                                            } else {
-                                                clipCard.flickOffsetY = 0
+                                        Item {
+                                            id: clipPreview
+                                            objectName: historyRow.clip
+                                                ? ("shelfClipPreview_" + (historyRow.clip.id || "live"))
+                                                : ""
+                                            anchors.left: reorderHandle.right
+                                            anchors.leftMargin: reorderHandle.visible ? 0 : 10
+                                            anchors.right: clipActions.left
+                                            anchors.rightMargin: 5
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            height: 42
+
+                                            RoundedImage {
+                                                anchors.left: parent.left
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: 48
+                                                height: 36
+                                                radius: Theme.radiusSm
+                                                fillMode: Image.PreserveAspectFit
+                                                visible: Boolean(historyRow.clip && historyRow.clip.imageDataUrl)
+                                                source: visible ? historyRow.clip.imageDataUrl : ""
                                             }
+
+                                            Column {
+                                                anchors.left: parent.left
+                                                anchors.leftMargin: historyRow.clip && historyRow.clip.imageDataUrl ? 56 : 0
+                                                anchors.right: parent.right
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                spacing: 2
+                                                Txt {
+                                                    id: clipTitle
+                                                    width: parent.width
+                                                    role: "bodySmall"
+                                                    weight: 600
+                                                    textFormat: Text.PlainText
+                                                    elide: Text.ElideRight
+                                                    Accessible.role: Accessible.StaticText
+                                                    Accessible.name: historyRow.accessibleClipName
+                                                    text: !historyRow.clip ? "" : historyRow.clip.kind === "image"
+                                                        ? qsTranslate("HomePage", "Image") : historyRow.clip.text.replace(/\s*\n\s*/g, " ")
+                                                }
+                                                Txt {
+                                                    id: clipDetails
+                                                    objectName: "shelfClipDetails"
+                                                    width: parent.width
+                                                    visible: text.length > 0
+                                                    role: "caption"
+                                                    muted: true
+                                                    textFormat: Text.PlainText
+                                                    elide: Text.ElideRight
+                                                    text: historyRow.clip ? [
+                                                        shelfWin.showClipDevice ? shelfWin.clipSource(historyRow.clip) : "",
+                                                        historyRow.clip.timestamp > 0
+                                                            ? new Date(historyRow.clip.timestamp * 1000).toLocaleString(Qt.locale(), Locale.ShortFormat)
+                                                            : ""
+                                                    ].filter(Boolean).join(" · ") : ""
+                                                }
+                                            }
+
+                                            TapHandler {
+                                                enabled: Boolean(historyRow.clip)
+                                                onDoubleTapped: {
+                                                    if (!historyRow.clip)
+                                                        return
+                                                    if (historyRow.clip.id)
+                                                        shelfWin.copyHistoryClip(historyRow.clip.id)
+                                                    else
+                                                        AppController.activateShelfItem("clip", "copy", "")
+                                                }
+                                            }
+                                            DragHandler {
+                                                target: null
+                                                grabPermissions: PointerHandler.CanTakeOverFromItems
+                                                enabled: Boolean(historyRow.clip)
+                                                onActiveChanged: {
+                                                    if (active && historyRow.clip)
+                                                        shelfWin.nativeDrag("clip", historyRow.clip.id, historyRow.clip.text)
+                                                }
+                                            }
+                                            HoverHandler { cursorShape: Qt.OpenHandCursor }
                                         }
 
-                                        onCanceled: {
-                                            flicking = false
-                                            clipCard.flickOffsetX = 0
-                                            clipCard.flickOffsetY = 0
-                                        }
-
-                                        onClicked: {
-                                            if (!dragged && clipCard.hasClip) {
-                                                AppController.activateShelfItem("clip", "copy", clipCard.clipId)
+                                        Row {
+                                            id: clipActions
+                                            anchors.right: parent.right
+                                            anchors.rightMargin: 4
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            IconButton {
+                                                compact: true
+                                                iconPath: Icons.copy
+                                                label: qsTr("Copy clip")
+                                                Accessible.name: historyRow.accessibleClipName ? label + ", " + historyRow.accessibleClipName : label
+                                                onClicked: {
+                                                    if (!historyRow.clip)
+                                                        return
+                                                    if (historyRow.clip.id)
+                                                        shelfWin.copyHistoryClip(historyRow.clip.id)
+                                                    else
+                                                        AppController.activateShelfItem("clip", "copy", "")
+                                                }
+                                            }
+                                            IconButton {
+                                                id: moreButton
+                                                compact: true
+                                                iconPath: Icons.more
+                                                visible: Boolean(historyRow.clip && (historyRow.clip.id || shelfWin.shelfData.hasDevice))
+                                                label: qsTr("Clip actions")
+                                                Accessible.name: historyRow.accessibleClipName ? label + ", " + historyRow.accessibleClipName : label
+                                                onClicked: {
+                                                    if (!historyRow.clip)
+                                                        return
+                                                    const clip = historyRow.clip
+                                                    shelfWin.selectedClip = clip
+                                                    const pinIndex = shelfWin.pinnedClips.findIndex(entry => entry.id === clip.id)
+                                                    const choices = [
+                                                        { key: "send", label: qsTr("Send to %1").arg(shelfWin.targetPhoneName),
+                                                            icon: Icons.send, enabled: Boolean(shelfWin.shelfData.hasDevice) }
+                                                    ]
+                                                    if (clip.id)
+                                                        choices.unshift({ key: "pin", label: clip.pinned ? qsTranslate("HomePage", "Unpin")
+                                                            : qsTranslate("HomePage", "Pin"), icon: Icons.pin })
+                                                    if (clip.id && clip.kind === "text")
+                                                        choices.push({ key: "edit", label: qsTr("Edit clip"), icon: Icons.edit })
+                                                    if (clip.pinned && shelfWin.canReorder && shelfWin.pinnedClips.length > 1) {
+                                                        choices.push({ key: "up", label: qsTranslate("RailDeviceStack", "Move up"), icon: Icons.chevronUp, enabled: pinIndex > 0 })
+                                                        choices.push({ key: "down", label: qsTranslate("RailDeviceStack", "Move down"), icon: Icons.chevronDown,
+                                                            enabled: pinIndex + 1 < shelfWin.pinnedClips.length })
+                                                    }
+                                                    if (clip.id) {
+                                                        choices.push({ separator: true })
+                                                        choices.push({ key: "delete", label: qsTranslate("HomePage", "Delete"),
+                                                            icon: Icons.trash, danger: true })
+                                                    }
+                                                    clipMenu.openAt(moreButton, 0, moreButton.height, choices,
+                                                        Theme.focusVisible(moreButton))
+                                                }
                                             }
                                         }
                                     }
                                 }
+                            }
+
+                            Txt {
+                                width: parent.width
+                                visible: shelfWin.historyRows.length === 0
+                                horizontalAlignment: Text.AlignHCenter
+                                role: "bodySmall"
+                                muted: true
+                                wrapMode: Text.WordWrap
+                                text: shelfWin.history.length === 0 && !shelfWin.liveClip ? qsTranslate("HomePage", "No shared clips yet.")
+                                    : qsTr("No matching clips")
                             }
                         }
 
                         // ---- Recent Received Files Card ----
                         Rectangle {
                             id: filesCard
-                            readonly property var filesList: shelfWin.shelfData.recentFiles || []
+                            readonly property var filesList: (shelfWin.shelfData.recentFiles || [])
+                                .filter(file => shelfWin.matches(file.name))
+                            visible: shelfWin.filter === "files"
 
                             width: parent.width
                             implicitHeight: filesColumn.implicitHeight + 16
@@ -1035,9 +1556,8 @@ Window {
 
                                     Icon {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        width: 14
-                                        height: 14
-                                        path: Icons.download
+                                        size: 16
+                                        name: Icons.download
                                         color: Theme.surfaceContentVariant
                                     }
 
@@ -1061,7 +1581,7 @@ Window {
                                         anchors.centerIn: parent
                                         role: "caption"
                                         muted: true
-                                        text: qsTr("No received files yet")
+                                        text: search.query.length > 0 ? qsTr("No matching files") : qsTr("No received files yet")
                                     }
                                 }
 
@@ -1165,7 +1685,7 @@ Window {
                                                     dragged = true
                                                     fileRowCard.flickOffsetX = 0
                                                     fileRowCard.flickOffsetY = 0
-                                                    AppController.startShelfDrag("file", modelData.path, modelData.name)
+                                                    shelfWin.nativeDrag("file", modelData.path, modelData.name)
                                                 }
                                             }
 
@@ -1204,15 +1724,14 @@ Window {
 
                                                 Icon {
                                                     anchors.verticalCenter: parent.verticalCenter
-                                                    width: 16
-                                                    height: 16
-                                                    path: Icons.folder
+                                                    size: 18
+                                                    name: Icons.folder
                                                     color: Theme.primary
                                                 }
 
                                                 Column {
                                                     anchors.verticalCenter: parent.verticalCenter
-                                                    width: parent.width - 28
+                                                    width: parent.width - 30
                                                     spacing: 1
 
                                                     Txt {
@@ -1245,7 +1764,9 @@ Window {
                                                 width: 28
                                                 height: 28
                                                 iconPath: Icons.send
-                                                label: qsTr("Send to phone")
+                                                label: shelfWin.shelfData.deviceIsPc
+                                                    ? qsTr("Send to %1").arg(shelfWin.targetPhoneName)
+                                                    : qsTr("Send to phone")
                                                 onClicked: {
                                                     fileFlickAnim.restart()
                                                     shelfWin.queueSendToPhone([modelData.path], "", modelData.name)
@@ -1275,11 +1796,336 @@ Window {
 
                         Txt {
                             width: parent.width
+                            visible: shelfWin.filter === "files"
                             horizontalAlignment: Text.AlignHCenter
                             role: "caption"
                             size: 11
                             muted: true
-                            text: qsTr("Flick any card up to send to phone, drag out to use, or drop files in")
+                            wrapMode: Text.WordWrap
+                            text: shelfWin.shelfData.deviceIsPc
+                                ? qsTr("Flick any card up to send to %1, drag out to use, or drop files in").arg(shelfWin.targetPhoneName)
+                                : qsTr("Flick any card up to send to phone, drag out to use, or drop files in")
+                        }
+                    }
+                }
+
+                Button {
+                    id: clearRecent
+                    anchors.right: parent.right
+                    visible: shelfWin.filter !== "files" && shelfWin.history.length > 0
+                    height: visible ? implicitHeight : 0
+                    variant: "text"
+                    size: "sm"
+                    text: qsTr("Clear history")
+                    onClicked: clearMenu.openAt(clearRecent, 0, clearRecent.height, [
+                        { key: "15", label: qsTr("Last 15 minutes"), enabled: shelfWin.recentClips.length > 0 },
+                        { key: "60", label: qsTr("Last hour"), enabled: shelfWin.recentClips.length > 0 },
+                        { key: "480", label: qsTr("Last 8 hours"), enabled: shelfWin.recentClips.length > 0 },
+                        { key: "1440", label: qsTr("Last 24 hours"), enabled: shelfWin.recentClips.length > 0 },
+                        { separator: true },
+                        { key: "all", label: qsTr("Clear all history"), icon: Icons.trash, danger: true }
+                    ], Theme.focusVisible(clearRecent))
+                }
+
+                // ---- Drop Zone / Undo Banner ----
+                Rectangle {
+                    id: dropBanner
+                    width: parent.width
+                    height: visible ? 48 : 0
+                    visible: shelfDropArea.containsDrag || shelfWin.undoPending
+                        || shelfWin.justDropped || shelfWin.undoCancelled
+                    radius: Theme.radiusMd
+                    clip: true
+                    color: shelfDropArea.containsDrag || shelfWin.undoPending
+                        ? Theme.primaryContainer
+                        : (shelfWin.justDropped ? Theme.secondaryContainer : Theme.surfaceContainerLow)
+                    border.width: 1
+                    border.color: shelfDropArea.containsDrag || shelfWin.undoPending ? Theme.primary : Theme.outlineVariant
+
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: shelfWin.undoPending
+                        ? undoBannerText.text
+                        : dropLabel.text
+
+                    Behavior on color {
+                        enabled: !Theme.reduceMotion
+                        ColorAnimation { duration: Theme.fadeFast }
+                    }
+
+                    // Normal drop / confirmation state
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 8
+                        visible: !shelfWin.undoPending
+
+                        Icon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: 18
+                            name: shelfWin.justDropped ? Icons.check : Icons.send
+                            color: shelfDropArea.containsDrag
+                                ? Theme.primaryContainerContent
+                                : (shelfWin.justDropped ? Theme.secondaryContainerContent : Theme.primary)
+                        }
+
+                        Txt {
+                            id: dropLabel
+                            anchors.verticalCenter: parent.verticalCenter
+                            role: "bodySmall"
+                            weight: 600
+                            color: shelfDropArea.containsDrag
+                                ? Theme.primaryContainerContent
+                                : (shelfWin.justDropped ? Theme.secondaryContainerContent : Theme.surfaceContent)
+                            text: shelfDropArea.containsDrag
+                                ? qsTr("Release to send to %1").arg(shelfWin.targetPhoneName)
+                                : (shelfWin.justDropped
+                                    ? (shelfWin.sentToOnlineDevice
+                                        ? qsTr("Sent to %1").arg(shelfWin.sendDeviceName)
+                                        : qsTr("Queued for %1").arg(shelfWin.sendDeviceName))
+                                    : (shelfWin.undoCancelled
+                                        ? qsTr("Send cancelled")
+                                        : qsTr("Drop or flick items here to send")))
+                        }
+                    }
+
+                    // 3-second "Sending to <phone>… [Undo]" bar
+                    Item {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 10
+                        visible: shelfWin.undoPending
+
+                        Row {
+                            anchors.left: parent.left
+                            anchors.right: undoBtn.left
+                            anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 8
+
+                            Icon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                size: 18
+                                name: Icons.send
+                                color: Theme.primaryContainerContent
+                            }
+
+                            Txt {
+                                id: undoBannerText
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - 26
+                                role: "bodySmall"
+                                weight: 600
+                                elide: Text.ElideRight
+                                color: Theme.primaryContainerContent
+                                text: shelfWin.pendingLabel.length > 0
+                                    ? qsTr("Sending %1 to %2…").arg(shelfWin.pendingLabel).arg(shelfWin.sendDeviceName)
+                                    : qsTr("Sending to %1…").arg(shelfWin.sendDeviceName)
+                            }
+                        }
+
+                        Button {
+                            id: undoBtn
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            variant: "tonal"
+                            size: "sm"
+                            text: qsTr("Undo")
+                            onClicked: shelfWin.cancelPendingSend()
+                        }
+                    }
+
+                    // Countdown progress bar along the bottom edge of the Undo pill
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.bottom: parent.bottom
+                        height: 3
+                        width: parent.width * Math.max(0, Math.min(1, shelfWin.undoProgress))
+                        color: Theme.primary
+                        visible: shelfWin.undoPending
+                    }
+                }
+            }
+
+            MouseArea {
+                id: resizeGrip
+                width: 14
+                height: 14
+                LayoutMirroring.enabled: false
+                anchors.bottom: parent.bottom
+                cursorShape: leftGrip ? Qt.SizeBDiagCursor : Qt.SizeFDiagCursor
+                property point origin
+                property size startSize
+                property int startX
+                property bool manual: false
+                // The layer-shell Shelf is anchored to the right, so grow it
+                // inward from its left corner on that compositor.
+                readonly property bool leftGrip: (shelfWin.compositorPlacesWindow && AppController.layerShellSupported)
+                    || Qt.application.layoutDirection === Qt.RightToLeft
+                anchors.left: leftGrip ? parent.left : undefined
+                anchors.right: leftGrip ? undefined : parent.right
+                onPressed: (mouse) => {
+                    origin = mapToGlobal(mouse.x, mouse.y)
+                    startX = shelfWin.x
+                    startSize = Qt.size(shelfWin.width, shelfWin.height)
+                    const edge = leftGrip ? Qt.LeftEdge : Qt.RightEdge
+                    manual = (shelfWin.compositorPlacesWindow && AppController.layerShellSupported)
+                        || !shelfWin.startSystemResize(edge | Qt.BottomEdge)
+                }
+                onPositionChanged: (mouse) => {
+                    if (!manual || !pressed)
+                        return
+                    const current = mapToGlobal(mouse.x, mouse.y)
+                    shelfWin.width = Math.max(shelfWin.minimumWidth, Math.min(shelfWin.maximumWidth,
+                        startSize.width + (leftGrip ? origin.x - current.x : current.x - origin.x)))
+                    if (leftGrip && !shelfWin.compositorPlacesWindow)
+                        shelfWin.x = startX + startSize.width - shelfWin.width
+                    shelfWin.height = Math.max(shelfWin.minimumHeight, Math.min(shelfWin.maximumHeight,
+                        startSize.height + current.y - origin.y))
+                }
+            }
+
+            ContextMenu { id: deviceMenu }
+
+            ContextMenu {
+                id: clearMenu
+                objectName: "shelfClearMenu"
+                onChosen: (key) => {
+                    if (key === "all") {
+                        clearSheet.removePinned = false
+                        clearSheet.open()
+                    }
+                    else
+                        AppController.clearClipboardHistoryRange(Number(key))
+                }
+            }
+
+            ContextMenu {
+                id: clipMenu
+                onChosen: (key) => {
+                    const clip = shelfWin.selectedClip
+                    if (!clip)
+                        return
+                    switch (key) {
+                    case "pin":
+                        AppController.pinClipboardHistory(clip.id, !clip.pinned)
+                        break
+                    case "send":
+                        shelfWin.queueSendToPhone([], clip.id ? "" : clip.text, clip.kind === "image"
+                            ? qsTr("the copied image") : qsTr("the copied text"), clip.id)
+                        break
+                    case "edit":
+                        shelfWin.promote()
+                        editText.text = clip.text
+                        editSheet.open()
+                        editText.forceActiveFocus()
+                        break
+                    case "up": shelfWin.moveClip(clip.id, -1); break
+                    case "down": shelfWin.moveClip(clip.id, 1); break
+                    case "delete": AppController.deleteClipboardHistory(clip.id); break
+                    }
+                }
+            }
+
+            Sheet {
+                id: editSheet
+                Column {
+                    width: parent.width
+                    spacing: 12
+                    Txt { text: qsTr("Edit clip"); role: "headline" }
+                    Rectangle {
+                        width: parent.width
+                        height: 110
+                        radius: Theme.radiusSm
+                        color: Theme.surfaceContainerHigh
+                        border.width: editText.activeFocus ? 2 : 1
+                        border.color: editText.activeFocus ? Theme.primary : Theme.outlineVariant
+                        Flickable {
+                            id: editFlick
+                            width: parent.width - 16
+                            height: parent.height - 16
+                            anchors.centerIn: parent
+                            contentHeight: editText.implicitHeight
+                            clip: true
+                            boundsBehavior: Flickable.StopAtBounds
+                            TextEdit {
+                                id: editText
+                                width: parent.width
+                                focus: true
+                                activeFocusOnTab: true
+                                textFormat: TextEdit.PlainText
+                                wrapMode: TextEdit.Wrap
+                                selectByMouse: true
+                                font.family: Theme.fontUi
+                                font.pixelSize: Theme.textPx(14)
+                                color: Theme.surfaceContent
+                                selectionColor: Theme.primaryContainer
+                                selectedTextColor: Theme.primaryContainerContent
+                                Accessible.name: qsTr("Clip text")
+                                onCursorRectangleChanged: {
+                                    const cursorBottom = cursorRectangle.y + cursorRectangle.height
+                                    if (cursorBottom > editFlick.contentY + editFlick.height)
+                                        editFlick.contentY = cursorBottom - editFlick.height
+                                    else if (cursorRectangle.y < editFlick.contentY)
+                                        editFlick.contentY = cursorRectangle.y
+                                }
+                            }
+                        }
+                    }
+                    Row {
+                        anchors.right: parent.right
+                        spacing: 6
+                        Button { text: qsTranslate("HomePage", "Cancel"); variant: "text"; onClicked: editSheet.close() }
+                        Button {
+                            text: qsTranslate("HomePage", "Save")
+                            enabled: editText.text.trim().length > 0
+                            onClicked: {
+                                AppController.editClipboardHistoryText(shelfWin.selectedClip.id, editText.text)
+                                editSheet.close()
+                            }
+                        }
+                    }
+                }
+            }
+
+            Sheet {
+                id: clearSheet
+                // Pinned clips stay unless this is ticked (#1303).
+                property bool removePinned: false
+                Column {
+                    width: parent.width
+                    spacing: 12
+                    Txt { text: qsTr("Clear all clipboard history?"); role: "headline" }
+                    Txt {
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+                        text: clearSheet.removePinned
+                            ? qsTr("Deletes all the clips kept on this PC, pinned ones too. What's on the clipboard now and received files stay.")
+                            : qsTr("Deletes the clips kept on this PC. Pinned clips, what's on the clipboard now and received files stay.")
+                    }
+                    Chip {
+                        objectName: "shelfClearRemovePinned"
+                        interactive: true
+                        iconPath: clearSheet.removePinned ? Icons.check : ""
+                        text: qsTr("Also remove pinned clips")
+                        selected: clearSheet.removePinned
+                        onClicked: clearSheet.removePinned = !clearSheet.removePinned
+                        Accessible.role: Accessible.CheckBox
+                        Accessible.checkable: true
+                        Accessible.checked: selected
+                    }
+                    Row {
+                        anchors.right: parent.right
+                        spacing: 6
+                        Button { text: qsTranslate("HomePage", "Cancel"); variant: "text"; onClicked: clearSheet.close() }
+                        Button {
+                            iconPath: Icons.trash
+                            text: qsTr("Clear all history")
+                            onClicked: {
+                                if (clearSheet.removePinned)
+                                    AppController.clearClipboardHistory()
+                                else
+                                    AppController.clearUnpinnedClipboardHistory()
+                                clearSheet.close()
+                            }
                         }
                     }
                 }

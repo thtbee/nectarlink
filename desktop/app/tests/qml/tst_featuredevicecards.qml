@@ -19,7 +19,10 @@ Item {
     readonly property var rows: [
         { toggle: "storage", feature: ["files.storage", "files.browse_phone"], title: "Show the phone in File Explorer",
           kinds: ["phone", "tablet"] },
-        { toggle: "files", feature: "files.send", pcFeature: "pc.files", title: "Files", kinds: ["phone", "tablet", "pc"] }
+        { toggle: "files", feature: "files.send", pcFeature: "pc.files", title: "Files", kinds: ["phone", "tablet", "pc"] },
+        // One switch, worded for each kind of device (#731).
+        { toggle: "links", feature: "device.links_to_pc", title: "Open links from this phone", kinds: ["phone", "tablet"] },
+        { toggle: "links", title: "Open links from this PC", kinds: ["pc"] }
     ]
 
     FeatureDeviceCards {
@@ -29,12 +32,39 @@ Item {
         rows: root.rows
     }
 
+    // Only the Uses line under the cards (Calls: Phone and Contacts).
+    FeatureDeviceCards {
+        id: usesCards
+        y: 600
+        // Wide enough for the sentence and the link on one row even with the
+        // test runner's 11 px placeholder glyphs.
+        width: 900
+        logic: logic
+        uses: ["phone", "contacts"]
+    }
+
+    // The Clipboard section's footer: two settings that live elsewhere.
+    RelatedLink {
+        id: twoLinks
+        y: 760
+        width: 600
+        text: "Clipboard history is in"
+        linkText: "Storage and privacy"
+        moreText: "Copy received files is in"
+        moreLinkText: "Files"
+        property string opened: ""
+        onActivated: opened = "storage"
+        onMoreActivated: opened = "files"
+    }
+
     TestCase {
         name: "FeatureDeviceCards"
         when: windowShown
 
         function init() {
             DeviceList.clear()
+            AppController.holdDeviceToggles = false
+            AppController.heldDeviceToggles = []
             AppController.asks = []
             logic.asked = ({})
             AppController.deviceTogglesFor = { p1: [{ name: "storage", on: false }, { name: "files", on: true }] }
@@ -108,11 +138,93 @@ Item {
             verify(!storageToggle().visible)
         }
 
+        function test_a_harmony_phone_says_why() {
+            AppController.featureStates = {
+                "p1:files.storage": { state: "unsupported", reason: "harmonyos" },
+                "p1:files.send": { state: "available" }
+            }
+            AppController.capsRevision++
+            tryCompare(storageRow(), "reason", "Not on Pixel 9: HarmonyOS doesn't allow it")
+            verify(!storageToggle().visible)
+        }
+
         function test_a_blocked_switch_that_is_on_still_turns_off() {
             AppController.setDeviceToggle("p1", "storage", true)
             tryCompare(storageToggle(), "enabled", true)
             mouseClick(storageToggle())
             compare(AppController.deviceToggles("p1")[0].on, false)
+        }
+
+        // Allowed, so its switch works: storage, off.
+        function allowStorage() {
+            AppController.featureStates = {
+                "p1:files.storage": { state: "available" },
+                "p1:files.send": { state: "available" }
+            }
+            AppController.capsRevision++
+            tryCompare(storageToggle(), "enabled", true)
+        }
+
+        function test_flipping_a_switch_keeps_every_row_and_the_focus() {
+            allowStorage()
+            const toggle = storageToggle()
+            const row = storageRow()
+            const files = findChild(cards, "toggle:files")
+            toggle.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Space)
+            compare(AppController.deviceToggles("p1")[0].on, true)
+            // The write bumps the revision, then the capability matrix moves.
+            AppController.capsRevision++
+            waitForRendering(cards)
+            compare(storageToggle(), toggle, "the same switch, not a new one in its place")
+            compare(storageRow(), row)
+            compare(findChild(cards, "toggle:files"), files, "and its neighbours")
+            verify(toggle.checked)
+            verify(toggle.activeFocus, "the keyboard focus stays on it")
+        }
+
+        function test_a_phone_coming_near_or_going_keeps_the_switches() {
+            allowStorage()
+            const toggle = storageToggle()
+            DeviceList.setProperty(0, "proximity", "near")
+            DeviceList.setProperty(0, "online", false)
+            tryVerify(() => logic.devices.length === 1 && !logic.devices[0].online)
+            waitForRendering(cards)
+            compare(storageToggle(), toggle, "the card wasn't made again")
+            DeviceList.setProperty(0, "name", "Pixel 10")
+            tryVerify(() => logic.devices[0].name === "Pixel 10")
+            waitForRendering(cards)
+            compare(storageToggle(), toggle)
+            compare(storageToggle().label, "Show the phone in File Explorer")
+        }
+
+        function test_a_slow_write_holds_the_switch_until_it_lands() {
+            allowStorage()
+            AppController.holdDeviceToggles = true
+            const toggle = storageToggle()
+            mouseClick(toggle)
+            compare(AppController.heldDeviceToggles.length, 1)
+            verify(toggle.shownOn, "it moved on the click")
+            verify(!toggle.checked)
+            verify(toggle.pending)
+            AppController.finishDeviceToggles()
+            tryVerify(() => toggle.checked && !toggle.pending)
+            verify(toggle.shownOn)
+            compare(storageToggle(), toggle)
+        }
+
+        function test_a_failed_write_eases_back_and_says_why() {
+            allowStorage()
+            AppController.holdDeviceToggles = true
+            const toggle = storageToggle()
+            mouseClick(toggle)
+            verify(toggle.shownOn)
+            AppController.failDeviceToggle("Couldn't save the change")
+            verify(!toggle.shownOn)
+            verify(!toggle.pending)
+            compare(toggle.failure, "Couldn't save the change")
+            // Only this switch: its neighbour on the card says nothing.
+            compare(findChild(cards, "toggle:files").failure, "")
         }
 
         function test_a_missing_permission_names_it_and_asks_for_it() {
@@ -158,6 +270,80 @@ Item {
             waitForRendering(cards)
             verify(findChild(cards, "row:files"))
             compare(findChild(cards, "row:storage"), null)
+        }
+
+        function test_a_phone_and_another_pc_each_get_their_own_links_switch() {
+            AppController.deviceTogglesFor = { p1: [{ name: "links", on: true }] }
+            AppController.featureStates = { "p1:device.links_to_pc": { state: "available" } }
+            AppController.capsRevision++
+            waitForRendering(cards)
+            compare(findChild(cards, "row:links").title, "Open links from this phone")
+
+            DeviceList.clear()
+            AppController.deviceTogglesFor = { pc1: [{ name: "links", on: true }] }
+            DeviceList.append({ deviceId: "pc1", name: "Studio PC", kind: "laptop", os: "macos", online: false,
+                                 proximity: "", awayControl: false })
+            tryVerify(() => logic.devices.length === 1 && logic.devices[0].role === "pc")
+            waitForRendering(cards)
+            const row = findChild(cards, "row:links")
+            compare(row.title, "Open links from this PC")
+            // No feature behind it: a plain switch, offline or not.
+            compare(row.reason, "")
+            verify(!row.dimmed)
+            const toggle = findChild(cards, "toggle:links")
+            verify(toggle.enabled)
+            mouseClick(toggle)
+            compare(AppController.deviceToggles("pc1")[0].on, false)
+        }
+
+        // Where the middle of the words is drawn, in root's coordinates.
+        function textMiddle(words) {
+            const offset = words.verticalAlignment === Text.AlignVCenter ? (words.height - words.contentHeight) / 2
+                : words.verticalAlignment === Text.AlignBottom ? words.height - words.contentHeight : 0
+            return words.mapToItem(root, 0, offset + words.contentHeight / 2).y
+        }
+        function middle(item) { return item.mapToItem(root, 0, item.height / 2).y }
+
+        function test_the_uses_line_has_its_permissions_link_level_with_the_words() {
+            const line = findChild(usesCards, "usesLine")
+            verify(line)
+            tryVerify(() => line.visible)
+            const words = findChild(line, "relatedWords")
+            const link = findChild(line, "relatedLink")
+            compare(words.text, "Uses Phone and Contacts on your phones.")
+            compare(link.text, "Permissions")
+            verify(link.height > words.contentHeight, "the link is a button, taller than the text")
+            verify(Math.abs(textMiddle(words) - middle(link)) <= 1,
+                   "words at " + textMiddle(words) + ", link at " + middle(link))
+            let opened = 0
+            const count = () => opened++
+            usesCards.openPermissions.connect(count)
+            mouseClick(link)
+            usesCards.openPermissions.disconnect(count)
+            compare(opened, 1)
+        }
+
+        function test_two_related_settings_share_one_footer() {
+            const more = findChild(twoLinks, "relatedMore")
+            verify(more.visible)
+            // The second line sits right under the first, inside the one footer.
+            compare(twoLinks.height, more.y + more.height)
+            verify(more.y > 0)
+            const moreLink = findChild(more, "relatedLink")
+            compare(moreLink.text, "Files")
+            mouseClick(moreLink)
+            compare(twoLinks.opened, "files")
+            const first = twoLinks.children[0]
+            mouseClick(findChild(first, "relatedLink"))
+            compare(twoLinks.opened, "storage")
+        }
+
+        function test_a_single_related_setting_has_no_empty_second_line() {
+            const line = findChild(usesCards, "usesLine")
+            tryVerify(() => line.visible)
+            verify(!findChild(line, "relatedMore").visible)
+            const first = line.children[0]
+            compare(line.height, first.height)
         }
 
         function test_no_devices_says_to_pair_one() {

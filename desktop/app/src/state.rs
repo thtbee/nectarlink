@@ -18,7 +18,7 @@ use nectarlink_core::{
 
 /// Which parts of the state changed, so listeners refresh only what they show.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct Changes(u32);
+pub struct Changes(u64);
 
 impl Changes {
     pub const NONE: Changes = Changes(0);
@@ -45,7 +45,7 @@ impl Changes {
     pub const CALLS: Changes = Changes(1 << 14);
     /// A phone's photo gallery (kept by crate::photos).
     pub const PHOTOS: Changes = Changes(1 << 15);
-    /// Remote input prompt or laser pointer overlay state.
+    /// Remote input, screen-mirror or audio prompt state, or AI agent updates.
     pub const REMOTE: Changes = Changes(1 << 16);
     /// A phone's quick settings toggles.
     pub const TOGGLES: Changes = Changes(1 << 17);
@@ -77,6 +77,17 @@ impl Changes {
     pub const PHOTO_BACKUP: Changes = Changes(1 << 30);
     /// Installing the phone app over USB (kept by crate::phone_install).
     pub const PHONE_INSTALL: Changes = Changes(1 << 31);
+    /// The phone's files in the app (kept by crate::phone_files).
+    pub const PHONE_FILES: Changes = Changes(1 << 32);
+    /// The phone picture on Home: a phone's wallpaper, the custom picture
+    /// (kept by crate::phone_picture).
+    pub const PHONE_PICTURE: Changes = Changes(1 << 33);
+    /// Sharing by QR code (kept by crate::web_share).
+    pub const WEB_SHARE: Changes = Changes(1 << 34);
+    /// Texts and calls backup progress (kept by crate::texts_backup).
+    pub const TEXTS_BACKUP: Changes = Changes(1 << 35);
+    /// Laser pointer overlay position or visibility.
+    pub const LASER: Changes = Changes(1 << 36);
 
     pub fn is_empty(self) -> bool {
         self.0 == 0
@@ -109,7 +120,7 @@ pub enum CoreStatus {
 }
 
 /// A paired device as the UI shows it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct DeviceView {
     pub id: DeviceId,
     pub info: DeviceInfo,
@@ -125,6 +136,17 @@ pub struct DeviceView {
 }
 
 impl DeviceView {
+    /// Whether it's another PC (a desktop, laptop or headless server) rather than a phone or
+    /// tablet. A kind this version doesn't know goes by its OS, as on Home.
+    pub fn is_pc(&self) -> bool {
+        use nectarlink_core::DeviceKind;
+        match self.info.kind {
+            DeviceKind::Desktop | DeviceKind::Laptop | DeviceKind::Server => true,
+            DeviceKind::Phone | DeviceKind::Tablet => false,
+            DeviceKind::Unknown => matches!(self.info.os.as_str(), "windows" | "macos" | "linux"),
+        }
+    }
+
     /// Whether copies here stop going to this phone by themselves: it limits
     /// clipboard sync to while it's near, and it isn't (#862). Sending a
     /// copy yourself still works.
@@ -297,6 +319,8 @@ pub struct AppState {
     pub status: Option<CoreStatus>,
     /// What this PC's Bluetooth can do for its beacon, once known (#862).
     pub own_beacon: Option<nectarlink_core::PcBeacon>,
+    /// Where the Bluetooth link stands, once its loop has looked (#313).
+    pub bluetooth_link: Option<crate::bluetooth_link::LinkStatus>,
     /// Paired devices, in pairing order.
     pub devices: Vec<DeviceView>,
     pub discovered: Vec<DiscoveredDevice>,
@@ -313,6 +337,14 @@ pub struct AppState {
     pub ringing_devices: BTreeSet<DeviceId>,
     /// Phone notifications, newest first.
     pub notifications: Vec<NotificationView>,
+    /// Bumped whenever an alertable (non-live, `AppRule::Show`) notification is
+    /// posted with new or changed content and kept in `notifications`, so
+    /// Nectar Island alerts on real arrivals (including same-key updates)
+    /// without reacting to Live Updates, Quiet apps, snapshots or undo.
+    pub notification_alert_revision: u32,
+    /// The `(device, key)` of the most recent notification that bumped
+    /// `notification_alert_revision`, while it is still in `notifications`.
+    pub last_alert_notification: Option<(DeviceId, String)>,
     /// App icon files by package name.
     pub app_icons: HashMap<String, PathBuf>,
     /// Picture files of notifications that have one, by device and key.
@@ -327,6 +359,7 @@ pub struct AppState {
     /// for those that aren't shown normally.
     pub app_names: BTreeMap<String, String>,
     pub app_rules: BTreeMap<String, AppRule>,
+    pub newer_app_rules: BTreeMap<String, serde_json::Value>,
     /// Apps whose notification groups are currently expanded in the feed.
     pub expanded_apps: BTreeSet<String>,
     /// Most recently dismissed notification(s) for in-feed undo.
@@ -349,7 +382,7 @@ pub struct AppState {
     /// Active laser pointer overlay (`(device, x, y)` in `0.0..=1.0`).
     pub laser: Option<(DeviceId, f32, f32)>,
     /// This PC's physical adapters and Wake-on-LAN readiness.
-    pub wake: crate::win::wol::WakeStatus,
+    pub wake: crate::platform::wol::WakeStatus,
     /// Whether LocalSend LAN interop is enabled and whether port 53317 is bound for receiving.
     pub localsend_enabled: bool,
     pub localsend_receiving: bool,
@@ -402,9 +435,26 @@ impl AppState {
         });
     }
 
-    /// Replaces the device list (at startup, from the core's store).
+    /// Replaces the device list (at startup, or after an event-channel lag).
+    /// Preserves event-only fields (`battery`, `power`, and while not offline,
+    /// `proximity`) for still-paired devices so a lag resync stays aligned with
+    /// [`nectarlink_core::Resync`].
     pub fn set_devices(&mut self, devices: Vec<PairedDevice>) -> Changes {
-        self.devices = devices.into_iter().map(DeviceView::from).collect();
+        let mut previous: HashMap<DeviceId, DeviceView> = self.devices.drain(..).map(|d| (d.id, d)).collect();
+        self.devices = devices
+            .into_iter()
+            .map(|d| {
+                let mut view = DeviceView::from(d);
+                if let Some(prev) = previous.remove(&view.id) {
+                    view.battery = prev.battery;
+                    view.power = prev.power;
+                    if !matches!(view.link, LinkState::Offline { .. }) {
+                        view.proximity = prev.proximity;
+                    }
+                }
+                view
+            })
+            .collect();
         self.sort_devices();
         Changes::DEVICES
     }
@@ -469,10 +519,13 @@ impl AppState {
                 }
                 if self.laser.is_some_and(|(d, _, _)| d == *id) {
                     self.laser = None;
-                    changes |= Changes::REMOTE;
+                    changes |= Changes::LASER;
                 }
                 let notifications = self.notifications.len();
                 self.notifications.retain(|n| n.device != *id);
+                if self.last_alert_notification.as_ref().is_some_and(|(d, _)| d == id) {
+                    self.last_alert_notification = None;
+                }
                 if self.notifications.len() != notifications {
                     changes |= Changes::NOTIFICATIONS;
                 }
@@ -525,6 +578,10 @@ impl AppState {
                     changes |= self.set_toggles(*device, None);
                     changes |= self.set_media(*device, Vec::new());
                     changes |= self.update_device_metrics(device, |d| d.proximity = None);
+                    if self.laser.is_some_and(|(d, _, _)| d == *device) {
+                        self.laser = None;
+                        changes |= Changes::LASER;
+                    }
                 }
                 changes
             }
@@ -593,6 +650,10 @@ impl AppState {
             }
             NodeEvent::Pairing(event) => self.apply_pairing(event),
             NodeEvent::NotificationsReset { device, items } => {
+                self.notification_images.retain(|(d, key), _| {
+                    d != device || items.iter().any(|n| n.key == *key)
+                        || self.last_dismissed.iter().any(|n| n.device == *d && n.notification.key == *key)
+                });
                 // What the phone no longer shows can't come back as the same post.
                 self.cleared.retain(|(d, key), _| d != device || items.iter().any(|i| i.key == *key));
                 let before = self.notifications.len();
@@ -604,6 +665,9 @@ impl AppState {
                     .cloned()
                     .collect();
                 self.notifications.retain(|n| n.device != *device);
+                if self.last_alert_notification.as_ref().is_some_and(|(d, _)| d == device) {
+                    self.last_alert_notification = None;
+                }
                 if before == self.notifications.len() && items.is_empty() {
                     return Changes::NONE;
                 }
@@ -620,15 +684,52 @@ impl AppState {
                     return Changes::NONE;
                 }
                 self.cleared.remove(&(*device, notification.key.clone()));
-                Changes::NOTIFICATIONS | self.upsert_notification(*device, notification.clone())
+                let alertable = self.is_alertable_notification(notification);
+                let existing_present = self
+                    .notifications
+                    .iter()
+                    .any(|n| n.device == *device && n.notification.key == notification.key);
+                let unchanged = alertable
+                    && self.notifications.iter().any(|n| {
+                        n.device == *device
+                            && n.notification.key == notification.key
+                            && n.notification.live.is_none()
+                            && n.notification.when == notification.when
+                            && n.notification.title == notification.title
+                            && n.notification.text == notification.text
+                            && n.notification.sub == notification.sub
+                    });
+                let changes = Changes::NOTIFICATIONS | self.upsert_notification(*device, notification.clone());
+                let kept = self
+                    .notifications
+                    .iter()
+                    .any(|n| n.device == *device && n.notification.key == notification.key);
+                if alertable && !unchanged && !(notification.silent && existing_present) && kept {
+                    self.notification_alert_revision = self.notification_alert_revision.wrapping_add(1);
+                    self.last_alert_notification = Some((*device, notification.key.clone()));
+                } else if !alertable
+                    && self
+                        .last_alert_notification
+                        .as_ref()
+                        .is_some_and(|(d, k)| d == device && k == &notification.key)
+                {
+                    self.last_alert_notification = None;
+                }
+                changes
             }
             NodeEvent::NotificationRemoved { device, key } => {
+                if !self.last_dismissed.iter().any(|n| n.device == *device && n.notification.key == *key) {
+                    self.notification_images.remove(&(*device, key.clone()));
+                }
                 let Some(at) =
                     self.notifications.iter().position(|n| n.device == *device && n.notification.key == *key)
                 else {
                     return Changes::NONE;
                 };
                 let gone = self.notifications.remove(at);
+                if self.last_alert_notification.as_ref().is_some_and(|(d, k)| d == device && k == key) {
+                    self.last_alert_notification = None;
+                }
                 Changes::NOTIFICATIONS | self.remember(vec![gone])
             }
             // Feedback (crate::clipboard), notifications (crate::photos,
@@ -667,7 +768,9 @@ impl AppState {
             // Automations act on it; a phone's own word shows by `Proximity`.
             | NodeEvent::PhoneWalked { .. }
             // Only a phone gets it.
-            | NodeEvent::ProximityAsked { .. } => Changes::NONE,
+            | NodeEvent::ProximityAsked { .. }
+            // crate::phone_picture keeps it.
+            | NodeEvent::Wallpaper { .. } => Changes::NONE,
             NodeEvent::CameraCaptureReceived { .. } => Changes::TIMELINE,
             NodeEvent::ClipboardHistoryChanged => Changes::CLIPBOARD | Changes::TIMELINE,
             NodeEvent::TimelineChanged => Changes::TIMELINE,
@@ -699,8 +802,7 @@ impl AppState {
     /// Replaces a device's players.
     pub fn set_media(&mut self, device: DeviceId, players: Vec<PlayerView>) -> Changes {
         let at = self.media.iter().position(|p| p.device == device).unwrap_or(self.media.len());
-        let before: Vec<PlayerView> = self.media.iter().filter(|p| p.device == device).cloned().collect();
-        if before.is_empty() && players.is_empty() {
+        if at == self.media.len() && players.is_empty() {
             return Changes::NONE;
         }
         self.media.retain(|p| p.device != device);
@@ -782,6 +884,31 @@ impl AppState {
         let before = self.transfers.len();
         self.transfers.retain(|t| t.transfer.id != id);
         if self.transfers.len() == before { Changes::NONE } else { Changes::TRANSFERS }
+    }
+
+    /// Updates a finished transfer's saved paths (and file names) after its files
+    /// are moved to their final folder, so Home's Open and Show in folder stay valid.
+    pub fn update_transfer_saved(&mut self, id: &str, saved: Vec<PathBuf>) -> Changes {
+        if saved.is_empty() {
+            return Changes::NONE;
+        }
+        let Some(view) = self.transfers.iter_mut().find(|t| t.transfer.id == id) else {
+            return Changes::NONE;
+        };
+        let TransferState::Done { saved: existing } = &view.transfer.state else {
+            return Changes::NONE;
+        };
+        let names: Vec<String> =
+            saved.iter().filter_map(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())).collect();
+        let names_changed = names.len() == saved.len() && view.transfer.names != names;
+        if *existing == saved && !names_changed {
+            return Changes::NONE;
+        }
+        if names_changed {
+            view.transfer.names = names;
+        }
+        view.transfer.state = TransferState::Done { saved };
+        Changes::TRANSFERS
     }
 
     /// Forgets finished transfers.
@@ -875,6 +1002,12 @@ impl AppState {
         self.app_rules.get(app).copied().unwrap_or_default()
     }
 
+    /// Whether `notification` can alert on Nectar Island: non-live and from an
+    /// app whose rule allows pop-ups (`AppRule::Show`).
+    pub fn is_alertable_notification(&self, notification: &Notification) -> bool {
+        notification.live.is_none() && self.app_rule(&notification.app) == AppRule::Show
+    }
+
     /// The apps whose notifications are hidden on the PC; their chats stay
     /// out of Messages too (#530).
     pub fn hidden_apps(&self) -> BTreeSet<String> {
@@ -886,15 +1019,38 @@ impl AppState {
     }
 
     pub fn set_app_rule(&mut self, app: &str, rule: AppRule) -> Changes {
+        let replaced = self.newer_app_rules.remove(app).is_some();
         let changed = match rule {
             AppRule::Show => self.app_rules.remove(app).is_some(),
             rule => self.app_rules.insert(app.to_owned(), rule) != Some(rule),
         };
-        if changed {
+        if changed || replaced {
             Changes::APPS | Changes::NOTIFICATIONS | Changes::HISTORY | Changes::MESSAGES
         } else {
             Changes::NONE
         }
+    }
+
+    /// Takes an app off the Settings list (#1063), with what was kept for it:
+    /// its name, its rule and whether its group was open. Its icon file stays,
+    /// shared with Apps and history. Its next notification brings it back as
+    /// a new app, shown normally.
+    pub fn forget_app(&mut self, app: &str) -> Changes {
+        self.newer_app_rules.remove(app);
+        let named = self.app_names.remove(app).is_some();
+        let rule = self.app_rules.remove(app);
+        let expanded = self.expanded_apps.remove(app);
+        let mut changes = Changes::NONE;
+        if named || rule.is_some() || expanded {
+            changes |= Changes::APPS;
+        }
+        if rule.is_some() {
+            changes |= Changes::NOTIFICATIONS | Changes::HISTORY | Changes::MESSAGES;
+        }
+        if expanded {
+            changes |= Changes::NOTIFICATIONS;
+        }
+        changes
     }
 
     /// Whether an app's notification group is expanded in the PC feed.
@@ -930,6 +1086,7 @@ impl AppState {
         if views.is_empty() {
             return Changes::NONE;
         }
+        self.clear_undo();
         self.last_dismissed = views;
         self.last_dismissed_label = label;
         Changes::NOTIFICATIONS
@@ -962,7 +1119,15 @@ impl AppState {
         if self.last_dismissed.is_empty() && self.last_dismissed_label.is_empty() {
             return Changes::NONE;
         }
-        self.last_dismissed.clear();
+        for view in self.last_dismissed.drain(..) {
+            if !self
+                .notifications
+                .iter()
+                .any(|n| n.device == view.device && n.notification.key == view.notification.key)
+            {
+                self.notification_images.remove(&(view.device, view.notification.key));
+            }
+        }
         self.last_dismissed_label.clear();
         Changes::NOTIFICATIONS
     }
@@ -1065,6 +1230,11 @@ impl AppState {
         };
         let mut changes = self.apply(event);
         for (key, path) in images {
+            if self.cleared.contains_key(&key)
+                && !self.notifications.iter().any(|n| n.device == key.0 && n.notification.key == key.1)
+            {
+                continue;
+            }
             changes |= match path {
                 Some(path) => self.set_notification_image(key, path),
                 None if unchanged.contains(&key) => Changes::NONE,
@@ -1086,7 +1256,7 @@ impl AppState {
             return Changes::NONE;
         }
         self.app_icons.insert(app.to_owned(), path);
-        Changes::NOTIFICATIONS
+        Changes::NOTIFICATIONS | Changes::APPS
     }
 
     fn update_device(&mut self, id: &DeviceId, f: impl FnOnce(&mut DeviceView)) -> Changes {
@@ -1154,7 +1324,7 @@ impl AppState {
         Changes::PAIRING
     }
 
-    pub fn set_wake(&mut self, next: crate::win::wol::WakeStatus) -> Changes {
+    pub fn set_wake(&mut self, next: crate::platform::wol::WakeStatus) -> Changes {
         if self.wake == next {
             return Changes::NONE;
         }
@@ -1250,6 +1420,25 @@ mod tests {
     }
 
     #[test]
+    fn pcs_are_told_from_phones_by_kind_then_os() {
+        let view = |kind, os: &str| {
+            let mut d = paired(1, 10);
+            d.info.kind = kind;
+            d.info.os = os.into();
+            DeviceView::from(d)
+        };
+        assert!(view(DeviceKind::Desktop, "windows").is_pc());
+        assert!(view(DeviceKind::Laptop, "macos").is_pc());
+        assert!(view(DeviceKind::Server, "linux").is_pc());
+        assert!(!view(DeviceKind::Phone, "android").is_pc());
+        assert!(!view(DeviceKind::Tablet, "android").is_pc());
+        // A kind from a newer version: by its OS.
+        assert!(view(DeviceKind::Unknown, "linux").is_pc());
+        assert!(!view(DeviceKind::Unknown, "android").is_pc());
+        assert!(!view(DeviceKind::Unknown, "plan9").is_pc());
+    }
+
+    #[test]
     fn a_phones_word_on_being_near_is_kept_until_it_goes() {
         use nectarlink_core::{ProximityGates, ProximityLevel, ProximityState, ProximityView};
         let mut s = AppState::default();
@@ -1285,6 +1474,57 @@ mod tests {
         s.apply(&NodeEvent::Proximity { device: id, view: Some(away) });
         s.apply(&NodeEvent::LinkChanged { device: id, link: LinkState::Offline { last_seen: None } });
         assert_eq!(s.device(&id).unwrap().proximity, None);
+    }
+
+    #[test]
+    fn set_devices_preserves_proximity_and_battery_while_online_and_clears_proximity_offline() {
+        use nectarlink_core::{Battery, ProximityGates, ProximityLevel, ProximityState, ProximityView};
+        let mut s = AppState::default();
+        let mut online = paired(1, 10);
+        online.link = LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 };
+        let id = online.id;
+        s.set_devices(vec![online.clone()]);
+
+        let away = ProximityView {
+            state: ProximityState::Away,
+            reason: None,
+            level: ProximityLevel::Room,
+            gates: ProximityGates { notify: true, control: false, clipboard: true },
+            override_until_ms: None,
+            rssi_dbm: None,
+            pc_beacon: None,
+            scanning: false,
+        };
+        let battery = Battery {
+            level: 74,
+            charging: false,
+            plugged: None,
+            full_in: None,
+            cell_bars: None,
+            cell_type: None,
+            wifi_bars: None,
+            unplug_at: None,
+            plug_in_at: None,
+        };
+        s.apply(&NodeEvent::Proximity { device: id, view: Some(away.clone()) });
+        s.apply(&NodeEvent::Battery { device: id, battery: battery.clone() });
+
+        // Lag resync reloads paired devices while the phone is still online:
+        // away proximity (and its clipboard gate) and battery must survive.
+        s.set_devices(vec![online.clone()]);
+        let dev = s.device(&id).unwrap();
+        assert_eq!(dev.proximity, Some(away));
+        assert!(dev.clipboard_paused_away());
+        assert_eq!(dev.battery, Some(battery.clone()));
+
+        // If the phone went offline during the lag, proximity clears.
+        let mut offline = online;
+        offline.link = LinkState::Offline { last_seen: None };
+        s.set_devices(vec![offline]);
+        let dev = s.device(&id).unwrap();
+        assert_eq!(dev.proximity, None);
+        assert!(!dev.clipboard_paused_away());
+        assert_eq!(dev.battery, Some(battery));
     }
 
     #[test]
@@ -1325,6 +1565,8 @@ mod tests {
             cell_bars: None,
             cell_type: None,
             wifi_bars: None,
+            unplug_at: None,
+            plug_in_at: None,
         };
         assert_eq!(
             s.apply(&NodeEvent::Battery { device: id, battery: battery.clone() }),
@@ -1413,11 +1655,35 @@ mod tests {
             actions: Vec::new(),
             silent: false,
             ongoing: false,
+            sounded: false,
             icon: Some(vec![1, 2, 3]),
             image: None,
             live: None,
             conversation: None,
         }
+    }
+
+    #[test]
+    fn notification_pictures_follow_removal_reset_and_undo() {
+        let mut s = AppState::default();
+        let phone = DeviceId([1; 32]);
+        for i in 0..500 {
+            let key = i.to_string();
+            s.apply_with_images(
+                &NodeEvent::NotificationPosted { device: phone, notification: note(&key, 10) },
+                vec![((phone, key.clone()), Some("pic.jpg".into()))],
+            );
+            if i % 2 == 0 {
+                s.apply(&NodeEvent::NotificationRemoved { device: phone, key });
+            }
+        }
+        assert_eq!(s.notification_images.len(), 250);
+        let view = s.notifications[0].clone();
+        s.record_dismissed(vec![view], String::new());
+        s.apply(&NodeEvent::NotificationsReset { device: phone, items: vec![] });
+        assert_eq!(s.notification_images.len(), 1);
+        s.clear_undo();
+        assert!(s.notification_images.is_empty());
     }
 
     #[test]
@@ -1570,6 +1836,7 @@ mod tests {
             recording: false,
             markers: Vec::new(),
             open_on_arrival: false,
+            share_on_arrival: false,
         }
     }
 
@@ -1592,6 +1859,27 @@ mod tests {
             s.update_transfer(transfer(&i.to_string(), 1000, TransferState::Done { saved: Vec::new() }), t0);
         }
         assert_eq!(s.transfers.len(), MAX_FINISHED_TRANSFERS + 1);
+    }
+
+    #[test]
+    fn update_transfer_saved_rewrites_done_paths_and_names() {
+        let mut s = AppState::default();
+        let t0 = Instant::now();
+        let initial = PathBuf::from("/downloads/video.mp4");
+        let moved = PathBuf::from("/pictures/video (2).mp4");
+        s.update_transfer(transfer("running", 100, TransferState::Running), t0);
+        s.update_transfer(transfer("done", 1000, TransferState::Done { saved: vec![initial] }), t0);
+
+        assert_eq!(s.update_transfer_saved("missing", vec![moved.clone()]), Changes::NONE);
+        assert_eq!(s.update_transfer_saved("running", vec![moved.clone()]), Changes::NONE);
+        assert_eq!(s.update_transfer_saved("done", Vec::new()), Changes::NONE);
+
+        assert_eq!(s.update_transfer_saved("done", vec![moved.clone()]), Changes::TRANSFERS);
+        let row = s.transfers.iter().find(|t| t.transfer.id == "done").unwrap();
+        assert_eq!(row.transfer.state, TransferState::Done { saved: vec![moved.clone()] });
+        assert_eq!(row.transfer.names, vec!["video (2).mp4"]);
+
+        assert_eq!(s.update_transfer_saved("done", vec![moved]), Changes::NONE);
     }
 
     #[test]
@@ -1706,6 +1994,45 @@ mod tests {
         assert_eq!(s.set_app_rule(&app, AppRule::Hidden), Changes::NONE);
         s.set_app_rule(&app, AppRule::Show);
         assert!(s.app_rules.is_empty(), "the default isn't stored");
+    }
+
+    #[test]
+    fn a_removed_app_comes_back_new_with_its_next_notification() {
+        let phone = DeviceId([1; 32]);
+        let mut s = AppState::default();
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: note("a", 10) });
+        let app = s.notifications[0].notification.app.clone();
+        s.set_app_rule(&app, AppRule::Hidden);
+        s.set_app_expanded(&app, true);
+
+        let removed = s.forget_app(&app);
+        assert!(removed.intersects(Changes::APPS), "Settings and the saved rules follow");
+        assert!(removed.intersects(Changes::MESSAGES), "a hidden app's chats come back to Messages");
+        assert!(!s.app_names.contains_key(&app));
+        assert_eq!(s.app_rule(&app), AppRule::Show, "its rule went with it");
+        assert!(!s.is_app_expanded(&app));
+        assert!(s.hidden_apps().is_empty(), "the phones are no longer told to keep it");
+        assert_eq!(s.forget_app(&app), Changes::NONE, "nothing left to remove");
+        assert_eq!(s.forget_app("com.never.seen"), Changes::NONE);
+
+        // It posts again: a new entry, shown normally.
+        let back = s.apply(&NodeEvent::NotificationPosted { device: phone, notification: note("b", 20) });
+        assert!(back.intersects(Changes::APPS));
+        assert_eq!(s.app_names.get(&app).map(String::as_str), Some("Chat"));
+        assert_eq!(s.app_rule(&app), AppRule::Show);
+
+        // A phone's whole list, when it reconnects, brings it back too.
+        s.forget_app(&app);
+        s.apply(&NodeEvent::NotificationsReset { device: phone, items: vec![note("c", 30)] });
+        assert!(s.app_names.contains_key(&app));
+    }
+
+    #[test]
+    fn removing_an_app_with_only_a_name_leaves_the_feed_alone() {
+        let mut s = AppState::default();
+        s.app_names.insert("com.gone".into(), "Gone".into());
+        assert_eq!(s.forget_app("com.gone"), Changes::APPS);
+        assert!(s.app_names.is_empty());
     }
 
     #[test]
@@ -1887,5 +2214,191 @@ mod tests {
         assert_eq!(changes, Changes::TRANSFERS | Changes::QUEUE);
         assert_eq!(s.send_queue[0].bytes_done, 450);
         assert_eq!(s.send_queue[0].bytes_total, 1000);
+    }
+
+    #[test]
+    fn notification_alert_revision_tracks_alertable_posts_and_skips_live_quiet_and_snapshots() {
+        let phone = DeviceId([1; 32]);
+        let mut s = AppState::default();
+
+        // Live updates (new and updated) never bump the Island alert revision.
+        let mut live = note("timer", 100);
+        live.live = Some(nectarlink_core::NotificationLive {
+            v: 1,
+            progress: Some(20),
+            max: Some(100),
+            indeterminate: false,
+            chip: Some("2m".into()),
+            segments: Vec::new(),
+            points: Vec::new(),
+            chronometer: false,
+            countdown: false,
+        });
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: live.clone() });
+        assert_eq!(s.notification_alert_revision, 0);
+        assert_eq!(s.last_alert_notification, None);
+        live.live.as_mut().unwrap().progress = Some(50);
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: live.clone() });
+        assert_eq!(s.notification_alert_revision, 0);
+
+        // Snapshots do not fire alerts.
+        s.apply(&NodeEvent::NotificationsReset { device: phone, items: vec![note("old", 10)] });
+        assert_eq!(s.notification_alert_revision, 0);
+
+        // A real incoming regular notification bumps the revision.
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: note("chat", 200) });
+        assert_eq!(s.notification_alert_revision, 1);
+        assert_eq!(s.last_alert_notification, Some((phone, "chat".into())));
+
+        // An identical no-op re-post does not re-alert.
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: note("chat", 200) });
+        assert_eq!(s.notification_alert_revision, 1);
+
+        // A same-key chat update with changed text or timestamp does re-alert.
+        let mut updated = note("chat", 250);
+        updated.text = Some("Second message".into());
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: updated });
+        assert_eq!(s.notification_alert_revision, 2);
+        assert_eq!(s.last_alert_notification, Some((phone, "chat".into())));
+
+        // Quiet and Hidden apps never bump the Island alert revision.
+        s.set_app_rule("com.quiet", AppRule::Quiet);
+        s.set_app_rule("com.hidden", AppRule::Hidden);
+        let mut quiet = note("q1", 300);
+        quiet.app = "com.quiet".into();
+        let mut hidden = note("h1", 310);
+        hidden.app = "com.hidden".into();
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: quiet });
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: hidden });
+        assert_eq!(s.notification_alert_revision, 2);
+        assert_eq!(s.last_alert_notification, Some((phone, "chat".into())));
+
+        // Undoing a dismiss restores to the feed without firing a fresh alert.
+        let dismissed = s.notifications.iter().filter(|v| v.notification.key == "chat").cloned().collect();
+        s.apply(&NodeEvent::NotificationRemoved { device: phone, key: "chat".into() });
+        assert_eq!(s.last_alert_notification, None);
+        s.record_dismissed(dismissed, "Dismissed".into());
+        s.undo_dismiss();
+        assert_eq!(s.notification_alert_revision, 2);
+
+        // A Live Update turning into a regular completion notification alerts once.
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: live });
+        assert_eq!(s.notification_alert_revision, 2);
+        let mut done = note("timer", 400);
+        done.title = Some("Download complete".into());
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: done });
+        assert_eq!(s.notification_alert_revision, 3);
+        assert_eq!(s.last_alert_notification, Some((phone, "timer".into())));
+
+        // Even when the feed is full (MAX_NOTIFICATIONS), a newer post still alerts,
+        // while an older post dropped by truncation does not.
+        for i in 0..MAX_NOTIFICATIONS {
+            s.apply(&NodeEvent::NotificationPosted {
+                device: phone,
+                notification: note(&format!("fill-{i}"), 1_000 + i as i64),
+            });
+        }
+        let rev_before = s.notification_alert_revision;
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: note("newest-at-cap", 5_000) });
+        assert_eq!(s.notification_alert_revision, rev_before + 1);
+        assert_eq!(s.last_alert_notification, Some((phone, "newest-at-cap".into())));
+
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: note("too-old", 1) });
+        assert_eq!(s.notification_alert_revision, rev_before + 1);
+
+        // Removing the device clears the tracked last alert.
+        let mut silent_refresh = note("newest-at-cap", 6_000);
+        silent_refresh.silent = true;
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: silent_refresh });
+        assert_eq!(
+            s.notification_alert_revision,
+            rev_before + 1,
+            "silent update of existing key does not re-alert"
+        );
+
+        s.apply(&NodeEvent::DeviceRemoved(phone));
+        assert_eq!(s.last_alert_notification, None);
+    }
+
+    #[test]
+    fn offline_and_removal_clear_only_that_peers_laser_via_laser_change() {
+        let presenter = DeviceId([1; 32]);
+        let bystander = DeviceId([2; 32]);
+        let mut s = AppState::default();
+        s.apply(&NodeEvent::DeviceAdded(paired(1, 1)));
+        s.apply(&NodeEvent::DeviceAdded(paired(2, 2)));
+        // Mark both online first so Offline is a real link transition.
+        let online = LinkState::Online { path: nectarlink_core::ConnectionPath::Lan, rtt_ms: 5 };
+        s.apply(&NodeEvent::LinkChanged { device: presenter, link: online.clone() });
+        s.apply(&NodeEvent::LinkChanged { device: bystander, link: online });
+        s.laser = Some((presenter, 0.5, 0.25));
+
+        // Another peer going offline must not clear the presenter's laser.
+        let bystander_offline = s.apply(&NodeEvent::LinkChanged {
+            device: bystander,
+            link: LinkState::Offline { last_seen: None },
+        });
+        assert_eq!(s.laser, Some((presenter, 0.5, 0.25)));
+        assert!(!bystander_offline.intersects(Changes::LASER));
+        assert!(!bystander_offline.intersects(Changes::REMOTE));
+
+        // The presenter going offline clears the laser via Changes::LASER alone (not REMOTE).
+        let presenter_offline = s.apply(&NodeEvent::LinkChanged {
+            device: presenter,
+            link: LinkState::Offline { last_seen: None },
+        });
+        assert_eq!(s.laser, None);
+        assert!(presenter_offline.intersects(Changes::LASER));
+        assert!(!presenter_offline.intersects(Changes::REMOTE));
+
+        // Unpairing clears only the matching owner's laser via Changes::LASER (not REMOTE).
+        s.laser = Some((presenter, 0.3, 0.7));
+        let remove_bystander = s.apply(&NodeEvent::DeviceRemoved(bystander));
+        assert_eq!(s.laser, Some((presenter, 0.3, 0.7)));
+        assert!(!remove_bystander.intersects(Changes::LASER));
+
+        let remove_presenter = s.apply(&NodeEvent::DeviceRemoved(presenter));
+        assert_eq!(s.laser, None);
+        assert!(remove_presenter.intersects(Changes::LASER));
+        assert!(!remove_presenter.intersects(Changes::REMOTE));
+    }
+
+    #[test]
+    fn set_media_suppresses_empty_to_empty_and_preserves_device_order() {
+        let a = DeviceId([1; 32]);
+        let b = DeviceId([2; 32]);
+        let view = |device: DeviceId, id: &str| PlayerView {
+            device,
+            player: MediaPlayer {
+                id: id.into(),
+                app: id.into(),
+                title: None,
+                artist: None,
+                album: None,
+                playing: false,
+                duration: None,
+                position: None,
+                actions: Vec::new(),
+                art_key: None,
+                art: None,
+            },
+            art: None,
+            at: std::time::UNIX_EPOCH,
+        };
+        let mut s = AppState::default();
+        assert_eq!(s.set_media(a, Vec::new()), Changes::NONE);
+
+        assert_eq!(s.set_media(a, vec![view(a, "a1")]), Changes::MEDIA);
+        assert_eq!(s.set_media(b, vec![view(b, "b1")]), Changes::MEDIA);
+        // Updating a keeps a's players before b's.
+        assert_eq!(s.set_media(a, vec![view(a, "a2"), view(a, "a3")]), Changes::MEDIA);
+        let ids: Vec<&str> = s.media.iter().map(|p| p.player.id.as_str()).collect();
+        assert_eq!(ids, vec!["a2", "a3", "b1"]);
+
+        // Clearing a emits MEDIA once, then suppresses empty-to-empty.
+        assert_eq!(s.set_media(a, Vec::new()), Changes::MEDIA);
+        assert_eq!(s.set_media(a, Vec::new()), Changes::NONE);
+        let ids: Vec<&str> = s.media.iter().map(|p| p.player.id.as_str()).collect();
+        assert_eq!(ids, vec!["b1"]);
     }
 }

@@ -1,0 +1,7 @@
+# What `cargo xtask icons` cut assets/icons/MaterialSymbolsRounded-NL.ttf from. Do not edit.
+source third_party/material-symbols/MaterialSymbolsRounded.woff2 sha256=3a0c75876e6e161f9afc145472130c25f5490c9434c0d5217d8745d155aa6183
+fonttools 4.68.0
+family Material Symbols Rounded NL
+axes FILL=0:1,GRAD=-25:0,opsz=20:40,wght=200:400
+codepoints e02b e034 e037 e044 e045 e047 e04b e04d e04f e050 e056 e059 e061 e069 e0b2 e0b4 e0b5 e0bc e0c9 e145 e149 e14a e14d e14f e159 e15a e163 e166 e169 e16f e1a5 e1a7 e1e0 e201 e202 e226 e241 e262 e2c7 e30c e312 e31d e321 e3a5 e3ab e3f4 e405 e40a e412 e51c e5c3 e5cb e5cc e5cd e5ce e5cf e5d3 e5d5 e5d8 e5db e63e e65f e668 e798 e7ba e7f5 e7f7 e80d e85d e86f e871 e873 e87a e87e e88e e899 e89e e8b3 e8b8 e8f5 e8ff e900 e92e e931 e945 e997 e9b2 e9de e9e0 e9f5 e9f6 ea07 ea0b ea19 ea28 ea76 eaab eb8e ef49 ef6b ef7a efeb efef f00b f083 f090 f097 f09a f0bc f0d3 f0d4 f10d f1ce f1db f206 f2d5 f2df f500 f64d f730 f732 f847 f8c7
+output sha256=e4f1d3a12f0e86c0bab040ea49bda883214230e12dbf525a8b2515e72565aeb9

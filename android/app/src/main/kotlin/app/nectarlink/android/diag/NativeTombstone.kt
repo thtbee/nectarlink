@@ -83,8 +83,8 @@ internal object NativeTombstone {
             var j = i
             while (j < name.length && name[j].isDigit()) j++
             if (j == i) return name
-            val length = name.substring(i, j).toInt()
-            if (j + length > name.length) return name
+            val length = name.substring(i, j).toIntOrNull() ?: return name
+            if (length <= 0 || length > (name.length - 1) - j) return name
             parts += name.substring(j, j + length)
             i = j + length
         }
@@ -99,36 +99,43 @@ internal object NativeTombstone {
     private inline fun forEachField(bytes: ByteArray, start: Int, end: Int, each: (field: Int, value: Long, start: Int, end: Int) -> Unit) {
         var at = start
         while (at < end) {
-            val (key, afterKey) = varint(bytes, at)
+            val (key, afterKey) = varint(bytes, at, end)
             at = afterKey
             val field = (key ushr 3).toInt()
             when ((key and 7).toInt()) {
                 0 -> {
-                    val (value, next) = varint(bytes, at)
+                    val (value, next) = varint(bytes, at, end)
                     each(field, value, 0, 0)
                     at = next
                 }
-                1 -> at += 8
+                1 -> {
+                    if (end - at < 8) return
+                    at += 8
+                }
                 2 -> {
-                    val (length, next) = varint(bytes, at)
+                    val (length, next) = varint(bytes, at, end)
+                    // A field cut off at the end of what was read, or overflowing 32-bit length:
+                    // keep what came before it instead of looping or indexing backwards.
+                    if (length < 0 || length > (end - next).toLong()) return
                     val stop = next + length.toInt()
-                    // A field cut off at the end of what was read: keep what came before it.
-                    if (length < 0 || stop > end) return
                     each(field, 0, next, stop)
                     at = stop
                 }
-                5 -> at += 4
+                5 -> {
+                    if (end - at < 4) return
+                    at += 4
+                }
                 else -> throw IllegalArgumentException("unsupported wire type")
             }
         }
     }
 
-    private fun varint(bytes: ByteArray, from: Int): Pair<Long, Int> {
+    private fun varint(bytes: ByteArray, from: Int, end: Int): Pair<Long, Int> {
         var result = 0L
         var shift = 0
         var at = from
         while (true) {
-            require(at < bytes.size && shift < 64)
+            require(at < end && shift < 64)
             val b = bytes[at++].toInt()
             result = result or ((b and 0x7f).toLong() shl shift)
             if (b and 0x80 == 0) return result to at

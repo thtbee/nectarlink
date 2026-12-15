@@ -15,9 +15,10 @@ use std::{
 use nectarlink_core::{DeviceId, Node};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
-use tokio::sync::watch;
+use tokio::{sync::watch, time::Instant as TokioInstant};
 
 use crate::{
+    deck::TileEffects,
     def::{Access, ActionDef, ConfirmRule, Grant, Scope, Target},
     error::{ActionError, Code},
     events::EventLog,
@@ -37,6 +38,21 @@ const RUN_TIMEOUT: Duration = Duration::from_secs(60);
 /// Denials in this window pause the client.
 const DENIAL_WINDOW: Duration = Duration::from_secs(600);
 const DENIALS_TO_PAUSE: usize = 3;
+
+/// The action that presses a Deck tile, which the gateway checks tile by tile.
+const DECK_RUN: &str = "deck.run";
+
+/// The permission `pc.power` needs, which a tile that shuts the PC down needs too.
+pub const POWER_GRANT: Grant = Grant { scope: Scope::PcActions, access: Access::Write };
+
+/// What a call needs beyond its action's own rule, from what it acts on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Review {
+    /// Ask every time, whatever the action's rule and "Always allow" say.
+    always_ask: bool,
+    /// Shown in the confirmation window instead of the raw arguments.
+    details: Vec<(String, String)>,
+}
 
 /// Who is calling, and over what.
 #[derive(Debug, Clone)]
@@ -88,14 +104,7 @@ impl Ctx {
     /// `scope`: the client may use the device, and the device's own
     /// permission for it is on. For actions that list across devices.
     pub fn may_see(&self, device: DeviceId, scope: Scope) -> bool {
-        if self.devices.as_ref().is_some_and(|set| !set.contains(&device.to_string())) {
-            return false;
-        }
-        let (Some(node), Some(toggle)) = (self.node.as_ref(), scope.device_toggle()) else { return true };
-        match node.device_toggles(device) {
-            Ok(toggles) => !toggles.iter().any(|(name, on)| *name == toggle && !*on),
-            Err(_) => false,
-        }
+        device_visible(self.node.as_deref(), self.devices.as_ref(), device, scope)
     }
 
     pub fn node(&self) -> Result<&Arc<Node>, ActionError> {
@@ -122,6 +131,7 @@ struct Pending {
     action: &'static str,
     args_hash: String,
     decision: watch::Receiver<Option<Decision>>,
+    expires: TokioInstant,
 }
 
 #[derive(Debug)]
@@ -256,7 +266,7 @@ impl Gateway {
             confirm: "none",
             started,
         };
-        let outcome = self.run(&client, def, args, confirmation_id, &mut record).await;
+        let outcome = self.run(&caller.token, &client, def, args, confirmation_id, &mut record).await;
         self.audit(&record, &outcome);
         self.store.touch(&client.id);
         self.host.agent_called();
@@ -265,27 +275,14 @@ impl Gateway {
 
     async fn run(
         &self,
+        token: &str,
         client: &Client,
         def: &'static ActionDef,
         args: Value,
         confirmation_id: Option<String>,
         record: &mut Record<'_>,
     ) -> Result<Value, ActionError> {
-        if !client.holds(def.grant()) {
-            return Err(ActionError::new(
-                Code::ScopeDenied,
-                format!("This agent doesn't have the {} permission.", def.grant().to_text()),
-            )
-            .user_action(format!(
-                "In NectarLink, Settings > AI agents, give this agent {} if you want it to do this.",
-                def.grant().to_text()
-            ))
-            .details(json!({ "scope": def.grant().to_text() })));
-        }
-        if def.access == Access::Write && (self.switches().read_only || client.read_only) {
-            return Err(ActionError::new(Code::ReadOnly, "Agents are read-only in NectarLink right now.")
-                .user_action("Turn off read-only in NectarLink: Settings > AI agents."));
-        }
+        self.check_grant(client, def)?;
         let node = self.node.read().unwrap_or_else(|e| e.into_inner()).clone();
         let mut device_name = None;
         let named = args.get("device").and_then(Value::as_str).is_some_and(|d| !d.trim().is_empty());
@@ -312,14 +309,45 @@ impl Gateway {
             )
             .details(json!({ "retry_after_ms": wait.as_millis() as u64 })));
         }
-        record.confirm = self.confirm(client, def, &args, device_name.as_deref(), confirmation_id).await?;
+        let review = self.review(client, def, &args, device, node.as_deref())?;
+        record.confirm = self
+            .confirm(client, def, &args, review.as_ref(), device_name.as_deref(), confirmation_id)
+            .await?;
+        // Access can change while the user is deciding: turning agent access
+        // off, removing or pausing the agent, a new key, narrower scopes or
+        // devices, read-only mode, or the device's own permission must win
+        // over an approval that was already open.
+        let current = self.authenticate(token)?;
+        if current.id != client.id {
+            return Err(ActionError::new(Code::Unauthenticated, "This agent isn't known to NectarLink.")
+                .user_action("Add the agent in NectarLink: Settings > AI agents."));
+        }
+        self.check_grant(&current, def)?;
+        if let Some(id) = device {
+            if current.devices.as_ref().is_some_and(|set| !set.contains(&id.to_string())) {
+                return Err(ActionError::new(Code::DeviceNotAllowed, "This agent may not use this device."));
+            }
+            let node = node
+                .as_ref()
+                .ok_or_else(|| ActionError::new(Code::AppNotReady, "NectarLink is still starting."))?;
+            check_toggle(node, id, def.scope)?;
+        }
+        // The user may have edited the tile while the window was open: what
+        // runs must still be what they approved. Check it with the access the
+        // agent has now, not the access it had when the window opened.
+        if review.is_some() && self.review(&current, def, &args, device, node.as_deref())? != review {
+            return Err(ActionError::new(
+                Code::InvalidArguments,
+                "The tile changed while waiting for the user. Ask again.",
+            ));
+        }
         let ctx = Ctx {
             node,
             host: self.host.clone(),
             device,
-            show_codes: client.holds(Grant::new(Scope::NotificationsSensitive, Access::Read)),
-            grants: client.grants.clone(),
-            devices: client.devices.clone(),
+            show_codes: current.holds(Grant::new(Scope::NotificationsSensitive, Access::Read)),
+            grants: current.grants.clone(),
+            devices: current.devices.clone(),
             events: self.events.clone(),
         };
         let out = tokio::time::timeout(RUN_TIMEOUT, (def.run)(ctx, args))
@@ -328,24 +356,143 @@ impl Gateway {
         Ok(wrap(def, out))
     }
 
+    /// Whether `client` holds what `def` needs, and isn't held back by
+    /// read-only for a write.
+    fn check_grant(&self, client: &Client, def: &ActionDef) -> Result<(), ActionError> {
+        if !client.holds(def.grant()) {
+            return Err(ActionError::new(
+                Code::ScopeDenied,
+                format!("This agent doesn't have the {} permission.", def.grant().to_text()),
+            )
+            .user_action(format!(
+                "In NectarLink, Settings > AI agents, give this agent {} if you want it to do this.",
+                def.grant().to_text()
+            ))
+            .details(json!({ "scope": def.grant().to_text() })));
+        }
+        if def.access == Access::Write && (self.switches().read_only || client.read_only) {
+            return Err(ActionError::new(Code::ReadOnly, "Agents are read-only in NectarLink right now.")
+                .user_action("Turn off read-only in NectarLink: Settings > AI agents."));
+        }
+        Ok(())
+    }
+
+    /// Looks at what the call acts on, for actions whose risk depends on
+    /// it. Today that is `deck.run`: a tile that runs a command or shuts the
+    /// PC down is asked about every time and needs what doing that directly
+    /// needs, and agents can't press a tile that restarts the PC.
+    fn review(
+        &self,
+        client: &Client,
+        def: &ActionDef,
+        args: &Value,
+        device: Option<DeviceId>,
+        node: Option<&Node>,
+    ) -> Result<Option<Review>, ActionError> {
+        if matches!(def.id, "notification.dismiss" | "notification.action" | "notification.reply") {
+            if let Some(id) = device
+                && let Some(key) = args.get("key").and_then(Value::as_str)
+                && self.host.is_notification_hidden(id, key)
+            {
+                return Err(ActionError::new(Code::NotFound, "No notification with that key."));
+            }
+            return Ok(None);
+        }
+        if def.id == "chat.reply" {
+            if let Some(id) = device {
+                let node =
+                    node.ok_or_else(|| ActionError::new(Code::AppNotReady, "NectarLink is still starting."))?;
+                check_toggle(node, id, Scope::Notifications)?;
+                let thread = args.get("thread").and_then(Value::as_str).unwrap_or_default();
+                if node.chat_thread(id, thread).is_none_or(|t| self.host.is_app_hidden(&t.app)) {
+                    return Err(ActionError::new(Code::NotFound, "No chat thread with that id."));
+                }
+            }
+            return Ok(None);
+        }
+        if def.id == "clipboard.history_delete" {
+            let node =
+                node.ok_or_else(|| ActionError::new(Code::AppNotReady, "NectarLink is still starting."))?;
+            let Some(id) = args.get("id").and_then(Value::as_str) else {
+                return Err(ActionError::invalid("Invalid arguments: missing or non-string id."));
+            };
+            if !crate::handlers::clip_visible_for_id(node, id, |d| {
+                device_visible(Some(node), client.devices.as_ref(), d, Scope::Clipboard)
+            })? {
+                return Err(ActionError::new(Code::NotFound, "No clipboard entry with that id."));
+            }
+            return Ok(None);
+        }
+        if def.id != DECK_RUN {
+            return Ok(None);
+        }
+        let id = args.get("tile").and_then(Value::as_str).unwrap_or_default();
+        let tile = self.host.deck_tile(id).ok_or_else(|| {
+            ActionError::new(Code::NotFound, "There's no Deck tile with that id. See deck_tiles.")
+        })?;
+        let effects = TileEffects::of(&tile.action);
+        if effects.restarts {
+            return Err(ActionError::new(
+                Code::Unsupported,
+                "Agents can't press a tile that restarts the PC.",
+            )
+            .user_action("Press it yourself on the phone or on this PC's Deck."));
+        }
+        if effects.shuts_down && !client.holds(POWER_GRANT) {
+            return Err(ActionError::new(
+                Code::ScopeDenied,
+                format!(
+                    "This tile shuts down the PC, and this agent doesn't have the {} permission.",
+                    POWER_GRANT.to_text()
+                ),
+            )
+            .user_action(format!(
+                "In NectarLink, Settings > AI agents, give this agent {} if you want it to do this.",
+                POWER_GRANT.to_text()
+            ))
+            .details(json!({ "scope": POWER_GRANT.to_text() })));
+        }
+        if effects.runs_command {
+            let node =
+                node.ok_or_else(|| ActionError::new(Code::AppNotReady, "NectarLink is still starting."))?;
+            if !on_for_any_device(node, client, nectarlink_core::DECK_COMMANDS_TOGGLE)? {
+                return Err(ActionError::new(
+                    Code::Denied,
+                    "Deck commands are turned off for every device this agent may use.",
+                )
+                .user_action(
+                    "Turn on Deck commands for a device in NectarLink's device permissions if you want agents to press tiles that run commands.",
+                ));
+            }
+        }
+        Ok(Some(Review { always_ask: effects.always_ask(), details: self.host.deck_tile_details(&tile) }))
+    }
+
     /// Asks the user when the rule says so. Returns how it was confirmed.
     async fn confirm(
         &self,
         client: &Client,
         def: &'static ActionDef,
         args: &Value,
+        review: Option<&Review>,
         device: Option<&str>,
         confirmation_id: Option<String>,
     ) -> Result<&'static str, ActionError> {
-        match def.confirm {
+        let rule = if review.is_some_and(|r| r.always_ask) { ConfirmRule::Always } else { def.confirm };
+        match rule {
             ConfirmRule::Never => return Ok("none"),
             ConfirmRule::FirstUse if client.remembered.contains(def.id) => return Ok("remembered"),
             _ => {}
         }
-        let hash = args_hash(def.id, args);
+        // An approval covers what the window showed, not only the arguments.
+        let hash = match review {
+            Some(r) => args_hash(def.id, &json!({ "args": args, "shown": r.details })),
+            None => args_hash(def.id, args),
+        };
         let mut decision = match confirmation_id {
             Some(id) => {
-                let pending = lock(&self.pending);
+                let mut pending = lock(&self.pending);
+                prune_expired(&mut pending);
                 let p = pending.get(&id).ok_or_else(|| {
                     ActionError::new(
                         Code::NotFound,
@@ -367,21 +514,24 @@ impl Gateway {
                     action: def.id.to_owned(),
                     title: def.title.to_owned(),
                     device: device.map(str::to_owned),
-                    details: details(args),
-                    can_remember: def.confirm == ConfirmRule::FirstUse,
+                    details: review.map_or_else(|| details(args), |r| r.details.clone()),
+                    can_remember: rule == ConfirmRule::FirstUse,
                 };
                 let (tx, rx) = watch::channel(None);
                 let answer = self.host.confirm(request, CONFIRM_EXPIRES_S);
                 tokio::spawn(async move {
                     let _ = tx.send(Some(answer.await));
                 });
-                lock(&self.pending).insert(
+                let mut pending = lock(&self.pending);
+                prune_expired(&mut pending);
+                pending.insert(
                     id.clone(),
                     Pending {
                         client_id: client.id.clone(),
                         action: def.id,
                         args_hash: hash,
                         decision: rx.clone(),
+                        expires: TokioInstant::now() + Duration::from_secs(CONFIRM_EXPIRES_S),
                     },
                 );
                 (id, rx)
@@ -413,7 +563,7 @@ impl Gateway {
                 match answer {
                     Decision::Allow => Ok("pc"),
                     Decision::AllowAlways => {
-                        if def.confirm == ConfirmRule::FirstUse
+                        if rule == ConfirmRule::FirstUse
                             && let Ok(Some(mut c)) = self.store.client(&client.id)
                         {
                             c.remembered.insert(def.id.to_owned());
@@ -589,6 +739,32 @@ fn check_toggle(node: &Node, device: DeviceId, scope: Scope) -> Result<(), Actio
     Ok(())
 }
 
+fn device_visible(
+    node: Option<&Node>,
+    devices: Option<&BTreeSet<String>>,
+    device: DeviceId,
+    scope: Scope,
+) -> bool {
+    if devices.is_some_and(|set| !set.contains(&device.to_string())) {
+        return false;
+    }
+    let (Some(node), Some(toggle)) = (node, scope.device_toggle()) else { return true };
+    match node.device_toggles(device) {
+        Ok(toggles) => !toggles.iter().any(|(name, on)| *name == toggle && !*on),
+        Err(_) => false,
+    }
+}
+
+/// Whether the device permission `toggle` is on for at least one paired
+/// device the client may use.
+fn on_for_any_device(node: &Node, client: &Client, toggle: &str) -> Result<bool, ActionError> {
+    let devices = node.paired_devices().map_err(ActionError::from)?;
+    Ok(devices
+        .iter()
+        .filter(|d| client.devices.as_ref().is_none_or(|set| set.contains(&d.id.to_string())))
+        .any(|d| node.device_toggles(d.id).is_ok_and(|t| t.iter().any(|(name, on)| *name == toggle && *on))))
+}
+
 /// Adds the untrusted notice to outputs that carry outside text.
 fn wrap(def: &ActionDef, mut out: Value) -> Value {
     if def.tainted
@@ -674,6 +850,11 @@ fn summarize(args: &Value) -> String {
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn prune_expired(pending: &mut HashMap<String, Pending>) {
+    let now = TokioInstant::now();
+    pending.retain(|_, p| p.expires > now);
 }
 
 #[cfg(test)]

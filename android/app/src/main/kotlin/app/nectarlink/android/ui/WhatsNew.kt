@@ -24,7 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,8 +38,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.glassModalScrimColor
 import app.nectarlink.core.whatsNewJson
@@ -131,40 +133,60 @@ internal object WhatsNew {
     }
 }
 
-/** Home's What's new button: a sparkle, with a dot while something is new. */
+/**
+ * Opens What's new: returns what to call, and shows the sheet once it's
+ * called. Home's button and its More options menu (#1173) both use it.
+ */
 @Composable
-internal fun WhatsNewButton() {
+internal fun rememberWhatsNewOpener(): () -> Unit {
     val context = LocalContext.current
-    val pending by WhatsNew.pending.collectAsState()
     val scope = rememberCoroutineScope()
     var summary by remember { mutableStateOf<WhatsNew.Summary?>(null) }
     var open by remember { mutableStateOf(false) }
-    val label = stringResource(R.string.update_whats_new)
-    val dotLabel = stringResource(R.string.whats_new_dot)
-    IconButton(
-        onClick = {
+    if (open) {
+        WhatsNewSheet(summary, onDismiss = { open = false })
+    }
+    return remember(context, scope) {
+        {
             scope.launch {
                 summary = WhatsNew.open(context)
                 open = true
             }
-        },
-        modifier = Modifier.semantics { contentDescription = if (pending) "$label, $dotLabel" else label },
+        }
+    }
+}
+
+/** Home's What's new button: a megaphone, with a dot while something is new. */
+@Composable
+internal fun WhatsNewButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val pending by WhatsNew.pending.collectAsStateWithLifecycle()
+    val label = stringResource(R.string.update_whats_new)
+    val dotLabel = stringResource(R.string.whats_new_dot)
+    IconButton(
+        onClick = onClick,
+        modifier = modifier.semantics { contentDescription = if (pending) "$label, $dotLabel" else label },
     ) {
         Box {
-            Icon(painterResource(R.drawable.ic_whats_new), contentDescription = null)
+            Icon(
+                painterResource(NectarIcons.WhatsNew),
+                contentDescription = null,
+                modifier = Modifier.size(NectarIconSize.Lg),
+            )
             if (pending) {
-                Box(
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .size(7.dp)
-                        .background(MaterialTheme.colorScheme.primary, CircleShape),
-                )
+                WhatsNewDot(Modifier.align(Alignment.TopEnd))
             }
         }
     }
-    if (open) {
-        WhatsNewSheet(summary, onDismiss = { open = false })
-    }
+}
+
+/** The dot that says an update brought something new. */
+@Composable
+internal fun WhatsNewDot(modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .size(7.dp)
+            .background(MaterialTheme.colorScheme.primary, CircleShape),
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -244,7 +266,8 @@ private fun WhatsNewSheet(summary: WhatsNew.Summary?, onDismiss: () -> Unit) {
                 }
             }
             item(key = "link") {
-                TextButton(
+                // The release notes are on GitHub, with its APKs: not linked from the Play build.
+                if (!BuildConfig.PLAY) TextButton(
                     onClick = {
                         Link.open(context, Link.RELEASES)
                         scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
@@ -252,9 +275,9 @@ private fun WhatsNewSheet(summary: WhatsNew.Summary?, onDismiss: () -> Unit) {
                     modifier = Modifier.padding(top = 8.dp),
                 ) {
                     Icon(
-                        painterResource(R.drawable.ic_open_external),
+                        painterResource(NectarIcons.OpenExternal),
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(NectarIconSize.Sm),
                     )
                     Spacer(Modifier.size(8.dp))
                     Text(stringResource(R.string.whats_new_release_notes))

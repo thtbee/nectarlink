@@ -1,0 +1,1134 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtTest
+import app.nectarlink
+
+// Settings as it is before its sections move to their own files: it loads
+// with the stubs, every section is built with its title, the sidebar and
+// One page show those titles, search finds a row in every section, and
+// links reach their rows through findRow and openTarget. Opening it builds
+// only the section on screen and builds the rest after its first frame;
+// search and links build what they need at once, and sheets are built the
+// first time they open.
+Item {
+    id: root
+    width: 1100
+    height: 800
+
+    Component {
+        id: pageComponent
+        SettingsPage {
+            width: root.width
+            height: root.height
+            active: true
+        }
+    }
+
+    TestCase {
+        name: "SettingsPage"
+        when: windowShown
+
+        // The sections in the order links, the sidebar and One page use.
+        readonly property var sectionIds: [
+            "devices", "permissions", "install_phone",
+            "calls", "messages", "notifications", "photos", "files", "clipboard", "screen",
+            "camera", "sound", "control", "lock_wake",
+            "appearance", "general", "shortcuts", "agents", "storage", "connection", "updates", "help"
+        ]
+
+        function addPhone() {
+            DeviceList.append({
+                deviceId: "phone-1", name: "Pixel 9", rawName: "Pixel 9", hasNickname: false,
+                kind: "phone", os: "android", osVersion: "15", model: "Pixel 9", online: true,
+                path: "lan", rttMs: 12, battery: 80, charging: false, batteryPlugged: "",
+                batteryFullIn: -1, cellBars: -1, cellType: "", wifiBars: 3, power: "assist",
+                lastSeen: 0, pairedAt: 0, accent: "", screen: "", reconnect: true,
+                proximity: "", proximityReason: "", notifyHeldAway: false, awayNotify: true,
+                awayControl: true, proximityLevel: "room", proximityRssi: -999
+            })
+            DeviceList.revision += 1
+        }
+
+        function make() {
+            const page = createTemporaryObject(pageComponent, root)
+            verify(page, "SettingsPage loads with the stubs")
+            return page
+        }
+
+        function rowsOf(page, id) {
+            const rows = []
+            page.collectRows(page.sectionItem(id), id, rows)
+            return rows
+        }
+
+        // Every section built: the ones off screen build after the first frame.
+        function waitForSections(page) {
+            tryVerify(() => page.categories.every((c) => page.sectionItem(c.id).loaded),
+                      5000, "every section builds in the background")
+        }
+
+        // The sheets and file dialogs, built when first used (OnDemand).
+        function onDemandParts(page) {
+            const parts = []
+            for (let i = 0; i < page.children.length; i++) {
+                const child = page.children[i]
+                if (child.part !== undefined && typeof child.load === "function")
+                    parts.push(child)
+            }
+            return parts
+        }
+
+        function shownTexts(item, into) {
+            if (!item || !item.visible)
+                return into
+            if (typeof item.text === "string" && item.text.length > 0)
+                into.push(item.text)
+            const kids = item.children
+            for (let i = 0; i < kids.length; i++)
+                shownTexts(kids[i], into)
+            return into
+        }
+
+        function init() {
+            DeviceList.clear()
+            DeviceList.revision += 1
+            Preferences.settingsLayout = "sidebar"
+            Preferences.newSettings = "[]"
+            Preferences.clipboardExcludedAppsSupported = true
+            Preferences.clipboardExcludedApps = "[]"
+            AppController.featureStates = ({})
+            AppController.capsRevision += 1
+        }
+
+        function cleanup() {
+            DeviceList.clear()
+            DeviceList.revision += 1
+            Preferences.settingsLayout = "sidebar"
+            Preferences.chatRetentionDays = 0
+            Preferences.chatNotesToDelete = 0
+            Preferences.theme = "bloom"
+            Preferences.colorMode = "light"
+            Preferences.recordingsFolder = ""
+            Preferences.textSize = 100
+            Preferences.disconnectAlerts = false
+            Preferences.shelfControls = '{"closeOnCopy":false,"autoCloseSeconds":0,"showClipDevice":true,"edgeEnabled":false,"edgeLeft":false,"edgeOffset":50,"edgeHeight":25,"edgeThickness":4,"edgeIndicator":"off"}'
+            NotificationList.apps = "[]"
+            NotificationList.reset()
+        }
+
+        function segmentedsIn(item, into) {
+            if (!item)
+                return into
+            if (item.unwrappedWidth !== undefined && item.builtCount !== undefined)
+                into.push(item)
+            for (let i = 0; i < item.children.length; i++)
+                segmentedsIn(item.children[i], into)
+            return into
+        }
+
+        // A choice's option items, in its Flow.
+        function optionsOf(s) {
+            const opts = []
+            for (let i = 0; i < s.children.length; i++) {
+                const flow = s.children[i]
+                if (flow.flow === undefined)
+                    continue
+                for (let j = 0; j < flow.children.length; j++) {
+                    if (flow.children[j].naturalWidth !== undefined)
+                        opts.push(flow.children[j])
+                }
+            }
+            return opts
+        }
+
+        // The ListRow or app row a choice sits in, if it's in one.
+        function rowOfChoice(s) {
+            for (let p = s.parent; p; p = p.parent) {
+                if (p.fullRoom !== undefined || (p.app !== undefined && p.rule !== undefined))
+                    return p
+            }
+            return null
+        }
+
+        function test_loads_without_script_errors() {
+            failOnWarning(/ReferenceError/)
+            failOnWarning(/TypeError/)
+            failOnWarning(/Required property/)
+            failOnWarning(/Unable to assign \[undefined\]/)
+            addPhone()
+            const page = make()
+            waitForSections(page)
+            compare(page.currentSection, "devices")
+        }
+
+        // The shortcut boxes record punctuation keys as the PC's parser reads
+        // them (#1281): by the US key without Shift.
+        function test_shortcut_boxes_record_punctuation_keys() {
+            const page = make()
+            const press = (key, modifiers) => page.formatKeyCombo({ key: key, modifiers: modifiers })
+            compare(press(Qt.Key_QuoteLeft, Qt.ControlModifier), "Ctrl+`")
+            compare(press(Qt.Key_AsciiTilde, Qt.ControlModifier | Qt.ShiftModifier), "Ctrl+Shift+`")
+            compare(press(Qt.Key_Slash, Qt.ControlModifier | Qt.AltModifier), "Ctrl+Alt+/")
+            compare(press(Qt.Key_Question, Qt.ControlModifier | Qt.ShiftModifier), "Ctrl+Shift+/")
+            compare(press(Qt.Key_Plus, Qt.ControlModifier | Qt.ShiftModifier), "Ctrl+Shift+=")
+            compare(press(Qt.Key_Bar, Qt.AltModifier | Qt.ShiftModifier), "Alt+Shift+\\")
+            compare(press(Qt.Key_BracketLeft, Qt.ControlModifier), "Ctrl+[")
+            compare(press(Qt.Key_Semicolon, Qt.ControlModifier), "Ctrl+;")
+            compare(press(Qt.Key_Apostrophe, Qt.ControlModifier), "Ctrl+'")
+            compare(press(Qt.Key_Comma, Qt.ControlModifier), "Ctrl+,")
+            compare(press(Qt.Key_Period, Qt.ControlModifier), "Ctrl+.")
+            compare(press(Qt.Key_Minus, Qt.ControlModifier), "Ctrl+-")
+            // As before: letters and keys it can't use, and a key needs a modifier.
+            compare(press(Qt.Key_S, Qt.ControlModifier | Qt.AltModifier), "Ctrl+Alt+S")
+            compare(press(Qt.Key_QuoteLeft, Qt.NoModifier), "")
+            compare(press(Qt.Key_At, Qt.ControlModifier), "")
+            compare(press(Qt.Key_Odiaeresis, Qt.ControlModifier), "")
+        }
+
+        function test_every_section_is_built_with_its_title() {
+            const page = make()
+            compare(page.categories.map((c) => c.id), sectionIds)
+            compare(page.groups.map((g) => g.id), ["devices", "features", "app"])
+            for (let i = 0; i < page.categories.length; i++) {
+                const c = page.categories[i]
+                const section = page.sectionItem(c.id)
+                verify(section !== null, c.id + " has a section")
+                compare(section.title, c.title, c.id)
+                compare(section.subtitle, c.subtitle, c.id)
+                compare(page.sectionTitle(c.id), c.title, c.id)
+            }
+            compare(page.groupLabelFor("devices"), page.groupTitle("devices"))
+            compare(page.groupLabelFor("calls"), page.groupTitle("features"))
+            compare(page.groupLabelFor("appearance"), page.groupTitle("app"))
+            compare(page.groupLabelFor("permissions"), "")
+        }
+
+        function test_the_sidebar_shows_every_section_and_group_title() {
+            const page = make()
+            verify(!page.onePage)
+            const texts = shownTexts(page, [])
+            for (let i = 0; i < page.groups.length; i++)
+                verify(texts.indexOf(page.groups[i].title) >= 0, page.groups[i].title)
+            for (let i = 0; i < page.categories.length; i++)
+                verify(texts.indexOf(page.categories[i].title) >= 0, page.categories[i].title)
+        }
+
+        function test_the_sidebar_shows_one_section_at_a_time() {
+            const page = make()
+            verify(page.sectionItem("devices").visible)
+            page.showSection("camera")
+            compare(page.currentSection, "camera")
+            tryVerify(() => page.sectionItem("camera").visible)
+            tryVerify(() => !page.sectionItem("devices").visible)
+            page.showSection("no_such_section")
+            compare(page.currentSection, "camera", "an unknown section changes nothing")
+        }
+
+        function test_one_page_shows_every_section_header() {
+            Preferences.settingsLayout = "one_page"
+            const page = make()
+            verify(page.onePage)
+            for (let i = 0; i < page.categories.length; i++) {
+                const c = page.categories[i]
+                const section = page.sectionItem(c.id)
+                verify(section.visible, c.id + " shows on one page")
+                verify(section.header.visible, c.id + " has its header")
+                compare(section.header.title, c.title, c.id)
+            }
+        }
+
+        function test_search_skips_rows_for_other_platforms() {
+            const page = make()
+            for (const [title, os] of [["Quiet hours", "windows"], ["Network interface", "linux"],
+                                       ["Island style", "osx"], ["Mica backdrop", "windows"]]) {
+                compare(page.findSettings(title).some(r => r.title === title), Qt.platform.os === os, title)
+            }
+        }
+
+        function test_search_finds_a_row_in_every_section() {
+            addPhone()
+            const page = make()
+            waitForSections(page)
+            // Device cards (Permissions, each feature's switches) follow the device list.
+            tryVerify(() => rowsOf(page, "permissions").length > 0)
+            for (let i = 0; i < sectionIds.length; i++) {
+                const id = sectionIds[i]
+                const rows = rowsOf(page, id)
+                if (id === "install_phone") {
+                    // Its steps aren't rows; the section itself is found by name.
+                    compare(rows.length, 0)
+                    verify(page.findSettings(page.sectionTitle(id)).some((r) => r.section === id),
+                           "the Install on a phone section is found by its name")
+                    continue
+                }
+                verify(rows.length > 0, id + " has searchable rows")
+                let found = false
+                for (let r = 0; r < rows.length && !found; r++)
+                    found = page.findSettings(rows[r].title).some((hit) => hit.section === id && hit.item === rows[r].item)
+                verify(found, "search finds a row in " + id)
+            }
+        }
+
+        function test_typing_a_search_lists_results() {
+            const page = make()
+            page.searchQuery = "nectar island"
+            verify(page.searchResults.some((r) => r.section === "general" && r.title === "Nectar Island"))
+            page.searchQuery = "quit"
+            verify(page.searchResults.some((r) => r.section === "general" && r.title === "Quit NectarLink"))
+            // Install on a phone has no rows, so its name finds the section itself.
+            page.searchQuery = page.sectionTitle("install_phone")
+            verify(page.searchResults.some((r) => r.section === "install_phone" && r.item === null),
+                   "a section is found by its name")
+            page.searchQuery = ""
+            compare(page.searchResults.length, 0)
+        }
+
+        function test_findRow_finds_rows_by_key_object_name_and_title() {
+            addPhone()
+            const page = make()
+            const cases = [
+                // By the title links name.
+                ["general", "island", "Nectar Island"],
+                ["sound", "speaker", "Stream PC audio to phone"],
+                ["camera", "webcam", "Virtual camera add-on"],
+                ["files", "folder_sync", "Synced folders"],
+                ["files", "recordings", "Voice recordings"],
+                ["lock_wake", "wol", "Wake from your phone"],
+                ["help", "report", "Report a problem"],
+                ["shortcuts", "palette", "Command palette"],
+                ["shortcuts", "shelf", "File shelf"],
+                ["clipboard", "passwords", "Sync copied passwords"],
+                ["clipboard", "sync-clipboard", "Sync clipboard"],
+                ["notifications", "battery", "Battery alerts"],
+                ["photos", "photo-backup", "Photo backup"],
+                ["calls", "calls", "Microphone for calls"],
+                // By its New key.
+                ["devices", "own-name", "This PC's name"],
+                ["files", "received-folder", "Save received files in"],
+                ["screen", "frame-rate", "Frame rate"],
+                // By its object name.
+                ["files", "receivedFolderRow", "Save received files in"],
+                ["general", "on-close", "When closing the window"],
+                ["clipboard", "clipboard-excluded-apps", "Apps kept out of clipboard history"]
+            ]
+            for (let i = 0; i < cases.length; i++) {
+                const row = page.findRow(cases[i][0], cases[i][1])
+                if ((Qt.platform.os === "osx" && (cases[i][0] === "shortcuts" || cases[i][1] === "passwords"))
+                        || (Qt.platform.os === "linux" && cases[i][1] === "calls")) {
+                    compare(row, null)
+                    continue
+                }
+                verify(row !== null, cases[i][0] + ":" + cases[i][1])
+                compare(row.title, cases[i][2], cases[i][0] + ":" + cases[i][1])
+            }
+            compare(page.findRow("general", "no-such-row"), null)
+            compare(page.findRow("help", "island"), null, "a row is looked for in its own section")
+        }
+
+        function test_remote_grants_follow_local_platform() {
+            const page = make()
+            const rows = JSON.parse(page.chipRows)
+            const supported = ["windows", "linux"].includes(Qt.platform.os)
+            compare(rows.screen.some(r => r.toggle === "pc_mirror"), supported)
+            compare(rows.control.some(r => r.toggle === "remote_input"), supported)
+            compare(rows.control.some(r => r.toggle === "commands"), supported)
+            verify(rows.control.some(r => r.toggle === "toggles"))
+        }
+
+        function test_every_choice_lays_out_in_a_line_when_it_fits_data() {
+            return [{ tag: "100%", textSize: 100 }, { tag: "200%", textSize: 200 }]
+        }
+
+        // Nightly 5: sections built in the background stacked their choices
+        // one per line, in tall rows that ran over the rows below.
+        function test_every_choice_lays_out_in_a_line_when_it_fits(data) {
+            NotificationList.apps = JSON.stringify([
+                { app: "org.mozilla.fenix", name: "Firefox Nightly", icon: "", rule: "show" },
+                { app: "com.whatsapp", name: "WhatsApp", icon: "", rule: "quiet" }
+            ])
+            Preferences.textSize = data.textSize
+            addPhone()
+            const page = make()
+            waitForSections(page)
+            const looks = ["hive", "bloom", "glass", "graphite", "fluent"]
+            let checked = 0
+            for (let k = 0; k < looks.length; k++) {
+                Preferences.theme = looks[k]
+                for (let i = 0; i < sectionIds.length; i++) {
+                    const id = sectionIds[i]
+                    page.showSection(id)
+                    waitForPolish(root.Window.window)
+                    const all = segmentedsIn(page.sectionItem(id), [])
+                    for (let j = 0; j < all.length; j++) {
+                        const s = all[j]
+                        if (!s.visible)
+                            continue
+                        const what = looks[k] + " " + data.tag + " " + id + " " + JSON.stringify(s.options.map((o) => o.label))
+                        compare(s.builtCount, s.options.length, what + ": every option built")
+                        const opts = optionsOf(s)
+                        compare(opts.length, s.options.length, what + ": every option placed")
+                        let natural = 6 + 2 * Math.max(0, opts.length - 1)
+                        for (let o = 0; o < opts.length; o++)
+                            natural += opts[o].naturalWidth
+                        fuzzyCompare(s.unwrappedWidth, natural, 0.5, what + ": measured with every option there")
+                        if (s.selectedIndex >= 0) {
+                            verify(s.selectedItem !== null, what + ": the saved value's option is known")
+                            verify(findChild(s, "segmentedHighlight").visible, what + ": the pill shows under it")
+                        }
+                        if (s.widthLimit <= 0 || s.unwrappedWidth <= s.widthLimit)
+                            compare(s.height, s.singleHeight, what + ": one line when it fits")
+                        else
+                            verify(s.width <= s.widthLimit + 0.5, what + ": wraps inside its room")
+                        const row = rowOfChoice(s)
+                        if (row) {
+                            const p = s.mapToItem(row, 0, 0)
+                            verify(p.x >= -0.5 && p.x + s.width <= row.width + 0.5,
+                                   what + ": inside its row's width (" + p.x + " + " + s.width + " in " + row.width + ")")
+                            verify(p.y >= -0.5 && p.y + s.height <= row.height + 0.5,
+                                   what + ": inside its row's height (" + p.y + " + " + s.height + " in " + row.height + ")")
+                        }
+                        checked++
+                    }
+                }
+            }
+            verify(checked > 6 * looks.length, "the choices across Settings were checked (" + checked + ")")
+        }
+
+        // The shown choice in a section that offers all these values.
+        function choiceWith(page, id, values) {
+            const all = segmentedsIn(page.sectionItem(id), [])
+            for (let i = 0; i < all.length; i++) {
+                const offered = all[i].options.map((o) => String(o.value))
+                if (all[i].visible && values.every((v) => offered.indexOf(v) >= 0))
+                    return all[i]
+            }
+            return null
+        }
+
+        // Scrolls Settings so the item is in the window, for a real click.
+        function bringIntoView(item) {
+            for (let p = item.parent; p; p = p.parent) {
+                if (p.contentY !== undefined && p.flickableDirection !== undefined) {
+                    const y = item.mapToItem(p.contentItem, 0, 0).y
+                    p.contentY = Math.max(0, Math.min(y - 120, p.contentHeight - p.height))
+                    break
+                }
+            }
+            waitForPolish(root.Window.window)
+            const at = item.mapToItem(root, 0, 0)
+            verify(at.y >= 0 && at.y + item.height <= root.height, "the option is in the window to click")
+        }
+
+        function clickOption(s, value) {
+            const opt = optionFor(s, value)
+            verify(opt !== null, value + " is offered")
+            bringIntoView(opt)
+            mouseClick(opt)
+        }
+
+        function optionFor(s, value) {
+            const opts = optionsOf(s)
+            for (let i = 0; i < opts.length; i++) {
+                if (String(opts[i].modelData.value) === value)
+                    return opts[i]
+            }
+            return null
+        }
+
+        function test_pc_screen_quality_and_follow_phone() {
+            if (Qt.platform.os === "osx")
+                skip("PC screen sharing isn't available on macOS")
+            const oldResolution = Preferences.pcScreenResolution
+            const oldFps = Preferences.pcScreenFps
+            try {
+                addPhone()
+                const page = make()
+                waitForSections(page)
+                page.showSection("screen")
+                tryVerify(() => page.sectionItem("screen").visible)
+                waitForPolish(root.Window.window)
+                const resolution = choiceWith(page, "screen", ["0", "480", "720", "1080", "1440"])
+                const rate = choiceWith(page, "screen", ["0", "15", "30", "60", "90"])
+                verify(resolution !== null && rate !== null)
+                verify(optionFor(rate, "120") === null)
+                clickOption(resolution, "1440")
+                clickOption(rate, "90")
+                compare(Preferences.pcScreenResolution, 1440)
+                compare(Preferences.pcScreenFps, 90)
+                clickOption(resolution, "0")
+                compare(Preferences.pcScreenResolution, 0)
+                compare(Preferences.pcScreenFps, 90)
+                clickOption(rate, "0")
+                compare(Preferences.pcScreenFps, 0)
+            } finally {
+                Preferences.pcScreenResolution = oldResolution
+                Preferences.pcScreenFps = oldFps
+            }
+        }
+
+        // Nightly 5: in a section built in the background a choice had no
+        // pill, its selected label kept the pill's color, and picking took
+        // two clicks. One click picks, and the pill follows.
+        function test_one_click_picks_a_choice_in_a_section_built_in_the_background() {
+            NotificationList.apps = JSON.stringify([
+                { app: "org.mozilla.fenix", name: "Firefox Nightly", icon: "", rule: "show" },
+                { app: "com.whatsapp", name: "WhatsApp", icon: "", rule: "quiet" }
+            ])
+            addPhone()
+            const page = make()
+            waitForSections(page)
+
+            page.showSection("appearance")
+            waitForPolish(root.Window.window)
+            const themes = ["hive", "bloom", "glass", "graphite", "fluent"]
+            const looks = ["graphite", "hive", "fluent", "glass", "bloom"]
+            for (let k = 0; k < looks.length; k++) {
+                const theme = choiceWith(page, "appearance", themes)
+                verify(theme !== null, "the Theme choice")
+                verify(theme.selectedItem !== null && findChild(theme, "segmentedHighlight").visible,
+                       "the pill shows before " + looks[k])
+                clickOption(theme, looks[k])
+                compare(Preferences.theme, looks[k], "one click picks " + looks[k])
+                const after = choiceWith(page, "appearance", themes)
+                compare(String(after.selectedItem.modelData.value), looks[k], "the pill moves to " + looks[k])
+            }
+
+            const modes = ["system", "light", "dark"]
+            clickOption(choiceWith(page, "appearance", modes), "dark")
+            compare(Preferences.colorMode, "dark", "one click picks Dark")
+            clickOption(choiceWith(page, "appearance", modes), "light")
+            compare(Preferences.colorMode, "light", "one click picks Light")
+
+            page.showSection("notifications")
+            waitForPolish(root.Window.window)
+            const firefox = choiceWith(page, "notifications", ["show", "quiet", "hidden"])
+            verify(firefox !== null, "the first app's choice")
+            compare(firefox.value, "show")
+            verify(firefox.selectedItem !== null && findChild(firefox, "segmentedHighlight").visible,
+                   "the app's rule has its pill")
+            clickOption(firefox, "hidden")
+            compare(NotificationList.appRule("org.mozilla.fenix"), "hidden", "one click hides the app")
+        }
+
+        // The search's landing flash sits on its row: drawn around it, in
+        // content coordinates, and showing.
+        function flashOnRow(page, row) {
+            const flash = findChild(page, "rowFlash")
+            if (!flash || flash.opacity <= 0 || !row.visible)
+                return false
+            const pos = row.mapToItem(flash.parent, 0, 0)
+            return Math.abs(flash.x - (pos.x - 6)) < 1 && Math.abs(flash.y - (pos.y - 4)) < 1
+                && Math.abs(flash.width - (row.width + 12)) < 1 && Math.abs(flash.height - (row.height + 8)) < 1
+        }
+
+        function rowInView(page, row) {
+            const flick = findChild(page, "settingsContent")
+            const p = row.mapToItem(flick, 0, 0)
+            return p.y >= -1 && p.y + Math.min(row.height, 48) <= flick.height + 1
+        }
+
+        function openFound(page, section, title) {
+            page.searchQuery = title
+            const hit = page.searchResults.find((r) => r.section === section && r.title === title)
+            verify(hit !== undefined && hit.item !== null, title + " is found in " + section)
+            page.openResult(hit)
+            tryVerify(() => flashOnRow(page, hit.item), 3000, title + ": the flash lands on its row")
+            verify(rowInView(page, hit.item), title + ": scrolled into view")
+            return hit.item
+        }
+
+        function test_a_found_row_is_flashed_on_the_row_data() {
+            return [
+                { tag: "sections not built yet", wait: false, show: "" },
+                { tag: "sections built in the background", wait: true, show: "" },
+                { tag: "its section on screen", wait: true, show: "files" }
+            ]
+        }
+
+        // Nightly 5: picking a result in a section that hadn't been shown
+        // drew the flash a row too high, or out of sight: it was placed once,
+        // before the rows above had settled.
+        function test_a_found_row_is_flashed_on_the_row(data) {
+            addPhone()
+            Preferences.recordingsFolder = "C:/Users/me/Documents/NectarLink Recordings"
+            const page = make()
+            if (data.wait)
+                waitForSections(page)
+            if (data.show.length > 0) {
+                page.showSection(data.show)
+                waitForPolish(root.Window.window)
+            }
+            const found = [
+                ["files", "Sync on Wi-Fi only"],
+                ["files", "Synced folders"],
+                ["photos", "Photo backup"],
+                ["files", "Voice recordings"]
+            ]
+            for (let i = 0; i < found.length; i++) {
+                const row = openFound(page, found[i][0], found[i][1])
+                // And it stays on it while it shows.
+                wait(250)
+                if (findChild(page, "rowFlash").opacity > 0)
+                    verify(flashOnRow(page, row), found[i][1] + ": still on its row")
+            }
+        }
+
+        function test_search_flash_never_takes_a_row_in_the_column() {
+            const page = make()
+            waitForSections(page)
+            page.showSection("files")
+            waitForPolish(root.Window.window)
+            const flick = findChild(page, "settingsContent")
+            const flash = findChild(page, "rowFlash")
+            const before = flick.contentHeight
+            openFound(page, "files", "Synced folders")
+            compare(flick.contentHeight, before)
+            tryCompare(flash, "visible", false, 2500)
+            compare(flick.contentHeight, before)
+        }
+
+        function test_the_flash_follows_its_row_when_rows_above_grow() {
+            addPhone()
+            Preferences.recordingsFolder = "C:/Users/me/Documents/NectarLink Recordings"
+            const page = make()
+            const row = openFound(page, "files", "Sync on Wi-Fi only")
+            const flash = findChild(page, "rowFlash")
+            const before = row.mapToItem(flash.parent, 0, 0).y
+            // The Voice recordings row above it wraps onto more lines.
+            Preferences.recordingsFolder = "C:/Users/me/Documents/" + "A Folder With A Long Name ".repeat(14)
+            tryVerify(() => row.mapToItem(flash.parent, 0, 0).y > before + 10, 2000, "the rows above grew")
+            tryVerify(() => flashOnRow(page, row), 2000, "the flash follows its row")
+            verify(rowInView(page, row), "and the row stays in view")
+        }
+
+        function test_opening_builds_only_the_section_on_screen() {
+            const page = make()
+            // In the frame it opens: the shown section, and nothing else.
+            verify(page.sectionItem("devices").loaded)
+            for (let i = 1; i < sectionIds.length; i++)
+                verify(!page.sectionItem(sectionIds[i]).loaded, sectionIds[i] + " waits for the first frame")
+            waitForSections(page)
+            // Picking a section shows rows that are there already.
+            page.showSection("help")
+            verify(page.sectionItem("help").bodyItem.visible)
+        }
+
+        function test_one_page_builds_only_the_open_sections() {
+            Preferences.settingsLayout = "one_page"
+            const page = make()
+            for (let i = 0; i < sectionIds.length; i++) {
+                const id = sectionIds[i]
+                compare(page.sectionItem(id).loaded, page.sectionShown(id), id)
+            }
+            waitForSections(page)
+        }
+
+        function test_showing_a_section_builds_it_at_once() {
+            const page = make()
+            verify(!page.sectionItem("storage").loaded)
+            page.showSection("storage")
+            verify(page.sectionItem("storage").loaded, "built in the same frame, not in the background")
+            verify(rowsOf(page, "storage").length > 0)
+        }
+
+        function test_search_waits_for_typing_but_not_for_enter_or_clear() {
+            const page = make()
+            const input = findChild(page, "settingsSearchInput")
+            input.text = "ne"
+            input.text = "nectar island"
+            compare(page.searchQuery, "")
+            tryCompare(page, "searchQuery", "nectar island")
+            input.text = "quit"
+            input.openFirst()
+            compare(input.text, "")
+            compare(page.searchQuery, "")
+            input.text = "quit"
+            input.text = ""
+            wait(150)
+            compare(page.searchResults.length, 0)
+        }
+
+        function test_search_builds_every_section_at_once() {
+            const page = make()
+            verify(!page.sectionItem("general").loaded)
+            page.searchQuery = "nectar island"
+            verify(page.searchResults.some((r) => r.section === "general" && r.title === "Nectar Island"),
+                   "found before the background build reached it")
+            for (let i = 0; i < sectionIds.length; i++)
+                verify(page.sectionItem(sectionIds[i]).loaded, sectionIds[i])
+        }
+
+        function test_a_link_builds_its_section_at_once() {
+            const page = make()
+            verify(!page.sectionItem("clipboard").loaded)
+            const row = page.findRow("clipboard", "sync-clipboard")
+            verify(row !== null)
+            compare(row.title, "Sync clipboard")
+            // Quit NectarLink, at the foot of General.
+            verify(!page.sectionItem("general").loaded)
+            const quit = page.quitRow()
+            verify(quit !== null)
+            compare(quit.objectName, "quitFooter")
+            verify(page.findSettings("quit").some((r) => r.section === "general" && r.item === quit))
+        }
+
+        function test_sheets_and_file_dialogs_build_when_first_used() {
+            failOnWarning(/ReferenceError/)
+            failOnWarning(/TypeError/)
+            addPhone()
+            const page = make()
+            const parts = onDemandParts(page)
+            // 14 sheets, 4 folder pickers, the ring sound picker, the webcam video picker
+            // and the texts and calls backup's save dialog (#755).
+            compare(parts.length, 21)
+            for (let i = 0; i < parts.length; i++)
+                compare(parts[i].item, null, "nothing built when Settings opens")
+            for (let i = 0; i < parts.length; i++) {
+                const part = parts[i].load()
+                verify(part !== null, "builds when asked")
+                compare(parts[i].load(), part, "and stays built")
+            }
+        }
+
+        // A click on the chip, or on the switch in it, flipping it once is
+        // tst_toggle's chip test: the same switch in the same kind of chip.
+        function test_an_island_trigger_chip_is_one_target() {
+            Preferences.nectarIsland = true
+            Preferences.nectarIslandCalls = true
+            const page = make()
+            waitForSections(page)
+            const chip = findChild(page, "triggerChip:calls")
+            const inner = findChild(page, "triggerSwitch:calls")
+            verify(chip && inner)
+            verify(!inner.interactive, "the switch in it only shows it")
+            verify(!inner.activeFocusOnTab)
+            verify(inner.compact, "drawn small, not scaled")
+            compare(inner.scale, 1)
+            compare(chip.Accessible.role, Accessible.CheckBox)
+            compare(chip.Accessible.checked, true)
+            // From the keyboard, on the chip.
+            chip.forceActiveFocus(Qt.TabFocusReason)
+            verify(chip.activeFocus)
+            keyClick(Qt.Key_Space)
+            compare(Preferences.nectarIslandCalls, false)
+            compare(chip.Accessible.checked, false)
+            verify(!inner.shownOn)
+            // And a screen reader's toggle.
+            chip.Accessible.toggleAction()
+            compare(Preferences.nectarIslandCalls, true)
+            verify(inner.shownOn)
+        }
+
+        function test_turning_a_folder_sync_rule_on_keeps_its_row() {
+            Preferences.folderSyncRulesJson = JSON.stringify([
+                { id: "sync-1", phoneFolder: "DCIM", pcFolder: "C:/Photos", mode: "one_way_phone_to_pc", enabled: false },
+                { id: "sync-2", phoneFolder: "Music", pcFolder: "C:/Music", mode: "two_way", enabled: true }
+            ])
+            const page = make()
+            waitForSections(page)
+            const first = findChild(page, "syncRuleToggle:sync-1")
+            const second = findChild(page, "syncRuleToggle:sync-2")
+            verify(first && second)
+            verify(!first.checked)
+            Preferences.setFolderSyncRuleEnabled("sync-1", true)
+            compare(findChild(page, "syncRuleToggle:sync-1"), first, "the same switch, not a new one")
+            compare(findChild(page, "syncRuleToggle:sync-2"), second, "and its neighbour")
+            verify(first.checked)
+            Preferences.folderSyncRulesJson = "[]"
+        }
+
+        // The phone side of a synced folder, picked by browsing the phone (#1358).
+        function test_folder_sync_sheet_browses_the_phone_for_its_folder() {
+            PhonePicker.reset()
+            AppController.featureStates = { "files.browse_phone": { state: "available" } }
+            AppController.capsRevision++
+            const page = make()
+            const sheet = findChild(page, "folderSyncSheet").load()
+            sheet.openFor("phone-1")
+            compare(sheet.picked, ["DCIM/Camera"])
+            const browse = findChild(sheet, "folderSyncBrowse")
+            const browser = findChild(sheet, "folderSyncPhoneBrowser")
+            verify(browse.visible)
+            verify(!browser.visible)
+            browse.clicked()
+            verify(browser.visible)
+            compare(PhonePicker.opened, ["phone-1"])
+            compare(PhonePicker.listed, [""])
+            PhonePicker.fill("Android/media/com.whatsapp/WhatsApp", ["Media"])
+            browser.choose()
+            compare(sheet.picked, ["DCIM/Camera", "Android/media/com.whatsapp/WhatsApp"])
+            verify(sheet.chips.indexOf("Android/media/com.whatsapp/WhatsApp") >= 0, "a browsed folder shows as a chip")
+            compare(sheet.phoneFolders.length, 2)
+            verify(browser.visible, "adding keeps the folders open for another")
+            // Closing lets the listing go.
+            sheet.close()
+            compare(PhonePicker.closes, 1)
+            verify(!sheet.browsing)
+
+            // Editing has one folder: the browsed one takes the rule's place.
+            sheet.openToEdit({ id: "sync-1", phoneId: "phone-1", phoneFolder: "Download", pcFolder: "C:/Down",
+                               mode: "one_way_phone_to_pc", removeDeleted: false })
+            browse.clicked()
+            PhonePicker.fill("Documents/Notes", [])
+            browser.choose()
+            compare(sheet.picked, ["Documents/Notes"])
+            verify(!sheet.browsing, "editing closes the folders once one is picked")
+            sheet.close()
+
+            // Without phone files there's no browsing, only the chips and the box.
+            AppController.featureStates = { "files.browse_phone": { state: "locked" } }
+            AppController.capsRevision++
+            sheet.openFor("phone-1")
+            verify(!browse.visible)
+            sheet.close()
+            AppController.featureStates = ({})
+            AppController.capsRevision++
+            PhonePicker.reset()
+        }
+
+        function test_folder_sync_interval_segmented_updates_preference() {
+            Preferences.folderSyncIntervalSecs = 60
+            const page = make()
+            waitForSections(page)
+            page.showSection("files")
+            const seg = findChild(page, "folderSyncIntervalSegmented")
+            verify(seg)
+            compare(seg.value, "60")
+            seg.picked("15")
+            compare(Preferences.folderSyncIntervalSecs, 15)
+            compare(seg.value, "15")
+            seg.picked("900")
+            compare(Preferences.folderSyncIntervalSecs, 900)
+            compare(seg.value, "900")
+            Preferences.folderSyncIntervalSecs = 60
+        }
+
+        function test_smaller_copied_photo_png_toggle_is_linux_only_and_updates_preference() {
+            Preferences.smallerCopiedPhotoPng = false
+            const page = make()
+            waitForSections(page)
+            page.showSection("clipboard")
+            const row = findChild(page, "smallerCopiedPhotoPngRow")
+            const toggle = findChild(page, "smallerCopiedPhotoPngToggle")
+            verify(row && toggle)
+            compare(row.visible, Qt.platform.os === "linux")
+            compare(toggle.checked, false)
+            toggle.toggled(true)
+            compare(Preferences.smallerCopiedPhotoPng, true)
+            compare(toggle.checked, true)
+            Preferences.smallerCopiedPhotoPng = false
+        }
+
+        function test_turning_an_automation_rule_off_keeps_its_row() {
+            Preferences.automationRulesJson = JSON.stringify([
+                { id: "auto-1", trigger: "call_ringing", actionKind: "pause_pc_media", actionArg: "", enabled: true }
+            ])
+            const page = make()
+            waitForSections(page)
+            const rule = findChild(page, "automationRuleToggle:auto-1")
+            verify(rule)
+            Preferences.setAutomationRuleEnabled("auto-1", false)
+            compare(findChild(page, "automationRuleToggle:auto-1"), rule)
+            verify(!rule.checked)
+            Preferences.automationRulesJson = "[]"
+        }
+
+        // The first item under `item` that `match` picks, depth first.
+        function firstIn(item, match) {
+            if (!item)
+                return null
+            if (match(item))
+                return item
+            const kids = item.children || []
+            for (let i = 0; i < kids.length; i++) {
+                const found = firstIn(kids[i], match)
+                if (found)
+                    return found
+            }
+            return null
+        }
+
+        // The chat notes period picked on its row, and the sheet that asks
+        // first, if one opened.
+        function pickChatRetention(page, days) {
+            page.showSection("storage")
+            const row = findChild(page, "chatRetention")
+            verify(row, "the chat notes row is in Storage")
+            const choice = firstIn(row, (it) => it.options !== undefined && typeof it.picked === "function")
+            verify(choice)
+            choice.picked(days)
+            const asking = onDemandParts(page).filter((p) => p.item !== null && p.item.opened)
+            return asking.length > 0 ? asking[0].item : null
+        }
+
+        function test_a_shorter_chat_notes_period_asks_first_with_the_count() {
+            Preferences.chatRetentionDays = 30
+            Preferences.chatNotesToDelete = 3
+            const page = make()
+            const sheet = pickChatRetention(page, "7")
+            compare(Preferences.chatNotesAskedDays, 7)
+            verify(sheet, "it asks before deleting")
+            compare(sheet.title, "Delete 3 chat notes?")
+            verify(sheet.detail.indexOf("older than a week") >= 0)
+            compare(Preferences.chatRetentionDays, 30, "nothing changes while it asks")
+            // Cancel keeps the old period.
+            firstIn(sheet, (it) => it.text === "Cancel" && typeof it.clicked === "function").clicked()
+            verify(!sheet.opened)
+            compare(Preferences.chatRetentionDays, 30)
+            // Delete sets it.
+            compare(pickChatRetention(page, "7"), sheet)
+            firstIn(sheet, (it) => it.text === "Delete" && typeof it.clicked === "function").clicked()
+            verify(!sheet.opened)
+            compare(Preferences.chatRetentionDays, 7)
+        }
+
+        function test_turning_chat_notes_period_on_asks_with_one_note_or_an_unknown_count() {
+            Preferences.chatRetentionDays = 0
+            Preferences.chatNotesToDelete = 1
+            const page = make()
+            let sheet = pickChatRetention(page, "1")
+            verify(sheet)
+            compare(sheet.title, "Delete 1 chat note?")
+            verify(sheet.detail.indexOf("older than a day") >= 0)
+            sheet.close()
+            // The count can't be read: it still asks, without a number.
+            Preferences.chatNotesToDelete = -1
+            sheet = pickChatRetention(page, "30")
+            verify(sheet)
+            compare(sheet.title, "Delete older chat notes?")
+            verify(sheet.detail.indexOf("older than 30 days") >= 0)
+            sheet.close()
+            compare(Preferences.chatRetentionDays, 0)
+        }
+
+        // A clipboard history limit picked on its row, and the sheet that asks
+        // first, if one opened.
+        function pickClipLimit(page, rowName, value) {
+            page.showSection("clipboard")
+            const choice = findChild(page, rowName)
+            verify(choice, rowName + " is in Clipboard")
+            choice.picked(value)
+            const asking = onDemandParts(page).filter((p) => p.item !== null && p.item.opened)
+            return asking.length > 0 ? asking[0].item : null
+        }
+
+        function test_a_tighter_clipboard_limit_asks_first_with_the_count() {
+            AppController.applyClipboardHistoryPolicy(false, 100, 604800)
+            AppController.clipsToDelete = 40
+            const page = make()
+            const sheet = pickClipLimit(page, "clipboardMaxItems", "50")
+            compare(AppController.clipLimitsAsked, [50, 604800])
+            verify(sheet, "it asks before deleting")
+            compare(sheet.title, "Delete 40 clips?")
+            compare(JSON.parse(AppController.clipboardHistoryPolicy).items, 100, "nothing changes while it asks")
+            firstIn(sheet, (it) => it.text === "Cancel" && typeof it.clicked === "function").clicked()
+            compare(JSON.parse(AppController.clipboardHistoryPolicy).items, 100)
+            // Delete applies it, keeping the age limit and incognito.
+            AppController.clipsToDelete = 1
+            const again = pickClipLimit(page, "clipboardRetention", "3600")
+            compare(again.title, "Delete 1 clip?")
+            firstIn(again, (it) => it.text === "Delete" && typeof it.clicked === "function").clicked()
+            compare(JSON.parse(AppController.clipboardHistoryPolicy),
+                    { incognito: false, items: 100, seconds: 3600 })
+            AppController.clipsToDelete = 0
+            AppController.applyClipboardHistoryPolicy(false, 50, 604800)
+        }
+
+        function test_a_clipboard_limit_that_deletes_nothing_applies_at_once() {
+            AppController.applyClipboardHistoryPolicy(true, 50, 604800)
+            AppController.clipsToDelete = 0
+            const page = make()
+            compare(pickClipLimit(page, "clipboardRetention", "0"), null)
+            compare(JSON.parse(AppController.clipboardHistoryPolicy),
+                    { incognito: true, items: 50, seconds: 0 })
+            AppController.applyClipboardHistoryPolicy(false, 50, 604800)
+        }
+
+        // #1293: "Move a copied item to the top" toggles Preferences.clipboardMoveToTop
+        // and waits for clipboard history to be on.
+        function test_clipboard_move_to_top_toggle_updates_preference() {
+            const wasHistory = Preferences.clipboardHistory
+            const wasMove = Preferences.clipboardMoveToTop
+            try {
+                Preferences.clipboardHistory = true
+                Preferences.clipboardMoveToTop = true
+                const page = make()
+                page.showSection("clipboard")
+                const toggle = findChild(page, "clipboardMoveToTop")
+                verify(toggle, "clipboardMoveToTop toggle is in Clipboard")
+                verify(toggle.enabled)
+                verify(toggle.checked)
+                toggle.toggled(false)
+                verify(!Preferences.clipboardMoveToTop)
+                verify(!toggle.checked)
+
+                Preferences.clipboardHistory = false
+                verify(!toggle.enabled, "disabled when clipboard history is off")
+            } finally {
+                Preferences.clipboardHistory = wasHistory
+                Preferences.clipboardMoveToTop = wasMove
+            }
+        }
+
+        // Clearing clipboard history in Storage keeps pinned clips (#1303).
+        function test_clearing_clipboard_history_keeps_pinned_clips() {
+            AppController.dataRetentionSummary = JSON.stringify({ clipboardItems: 3 })
+            AppController.shelfCalls = []
+            const page = make()
+            page.showSection("storage")
+            const row = firstIn(page, (it) => it.title === "Clipboard history" && it.iconPath !== undefined
+                                && it.description !== undefined)
+            verify(row, "Storage has the clipboard history row")
+            const clear = firstIn(row, (it) => it.text === "Clear" && typeof it.clicked === "function")
+            verify(clear, "the clipboard history row has Clear")
+            verify(clear.visible)
+            clear.clicked()
+            const asking = onDemandParts(page).filter((p) => p.item !== null && p.item.opened)
+            compare(asking.length, 1, "it asks first")
+            const sheet = asking[0].item
+            compare(sheet.title, "Clear clipboard history?")
+            verify(sheet.detail.indexOf("Pinned clips") >= 0, "it says pinned clips stay")
+            firstIn(sheet, (it) => it.text === "Clear" && typeof it.clicked === "function").clicked()
+            compare(AppController.shelfCalls.map(call => call.name), ["clearUnpinned"])
+            AppController.dataRetentionSummary = "{}"
+            AppController.shelfCalls = []
+        }
+
+        function test_a_chat_notes_period_that_deletes_nothing_applies_at_once() {
+            Preferences.chatRetentionDays = 7
+            Preferences.chatNotesToDelete = 0
+            const page = make()
+            // Longer: nothing older is left, so no question.
+            compare(pickChatRetention(page, "30"), null)
+            compare(Preferences.chatRetentionDays, 30)
+            // Off deletes nothing and doesn't count.
+            Preferences.chatNotesAskedDays = -1
+            compare(pickChatRetention(page, "0"), null)
+            compare(Preferences.chatRetentionDays, 0)
+            compare(Preferences.chatNotesAskedDays, -1)
+        }
+
+        // Hive Dark offers Pure black on its own (Hive has no Mica); Wax doesn't.
+        function test_hive_dark_shows_the_pure_black_switch() {
+            Preferences.theme = "hive"
+            Preferences.colorMode = "dark"
+            const page = make()
+            page.showSection("appearance")
+            const pureBlack = () => rowsOf(page, "appearance").find((r) => r.title === "Pure black (AMOLED)")
+            tryVerify(() => pureBlack() !== undefined && pureBlack().item.visible, 3000,
+                      "Pure black shows for Hive Dark")
+            verify(!rowsOf(page, "appearance").some((r) => r.title === "Mica backdrop" && r.item.visible),
+                   "without the Mica row")
+            Preferences.colorMode = "light"
+            tryVerify(() => !pureBlack().item.visible, 3000, "and not for Wax")
+        }
+
+        // Shelf auto-close delay (#1344) and clip device label (#1280) live under Clipboard › Shelf.
+        function test_shelf_delay_and_device_label_settings() {
+            Preferences.shelfControls = "{}"
+            const page = make()
+            page.showSection("clipboard")
+            const delay = findChild(page, "shelfAutoCloseDelay")
+            verify(delay, "auto-close delay choice is in Clipboard")
+            compare(delay.value, "0")
+            compare(delay.options.map((o) => o.value), ["0", "5", "15", "30", "60", "300", "900"])
+            compare(delay.options.map((o) => o.label), [
+                "Immediately", "5 seconds", "15 seconds", "30 seconds", "1 minute", "5 minutes", "15 minutes"
+            ])
+            delay.picked("30")
+            compare(JSON.parse(Preferences.shelfControls).autoCloseSeconds, 30)
+            compare(delay.value, "30")
+
+            const showDevice = findChild(page, "shelfShowClipDevice")
+            verify(showDevice, "clip device label switch is in Clipboard")
+            verify(showDevice.checked, "on by default")
+            showDevice.toggled(false)
+            compare(JSON.parse(Preferences.shelfControls).showClipDevice, false)
+            verify(!showDevice.checked)
+            compare(JSON.parse(Preferences.shelfControls).autoCloseSeconds, 30, "keeps sibling options")
+        }
+
+        // #313: one switch, one line saying where the link stands, and the button that fixes it.
+        function test_the_bluetooth_link_says_where_it_stands() {
+            if (Qt.platform.os === "osx")
+                skip("the Mac has no Bluetooth link yet")
+            const page = make()
+            waitForSections(page)
+            const row = findChild(page, "bluetoothLinkRow")
+            const fix = findChild(page, "bluetoothLinkFix")
+            verify(row && fix)
+            // The section may be off screen: the button shows while the row can fix something.
+            Preferences.bluetoothLink = false
+            AppController.bluetoothLinkStatus = "waiting"
+            compare(row.reason, "", "off says nothing more")
+            verify(!row.canFix)
+
+            Preferences.bluetoothLink = true
+            AppController.bluetoothLinkStatus = "not_paired"
+            verify(row.canFix)
+            compare(fix.text, "Pair over Bluetooth")
+            verify(!row.reasonMuted, "what's missing reads as a warning")
+            const pairs = AppController.pairOverBluetoothCalls
+            fix.clicked()
+            compare(AppController.pairOverBluetoothCalls, pairs + 1)
+
+            AppController.bluetoothLinkStatus = "bt_off"
+            compare(fix.text, "Turn on Bluetooth")
+            const turns = AppController.turnOnBluetoothLinkCalls
+            fix.clicked()
+            compare(AppController.turnOnBluetoothLinkCalls, turns + 1)
+
+            AppController.bluetoothLinkStatus = "waiting"
+            compare(row.reason, "Waiting for the phone")
+            verify(row.reasonMuted)
+            verify(!row.canFix)
+            AppController.bluetoothLinkStatus = "connected"
+            compare(row.reason, "Connected over Bluetooth")
+            verify(!row.canFix)
+
+            Preferences.bluetoothLink = false
+            AppController.bluetoothLinkStatus = ""
+        }
+
+        function test_links_open_their_section_and_row() {
+            const page = make()
+            page.openTarget("settings:general:island")
+            compare(page.currentSection, "general")
+            compare(page.pendingRow, page.findRow("general", "island"))
+            // Links from before #813 open where those settings live now.
+            page.openTarget("settings:support")
+            compare(page.currentSection, "help")
+            page.openTarget("settings:files_sync:folder_sync")
+            compare(page.currentSection, "files")
+            compare(page.pendingRow, page.findRow("files", "folder_sync"))
+            page.openTarget("settings:camera_audio")
+            compare(page.currentSection, "camera")
+            // Not a settings link.
+            page.openTarget("home:device")
+            compare(page.currentSection, "camera")
+        }
+
+        function test_disconnect_alerts_toggle_is_in_notifications_and_off_by_default() {
+            const page = make()
+            page.showSection("notifications")
+            tryVerify(() => page.sectionItem("notifications").loaded)
+            const toggle = findChild(page, "disconnectAlertsToggle")
+            verify(toggle, "Disconnect alerts switch is in Notifications")
+            verify(!toggle.checked, "off by default")
+            toggle.toggled(true)
+            verify(Preferences.disconnectAlerts)
+            verify(toggle.checked)
+            toggle.toggled(false)
+            verify(!Preferences.disconnectAlerts)
+        }
+
+        function test_local_api_port_input_is_accessible() {
+            const page = make()
+            page.showSection("connection")
+            tryVerify(() => page.sectionItem("connection").loaded)
+            const portEdit = findChild(page, "localApiPortEdit")
+            verify(portEdit !== null)
+            compare(portEdit.Accessible.name, "Local automation API port")
+        }
+    }
+}

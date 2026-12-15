@@ -17,10 +17,13 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.core.content.edit
+import app.nectarlink.android.BuildConfig
+import app.nectarlink.android.banking.AssistOnDemand
 import app.nectarlink.android.banking.BankingPause
 import app.nectarlink.android.calls.CallCompanion
 import app.nectarlink.android.core.ReconnectPolicy
 import app.nectarlink.android.notifications.NotificationListener
+import app.nectarlink.android.usb.AdbState
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.TouchPhase
 import app.nectarlink.services.ServiceStatus
@@ -76,7 +79,12 @@ object Elevated {
         data class Failed(val reason: Reason) : State
     }
 
-    enum class Reason { WrongCode, NoPairingDialog, NotPaired, RootDenied, ShizukuNotRunning, ShizukuDenied, ShizukuRoot, Other }
+    /**
+     * Why starting failed. [RootDenied]: root didn't run NectarLink's command, or not as the
+     * shell user. [RootNoGroups]: it did, but gave the shell user none of its groups, so the
+     * helper couldn't open its socket (Magisk older than 26, #1250).
+     */
+    enum class Reason { WrongCode, NoPairingDialog, NotPaired, RootDenied, RootNoGroups, ShizukuNotRunning, ShizukuDenied, ShizukuRoot, Other }
 
     private const val TAG = "Elevated"
 
@@ -84,22 +92,18 @@ object Elevated {
     private const val CALL_AUDIO_ANSWER_MS = 3_000
     /** How long the helper has to prove it's the one we started ([HelperProof]). */
     private const val PROOF_MS = 3_000
+    /** How long the helper may take over a PC's request for an app: a little more than it gives the command. */
+    private const val MANAGE_APP_TIMEOUT_MS = 17_000
+    /** Android's uids per user: a uid over this is a secondary user's. */
+    private const val PER_USER_RANGE = 100_000
     private const val PREFS = "elevated"
     private const val PAIRED = "paired"
     /** Set up through root (the user chose Use root) rather than Wireless debugging. */
     private const val ROOT = "root"
     /** Set up through Shizuku (the user chose Use Shizuku), see [ShizukuElevated]. */
     private const val SHIZUKU = "shizuku"
-    /** The shell user, which the helper runs as however it's started. */
-    private const val SHELL_UID = "2000"
-    /**
-     * The shell user's groups as adbd gives them: input, log, adb, storage,
-     * Bluetooth, inet (sockets), network stats, readproc, uhid (gamepads)
-     * and readtracefs.
-     */
-    private val SHELL_GROUPS = listOf(1004, 1007, 1011, 1015, 1028, 1078, 1079, 3001, 3002, 3003, 3006, 3009, 3011, 3012)
-    /** Android lets only this group open sockets, the helper's included. */
-    private const val INET_GROUP = "3003"
+    /** The helper Shizuku keeps running, for a later process to reconnect to ([ShizukuShellRules.KeptHelper], #1246). */
+    private const val KEPT_HELPER = "shizuku_helper"
     /** The version [compileIfUpdated] last asked Android to compile. */
     private const val COMPILED_VERSION = "compiled_version"
     /** Whether NectarLink turns Wireless debugging back on by itself (on unless turned off). */
@@ -110,6 +114,10 @@ object Elevated {
     private const val WIRELESS_DECLINED = "wireless_debugging_declined"
     /** Stopped on purpose ([held]), kept so a restart of the app doesn't undo it. */
     private const val HELD = "held"
+    /** What Elevated gave that the user may also give in Android's settings ([GiveBack.Shared] keys). */
+    private const val GAVE = "gave"
+    /** How long the helper may take over one command that turning Elevated off gives back. */
+    private const val GIVE_BACK_MS = 5_000L
     /** How long after the helper starts the compile waits, so Android has recorded which code starting up uses. */
     private const val COMPILE_AFTER_MS = 2 * 60_000L
 
@@ -123,7 +131,7 @@ object Elevated {
     private var shell: AdbStream? = null
     private var rootProcess: Process? = null
     @Volatile private var input: Writer? = null
-    private var socket: java.net.Socket? = null
+    @Volatile private var socket: java.net.Socket? = null
     /** Where the helper listens, and the token it wants, while it runs. */
     @Volatile private var helper: Pair<Int, String>? = null
     private val _helperGeneration = java.util.concurrent.atomic.AtomicLong(0)
@@ -145,9 +153,13 @@ object Elevated {
     @Volatile var shizukuActive: Boolean = false
         private set
 
-    /** True when the custom ROM's privileged Nectarlink Services package is available on this device. */
+    /**
+     * True when the custom ROM's privileged Nectarlink Services package is available on this
+     * device. Never in the Play build, which doesn't look for that separate app
+     * (`BuildConfig.SERVICES_ADDON`; its manifest doesn't ask to see it either).
+     */
     fun hasSystemService(context: Context): Boolean =
-        NectarlinkServiceClient.isAvailable(context, requireSystemApp = true)
+        BuildConfig.SERVICES_ADDON && NectarlinkServiceClient.isAvailable(context, requireSystemApp = true)
 
     fun hasSystemService(): Boolean =
         ::context.isInitialized && hasSystemService(context)
@@ -189,15 +201,6 @@ object Elevated {
         return client
     }
 
-    private val suPaths = arrayOf(
-        "/system/bin/su",
-        "/system/xbin/su",
-        "/sbin/su",
-        "/debug_ramdisk/su",
-        "/data/adb/ksu/bin/su",
-        "/data/adb/ap/bin/su",
-    )
-
     /**
      * Whether the phone is rooted (Magisk, KernelSU, APatch), so Elevated may
      * offer root as a way to start. Only looks: nothing asks for root until the
@@ -206,11 +209,13 @@ object Elevated {
      * NectarLink there and coming back shows it at once.
      */
     fun isRootAvailable(): Boolean =
-        suPaths.any { runCatching { java.io.File(it).exists() }.getOrDefault(false) } ||
+        RootShell.SU_PATHS.any(::fileExists) ||
             (::context.isInitialized && RootManagers.anyInstalled(context.packageManager))
 
+    private fun fileExists(path: String) = runCatching { java.io.File(path).exists() }.getOrDefault(false)
+
     /** Whether the user set Elevated up through root. */
-    private fun usesRoot() = isRootAvailable() && prefs().getBoolean(ROOT, false)
+    private fun usesRoot() = prefs().getBoolean(ROOT, false) && isRootAvailable()
 
     /** Whether the user set Elevated up through Shizuku. */
     fun usesShizuku(): Boolean = prefs().getBoolean(SHIZUKU, false)
@@ -219,6 +224,13 @@ object Elevated {
     fun isSetUp() = paired() || usesRoot() || usesShizuku()
 
     private fun hasAnyBackendSetUp() = hasSystemService() || isSetUp()
+
+    /**
+     * Not running: waiting to start, or not set up. Set up by a GitHub build
+     * but not past the Play build's disclosure counts as not set up, so the
+     * Play build shows Set up, behind the disclosure.
+     */
+    private fun idleState(): State = if (consented() && isSetUp()) State.Waiting else State.NotSetUp
 
     private fun prefs() = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -237,10 +249,12 @@ object Elevated {
      * still runs as the shell user, with the same permissions either way.
      */
     suspend fun setUpWithRoot(): Boolean = withContext(Dispatchers.IO) {
+        if (!consented()) return@withContext false
         if (!isRootAvailable()) return@withContext false
         setHeld(false)
         val started = lock.withLock {
             if (input != null) return@withLock true
+            dropKeptHelperLocked()
             _state.value = State.Starting
             tryStartWithRootLocked()
         }
@@ -251,7 +265,7 @@ object Elevated {
         if (started) {
             cancelRetry()
         } else {
-            _state.value = State.Failed(Reason.RootDenied)
+            _state.value = State.Failed(rootFailure)
         }
         started
     }
@@ -263,6 +277,7 @@ object Elevated {
      * Wireless debugging; a Shizuku running as root isn't used.
      */
     suspend fun setUpWithShizuku(): Boolean = withContext(Dispatchers.IO) {
+        if (!consented()) return@withContext false
         ShizukuElevated.requestPermission()?.let { problem ->
             _state.value = State.Failed(reasonFor(problem))
             return@withContext false
@@ -301,10 +316,14 @@ object Elevated {
             }
         }.onFailure { Log.i(TAG, "can't watch for Shizuku", it) }
         scope.launch(Dispatchers.IO) {
-            if (hasAnyBackendSetUp()) {
+            // Not before its disclosure in the Play build: a Play install over
+            // a GitHub one keeps the GitHub one's setup, and shows Set up then.
+            if (consented() && hasAnyBackendSetUp()) {
                 _state.value = State.Waiting
                 if (!held) start()
             }
+            // Stopped on purpose while the app wasn't running: a helper Shizuku kept goes too.
+            if (held) lock.withLock { dropKeptHelperLocked() }
         }
     }
 
@@ -314,14 +333,15 @@ object Elevated {
         scope.launch {
             client.clipboardEvents.collect { event ->
                 if (event.isSensitive) {
-                    onSensitiveCopied(event.text)
+                    onSensitiveCopied(event.text, 0L)
                 } else {
-                    onClipboardChanged(event.text, event.html)
+                    onClipboardChanged(event.text, event.html, 0L)
                 }
             }
         }
         scope.launch {
             client.inputBlockedEvents.collect {
+                inputRefusal.blocked()
                 onInputBlocked()
             }
         }
@@ -329,6 +349,7 @@ object Elevated {
             client.state.collect { conn ->
                 when (conn) {
                     is NectarlinkServiceClient.ConnectionState.Connected -> {
+                        inputRefusal.helperStarted()
                         serviceStatus = conn.status
                         callAudioSupported = conn.status.callAudioSupported || input != null
                         _state.value = if (input != null || romServiceHasAllCapabilities()) {
@@ -354,7 +375,7 @@ object Elevated {
                         serviceStatus = null
                         callAudioSupported = false
                         if (input == null) {
-                            _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
+                            _state.value = idleState()
                         }
                         notifyChange()
                     }
@@ -364,7 +385,7 @@ object Elevated {
                         serviceStatus = null
                         callAudioSupported = false
                         if (input == null && (wasRunning || !isSetUp())) {
-                            _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
+                            _state.value = idleState()
                         }
                         notifyChange()
                         if (!held && hasSystemService() && !running) scheduleRetry()
@@ -384,7 +405,30 @@ object Elevated {
     // is on Wi-Fi, and starts right away when wireless debugging turns on.
 
     private var retryJob: Job? = null
-    @Volatile private var retryAttempt = 0
+    /** How soon to try again, also after a helper that ended soon after it started (#1272). */
+    private val restarts by lazy { HelperRestarts(RETRY_MS) }
+    /** A start over USB waiting out [HelperRestarts.holdOffLeft], see [startOverUsb]. */
+    private var usbStartJob: Job? = null
+    /** Whether the running helper was started by a PC over USB. */
+    @Volatile private var usbHelper = false
+    /** When a helper a PC started over USB ended with the cable still in ([ElevatedPaths.inUsbGrace]). */
+    @Volatile private var usbEndedAt: Long? = null
+
+    private fun now() = android.os.SystemClock.uptimeMillis()
+
+    /** A cable to a PC with USB debugging on ([AdbState.usbCableToPc]). */
+    private fun usbCable(): Boolean = AdbState.usbCableToPc(context)
+
+    /**
+     * The running helper ended by itself: it counts toward waiting
+     * longer before the next start when it ran only briefly, and one a PC started
+     * over a cable still in holds Wireless debugging back for a while.
+     */
+    private fun helperEnded() {
+        restarts.down(now())
+        if (usbHelper && usbCable()) usbEndedAt = now()
+        usbHelper = false
+    }
 
     /**
      * Stopped on purpose (the connection service was turned off): retries and
@@ -410,12 +454,21 @@ object Elevated {
         )
     }
 
-    /** The network changed: try now, and keep trying from a short delay. */
+    /**
+     * The network changed: try now, and keep trying from a short delay. A helper
+     * that runs keeps running however it was started: Wi-Fi coming or going
+     * while it runs over USB changes nothing (#1272).
+     */
     fun onNetworkChanged() {
         // A network Elevated knows may be tried once more after each join.
         if (::context.isInitialized) wirelessGuard.networkChanged()
-        if (held) return
-        retryAttempt = 0
+        val holdingOff = restarts.holdsOff(now())
+        if (!ElevatedPaths.startsOnNetworkChange(helperRunning, held, holdingOff)) {
+            // A helper that kept ending is waited out: a retry starts it then.
+            if (holdingOff && retryJob == null) scheduleRetry()
+            return
+        }
+        restarts.networkChanged()
         scope.launch { start() }
     }
 
@@ -464,16 +517,20 @@ object Elevated {
         }.onFailure { Log.i(TAG, "can't watch wireless debugging", it) }
     }
 
-    /** Tries again later, while it can still work: set up, not running, on Wi-Fi (or through system service, root or Shizuku). */
+    /**
+     * Tries again later, while it can still work: set up, not running, on Wi-Fi (or through
+     * system service, root, Shizuku, or a cable to a PC). Each try waits longer, and so does
+     * each helper in a row that ended soon after it started ([HelperRestarts]).
+     */
     private fun scheduleRetry() {
-        if (held || !hasAnyBackendSetUp() || running || (!hasSystemService() && BankingPause.isPaused(context))) return
-        val withoutWifi = hasSystemService() || usesRoot() || (usesShizuku() && ShizukuElevated.allowed())
+        if (held || !consented() || !hasAnyBackendSetUp() || running || (!hasSystemService() && BankingPause.isPaused(context))) return
+        val withoutWifi = hasSystemService() || usesRoot() ||
+            (usesShizuku() && (ShizukuElevated.allowed() || keptHelper() != null)) || usbCable()
         if (!withoutWifi && !onWifi()) return
         // Off, and not Elevated's to turn on here: retrying can't work. It starts
         // when the user turns it on, the network changes, or they tap Try again.
         if (!withoutWifi && paired() && !wirelessDebuggingOn() && !mayTurnOnWirelessDebugging()) return
-        val wait = RETRY_MS[retryAttempt.coerceAtMost(RETRY_MS.lastIndex)]
-        retryAttempt++
+        val wait = restarts.nextWait()
         retryJob?.cancel()
         retryJob = scope.launch {
             delay(wait)
@@ -483,10 +540,11 @@ object Elevated {
         }
     }
 
+    /** No retry waiting. A helper that ended early is still waited out next time ([HelperRestarts]). */
     private fun cancelRetry() {
         retryJob?.cancel()
         retryJob = null
-        retryAttempt = 0
+        restarts.retriesDone()
     }
 
     /** Whether a global setting is 1; false when it can't be read. */
@@ -558,6 +616,7 @@ object Elevated {
      * pairing code"; the dialog must still be open), then starts.
      */
     suspend fun pair(code: String): Boolean = withContext(Dispatchers.IO) {
+        if (!consented()) return@withContext false
         lock.withLock {
             _state.value = State.Starting
             val paired = if (LoopbackAdb.preferred()) {
@@ -667,6 +726,8 @@ object Elevated {
     /** Connects and starts the input helper (when set up; again after it stopped). */
     suspend fun start(): Boolean = withContext(Dispatchers.IO) {
         if (app.nectarlink.android.ui.Preferences.isAppQuit(context)) return@withContext false
+        // The Play build: never before the user accepted Elevated's disclosure (see [consented]).
+        if (!consented()) return@withContext false
         setHeld(false)
         if (hasSystemService()) {
             val client = serviceClient
@@ -709,57 +770,43 @@ object Elevated {
         // Paused for a banking app: debugging stays off until it's over
         // (BankingPause starts Elevated again then).
         if (BankingPause.isPaused(context)) {
-            if (!running) _state.value = State.Waiting
+            if (!running) {
+                _state.value = State.Waiting
+                lock.withLock { dropKeptHelperLocked() }
+            }
             return@withContext false
         }
         val started = lock.withLock {
             if (app.nectarlink.android.ui.Preferences.isAppQuit(context)) return@withLock false
             if (input != null) return@withLock true
+            // Started another way now: a helper Shizuku kept from before goes.
+            if (!usesShizuku()) dropKeptHelperLocked()
             _state.value = State.Starting
-            if (usesRoot() && tryStartWithRootLocked()) {
-                return@withLock true
-            }
-            if (usesShizuku() && tryStartWithShizukuLocked()) {
-                return@withLock true
+            // A cable to a PC comes before Wireless debugging, and for a while after a
+            // helper the PC started ended, Wireless debugging isn't tried at all (#1272).
+            val paths = ElevatedPaths.order(
+                root = usesRoot(),
+                shizuku = usesShizuku(),
+                paired = paired(),
+                usbCable = usbCable(),
+                usbGrace = ElevatedPaths.inUsbGrace(usbEndedAt, now()),
+            )
+            for (path in paths) {
+                val outcome = when (path) {
+                    ElevatedPaths.Path.Root -> tryStartWithRootLocked().takeIf { it }
+                    ElevatedPaths.Path.Shizuku -> tryStartWithShizukuLocked().takeIf { it }
+                    ElevatedPaths.Path.Usb -> startOverUsbLocked().takeIf { it }
+                    ElevatedPaths.Path.WirelessDebugging -> startOverWirelessDebuggingLocked()
+                }
+                if (outcome != null) return@withLock outcome
             }
             if (!paired()) {
-                // No wireless debugging set up: a PC this phone is plugged into can start it.
-                if (startOverUsbLocked()) return@withLock true
                 // Through Shizuku, the state says why it didn't start, or that it waits for Shizuku.
                 if (!usesShizuku()) _state.value = State.NotSetUp
-                return@withLock false
-            }
-            turnOnWirelessDebugging()
-            // A connection from before is stale once the helper stopped
-            // (wireless debugging went off with the old network): start fresh.
-            discardConnection()
-            val adb = connection()
-            val connected = try {
-                if (LoopbackAdb.preferred()) connectOverLoopback(adb) else connectFoundOrLoopback(adb)
-            } catch (e: AdbPairingRequiredException) {
-                // adbd forgot us (the user revoked the authorizations).
-                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(PAIRED, false) }
-                _state.value = State.Failed(Reason.NotPaired)
-                return@withLock false
-            } catch (e: Exception) {
-                Log.i(TAG, "wireless debugging isn't reachable", e)
-                false
-            }
-            if (!connected) {
-                discardConnection()
-                if (startOverUsbLocked()) return@withLock true
+            } else {
                 _state.value = State.Waiting
-                return@withLock false
             }
-            runCatching { launch(adb) }.onFailure {
-                Log.w(TAG, "the input helper didn't start", it)
-                stopLocked()
-                discardConnection()
-                _state.value = State.Failed(Reason.Other)
-            }.isSuccess.also { launched ->
-                // Android allows Wireless debugging here: Elevated may turn it on here again.
-                if (launched) wirelessGuard.worked(wifiNetwork())
-            }
+            false
         }
         when {
             started -> cancelRetry()
@@ -769,33 +816,88 @@ object Elevated {
     }
 
     /**
+     * Starts through this phone's own Wireless debugging, turning it on when Elevated
+     * may. Returns true once the helper runs; false when nothing else should be tried
+     * (adbd forgot the pairing, or the helper didn't start), with the state saying
+     * why; null when Wireless debugging isn't reachable.
+     */
+    private suspend fun startOverWirelessDebuggingLocked(): Boolean? {
+        turnOnWirelessDebugging()
+        // A connection from before is stale once the helper stopped
+        // (wireless debugging went off with the old network): start fresh.
+        discardConnection()
+        val adb = connection()
+        val connected = try {
+            if (LoopbackAdb.preferred()) connectOverLoopback(adb) else connectFoundOrLoopback(adb)
+        } catch (e: AdbPairingRequiredException) {
+            // adbd forgot us (the user revoked the authorizations).
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(PAIRED, false) }
+            _state.value = State.Failed(Reason.NotPaired)
+            return false
+        } catch (e: Exception) {
+            Log.i(TAG, "wireless debugging isn't reachable", e)
+            false
+        }
+        if (!connected) {
+            discardConnection()
+            return null
+        }
+        return runCatching { launch(adb) }.onFailure {
+            Log.w(TAG, "the input helper didn't start", it)
+            stopLocked()
+            discardConnection()
+            _state.value = State.Failed(Reason.Other)
+        }.isSuccess.also { launched ->
+            // Android allows Wireless debugging here: Elevated may turn it on here again.
+            if (launched) wirelessGuard.worked(wifiNetwork())
+        }
+    }
+
+    /**
      * Starts [InputServer] through `su` (Magisk, KernelSU, APatch), without
      * Wireless debugging. It runs as the shell user, as through Wireless
      * debugging: root only starts it. A root manager that can't switch to
-     * that user fails here rather than run the helper as root.
+     * that user fails here rather than run the helper as root. Leaves why it
+     * failed in [rootFailure].
      */
     private fun tryStartWithRootLocked(): Boolean {
         if (!isRootAvailable()) return false
-        val uid = asShell("id -u")?.trim()
-        if (uid != SHELL_UID) {
-            Log.i(TAG, "root can't start the helper as the shell user (got ${uid ?: "nothing"})")
-            return false
+        rootFailure = Reason.RootDenied
+        val su = when (val choice = rootShell()) {
+            is RootShell.Choice.Use -> choice
+            is RootShell.Choice.NotShell -> {
+                Log.i(TAG, "root can't start the helper as the shell user (it runs commands as uid ${choice.uid})")
+                return false
+            }
+            RootShell.Choice.NotAllowed -> {
+                Log.i(TAG, "root didn't run NectarLink's command: not allowed, or no su it can run")
+                return false
+            }
         }
-        grants().forEach { asShell(it) }
+        grants().forEach { grant ->
+            val answer = runSu(su.su, grant)
+            if (answer?.exit != 0) Log.i(TAG, "root: \"$grant\" didn't work: ${answer?.let { it.err.ifBlank { it.out }.trim() } ?: "su couldn't be run"}")
+        }
+        // What the helper says on stderr, to tell a socket it couldn't open from anything else.
+        val said = java.util.Collections.synchronizedList(mutableListOf<String>())
+        var errors: Thread? = null
         return runCatching {
             val token = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
             val apk = context.applicationInfo.sourceDir
             val cmd = "CLASSPATH=$apk app_process /system/bin ${InputServer::class.java.name} $token"
-            val proc = ProcessBuilder(suAsShell() + listOf("-c", cmd)).start()
+            val proc = ProcessBuilder(su.su + listOf("-c", cmd)).start()
             rootProcess = proc
             // The helper reports what fails (a screen it can't capture) on
             // stderr. Read it, so it reaches the log and a full pipe never
             // stalls the helper.
-            Thread {
+            errors = Thread {
                 runCatching {
-                    proc.errorStream.bufferedReader().lineSequence().forEach { line -> Log.i(TAG, "root-helper: $line") }
+                    proc.errorStream.bufferedReader().lineSequence().forEach { line ->
+                        Log.i(TAG, "root-helper: $line")
+                        if (said.size < SAID_KEPT) said += line
+                    }
                 }
-            }.apply { isDaemon = true }.start()
+            }.apply { isDaemon = true }.also { it.start() }
             val output = proc.inputStream.bufferedReader()
             val first = output.readLine().orEmpty()
             val port = first.removePrefix("ready ").toIntOrNull()
@@ -808,6 +910,7 @@ object Elevated {
                 runCatching { output.lineSequence().forEach { line -> Log.d(TAG, "root-helper: $line") } }
                 if (rootProcess === proc) {
                     input = null
+                    helper = null
                     rootActive = false
                     runCatching { socket?.close() }
                     if (_state.value == State.Running) _state.value = State.Waiting
@@ -815,12 +918,21 @@ object Elevated {
                     scheduleRetry()
                 }
             }.start()
+            Log.i(TAG, "started through root (${su.form.label})")
             true
         }.onFailure {
-            Log.i(TAG, "the helper didn't start through root", it)
+            Log.i(TAG, "the helper didn't start through root (${su.form.label})", it)
             runCatching { rootProcess?.destroyForcibly() }
             rootProcess = null
             rootActive = false
+            // The helper has ended: what it said is all in.
+            errors?.join(SAID_WAIT_MS)
+            if (RootShell.missingGroups(synchronized(said) { said.toList() }, su.inet)) {
+                Log.i(TAG, "the root manager gives the shell user no groups, so the helper can't open its socket: Magisk 26 or newer gives them")
+                rootFailure = Reason.RootNoGroups
+            }
+            // Asked again next time: root may have been taken away, or the root manager updated.
+            rootSu = null
         }.getOrDefault(false)
     }
 
@@ -830,6 +942,7 @@ object Elevated {
      * not allowed, or running as root.
      */
     private suspend fun tryStartWithShizukuLocked(): Boolean {
+        if (reconnectToKeptHelperLocked()) return true
         val token = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
         val port = ShizukuElevated.startHelper(context, grants(), token).getOrElse { e ->
             val problem = (e as? ShizukuElevated.ShizukuProblem)?.problem
@@ -844,15 +957,68 @@ object Elevated {
         return runCatching {
             shizukuActive = true
             connectSocketLocked(port, token)
+            keepHelper(ShizukuShellRules.KeptHelper(ShizukuShellRules.serviceVersion(context), port, token))
             Log.i(TAG, "started through Shizuku")
             true
         }.getOrElse {
             Log.w(TAG, "the helper started through Shizuku didn't answer", it)
             shizukuActive = false
-            ShizukuElevated.stop()
+            ShizukuElevated.stop(context)
             _state.value = State.Failed(Reason.Other)
             false
         }
+    }
+
+    /** The helper Shizuku keeps running, as saved when it started; null when there's none. */
+    private fun keptHelper(): ShizukuShellRules.KeptHelper? =
+        ShizukuShellRules.KeptHelper.decode(prefs().getString(KEPT_HELPER, null))
+
+    private fun keepHelper(kept: ShizukuShellRules.KeptHelper?) = prefs().edit {
+        if (kept == null) remove(KEPT_HELPER) else putString(KEPT_HELPER, kept.encode())
+    }
+
+    /**
+     * Reconnects to the helper Shizuku kept running while Android ended the
+     * app and started it again (#1246), when it's this install's and proves
+     * it's ours. Needs nothing from Shizuku, which only reaches the app once
+     * it comes to the front.
+     */
+    private fun reconnectToKeptHelperLocked(): Boolean {
+        val kept = keptHelper() ?: return false
+        if (!kept.isFrom(ShizukuShellRules.serviceVersion(context))) {
+            dropKeptHelperLocked()
+            return false
+        }
+        return runCatching {
+            shizukuActive = true
+            connectSocketLocked(kept.port, kept.token)
+            Log.i(TAG, "back on the helper Shizuku kept running")
+            true
+        }.getOrElse {
+            Log.i(TAG, "the helper Shizuku kept running is gone", it)
+            shizukuActive = false
+            keepHelper(null)
+            false
+        }
+    }
+
+    /**
+     * Stops a helper Shizuku kept that this process isn't connected to: one
+     * from an earlier install, or one Elevated no longer wants. It's told to
+     * stop itself, and Shizuku ends its process when it answers.
+     */
+    private fun dropKeptHelperLocked() {
+        val kept = keptHelper() ?: return
+        keepHelper(null)
+        runCatching {
+            HelperProof.open(kept.port, kept.token, "H", PROOF_MS).use { socket ->
+                socket.getOutputStream().apply {
+                    write("${InputServer.QUIT}\n".toByteArray(Charsets.UTF_8))
+                    flush()
+                }
+            }
+        }.onFailure { Log.i(TAG, "the helper Shizuku kept running had stopped", it) }
+        ShizukuElevated.stop(context)
     }
 
     private fun reasonFor(problem: ShizukuElevated.Problem) = when (problem) {
@@ -861,54 +1027,121 @@ object Elevated {
         ShizukuElevated.Problem.Root -> Reason.ShizukuRoot
     }
 
-    /** Runs [command] as the shell user through `su`; its output, or null if it didn't run. */
-    private fun asShell(command: String): String? = runSu(suAsShell(), command)
-
-    /** The `su` that [suAsShell] settled on, once root answered. */
+    /** The way to the shell user that root answered to ([rootShell]), once it did. */
     @Volatile
-    private var shellSu: List<String>? = null
+    private var rootSu: RootShell.Choice.Use? = null
+
+    /** Why root didn't start the helper the last time ([tryStartWithRootLocked]), for Set up to say. */
+    @Volatile
+    private var rootFailure = Reason.RootDenied
 
     /**
-     * `su` to the shell user with the shell user's groups, which Magisk 26+
-     * and KernelSU take as -g and -G. A plain `su 2000` leaves the user in no
-     * group at all, so the helper can't open its socket (no inet) or make a
-     * gamepad (no uhid). Root managers without -G get the plain one.
+     * How to ask `su` for the shell user ([RootShell.find]): with the shell
+     * user's groups, which Magisk 26+ and KernelSU take as -g and -G,
+     * else plain `su 2000`, which leaves it in no group at all, so the helper
+     * may not open its socket (no inet) or make a gamepad (no uhid). Through
+     * the `su` on the PATH, or where root managers put theirs when it isn't
+     * there. Each try goes to the log with what it gave back.
      */
-    private fun suAsShell(): List<String> = shellSu ?: run {
-        val plain = listOf("su", SHELL_UID)
-        val withGroups = listOf("su", "-g", SHELL_UID) + SHELL_GROUPS.flatMap { listOf("-G", it.toString()) } + SHELL_UID
-        val groups = runSu(withGroups, "id -G")?.trim()?.split(Regex("\\s+"))
-        when {
-            groups != null && INET_GROUP in groups -> withGroups.also { shellSu = it }
-            groups != null -> plain.also {
-                shellSu = it
-                Log.i(TAG, "root gives the shell user no inet group: the helper may not open its socket")
-            }
-            // -G not understood, or root not allowed (yet): ask again next time.
-            else -> plain
+    private fun rootShell(): RootShell.Choice {
+        rootSu?.let { return it }
+        val (choice, probes) = RootShell.find(RootShell.binaries(::fileExists)) { su -> runSu(su, RootShell.WHO_AM_I) }
+        probes.forEach { Log.i(TAG, "root: $it") }
+        if (choice is RootShell.Choice.Use) {
+            if (!choice.inet) Log.i(TAG, "root gives the shell user no inet group: the helper may not open its socket")
+            rootSu = choice
         }
+        return choice
     }
 
-    /** Runs [command] through `su` with [su] as its arguments; its output, or null if it didn't run. */
-    private fun runSu(su: List<String>, command: String): String? = runCatching {
-        val process = ProcessBuilder(su + listOf("-c", command)).redirectErrorStream(true).start()
-        if (!process.waitFor(SU_WAIT_S, java.util.concurrent.TimeUnit.SECONDS)) {
-            process.destroyForcibly()
+    /**
+     * Runs [command] through `su` with [su] as its arguments. Its exit code
+     * (null when it didn't end in time) and its output and errors apart, so a
+     * warning on stderr can't spoil the answer; null when `su` couldn't be
+     * run at all (not there).
+     */
+    private fun runSu(su: List<String>, command: String): RootShell.Answer? {
+        val process = try {
+            ProcessBuilder(su + listOf("-c", command)).start()
+        } catch (e: java.io.IOException) {
             return null
         }
-        process.inputStream.bufferedReader().readText().takeIf { process.exitValue() == 0 }
-    }.getOrNull()
+        return runCatching {
+            process.outputStream.close()
+            // Read alongside, so a long answer can't fill the pipe and hold su up.
+            val err = StringBuilder()
+            val errors = Thread { runCatching { process.errorStream.bufferedReader().readText().let { synchronized(err) { err.append(it) } } } }
+                .apply { isDaemon = true }.also { it.start() }
+            val out = StringBuilder()
+            val output = Thread { runCatching { process.inputStream.bufferedReader().readText().let { synchronized(out) { out.append(it) } } } }
+                .apply { isDaemon = true }.also { it.start() }
+            if (!process.waitFor(SU_WAIT_S, java.util.concurrent.TimeUnit.SECONDS)) {
+                process.destroyForcibly()
+                return@runCatching RootShell.Answer(null, "", "")
+            }
+            output.join(SAID_WAIT_MS)
+            errors.join(SAID_WAIT_MS)
+            RootShell.Answer(process.exitValue(), synchronized(out) { out.toString() }, synchronized(err) { err.toString() })
+        }.getOrElse {
+            process.destroyForcibly()
+            RootShell.Answer(null, "", it.toString())
+        }
+    }
 
     /**
      * Whether Elevated turns Wireless debugging back on by itself when it finds it off,
      * on networks where it has worked before ([WirelessDebuggingGuard]). On unless the
-     * user turned it off; then they turn it on themselves in Developer options.
+     * user turned it off; then they turn it on themselves in Developer options. The
+     * Play build starts with it off: turning a debugging interface on unasked is the
+     * user's call there.
      */
     fun turnsOnWirelessDebugging(): Boolean =
-        !::context.isInitialized || prefs().getBoolean(TURN_ON_WIRELESS, true)
+        if (!::context.isInitialized) !BuildConfig.PLAY else prefs().getBoolean(TURN_ON_WIRELESS, !BuildConfig.PLAY)
 
     fun setTurnsOnWirelessDebugging(on: Boolean) {
         prefs().edit { putBoolean(TURN_ON_WIRELESS, on) }
+        if (on) grantSecureSettings()
+    }
+
+    /**
+     * Whether NectarLink needs WRITE_SECURE_SETTINGS: always outside Play; in the Play
+     * build only for what the user turned on that writes them (Wireless debugging back
+     * on, Assist on demand, Pause for banking apps).
+     */
+    private fun needsSecureSettings(): Boolean =
+        !BuildConfig.PLAY || turnsOnWirelessDebugging() ||
+            AssistOnDemand.isEnabled(context) || BankingPause.apps(context).isNotEmpty()
+
+    /**
+     * Gives NectarLink WRITE_SECURE_SETTINGS now, through the running helper, after the
+     * user turned on something that needs it. Only the Play build waits for that (the
+     * others get it when Elevated starts, [grants]); without the helper running it
+     * comes at its next start.
+     */
+    fun grantSecureSettings(onGranted: () -> Unit = {}) {
+        if (!BuildConfig.PLAY || !::context.isInitialized) return
+        val granted = { context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED }
+        if (granted()) return onGranted()
+        if (!running) return
+        runCommand(InputServer.SECURE_SETTINGS_GRANT)
+        // The helper runs `pm grant` after the line goes out: what needs the permission
+        // waits for it, rather than finding it missing straight away.
+        scope.launch {
+            if (SecureSettingsGrant.await(granted)) withContext(Dispatchers.Main) { onGranted() }
+        }
+    }
+
+    /**
+     * The Play build gives WRITE_SECURE_SETTINGS back through the helper once nothing
+     * the user turned on writes secure settings ([SecureSettingsGrant.givesBack]).
+     * Looked at as the helper starts rather than as a feature turns off, when it may
+     * still be putting a setting back (Assist on again); the next start comes soon.
+     */
+    private fun giveBackSecureSettingsIfUnneeded() {
+        val granted = context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
+        if (SecureSettingsGrant.givesBack(BuildConfig.PLAY, needsSecureSettings(), granted)) {
+            runCommand(InputServer.SECURE_SETTINGS_REVOKE)
+        }
     }
 
     /** Whether Elevated may turn Wireless debugging on now, on [network] ([WirelessDebuggingGuard]). */
@@ -938,14 +1171,24 @@ object Elevated {
      */
     suspend fun tryAgain(): Boolean {
         if (::context.isInitialized) wirelessGuard.userAsked(wifiNetwork())
+        restarts.reset()
+        usbEndedAt = null
         return start()
     }
 
-    /** What the shell grants NectarLink once, before the helper starts (however it starts). */
+    /**
+     * What the shell grants NectarLink once, before the helper starts (however it starts).
+     * Notes what of it the user could have given in Android's settings but hadn't
+     * ([noteGiven]), which the helper gives as it starts too ([InputServer.startGrants]).
+     */
     private fun grants(): List<String> = buildList {
         val pkg = context.packageName
-        // Turning wireless debugging back on later is NectarLink's to do.
-        if (context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED) {
+        val giving = mutableListOf<GiveBack.Shared>()
+        // Turning wireless debugging back on later is NectarLink's to do (in the Play build,
+        // only once the user turned on something that writes secure settings).
+        if (needsSecureSettings() &&
+            context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED
+        ) {
             add("pm grant $pkg ${Manifest.permission.WRITE_SECURE_SETTINGS}")
         }
         // Lets Telecom bind the calling companion: mute, speaker, hold and
@@ -956,9 +1199,13 @@ object Elevated {
         // Lets the notification listener read one-time codes in notifications
         // Android 15+ marks sensitive, and refreshes the listener registration
         // so NotificationManagerService updates its trusted-listener UID set.
+        // Not in the Play build, which leaves that protection to Android: codes
+        // sent by text still reach PCs through Messages.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            if (!NotificationListener.canReadSensitive(context)) {
-                add("appops set $pkg ${NotificationListener.OP_SENSITIVE_NAME} allow")
+            if (!BuildConfig.PLAY && !NotificationListener.canReadSensitive(context)) {
+                // Written out here, in a branch the Play build doesn't have, so its code
+                // carries no trace of the grant (android/scripts/check-store-build.py).
+                add("appops set $pkg RECEIVE_SENSITIVE_NOTIFICATIONS allow")
             }
             if (NotificationListener.hasAccess(context)) {
                 add("cmd notification allow_listener $pkg/${NotificationListener::class.java.name}")
@@ -967,13 +1214,43 @@ object Elevated {
         // Lets PCs toggle Do Not Disturb / silent mode and screen brightness without extra prompts.
         if (context.getSystemService(android.app.NotificationManager::class.java)?.isNotificationPolicyAccessGranted == false) {
             add("cmd notification allow_dnd $pkg")
+            giving += GiveBack.Shared.DoNotDisturb
         }
         if (!Settings.System.canWrite(context)) {
             add("appops set $pkg WRITE_SETTINGS allow")
+            giving += GiveBack.Shared.WriteSettings
         }
         // Pause for banking apps sees which app is in front; only for those using it.
-        if (BankingPause.apps(context).isNotEmpty() && !BankingPause.hasUsageAccess(context)) {
+        if (BuildConfig.BANKING_PAUSE && BankingPause.apps(context).isNotEmpty() && !BankingPause.hasUsageAccess(context)) {
             add("appops set $pkg GET_USAGE_STATS allow")
+            giving += GiveBack.Shared.UsageAccess
+        }
+        noteGiven(giving)
+    }
+
+    /** Notes [given] as Elevated's to give back when the user turns it off ([giveBack]). */
+    private fun noteGiven(given: Collection<GiveBack.Shared>) {
+        if (given.isEmpty()) return
+        val noted = prefs().getStringSet(GAVE, null).orEmpty()
+        prefs().edit { putStringSet(GAVE, noted + given.map { it.key }) }
+    }
+
+    /**
+     * Gives back, through the running helper, what Elevated granted NectarLink
+     * ([GiveBack.commands]): the user turned Elevated off. Each command waits for the
+     * helper to say it ran, so the helper stops only after the last. True when the
+     * helper was there for all of them (one that didn't work, such as an app-op an older
+     * Android lacks, goes to the log); false without it, when nothing can run them: see [forget].
+     */
+    private suspend fun giveBack(): Boolean = withContext(Dispatchers.IO) {
+        lock.withLock {
+            val writer = input ?: return@withLock false
+            val given = prefs().getStringSet(GAVE, null).orEmpty()
+            for (cmd in GiveBack.commands(context.packageName, Build.VERSION.SDK_INT, given)) {
+                if (!ackedWriteTo(writer, GIVE_BACK_MS) { seq -> "CW $seq $cmd" }) Log.i(TAG, "giving back didn't work: $cmd")
+            }
+            // The helper went away on the way: what's noted stays noted.
+            input === writer
         }
     }
 
@@ -995,40 +1272,90 @@ object Elevated {
             runCatching { output.lineSequence().forEach { line -> Log.d(TAG, "helper: $line") } }
             if (shell === stream) {
                 input = null
+                helper = null
                 runCatching { socket?.close() }
-                if (_state.value == State.Running) _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
+                helperEnded()
+                if (_state.value == State.Running) _state.value = idleState()
                 notifyChange()
                 scheduleRetry()
             }
         }.start()
     }
 
-    private fun connectSocketLocked(port: Int, token: String) {
+    /** Connects to the helper listening on [port]; [overUsb] when a PC started it over USB. */
+    private fun connectSocketLocked(port: Int, token: String, overUsb: Boolean = false) {
         val local = HelperProof.open(port, token, "H", PROOF_MS)
+        usbHelper = overUsb
+        usbEndedAt = null
+        restarts.up(now())
         helper = port to token
         _helperGeneration.incrementAndGet()
         socket = local
         val writer = OutputStreamWriter(local.outputStream, Charsets.UTF_8)
         input = writer
+        inputRefusal.helperStarted()
         _state.value = State.Running
         if (screenOffRequested) send(writer, "P 0")
         send(writer, "W ${if (clipboardWatchWanted) 1 else 0}")
+        giveBackSecureSettingsIfUnneeded()
         compileIfUpdated()
         checkCallAudio()
+        helperHeard = android.os.SystemClock.uptimeMillis()
+        scope.launch {
+            delay(HelperLiveness.AFTER_START_MS)
+            if (socket === local) checkHelper()
+        }
         Thread {
             runCatching {
                 local.inputStream.bufferedReader().lineSequence().forEach { line ->
                     if (line.startsWith("SW ")) {
-                        // `SW <seq> ok|fail`: how a messages change went.
+                        // `SW <seq> ok|fail`: how a messages change or a clipboard write went.
                         val (seq, result) = line.removePrefix("SW ").split(' ').takeIf { it.size == 2 } ?: return@forEach
-                        seq.toLongOrNull()?.let { smsWrites.remove(it) }?.complete(result == "ok")
+                        seq.toLongOrNull()?.let { ackedWrites.remove(it) }?.complete(result == "ok")
+                        helperHeard = android.os.SystemClock.uptimeMillis()
+                        return@forEach
+                    }
+                    if (line.startsWith("CR\t")) {
+                        // `CR\t<seq>\tempty|clip\t...`: one-shot clipboard read (#1315).
+                        parseClipboardReadReply(line)?.let { (seq, result) ->
+                            clipReads.remove(seq)?.complete(result)
+                        }
+                        helperHeard = android.os.SystemClock.uptimeMillis()
+                        return@forEach
+                    }
+                    if (line.startsWith(CallAudio.SAYS)) {
+                        // What happens to a call's sound, at info: the helper's own output
+                        // doesn't reach this log on every phone or way of starting it (#1428).
+                        Log.i(TAG, "helper: ${line.removePrefix(CallAudio.SAYS)}")
+                        return@forEach
+                    }
+                    if (line.startsWith(CallAudio.ENDED)) {
+                        val why = line.removePrefix(CallAudio.ENDED)
+                        callAudioEnded.set(why)
+                        Log.i(TAG, "the helper ended the call's sound: $why")
                         return@forEach
                     }
                     if (line.startsWith("FI ") || line.startsWith("FP ")) {
                         pointerReplies.offer(line)
                         return@forEach
                     }
-                    if (line == "BLOCKED") onInputBlocked()
+                    if (line == InputServer.PICKUP) {
+                        // Picking the phone up lights its screen, dark for a PC (#1424).
+                        // Never in the Play build, whose helper doesn't say it.
+                        if (!BuildConfig.PLAY) pickupSocket = local
+                        notifyChange()
+                        return@forEach
+                    }
+                    if (line == InputServer.LIT) {
+                        // Picked up, or put to sleep, while dark: the helper won't darken it again.
+                        screenOffRequested = false
+                        onScreenLitHere()
+                        return@forEach
+                    }
+                    if (line == "BLOCKED") {
+                        inputRefusal.blocked()
+                        onInputBlocked()
+                    }
                     if (line.startsWith("CLIP\t")) {
                         val parts = line.split('\t')
                         val b64Text = parts.getOrNull(1).orEmpty()
@@ -1043,17 +1370,26 @@ object Elevated {
                         } else {
                             null
                         }
+                        val timestampMs = parts.getOrNull(4)?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
                         if (text.isNotBlank()) {
-                            if (parts.getOrNull(3) == "1") onSensitiveCopied(text) else onClipboardChanged(text, html)
+                            if (parts.getOrNull(3) == "1") {
+                                onSensitiveCopied(text, timestampMs)
+                            } else {
+                                onClipboardChanged(text, html, timestampMs)
+                            }
                         }
                     }
                 }
             }
             if (socket === local) {
                 input = null
+                helper = null
+                pickupSocket = null
                 shizukuActive = false
+                clipReads.values.forEach { it.complete(ClipboardRead.Unavailable) }
                 runCatching { local.close() }
-                if (_state.value == State.Running) _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
+                helperEnded()
+                if (_state.value == State.Running) _state.value = idleState()
                 notifyChange()
                 scheduleRetry()
             }
@@ -1100,26 +1436,54 @@ object Elevated {
     /**
      * Starts through a PC this phone is plugged into with USB debugging allowed
      * (`docs/protocol/elevated-usb.md`), when Elevated isn't running. Called when
-     * a PC connects, so plugging in is enough.
+     * a PC connects, so plugging in is enough. After a helper that ended soon after
+     * it started, it waits as long as a retry would ([HelperRestarts.holdOffLeft]),
+     * so a link that keeps coming back doesn't start one each time (#1272).
      */
     suspend fun startOverUsb(): Boolean = withContext(Dispatchers.IO) {
         if (romServiceHasAllCapabilities() || held || input != null || BankingPause.isPaused(context)) {
             return@withContext running
         }
+        if (!consented()) return@withContext false
+        val wait = restarts.holdOffLeft(now())
+        if (wait > 0) {
+            usbStartJob?.cancel()
+            usbStartJob = scope.launch {
+                delay(wait)
+                usbStartJob = null
+                startOverUsb()
+            }
+            return@withContext false
+        }
         lock.withLock { input != null || startOverUsbLocked() }
     }
 
     /**
+     * Whether Elevated may start: always outside Play; in the Play build only once the
+     * user accepted its disclosure. Checked by [start], by [startOverUsbLocked]
+     * itself, which every start over USB goes through (a PC on USB would otherwise
+     * start it on a fresh install), by [setUpWithRoot], [setUpWithShizuku] and
+     * [pair], and before [init] waits to start one set up by an earlier build;
+     * pinned by `ElevatedConsentTest`.
+     */
+    private fun consented(): Boolean = ElevatedConsent.mayStart(
+        play = BuildConfig.PLAY,
+        accepted = app.nectarlink.android.ui.Disclosures.accepted(context, app.nectarlink.android.ui.Disclosures.Kind.Elevated),
+    )
+
+    /**
      * Asks the PC this phone is plugged into to run the grants and start the
      * helper over USB, then connects to it. The helper runs until the cable
-     * comes out (its socket then closes, see [connectSocketLocked]).
+     * comes out (its socket then closes, see [connectSocketLocked]); Wi-Fi coming
+     * or going doesn't end it.
      */
     private suspend fun startOverUsbLocked(): Boolean {
+        if (!consented()) return false
         val app = context.applicationContext as? app.nectarlink.android.NectarlinkApplication ?: return false
         val token = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
         val port = app.core.elevatedUsbStart(context.applicationInfo.sourceDir, token, grants()) ?: return false
         return runCatching {
-            connectSocketLocked(port, token)
+            connectSocketLocked(port, token, overUsb = true)
             Log.i(TAG, "started over USB")
             cancelRetry()
             true
@@ -1133,6 +1497,10 @@ object Elevated {
     suspend fun stop() = withContext(Dispatchers.IO) {
         setHeld(true)
         cancelRetry()
+        usbStartJob?.cancel()
+        usbStartJob = null
+        restarts.reset()
+        usbEndedAt = null
         lock.withLock { stopLocked() }
     }
 
@@ -1167,6 +1535,15 @@ object Elevated {
                 }
             }
         }
+        // A helper Shizuku keeps stays when its connection closes (#1246): it's told to stop.
+        if (writer != null) {
+            runCatching {
+                synchronized(writer) {
+                    writer.write("${InputServer.QUIT}\n")
+                    writer.flush()
+                }
+            }
+        }
         runCatching { socket?.close() }
         socket = null
         if (wasScreenOff) {
@@ -1174,7 +1551,12 @@ object Elevated {
             runCatching { Thread.sleep(150) }
         }
         rootActive = false
-        if (shizukuActive) ShizukuElevated.stop()
+        if (shizukuActive) {
+            keepHelper(null)
+            ShizukuElevated.stop(context)
+        } else {
+            dropKeptHelperLocked()
+        }
         shizukuActive = false
         runCatching { shell?.close() }
         runCatching {
@@ -1187,18 +1569,30 @@ object Elevated {
         runCatching { adb?.disconnect() }
         shell = null
         rootProcess = null
-        _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
+        // Stopped here, not ended by itself: no wait for the next start.
+        restarts.stopped()
+        usbHelper = false
+        _state.value = idleState()
         notifyChange()
     }
 
-    /** Forgets the pairing (the user turned Elevated off). */
+    /**
+     * Forgets the pairing (the user turned Elevated off), after giving back what Elevated
+     * granted while its helper still runs ([giveBack]). With no helper running nothing can
+     * run it, and none starts while Elevated is off, except, outside Play, one a PC on USB
+     * starts, which grants it all again as it starts. What Elevated noted it gave stays
+     * noted until it's given back.
+     */
     suspend fun forget() {
+        app.nectarlink.android.ui.Disclosures.forgetElevated(context)
         cancelRetry()
+        val gaveBack = giveBack()
         stop()
         prefs().edit {
             putBoolean(PAIRED, false)
             putBoolean(ROOT, false)
             putBoolean(SHIZUKU, false)
+            if (gaveBack) remove(GAVE)
         }
         runCatching { adb?.close() }
         adb = null
@@ -1222,12 +1616,41 @@ object Elevated {
         _changes.tryEmit(Unit)
     }
 
-    /** Told when the shell helper observes a primary clipboard change in the background: `(text, html)`. */
-    @Volatile var onClipboardChanged: (String, String?) -> Unit = { _, _ -> }
-    @Volatile var onSensitiveCopied: (String) -> Unit = {}
+    /** Told when the shell helper observes a primary clipboard change in the background: `(text, html, timestampMs)`. */
+    @Volatile var onClipboardChanged: (String, String?, Long) -> Unit = { _, _, _ -> }
+    @Volatile var onSensitiveCopied: (String, Long) -> Unit = { _, _ -> }
 
     /** The phone refuses the helper's taps and keys (Xiaomi, until USB debugging (Security settings) is on). */
     @Volatile var onInputBlocked: () -> Unit = {}
+
+    /** Told when the phone was picked up while its screen was dark for a PC, and the helper lit it (#1424). */
+    @Volatile var onScreenLitHere: () -> Unit = {}
+
+    /** The helper's connection that said picking the phone up lights its screen ([InputServer.PICKUP]). */
+    @Volatile private var pickupSocket: java.net.Socket? = null
+
+    /**
+     * Whether touching the phone lights its screen while it's dark for a PC
+     * (#1424): the shell helper runs, connected, and can read the phone's
+     * touchscreen. Not through the system service, which doesn't watch for
+     * it, nor in the Play build ([HelperOffers.screenPickup]).
+     */
+    val watchesPickup: Boolean
+        get() = HelperOffers.screenPickup(
+            play = BuildConfig.PLAY,
+            connected = input != null,
+            helperSaid = pickupSocket.let { it != null && it === socket },
+            serviceDarkens = activeService(NectarlinkServiceContract.CAP_DISPLAY_POWER) != null,
+        )
+
+    /** Whether it did, since the helper started. */
+    private val inputRefusal = InputRefusal()
+
+    /**
+     * Whether the PC's input should go to the helper: not once the phone refused it
+     * while Assist is on to take it instead (#1288).
+     */
+    fun takesInput(assistRunning: Boolean): Boolean = inputRefusal.toHelper(assistRunning)
 
     // ---- Input ----
 
@@ -1279,7 +1702,9 @@ object Elevated {
                     TouchPhase.MOVE -> "M"
                     TouchPhase.UP -> "U"
                 }
-                "$action ${event.x * w} ${event.y * h}"
+                // Another finger held with the first (#739): `MT`, as `P` is the screen's power.
+                val finger = event.pointer.toInt()
+                if (finger == 0) "$action ${event.x * w} ${event.y * h}" else "MT $finger $action ${event.x * w} ${event.y * h}"
             }
             is MirrorInputEvent.Scroll -> "S ${event.x * w} ${event.y * h} ${event.dx} ${event.dy}"
             is MirrorInputEvent.Key -> keys[event.key]?.let { "K $it" } ?: when {
@@ -1299,7 +1724,8 @@ object Elevated {
                 event.text.length == 1 && event.text[0].code in 32..126 -> send(writer, "${to}T ${event.text}")
                 // Through the clipboard of the display the text is for: an app window's
                 // display is on a virtual device with a clipboard of its own (#713).
-                else -> setClipboard(event.text, null, display = display) &&
+                // In order with the paste, without waiting: input doesn't hold up.
+                else -> send(writer, "${to}B ${clipLine(event.text, null, false)}") &&
                     send(writer, "${to}K ${KeyEvent.KEYCODE_PASTE}")
             }
             is MirrorInputEvent.Gamepad ->
@@ -1318,6 +1744,8 @@ object Elevated {
         val targetDisplay = display ?: -1
         return when (event) {
             is MirrorInputEvent.Touch -> {
+                // The system service holds one finger; this phone doesn't offer more (#739).
+                if (event.pointer.toInt() != 0) return true
                 val action = when (event.action) {
                     TouchPhase.DOWN -> NectarlinkServiceContract.TOUCH_DOWN
                     TouchPhase.MOVE -> NectarlinkServiceContract.TOUCH_MOVE
@@ -1490,6 +1918,7 @@ object Elevated {
      * call. Null, with the helper's reason logged, if it can't.
      */
     fun openCallAudio(): ElevatedCallAudioStream? {
+        callAudioEnded.set(null)
         val client = activeService(NectarlinkServiceContract.CAP_CALL_AUDIO)
         if (client != null) {
             val pfd = client.openCallAudio() ?: return null
@@ -1514,6 +1943,15 @@ object Elevated {
      */
     @Volatile var callAudioSupported: Boolean = false
         private set
+
+    /** Why the helper last ended a call's sound by itself ([CallAudio.ENDED]), until the next opens. */
+    private val callAudioEnded = java.util.concurrent.atomic.AtomicReference<String?>()
+
+    /**
+     * Why the helper ended the call's sound it carried by itself, once: null when
+     * it didn't say (the connection closed, or the system service carried it).
+     */
+    fun takeCallAudioEnded(): String? = callAudioEnded.getAndSet(null)
 
     private fun checkCallAudio() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
@@ -1554,11 +1992,15 @@ object Elevated {
 
     /** Lets NectarLink see which app is in front (for Pause for banking apps); false if Elevated isn't running. */
     fun grantUsageAccess(): Boolean {
+        if (!BuildConfig.BANKING_PAUSE) return false
         val client = activeService()
         if (client != null) {
             return client.provisionAppPermissions(context.packageName)
         }
-        return runCommand("appops set ${context.packageName} GET_USAGE_STATS allow")
+        val had = BankingPause.hasUsageAccess(context)
+        return runCommand("appops set ${context.packageName} GET_USAGE_STATS allow").also { sent ->
+            if (sent && !had) noteGiven(listOf(GiveBack.Shared.UsageAccess))
+        }
     }
 
     /**
@@ -1567,59 +2009,161 @@ object Elevated {
      * [InputServer]). False when the helper isn't running.
      */
     fun markSmsRead(thread: Long): Boolean {
-        if (thread <= 0) return false
+        // The Play build doesn't write the phone's messages as the shell: only the
+        // messaging app's own "Mark as read" works there.
+        if (thread <= 0 || BuildConfig.PLAY) return false
         val writer = input ?: return false
         return send(writer, "R $thread")
     }
 
-    private val smsWriteSeq = java.util.concurrent.atomic.AtomicLong()
-    private val smsWrites = java.util.concurrent.ConcurrentHashMap<Long, java.util.concurrent.CompletableFuture<Boolean>>()
+    private val ackedWriteSeq = java.util.concurrent.atomic.AtomicLong()
+    private val ackedWrites = java.util.concurrent.ConcurrentHashMap<Long, java.util.concurrent.CompletableFuture<Boolean>>()
+    private val clipReads = java.util.concurrent.ConcurrentHashMap<Long, java.util.concurrent.CompletableFuture<ClipboardRead>>()
 
-    /**
-     * Sends [line] (with the number of this change first, as `%d`) to the helper and waits for it
-     * to say how the change to the phone's messages went. False when the helper isn't running,
-     * says it didn't change, or doesn't answer. Not on the main thread.
-     */
-    private fun smsWrite(line: (Long) -> String): Boolean {
-        val writer = input ?: return false
-        val seq = smsWriteSeq.incrementAndGet()
-        val done = java.util.concurrent.CompletableFuture<Boolean>()
-        smsWrites[seq] = done
-        try {
-            if (!sendNow(writer, line(seq))) return false
-            return runCatching { done.get(SMS_WRITE_MS, java.util.concurrent.TimeUnit.MILLISECONDS) }.getOrDefault(false)
-        } finally {
-            smsWrites.remove(seq)
+    /** Result of a one-shot clipboard read through the shell helper (#1315). */
+    sealed interface ClipboardRead {
+        data class Clip(
+            val text: String,
+            val html: String?,
+            val sensitive: Boolean,
+            val own: Boolean,
+            val timestampMs: Long,
+        ) : ClipboardRead
+
+        data object Empty : ClipboardRead
+        data object Unavailable : ClipboardRead
+    }
+
+    /** Parses a `CR\t<seq>\t...` reply from [InputServer], or null when malformed. */
+    internal fun parseClipboardReadReply(line: String): Pair<Long, ClipboardRead>? {
+        val parts = line.split('\t')
+        if (parts.size < 3 || parts[0] != "CR") return null
+        val seq = parts[1].toLongOrNull() ?: return null
+        return when (parts[2]) {
+            "empty" -> seq to ClipboardRead.Empty
+            "clip" -> {
+                if (parts.size < 8) return null
+                val decoder = java.util.Base64.getDecoder()
+                val text = runCatching {
+                    String(decoder.decode(parts[3]), Charsets.UTF_8)
+                }.getOrNull() ?: return null
+                if (text.isBlank()) return seq to ClipboardRead.Empty
+                val html = parts[4].takeIf(String::isNotEmpty)?.let { b64 ->
+                    runCatching { String(decoder.decode(b64), Charsets.UTF_8) }
+                        .getOrNull()
+                        ?.takeIf(String::isNotBlank)
+                }
+                val sensitive = parts[5] == "1"
+                val own = parts[6] == "1"
+                val timestampMs = parts[7].toLongOrNull()?.coerceAtLeast(0L) ?: 0L
+                seq to ClipboardRead.Clip(text, html, sensitive, own, timestampMs)
+            }
+            else -> null
         }
     }
+
+    /**
+     * Sends [line] (with the number of this change first) to the helper and waits up to
+     * [waitMs] for it to say how the change went (`SW <seq> ok|fail`). False when the helper
+     * isn't running, says it didn't change, or doesn't answer. Not on the main thread.
+     */
+    private fun ackedWrite(waitMs: Long, line: (Long) -> String): Boolean {
+        val writer = input ?: return false
+        return ackedWriteTo(writer, waitMs, line)
+    }
+
+    /** [ackedWrite] to the helper on [writer]. */
+    private fun ackedWriteTo(writer: Writer, waitMs: Long, line: (Long) -> String): Boolean {
+        val seq = ackedWriteSeq.incrementAndGet()
+        val done = java.util.concurrent.CompletableFuture<Boolean>()
+        ackedWrites[seq] = done
+        try {
+            if (!sendNow(writer, line(seq))) return false
+            return runCatching { done.get(waitMs, java.util.concurrent.TimeUnit.MILLISECONDS) }.getOrDefault(false)
+        } finally {
+            ackedWrites.remove(seq)
+        }
+    }
+
+    /** When the helper last answered anything (`SW`, uptime), or null before it has. */
+    @Volatile private var helperHeard: Long? = null
+    private val checkingHelper = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Asks the running helper whether it still answers, unless it did a
+     * moment ago, and when it doesn't, closes its connection: Elevated then
+     * stops and starts again as when the helper stops (#528, [HelperLiveness]).
+     * Takes up to a few seconds. Nothing to do through the system service,
+     * whose connection says itself when it ends.
+     */
+    suspend fun checkHelper() = withContext(Dispatchers.IO) {
+        val local = socket ?: return@withContext
+        val writer = input ?: return@withContext
+        val now = android.os.SystemClock.uptimeMillis()
+        if (!HelperLiveness.due(now, helperHeard, awaiting = ackedWrites.isNotEmpty() || clipReads.isNotEmpty())) return@withContext
+        if (!checkingHelper.compareAndSet(false, true)) return@withContext
+        try {
+            var missed = 0
+            while (socket === local) {
+                val answered = ackedWriteTo(writer, HelperLiveness.ANSWER_MS) { "PING $it" }
+                when (HelperLiveness.afterPing(answered, missed)) {
+                    HelperLiveness.Next.ALIVE -> break
+                    HelperLiveness.Next.ASK_AGAIN -> missed++
+                    HelperLiveness.Next.GONE -> {
+                        Log.w(TAG, "the helper stopped answering: starting it again")
+                        // A new one through Shizuku, not this one again.
+                        keepHelper(null)
+                        // Its reader ends on this, and does what ends the helper.
+                        if (socket === local) runCatching { local.close() }
+                        break
+                    }
+                }
+            }
+        } finally {
+            checkingHelper.set(false)
+        }
+    }
+
+    /** A change to the phone's messages, through [ackedWrite]. */
+    private fun smsWrite(line: (Long) -> String): Boolean = ackedWrite(SMS_WRITE_MS, line)
 
     /**
      * Marks one received message of the phone's messages unread through the helper (the shell may
      * change them once allowed; see [InputServer]). True only when it reads back unread.
      */
     fun markSmsUnread(mms: Boolean, id: Long): Boolean {
-        if (id <= 0) return false
+        // Not in the Play build, which doesn't write the phone's messages as the shell.
+        if (id <= 0 || BuildConfig.PLAY) return false
         return smsWrite { "SU $it ${if (mms) "mms" else "sms"} $id" }
     }
 
     /**
-     * Deletes a conversation of the phone's messages ([ids] empty), or only those of its messages
-     * (`sms:12`, `mms:7`), through the helper. True only when nothing of it reads back.
+     * Deletes a conversation of the phone's messages ([ids] empty) up to [before] (ms), which it
+     * needs, or only those of its messages (`sms:12`, `mms:7`, with no [before]), through the
+     * helper. True only when nothing of it reads back.
      */
-    fun deleteSms(thread: Long, ids: List<Pair<Boolean, Long>>): Boolean {
-        if (thread <= 0 || ids.any { it.second <= 0 }) return false
+    fun deleteSms(thread: Long, ids: List<Pair<Boolean, Long>>, before: Long?): Boolean {
+        // Not in the Play build, which doesn't write the phone's messages as the shell.
+        if (thread <= 0 || ids.any { it.second <= 0 } || BuildConfig.PLAY) return false
+        // A whole conversation always has its date and named messages never do: nothing deletes unbounded.
+        if (ids.isEmpty() == (before == null) || before != null && before <= 0) return false
         return smsWrite { seq ->
-            val list = ids.joinToString(",") { (mms, id) -> "${if (mms) "mms" else "sms"}:$id" }
-            if (list.isEmpty()) "SD $seq $thread" else "SD $seq $thread $list"
+            if (before != null) {
+                "SD $seq $thread @$before"
+            } else {
+                "SD $seq $thread ${ids.joinToString(",") { (mms, id) -> "${if (mms) "mms" else "sms"}:$id" }}"
+            }
         }
     }
 
     /** Runs an allowed shell command through the Elevated helper or system service. */
     fun runCommand(command: String): Boolean {
-        val requiredCap = SystemServiceBridge.requiredCapability(command, context.packageName)
-        val client = activeService(requiredCap)
-        if (client != null && SystemServiceBridge.executeCommand(client, command, context.packageName)) {
-            return true
+        if (BuildConfig.SERVICES_ADDON) {
+            val requiredCap = SystemServiceBridge.requiredCapability(command, context.packageName)
+            val client = activeService(requiredCap)
+            if (client != null && SystemServiceBridge.executeCommand(client, command, context.packageName)) {
+                return true
+            }
         }
         val writer = input ?: return false
         return send(writer, "C $command")
@@ -1642,8 +2186,32 @@ object Elevated {
     }
 
     /**
+     * Reads the phone's current clipboard once through the shell helper (#1315).
+     * Returns [ClipboardRead.Unavailable] when the helper isn't running, doesn't
+     * answer within [CLIPBOARD_READ_MS], or on the main thread.
+     */
+    fun readClipboard(): ClipboardRead {
+        val writer = input ?: return ClipboardRead.Unavailable
+        if (Looper.myLooper() == Looper.getMainLooper()) return ClipboardRead.Unavailable
+        val seq = ackedWriteSeq.incrementAndGet()
+        val done = java.util.concurrent.CompletableFuture<ClipboardRead>()
+        clipReads[seq] = done
+        try {
+            if (!sendNow(writer, "BR $seq")) return ClipboardRead.Unavailable
+            return runCatching { done.get(CLIPBOARD_READ_MS, java.util.concurrent.TimeUnit.MILLISECONDS) }
+                .getOrDefault(ClipboardRead.Unavailable)
+        } finally {
+            clipReads.remove(seq)
+        }
+    }
+
+    /**
      * Puts text on the phone's clipboard, or with [display] (an app window's),
      * on the clipboard that display's apps paste from.
+     *
+     * For the phone's own clipboard, true only once the helper says the clip is on it: false
+     * when it isn't running, says it didn't take, doesn't answer within [CLIPBOARD_WRITE_MS],
+     * or on the main thread, which doesn't wait. The app writes it itself then (#1049).
      */
     fun setClipboard(text: String, html: String?, sensitive: Boolean = false, display: Int? = null): Boolean {
         val client = activeService(NectarlinkServiceContract.CAP_CLIPBOARD_SYNC)
@@ -1651,9 +2219,18 @@ object Elevated {
             return client.setClipboard(text, html, sensitive)
         }
         val writer = input ?: return false
+        val clip = clipLine(text, html, sensitive)
+        if (display != null) return send(writer, "@$display B $clip")
+        if (Looper.myLooper() == Looper.getMainLooper()) return false
+        return ackedWrite(CLIPBOARD_WRITE_MS) { seq -> "BW $seq $clip" }.also { took ->
+            if (!took) Log.i(TAG, "the helper didn't put a clip on the clipboard; the app does")
+        }
+    }
+
+    /** What the helper's `B` takes: the text, the HTML (or nothing) and whether it's sensitive. */
+    private fun clipLine(text: String, html: String?, sensitive: Boolean): String {
         val b64 = { value: String -> android.util.Base64.encodeToString(value.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP) }
-        val to = display?.let { "@$it " }.orEmpty()
-        return send(writer, "${to}B ${b64(text)} ${html?.let(b64).orEmpty()} ${if (sensitive) "1" else "0"}")
+        return "${b64(text)} ${html?.let(b64).orEmpty()} ${if (sensitive) "1" else "0"}"
     }
 
     /**
@@ -1699,8 +2276,128 @@ object Elevated {
         return send(writer, "P ${if (off) 0 else 1}")
     }
 
+    /**
+     * True when the PC may hold several fingers down at once (#739): the
+     * shell helper injects them as one gesture. The system service takes one
+     * finger at a time, so not while it injects input.
+     */
+    val supportsMultiTouch: Boolean
+        get() = input != null && activeService(NectarlinkServiceContract.CAP_INPUT_INJECTION) == null
+
+    /**
+     * Lifts the PC's fingers still down on [display] (null: the phone's own
+     * screen), once that mirroring ends (#739): a key held on the PC when the
+     * link dropped never sends its own lift.
+     */
+    fun liftFingers(display: Int?) {
+        val writer = input ?: return
+        send(writer, display?.let { "@$it MX" } ?: "MX")
+    }
+
     /** True when the shell helper is running and can list/open owned secondary app profiles. */
-    val supportsAppProfiles: Boolean get() = helper != null
+    val supportsAppProfiles: Boolean get() = HelperOffers.appProfiles(helperConnected)
+
+    /**
+     * True when a PC may look after this phone's apps through the shell
+     * helper (#762): it runs, and NectarLink runs for the phone's main user,
+     * whose apps the helper's commands act on. The system service has no
+     * such calls. Never in the Play build, where a PC doesn't stop, clear or
+     * turn off other apps (not offered, and the helper refuses it too).
+     */
+    val supportsAppManage: Boolean
+        get() = HelperOffers.appManage(
+            play = BuildConfig.PLAY,
+            connected = helperConnected,
+            mainUser = android.os.Process.myUid() / PER_USER_RANGE == 0,
+        )
+
+    /**
+     * Whether the shell helper runs and the app is connected to it: where it
+     * listens counts only while its line is open too ([HelperOffers]).
+     */
+    private val helperConnected: Boolean
+        get() = HelperOffers.connected(hasPort = helper != null, hasLine = input != null)
+
+    /** How a [manageApp] went. */
+    enum class ManageReply { DONE, REFUSED, FAILED, UNAVAILABLE }
+
+    /**
+     * Has the helper do [action] (one of [NectarlinkServiceContract.APP_ACTIONS])
+     * to [pkg] and check it worked. Blocks until it answers, at most
+     * [MANAGE_APP_TIMEOUT_MS]: call it off the main thread.
+     */
+    fun manageApp(action: String, pkg: String): ManageReply {
+        if (!PACKAGE.matches(pkg) || action !in NectarlinkServiceContract.APP_ACTIONS) return ManageReply.REFUSED
+        val (port, token) = helper ?: return ManageReply.UNAVAILABLE
+        return runCatching {
+            HelperProof.open(port, token, "MANAGE $action $pkg", PROOF_MS)
+                .apply { soTimeout = MANAGE_APP_TIMEOUT_MS }
+                .use { socket -> parseManageReply(socket.getInputStream().bufferedReader(Charsets.UTF_8).readLine()) }
+        }.getOrElse {
+            // Never the package: which apps a phone has is the user's business.
+            Log.w(TAG, "can't reach the Elevated helper for an app: ${it.javaClass.simpleName}")
+            ManageReply.FAILED
+        }
+    }
+
+    internal fun parseManageReply(line: String?): ManageReply = when (line?.trim()) {
+        InputServer.MANAGE_DONE -> ManageReply.DONE
+        InputServer.MANAGE_REFUSED -> ManageReply.REFUSED
+        else -> ManageReply.FAILED
+    }
+
+    /** One of the main user's apps as the helper lists them for a PC's System apps (#762). */
+    data class AllApp(
+        val pkg: String,
+        val label: String,
+        val system: Boolean,
+        val removed: Boolean,
+        val off: Boolean,
+        val noLauncher: Boolean,
+    )
+
+    /** An `ALLAPPS` line ([InputServer.allAppLine]), or null when it isn't one. */
+    internal fun parseAllAppLine(line: String): AllApp? {
+        val parts = line.split('\t', limit = 3)
+        if (parts.size < 2) return null
+        val pkg = parts[0].takeIf { PACKAGE.matches(it) } ?: return null
+        val marks = parts[1].takeIf { it == "-" || it.all { c -> c in "sron" } } ?: return null
+        return AllApp(
+            pkg = pkg,
+            label = parts.getOrNull(2)?.trim().orEmpty(),
+            system = 's' in marks,
+            removed = 'r' in marks,
+            off = 'o' in marks,
+            noLauncher = 'n' in marks,
+        )
+    }
+
+    /**
+     * Every app of the phone's main user, through the shell helper (#762):
+     * preinstalled ones, ones without an icon, turned off and removed ones.
+     * Null when the helper isn't running or didn't answer.
+     */
+    fun listAllApps(): List<AllApp>? {
+        if (BuildConfig.PLAY) return null
+        val (port, token) = helper ?: return null
+        return runCatching {
+            HelperProof.open(port, token, "ALLAPPS", PROOF_MS)
+                .apply { soTimeout = ALL_APPS_TIMEOUT_MS }
+                .use { socket ->
+                    val out = ArrayList<AllApp>()
+                    val seen = HashSet<String>()
+                    val reader = socket.getInputStream().bufferedReader(Charsets.UTF_8)
+                    while (out.size < InputServer.MAX_ALL_APPS) {
+                        val line = reader.readLine() ?: break
+                        parseAllAppLine(line)?.takeIf { seen.add(it.pkg) }?.let(out::add)
+                    }
+                    out
+                }
+        }.onFailure {
+            // Never a package: which apps a phone has is the user's business.
+            Log.w(TAG, "can't list every app: ${it.javaClass.simpleName}")
+        }.getOrNull()
+    }
 
     /** Monotonic counter incremented each time a helper process connects. */
     val helperGeneration: Long get() = _helperGeneration.get()
@@ -1826,28 +2523,40 @@ object Elevated {
         }
     }
 
-    private fun sendNow(writer: Writer, line: String): Boolean = try {
-        require('\r' !in line && '\n' !in line)
-        synchronized(writer) {
-            writer.write(line + "\n")
-            writer.flush()
+    private fun sendNow(writer: Writer, line: String): Boolean {
+        if (!HelperOffers.sendable(line)) {
+            // Refused here, not by the helper: it stays connected (#528).
+            Log.w(TAG, "not sending a line with a line break to the helper")
+            return false
         }
-        true
-    } catch (e: Exception) {
-        Log.i(TAG, "the input helper went away", e)
-        if (input === writer) input = null
-        false
+        return try {
+            synchronized(writer) {
+                writer.write(line + "\n")
+                writer.flush()
+            }
+            true
+        } catch (e: Exception) {
+            Log.i(TAG, "the input helper went away", e)
+            if (input === writer) input = null
+            false
+        }
     }
 
     private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
 
     private const val POINTER_START_MS = 5_000L
     private const val POINTER_WHERE_MS = 2_000L
-    /** Changing the phone's messages is a few shell commands, and a long conversation takes a while. */
-    private const val SMS_WRITE_MS = 30_000L
     private const val SECONDARY_APPS_TIMEOUT_MS = 5_000
+    /** How long the helper gets to list and name every app (#762); the PC waits 30 s. */
+    private const val ALL_APPS_TIMEOUT_MS = 25_000
     private const val MAX_APP_USER = 100_000
     private const val MAX_SECONDARY_APPS_LINES = 4096
+    /** Changing the phone's messages is a few shell commands, and a long conversation takes a while. */
+    private const val SMS_WRITE_MS = 30_000L
+    /** Setting the clipboard is one call; a helper that takes longer is stuck or gone. */
+    private const val CLIPBOARD_WRITE_MS = 2_000L
+    /** Reading the clipboard is one call; a helper that takes longer is stuck or gone. */
+    private const val CLIPBOARD_READ_MS = 2_000L
 
     private val keys = mapOf(
         "back" to KeyEvent.KEYCODE_BACK,
@@ -1889,6 +2598,10 @@ object Elevated {
     private const val CONNECT_MS = 10_000L
     /** How long a `su` command may take; the first one waits for the root manager's prompt. */
     private const val SU_WAIT_S = 30L
+    /** How many of the root helper's first stderr lines are kept, to tell why it stopped. */
+    private const val SAID_KEPT = 20
+    /** How long to wait for what a `su` command or the root helper said, once it ended. */
+    private const val SAID_WAIT_MS = 2_000L
     /**
      * Waits between attempts to start again; the last one repeats. Up to 10
      * minutes: a network change or wireless debugging coming on tries at once

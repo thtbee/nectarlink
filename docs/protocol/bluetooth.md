@@ -16,7 +16,10 @@ same QUIC session, with the same TLS identities, as the USB tunnel does.
   exposes the link on a loopback TCP port it hands to
   `Node::connect_bluetooth`. Windows uses Winsock RFCOMM (`AF_BTH`, the
   service UUID, port 0); Linux registers a BlueZ `Profile1` client for the
-  UUID and calls `Device1.ConnectProfile`.
+  UUID and calls `Device1.ConnectProfile`. It tries as soon as a phone goes
+  offline, then waits 3, 5, 10, 20, 30, 60, 120 and then 300 s between tries
+  that find no phone, and starts over from the first wait when Bluetooth
+  comes back on or the setting is turned on.
 
 ## On the link
 
@@ -33,10 +36,17 @@ endpoint.
   bond never stands in for NectarLink's pairing.
 - A USB tunnel wins: no link is set up beside one, and a cable replaces a link.
 - The connection uses any other path it finds (the local network) as soon as
-  that works; the session reports `ConnectionPath::Bluetooth` only while the
-  link is the path in use.
+  that works; the session reports `ConnectionPath::Bluetooth` while the link
+  is the path in use, and while no path is chosen yet (as the connection
+  opens, or after a network change) and the link is one of them.
 - While on Bluetooth, only light messages go either way. No data streams, no
   QUIC datagrams, and none of the `mirror.`, `photos.`, `storage.`,
-  `webcam.`, `camera.`, `pointer.`, `mic.`, `stream.`, `files.`, `audio.` or
-  `elevated.` messages, `media.watch`, `media.file`, `call.audio.*` or
-  `sms.part`. A request for one is answered with `unsupported`.
+  `webcam.`, `camera.`, `pointer.`, `mic.`, `stream.`, `files.`, `audio.`,
+  `elevated.` or `wallpaper.` messages, `media.watch`, `media.file`,
+  `call.audio.*` (the sound check's `call.audio.test.*` too) or `sms.part`.
+  A request for one is answered with `unsupported` and the link stays up.
+- Files, a copied picture and a camera request wait for a network path
+  instead, as for a device that's offline.
+- A network change on either device doesn't probe a Bluetooth session: the
+  link doesn't run over a network, and its round trip can be longer than that
+  probe's 2 seconds. The heartbeat watches it (#1220).

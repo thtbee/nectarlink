@@ -37,12 +37,18 @@ pub mod qobject {
         /// A number pre-filled in the new-message box ("" for none).
         #[qproperty(QString, compose_to, cxx_name = "composeTo")]
         #[qproperty(QString, compose_name, cxx_name = "composeName")]
+        /// Text a clicked link starts the message with ("" for none), until
+        /// the page takes it (`takeComposeBody`).
+        #[qproperty(QString, compose_body, cxx_name = "composeBody")]
         /// Active app filter ("" = All, "sms" = SMS only, or package name).
         #[qproperty(QString, app_filter, cxx_name = "appFilter")]
         /// The phone deletes texts when asked: deleting here can delete there too.
         #[qproperty(bool, phone_can_delete, cxx_name = "phoneCanDelete")]
-        /// Marking unread here marks the phone's own messages too.
+        /// Marking unread here marks the phone's own messages too: it offers that and the user
+        /// turned on syncing the read state.
         #[qproperty(bool, unread_syncs, cxx_name = "unreadSyncs")]
+        /// Archived conversations, listed apart, newest first: a JSON array, as `threads`.
+        #[qproperty(QString, archived_threads, cxx_name = "archivedThreads")]
         /// Filter chips JSON array (`[{ key, label }, ...]`).
         #[qproperty(QString, available_apps, cxx_name = "availableApps")]
         /// True when at least one MessagingStyle chat thread exists for this phone.
@@ -73,6 +79,8 @@ pub mod qobject {
         /// A message of the open conversation to bring into view and
         /// highlight (a clicked notification's), or "".
         #[qproperty(QString, focus_message, cxx_name = "focusMessage")]
+        /// Whether the phone sends one group text to several people (#720).
+        #[qproperty(bool, can_group, cxx_name = "canGroup")]
         type Messages = super::MessagesRust;
     }
 
@@ -118,26 +126,54 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "filterByApp"]
         fn filter_by_app(self: &Messages, app: &QString);
-        /// Marks a phone's conversations unread (a JSON array of IDs) until
-        /// opened. Only on this PC, and only while that phone is shown.
+        /// Marks a phone's conversations unread (a JSON array of IDs) until opened, and on the
+        /// phone when it offers it (`unreadSyncs`). Only while that phone is shown.
         #[qinvokable]
         #[cxx_name = "markThreadsUnread"]
         fn mark_threads_unread(self: &Messages, device: &QString, ids: &QString);
-        /// Deletes a phone's conversations (a JSON array of IDs) from this PC;
-        /// the phone keeps its own. Only while that phone is shown.
+        /// Marks all conversations on `device` matching `app_filter` read (#986).
+        #[qinvokable]
+        #[cxx_name = "markAllRead"]
+        fn mark_all_read(self: &Messages, device: &QString, app_filter: &QString);
+        /// Marks a phone's conversations read (a JSON array of IDs) as `markAllRead` does: here,
+        /// and on the phone for the texts it calls unread when read state is synced. Only while
+        /// that phone is shown.
+        #[qinvokable]
+        #[cxx_name = "markThreadsRead"]
+        fn mark_threads_read(self: &Messages, device: &QString, ids: &QString);
+        /// Archives a phone's conversations (a JSON array of IDs) on this PC; the phone keeps
+        /// them as they are. Only while that phone is shown.
+        #[qinvokable]
+        #[cxx_name = "archiveThreads"]
+        fn archive_threads(self: &Messages, device: &QString, ids: &QString);
+        /// Unarchives a phone's conversations (a JSON array of IDs) on this PC.
+        #[qinvokable]
+        #[cxx_name = "unarchiveThreads"]
+        fn unarchive_threads(self: &Messages, device: &QString, ids: &QString);
+        /// Deletes a phone's conversations (a JSON array of IDs) from this PC; the phone keeps
+        /// its own unless `onPhone` (the user chose it, and the phone offers it:
+        /// `phoneCanDelete`). Only while that phone is shown.
         #[qinvokable]
         #[cxx_name = "deleteThreads"]
-        fn delete_threads(self: &Messages, device: &QString, ids: &QString);
-        /// Deletes messages (a JSON array of IDs) of a phone's conversation from
-        /// this PC, while it's the one open.
+        fn delete_threads(self: &Messages, device: &QString, ids: &QString, on_phone: bool);
+        /// Deletes messages (a JSON array of IDs) of a phone's conversation from this PC, while
+        /// it's the one open, and from the phone when `onPhone` (the user chose it, and the
+        /// phone offers it).
         #[qinvokable]
         #[cxx_name = "deleteMessages"]
-        fn delete_messages(self: &Messages, device: &QString, thread: &QString, ids: &QString);
-        /// Marks a phone's open conversation unread and leaves it, while it's
-        /// still the one open. Only on this PC.
+        fn delete_messages(
+            self: &Messages,
+            device: &QString,
+            thread: &QString,
+            ids: &QString,
+            on_phone: bool,
+        );
+        /// Marks messages (a JSON array of IDs) of a phone's open conversation unread, on the
+        /// phone when it offers it (`unreadSyncs`), and leaves the conversation, while it's
+        /// still the one open.
         #[qinvokable]
-        #[cxx_name = "markOpenUnread"]
-        fn mark_open_unread(self: &Messages, device: &QString, thread: &QString);
+        #[cxx_name = "markMessagesUnread"]
+        fn mark_messages_unread(self: &Messages, device: &QString, thread: &QString, ids: &QString);
         /// Puts a picture of the conversation (its file URL) on the clipboard.
         #[qinvokable]
         #[cxx_name = "copyImage"]
@@ -174,6 +210,10 @@ pub mod qobject {
         /// What was kept for `key`, or "".
         #[qinvokable]
         fn draft(self: &Messages, key: &QString) -> QString;
+        /// `composeBody`, handed over once: it's "" after.
+        #[qinvokable]
+        #[cxx_name = "takeComposeBody"]
+        fn take_compose_body(self: &Messages) -> QString;
         /// Texts in the open conversation go out on `sim` (an id from `sims`).
         #[qinvokable]
         #[cxx_name = "chooseSim"]
@@ -193,9 +233,11 @@ pub struct MessagesRust {
     sending: bool,
     compose_to: QString,
     compose_name: QString,
+    compose_body: QString,
     app_filter: QString,
     phone_can_delete: bool,
     unread_syncs: bool,
+    archived_threads: QString,
     available_apps: QString,
     has_chat_threads: bool,
     current_is_chat: bool,
@@ -210,6 +252,7 @@ pub struct MessagesRust {
     sims: QString,
     sim: QString,
     focus_message: QString,
+    can_group: bool,
     /// What was last shown, to skip refreshes that change nothing.
     last: Option<messages::View>,
 }
@@ -221,6 +264,7 @@ impl cxx_qt::Initialize for qobject::Messages {
         self.as_mut().set_messages(QString::from("[]"));
         self.as_mut().set_available_apps(QString::from("[]"));
         self.as_mut().set_sims(QString::from("[]"));
+        self.as_mut().set_archived_threads(QString::from("[]"));
         super::subscribe(self.qt_thread(), Changes::MESSAGES, Self::update_view);
         self.update_view();
     }
@@ -257,9 +301,13 @@ impl qobject::Messages {
         self.as_mut().set_sending(view.sending);
         self.as_mut().set_compose_to(QString::from(view.compose_to.as_deref().unwrap_or_default()));
         self.as_mut().set_compose_name(QString::from(view.compose_name.as_deref().unwrap_or_default()));
+        self.as_mut().set_compose_body(QString::from(&view.compose_body));
         self.as_mut().set_app_filter(QString::from(&view.app_filter));
         self.as_mut().set_phone_can_delete(view.phone_can_delete);
         self.as_mut().set_unread_syncs(view.unread_syncs);
+        if differs(|v| &v.archived_threads) {
+            self.as_mut().set_archived_threads(QString::from(&view.archived_threads.to_string()));
+        }
         if differs(|v| &v.available_apps) {
             self.as_mut().set_available_apps(QString::from(&view.available_apps.to_string()));
         }
@@ -278,6 +326,7 @@ impl qobject::Messages {
         }
         self.as_mut().set_sim(QString::from(&view.sim));
         self.as_mut().set_focus_message(QString::from(&view.focus_message));
+        self.as_mut().set_can_group(view.can_group);
         self.as_mut().rust_mut().last = Some(view);
     }
 
@@ -329,8 +378,12 @@ impl qobject::Messages {
         QString::from(&messages::draft(&String::from(key)))
     }
 
+    pub fn take_compose_body(&self) -> QString {
+        QString::from(&messages::take_compose_body())
+    }
+
     pub fn copy(&self, text: &QString) {
-        match crate::win::clipboard::write(&String::from(text)) {
+        match crate::platform::clipboard::write(&String::from(text)) {
             Ok(()) => crate::bridge::app::show_message(tr!("App", "Copied to clipboard.")),
             Err(reason) => {
                 tracing::warn!(reason, "can't copy");
@@ -358,21 +411,45 @@ impl qobject::Messages {
         }
     }
 
-    pub fn delete_threads(&self, device: &QString, ids: &QString) {
+    pub fn mark_all_read(&self, device: &QString, app_filter: &QString) {
         if let Some(device) = super::parse_device(device) {
-            messages::delete_threads(device, ids_of(ids));
+            messages::mark_all_read(device, &String::from(app_filter));
         }
     }
 
-    pub fn delete_messages(&self, device: &QString, thread: &QString, ids: &QString) {
+    pub fn mark_threads_read(&self, device: &QString, ids: &QString) {
         if let Some(device) = super::parse_device(device) {
-            messages::delete_messages(device, String::from(thread), ids_of(ids));
+            messages::mark_threads_read(device, ids_of(ids));
         }
     }
 
-    pub fn mark_open_unread(&self, device: &QString, thread: &QString) {
+    pub fn archive_threads(&self, device: &QString, ids: &QString) {
         if let Some(device) = super::parse_device(device) {
-            messages::mark_open_unread(device, String::from(thread));
+            messages::archive_threads(device, ids_of(ids));
+        }
+    }
+
+    pub fn unarchive_threads(&self, device: &QString, ids: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            messages::unarchive_threads(device, ids_of(ids));
+        }
+    }
+
+    pub fn delete_threads(&self, device: &QString, ids: &QString, on_phone: bool) {
+        if let Some(device) = super::parse_device(device) {
+            messages::delete_threads(device, ids_of(ids), on_phone);
+        }
+    }
+
+    pub fn delete_messages(&self, device: &QString, thread: &QString, ids: &QString, on_phone: bool) {
+        if let Some(device) = super::parse_device(device) {
+            messages::delete_messages(device, String::from(thread), ids_of(ids), on_phone);
+        }
+    }
+
+    pub fn mark_messages_unread(&self, device: &QString, thread: &QString, ids: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            messages::mark_messages_unread(device, String::from(thread), ids_of(ids));
         }
     }
 

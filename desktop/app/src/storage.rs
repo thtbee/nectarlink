@@ -86,7 +86,7 @@ mod imp {
     use crate::i18n::tr;
     #[cfg(windows)]
     use crate::state::{Changes, CoreStatus};
-    use crate::{core_host, win};
+    use crate::{core_host, platform};
 
     /// Provider prefix for sync root IDs (`NectarLink!<device_id>`).
     #[cfg(windows)]
@@ -187,6 +187,91 @@ mod imp {
     #[cfg(windows)]
     static CLEARED: Mutex<Option<HashMap<DeviceId, String>>> = Mutex::new(None);
 
+    /// Folders read from each phone at once. Explorer, an indexer walking the
+    /// phone's folders or a burst of changes waits its turn here, rather than
+    /// filling the phone's request slots so it turns away an app window, its
+    /// app list or the call log (#1283).
+    #[cfg(windows)]
+    const LISTINGS_PER_PHONE: usize = 4;
+    #[cfg(windows)]
+    static LISTINGS: Mutex<Option<HashMap<DeviceId, Arc<tokio::sync::Semaphore>>>> = Mutex::new(None);
+    /// The folders being read again because the phone said they changed.
+    #[cfg(windows)]
+    static REREADS: Mutex<Option<Rereads>> = Mutex::new(None);
+
+    /// Reads a folder of `device`'s, at most [`LISTINGS_PER_PHONE`] at once.
+    #[cfg(windows)]
+    async fn list_folder(
+        node: &nectarlink_core::Node,
+        device: DeviceId,
+        rel_path: &str,
+    ) -> Result<Vec<StorageEntry>, nectarlink_core::Error> {
+        let limit = lock(&LISTINGS)
+            .get_or_insert_with(HashMap::new)
+            .entry(device)
+            .or_insert_with(|| Arc::new(tokio::sync::Semaphore::new(LISTINGS_PER_PHONE)))
+            .clone();
+        // Never closed, so there's always a permit to wait for.
+        let _permit = limit.acquire_owned().await;
+        node.storage_list(device, rel_path).await
+    }
+
+    /// Folders being read again after the phone said they changed, each with
+    /// whether another change came while it was read. A burst of changes to
+    /// one folder reads it now and once more after, not once per change (#1283).
+    #[derive(Debug, Default)]
+    #[cfg_attr(not(windows), allow(dead_code))]
+    struct Rereads(std::collections::HashMap<(DeviceId, String), bool>);
+
+    #[cfg_attr(not(windows), allow(dead_code))]
+    impl Rereads {
+        /// Whether to read `folder` now: false when it's being read, which
+        /// then reads it once more.
+        fn begin(&mut self, device: DeviceId, folder: &str) -> bool {
+            match self.0.get_mut(&(device, folder.to_owned())) {
+                Some(again) => {
+                    *again = true;
+                    false
+                }
+                None => {
+                    self.0.insert((device, folder.to_owned()), false);
+                    true
+                }
+            }
+        }
+
+        /// A read of `folder` finished: whether to read it once more.
+        fn finish(&mut self, device: DeviceId, folder: &str) -> bool {
+            let key = (device, folder.to_owned());
+            match self.0.get_mut(&key) {
+                Some(again) if *again => {
+                    *again = false;
+                    true
+                }
+                _ => {
+                    self.0.remove(&key);
+                    false
+                }
+            }
+        }
+    }
+
+    /// Reads `folder` again after the phone said it changed, once for a
+    /// burst of changes ([`Rereads`]).
+    #[cfg(windows)]
+    async fn reread_changed(root: Arc<ActiveRoot>, folder: String) {
+        let device = root.device;
+        if !lock(&REREADS).get_or_insert_with(Rereads::default).begin(device, &folder) {
+            return;
+        }
+        loop {
+            refresh_folder(root.clone(), &folder).await;
+            if !lock(&REREADS).get_or_insert_with(Rereads::default).finish(device, &folder) {
+                break;
+            }
+        }
+    }
+
     #[cfg(windows)]
     fn intern_device_id(device: DeviceId) -> *const c_void {
         let mut guard = lock(&INTERNED_DEVICES);
@@ -205,6 +290,26 @@ mod imp {
         active_roots().as_ref().and_then(|m| m.get(device).cloned())
     }
 
+    /// Resolves a local file path inside an active Windows sync root to its
+    /// `(DeviceId, phone_relative_path)`. Refuses the root directory itself,
+    /// paths outside all active roots, and invalid storage paths.
+    #[cfg(windows)]
+    pub(crate) fn resolve_sync_root_file(full_path: &Path) -> Option<(DeviceId, String)> {
+        let roots: Vec<(DeviceId, PathBuf)> = active_roots()
+            .as_ref()
+            .map(|m| m.values().map(|r| (r.device, r.root_path.clone())).collect())
+            .unwrap_or_default();
+        for (device, root_path) in roots {
+            if let Some(rel) = relative_path_under_root(&root_path, full_path)
+                && !rel.is_empty()
+                && nectarlink_core::is_valid_storage_path(&rel)
+            {
+                return Some((device, rel));
+            }
+        }
+        None
+    }
+
     /// Starts watching paired devices and their `storage` toggles to register or
     /// unregister File Explorer sync roots.
     #[cfg(windows)]
@@ -212,6 +317,7 @@ mod imp {
         if !cloud_files_available() {
             return;
         }
+        platform::thumb_pipe::start();
         {
             let mut map = active_roots();
             if map.is_none() {
@@ -230,7 +336,7 @@ mod imp {
 
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     pub fn start() {
-        win::storage::start();
+        platform::storage::start();
     }
 
     /// Triggers a reconciliation of active sync roots (e.g. after a device toggle changes).
@@ -291,7 +397,7 @@ mod imp {
                 };
                 let Some((desired, disabled)) = next else { return };
                 let _guard = lock(&RECONCILING);
-                win::with_com(|| reconcile(&desired, &disabled));
+                platform::with_com(|| reconcile(&desired, &disabled));
             }
         });
         if spawned.is_err() {
@@ -309,7 +415,7 @@ mod imp {
 
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     pub fn sync() {
-        win::storage::sync();
+        platform::storage::sync();
     }
 
     /// Handles core events (`StorageChanged`, `DeviceRemoved`, `LinkChanged`).
@@ -323,7 +429,7 @@ mod imp {
                 let device = *device;
                 let _ = std::thread::Builder::new().name("storage-unpair".into()).spawn(move || {
                     let _guard = lock(&RECONCILING);
-                    win::with_com(|| remove_device_root(device, None));
+                    platform::with_com(|| remove_device_root(device, None));
                 });
             }
             NodeEvent::LinkChanged { device, link } => {
@@ -335,12 +441,8 @@ mod imp {
                 sync();
             }
             NodeEvent::StorageChanged { device, path } => {
-                let device = *device;
-                let path = path.clone();
-                if let Some(root) = get_active_root(&device) {
-                    core_host::spawn(async move {
-                        refresh_folder(root, &path).await;
-                    });
+                if let Some(root) = get_active_root(device) {
+                    core_host::spawn(reread_changed(root, path.clone()));
                 }
             }
             _ => {}
@@ -349,12 +451,13 @@ mod imp {
 
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     pub fn on_event(event: &NodeEvent) {
-        win::storage::on_event(event);
+        platform::storage::on_event(event);
     }
 
     /// Disconnects active sync roots when the desktop app exits.
     #[cfg(windows)]
     pub fn shutdown() {
+        platform::thumb_pipe::stop();
         let roots: Vec<Arc<ActiveRoot>> =
             active_roots().as_mut().map(|m| m.drain().map(|(_, v)| v).collect()).unwrap_or_default();
         for root in roots {
@@ -366,14 +469,14 @@ mod imp {
 
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     pub fn shutdown() {
-        win::storage::shutdown();
+        platform::storage::shutdown();
     }
 
     /// Unregisters all `NectarLink!*` sync roots from Windows (`--uninstall`).
     #[cfg(windows)]
     pub fn unregister_all() {
         shutdown();
-        win::with_com(|| {
+        platform::with_com(|| {
             if let Ok(roots) = StorageProviderSyncRootManager::GetCurrentSyncRoots() {
                 let count = roots.Size().unwrap_or(0);
                 for i in 0..count {
@@ -403,7 +506,7 @@ mod imp {
 
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     pub fn unregister_all() {
-        win::storage::unregister_all();
+        platform::storage::unregister_all();
     }
 
     /// Returns the local sync root path for a paired phone (`%USERPROFILE%\Nectarlink\<Phone name>`).
@@ -413,7 +516,7 @@ mod imp {
             return Some(active.root_path.clone());
         }
         #[cfg(any(target_os = "linux", target_os = "macos"))]
-        if let Some(path) = win::storage::mounted_path_for(&device) {
+        if let Some(path) = platform::storage::mounted_path_for(&device) {
             return Some(path);
         }
         let mut folders = core_host::host()
@@ -449,11 +552,11 @@ mod imp {
         }
         #[cfg(windows)]
         {
-            win::shell::run(Path::new("explorer.exe"), &format!("\"{}\"", path.display()))
+            platform::shell::run(Path::new("explorer.exe"), &format!("\"{}\"", path.display()))
         }
         #[cfg(any(target_os = "linux", target_os = "macos"))]
         {
-            win::shell::open_folder(&path)
+            platform::shell::open_folder(&path)
         }
     }
 
@@ -497,14 +600,18 @@ mod imp {
     }
 
     /// Converts a Unix timestamp in milliseconds to Windows FILETIME 100ns ticks
-    /// since 1601-01-01.
+    /// since 1601-01-01. Negative (pre-1970) timestamps clamp to 1970-01-01 so
+    /// Cloud Files placeholders never get zero or negative `FILE_BASIC_INFO` times.
     #[cfg_attr(not(windows), allow(dead_code))]
     pub fn unix_ms_to_filetime_ticks(unix_ms: i64) -> i64 {
         EPOCH_DIFF_100NS.saturating_add(unix_ms.max(0).saturating_mul(10_000))
     }
 
     /// Converts Windows FILETIME 100ns ticks since 1601-01-01 to Unix milliseconds.
-    #[cfg(test)]
+    /// Pre-1970 ticks clamp to `0`, matching [`unix_ms_to_filetime_ticks`] and
+    /// [`crate::storage_thumbs::normalize_mtime`] so File Explorer and the Files
+    /// view produce the same cache key.
+    #[cfg_attr(not(windows), allow(dead_code))]
     pub fn filetime_ticks_to_unix_ms(ticks: i64) -> i64 {
         ticks.saturating_sub(EPOCH_DIFF_100NS).max(0) / 10_000
     }
@@ -766,6 +873,15 @@ mod imp {
 
         StorageProviderSyncRootManager::Register(&info).map_err(|e| format!("Register: {e}"))?;
 
+        let id_str = format!("{PROVIDER_PREFIX}{device}");
+        if let Err(error) = platform::thumb_pipe::register_sync_root_thumbnail_provider(&id_str) {
+            tracing::warn!(
+                device = %device.short(),
+                %error,
+                "can't register Explorer thumbnail provider on sync root"
+            );
+        }
+
         let callbacks = [
             CF_CALLBACK_REGISTRATION {
                 Type: CF_CALLBACK_TYPE_FETCH_PLACEHOLDERS,
@@ -890,48 +1006,55 @@ mod imp {
     }
 
     #[cfg(windows)]
+    fn catch_callback(f: impl FnOnce()) {
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
+    }
+
+    #[cfg(windows)]
     unsafe extern "system" fn on_fetch_placeholders(
         callback_info: *const CF_CALLBACK_INFO,
         _callback_parameters: *const CF_CALLBACK_PARAMETERS,
     ) {
-        // SAFETY: callback_info is provided by Windows cfapi.
-        let Some((root, rel_path, connection_key, transfer_key, request_key)) =
-            (unsafe { callback_root_and_path(callback_info) })
-        else {
-            return;
-        };
-        // Already gone from the phone (a folder on its way to the Recycle
-        // Bin): what's on the PC is all there is to list.
-        if is_gone(&root, &rel_path) {
-            transfer_placeholders(connection_key, transfer_key, request_key, &rel_path, &[]);
-            return;
-        }
-
-        core_host::spawn(async move {
-            let Some(node) = core_host::node() else {
-                ack_placeholders_failed(
-                    connection_key,
-                    transfer_key,
-                    request_key,
-                    STATUS_CLOUD_NETWORK_UNAVAILABLE,
-                );
+        catch_callback(|| {
+            // SAFETY: callback_info is provided by Windows cfapi.
+            let Some((root, rel_path, connection_key, transfer_key, request_key)) =
+                (unsafe { callback_root_and_path(callback_info) })
+            else {
                 return;
             };
-            match node.storage_list(root.device, &rel_path).await {
-                Ok(entries) => {
-                    lock(&root.populated_dirs).insert(rel_path.clone());
-                    transfer_placeholders(connection_key, transfer_key, request_key, &rel_path, &entries);
-                }
-                Err(e) => {
-                    tracing::debug!(
-                        device = %root.device.short(),
-                        error = %e,
-                        "fetch placeholders failed"
-                    );
-                    let status = failure_status(root.device, &e);
-                    ack_placeholders_failed(connection_key, transfer_key, request_key, status);
-                }
+            // Already gone from the phone (a folder on its way to the Recycle
+            // Bin): what's on the PC is all there is to list.
+            if is_gone(&root, &rel_path) {
+                transfer_placeholders(connection_key, transfer_key, request_key, &rel_path, &[]);
+                return;
             }
+
+            core_host::spawn(async move {
+                let Some(node) = core_host::node() else {
+                    ack_placeholders_failed(
+                        connection_key,
+                        transfer_key,
+                        request_key,
+                        STATUS_CLOUD_NETWORK_UNAVAILABLE,
+                    );
+                    return;
+                };
+                match list_folder(&node, root.device, &rel_path).await {
+                    Ok(entries) => {
+                        lock(&root.populated_dirs).insert(rel_path.clone());
+                        transfer_placeholders(connection_key, transfer_key, request_key, &rel_path, &entries);
+                    }
+                    Err(e) => {
+                        tracing::debug!(
+                            device = %root.device.short(),
+                            error = %e,
+                            "fetch placeholders failed"
+                        );
+                        let status = failure_status(root.device, &e);
+                        ack_placeholders_failed(connection_key, transfer_key, request_key, status);
+                    }
+                }
+            });
         });
     }
 
@@ -1030,7 +1153,7 @@ mod imp {
                 "On the phone, turn on Browse this phone's storage in File Explorer in NectarLink."
             )
         };
-        crate::win::toast::show(crate::win::toast::Toast {
+        crate::platform::toast::show(crate::platform::toast::Toast {
             device: crate::transfers::TOAST_GROUP.into(),
             key: format!("storage-refused-{device}"),
             title: tr!("Storage", "%1's files aren't shared with this PC", name),
@@ -1043,6 +1166,7 @@ mod imp {
             silent: false,
             progress: None,
             call: false,
+            persistent: false,
         });
     }
 
@@ -1106,129 +1230,131 @@ mod imp {
         callback_info: *const CF_CALLBACK_INFO,
         callback_parameters: *const CF_CALLBACK_PARAMETERS,
     ) {
-        // SAFETY: callback_info and callback_parameters are provided by Windows cfapi.
-        let Some((root, rel_path, connection_key, transfer_key, request_key)) =
-            (unsafe { callback_root_and_path(callback_info) })
-        else {
-            return;
-        };
-        let Some(params) = (unsafe { callback_parameters.as_ref() }) else {
-            return;
-        };
-        // SAFETY: Union variant matches CF_CALLBACK_TYPE_FETCH_DATA.
-        let fetch = unsafe { params.Anonymous.FetchData };
-        let required_offset = fetch.RequiredFileOffset.max(0) as u64;
-        let required_length = fetch.RequiredLength.max(0) as u64;
-
-        core_host::spawn(async move {
-            let Some(node) = core_host::node() else {
-                ack_data_failed(
-                    connection_key,
-                    transfer_key,
-                    request_key,
-                    required_offset as i64,
-                    STATUS_CLOUD_NETWORK_UNAVAILABLE,
-                );
+        catch_callback(|| {
+            // SAFETY: callback_info and callback_parameters are provided by Windows cfapi.
+            let Some((root, rel_path, connection_key, transfer_key, request_key)) =
+                (unsafe { callback_root_and_path(callback_info) })
+            else {
                 return;
             };
+            let Some(params) = (unsafe { callback_parameters.as_ref() }) else {
+                return;
+            };
+            // SAFETY: Union variant matches CF_CALLBACK_TYPE_FETCH_DATA.
+            let fetch = unsafe { params.Anonymous.FetchData };
+            let required_offset = fetch.RequiredFileOffset.max(0) as u64;
+            let required_length = fetch.RequiredLength.max(0) as u64;
 
-            let (meta, mut recv) = match node
-                .storage_read_stream(root.device, &rel_path, required_offset, Some(required_length))
-                .await
-            {
-                Ok(res) => res,
-                Err(e) => {
-                    tracing::debug!(
-                        device = %root.device.short(),
-                        error = %e,
-                        "fetch data stream failed"
-                    );
+            core_host::spawn(async move {
+                let Some(node) = core_host::node() else {
                     ack_data_failed(
                         connection_key,
                         transfer_key,
                         request_key,
                         required_offset as i64,
-                        failure_status(root.device, &e),
+                        STATUS_CLOUD_NETWORK_UNAVAILABLE,
+                    );
+                    return;
+                };
+
+                let (meta, mut recv) = match node
+                    .storage_read_stream(root.device, &rel_path, required_offset, Some(required_length))
+                    .await
+                {
+                    Ok(res) => res,
+                    Err(e) => {
+                        tracing::debug!(
+                            device = %root.device.short(),
+                            error = %e,
+                            "fetch data stream failed"
+                        );
+                        ack_data_failed(
+                            connection_key,
+                            transfer_key,
+                            request_key,
+                            required_offset as i64,
+                            failure_status(root.device, &e),
+                        );
+                        return;
+                    }
+                };
+                let total_size = meta.size;
+
+                if required_length == 0 {
+                    let _ = transfer_data_chunk(
+                        connection_key,
+                        transfer_key,
+                        request_key,
+                        &[],
+                        required_offset as i64,
+                        STATUS_SUCCESS,
                     );
                     return;
                 }
-            };
-            let total_size = meta.size;
 
-            if required_length == 0 {
-                let _ = transfer_data_chunk(
-                    connection_key,
-                    transfer_key,
-                    request_key,
-                    &[],
-                    required_offset as i64,
-                    STATUS_SUCCESS,
-                );
-                return;
-            }
+                let mut current_offset = required_offset;
+                let mut remaining = required_length;
+                let mut buf = Vec::with_capacity(HYDRATE_CHUNK_BYTES);
 
-            let mut current_offset = required_offset;
-            let mut remaining = required_length;
-            let mut buf = Vec::with_capacity(HYDRATE_CHUNK_BYTES);
-
-            while remaining > 0 {
-                let want = (remaining as usize).min(HYDRATE_CHUNK_BYTES);
-                buf.clear();
-                while buf.len() < want {
-                    match recv.read_chunk(want - buf.len()).await {
-                        Ok(Some(chunk)) => buf.extend_from_slice(&chunk),
-                        Ok(None) => break,
-                        Err(e) => {
-                            tracing::debug!(error = %e, "hydration stream read error");
-                            ack_data_failed(
-                                connection_key,
-                                transfer_key,
-                                request_key,
-                                current_offset as i64,
-                                STATUS_CLOUD_NETWORK_UNAVAILABLE,
-                            );
-                            return;
+                while remaining > 0 {
+                    let want = (remaining as usize).min(HYDRATE_CHUNK_BYTES);
+                    buf.clear();
+                    while buf.len() < want {
+                        match recv.read_chunk(want - buf.len()).await {
+                            Ok(Some(chunk)) => buf.extend_from_slice(&chunk),
+                            Ok(None) => break,
+                            Err(e) => {
+                                tracing::debug!(error = %e, "hydration stream read error");
+                                ack_data_failed(
+                                    connection_key,
+                                    transfer_key,
+                                    request_key,
+                                    current_offset as i64,
+                                    STATUS_CLOUD_NETWORK_UNAVAILABLE,
+                                );
+                                return;
+                            }
                         }
                     }
-                }
-                if buf.is_empty() {
-                    break;
-                }
-                let len = buf.len() as u64;
-                let completed = (current_offset + len).min(total_size);
-                // SAFETY: valid connection_key and transfer_key during active fetch.
-                let _ = unsafe {
-                    CfReportProviderProgress(
+                    if buf.is_empty() {
+                        break;
+                    }
+                    let len = buf.len() as u64;
+                    let completed = (current_offset + len).min(total_size);
+                    // SAFETY: valid connection_key and transfer_key during active fetch.
+                    let _ = unsafe {
+                        CfReportProviderProgress(
+                            connection_key,
+                            transfer_key,
+                            total_size as i64,
+                            completed as i64,
+                        )
+                    };
+                    if !transfer_data_chunk(
                         connection_key,
                         transfer_key,
-                        total_size as i64,
-                        completed as i64,
-                    )
-                };
-                if !transfer_data_chunk(
-                    connection_key,
-                    transfer_key,
-                    request_key,
-                    &buf,
-                    current_offset as i64,
-                    STATUS_SUCCESS,
-                ) {
-                    return;
+                        request_key,
+                        &buf,
+                        current_offset as i64,
+                        STATUS_SUCCESS,
+                    ) {
+                        return;
+                    }
+                    current_offset += len;
+                    remaining = remaining.saturating_sub(len);
                 }
-                current_offset += len;
-                remaining = remaining.saturating_sub(len);
-            }
-            // The phone's stream ended short: Explorer hears it now, instead
-            // of waiting out its own timeout.
-            if remaining > 0 {
-                ack_data_failed(
-                    connection_key,
-                    transfer_key,
-                    request_key,
-                    current_offset as i64,
-                    STATUS_CLOUD_NETWORK_UNAVAILABLE,
-                );
-            }
+                // The phone's stream ended short: Explorer hears it now, instead
+                // of waiting out its own timeout.
+                if remaining > 0 {
+                    ack_data_failed(
+                        connection_key,
+                        transfer_key,
+                        request_key,
+                        current_offset as i64,
+                        STATUS_CLOUD_NETWORK_UNAVAILABLE,
+                    );
+                }
+            });
         });
     }
 
@@ -1275,59 +1401,61 @@ mod imp {
         callback_info: *const CF_CALLBACK_INFO,
         callback_parameters: *const CF_CALLBACK_PARAMETERS,
     ) {
-        // SAFETY: callback_info and callback_parameters are provided by Windows cfapi.
-        let Some((root, old_rel, connection_key, transfer_key, request_key)) =
-            (unsafe { callback_root_and_path(callback_info) })
-        else {
-            return;
-        };
-        let Some(cb) = (unsafe { callback_info.as_ref() }) else { return };
-        let Some(params) = (unsafe { callback_parameters.as_ref() }) else { return };
-        // SAFETY: Union variant matches CF_CALLBACK_TYPE_NOTIFY_RENAME.
-        let rename = unsafe { params.Anonymous.Rename };
-        // SAFETY: VolumeDosName and TargetPath are valid PCWSTRs.
-        let vol = unsafe { pcwstr_to_string(cb.VolumeDosName) };
-        let target_norm = unsafe { pcwstr_to_string(rename.TargetPath) };
-        let target_full = PathBuf::from(format!("{vol}{target_norm}"));
-        let new_rel = relative_path_under_root(&root.root_path, &target_full);
-        let flags = rename.Flags;
-        let is_dir = (flags.0 & CF_CALLBACK_RENAME_FLAG_IS_DIRECTORY.0) != 0;
-        // Out of the phone's folder, like into the Recycle Bin: the PC keeps
-        // it, so it leaves the phone.
-        let moving_out = new_rel.is_none()
-            && !old_rel.is_empty()
-            && (flags.0 & CF_CALLBACK_RENAME_FLAG_SOURCE_IN_SCOPE.0) != 0;
-        let to_recycle_bin = in_recycle_bin(&target_full);
-
-        core_host::spawn(async move {
-            let Some(node) = core_host::node() else {
-                ack_rename(connection_key, transfer_key, request_key, STATUS_CLOUD_NETWORK_UNAVAILABLE);
+        catch_callback(|| {
+            // SAFETY: callback_info and callback_parameters are provided by Windows cfapi.
+            let Some((root, old_rel, connection_key, transfer_key, request_key)) =
+                (unsafe { callback_root_and_path(callback_info) })
+            else {
                 return;
             };
-            let (status, leaving) = match new_rel {
-                Some(new_rel) if !old_rel.is_empty() && !new_rel.is_empty() => {
-                    // Never replacing: a phone file this folder hasn't listed yet
-                    // must not be overwritten unseen.
-                    let status = match node.storage_rename(root.device, &old_rel, &new_rel, false).await {
-                        Ok(()) => STATUS_SUCCESS,
-                        Err(nectarlink_core::Error::Offline) => STATUS_CLOUD_NETWORK_UNAVAILABLE,
-                        Err(nectarlink_core::Error::Denied) => STATUS_ACCESS_DENIED,
-                        Err(e) => {
-                            tracing::warn!(error = %e, "the phone couldn't move or rename a file");
-                            STATUS_CLOUD_UNSUCCESSFUL
-                        }
-                    };
-                    (status, None)
+            let Some(cb) = (unsafe { callback_info.as_ref() }) else { return };
+            let Some(params) = (unsafe { callback_parameters.as_ref() }) else { return };
+            // SAFETY: Union variant matches CF_CALLBACK_TYPE_NOTIFY_RENAME.
+            let rename = unsafe { params.Anonymous.Rename };
+            // SAFETY: VolumeDosName and TargetPath are valid PCWSTRs.
+            let vol = unsafe { pcwstr_to_string(cb.VolumeDosName) };
+            let target_norm = unsafe { pcwstr_to_string(rename.TargetPath) };
+            let target_full = PathBuf::from(format!("{vol}{target_norm}"));
+            let new_rel = relative_path_under_root(&root.root_path, &target_full);
+            let flags = rename.Flags;
+            let is_dir = (flags.0 & CF_CALLBACK_RENAME_FLAG_IS_DIRECTORY.0) != 0;
+            // Out of the phone's folder, like into the Recycle Bin: the PC keeps
+            // it, so it leaves the phone.
+            let moving_out = new_rel.is_none()
+                && !old_rel.is_empty()
+                && (flags.0 & CF_CALLBACK_RENAME_FLAG_SOURCE_IN_SCOPE.0) != 0;
+            let to_recycle_bin = in_recycle_bin(&target_full);
+
+            core_host::spawn(async move {
+                let Some(node) = core_host::node() else {
+                    ack_rename(connection_key, transfer_key, request_key, STATUS_CLOUD_NETWORK_UNAVAILABLE);
+                    return;
+                };
+                let (status, leaving) = match new_rel {
+                    Some(new_rel) if !old_rel.is_empty() && !new_rel.is_empty() => {
+                        // Never replacing: a phone file this folder hasn't listed yet
+                        // must not be overwritten unseen.
+                        let status = match node.storage_rename(root.device, &old_rel, &new_rel, false).await {
+                            Ok(()) => STATUS_SUCCESS,
+                            Err(nectarlink_core::Error::Offline) => STATUS_CLOUD_NETWORK_UNAVAILABLE,
+                            Err(nectarlink_core::Error::Denied) => STATUS_ACCESS_DENIED,
+                            Err(e) => {
+                                tracing::warn!(error = %e, "the phone couldn't move or rename a file");
+                                STATUS_CLOUD_UNSUCCESSFUL
+                            }
+                        };
+                        (status, None)
+                    }
+                    None if moving_out => {
+                        leave_phone_folder(&root, &node, &old_rel, is_dir, to_recycle_bin).await
+                    }
+                    _ => (STATUS_ACCESS_DENIED, None),
+                };
+                ack_rename(connection_key, transfer_key, request_key, status);
+                if let Some(leaving) = leaving {
+                    leaving.end_once_moved().await;
                 }
-                None if moving_out => {
-                    leave_phone_folder(&root, &node, &old_rel, is_dir, to_recycle_bin).await
-                }
-                _ => (STATUS_ACCESS_DENIED, None),
-            };
-            ack_rename(connection_key, transfer_key, request_key, status);
-            if let Some(leaving) = leaving {
-                leaving.end_once_moved().await;
-            }
+            });
         });
     }
 
@@ -1795,27 +1923,29 @@ mod imp {
         callback_info: *const CF_CALLBACK_INFO,
         callback_parameters: *const CF_CALLBACK_PARAMETERS,
     ) {
-        // SAFETY: callback_info is provided by Windows cfapi.
-        let Some((root, rel_path, connection_key, transfer_key, request_key)) =
-            (unsafe { callback_root_and_path(callback_info) })
-        else {
-            return;
-        };
-        // SAFETY: callback_parameters is provided by Windows cfapi; the union
-        // variant matches CF_CALLBACK_TYPE_NOTIFY_DELETE.
-        let undelete = unsafe { callback_parameters.as_ref() }.is_some_and(|p| {
-            (unsafe { p.Anonymous.Delete }.Flags.0 & CF_CALLBACK_DELETE_FLAG_IS_UNDELETE.0) != 0
+        catch_callback(|| {
+            // SAFETY: callback_info is provided by Windows cfapi.
+            let Some((root, rel_path, connection_key, transfer_key, request_key)) =
+                (unsafe { callback_root_and_path(callback_info) })
+            else {
+                return;
+            };
+            // SAFETY: callback_parameters is provided by Windows cfapi; the union
+            // variant matches CF_CALLBACK_TYPE_NOTIFY_DELETE.
+            let undelete = unsafe { callback_parameters.as_ref() }.is_some_and(|p| {
+                (unsafe { p.Anonymous.Delete }.Flags.0 & CF_CALLBACK_DELETE_FLAG_IS_UNDELETE.0) != 0
+            });
+            let status = if undelete || is_removing(&root, &rel_path) {
+                STATUS_SUCCESS
+            } else if rel_path.is_empty() {
+                STATUS_ACCESS_DENIED
+            } else if !root.online.load(Ordering::Relaxed) || core_host::node().is_none() {
+                STATUS_CLOUD_NETWORK_UNAVAILABLE
+            } else {
+                STATUS_SUCCESS
+            };
+            ack_delete(connection_key, transfer_key, request_key, status);
         });
-        let status = if undelete || is_removing(&root, &rel_path) {
-            STATUS_SUCCESS
-        } else if rel_path.is_empty() {
-            STATUS_ACCESS_DENIED
-        } else if !root.online.load(Ordering::Relaxed) || core_host::node().is_none() {
-            STATUS_CLOUD_NETWORK_UNAVAILABLE
-        } else {
-            STATUS_SUCCESS
-        };
-        ack_delete(connection_key, transfer_key, request_key, status);
     }
 
     /// A placeholder was deleted on the PC: delete it on the phone. If the
@@ -1830,22 +1960,24 @@ mod imp {
         callback_info: *const CF_CALLBACK_INFO,
         _callback_parameters: *const CF_CALLBACK_PARAMETERS,
     ) {
-        // SAFETY: callback_info is provided by Windows cfapi.
-        let Some((root, rel_path, ..)) = (unsafe { callback_root_and_path(callback_info) }) else {
-            return;
-        };
-        if rel_path.is_empty() || is_removing(&root, &rel_path) {
-            return;
-        }
-        if std::fs::symlink_metadata(root.root_path.join(rel_path.replace('/', "\\"))).is_ok() {
-            return;
-        }
-        core_host::spawn(async move {
-            let Some(node) = core_host::node() else { return };
-            if delete_status(node.storage_delete(root.device, &rel_path, true).await) != STATUS_SUCCESS {
-                let parent = rel_path.rsplit_once('/').map_or("", |(dir, _)| dir).to_owned();
-                refresh_folder(root, &parent).await;
+        catch_callback(|| {
+            // SAFETY: callback_info is provided by Windows cfapi.
+            let Some((root, rel_path, ..)) = (unsafe { callback_root_and_path(callback_info) }) else {
+                return;
+            };
+            if rel_path.is_empty() || is_removing(&root, &rel_path) {
+                return;
             }
+            if std::fs::symlink_metadata(root.root_path.join(rel_path.replace('/', "\\"))).is_ok() {
+                return;
+            }
+            core_host::spawn(async move {
+                let Some(node) = core_host::node() else { return };
+                if delete_status(node.storage_delete(root.device, &rel_path, true).await) != STATUS_SUCCESS {
+                    let parent = rel_path.rsplit_once('/').map_or("", |(dir, _)| dir).to_owned();
+                    refresh_folder(root, &parent).await;
+                }
+            });
         });
     }
 
@@ -1925,7 +2057,7 @@ mod imp {
             return;
         }
         let Some(node) = core_host::node() else { return };
-        let Ok(entries) = node.storage_list(root.device, rel_folder).await else { return };
+        let Ok(entries) = list_folder(&node, root.device, rel_folder).await else { return };
         if is_removing(&root, rel_folder) {
             return;
         }
@@ -2307,6 +2439,26 @@ mod imp {
         }
 
         #[test]
+        fn a_burst_of_changes_reads_a_folder_now_and_once_more() {
+            let phone = DeviceId([1; 32]);
+            let other = DeviceId([2; 32]);
+            let mut rereads = Rereads::default();
+            assert!(rereads.begin(phone, "DCIM"), "the first change reads it");
+            for _ in 0..50 {
+                assert!(!rereads.begin(phone, "DCIM"), "the rest wait for that read");
+            }
+            assert!(rereads.begin(phone, "Download"), "another folder is its own");
+            assert!(rereads.begin(other, "DCIM"), "and another phone's");
+            assert!(rereads.finish(phone, "DCIM"), "once more for what came meanwhile");
+            assert!(!rereads.finish(phone, "DCIM"), "and that's all");
+            assert!(rereads.begin(phone, "DCIM"), "a later change reads it again");
+            assert!(!rereads.finish(phone, "DCIM"));
+            assert!(!rereads.finish(phone, "Download"));
+            assert!(!rereads.finish(other, "DCIM"));
+            assert!(rereads.0.is_empty(), "nothing left behind");
+        }
+
+        #[test]
         fn a_failed_folder_waits_longer_each_time_up_to_half_an_hour() {
             let start = std::time::Instant::now();
             let mut retry = RetryLater::new("Pixel", "Pixel", start);
@@ -2379,6 +2531,12 @@ mod imp {
             assert_eq!(ticks, EPOCH_DIFF_100NS + unix_ms * 10_000);
             assert_eq!(filetime_ticks_to_unix_ms(ticks), unix_ms);
             assert_eq!(unix_ms_to_filetime_ticks(-500), EPOCH_DIFF_100NS);
+            assert_eq!(
+                filetime_ticks_to_unix_ms(unix_ms_to_filetime_ticks(-500)),
+                crate::storage_thumbs::normalize_mtime(-500)
+            );
+            assert_eq!(filetime_ticks_to_unix_ms(EPOCH_DIFF_100NS - 500 * 10_000), 0);
+            assert_eq!(filetime_ticks_to_unix_ms(0), 0);
         }
 
         #[cfg(windows)]
@@ -2687,11 +2845,11 @@ mod imp {
     }
 
     pub fn unix_ms_to_filetime_ticks(unix_ms: i64) -> i64 {
-        unix_ms * 10_000 + 116_444_736_000_000_000
+        116_444_736_000_000_000i64.saturating_add(unix_ms.max(0).saturating_mul(10_000))
     }
 
     pub fn filetime_ticks_to_unix_ms(ticks: i64) -> i64 {
-        (ticks - 116_444_736_000_000_000) / 10_000
+        ticks.saturating_sub(116_444_736_000_000_000).max(0) / 10_000
     }
 
     pub fn relative_path_under_root(root_path: &Path, full_path: &Path) -> Option<String> {

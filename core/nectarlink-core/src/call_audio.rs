@@ -14,7 +14,7 @@ use std::sync::Arc;
 use iroh::endpoint::{RecvStream, SendStream, VarInt};
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode, PacketKind,
-    messages::{CallAudioStart, MirrorAudioConfig, StreamHeader, calls, types},
+    messages::{CallAudioStart, CallAudioStop, MirrorAudioConfig, StreamHeader, calls, types},
     read_video_packet, video_packet_header, write_frame,
 };
 
@@ -74,6 +74,14 @@ pub(crate) async fn stop(session: &Session) -> Result<()> {
     session.send(Envelope::empty(types::CALL_AUDIO_STOP)).await
 }
 
+/// The phone stopped carrying the call's sound by itself while the call went
+/// on (its system stopped letting it reach the sound): tells the PC why, so it
+/// says so instead of going quiet. Older PCs read it as a plain stop, and
+/// skip the detail.
+pub(crate) async fn lost(session: &Session, body: &CallAudioStop) -> Result<()> {
+    session.send(Envelope::new(types::CALL_AUDIO_STOP, body)?).await
+}
+
 /// The phone opened its `downlink` stream (header already read). The
 /// platform's sink takes it only while this PC asked for the call's sound.
 pub(crate) async fn receive_downlink(
@@ -113,6 +121,14 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 || !shared.calls.get().is_some_and(|c| c.id == start.id && c.state == calls::ACTIVE)
             {
                 Envelope::error(ErrorCode::NotFound, "no such call in progress")
+            } else if shared.call_audio_was_lost(&start.id) {
+                // The phone already lost this call's sound once: asking again would only
+                // flip it back a moment later, as it did on a TECNO Spark 30 Pro (#1343).
+                tracing::info!("the call's sound stays on the phone: it was lost once this call");
+                Envelope::error(
+                    ErrorCode::Unsupported,
+                    "this phone stopped letting NectarLink reach this call's sound",
+                )
             } else {
                 // A call's sound comes first: a test in progress ends.
                 shared.stop_call_audio_test(&peer);
@@ -131,8 +147,18 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         }
         types::CALL_AUDIO_STOP => {
             // Either side: the phone stops carrying the sound, the PC stops playing it.
+            // A body that doesn't read is a plain stop, as from older devices.
+            let body = env.body::<CallAudioStop>().unwrap_or_default();
             shared.stop_call_audio(&peer);
-            tokio::task::spawn_blocking(move || platform.call_audio_stop_requested(&peer));
+            if body.lost() {
+                tracing::info!(
+                    detail = body.detail().unwrap_or("none"),
+                    "the phone lost the call's sound while the call went on"
+                );
+                tokio::task::spawn_blocking(move || platform.call_audio_lost(&peer));
+            } else {
+                tokio::task::spawn_blocking(move || platform.call_audio_stop_requested(&peer));
+            }
             if env.id.is_some() {
                 session.send(Envelope::empty(types::OK).reply_to(env.id)).await?;
             }
@@ -194,10 +220,10 @@ pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, uplink: bool) 
     if !allowed(shared, &session.peer) {
         return Err(Error::Denied);
     }
-    let (mut send, recv) = session.conn.open_bi().await.map_err(crate::error::net)?;
+    let (mut send, recv) = session.open_bi().await?;
     let op = if uplink { calls::OP_UPLINK } else { calls::OP_DOWNLINK };
     write_stream_header(&mut send, op).await?;
-    Ok(MirrorStream::spawn_stream(send, recv, true, false, None))
+    Ok(MirrorStream::spawn_stream(send, recv, true, false, None, None))
 }
 
 /// Hands each sound packet on until the stream ends or `call.audio.stop`.
@@ -217,9 +243,10 @@ async fn pump(
 async fn pump_until(
     stopped: &tokio::sync::Notify,
     mut send: SendStream,
-    mut recv: RecvStream,
+    recv: RecvStream,
     mut audio: impl FnMut(u64, Vec<u8>),
 ) {
+    let mut recv = tokio::io::BufReader::with_capacity(16 * 1024, recv);
     loop {
         let packet = tokio::select! {
             _ = stopped.notified() => break,
@@ -239,7 +266,7 @@ async fn pump_until(
             }
         }
     }
-    let _ = recv.stop(VarInt::from_u32(calls::AUDIO_STOPPED));
+    let _ = recv.into_inner().stop(VarInt::from_u32(calls::AUDIO_STOPPED));
     let _ = send.finish();
 }
 
@@ -278,9 +305,9 @@ pub(crate) async fn open_test(shared: &Arc<Shared>, session: &Session) -> Result
     if shared.call_audio_test_signal(&session.peer).is_none() {
         return Err(Error::NotFound);
     }
-    let (mut send, recv) = session.conn.open_bi().await.map_err(crate::error::net)?;
+    let (mut send, recv) = session.open_bi().await?;
     write_stream_header(&mut send, calls::OP_TEST_UPLINK).await?;
-    Ok(MirrorStream::spawn_stream(send, recv, true, false, None))
+    Ok(MirrorStream::spawn_stream(send, recv, true, false, None, None))
 }
 
 async fn write_stream_header(send: &mut SendStream, op: &str) -> Result<()> {
@@ -307,7 +334,7 @@ pub(crate) async fn receive_test_uplink(
         return refuse(send, recv);
     };
     let Some(session) = shared.session(&peer) else { return refuse(send, recv) };
-    let Ok((mut echo, echo_recv)) = session.conn.open_bi().await else { return refuse(send, recv) };
+    let Ok((mut echo, echo_recv)) = session.open_bi().await else { return refuse(send, recv) };
     let opened = async {
         write_stream_header(&mut echo, calls::OP_TEST_DOWNLINK).await?;
         write_packet(&mut echo, PacketKind::Config, 0, &config.to_cbor()).await
@@ -438,6 +465,20 @@ impl Shared {
         for signal in tests.into_values() {
             signal.notify_one();
         }
+    }
+
+    /// On a phone: it lost the sound of the call in progress while the call
+    /// went on, so that call stays on the phone ([`Shared::call_audio_was_lost`]).
+    pub(crate) fn call_audio_lost_now(&self) {
+        let call = self.calls.get().map(|c| c.id);
+        *self.call_audio_lost.lock().unwrap_or_else(|e| e.into_inner()) = call;
+    }
+
+    /// Whether the phone lost call `id`'s sound once already: its system
+    /// doesn't let the sound stay on a PC, so moving it again would only flip
+    /// back. Another call tries afresh.
+    pub(crate) fn call_audio_was_lost(&self, id: &str) -> bool {
+        self.call_audio_lost.lock().unwrap_or_else(|e| e.into_inner()).as_deref() == Some(id)
     }
 
     /// Ends the call sound arriving from `peer`, if any.

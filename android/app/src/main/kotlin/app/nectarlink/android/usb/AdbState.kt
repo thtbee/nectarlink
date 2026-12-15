@@ -1,11 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.usb
 
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.core.content.ContextCompat
+import app.nectarlink.android.R
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
  * Whether a computer could be reaching this phone through adb right now:
@@ -17,6 +26,48 @@ import androidx.core.content.ContextCompat
 internal object AdbState {
     private const val ADB_WIFI = "adb_wifi_enabled"
     private const val USB_STATE = "android.hardware.usb.action.USB_STATE"
+
+    enum class Wait(val message: Int) {
+        CABLE(R.string.notification_usb_only),
+        DEBUGGING(R.string.usb_turn_on_debugging),
+        PC(R.string.usb_waiting_pc),
+    }
+
+    fun waitingFor(cableIn: Boolean?, debugging: Boolean?): Wait = when {
+        cableIn != true -> Wait.CABLE
+        debugging == false -> Wait.DEBUGGING
+        else -> Wait.PC
+    }
+
+    fun waitingFor(context: Context): Wait = waitingFor(cableIn(context), runCatching {
+        Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED) == 1
+    }.getOrNull())
+
+    // A cable or setting can change without any change to the core's link state.
+    fun waitChanges(context: Context): Flow<Wait> = callbackFlow {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                trySend(waitingFor(context))
+            }
+        }
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                trySend(waitingFor(context))
+            }
+        }
+        val resolver = context.contentResolver
+        runCatching {
+            ContextCompat.registerReceiver(context, receiver, IntentFilter(USB_STATE), ContextCompat.RECEIVER_NOT_EXPORTED)
+        }
+        runCatching {
+            resolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ADB_ENABLED), false, observer)
+        }
+        trySend(waitingFor(context))
+        awaitClose {
+            runCatching { context.unregisterReceiver(receiver) }
+            runCatching { resolver.unregisterContentObserver(observer) }
+        }
+    }.distinctUntilChanged()
 
     fun mayBeConnected(context: Context): Boolean {
         val resolver = context.contentResolver
@@ -33,7 +84,21 @@ internal object AdbState {
      * phone fails to report ever stops a real PC.
      */
     internal fun decide(usbDebugging: Boolean, wirelessDebugging: Boolean, cableIn: Boolean?): Boolean =
-        wirelessDebugging || (usbDebugging && cableIn != false)
+        wirelessDebugging || usbCable(usbDebugging, cableIn)
+
+    /**
+     * Whether a PC could be reaching this phone over a USB cable: USB debugging on
+     * with a cable in. Elevated asks such a PC before Wireless debugging (#1272).
+     */
+    fun usbCableToPc(context: Context): Boolean {
+        val usbDebugging = runCatching {
+            Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 1
+        }.getOrDefault(false)
+        return usbCable(usbDebugging, cableIn(context))
+    }
+
+    /** USB debugging with a cable in; an unknown cable counts as in, as in [decide]. */
+    internal fun usbCable(usbDebugging: Boolean, cableIn: Boolean?): Boolean = usbDebugging && cableIn != false
 
     /** Whether a USB cable to a computer is in, from the last USB state Android sent; null when it never said. */
     private fun cableIn(context: Context): Boolean? = runCatching {

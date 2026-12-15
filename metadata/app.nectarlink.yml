@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# NectarLink's recipe for F-Droid, as it goes into fdroiddata
+# (https://gitlab.com/fdroid/fdroiddata, metadata/app.nectarlink.yml). It builds
+# the `fdroid` flavor: the GitHub build without its self-updater
+# (docs/technical/app-stores.md). The texts F-Droid shows come from
+# fastlane/metadata/android/ in this repository. For a new release, F-Droid's
+# checkupdates adds the build entry from the tag (AutoUpdateMode).
+Categories:
+  - Connectivity
+  - System
+License: GPL-3.0-or-later
+AuthorName: Bee
+SourceCode: https://github.com/thtbee/nectarlink
+IssueTracker: https://github.com/thtbee/nectarlink/issues
+Changelog: https://github.com/thtbee/nectarlink/blob/main/CHANGELOG.md
+Donate: https://buymeacoffee.com/thtbee_
+
+AutoName: NectarLink
+
+RepoType: git
+Repo: https://github.com/thtbee/nectarlink.git
+
+Builds:
+  # The first release with the `fdroid` flavor.
+  - versionName: 0.1.7
+    versionCode: 107999
+    commit: v0.1.7
+    subdir: android/app
+    srclibs:
+      - rustup@1.28.2
+    gradle:
+      - fdroid
+    # F-Droid signs it: the flavor is unsigned without our key.
+    output: build/outputs/apk/fdroid/release/app-fdroid-release-unsigned.apk
+    # The NDK and Rust the repository pins (android/app/build.gradle.kts,
+    # rust-toolchain.toml), and cargo-ndk as CI installs it.
+    ndk: 30.0.16248370
+    gradleprops:
+      - nectarlink.abis=arm64-v8a,armeabi-v7a,x86_64
+    # fdroidserver joins these with &&, in one shell.
+    build:
+      - bash $$rustup$$/rustup-init.sh -y --profile minimal --default-toolchain none
+      - . "$HOME/.cargo/env"
+      - (cd ../.. && (rustup show active-toolchain || rustup toolchain install))
+      - rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+      - cargo install --locked cargo-ndk --version 4.1.2
+
+# Releases are tagged vX.Y.Z. Gradle works the version out from Cargo.toml, which
+# checkupdates can't run, so it reads android/app/version.properties at the tag
+# (.github/scripts/set-version.sh writes it, and the build checks it matches).
+AutoUpdateMode: Version v%v
+UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
+UpdateCheckData: android/app/version.properties|versionCode=(\d+)|android/app/version.properties|versionName=(\S+)
+CurrentVersion: 0.1.7
+CurrentVersionCode: 107999

@@ -8,7 +8,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::win::{browser, shortcut};
+use crate::platform::{browser, shortcut};
 
 /// Formats a phone's own player plays.
 const PLAYABLE: &[&str] = &["mp4", "m4v", "mkv", "webm", "mov", "3gp", "ts"];

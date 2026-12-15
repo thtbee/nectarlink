@@ -1,22 +1,25 @@
 # Desktop Surfaces and Automation
 
-Beyond the main window, NectarLink integrates into Windows 11 with fast, low-overhead desktop surfaces and automation tools: the slide-out **`Shelf`** edge panel, **`Nectar Island`** at the top of your screen, the searchable cross-device **`Timeline`**, the global **`Command Palette`** (`Ctrl+Alt+Space`), rich **`Handoff`** for links, maps, videos, and documents, **`notify-when`** process completion alerts, a trigger-action **Rules Engine**, a local authenticated **HTTP API**, a **PowerToys Command Palette** extension, and the `nectarlink` command-line client.
+Beyond the main window, NectarLink integrates into your desktop on Windows, Linux and macOS with fast, low-overhead desktop surfaces and automation tools: the slide-out **`Shelf`** edge panel, **`Nectar Island`** at the top or bottom of your screen, the searchable cross-device **`Timeline`**, the global **`Command Palette`** (`Ctrl+Alt+Space`), rich **`Handoff`** for links, maps, videos, and documents, **`notify-when`** process completion alerts, a trigger-action **Rules Engine**, a local authenticated **HTTP API**, a **PowerToys Command Palette** extension, and the `nectarlink` command-line client.
 
 <p align="center">
   <img src="images/command-palette.png" alt="Global Command Palette open over the NectarLink window on Windows 11" width="760">
 </p>
 
+In a dialog, use **Tab** and **Shift+Tab** to move between controls. **Escape** closes the
+top dialog unless it needs an answer. Focus returns to the control that opened it.
+
 ## What You Need
 
 | Feature | Requirements |
 | :--- | :--- |
-| **`Shelf` edge panel (`Ctrl+Alt+S`)** | Windows 11 app running (window open or in the system tray). |
-| **`Nectar Island`** | Turn on **Nectar Island** in PC **Settings › General** (off by default). |
-| **Now playing from the tray icon** | Right-click the tray icon and pick **Now playing**. Left-click, middle-click, hover and the mouse wheel can be set up in PC **Settings › General**. |
+| **`Shelf` edge panel (`Ctrl+Alt+S`)** | The PC app running (window open or in the system tray). |
+| **`Nectar Island`** | Turn on **Nectar Island** in PC **Settings › General** (off by default; on a Mac it's on, in the menu bar). |
+| **Now playing from the tray icon** | Right-click the tray icon and pick **Now playing** (on a Mac, click the menu bar icon). Left-click, double-click, middle-click, hover and the mouse wheel can be set up in PC **Settings › General**. |
 | **`Timeline`** | Enabled by default on both Windows and Android (retains up to 5,000 items or 90 days by default). |
-| **`Command Palette` (`Ctrl+Alt+Space`)** | Windows 11 app running (window open or in the system tray). |
+| **`Command Palette` (`Ctrl+Alt+Space`)** | The PC app running (window open or in the system tray). |
 | **Rich `Handoff` (links, maps, video timestamps, documents)** | `Standard` power level. **Files** toggle enabled in PC **Settings › Files**. |
-| **`notify-when` task alerts & CLI (`nectarlink`)** | Windows 11 app running in the same user session. |
+| **`notify-when` task alerts & CLI (`nectarlink`)** | The PC app running in the same user session. |
 | **Trigger-action automations** | Configured in PC **Settings › Shortcuts and rules › Trigger-action rules**. |
 | **Local automation API (`127.0.0.1:53320`)** | Turn on **Local automation API** in PC **Settings › Connection** (off by default). |
 
@@ -24,27 +27,46 @@ Beyond the main window, NectarLink integrates into Windows 11 with fast, low-ove
 
 ### 1. The `Shelf` Slide-Out Edge Panel and Flick to Send
 
-The `Shelf` is a lightweight edge panel on your PC that gives you instant drag-and-drop access to your phone's recent items without switching windows or stealing keyboard focus from your current app:
+The `Shelf` is a lightweight edge panel on your PC with your clipboard history and your phone's recent items, ready to copy, send or drag into another app:
 
 <p align="center">
   <img src="images/shelf-panel.png" alt="The slide-out Shelf edge panel showing the latest photo, screenshot, clipboard item, and recent files" width="760">
 </p>
 
-1. Press **`Ctrl+Alt+S`** from any application (or flick a file toward the screen edge) to slide out the `Shelf`.
-2. The `Shelf` displays four live slots from your connected phone:
-   - **Latest photo**
-   - **Latest screenshot**
-   - **Current clipboard**
-   - **Recent received files**
-3. **Drag out to any app**: Drag any item out of the `Shelf` directly into an email, document, browser upload box, chat window, or File Explorer folder.
-4. **Drop or Flick in to send**: Drag any file, folder, image, or text selection from your PC into the `Shelf` (or flick a file toward the `Shelf` screen edge) to send it straight to your phone, with a 3-second **Undo** option.
-5. Press **Escape** or click outside the `Shelf` to hide it. When hidden, the `Shelf` unloads its QML surface completely so it uses zero background GPU or memory overhead.
+1. Press **`Ctrl+Alt+S`** from any application (or flick a file toward the screen edge) to slide out the `Shelf`. It takes the keyboard, so you can type a search straight away (`Ctrl+F` goes back to the search box).
+2. The top row has the device the `Shelf` sends to and the search box. Under it, **All**, **Text**, **Links**, **Images** and **Files** show one kind of item at a time. Search looks at a clip's text and the device it came from.
+3. **Clips**: **Pinned** clips stay at the top, in the order you give them, and **Recent** clips follow, newest first. **Copy** or double-clicking a clip puts it back on the clipboard. The clip's menu pins or unpins it, sends it, edits its text, moves a pinned clip up or down, or deletes it. An edit changes the clip on this PC only. In **All**, with nothing in the search box, drag a pinned clip by its handle to reorder; the order stays after a restart.
+4. **Clear history** offers four time ranges that preserve pins, plus **Clear all history**, which asks before deleting every saved clip.
+5. **Files** shows the **Latest photo** and **Latest screenshot** from your phone and your **Recent received files**.
+6. **Drag out to any app**: Drag any item out of the `Shelf` directly into a browser text field, email, document, upload box, chat window, or File Explorer folder.
+7. **Drop or Flick in to send**: Drag any file, folder, image, or text selection from your PC into the `Shelf` (or flick a file toward the `Shelf` screen edge) to send it straight to your phone, with a 3-second **Undo** option.
+8. **Pick where it sends**: The name next to the search box is the device it sends to. With more than one device paired, click it, or press `Enter` or `Down` with it focused, for a list of your devices, and pick another. The `Shelf` remembers your pick on this PC, and sends there even while that device is offline: what you drop waits for it. A send waiting out its **Undo** goes to the device you picked when you sent it, even if you pick another meanwhile. Until you pick one, it sends to the device the window shows when it's connected, or else to one that is.
+9. Press **Escape**, click **Close**, or click outside the `Shelf` to hide it. To keep it open while you work in another window, for example to drag files in from File Explorer, click the pin at its top; click it again to let a click outside close it. When hidden, the `Shelf` unloads its QML surface completely so it uses zero background GPU or memory overhead.
+
+Drag the header to move the `Shelf` and its bottom corner to resize it. It opens with the same
+size and place next time, even after a restart, and comes back onto a screen you still have if
+one is unplugged or its scaling changes. On Wayland the desktop decides where it goes, so only its
+size is kept, and with layer-shell it stays docked at the right edge.
+
+Under **Settings › Clipboard › Shelf**, **Close Shelf after copying** hides the `Shelf` after you
+copy a saved clip, unless it's pinned open. **Close Shelf after leaving it** sets how long an
+unpinned `Shelf` waits before closing after you click away: **Immediately** (the default),
+**5 seconds**, **15 seconds**, **30 seconds**, **1 minute**, **5 minutes** or **15 minutes**.
+During the delay the `Shelf` stays open and usable, and coming back to it cancels the countdown; a
+pinned `Shelf` ignores the delay, and **Escape** and **Close** still hide it at once. Turn off
+**Show which device each clip came from** (on by default) to hide the device label under clips in
+the `Shelf` while keeping the time. On Windows, **Open Shelf at screen edge** opens it
+when the pointer reaches the left or right edge of the main screen. Pick where on the edge the
+trigger sits, how tall and how thick it is, and whether a neutral or accent line marks it. Move
+the pointer away from the trigger and the `Shelf` to close it, or pin it to keep it open; once
+you click in it to search, it stays until you click outside it. The trigger waits while a
+full-screen app or game is in front, and costs nothing while it's off.
 
 ### 2. `Nectar Island`
 
-`Nectar Island` is an optional compact pill at the top center of your primary monitor that surfaces live phone activity without covering your workspace in notification popups. On Linux with Wayland, the desktop decides where it opens, which on GNOME may not be the top of the screen; drag the pill to move it, and the `Shelf` by its header.
+`Nectar Island` is an optional compact pill at the top or bottom of your primary monitor (top center by default) that surfaces live phone activity without covering your workspace in notification popups. On Linux with Wayland, a build with LayerShellQt (the Nix package, or one built from source with it installed) docks the Island, the `Shelf` and the laser dot on desktops that support layer-shell, such as KDE Plasma, Sway, Hyprland and Niri, just as on X11. Elsewhere, and always on GNOME, the desktop decides where it opens, which may not be the top of the screen; drag the pill to move it, and the `Shelf` by its header. On Niri the Island hides as soon as it's idle, and a window rule keeps it in one place: see [Niri and Noctalia](niri-and-noctalia.md). On a Mac it lives in the menu bar unless you pick the pill (see [On a Mac](#on-a-mac-in-the-menu-bar)).
 
-On macOS the pill sits just below the menu bar, on every Space, and stays there when another app is in front and when NectarLink has no window open. It doesn't show over a full-screen app.
+On a Mac, with **Floating** picked under **Island style**, the pill sits just below the menu bar (or just above the Dock when set to **Bottom**), on every Space, and stays there when another app is in front and when NectarLink has no window open. It never covers the menu bar, a menu or the camera housing, even with the menu bar set to hide, and it doesn't show over a full-screen app. With **Alerts** on, a new phone notification shows in the pill instead of as a banner, so it never shows twice; while a call, a transfer or a song is on the pill, notifications come as banners as usual.
 
 To set it up:
 
@@ -54,11 +76,27 @@ To set it up:
    - **Transfers** (on by default): Live file transfer progress bars and `Waiting to send` count.
    - **Media** (on by default): Now-playing track artwork, title, and transport controls.
    - **Alerts** (off by default): Phone notifications, one-time verification codes, active timers/Live Updates, and incoming voice recordings.
-3. Hover over or click `Nectar Island` to expand its interactive controls, or let it collapse back into a minimal pill when idle. `Nectar Island` automatically hides itself when you are running a full-screen game or video, or when Windows Do Not Disturb is active.
+3. Hover over or click `Nectar Island` to expand its interactive controls, or let it collapse back into a minimal pill when idle.
+4. Pick where it sits under **Island edge** (**Top** or **Bottom**, just above the taskbar) and **Island position** (**Left**, **Center** or **Right**). On Wayland without layer-shell, such as GNOME, drag the pill instead.
+
+To choose when the pill shows, use **Island shows** in **Settings › General**: **Always** (with nothing on it shows your phone's name, and a click opens NectarLink), **While something's on** (the default), or **Briefly**, which shows it for a few seconds when a song, transfer or notification starts and then hides it until the next one. Calls stay shown with **Briefly** too. To keep it small on any system, turn on **Small pill**: it shows only what's on, opens whole when you point at it, and shows whole for a few seconds when something new starts. **Island size** makes the whole pill **Small**, **Normal** or **Large**.
+
+On Windows, `Nectar Island` keeps out of the way, like the Dynamic Island on a phone. When a window sits under it, the pill gets small, showing only what's on (the album art, a transfer's progress, a call's time), and clicks go straight through it to the window, so the buttons under it keep working. To use the Island, rest the pointer on it for a moment: it comes back whole and stays until the pointer leaves. A new song, call, transfer or notification shows it whole for a few seconds, still letting clicks through. In front of a full-screen game, video or presentation it hides, except for calls. Turn this off with **Keep out of the way** in **Settings › General**.
 
 To put the media pill away without pausing playback, hover it and click **×**, or middle-click the pill. That session stays hidden from Nectar Island through short pauses, until it closes or pauses for more than five minutes, or a different player starts; calls, transfers, and notifications still show.
 
 Clicking **×** on an expanded transfer pill opens a menu to either **Hide from Island** (keeping the transfer running) or **Cancel transfer**.
+
+#### On a Mac: in the menu bar
+
+On a Mac, `Nectar Island` lives in the menu bar, the way macOS shows its own Live Activities, and it's on by default. NectarLink's menu bar icon shows what's live: a phone and the call's time (with the caller's name when there's room), a transfer's percentage, or a small note while something plays. Nothing more; with nothing live it's the usual icon.
+
+- Click the icon while something is live to open the Island's card under it, with **Answer** and **Hang up**, the transfer's progress, or the player's controls. Click the icon again, or anywhere outside NectarLink, to close it. Opening it doesn't bring NectarLink to the front.
+- A ringing call opens the card by itself. When the icon can't be seen (behind the camera housing on a full menu bar, hidden in the menu bar settings, behind a full-screen app, or with the menu bar set to hide), the call rings as a notification instead.
+- Notifications stay notifications; the menu bar icon doesn't show them.
+- Right-click or Control-click the icon for its menu, which also has **Now playing**. With nothing live, a click opens the menu too.
+- To turn it off, switch off **Nectar Island** in **Settings › General**. **Island triggers** choose whether calls, transfers and media show.
+- For the floating pill instead, pick **Floating** under **Island style**, right below the switch. The menu bar icon then stays as it is, and the pill shows what's live, as described above. Pick **In the menu bar** to come back. If you turned the pill on before, it stays.
 
 ### 3. Cross-Device `Timeline`
 
@@ -101,7 +139,7 @@ Press **`Ctrl+Alt+Space`** from anywhere in Windows to open NectarLink's `Comman
 
 `Handoff` lets you start reading, watching, navigating, or editing on one device and continue immediately on the other:
 
-- **Web links**: Share any URL from your phone's browser to your PC via the Android share sheet (or send a URL from your PC via the `Command Palette` or `nectarlink send <url>`). The phone shows the link and the PC it goes to; after you tap **Open**, it opens in the default browser on the receiving device. Each device can turn off opening links from the other, in PC **Settings › Files** and in the phone's **Settings › Devices**.
+- **Web links**: Share any URL from your phone's browser to your PC via the Android share sheet (or send a URL from your PC via the `Command Palette` or `nectarlink send <url>`). The phone shows the link and the PC it goes to; after you tap **Open**, it opens in the default browser on the receiving device. Each device can turn off opening links from the other, in PC **Settings › Files** and in the phone's **Settings › <device>**.
 - **Maps and street addresses**: Share a Google Maps link or `geo:` location URI between devices to open that location directly in Maps.
 - **Video links with playback timestamp**: When you share a YouTube, Vimeo, or Twitch link (or run `nectarlink send <url> --at-seconds 142`), NectarLink attaches the current playback position so the receiving device offers a **Continue watching** action that resumes the video at the exact second you left off.
 - **Documents (`--open` / `Shift+Drop`)**: Hold **`Shift`** while dropping a document onto NectarLink (or run `nectarlink send report.pdf --open`) to transfer the file and open it automatically in the default viewer on the receiving device as soon as the transfer finishes.
@@ -147,29 +185,49 @@ For power users who use **PowerToys Command Palette**, **AutoHotkey**, **Raycast
    - `POST /v1/play-on-phone`: Play what this PC plays on the phone.
    - `POST /v1/camera`: Trigger Continuity Camera (`"photo"` or `"scan"`).
    - `GET /v1/timeline`: Query recent cross-device `Timeline` entries.
-5. A companion **PowerToys Command Palette** extension in `tools/powertoys-cmdpal/` connects to this API so you can invoke NectarLink actions directly from PowerToys.
+5. A companion **PowerToys Command Palette** extension in `tools/powertoys-extension/` connects to this API so you can invoke NectarLink actions directly from PowerToys.
 
 ### 9. Now Playing from the Tray Icon
 
 Control what plays on your phone or this PC without opening the main window.
 
-1. Right-click the tray icon and pick **Now playing**. A small flyout opens beside the icon, on the screen and taskbar edge that hold the tray.
+1. Right-click the tray icon and pick **Now playing** (on a Mac, click the menu bar icon, or Control-click it while something is live). A small flyout opens beside the icon, on the screen and taskbar edge that hold the tray.
 2. It shows the same card as Home: title, artist or app, artwork, previous, play or pause, next, and the seek bar, volume and player switcher when the player has them.
 3. On Windows, for something playing on this PC, click the artwork, the title or the open button to bring the app that plays it to the front (Spotify, a browser, a media player), or open it when it isn't running. The flyout closes. The card's own expand button shows more controls.
 4. Click outside it, switch to another window or press **Esc** to close it. Opened by hovering, or while a full-screen app runs, it doesn't take focus until you click it.
 5. In PC **Settings › General**, pick what the tray icon does:
-   - **Tray left-click**: open NectarLink (default) or Now playing.
-   - **Tray middle-click**: nothing (default), play or pause, or Now playing.
+   - **Tray left-click**, **Tray double-click**, **Tray middle-click** and **Tray middle double-click**: open NectarLink, show or hide its window, the Command palette, a page (Messages, Calls, Notifications, Photos, Apps or Deck), Now playing, play or pause, the previous or next track, the player's app, the Shelf, Send files, the phone's screen, or nothing, and on Windows the tray menu. By default a left-click and a double-click open NectarLink and the middle clicks do nothing. One click only waits to see if a second follows when the double-click does something different.
    - **Tray hover** (Windows): off (default) or Now playing after a short pause. It takes the place of the icon's tooltip.
    - **Tray mouse wheel** (Windows): nothing (default) or the volume of what's playing, the phone first when both play.
 
+### 10. A Tray Icon Just for What's Playing
+
+On Windows and Linux, a second tray icon can sit beside NectarLink's own, just for media. It's off until you turn it on.
+
+1. In PC **Settings › General**, turn on **Media tray icon**.
+2. The icon shows the Pause sign while something plays and the Play sign while it's paused.
+3. On Windows, rest the pointer on it and **Now playing** opens beside it after a short pause, the same flyout as the main icon's, in place of a tooltip. A pointer passing over it opens nothing. Move onto the flyout to use it; it closes shortly after the pointer leaves both. With nothing playing, the tooltip says so instead. To get the tooltip back, set **Media icon hover**, below **Media tray icon**, to **Off**; it's separate from the main icon's **Tray hover**. On Linux, resting the pointer shows the title, the artist, the app and where it plays: on your phone (by its name) or on this PC.
+4. Click it to play or pause. Middle-click it for the next track, or double middle-click it for the one before; a middle-click waits a moment to see if a second follows. With **Now playing** open from a hover, a click keeps it open to show the change until you click elsewhere.
+   - To change what a click does, pick it under **Media icon left-click**, **Media icon double-click**, **Media icon middle-click** or **Media icon middle double-click**, below **Media tray icon**. The choices are the main tray icon's. **Open the player's app** brings the app playing on this PC to the front, or opens it, on Windows, and shows a player that hides in the notification area (such as AIMP) again; for a phone's player, and on Linux, it opens **Now playing**.
+5. Right-click it for **Previous**, **Play** or **Pause**, **Next** and **Open Now playing**. Items the player can't do are grayed out. On Linux, **Open Now playing** is how you open the flyout from this icon.
+6. It acts on the same player as the main tray icon's middle-click and wheel, and **Now playing** shows that player too. It remembers the player you last played, paused or skipped from NectarLink (or picked in **Now playing**), so with nothing playing, Play resumes that one and not another paused app. A player that starts playing takes over, whether you started it in NectarLink or in its own app. Otherwise it's something playing on the phone first, then on this PC, then whatever is paused.
+7. When nothing plays, it goes away and comes back with the next song. Turn on **Keep it when nothing plays** to keep it, faint, in the tray; its menu still opens **Now playing**.
+8. On Windows 11, a new tray icon may start with the hidden icons. Drag it onto the taskbar, or turn it on under **Windows Settings › Personalization › Taskbar › Other system tray icons**. It turns white or black to match the taskbar.
+9. On Linux it's a second tray icon next to NectarLink's (a StatusNotifierItem on most desktops). Desktops that recolor tray icons, such as KDE Plasma, show it in the panel's colors.
+
+The main tray icon keeps its own ways to open **Now playing**: its menu, a click you set, and **Tray hover**.
+
 ## What the Options Do
 
-- **Nectar Island** and **Island triggers** (`Settings › General` on PC, default: **Off**): Enables the top-of-screen activity pill and selects which triggers (`Calls`, `Transfers`, `Media`, `Alerts`) expand it.
+- **Nectar Island** and **Island triggers** (`Settings › General` on PC, default: **Off**, on a Mac **On** in the menu bar): Enables the activity pill (on a Mac, the live status on the menu bar icon) and selects which triggers (`Calls`, `Transfers`, `Media`, `Alerts`) show. In the Mac's menu bar there's no `Alerts`: notifications stay banners.
+- **Island style** (`Settings › General` on a Mac, default: **In the menu bar**): The live status on the menu bar icon with the Island's card under it, or **Floating** for the pill below the menu bar.
 - **Command palette / File shelf / Take photo / Scan document shortcuts** (`Settings › Shortcuts and rules` on PC): Customizes the global Windows hotkeys (`Ctrl+Alt+Space`, `Ctrl+Alt+S`, `Ctrl+Alt+C`, `Ctrl+Alt+D`), with a **Reset** button next to each.
 - **Trigger-action rules** (`Settings › Shortcuts and rules` on PC): Manages "When X, Do Y" automation rules.
-- **Cross-device timeline** (`Settings › Storage and privacy` on PC and `Settings › Features & Data › Data & storage` on Android, default: **90d**): Sets auto-purge retention (**30d**, **90d**, **1y**, or **All** up to 5,000 items) and provides a **Clear** button.
-- **Tray left-click / middle-click / hover / mouse wheel** (`Settings › General` on PC, defaults: **Open NectarLink**, **Nothing**, **Off**, **Nothing**): What the tray icon does besides its right-click menu.
+- **Cross-device timeline** (`Settings › Storage and privacy` on PC and `Settings › Storage and privacy` on Android, default: **90d**): Sets auto-purge retention (**30d**, **90d**, **1y**, or **All** up to 5,000 items) and provides a **Clear** button.
+- **Tray left-click / double-click / middle-click / middle double-click / hover / mouse wheel** (`Settings › General` on PC, defaults: **Open NectarLink**, **Open NectarLink**, **Nothing**, **Nothing**, **Off**, **Nothing**): What the tray icon does besides its right-click menu.
+- **Media tray icon** and **Keep it when nothing plays** (`Settings › General` on PC, Windows and Linux, default: **Off** for both): A second tray icon for what's playing, and whether it stays when nothing plays.
+- **Media icon hover** (`Settings › General` on PC, Windows, shown when the media tray icon is on, default: **Now playing**): Whether resting the pointer on the media tray icon opens **Now playing** or shows its tooltip.
+- **Media icon left-click / double-click / middle-click / middle double-click** (`Settings › General` on PC, shown when the media tray icon is on, defaults: **Play or pause**, **Play or pause**, **Next track**, **Previous track**): What each click on the media tray icon does.
 - **Local automation API** (`Settings › Connection` on PC, default: **Off**, port `53320`): Starts or stops the localhost HTTP server and configures its TCP port (`1024` to `65535`).
 
 ## Data and Privacy
@@ -182,3 +240,4 @@ Control what plays on your phone or this PC without opening the main window.
 - **Global Hotkey Conflicts**: If another Windows application has already registered `Ctrl+Alt+Space`, `Ctrl+Alt+S`, `Ctrl+Alt+C`, or `Ctrl+Alt+D` as a system-wide hotkey, you can assign any non-conflicting `Ctrl`/`Alt`/`Shift`/`Win` key combination in **Settings › Shortcuts and rules**.
 - **No Windows Widgets board widget yet**: NectarLink doesn't offer a widget in the Windows 11 `Win+W` Widgets board. The taskbar **Jump List** works on all installs, and on Android the **PC at a glance**, **Now playing**, **Quick actions** and **From your PC** home-screen widgets work on all devices.
 - **Tray hover and mouse wheel are Windows only**: On Linux the tray icon reports clicks but not hover or scrolling, so those two settings aren't shown. The tray settings aren't on macOS yet.
+- **The media tray icon has no wheel action yet**: Scrolling over it does nothing. Hovering opens **Now playing**, and **Media icon hover** shows, only on Windows, since Linux tray icons don't report hover. **Open the player's app** can bring up the app only on Windows. It isn't on macOS, where the menu bar icon is changing.

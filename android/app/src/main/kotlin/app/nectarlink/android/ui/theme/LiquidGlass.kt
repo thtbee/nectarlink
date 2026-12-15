@@ -78,15 +78,16 @@ fun Modifier.liquidGlass(
     rimColor: Color,
     dark: Boolean,
 ): Modifier {
+    val shaderActive = enabled && backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     val origin = remember { mutableStateOf(Offset.Zero) }
     return this
-        .onGloballyPositioned { origin.value = it.positionInRoot() }
+        .then(if (shaderActive) Modifier.onGloballyPositioned { origin.value = it.positionInRoot() } else Modifier)
         .drawWithCache {
             val r = cornerRadius.toPx().coerceAtMost(size.minDimension / 2f)
             val cr = CornerRadius(r, r)
             val path = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, cr)) }
             val stroke = Stroke(width = 1.dp.toPx())
-            val glassLayer = if (enabled && backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val glassLayer = if (shaderActive) {
                 obtainGraphicsLayer().also {
                     it.renderEffect = Lens.effect(
                         width = size.width,

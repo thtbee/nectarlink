@@ -3,6 +3,8 @@ package app.nectarlink.android.banking
 
 import app.nectarlink.android.banking.AssistDecider.Action
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AssistDeciderTest {
@@ -27,6 +29,16 @@ class AssistDeciderTest {
         // Already on: stays, and a pending off is dropped.
         assertEquals(Action.NONE, decide(inUse = true, on = true))
         assertEquals(Action.NONE, decide(inUse = true, on = true, now = true))
+    }
+
+    @Test
+    fun thePcsMouseOnThePhoneIsUsingIt() {
+        // Beside this PC: its keys type on the phone, so Assist is wanted to
+        // hide the phone's keyboard as they do (#892).
+        assertTrue(AssistDecider.inUse(streaming = false, typingPcs = 0, pointerPcs = 1))
+        assertTrue(AssistDecider.inUse(streaming = true, typingPcs = 0, pointerPcs = 0))
+        assertTrue(AssistDecider.inUse(streaming = false, typingPcs = 2, pointerPcs = 0))
+        assertFalse(AssistDecider.inUse(streaming = false, typingPcs = 0, pointerPcs = 0))
     }
 
     @Test

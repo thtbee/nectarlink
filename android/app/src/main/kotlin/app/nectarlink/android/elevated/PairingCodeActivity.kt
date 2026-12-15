@@ -37,6 +37,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.Preferences
+import app.nectarlink.android.ui.finishOverlay
 import app.nectarlink.android.ui.theme.NectarlinkTheme
 
 /**
@@ -67,7 +68,7 @@ class PairingCodeActivity : ComponentActivity() {
                     PairingNotification.pair(this, code) { why ->
                         runOnUiThread {
                             if (why == null) {
-                                finish()
+                                finishOverlay()
                             } else {
                                 message = why
                                 pairing = false
@@ -77,7 +78,7 @@ class PairingCodeActivity : ComponentActivity() {
                 }
             }
             NectarlinkTheme(appearance = appearance) {
-                Dialog(onDismissRequest = ::finish) {
+                Dialog(onDismissRequest = ::finishOverlay) {
                     Surface(
                         shape = RoundedCornerShape(28.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -133,8 +134,9 @@ class PairingCodeActivity : ComponentActivity() {
 
         /** Opens this beside what's on screen, where Android can split it. */
         private const val BESIDE = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
+        internal const val LAUNCH_FLAGS = BESIDE or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
 
-        fun intent(context: Context): Intent = Intent(context, PairingCodeActivity::class.java).addFlags(BESIDE)
+        fun intent(context: Context): Intent = Intent(context, PairingCodeActivity::class.java).addFlags(LAUNCH_FLAGS)
 
         /** What a notification's Type the code opens. */
         fun pendingIntent(context: Context, requestCode: Int): PendingIntent = PendingIntent.getActivity(

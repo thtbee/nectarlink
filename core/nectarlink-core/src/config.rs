@@ -55,6 +55,11 @@ pub struct NodeConfig {
     /// How connections pace bulk data (file transfers): the congestion
     /// controller and the flow-control windows.
     pub transport: TransportTuning,
+    /// Tests only (the `test-support` feature): keep each connection on the
+    /// path it opened on, so it doesn't move to the direct path two test nodes
+    /// on one machine also have.
+    #[cfg(feature = "test-support")]
+    pub pin_first_path: bool,
 }
 
 /// The congestion controller for connections.
@@ -151,6 +156,8 @@ impl NodeConfig {
             private_clip_lifetime: std::time::Duration::from_secs(60),
             adb_server: None,
             transport: TransportTuning::from_env(),
+            #[cfg(feature = "test-support")]
+            pin_first_path: false,
         }
     }
 }
@@ -220,6 +227,19 @@ pub trait Platform: Send + Sync + 'static {
         self.set_clipboard(text)
     }
 
+    /// Put text the sender keeps out of clipboard history
+    /// (`ClipSet::no_history`) on this device's clipboard. Defaults to
+    /// [`Platform::set_clipboard_rich`]; a device whose clipboard is itself a
+    /// record (a server's clipboard file) refuses it.
+    fn set_clipboard_no_history(
+        &self,
+        text: &str,
+        html: Option<&str>,
+        rtf: Option<&str>,
+    ) -> Result<(), String> {
+        self.set_clipboard_rich(text, html, rtf)
+    }
+
     /// Put a password or the like on this device's clipboard, marked private so
     /// clipboard tools leave it alone. Defaults to [`Platform::set_clipboard`].
     fn set_clipboard_private(&self, text: &str) -> Result<(), String> {
@@ -236,13 +256,20 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device has no clipboard".into())
     }
 
-    /// Requests a fresh biometric prompt for an already locked, signed-in session.
-    fn unlock_from_phone(&self, _phone: crate::DeviceId) -> bool {
-        false
+    /// Put an image on the active clipboard without adding it to history.
+    fn set_clipboard_image_no_history(&self, mime: &str, bytes: &[u8]) -> Result<(), String> {
+        self.set_clipboard_image(mime, bytes)
     }
 
-    /// Lock or sleep this PC (a paired phone asked). Runs after the phone
-    /// got its answer. `Err` holds a reason for logs.
+    /// Requests a fresh biometric prompt for an already locked, signed-in
+    /// session. `Err` says which check failed, for the phone to show.
+    fn unlock_from_phone(&self, _phone: crate::DeviceId) -> Result<(), crate::unlock::FromPhoneRefusal> {
+        Err(crate::unlock::FromPhoneRefusal::NotReady)
+    }
+
+    /// Lock or sleep this PC (a paired phone asked). A lock runs before the
+    /// phone gets its answer, which says whether it worked; the others run
+    /// after it. `Err` holds a reason for logs.
     fn power(&self, _action: crate::actions::PowerAction) -> Result<(), String> {
         Err("this device doesn't lock or sleep on request".into())
     }
@@ -323,6 +350,12 @@ pub trait Platform: Send + Sync + 'static {
         None
     }
 
+    /// Keep PC screen starts and stops in control-stream order. Opt in only
+    /// when the callbacks schedule capture without waiting for user consent.
+    fn ordered_pc_mirror_control(&self) -> bool {
+        false
+    }
+
     /// A PC asked for this phone's screen: ask the user, then (if they
     /// agree) stream it with [`Node::mirror_open`](crate::Node::mirror_open).
     /// Or, with `options.app`, for an app in a window of its own: run it on
@@ -337,9 +370,19 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device doesn't share its screen".into())
     }
 
-    /// This PC's screens, the main one first, for a phone to pick the one it
-    /// views (`mirror.displays`). None where it can only share the main one.
-    fn mirror_displays(&self) -> Vec<crate::MirrorDisplay> {
+    /// This PC's app windows, for a phone to pick one to view (`mirror.windows`).
+    fn mirror_windows(&self, _previews: bool) -> Vec<crate::MirrorWindow> {
+        Vec::new()
+    }
+
+    /// Screens available to this phone, default first (`mirror.displays`).
+    /// None where it can only share the main one. A portal-based platform may
+    /// return none until the phone's session is granted.
+    fn mirror_displays(
+        &self,
+        _peer: &nectarlink_protocol::DeviceId,
+        _want_previews: bool,
+    ) -> Vec<crate::MirrorDisplay> {
         Vec::new()
     }
 
@@ -356,6 +399,20 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device doesn't uninstall apps".into())
     }
 
+    /// A paired PC asked to do `action` (one of
+    /// `nectarlink_protocol::messages::app_manage::ACTIONS`) to `pkg`, an app
+    /// of the phone's main user (`mirror.apps.manage`, #762). The core has
+    /// checked the PC may mirror and the message; the phone checks its own
+    /// switch and the apps it protects. `Ok` once it's done.
+    fn app_manage_requested(
+        &self,
+        _peer: &nectarlink_protocol::DeviceId,
+        _pkg: &str,
+        _action: &str,
+    ) -> Result<(), crate::AppManageRefusal> {
+        Err(crate::AppManageRefusal::Unsupported)
+    }
+
     /// A paired phone asked this PC to play its sound (`mirror.listen.ask`, #398).
     fn phone_sound_asked(&self, _peer: &nectarlink_protocol::DeviceId) {}
 
@@ -364,6 +421,13 @@ pub trait Platform: Send + Sync + 'static {
     /// `mirror.virtual_display` for app windows). Must return quickly.
     fn mirror_input(&self, _peer: &nectarlink_protocol::DeviceId, _session: u32, _input: crate::MirrorInput) {
     }
+
+    /// The stylus of a phone viewing this PC's screen, as a pen tablet
+    /// (checked: this PC offers `mirror.pen`, shares its screen with that
+    /// phone and takes its input). `samples` are the ones not had before,
+    /// oldest first, and none when the phone only repeated itself to say the
+    /// pen is still where it was. Runs for every pen datagram: must not block.
+    fn mirror_pen(&self, _peer: &nectarlink_protocol::DeviceId, _samples: &[crate::PenSample]) {}
 
     /// The PC's mouse came over the edge of its screen to this phone
     /// (`pointer.enter`), at `edge`, `y` of the way down: show a pointer of
@@ -391,6 +455,11 @@ pub trait Platform: Send + Sync + 'static {
 
     /// The PC's decoder needs a fresh start: encode a keyframe next.
     fn mirror_keyframe_requested(&self, _peer: &nectarlink_protocol::DeviceId, _session: u32) {}
+
+    /// The PC clicked a notification (its key) of the app in its window
+    /// `session`, which is open: open its screen there (#879). Must return
+    /// quickly.
+    fn mirror_open_notification(&self, _peer: &nectarlink_protocol::DeviceId, _session: u32, _key: &str) {}
 
     /// The PC resized an app window (`session` != 0): resize its display and
     /// restart its encoder at `width × height` pixels, the app drawing at
@@ -427,9 +496,20 @@ pub trait Platform: Send + Sync + 'static {
     }
 
     /// The apps a PC may open in windows of their own (launchable ones),
-    /// with small PNG icons (a PC asked).
-    fn phone_apps(&self) -> Result<Vec<crate::PhoneApp>, String> {
+    /// with small PNG icons (a PC asked). With `with_off`, also the launchable
+    /// apps the user turned off, marked `off`, for a PC that may turn them on
+    /// again (#762).
+    fn phone_apps(&self, _with_off: bool) -> Result<Vec<crate::PhoneApp>, String> {
         Err("this device doesn't open apps in windows".into())
+    }
+
+    /// Every app of the phone's main user, for a PC that looks after them
+    /// (`mirror.apps.all`, #762): preinstalled ones and ones without an icon
+    /// too, turned off and removed ones, each marked (`system`, `off`,
+    /// `removed`, `no_launcher`). No icons needed. Only a phone that offers
+    /// `mirror.apps.all` is asked.
+    fn all_phone_apps(&self) -> Result<Vec<crate::PhoneApp>, String> {
+        Err("this device doesn't list all its apps".into())
     }
 
     /// This phone's latest conversations, newest first (a PC asked).
@@ -487,6 +567,21 @@ pub trait Platform: Send + Sync + 'static {
         self.send_sms_with_attachments(to, body, attachments)
     }
 
+    /// One group text (MMS) to everyone in `to`, so their replies go to the
+    /// group (#720; offered as `sms.group`), on the SIM `sim` (an id from
+    /// [`sms_sims`](Self::sms_sims)) or the default. Checked like
+    /// [`send_sms_with_attachments`](Self::send_sms_with_attachments), with
+    /// at least two numbers.
+    fn send_group_sms(
+        &self,
+        _to: &[String],
+        _body: &str,
+        _attachments: &[crate::SmsAttachment],
+        _sim: Option<&str>,
+    ) -> Result<(), String> {
+        Err("group texts aren't supported on this device".into())
+    }
+
     /// Marks the received texts of the conversation `thread` read in the
     /// phone's own messages (a PC asked; offered as `sms.mark_read`).
     fn sms_mark_read(&self, _thread: &str) -> Result<(), String> {
@@ -502,8 +597,11 @@ pub trait Platform: Send + Sync + 'static {
 
     /// Deletes the conversation `thread`, or only the messages `messages`
     /// (ids from `sms_messages`) of it, from the phone's own messages (a PC
-    /// asked, after its user chose to; offered as `sms.delete`).
-    fn sms_delete(&self, _thread: &str, _messages: &[String]) -> Result<(), String> {
+    /// asked, after its user chose to; offered as `sms.delete`). `before` (ms)
+    /// comes with a whole conversation and only then: only what's dated up to
+    /// the end of that second goes, so a text that arrived after the PC last
+    /// looked stays.
+    fn sms_delete(&self, _thread: &str, _messages: &[String], _before: Option<i64>) -> Result<(), String> {
         Err("this device can't delete texts".into())
     }
 
@@ -512,8 +610,34 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device has no messages".into())
     }
 
+    /// Up to `limit` whole rows of `set` (texts, picture messages or the call
+    /// history) whose phone number for the row (Android's `_id`) is greater
+    /// than `after`, in increasing order, for a PC's backup
+    /// (docs/protocol/backup.md). `Ok(None)` when this phone may not read that
+    /// set (Android doesn't allow it). The core checks the switches first.
+    fn backup_rows(
+        &self,
+        _set: crate::backup::BackupSet,
+        _after: i64,
+        _limit: u32,
+    ) -> Result<Option<Vec<crate::backup::BackupRow>>, String> {
+        Ok(None)
+    }
+
+    /// A picture message part's whole size, and at most `max` of its bytes
+    /// from `offset` (none past the end), for a PC's backup.
+    fn backup_part(&self, _id: i64, _offset: u64, _max: u32) -> Result<(u64, Vec<u8>), String> {
+        Err("this device has no messages".into())
+    }
+
+    /// Before replaying an active cellular call, report its end if the phone
+    /// is idle. Return false if the state can't be checked.
+    fn end_call_if_idle(&self, _id: &str) -> bool {
+        false
+    }
+
     /// Answer, decline or silence this phone's call `id` (a PC asked; the
-    /// core checked it's the call in progress). `Err` holds a reason for logs.
+    /// core checked it's the call in progress).
     fn call_command(&self, _id: &str, _command: crate::CallCommand) -> Result<(), String> {
         Err("this device doesn't take calls".into())
     }
@@ -601,6 +725,15 @@ pub trait Platform: Send + Sync + 'static {
         _wait: bool,
     ) -> Result<(), String> {
         Err("this device has no game controller".into())
+    }
+
+    /// This phone's home-screen wallpaper for a PC's Home
+    /// (`docs/protocol/wallpaper.md`): a JPEG of [`crate::wallpaper::MAX_SIDE`]
+    /// pixels and [`crate::wallpaper::MAX_BYTES`] at most, or no picture and
+    /// why (`crate::wallpaper::LIVE` and the rest). Called off the async
+    /// runtime: reading and shrinking the picture may take a moment.
+    fn phone_wallpaper(&self) -> crate::Wallpaper {
+        crate::Wallpaper::without(crate::wallpaper::NONE)
     }
 
     /// Change one of this phone's quick settings (`phone.toggle.set`,
@@ -754,6 +887,12 @@ pub trait Platform: Send + Sync + 'static {
         Err(crate::StorageError::Unsupported)
     }
 
+    /// Return a small JPEG thumbnail (<= 32 KiB, ~256 px) for a photo or video
+    /// at `path` in this phone's shared storage (`storage.thumb`).
+    fn storage_thumb(&self, _path: &str) -> Result<Vec<u8>, crate::StorageError> {
+        Err(crate::StorageError::Unsupported)
+    }
+
     /// Where a phone's webcam video stream goes on this PC when it starts
     /// streaming (`docs/protocol/webcam.md`). `None` refuses the stream.
     fn webcam_sink(
@@ -831,6 +970,13 @@ pub trait Platform: Send + Sync + 'static {
 
     /// The other side stopped the call's sound (`call.audio.stop`).
     fn call_audio_stop_requested(&self, _peer: &nectarlink_protocol::DeviceId) {}
+
+    /// The phone stopped carrying the call's sound by itself while the call
+    /// went on (`call.audio.stop` with reason `lost`): its system stopped
+    /// letting it reach the sound. The sound is back on the phone; a PC says so.
+    fn call_audio_lost(&self, peer: &nectarlink_protocol::DeviceId) {
+        self.call_audio_stop_requested(peer);
+    }
 
     /// The PC stopped using this phone's webcam: stop streaming.
     fn webcam_stop_requested(&self, _peer: &nectarlink_protocol::DeviceId) {}

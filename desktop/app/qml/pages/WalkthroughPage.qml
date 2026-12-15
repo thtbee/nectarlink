@@ -105,7 +105,7 @@ FocusScope {
 
     readonly property var stepSubtitles: [
         qsTr("Your Android phone and your PC, working together on your local network."),
-        qsTr("No accounts and no cloud servers. Only an anonymous daily count, which you can turn off."),
+        qsTr("No accounts and no cloud servers. Only a daily count, which you can turn off."),
         qsTr("Get the Android app from GitHub Releases or install the APK over USB."),
         qsTr("Scan the QR code from the NectarLink Android app, or pick your phone from nearby devices."),
         qsTr("Safe features are on by default. Higher-trust access stays off until you turn it on."),
@@ -202,7 +202,7 @@ FocusScope {
         }
         return problems === 0
             ? qsTr("All network and firewall checks passed.")
-            : (problems + (problems === 1 ? " item needs attention." : " items need attention."))
+            : problems === 1 ? qsTr("1 item needs attention.") : qsTr("%n items need attention.", "", problems)
     }
 
     function goNext() {
@@ -242,6 +242,8 @@ FocusScope {
         target: AppController
         function onHasDevicesChanged() { walkthrough.refreshDeviceToggles() }
         function onTogglesRevisionChanged() { walkthrough.refreshDeviceToggles() }
+        // The switch goes back with the revision; this says why.
+        function onDeviceToggleFailed(device, name, reason) { AppController.toast(reason) }
         function onToastsEnabledChanged() {
             if (honeycombCanvas)
                 honeycombCanvas.requestPaint()
@@ -344,6 +346,8 @@ FocusScope {
             contentHeight: Math.max(height, contentColumn.implicitHeight + 16)
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+            // On the view: a Layout would place a sibling as a row of its own.
+            ScrollRail { flick: bodyFlick; parent: bodyFlick }
 
             ColumnLayout {
                 id: contentColumn
@@ -770,9 +774,8 @@ FocusScope {
 
                                                 Icon {
                                                     anchors.centerIn: parent
-                                                    path: modelData.icon
-                                                    width: 18
-                                                    height: 18
+                                                    name: modelData.icon
+                                                    size: 20
                                                     color: Theme.primaryContainerContent
                                                 }
                                             }
@@ -808,11 +811,11 @@ FocusScope {
                                 implicitHeight: 40
                                 radius: Theme.radiusSm
                                 color: walkthrough.hasPairedDevice
-                                    ? Qt.rgba(0.18, 0.72, 0.42, 0.12)
+                                    ? Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.12)
                                     : Theme.surfaceContainerLow
                                 border.width: 1
                                 border.color: walkthrough.hasPairedDevice
-                                    ? Qt.rgba(0.18, 0.72, 0.42, 0.35)
+                                    ? Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.35)
                                     : Theme.outlineVariant
 
                                 RowLayout {
@@ -822,16 +825,15 @@ FocusScope {
                                     spacing: 10
 
                                     Icon {
-                                        path: walkthrough.hasPairedDevice ? Icons.check : Icons.phone
-                                        width: 16
-                                        height: 16
-                                        color: walkthrough.hasPairedDevice ? Qt.rgba(0.22, 0.80, 0.48, 1.0) : Theme.primary
+                                        name: walkthrough.hasPairedDevice ? Icons.check : Icons.phone
+                                        size: 18
+                                        color: Theme.primary
                                     }
 
                                     Txt {
                                         Layout.fillWidth: true
                                         text: walkthrough.hasPairedDevice
-                                            ? ("Paired with " + (walkthrough.activeDeviceName || "your phone") + ".")
+                                            ? qsTr("Paired with %1.").arg(walkthrough.activeDeviceName || qsTr("your phone"))
                                             : qsTr("No phone paired yet. You can pair in Step 4 or skip setup anytime.")
                                         role: "caption"
                                         color: Theme.surfaceContent
@@ -899,9 +901,8 @@ FocusScope {
 
                                             Icon {
                                                 anchors.centerIn: parent
-                                                path: modelData.icon
-                                                width: 18
-                                                height: 18
+                                                name: modelData.icon
+                                                size: 20
                                                 color: Theme.primaryContainerContent
                                             }
                                         }
@@ -956,9 +957,8 @@ FocusScope {
                                         spacing: 10
 
                                         Icon {
-                                            path: Icons.download
-                                            width: 18
-                                            height: 18
+                                            name: Icons.download
+                                            size: 20
                                             color: Theme.primary
                                         }
 
@@ -1036,9 +1036,8 @@ FocusScope {
                                         spacing: 10
 
                                         Icon {
-                                            path: Icons.terminal
-                                            width: 18
-                                            height: 18
+                                            name: Icons.terminal
+                                            size: 20
                                             color: Theme.primary
                                         }
 
@@ -1112,9 +1111,9 @@ FocusScope {
                                 implicitHeight: 42
                                 radius: Theme.radiusSm
                                 visible: walkthrough.hasPairedDevice
-                                color: Qt.rgba(0.18, 0.72, 0.42, 0.14)
+                                color: Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.14)
                                 border.width: 1
-                                border.color: Qt.rgba(0.18, 0.72, 0.42, 0.40)
+                                border.color: Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.40)
 
                                 RowLayout {
                                     anchors.fill: parent
@@ -1123,10 +1122,9 @@ FocusScope {
                                     spacing: 10
 
                                     Icon {
-                                        path: Icons.check
-                                        width: 16
-                                        height: 16
-                                        color: Qt.rgba(0.22, 0.80, 0.48, 1.0)
+                                        name: Icons.check
+                                        size: 18
+                                        color: Theme.primary
                                     }
 
                                     Txt {
@@ -1212,9 +1210,8 @@ FocusScope {
                                                     spacing: 10
 
                                                     Icon {
-                                                        path: Icons.check
-                                                        width: 14
-                                                        height: 14
+                                                        name: Icons.check
+                                                        size: 16
                                                         color: Theme.primary
                                                     }
 
@@ -1275,9 +1272,8 @@ FocusScope {
                                                     spacing: 10
 
                                                     Icon {
-                                                        path: Icons.lock
-                                                        width: 14
-                                                        height: 14
+                                                        name: Icons.lock
+                                                        size: 16
                                                         color: Theme.surfaceContentVariant
                                                     }
 
@@ -1460,9 +1456,8 @@ FocusScope {
 
                                         Icon {
                                             anchors.centerIn: parent
-                                            path: Icons.bell
-                                            width: 18
-                                            height: 18
+                                            name: Icons.bell
+                                            size: 20
                                             color: Theme.primaryContainerContent
                                         }
                                     }
@@ -1544,9 +1539,8 @@ FocusScope {
 
                                         Icon {
                                             anchors.centerIn: parent
-                                            path: Icons.power
-                                            width: 18
-                                            height: 18
+                                            name: Icons.power
+                                            size: 20
                                             color: Theme.primaryContainerContent
                                         }
                                     }
@@ -1573,9 +1567,18 @@ FocusScope {
                                     }
 
                                     Toggle {
+                                        id: startSwitch
                                         label: Qt.platform.os === "windows" ? qsTr("Start with Windows") : qsTr("Start at login")
                                         checked: Preferences.startWithWindows
                                         onToggled: next => Preferences.startWithWindows = next
+                                        // The system refused it: the setting is back, the switch says why.
+                                        Connections {
+                                            target: Preferences
+                                            function onSwitchFailed(key, reason) {
+                                                if (key === "startWithWindows")
+                                                    startSwitch.reject(reason)
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -1610,9 +1613,8 @@ FocusScope {
 
                                             Icon {
                                                 anchors.centerIn: parent
-                                                path: Icons.bolt
-                                                width: 18
-                                                height: 18
+                                                name: Icons.bolt
+                                                size: 20
                                                 color: Theme.primaryContainerContent
                                             }
                                         }
@@ -1663,7 +1665,7 @@ FocusScope {
                                     {
                                         icon: Icons.phone,
                                         title: walkthrough.hasPairedDevice
-                                            ? ("Paired with " + (walkthrough.activeDeviceName || "your phone"))
+                                            ? qsTr("Paired with %1").arg(walkthrough.activeDeviceName || qsTr("your phone"))
                                             : qsTr("Pair a phone anytime from Home"),
                                         body: walkthrough.hasPairedDevice
                                             ? qsTr("Your phone is linked and ready on your local network.")
@@ -1708,9 +1710,8 @@ FocusScope {
 
                                             Icon {
                                                 anchors.centerIn: parent
-                                                path: modelData.icon
-                                                width: 18
-                                                height: 18
+                                                name: modelData.icon
+                                                size: 20
                                                 color: Theme.primaryContainerContent
                                             }
                                         }

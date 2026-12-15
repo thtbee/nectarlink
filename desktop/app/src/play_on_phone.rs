@@ -26,11 +26,11 @@ mod imp {
     };
 
     #[cfg(target_os = "linux")]
-    use crate::win::browser::{HWND, RECT};
+    use crate::platform::browser::{HWND, RECT};
     use crate::{
         bridge::app::{describe, show_message},
         core_host,
-        win::browser::{self, Automation, Window},
+        platform::browser::{self, Automation, Window},
     };
 
     /// The phone to play on: the first one online that can watch a PC's
@@ -85,7 +85,9 @@ mod imp {
         crate::media::local_views()
             .into_iter()
             .map(|v| v.player)
-            .find(|p| p.playing && plays_video(&p.id, &p.app, crate::win::media_sessions::says_video(&p.id)))
+            .find(|p| {
+                p.playing && plays_video(&p.id, &p.app, crate::platform::media_sessions::says_video(&p.id))
+            })
             .map(|p| p.id)
     }
 
@@ -269,6 +271,21 @@ mod imp {
     const FIND_PLAYER: Duration = Duration::from_secs(2);
 
     impl Place {
+        #[cfg(windows)]
+        pub fn whole_window(hwnd: HWND) -> Option<Self> {
+            let frame = browser::frame_of(hwnd)?;
+            Some(Self {
+                window: hwnd.0 as isize,
+                on_screen: frame,
+                in_window: RECT {
+                    left: 0,
+                    top: 0,
+                    right: frame.right - frame.left,
+                    bottom: frame.bottom - frame.top,
+                },
+            })
+        }
+
         /// The window the picture is in.
         pub fn window(&self) -> HWND {
             HWND(self.window as *mut core::ffi::c_void)

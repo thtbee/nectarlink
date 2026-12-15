@@ -57,6 +57,7 @@ Sheet {
             height: Math.max(heading.height, busy.height)
             Txt {
                 id: heading
+                anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: sheet.step === 0 ? qsTr("Report a problem") : qsTr("Your report")
                 role: "headline"
@@ -110,7 +111,10 @@ Sheet {
                     anchors.fill: parent
                     anchors.margins: 10
                     color: Theme.surfaceContent
-                    font.pixelSize: 14
+                    font.family: Theme.fontUi
+                    font.variableAxes: Theme.fieldAxes
+                    font.pixelSize: Theme.textPx(14)
+                    renderType: Theme.textRenderType
                     maximumLength: 60
                     selectByMouse: true
                     clip: true
@@ -145,7 +149,10 @@ Sheet {
                         id: description
                         width: descriptionScroll.width
                         color: Theme.surfaceContent
-                        font.pixelSize: 14
+                        font.family: Theme.fontUi
+                        font.variableAxes: Theme.fieldAxes
+                        font.pixelSize: Theme.textPx(14)
+                        renderType: Theme.textRenderType
                         wrapMode: TextEdit.Wrap
                         selectByMouse: true
                         Accessible.name: qsTr("What happened?")
@@ -264,7 +271,8 @@ Sheet {
                         wrapMode: TextEdit.WrapAnywhere
                         color: Theme.surfaceContent
                         font.family: "Consolas, Menlo, monospace"
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.textPx(12)
+                        renderType: Theme.textRenderType
                         text: Report.preview
                         opacity: Report.busy ? 0.55 : 1
                         Accessible.name: qsTr("Your report")

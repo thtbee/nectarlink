@@ -34,6 +34,24 @@ pub enum LinkChange {
     StillOffline,
 }
 
+impl LinkChange {
+    /// Whether pages should ask the phone again for what they show (its
+    /// texts, calls, Home): it came online, came back on a new session by
+    /// whatever path (its app restarted, and may have missed telling us
+    /// things), or the app fell behind events (`replayed`) and can't tell
+    /// what it missed. Another path or round-trip time on the same session
+    /// isn't news: the phone still sends what changes, and on a link that
+    /// flips between Wi-Fi and the relay, asking each time read the same
+    /// texts and calls again every few seconds.
+    pub fn asks_again(self, new_session: bool, replayed: bool) -> bool {
+        match self {
+            LinkChange::Connected => true,
+            LinkChange::Moved => new_session || replayed,
+            LinkChange::RoundTrip | LinkChange::Disconnected | LinkChange::StillOffline => false,
+        }
+    }
+}
+
 /// What the app last saw of each device's link, and the session it was on.
 #[derive(Debug, Default)]
 pub struct LinkTracker {
@@ -77,6 +95,11 @@ impl LinkTracker {
         // sessions: keep the last one known, to compare the next with.
         self.seen.insert(device, (link.clone(), session.or(session_before)));
         change
+    }
+
+    /// The session the app last saw `device` on, if any.
+    pub fn session(&self, device: &DeviceId) -> Option<u64> {
+        self.seen.get(device).and_then(|(_, session)| *session)
     }
 
     /// The device was unpaired.
@@ -135,6 +158,39 @@ mod tests {
             can_wake: false,
             reconnect: true,
         }
+    }
+
+    /// Observes a link the way the app does, with whether pages ask again.
+    fn observe(
+        links: &mut LinkTracker,
+        link: &LinkState,
+        session: Option<u64>,
+        replayed: bool,
+    ) -> (LinkChange, bool) {
+        let before = links.session(&PHONE);
+        let change = links.observe(PHONE, link, session, replayed);
+        let new_session = matches!((before, session), (Some(a), Some(b)) if a != b);
+        (change, change.asks_again(new_session, replayed))
+    }
+
+    #[test]
+    fn only_a_new_connection_or_session_asks_the_phone_again() {
+        let mut links = LinkTracker::default();
+        let relay = || online(ConnectionPath::Relay, 80);
+        let lan = || online(ConnectionPath::Lan, 10);
+        assert_eq!(observe(&mut links, &lan(), Some(3), false), (LinkChange::Connected, true));
+        // A link that flips between Wi-Fi and the relay on one session.
+        for _ in 0..3 {
+            assert_eq!(observe(&mut links, &relay(), Some(3), false), (LinkChange::Moved, false));
+            assert_eq!(observe(&mut links, &lan(), Some(3), false), (LinkChange::Moved, false));
+        }
+        assert!(!observe(&mut links, &lan(), Some(3), false).1, "a round-trip time");
+        // Its app restarted and came back another way, with no offline between.
+        assert_eq!(observe(&mut links, &relay(), Some(4), false), (LinkChange::Moved, true));
+        // Fell behind events: whatever was missed, pages ask again.
+        assert_eq!(observe(&mut links, &relay(), Some(4), true), (LinkChange::Moved, true));
+        assert_eq!(observe(&mut links, &offline(), None, false), (LinkChange::Disconnected, false));
+        assert_eq!(observe(&mut links, &relay(), Some(5), false), (LinkChange::Connected, true));
     }
 
     #[test]

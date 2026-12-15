@@ -21,9 +21,13 @@ import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.edit
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.mirror.AssistListing
 import app.nectarlink.android.mirror.InputService
+import app.nectarlink.android.service.ConnectionService
+import app.nectarlink.android.ui.Preferences
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,10 +55,16 @@ object BankingPause {
     private const val WAS_USB_DEBUGGING = "was_usb_debugging"
     private const val WAS_WIRELESS_DEBUGGING = "was_wireless_debugging"
     private const val WAS_ACCESSIBILITY = "was_accessibility"
+    private const val OTHER_SERVICES = "other_services"
+    private const val ORIGINAL_SERVICES = "original_services"
+    private const val PAUSED_OTHER_SERVICES = "paused_other_services"
 
     private const val DEVELOPER = Settings.Global.DEVELOPMENT_SETTINGS_ENABLED
     private const val USB_DEBUGGING = Settings.Global.ADB_ENABLED
     private const val WIRELESS_DEBUGGING = "adb_wifi_enabled"
+
+    /** Its name for [AssistListing.listedFor]'s retry. */
+    private const val LISTING_KEY = "banking_pause"
 
     private const val CHANNEL = "banking_pause"
     private const val NOTIFICATION_ID = 41
@@ -87,7 +97,7 @@ object BankingPause {
         _paused.value = prefs(context).getBoolean(PAUSED, false)
     }
 
-    fun isPaused(context: Context): Boolean = prefs(context).getBoolean(PAUSED, false)
+    fun isPaused(context: Context): Boolean = BuildConfig.BANKING_PAUSE && prefs(context).getBoolean(PAUSED, false)
 
     /**
      * Waits until the chosen apps change. With none chosen there's nothing to
@@ -161,7 +171,9 @@ object BankingPause {
     }
 
     /** The banking apps the user chose, by package. */
-    fun apps(context: Context): Set<String> = prefs(context).getStringSet(APPS, emptySet()).orEmpty().toSet()
+    /** The apps chosen; none in a build without banking pause (`BuildConfig.BANKING_PAUSE`). */
+    fun apps(context: Context): Set<String> =
+        if (!BuildConfig.BANKING_PAUSE) emptySet() else prefs(context).getStringSet(APPS, emptySet()).orEmpty().toSet()
 
     fun setApps(context: Context, apps: Set<String>) {
         prefs(context).edit { putStringSet(APPS, apps.toSet()) }
@@ -171,12 +183,25 @@ object BankingPause {
         if (apps.isEmpty() && isPaused(context)) resume(context)
     }
 
+    fun selectedOtherServices(context: Context): Set<String> =
+        if (BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY) {
+            prefs(context).getStringSet(OTHER_SERVICES, emptySet()).orEmpty().toSet()
+        } else emptySet()
+
+    @Synchronized
+    fun setSelectedOtherServices(context: Context, selected: Set<String>) {
+        if (BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY) {
+            prefs(context).edit { putStringSet(OTHER_SERVICES, selected.toSet()) }
+        }
+    }
+
     /** Whether NectarLink may change these settings (granted when Elevated first starts). */
     fun canChangeSettings(context: Context): Boolean =
         context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
 
     /** Whether NectarLink can see which app is in front (Settings › Usage access). */
     fun hasUsageAccess(context: Context): Boolean {
+        if (!BuildConfig.BANKING_PAUSE) return false
         val ops = context.getSystemService(AppOpsManager::class.java) ?: return false
         val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
@@ -204,12 +229,36 @@ object BankingPause {
      */
     @Synchronized
     fun pause(context: Context, bank: String? = null, fromShortcut: Boolean = false) {
-        if (isPaused(context) || !canChangeSettings(context)) return
+        if (!BuildConfig.BANKING_PAUSE || isPaused(context) || !canChangeSettings(context)) return
+        // A final poll may have started just before the service stopped.
+        if (!fromShortcut && !ConnectionService.runningInForeground) return
+        if (Preferences.isAppQuit(context) || !Preferences.isBackgroundServiceEnabled(context)) return
         // The last try changed nothing: don't stop and start everything again every poll.
         if (!fromShortcut && SystemClock.elapsedRealtime() < retryAfterMs) return
+        // Restore the phone's on-screen keyboard before turning Assist off (#921).
+        app.nectarlink.android.mirror.SoftKeyboardHider.onReset()
         val resolver = context.contentResolver
-        // Debugging and Developer options first, accessibility last.
-        val settings: List<Triple<String, () -> Boolean, () -> Boolean>> = listOf(
+        val selected = selectedOtherServices(context)
+        val original = if (BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY && selected.isNotEmpty() && Elevated.running && ConnectionService.runningInForeground) {
+            runCatching { enabledServices(context) }.getOrNull()
+        } else null
+        val othersToPause = if (BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY && original != null) {
+            runCatching { BankingServiceChoices.eligible(context) }.getOrDefault(emptyList())
+                .map { it.component }
+                .filter { it in selected && AccessibilityServices.containsExact(original, it) }
+                .toSet()
+        } else emptySet()
+        val saved = prefs(context)
+        // The additional pause needs Elevated before the legacy debugging writes can stop it.
+        val additionalSettings: List<Triple<String, () -> Boolean, () -> Boolean>> =
+            if (BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY && othersToPause.isNotEmpty()) {
+                listOf(Triple(
+                    PAUSED_OTHER_SERVICES,
+                    { enabledServices(context).let { current -> othersToPause.all { AccessibilityServices.containsExact(current, it) } } },
+                    { pauseOtherServices(context, othersToPause) },
+                ))
+            } else emptyList()
+        val settings = additionalSettings + listOf<Triple<String, () -> Boolean, () -> Boolean>>(
             Triple(WAS_WIRELESS_DEBUGGING, { global(context, WIRELESS_DEBUGGING) }, { Settings.Global.putInt(resolver, WIRELESS_DEBUGGING, 0) }),
             Triple(WAS_USB_DEBUGGING, { global(context, USB_DEBUGGING) }, { Settings.Global.putInt(resolver, USB_DEBUGGING, 0) }),
             Triple(WAS_DEVELOPER, { global(context, DEVELOPER) }, { Settings.Global.putInt(resolver, DEVELOPER, 0) }),
@@ -217,9 +266,24 @@ object BankingPause {
         )
         val wasOn = settings.associate { (key, isOn, _) -> key to runCatching { isOn() }.getOrDefault(false) }
         // Saved before anything changes, so a crash halfway still restores.
-        prefs(context).edit(commit = true) {
+        val persisted = saved.edit().apply {
             putBoolean(PAUSED, true)
-            wasOn.forEach { (key, on) -> putBoolean(key, on) }
+            wasOn.forEach { (key, on) -> if (!BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY || key != PAUSED_OTHER_SERVICES) putBoolean(key, on) }
+            if (BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY && wasOn[PAUSED_OTHER_SERVICES] == true) {
+                putString(ORIGINAL_SERVICES, original)
+                putStringSet(PAUSED_OTHER_SERVICES, othersToPause)
+            }
+        }.commit()
+        if (!persisted) {
+            saved.edit {
+                remove(PAUSED)
+                settings.forEach { remove(it.first) }
+                if (BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY) remove(ORIGINAL_SERVICES)
+            }
+            stopMirroring()
+            _shortfall.value = Shortfall.NOTHING
+            Log.w(TAG, "couldn't save banking pause recovery")
+            return
         }
         val outcome = PauseOutcome.of(
             settings.map { (key, isOn, turnOff) ->
@@ -236,23 +300,23 @@ object BankingPause {
         )
         outcome.stayedOn.forEach { Log.w(TAG, "$it stayed on") }
         _shortfall.value = outcome.shortfall
-        if (outcome.stopsMirroring) {
-            app.nectarlink.android.mirror.MirrorService.stopCurrent()
-            app.nectarlink.android.mirror.AppWindows.closeAllCurrent()
-        }
+        if (outcome.stopsMirroring) stopMirroring()
         if (outcome.stopsElevated) Elevated.pauseForBanking()
         if (!outcome.paused) {
             // Nothing changed for the banking app: not paused, and nothing to turn back on.
-            prefs(context).edit(commit = true) {
-                remove(PAUSED)
-                settings.forEach { remove(it.first) }
+            saved.edit(commit = true) {
+                settings.filterNot { BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY && it.first == PAUSED_OTHER_SERVICES }.forEach { remove(it.first) }
+                if (!BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY || !saved.contains(ORIGINAL_SERVICES)) remove(PAUSED)
             }
+            if (BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY && saved.contains(ORIGINAL_SERVICES)) resume(context)
             retryAfterMs = SystemClock.elapsedRealtime() + RETRY_FAILED_MS
             Log.w(TAG, "couldn't pause for a banking app")
             return
         }
         // Only what's off now comes back on later.
-        if (outcome.stayedOn.isNotEmpty()) prefs(context).edit(commit = true) { outcome.stayedOn.forEach { remove(it) } }
+        if (outcome.stayedOn.isNotEmpty()) saved.edit(commit = true) {
+            outcome.stayedOn.filterNot { BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY && it == PAUSED_OTHER_SERVICES }.forEach { remove(it) }
+        }
         _paused.value = true
         Log.i(TAG, "paused for a banking app")
         showNotification(context, bank.takeUnless { fromShortcut })
@@ -260,17 +324,24 @@ object BankingPause {
 
     /** Turns back on exactly what [pause] turned off. */
     @Synchronized
-    fun resume(context: Context) {
+    fun resume(context: Context) = restore(context, restartRuntime = true)
+
+    private fun restore(context: Context, restartRuntime: Boolean) {
+        if (!BuildConfig.BANKING_PAUSE) return
         val saved = prefs(context)
         if (!saved.getBoolean(PAUSED, false)) return
         val resolver = context.contentResolver
+        val original = if (BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY) saved.getString(ORIGINAL_SERVICES, null) else null
+        val othersRestored = !BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY || original == null || runCatching {
+            restoreServices(context, original, saved.getStringSet(PAUSED_OTHER_SERVICES, emptySet()).orEmpty())
+        }.getOrDefault(false)
         // Each one on its own, and remembered until it's back on: forgetting a
         // setting that couldn't be restored would leave it off for good.
         val restores: Map<String, () -> Boolean> = linkedMapOf(
             WAS_DEVELOPER to { Settings.Global.putInt(resolver, DEVELOPER, 1) },
             WAS_USB_DEBUGGING to { Settings.Global.putInt(resolver, USB_DEBUGGING, 1) },
             WAS_WIRELESS_DEBUGGING to { Settings.Global.putInt(resolver, WIRELESS_DEBUGGING, 1) },
-            WAS_ACCESSIBILITY to { setAccessibility(context, true) },
+            WAS_ACCESSIBILITY to { setAccessibility(context, true, original) },
         )
         val notBack = PauseOutcome.notRestored(
             restores.keys.toList(),
@@ -283,21 +354,46 @@ object BankingPause {
         saved.edit(commit = true) {
             restores.keys.filterNot { it in notBack }.forEach { remove(it) }
         }
-        if (notBack.isNotEmpty()) return
-        saved.edit(commit = true) { remove(PAUSED) }
+        if (notBack.isNotEmpty() || !othersRestored) return
+        if (!saved.edit().remove(PAUSED).apply {
+                if (BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY) remove(ORIGINAL_SERVICES).remove(PAUSED_OTHER_SERVICES)
+            }.commit()) return
         _paused.value = false
         _shortfall.value = null
         Log.i(TAG, "turned back on after a banking app")
         context.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
-        // Elevated waited while paused; with debugging back it starts again.
-        Elevated.onNetworkChanged()
-        // Assist came back as Pause found it; off again if only a PC needs it.
-        AssistOnDemand.reconcile(context)
+        if (restartRuntime) {
+            // Elevated waited while paused; with debugging back it starts again.
+            Elevated.onNetworkChanged()
+            // Assist came back as Pause found it; off again if only a PC needs it.
+            AssistOnDemand.reconcile(context)
+        }
     }
 
     /** At process start: a pause left over from before (a crash, a reboot) with nothing to wait for ends now. */
+    @Synchronized
     fun restoreIfStranded(context: Context) {
-        if (isPaused(context) && !isReady(context)) resume(context)
+        if (!isPaused(context)) return
+        if (Preferences.isAppQuit(context) || !Preferences.isBackgroundServiceEnabled(context) ||
+            Preferences.isUsbOnlyEnabled(context) || !isReady(context) ||
+            (BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY && prefs(context).contains(ORIGINAL_SERVICES))
+        ) {
+            // Application startup initializes Elevated and Assist after persistent recovery.
+            restore(context, restartRuntime = false)
+        }
+    }
+
+    @Synchronized
+    internal fun restoreOnStop(context: Context) = restore(context, restartRuntime = false)
+
+    @Synchronized
+    internal fun restoreOtherServicesOnServiceStop(context: Context) {
+        if (BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY && prefs(context).contains(ORIGINAL_SERVICES)) resume(context)
+    }
+
+    private fun stopMirroring() {
+        app.nectarlink.android.mirror.MirrorService.stopCurrent(app.nectarlink.core.MirrorEndReason.BANKING_PAUSE)
+        app.nectarlink.android.mirror.AppWindows.closeAllCurrent()
     }
 
     private fun global(context: Context, name: String): Boolean =
@@ -306,13 +402,68 @@ object BankingPause {
     private fun accessibilityComponent(context: Context): String =
         ComponentName(context, InputService::class.java).flattenToString()
 
+    private fun enabledServices(context: Context): String? =
+        Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+
+    private fun pauseOtherServices(context: Context, selected: Set<String>): Boolean {
+        // A constant false in store builds, so R8 drops BankingServiceChoices there.
+        if (!BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY) return false
+        if (!Elevated.running || !ConnectionService.runningInForeground) return false
+        val stillEligible = BankingServiceChoices.eligible(context).map { it.component }.toSet()
+        val current = enabledServices(context)
+        if (!selected.all { it in stillEligible && AccessibilityServices.containsExact(current, it) }) return false
+        return writeServiceList(context, AccessibilityServices.withoutExact(current, selected))
+    }
+
+    private fun restoreServices(context: Context, original: String, paused: Set<String>): Boolean {
+        val restored = AccessibilityServices.restorePaused(enabledServices(context), original, paused)
+        return writeServiceList(context, restored)
+    }
+
+    private fun writeServiceList(context: Context, services: List<String>): Boolean {
+        if (!BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY) return false
+        val resolver = context.contentResolver
+        val value = AccessibilityServices.join(services)
+        if (AccessibilityServices.parse(enabledServices(context)) != services &&
+            !Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, value)
+        ) return false
+        // Never turn accessibility off over a service added during the write.
+        if (services.isEmpty() && AccessibilityServices.parse(enabledServices(context)).isNotEmpty()) return false
+        Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, AccessibilityServices.enabledFlag(services))
+        return AccessibilityServices.parse(enabledServices(context)) == services
+    }
+
     private fun isAccessibilityEnabled(context: Context): Boolean {
         val enabled = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
         return AccessibilityServices.contains(enabled, accessibilityComponent(context))
     }
 
-    /** Whether Android took the change. */
-    private fun setAccessibility(context: Context, on: Boolean): Boolean {
+    /**
+     * Whether Android took the change. Off, the service is hidden from the
+     * banking app too (#931). On, Android takes it only once it lists the
+     * service again: until then this writes nothing and says no, so [resume]
+     * keeps it saved and stays paused, and [resume] runs again once Android
+     * lists it (unless a banking app is in front again by then,
+     * [bankingAppInFront]).
+     */
+    private fun setAccessibility(context: Context, on: Boolean, original: String? = null): Boolean {
+        if (!on) return writeAccessibility(context, false).also { AssistListing.reconcile(context) }
+        val app = context.applicationContext
+        val ours = accessibilityComponent(context)
+        return AssistListing.listedFor(context, LISTING_KEY, retry = { resume(app) }) {
+            if (BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY && original != null && AccessibilityServices.containsExact(original, ours)) {
+                restoreServices(context, original, setOf(ours))
+            } else writeAccessibility(context, true)
+        }
+            ?: false.also { Log.i(TAG, "accessibility back on once Android lists it") }
+    }
+
+    /** A chosen banking app is in front while paused: Assist waiting to come back stays off. */
+    fun bankingAppInFront(context: Context) {
+        AssistListing.cancel(context, LISTING_KEY)
+    }
+
+    private fun writeAccessibility(context: Context, on: Boolean): Boolean {
         val resolver = context.contentResolver
         val ours = accessibilityComponent(context)
         val others = AccessibilityServices.without(
@@ -321,7 +472,7 @@ object BankingPause {
         )
         val services = if (on) others + ours else others
         val listed = Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, AccessibilityServices.join(services))
-        val enabled = Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, if (services.isEmpty()) 0 else 1)
+        val enabled = Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, AccessibilityServices.enabledFlag(services))
         return listed && enabled
     }
 

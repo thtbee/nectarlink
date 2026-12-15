@@ -32,3 +32,11 @@ updates:
     directory: /
     schedule:
       interval: monthly
+  - package-ecosystem: cargo
+    directory: /tools/powertoys-extension
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /tools/report-worker
+    schedule:
+      interval: weekly

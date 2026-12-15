@@ -82,9 +82,14 @@ pub enum DeckAction {
     VolumeMute,
     MicMute,
     LockPc,
+    ScreenOff,
     ShowDesktop,
     SwitchWindow,
     Screenshot,
+    /// The PC's screen magnifier one step in, one step out, or off.
+    ZoomIn,
+    ZoomOut,
+    MagnifierOff,
     Shortcut {
         key: String,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -137,9 +142,13 @@ impl DeckAction {
             Self::VolumeMute => deck_kinds::VOLUME_MUTE,
             Self::MicMute => deck_kinds::MIC_MUTE,
             Self::LockPc => deck_kinds::LOCK_PC,
+            Self::ScreenOff => deck_kinds::SCREEN_OFF,
             Self::ShowDesktop => deck_kinds::SHOW_DESKTOP,
             Self::SwitchWindow => deck_kinds::SWITCH_WINDOW,
             Self::Screenshot => deck_kinds::SCREENSHOT,
+            Self::ZoomIn => deck_kinds::ZOOM_IN,
+            Self::ZoomOut => deck_kinds::ZOOM_OUT,
+            Self::MagnifierOff => deck_kinds::MAGNIFIER_OFF,
             Self::Shortcut { .. } => deck_kinds::SHORTCUT,
             Self::OpenUrl { .. } => deck_kinds::OPEN_URL,
             Self::TypeText { .. } => deck_kinds::TYPE_TEXT,
@@ -178,9 +187,13 @@ impl DeckAction {
             | Self::VolumeMute
             | Self::MicMute
             | Self::LockPc
+            | Self::ScreenOff
             | Self::ShowDesktop
             | Self::SwitchWindow
             | Self::Screenshot
+            | Self::ZoomIn
+            | Self::ZoomOut
+            | Self::MagnifierOff
             | Self::RestartPc
             | Self::ShutDownPc => true,
             Self::Macro { steps } => {
@@ -212,9 +225,13 @@ impl DeckAction {
             Self::VolumeMute => "Mute or unmute speakers".into(),
             Self::MicMute => "Mute or unmute microphone".into(),
             Self::LockPc => "Lock this PC".into(),
+            Self::ScreenOff => deck_kinds::default_label(self.kind()).into(),
             Self::ShowDesktop => "Show desktop (Win+D)".into(),
             Self::SwitchWindow => "Switch window (Alt+Tab)".into(),
             Self::Screenshot => "Take screenshot (Win+Shift+S)".into(),
+            Self::ZoomIn => "Zoom in with the magnifier".into(),
+            Self::ZoomOut => "Zoom out with the magnifier".into(),
+            Self::MagnifierOff => "Turn the magnifier off".into(),
             Self::RestartPc => "Restart this PC".into(),
             Self::ShutDownPc => "Shut down this PC".into(),
             Self::Macro { steps } => {
@@ -583,18 +600,49 @@ impl DeckConfig {
         }
     }
 
+    // Leave newer actions off the wire. Keep their original JSON in the file,
+    // not in an executable placeholder tile.
+    fn readable_pages(mut raw: serde_json::Value) -> Option<(Self, bool)> {
+        let pages = raw.get_mut("pages")?.as_array_mut()?;
+        let original_count = pages.len();
+        pages.retain_mut(|page| {
+            if let Some(tiles) = page.get_mut("tiles").and_then(|v| v.as_array_mut()) {
+                tiles.retain(|tile| DeckTileConfig::deserialize(tile).is_ok());
+            }
+            DeckPageConfig::deserialize(&*page).is_ok()
+        });
+        let skipped_pages = pages.len() < original_count;
+        Some((serde_json::from_value(raw).ok()?, skipped_pages))
+    }
+
+    /// Whether a layout may name pictures that aren't in the active layout.
+    pub fn has_unreadable_entries(path: &Path) -> bool {
+        !std::fs::read(path).is_ok_and(|bytes| serde_json::from_slice::<Self>(&bytes).is_ok())
+    }
+
     /// Loads `DeckConfig` from `path`, falling back to [`Self::default_deck`]
     /// when the file does not exist or cannot be parsed/sanitized. An
     /// unreadable file is kept beside it as `deck.json.bad`, since the next
     /// save would otherwise replace the user's layout with the default.
     pub fn load(path: &Path) -> Self {
         let Ok(text) = std::fs::read_to_string(path) else { return Self::default_deck() };
-        let loaded = serde_json::from_str::<DeckConfig>(&text).ok().and_then(DeckConfig::sanitized);
-        loaded.unwrap_or_else(|| {
-            tracing::warn!("the Deck layout can't be read; starting from the default");
-            let _ = std::fs::rename(path, path.with_extension("json.bad"));
-            Self::default_deck()
-        })
+        if let Ok(raw) = serde_json::from_str(&text)
+            && let Some((config, skipped_pages)) = Self::readable_pages(raw)
+        {
+            if let Some(valid) = config.sanitized() {
+                return valid;
+            }
+            // The phone needs at least one page, but no default actions should
+            // become active just because every page is from a newer version.
+            if skipped_pages {
+                let mut empty = Self::default_deck();
+                empty.pages[0].tiles.clear();
+                return empty;
+            }
+        }
+        tracing::warn!("the Deck layout can't be read; starting from the default");
+        let _ = std::fs::rename(path, path.with_extension("json.bad"));
+        Self::default_deck()
     }
 
     /// Writes `self` as pretty-printed JSON to `path`, all or nothing.
@@ -602,13 +650,71 @@ impl DeckConfig {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let json = serde_json::to_string_pretty(self).map_err(std::io::Error::other)?;
+        let mut output = serde_json::to_value(self).map_err(std::io::Error::other)?;
+        match std::fs::read(path) {
+            Ok(bytes) => {
+                let old = serde_json::from_slice(&bytes).map_err(std::io::Error::other)?;
+                preserve_newer_entries(&mut output, old)?;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
+        }
+        let json = serde_json::to_string_pretty(&output).map_err(std::io::Error::other)?;
         let temp = path.with_extension("json.tmp");
         std::fs::write(&temp, json)?;
         std::fs::rename(&temp, path).inspect_err(|_| {
             let _ = std::fs::remove_file(&temp);
         })
     }
+}
+
+fn preserve_newer_entries(output: &mut serde_json::Value, old: serde_json::Value) -> std::io::Result<()> {
+    use serde_json::Value;
+    let invalid = || std::io::Error::from(std::io::ErrorKind::InvalidData);
+    let pages = output["pages"].as_array_mut().ok_or_else(invalid)?;
+    let mut inactive = BTreeSet::new();
+    for (index, page) in old["pages"].as_array().ok_or_else(invalid)?.iter().enumerate() {
+        if DeckPageConfig::deserialize(page).is_ok() {
+            continue;
+        }
+        let mut shell = page.clone();
+        let mut unknown = Vec::new();
+        if let Some(tiles) = shell.get_mut("tiles").and_then(Value::as_array_mut) {
+            for (i, tile) in tiles.drain(..).enumerate() {
+                if DeckTileConfig::deserialize(&tile).is_err() {
+                    unknown.push((i, tile));
+                }
+            }
+        }
+        let unreadable = DeckPageConfig::deserialize(&shell).is_err();
+        let target = pages.iter_mut().find(|p| p["id"] == page["id"]);
+        if !unreadable && target.is_none() {
+            // A readable page was explicitly deleted, including its newer tiles.
+            continue;
+        }
+        inactive.extend(unknown.iter().filter_map(|(_, tile)| tile["id"].as_str().map(str::to_owned)));
+        if unreadable {
+            pages.insert(index.min(pages.len()), page.clone());
+            continue;
+        }
+        let tiles = target.ok_or_else(invalid)?["tiles"].as_array_mut().ok_or_else(invalid)?;
+        for (i, tile) in unknown {
+            tiles.insert(i.min(tiles.len()), tile);
+        }
+    }
+    if let Some(toggles) = old["toggles_on"].as_array() {
+        for id in toggles.iter().filter(|v| v.as_str().is_some_and(|id| inactive.contains(id))) {
+            output
+                .as_object_mut()
+                .ok_or_else(invalid)?
+                .entry("toggles_on")
+                .or_insert_with(|| Value::Array(Vec::new()))
+                .as_array_mut()
+                .ok_or_else(invalid)?
+                .push(id.clone());
+        }
+    }
+    Ok(())
 }
 
 impl Default for DeckConfig {
@@ -1142,6 +1248,52 @@ mod tests {
     }
 
     #[test]
+    fn screen_off_round_trips_alone_and_inside_other_tiles() {
+        let off = DeckAction::ScreenOff;
+        assert_eq!(off.kind(), "screen_off");
+        assert_eq!(serde_json::to_string(&off).unwrap(), r#"{"kind":"screen_off"}"#);
+        let mut config = DeckConfig::default_deck();
+        for action in [
+            off.clone(),
+            DeckAction::Macro { steps: vec![step(DeckAction::LockPc, 500), step(off.clone(), 0)] },
+            DeckAction::Toggle { on: Box::new(off), off: Box::new(DeckAction::MediaPlayPause) },
+        ] {
+            assert!(action.is_valid() && !action.requires_commands_toggle());
+            config.pages[0].tiles[0].action = action.clone();
+            let json = serde_json::to_string(&config).unwrap();
+            let restored: DeckConfig = serde_json::from_str(&json).unwrap();
+            assert_eq!(restored.pages[0].tiles[0].action, action);
+            let wire = restored.to_wire_layout().sanitized().unwrap();
+            assert_eq!(wire.pages[0].tiles[0].kind, action.kind());
+        }
+    }
+
+    #[test]
+    fn the_magnifier_tiles_are_plain_actions_with_their_own_kinds() {
+        for (action, kind) in [
+            (DeckAction::ZoomIn, deck_kinds::ZOOM_IN),
+            (DeckAction::ZoomOut, deck_kinds::ZOOM_OUT),
+            (DeckAction::MagnifierOff, deck_kinds::MAGNIFIER_OFF),
+        ] {
+            assert_eq!(action.kind(), kind);
+            assert!(action.is_valid() && action.fits_in_macro() && !action.requires_commands_toggle());
+            // Stored as its kind, and read back.
+            let json = serde_json::to_string(&action).unwrap();
+            assert_eq!(json, format!("{{\"kind\":\"{kind}\"}}"));
+            assert_eq!(serde_json::from_str::<DeckAction>(&json).unwrap(), action);
+        }
+        // A step in a macro: zoom in twice, then off.
+        let zoom = DeckAction::Macro {
+            steps: vec![
+                step(DeckAction::ZoomIn, 300),
+                step(DeckAction::ZoomIn, 300),
+                step(DeckAction::MagnifierOff, 0),
+            ],
+        };
+        assert!(zoom.is_valid());
+    }
+
+    #[test]
     fn a_macro_is_some_ordinary_actions_with_short_pauses() {
         let ok = DeckAction::Macro {
             steps: vec![step(DeckAction::MediaPlayPause, 500), step(DeckAction::LockPc, 0)],
@@ -1424,6 +1576,68 @@ mod tests {
         assert_eq!(wire.tile("secret_cmd").unwrap().kind, deck_kinds::RUN_COMMAND);
         assert_eq!(wire.tile("secret_app").unwrap().kind, deck_kinds::LAUNCH_APP);
         assert_eq!(wire.tile("secret_url").unwrap().kind, deck_kinds::OPEN_URL);
+    }
+
+    #[test]
+    fn all_newer_pages_leave_a_valid_inactive_layout() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("deck.json");
+        std::fs::write(&path, r#"{"pages":[{"futurePage":true}]}"#).unwrap();
+        let deck = DeckConfig::load(&path);
+        assert!(deck.is_valid());
+        assert!(deck.pages[0].tiles.is_empty());
+        deck.save(&path).unwrap();
+        assert!(std::fs::read_to_string(path).unwrap().contains("futurePage"));
+    }
+
+    #[test]
+    fn newer_pages_and_actions_survive_an_edit() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("deck.json");
+        let mut raw = serde_json::to_value(DeckConfig::default_deck()).unwrap();
+        raw["pages"][0]["tiles"][0]["action"] = serde_json::json!({"kind":"future","arg":42});
+        raw["pages"][0]["tiles"][1]["action"] = serde_json::json!({
+            "kind":"macro", "steps":[{"action":{"kind":"future"}}]
+        });
+        raw["pages"][0]["tiles"][3]["action"] = serde_json::json!({
+            "kind":"toggle", "on":{"kind":"lock_pc"}, "off":{"kind":"future"}
+        });
+        raw["pages"].as_array_mut().unwrap().push(serde_json::json!({"futurePage":true}));
+        std::fs::write(&path, raw.to_string()).unwrap();
+        let mut config = DeckConfig::load(&path);
+        assert!(config.tile("play_pause").is_none());
+        for i in [1, 3] {
+            assert!(config.tile(raw["pages"][0]["tiles"][i]["id"].as_str().unwrap()).is_none());
+        }
+        assert!(config.tile("next_track").is_some());
+        config.pages[0].name = "Changed".into();
+        config.save(&path).unwrap();
+        raw["pages"][0]["name"] = "Changed".into();
+        assert_eq!(serde_json::from_slice::<serde_json::Value>(&std::fs::read(path).unwrap()).unwrap(), raw);
+    }
+
+    #[test]
+    fn deleting_a_page_also_drops_its_newer_tiles() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("deck.json");
+        let mut raw = serde_json::to_value(DeckConfig::default_deck()).unwrap();
+        raw["pages"][0]["tiles"][0]["action"] = serde_json::json!({"kind":"future"});
+        raw["pages"].as_array_mut().unwrap().push(serde_json::json!({"id":"keep","name":"Keep","tiles":[]}));
+        std::fs::write(&path, raw.to_string()).unwrap();
+        let mut config = DeckConfig::load(&path);
+        config.pages.remove(0);
+        config.save(&path).unwrap();
+        assert_eq!(serde_json::from_slice::<DeckConfig>(&std::fs::read(path).unwrap()).unwrap(), config);
+    }
+
+    #[test]
+    fn invalid_page_names_keep_a_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("deck.json");
+        let raw = r#"{"pages":[{"id":"work","name":" ","tiles":[]}]}"#;
+        std::fs::write(&path, raw).unwrap();
+        assert_eq!(DeckConfig::load(&path), DeckConfig::default_deck());
+        assert_eq!(std::fs::read_to_string(path.with_extension("json.bad")).unwrap(), raw);
     }
 
     #[test]

@@ -44,6 +44,7 @@ Item {
         function init() {
             MediaList.clear()
             MediaList.revision++
+            MediaList.remembered = ""
             sel.pickedLocalPlayer = ""
             sel.pickedPhone = ""
             sel.preferredMediaSource = ""
@@ -144,6 +145,41 @@ Item {
             sel.pickedPhone = "phone-2|com.other"
             compare(sel.phoneMediaRow, 0, "Home of phone-1 shows only phone-1's players")
             compare(sel.allPlayers.length, 1)
+        }
+
+        // #1083: with nothing playing, the card shows the player the tray acts on.
+        function test_the_card_follows_the_player_the_tray_remembers() {
+            root.add("phone-1", "com.music", "Music", false)
+            root.add("local", "youtube", "YouTube", false)
+            root.add("local", "spotify", "Spotify", false)
+            compare(sel.activeMediaRow, 0)
+            MediaList.remembered = "local|spotify"
+            compare(sel.pickedLocalPlayer, "spotify")
+            compare(sel.preferredMediaSource, "local")
+            compare(sel.activeMediaRow, 2)
+            MediaList.remembered = "phone-1|com.music"
+            compare(sel.pickedPhone, "phone-1|com.music")
+            compare(sel.activeMediaRow, 0)
+        }
+
+        function test_picking_on_the_card_tells_the_tray() {
+            root.add("local", "youtube", "YouTube", false)
+            root.add("local", "spotify", "Spotify", false)
+            sel.pick("local", "spotify")
+            compare(MediaList.remembered, "local|spotify")
+            sel.pickedLocalPlayer = "youtube"
+            compare(MediaList.remembered, "local|youtube", "a player button on the card picks too")
+            sel.pick("phone-1", "com.music")
+            compare(MediaList.remembered, "phone-1|com.music")
+        }
+
+        function test_a_player_remembered_on_another_phone_is_ignored_on_a_phones_home() {
+            sel.phoneDevice = "phone-1"
+            root.add("phone-1", "com.music", "Music", false)
+            root.add("phone-2", "com.other", "Other", false)
+            MediaList.remembered = "phone-2|com.other"
+            compare(sel.pickedPhone, "")
+            compare(sel.phoneMediaRow, 0)
         }
     }
 }

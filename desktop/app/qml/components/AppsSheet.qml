@@ -21,12 +21,12 @@ Sheet {
     }
 
     readonly property var apps: {
-        if (Mirror.appsDevice !== deviceId)
+        if (!sheet.visible || Mirror.appsDevice !== deviceId)
             return []
         try { return JSON.parse(Mirror.apps) } catch (e) { return [] }
     }
     readonly property var recent: {
-        if (Mirror.appsDevice !== deviceId)
+        if (!sheet.visible || Mirror.appsDevice !== deviceId)
             return []
         try { return JSON.parse(Mirror.recentApps) } catch (e) { return [] }
     }
@@ -80,8 +80,8 @@ Sheet {
                 anchors.left: parent.left
                 anchors.leftMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
-                width: 18; height: 18
-                path: Icons.search
+                size: 20
+                name: Icons.search
                 color: Theme.surfaceContentVariant
             }
             TextInput {
@@ -92,7 +92,9 @@ Sheet {
                 anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
                 font.family: Theme.fontUi
-                font.pixelSize: 14
+                font.variableAxes: Theme.fieldAxes
+                font.pixelSize: Theme.textPx(14)
+                renderType: Theme.textRenderType
                 color: Theme.surfaceContent
                 selectionColor: Theme.primaryContainer
                 selectedTextColor: Theme.primaryContainerContent
@@ -102,6 +104,7 @@ Sheet {
                 Keys.onEnterPressed: if (sheet.shown.length > 0) sheet.launch(sheet.shown[0])
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
                     visible: Theme.hintShown(search)
                     role: "body"
                     muted: true
@@ -194,6 +197,7 @@ Sheet {
                                     anchors.fill: parent
                                     source: recentCell.modelData.icon
                                     sourceSize: Qt.size(76, 76)
+                                    asynchronous: true
                                     smooth: true
                                     mipmap: true
                                     visible: status === Image.Ready
@@ -218,8 +222,8 @@ Sheet {
                                     Accessible.name: qsTr("Clone")
                                     Icon {
                                         anchors.centerIn: parent
-                                        width: 8; height: 8
-                                        path: Icons.copy
+                                        size: 12
+                                        name: Icons.copy
                                         color: Theme.graphite ? Theme.surface : Theme.primaryContent
                                     }
                                 }
@@ -263,6 +267,10 @@ Sheet {
             cellWidth: Math.floor(width / Math.max(1, Math.floor(width / 112)))
             cellHeight: 104
             boundsBehavior: Flickable.StopAtBounds
+            reuseItems: true
+            cacheBuffer: 320
+            // On the grid: the Column would place a sibling as a row of its own.
+            ScrollRail { flick: grid; parent: grid }
             delegate: Item {
                 id: cell
                 required property var modelData
@@ -305,6 +313,7 @@ Sheet {
                             anchors.fill: parent
                             source: cell.modelData.icon
                             sourceSize: Qt.size(88, 88)
+                            asynchronous: true
                             smooth: true
                             mipmap: true
                             visible: status === Image.Ready
@@ -329,8 +338,8 @@ Sheet {
                             Accessible.name: qsTr("Clone")
                             Icon {
                                 anchors.centerIn: parent
-                                width: 9; height: 9
-                                path: Icons.copy
+                                size: 12
+                                name: Icons.copy
                                 color: Theme.graphite ? Theme.surface : Theme.primaryContent
                             }
                         }

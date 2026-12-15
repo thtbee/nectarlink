@@ -20,6 +20,6 @@ pub mod ring;
 pub mod send;
 pub mod usage;
 
-pub use layer::RingLayer;
+pub use layer::{RedactedLayer, RingLayer};
 pub use redact::{addr, init_roots, path, peer};
 pub use ring::RingLog;

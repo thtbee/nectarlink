@@ -229,7 +229,7 @@ pub(crate) async fn send_result(
     let clean_meta = CameraCaptureResultMeta { file_name: safe_name.clone(), ..meta };
 
     let exchange = async {
-        let (mut send, mut recv) = session.conn.open_bi().await.map_err(net)?;
+        let (mut send, mut recv) = session.open_bi().await?;
         let header = StreamHeader {
             svc: continuity_camera::SERVICE.into(),
             op: continuity_camera::OP_RESULT.into(),

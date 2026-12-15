@@ -9,6 +9,8 @@ use nectarlink_core::{DeviceId, PowerAction};
 use nectarlink_protocol::messages::{MediaPlayer, Notification};
 use serde::Serialize;
 
+pub use crate::deck::DeckTile;
+
 pub type BoxFuture<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 
 /// What the user is asked to approve. Built by the gateway from the
@@ -47,6 +49,22 @@ pub trait ActionHost: Send + Sync + std::fmt::Debug {
 
     /// The notifications currently on each paired device, as the app shows them.
     fn notifications(&self) -> Vec<(DeviceId, Notification)>;
+
+    /// Past notifications the app kept from paired devices, newest first.
+    fn notification_history(&self) -> Vec<(DeviceId, Notification)> {
+        Vec::new()
+    }
+
+    /// Whether notifications and notification-backed chats from `app` (package
+    /// name) are hidden by the user.
+    fn is_app_hidden(&self, _app: &str) -> bool {
+        false
+    }
+
+    /// Whether notification `key` on `device` belongs to an app hidden by the user.
+    fn is_notification_hidden(&self, _device: DeviceId, _key: &str) -> bool {
+        false
+    }
 
     /// Media players on paired devices and on this PC (`None` as the device).
     fn media_players(&self) -> Vec<(Option<DeviceId>, MediaPlayer)>;
@@ -100,6 +118,18 @@ pub trait ActionHost: Send + Sync + std::fmt::Debug {
     /// This PC's Deck tiles, as JSON.
     fn deck_tiles(&self) -> Vec<serde_json::Value> {
         Vec::new()
+    }
+
+    /// One of this PC's Deck tiles by id, as it is now, for the gateway to
+    /// check before an agent presses it.
+    fn deck_tile(&self, _tile: &str) -> Option<DeckTile> {
+        None
+    }
+
+    /// The confirmation window's lines for pressing `tile`, in the user's
+    /// language. The same lines as [`crate::deck::details`].
+    fn deck_tile_details(&self, tile: &DeckTile) -> Vec<(String, String)> {
+        crate::deck::details(tile)
     }
 
     /// Runs one of this PC's Deck tiles, as pressing it on the phone would.

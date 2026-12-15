@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Music note: same stroke icon as the PC app's Icons.music. Shown when a track has no artwork. -->
+<!-- Material Symbols Rounded (music_note, opsz=24, wght=400, FILL=0, Apache-2.0, google/material-design-icons@10ecc1479061). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
     <path
-        android:pathData="M9,18V5l12,-2v13M9,18a3,3 0 1,1 -6,0 3,3 0 0,1 6,0zM21,16a3,3 0 1,1 -6,0 3,3 0 0,1 6,0z"
-        android:strokeColor="#FF000000"
-        android:strokeWidth="1.85"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:fillColor="#00000000" />
+        android:fillColor="#FF000000"
+        android:pathData="M400,520Q423,520 442.5,525.5Q462,531 480,542L480,160Q480,143 491.5,131.5Q503,120 520,120L680,120Q697,120 708.5,131.5Q720,143 720,160L720,240Q720,257 708.5,268.5Q697,280 680,280L560,280L560,680Q560,746 513,793Q466,840 400,840Q334,840 287,793Q240,746 240,680Q240,614 287,567Q334,520 400,520Z" />
 </vector>

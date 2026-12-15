@@ -249,8 +249,10 @@ class PcSpeakerPlayer(
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
         } finally {
-            workerRunning.set(false)
+            // The track goes before a new worker can start and open another:
+            // two at once can cost the fast mixer slot and stutter.
             releaseTrack(track, enhancer)
+            workerRunning.set(false)
             // If new frames arrived just as the loop exited, restart the worker.
             val hasPending = synchronized(queue) {
                 queue.peekFirst()?.let { it.sampleRate > 0 } == true

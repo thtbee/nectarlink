@@ -11,6 +11,8 @@ class LinkChangesTest {
     private val lanSlower = Link.Online(relayed = false, usb = false, rttMs = 40u)
     private val relay = Link.Online(relayed = true, usb = false, rttMs = 80u)
     private val cable = Link.Online(relayed = false, usb = true, rttMs = 1u)
+    private val usbNetwork = Link.Online(relayed = false, usb = false, usbNetwork = true, rttMs = 1u)
+    private val bluetooth = Link.Online(relayed = false, usb = false, bluetooth = true, rttMs = 30u)
     private val offline = Link.Offline(lastSeen = 1L)
 
     @Test
@@ -39,6 +41,10 @@ class LinkChangesTest {
         assertFalse(LinkChanges.sameConnection(lan, offline, 7uL, null))
         assertFalse(LinkChanges.sameConnection(lan, relay, 7uL, 7uL))
         assertFalse(LinkChanges.sameConnection(lan, cable, 7uL, 7uL))
+        assertFalse(LinkChanges.sameConnection(lan, usbNetwork, 7uL, 7uL))
+        assertFalse(LinkChanges.sameConnection(cable, usbNetwork, 7uL, 7uL))
+        assertFalse(LinkChanges.sameConnection(lan, bluetooth, 7uL, 7uL))
+        assertFalse(LinkChanges.sameConnection(bluetooth, lan, 7uL, 7uL))
         assertFalse(LinkChanges.sameConnection(offline, offline, null, null))
     }
 }

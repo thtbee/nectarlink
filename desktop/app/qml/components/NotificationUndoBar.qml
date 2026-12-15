@@ -27,7 +27,8 @@ Rectangle {
     }
     Row {
         id: undoRow
-        x: 12
+        anchors.left: parent.left
+        anchors.leftMargin: 12
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width - 24
         spacing: 8

@@ -38,7 +38,7 @@ use windows::{
             ICredentialProviderSetUserArray_Impl, ICredentialProviderUserArray, SHStrDupW,
         },
     },
-    core::{AgileReference, BOOL, GUID, HSTRING, PCWSTR, PWSTR, Ref, implement},
+    core::{AgileReference, BOOL, ComObject, GUID, HSTRING, PCWSTR, PWSTR, Ref, implement},
 };
 
 use crate::{
@@ -149,7 +149,7 @@ impl Drop for PhoneWatch {
 
 #[implement(ICredentialProvider, ICredentialProviderSetUserArray)]
 pub struct Provider {
-    credentials: Mutex<Vec<ICredentialProviderCredential>>,
+    credentials: Mutex<Vec<ComObject<Credential>>>,
     /// The scenario LogonUI set (`0` before it did, or for one it isn't for).
     scenario: Arc<AtomicI32>,
     auto_unlock: Arc<AtomicBool>,
@@ -342,7 +342,7 @@ impl ICredentialProvider_Impl for Provider_Impl {
                 .lock()
                 .map_err(|_| E_UNEXPECTED)?
                 .get(index as usize)
-                .cloned()
+                .map(|c| c.to_interface())
                 .ok_or(E_INVALIDARG.into())
         })
     }
@@ -362,11 +362,13 @@ impl ICredentialProviderSetUserArray_Impl for Provider_Impl {
             };
             // SAFETY: a valid user array from LogonUI; each string is ours to free.
             unsafe {
-                note!("user array: {} users", users.GetCount()?);
-                for i in 0..users.GetCount()? {
-                    let user = users.GetAt(i)?;
-                    let (Some(sid), Some(qualified)) =
-                        (take(user.GetSid()?), take(user.GetStringValue(&PKEY_Identity_QualifiedUserName)?))
+                let count = users.GetCount()?;
+                note!("user array: {count} users");
+                for i in 0..count {
+                    let Ok(user) = users.GetAt(i) else { continue };
+                    let Some(sid) = user.GetSid().ok().and_then(take) else { continue };
+                    let Some(qualified) =
+                        user.GetStringValue(&PKEY_Identity_QualifiedUserName).ok().and_then(take)
                     else {
                         note!("user array: user {i} has no SID or name");
                         continue;
@@ -375,10 +377,12 @@ impl ICredentialProviderSetUserArray_Impl for Provider_Impl {
                         note!("user array: user {i} isn't the one signed in");
                         continue;
                     }
-                    let credential: ICredentialProviderCredential2 =
-                        Credential::new(sid, qualified, self.scenario.clone(), self.auto_unlock.clone())
-                            .into();
-                    credentials.push(credential.into());
+                    credentials.push(ComObject::new(Credential::new(
+                        sid,
+                        qualified,
+                        self.scenario.clone(),
+                        self.auto_unlock.clone(),
+                    )));
                 }
             }
             *self.credentials.lock().map_err(|_| E_UNEXPECTED)? = credentials;
@@ -396,7 +400,11 @@ pub struct Credential {
     scenario: Arc<AtomicI32>,
     auto_unlock: Arc<AtomicBool>,
     status: Mutex<String>,
-    _events: Mutex<Option<ICredentialProviderCredentialEvents>>,
+    /// LogonUI's callback, held between `Advise` and `UnAdvise` as the
+    /// interface asks. It lives in LogonUI's apartment while `Credential` must
+    /// be `Send + Sync`, so it is kept as an agile reference, the same way
+    /// `Provider::Advise` shares its callback with the phone watch thread.
+    _events: Mutex<Option<AgileReference<ICredentialProviderCredentialEvents>>>,
     _guard: ObjectGuard,
 }
 
@@ -429,10 +437,9 @@ impl Credential {
     /// says why it didn't work.
     fn unlock(&self) -> Result<CREDENTIAL_PROVIDER_CREDENTIAL_SERIALIZATION, Text> {
         let from_phone = self.auto_unlock.swap(false, Ordering::AcqRel);
-        let (status, mut password) = pipe::ask(&self.sid, from_phone).map_err(|e| match e {
-            pipe::AskError::NotRunning => Text::NotRunning,
-            pipe::AskError::Timeout => Text::Declined,
-            pipe::AskError::Broken => Text::Failed,
+        let (status, mut password) = pipe::ask(&self.sid, from_phone).map_err(|e| {
+            note!("unlock: no answer from NectarLink: {e}");
+            ask_error_text(e)
         })?;
         let refusal = match status {
             Status::Ok => None,
@@ -458,8 +465,10 @@ impl Credential {
         let Some(mut password) = opened else {
             return Err(Text::Failed);
         };
-        let mut wide: Vec<u16> =
-            std::str::from_utf8(&password).map(|p| p.encode_utf16().collect()).unwrap_or_default();
+        let mut wide = Vec::with_capacity(password.len() + 1);
+        if let Ok(p) = std::str::from_utf8(&password) {
+            wide.extend(p.encode_utf16());
+        }
         wire::wipe(&mut password);
         if wide.is_empty() {
             return Err(Text::Failed);
@@ -471,8 +480,7 @@ impl Credential {
             kerb::Kind::Logon
         };
         let packed = kerb::pack_unlock(kind, domain, user, &wide);
-        wide.fill(0);
-        std::hint::black_box(&wide);
+        wire::wipe_u16(&mut wide);
         let mut packed = packed.map_err(|_| Text::Failed)?;
         let package = kerb::negotiate_package().map_err(|_| {
             wire::wipe(&mut packed);
@@ -512,7 +520,8 @@ fn set_status(text: *mut PWSTR, icon: *mut CREDENTIAL_PROVIDER_STATUS_ICON, mess
 impl ICredentialProviderCredential_Impl for Credential_Impl {
     fn Advise(&self, pcpce: Ref<'_, ICredentialProviderCredentialEvents>) -> windows::core::Result<()> {
         guarded(|| {
-            *self._events.lock().map_err(|_| E_UNEXPECTED)? = pcpce.ok().ok().cloned();
+            *self._events.lock().map_err(|_| E_UNEXPECTED)? =
+                pcpce.ok().ok().and_then(|e| AgileReference::new(e).ok());
             Ok(())
         })
     }
@@ -659,8 +668,10 @@ impl ICredentialProviderCredential_Impl for Credential_Impl {
             // NectarLink drops it, so this tile doesn't keep trying it (and lock
             // the account under a lockout policy).
             if wrong_password(ntsstatus) {
-                let told = pipe::tell_rejected(&self.sid);
-                note!("told NectarLink the password is out of date: {}", told.is_ok());
+                match pipe::tell_rejected(&self.sid) {
+                    Ok(()) => note!("told NectarLink the password is out of date"),
+                    Err(e) => note!("couldn't tell NectarLink the password is out of date: {e}"),
+                }
             }
             let message = ntsstatus.is_err().then(|| say(Text::Rejected));
             set_status(ppszoptionalstatustext, pcpsioptionalstatusicon, message);
@@ -672,6 +683,18 @@ impl ICredentialProviderCredential_Impl for Credential_Impl {
 impl ICredentialProviderCredential2_Impl for Credential_Impl {
     fn GetUserSid(&self) -> windows::core::Result<PWSTR> {
         guarded(|| dup(&self.sid))
+    }
+}
+
+/// What the tile says when asking NectarLink didn't get an answer.
+fn ask_error_text(e: pipe::AskError) -> Text {
+    match e {
+        pipe::AskError::NotRunning => Text::NotRunning,
+        pipe::AskError::Busy => Text::Busy,
+        pipe::AskError::Untrusted(pipe::Untrusted::Account) => Text::OtherAccount,
+        pipe::AskError::Untrusted(pipe::Untrusted::Session | pipe::Untrusted::Program) => Text::OtherProgram,
+        pipe::AskError::Timeout => Text::Declined,
+        pipe::AskError::CantOpen(_) | pipe::AskError::Unchecked(_) | pipe::AskError::Broken => Text::Failed,
     }
 }
 
@@ -703,7 +726,20 @@ mod tests {
             let _ = DeleteObject(HGDIOBJ(bitmap.0));
         }
         assert_eq!((info.bmWidth, info.bmHeight, info.bmBitsPixel), (128, 128, 32));
-        let provider = Provider::new();
-        assert_eq!(Provider_Impl::GetFieldDescriptorCount(&provider.into_outer()).unwrap(), FIELD_COUNT);
+        let provider = ComObject::new(Provider::new());
+        assert_eq!(Provider_Impl::GetFieldDescriptorCount(&provider).unwrap(), FIELD_COUNT);
+    }
+
+    #[test]
+    fn the_tile_says_why_nectarlink_didnt_answer() {
+        use pipe::{AskError, Untrusted};
+        assert_eq!(ask_error_text(AskError::NotRunning), Text::NotRunning);
+        assert_eq!(ask_error_text(AskError::Busy), Text::Busy);
+        assert_eq!(ask_error_text(AskError::Untrusted(Untrusted::Account)), Text::OtherAccount);
+        assert_eq!(ask_error_text(AskError::Untrusted(Untrusted::Program)), Text::OtherProgram);
+        assert_eq!(ask_error_text(AskError::Untrusted(Untrusted::Session)), Text::OtherProgram);
+        assert_eq!(ask_error_text(AskError::Timeout), Text::Declined);
+        assert_eq!(ask_error_text(AskError::Unchecked("who is signed in")), Text::Failed);
+        assert_eq!(ask_error_text(AskError::Broken), Text::Failed);
     }
 }

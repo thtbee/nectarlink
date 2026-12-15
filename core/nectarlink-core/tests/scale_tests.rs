@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
-//! Scale and performance checks, and the relayed wake and PC audio round trip.
-//!
-//! The scale checks move gigabytes and hold timing limits, so they depend on
-//! the machine and are opt-in:
-//! `cargo test -p nectarlink-core --release --test scale_tests -- --ignored`.
+//! Scale and performance checks. They move gigabytes and hold timing limits,
+//! so they depend on the machine and are opt-in, behind the `perf-tests`
+//! feature:
+//! `cargo test -p nectarlink-core --release --features perf-tests --test scale_tests -- --ignored`.
 
 use std::{
     io::{Read, Write},
@@ -83,50 +82,6 @@ async fn start_paired_nodes() -> (TempDir, TempDir, Node, Node) {
     (phone_dir, pc_dir, phone, pc)
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn relayed_wake_and_pc_audio_pcm_roundtrip() {
-    let (_phone_dir, _pc_dir, phone, pc) = start_paired_nodes().await;
-    let mut phone_events = phone.events();
-
-    // 1. Relayed Wake-on-LAN (`wake.relay`) from phone through PC: only for a
-    // paired PC's own address (two_devices.rs covers relaying one), so an
-    // address nobody gave is refused.
-    let relayed = phone
-        .wake_via_relay(
-            &pc.device_id(),
-            [0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc],
-            Some(std::net::Ipv4Addr::LOCALHOST),
-        )
-        .await;
-    assert!(matches!(relayed, Err(nectarlink_core::Error::Denied)), "{relayed:?}");
-
-    // 2. Low-latency PC-to-Phone PCM audio stream (`audio.pcm`).
-    let pcm_payload: Vec<u8> = (0..1920).map(|i| (i % 251) as u8).collect();
-    pc.send_pc_audio_pcm(&phone.device_id(), 48_000, 2, pcm_payload.clone())
-        .await
-        .expect("send_pc_audio_pcm succeeds");
-
-    let received = tokio::time::timeout(Duration::from_secs(5), async {
-        loop {
-            if let Ok(NodeEvent::PcAudioFrame { device, sample_rate, channels, pcm }) =
-                phone_events.recv().await
-            {
-                return (device, sample_rate, channels, pcm);
-            }
-        }
-    })
-    .await
-    .expect("phone receives PcAudioFrame within 5s");
-
-    assert_eq!(received.0, pc.device_id());
-    assert_eq!(received.1, 48_000);
-    assert_eq!(received.2, 2);
-    assert_eq!(received.3, pcm_payload);
-
-    phone.shutdown().await;
-    pc.shutdown().await;
-}
-
 #[ignore = "scale benchmark with timing limits; run with --ignored"]
 #[tokio::test(flavor = "multi_thread")]
 async fn scale_10000_notifications_in_history_and_search() {
@@ -160,6 +115,7 @@ async fn scale_10000_notifications_in_history_and_search() {
             when: 1_710_000_000_000i64 + (i as i64) * 1000,
             silent: i % 50 == 0,
             ongoing: false,
+            sounded: false,
             actions: Vec::new(),
             icon: None,
             image: None,
@@ -264,6 +220,7 @@ async fn scale_5000_timeline_entries_and_200_chat_threads() {
             when: 1_710_000_000_000i64 + (t as i64) * 10_000 + 700,
             silent: false,
             ongoing: false,
+            sounded: false,
             actions: vec![NotificationAction { id: "reply".into(), title: "Reply".into(), reply: true }],
             icon: None,
             image: None,

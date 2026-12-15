@@ -77,6 +77,101 @@ Item {
             wait(400)
         }
 
+        // Key mapping (#739) is offered only where the phone holds several fingers.
+        function withKeyMapping(state, test) {
+            const windows = Mirror.windows
+            const info = JSON.parse(windows)[0]
+            info.keyMapping = true
+            Mirror.windows = JSON.stringify([info])
+            Keymap.reset()
+            if (state)
+                Keymap.stateJson = JSON.stringify(state)
+            Keymap.revision += 1
+            try {
+                test()
+            } finally {
+                const m = menu()
+                if (m.opened)
+                    m.close(false)
+                mirror.keymapWarningOpen = false
+                Mirror.windows = windows
+                Keymap.reset()
+            }
+        }
+        function gameState(orientation, warned) {
+            return { file: "game.json", name: "Game", app: "", orientation: orientation, on: false,
+                     switchKey: "Backquote", switchLabel: "`", items: [], warned: warned,
+                     profiles: [{ file: "game.json", name: "Game", app: "" }] }
+        }
+
+        function test_keys_button_needs_a_phone_that_holds_several_fingers() {
+            verify(!button("Key mapping").visible)
+            withKeyMapping(null, () => {
+                verify(button("Key mapping").visible)
+                button("Key mapping").clicked()
+                verify(menu().opened)
+                verify(menu().keysMenu)
+                verify(menuRow("Use key mapping (`)").visible)
+                verify(menuRow("New profile").visible)
+                // No profile yet: nothing to edit, export or delete.
+                verify(!menuRow("Edit").visible)
+                verify(!menuRow("Export…").visible)
+                // The layouts aren't in this menu.
+                compare(menuRow("Top bar"), null)
+            })
+            verify(!button("Key mapping").visible)
+        }
+
+        function test_a_profile_shows_in_the_menu_and_can_be_picked() {
+            withKeyMapping(gameState("portrait", true), () => {
+                button("Key mapping").clicked()
+                const row = menuRow("Game")
+                verify(row.visible)
+                verify(row.checked)
+                verify(menuRow("Edit").visible)
+                row.triggered()
+                verify(Keymap.calls.indexOf("select game.json") >= 0)
+            })
+        }
+
+        function test_first_use_warns_once() {
+            withKeyMapping(gameState("portrait", false), () => {
+                mirror.toggleMapping()
+                verify(mirror.keymapWarningOpen)
+                compare(Keymap.calls.indexOf("on"), -1)
+                const ok = find(mirror.contentItem, (i) => i.text === "OK" && i.clicked !== undefined && i.visible)
+                ok.clicked()
+                verify(!mirror.keymapWarningOpen)
+                verify(Keymap.calls.indexOf("warned") >= 0)
+                verify(mirror.mappingOn)
+                compare(mirror.localNotice, "Key mapping on: Game")
+                mirror.toggleMapping()
+                verify(!mirror.mappingOn)
+                compare(mirror.localNotice, "Key mapping off")
+            })
+        }
+
+        function test_a_landscape_mapping_waits_for_landscape() {
+            withKeyMapping(gameState("landscape", true), () => {
+                mirror.toggleMapping()
+                verify(!mirror.mappingOn)
+                compare(mirror.localNotice, "This mapping is for landscape")
+            })
+        }
+
+        function test_editing_hides_the_toolbar_and_cancel_comes_back() {
+            withKeyMapping(gameState("portrait", true), () => {
+                mirror.startEditingKeys()
+                verify(mirror.editingKeys)
+                verify(!toolbar().visible)
+                const editor = find(mirror.contentItem, (i) => typeof i.profileJson === "function")
+                verify(editor.visible)
+                editor.cancelled()
+                verify(!mirror.editingKeys)
+                verify(toolbar().visible)
+            })
+        }
+
         function test_file_drop_requires_an_online_and_showing_mirror() {
             const target = find(mirror.contentItem, i => typeof i.localUrls === "function")
             const windows = Mirror.windows
@@ -95,6 +190,65 @@ Item {
             }
         }
 
+        // A HarmonyOS 5+ phone can't take the PC's taps (#541): the banner
+        // says why, and nothing asks the phone to turn control on.
+        function test_a_phone_that_cant_take_input_says_so() {
+            const windows = Mirror.windows
+            const info = JSON.parse(windows)[0]
+            const hint = find(mirror.contentItem, i => i.objectName === "mirrorHintText")
+            const notify = find(mirror.contentItem, i => i.objectName === "mirrorNotifyPhone")
+            const v = video()
+            try {
+                info.canControl = false
+                Mirror.windows = JSON.stringify([info])
+                Mirror.controlRequests = []
+                wait(20)
+                verify(hint.parent.visible, "the banner shows without control")
+                verify(hint.text.indexOf("turn on Control from your PC") >= 0)
+                verify(notify.visible)
+                verify(!button("Lock phone").visible, "no buttons that need control")
+                mouseClick(v, v.width / 2, v.height / 3)
+                compare(Mirror.controlRequests, ["test"], "a click asks the phone")
+
+                info.inputBlocked = true
+                Mirror.windows = JSON.stringify([info])
+                Mirror.controlRequests = []
+                wait(20)
+                compare(hint.text, "Pixel runs on HarmonyOS, which doesn't let NectarLink control its screen. You can still view it."
+                        + " To control it through Huawei's HDC tool, see Settings › Control.")
+                verify(!notify.visible, "nothing to notify")
+                verify(hint.parent.visible)
+                verify(!button("Lock phone").visible)
+                // The rotate button is labelled for the other orientation, so only one of these exists.
+                const turn = button("Turn the phone to landscape") || button("Turn the phone to portrait")
+                verify(turn === null || !turn.visible, "no turning the phone without control")
+                mouseClick(v, v.width / 2, v.height / 3)
+                v.forceActiveFocus()
+                keyClick(Qt.Key_A)
+                compare(Mirror.controlRequests, [], "a click doesn't ask the phone")
+                verify(hint.parent.visible, "the banner stays")
+
+                // Control that works anyway (Elevated) wins over the flag.
+                info.canControl = true
+                Mirror.windows = JSON.stringify([info])
+                wait(20)
+                verify(!hint.parent.visible)
+                verify(button("Lock phone").visible)
+                verify(button("Recent apps").visible)
+
+                // Through HDC (#541): controlled, but HDC has no Recents key.
+                info.hdc = true
+                Mirror.windows = JSON.stringify([info])
+                wait(20)
+                verify(!hint.parent.visible)
+                verify(button("Lock phone").visible)
+                verify(!button("Recent apps").visible)
+            } finally {
+                Mirror.windows = windows
+                Mirror.controlRequests = []
+            }
+        }
+
         function test_file_drop_accepts_only_copyable_file_urls() {
             const target = find(mirror.contentItem, i => typeof i.localUrls === "function")
             const urls = ["file:///a%20file.txt", "https://example.com/photo.jpg", "file:///another.txt"]
@@ -102,6 +256,62 @@ Item {
                     [urls[0], urls[2]])
             compare(target.localUrls({ hasUrls: true, supportedActions: Qt.MoveAction, urls: urls }), [])
             compare(target.localUrls({ hasUrls: false, supportedActions: Qt.CopyAction }), [])
+        }
+
+        function test_an_app_that_keeps_turning_back_stops_turning_the_window() {
+            // #1040: the phone flipped an app's picture between portrait and
+            // landscape several times a second, and each flip turned the
+            // window and sent the phone another resize.
+            mirror.lastTurn = 0
+            mirror.quickTurns = 0
+            const t = 1000000
+            verify(mirror.followTurn(t))
+            verify(mirror.followTurn(t + 500))
+            verify(!mirror.followTurn(t + 800))
+            verify(!mirror.followTurn(t + 1100))
+            verify(!mirror.followTurn(t + 3000))
+            // Settled for a while: an app that turns (#126) is followed again.
+            verify(mirror.followTurn(t + 3000 + mirror.quickTurnMs))
+            verify(mirror.followTurn(t + 3000 + 3 * mirror.quickTurnMs))
+            mirror.lastTurn = 0
+            mirror.quickTurns = 0
+        }
+
+        // D845: the toolbar opens the tray of the phone's files to drag out,
+        // and the window takes no drop while one of them is dragged.
+        function test_drag_out_button_opens_the_tray() {
+            MirrorDrag.reset()
+            const drag = button("Drag files to your PC")
+            verify(drag && drag.visible)
+            const tray = find(mirror.contentItem, i => i.mirrorKey === "test" && typeof i.dragOut === "function")
+            verify(tray)
+            drag.clicked()
+            verify(tray.opened)
+            verify(MirrorDrag.calls.indexOf("open:test") >= 0)
+            drag.clicked()
+            verify(!tray.opened)
+            verify(MirrorDrag.calls.indexOf("close:test") >= 0)
+
+            const target = find(mirror.contentItem, i => typeof i.localUrls === "function")
+            verify(target.enabled)
+            tray.dragging = true
+            verify(!target.enabled, "a file dragged out isn't sent back to the phone")
+            tray.dragging = false
+            verify(target.enabled)
+        }
+
+        function test_compact_keeps_drag_out_behind_more() {
+            Preferences.mirrorToolbarLayout = "compact"
+            wait(20)
+            verify(!button("Drag files to your PC").visible)
+            button("More").clicked()
+            const row = menuRow("Drag files to your PC")
+            verify(row && row.visible)
+            row.triggered()
+            verify(!menu().opened)
+            const tray = find(mirror.contentItem, i => i.mirrorKey === "test" && typeof i.dragOut === "function")
+            verify(tray.opened)
+            tray.close()
         }
 
         function test_top_bar_shows_every_button() {
@@ -131,6 +341,23 @@ Item {
             lock.triggered()
             compare(Mirror.presses, ["lock"])
             verify(!menu().opened, "it closes after a pick")
+        }
+
+        function test_hidden_mirror_releases_dark_layer() {
+            const windows = Mirror.windows
+            const info = JSON.parse(windows)[0]
+            try {
+                info.dark = true
+                Mirror.windows = JSON.stringify([info])
+                tryVerify(() => video().layer.enabled)
+                mirror.hide()
+                verify(!video().layer.enabled)
+                mirror.show()
+                tryVerify(() => video().layer.enabled)
+            } finally {
+                Mirror.windows = windows
+                mirror.show()
+            }
         }
 
         function test_side_bar_runs_down_the_edge() {
@@ -182,6 +409,24 @@ Item {
             compare(mirror.width, before)
         }
 
+        function test_rtl_keeps_the_picture_out_of_the_side_strip() {
+            mirror.LayoutMirroring.enabled = true
+            try {
+                Preferences.mirrorToolbarLayout = "side"
+                Preferences.mirrorToolbarOutside = true
+                tryCompare(mirror, "sideStrip", 52)
+                for (const left of [false, true]) {
+                    Preferences.mirrorToolbarLeft = left
+                    tryCompare(video(), "x", left ? 52 : 0)
+                    // The window grows by the strip a moment before its content does.
+                    tryCompare(video(), "width", mirror.width - 52)
+                    verify(video().width > 0)
+                }
+            } finally {
+                mirror.LayoutMirroring.enabled = Qt.application.layoutDirection === Qt.RightToLeft
+            }
+        }
+
         function test_right_click_on_the_toolbar_picks_a_layout() {
             Preferences.mirrorToolbarOutside = true
             wait(300)
@@ -195,6 +440,32 @@ Item {
             side.triggered()
             compare(Preferences.mirrorToolbarLayout, "side")
             compare(Mirror.presses, [], "not Back for the phone")
+        }
+
+        function test_long_notice_wraps_instead_of_truncating_on_one_line() {
+            const prevHeight = mirror.height
+            const pill = find(mirror.contentItem, (i) => i.objectName === "mirrorNoticePill")
+            const txt = find(mirror.contentItem, (i) => i.objectName === "mirrorNoticeText")
+            verify(pill && txt)
+            try {
+                mirror.height = 700
+                wait(400)
+                mirror.localNotice = "On your phone, tap Allow / turn on Control from your PC in NectarLink"
+                wait(20)
+                verify(txt.lineCount > 1, "long guidance notice wraps onto multiple lines")
+                verify(!txt.truncated, "wrapped guidance notice stays readable without ellipsis")
+                verify(pill.width <= mirror.picWidth - 24 + 1, "notice fits within the picture width")
+                compare(pill.radius, Theme.radiusMd)
+
+                mirror.localNotice = "75%"
+                wait(20)
+                compare(txt.lineCount, 1)
+                fuzzyCompare(pill.radius, pill.height / 2, 0.5)
+            } finally {
+                mirror.localNotice = ""
+                mirror.height = prevHeight
+                wait(20)
+            }
         }
     }
 }

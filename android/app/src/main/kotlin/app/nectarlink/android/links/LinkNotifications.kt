@@ -34,7 +34,7 @@ object LinkNotifications {
     private const val CLIP_NOTIFICATION_ID = 0x434C4950 // "CLIP"
 
     fun createChannel(context: Context) {
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+        context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
             NotificationChannel(CHANNEL, context.getString(R.string.channel_links), NotificationManager.IMPORTANCE_HIGH),
         )
     }
@@ -64,12 +64,14 @@ object LinkNotifications {
             return false
         }
 
-        val open = PendingIntent.getActivity(
-            context,
-            url.hashCode(),
-            viewIntent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        val open = runCatching {
+            PendingIntent.getActivity(
+                context,
+                url.hashCode(),
+                viewIntent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        }.getOrNull() ?: return false
         val from = pcName.ifEmpty { context.getString(R.string.your_pc) }
         val title = when (handoff?.kind) {
             app.nectarlink.core.HandoffKind.MAP_LOCATION -> context.getString(R.string.handoff_map_from, from)
@@ -155,6 +157,22 @@ object LinkNotifications {
         }
     }
 
+    /**
+     * Builds and posts a clip suggestion notification, returning false if Android returns a
+     * null [PendingIntent] or any platform call throws (#1116).
+     */
+    internal fun <I, P, N> postClipSuggestionSafely(
+        buildIntent: () -> I,
+        buildPendingIntent: (I) -> P?,
+        buildNotification: (P) -> N,
+        notify: (N) -> Unit,
+    ): Boolean = runCatching {
+        val intent = buildIntent()
+        val pending = buildPendingIntent(intent) ?: return false
+        val notification = buildNotification(pending)
+        notify(notification)
+    }.isSuccess
+
     /** Shows a silent notification with the suggested action chip for a received clip. */
     fun showClipSuggestion(context: Context, pcName: String, suggestion: ClipSuggestion): Boolean {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
@@ -162,29 +180,35 @@ object LinkNotifications {
         ) {
             return false
         }
-        val intent = intentForSuggestion(context, suggestion)
-        val pending = PendingIntent.getActivity(
-            context,
-            CLIP_NOTIFICATION_ID,
-            intent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
         val label = actionLabel(context, suggestion.kind)
         val from = pcName.ifEmpty { context.getString(R.string.your_pc) }
-        val notification = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(context.getString(R.string.clip_received_from, from))
-            .setContentText(label)
-            .setContentIntent(pending)
-            .addAction(0, label, pending)
-            .setSilent(true)
-            .setAutoCancel(true)
-            .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .build()
-        return runCatching {
-            NotificationManagerCompat.from(context).notify(CLIP_TAG, CLIP_NOTIFICATION_ID, notification)
-        }.isSuccess
+        return postClipSuggestionSafely(
+            buildIntent = { intentForSuggestion(context, suggestion) },
+            buildPendingIntent = { intent ->
+                PendingIntent.getActivity(
+                    context,
+                    CLIP_NOTIFICATION_ID,
+                    intent,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            },
+            buildNotification = { pending ->
+                NotificationCompat.Builder(context, CHANNEL)
+                    .setSmallIcon(R.drawable.ic_notification)
+                    .setContentTitle(context.getString(R.string.clip_received_from, from))
+                    .setContentText(label)
+                    .setContentIntent(pending)
+                    .addAction(0, label, pending)
+                    .setSilent(true)
+                    .setAutoCancel(true)
+                    .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
+                    .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                    .build()
+            },
+            notify = { notification ->
+                NotificationManagerCompat.from(context).notify(CLIP_TAG, CLIP_NOTIFICATION_ID, notification)
+            },
+        )
     }
 
     fun dismissClipSuggestion(context: Context) {

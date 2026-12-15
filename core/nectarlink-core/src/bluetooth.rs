@@ -41,8 +41,13 @@ use crate::{
 /// The RFCOMM service both sides use (an SDP record on the phone).
 pub const SERVICE_UUID: &str = "a3f6b0e2-5c1d-4b7e-9e2a-7d4c1f8b6e53";
 
+/// How often what waits for more than Bluetooth carries (files, a copied
+/// picture) looks again: the session moving to a network path starts no new
+/// session, so nothing else wakes it.
+pub(crate) const LOOK_FOR_A_NETWORK_EVERY: std::time::Duration = std::time::Duration::from_secs(5);
+
 /// Message families that move bulk data or need a stream: screen and camera
-/// video, photos, phone storage, files, sound, the pointer.
+/// video, photos, phone storage, files, sound, the pointer, the wallpaper.
 const HEAVY_FAMILIES: &[&str] = &[
     "mirror.",
     "photos.",
@@ -55,6 +60,9 @@ const HEAVY_FAMILIES: &[&str] = &[
     "files.",
     "audio.",
     "elevated.",
+    // A backup reads the whole of a phone's messages and call history.
+    "backup.",
+    "wallpaper.",
 ];
 
 /// Whether a message of type `t` may go over Bluetooth. Replies always may.
@@ -67,14 +75,19 @@ pub fn allows(t: &str) -> bool {
                 | types::MEDIA_FILE_META
                 | types::CALL_AUDIO_START
                 | types::CALL_AUDIO_STOP
+                // The call sound check plays sound both ways on streams.
+                | types::CALL_AUDIO_TEST_START
+                | types::CALL_AUDIO_TEST_STOP
                 // Picture messages: their parts.
                 | types::SMS_PART
         ))
 }
 
-/// Whether a link from `peer` may carry its session now.
+/// Whether a link from `peer` may carry its session now. Never while only
+/// the cable is allowed: the session would be closed again at once.
 fn may_carry(shared: &Shared, peer: &DeviceId) -> bool {
     *peer != shared.id
+        && !shared.usb_only()
         && shared.store.is_paired(peer).unwrap_or(false)
         && shared.reconnects(peer)
         && !shared.has_cable(peer)
@@ -91,6 +104,9 @@ pub(crate) fn wanted(shared: &Shared) -> Vec<(DeviceId, String)> {
         .map(|p| (p.id, p.info.name))
         .collect()
 }
+
+/// Maximum concurrent accepted connections on the phone loopback listener.
+const MAX_PHONE_LISTENER_CONNECTIONS: usize = 16;
 
 /// Phone: opens (once) the loopback listener that each incoming Bluetooth
 /// link is piped into, and returns its port.
@@ -114,6 +130,7 @@ pub(crate) fn start_phone_listener(shared: &Arc<Shared>) -> Option<u16> {
     }
     let weak = Arc::downgrade(shared);
     let cancel = shared.cancel.clone();
+    let permits = Arc::new(tokio::sync::Semaphore::new(MAX_PHONE_LISTENER_CONNECTIONS));
     shared.runtime.spawn(async move {
         loop {
             let accepted = tokio::select! {
@@ -127,8 +144,16 @@ pub(crate) fn start_phone_listener(shared: &Arc<Shared>) -> Option<u16> {
             if !from.ip().to_canonical().is_loopback() {
                 continue;
             }
+            let Ok(permit) = Arc::clone(&permits).try_acquire_owned() else {
+                tracing::debug!("Bluetooth listener at connection limit; dropping excess connection");
+                drop(stream);
+                continue;
+            };
             let Some(node) = weak.upgrade() else { return };
-            tokio::spawn(serve_phone_link(node, stream));
+            tokio::spawn(async move {
+                let _permit = permit;
+                serve_phone_link(node, stream).await;
+            });
         }
     });
     tracing::info!("listening for Bluetooth links");
@@ -252,9 +277,14 @@ mod tests {
             types::MEDIA_WATCH,
             types::MEDIA_FILE_META,
             types::CALL_AUDIO_START,
+            types::CALL_AUDIO_TEST_START,
             types::SMS_PART,
+            types::BACKUP_LIST,
+            types::BACKUP_PART,
             types::FILES_RESUME,
             types::AUDIO_PCM,
+            types::WALLPAPER_WATCH,
+            types::WALLPAPER_IMAGE,
         ] {
             assert!(!allows(t), "{t} shouldn't pass");
         }

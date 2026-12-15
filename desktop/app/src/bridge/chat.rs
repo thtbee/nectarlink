@@ -61,6 +61,8 @@ pub mod qobject {
         /// Its app takes chat notes (as last heard).
         #[qproperty(bool, supported)]
         #[qproperty(i32, count)]
+        /// The chat has notes on this PC, to clear (files alone stay).
+        #[qproperty(bool, has_notes)]
         /// Older items can be loaded.
         #[qproperty(bool, has_more)]
         /// A note is on its way.
@@ -121,6 +123,9 @@ pub mod qobject {
         /// Deletes a note, here and on the device.
         #[qinvokable]
         fn remove(self: &ChatModel, note_id: &QString);
+        /// Clears the notes in this chat on this PC.
+        #[qinvokable]
+        fn clear_notes(self: Pin<&mut ChatModel>) -> bool;
         /// Reads older items too, when `has_more`.
         #[qinvokable]
         fn load_more(self: Pin<&mut ChatModel>);
@@ -152,6 +157,10 @@ pub mod qobject {
         /// when there's none.
         #[qinvokable]
         fn latest(self: &ChatModel, device: &QString) -> QString;
+        /// The latest `count` items in the chat with `device`, oldest first,
+        /// as a JSON list shaped like `latest` (Home's Chat card, #476).
+        #[qinvokable]
+        fn recent(self: &ChatModel, device: &QString, count: i32) -> QString;
 
         /// A note couldn't be sent: its text, to put back in the box.
         #[qsignal]
@@ -187,6 +196,7 @@ pub struct ChatModelRust {
     online: bool,
     supported: bool,
     count: i32,
+    has_notes: bool,
     has_more: bool,
     sending: bool,
     revision: i32,
@@ -203,6 +213,7 @@ impl Default for ChatModelRust {
             online: false,
             supported: false,
             count: 0,
+            has_notes: false,
             has_more: false,
             sending: false,
             revision: 0,
@@ -253,6 +264,14 @@ fn role_value(row: &Row, role: &str) -> QVariant {
         "mediaUrl" => text(a.map_or("", |a| &a.media_url)),
         _ => QVariant::default(),
     }
+}
+
+/// What Home shows of a chat item: its kind, its text (an attachment's
+/// name), who sent it and when.
+fn summary(row: &Row) -> serde_json::Value {
+    let text = row.attachment.as_ref().map_or(&row.entry.detail, |a| &a.title);
+    let e = &row.entry;
+    json!({ "kind": row.kind(), "text": text, "incoming": e.incoming, "timestamp": e.timestamp })
 }
 
 /// The chat as rows, oldest first, from timeline entries newest first: its
@@ -340,6 +359,11 @@ impl qobject::ChatModel {
         self.as_mut().set_device_name(QString::from(&name));
         self.as_mut().set_online(online);
         self.as_mut().set_supported(supported);
+        let has_notes = match (peer, &node) {
+            (Some(peer), Some(node)) => node.has_chat_notes(peer).unwrap_or(false),
+            _ => false,
+        };
+        self.as_mut().set_has_notes(has_notes);
 
         let (entries, has_more) = match (peer, &node) {
             (Some(id), Some(node)) => read_chat(node, id, self.limit),
@@ -409,6 +433,18 @@ impl qobject::ChatModel {
         }
     }
 
+    pub fn clear_notes(mut self: Pin<&mut Self>) -> bool {
+        let (Some(peer), Some(node)) = (self.peer(), core_host::node()) else { return false };
+        if let Err(e) = node.clear_chat_notes(peer) {
+            tracing::warn!(error = %e, "can't clear chat notes");
+            show_message(tr!("Chat", "Couldn't clear chat."));
+            return false;
+        }
+        self.as_mut().rust_mut().limit = PAGE_SIZE;
+        self.refresh();
+        true
+    }
+
     pub fn load_more(mut self: Pin<&mut Self>) {
         if !self.has_more {
             return;
@@ -469,16 +505,18 @@ impl qobject::ChatModel {
         };
         let (entries, _) = read_chat(&node, peer, 1);
         match build_rows(&entries).pop() {
-            Some(row) => {
-                let text = row.attachment.as_ref().map_or(&row.entry.detail, |a| &a.title);
-                let e = &row.entry;
-                QString::from(
-                    &json!({ "kind": row.kind(), "text": text, "incoming": e.incoming, "timestamp": e.timestamp })
-                        .to_string(),
-                )
-            }
+            Some(row) => QString::from(&summary(&row).to_string()),
             None => QString::default(),
         }
+    }
+
+    pub fn recent(&self, device: &QString, count: i32) -> QString {
+        let (Some(peer), Some(node)) = (super::parse_device(device), core_host::node()) else {
+            return QString::from("[]");
+        };
+        let (entries, _) = read_chat(&node, peer, count.clamp(1, 20) as u32);
+        let rows: Vec<serde_json::Value> = build_rows(&entries).iter().map(summary).collect();
+        QString::from(&serde_json::Value::Array(rows).to_string())
     }
 
     pub fn data(&self, index: &QModelIndex, role: i32) -> QVariant {
@@ -536,7 +574,7 @@ fn local_path(url: &QString) -> Option<PathBuf> {
 
 /// Saves a copy of the file at `from` as `to`, off the UI thread.
 fn save_copy(from: PathBuf, to: PathBuf) {
-    std::thread::spawn(move || {
+    nectarlink_core::threads::spawn("chat-save-copy", move || {
         if !from.exists() {
             return show_message(tr!("Chat", "That file was moved or deleted."));
         }

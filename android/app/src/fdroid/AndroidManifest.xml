@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- The F-Droid build: the GitHub build without its self-updater, which F-Droid
+     replaces (no UPDATE_PACKAGES_WITHOUT_USER_ACTION, no AppUpdater$InstallResult).
+     CI checks the APK with android/scripts/check-store-build.py. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Nectarlink Services, the privileged add-on some custom ROMs ship
+         (Elevated without Wireless debugging), and what app management asks
+         Android about. -->
+    <queries>
+        <package android:name="sn.nectarlink.services" />
+        <intent>
+            <action android:name="sn.nectarlink.services.ACTION_BIND" />
+        </intent>
+        <!-- Resolve individual accessibility service metadata for banking pause. -->
+        <intent>
+            <action android:name="android.accessibilityservice.AccessibilityService" />
+        </intent>
+        <!-- The home screen and the app installer, which a PC may never turn
+             off or clear (#762; not in the Play build, which leaves app
+             management out). -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="application/vnd.android.package-archive" />
+        </intent>
+    </queries>
+</manifest>

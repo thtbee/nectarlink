@@ -10,6 +10,8 @@ codes and files, so security reports are taken seriously.
 Report privately through GitHub's private vulnerability reporting: open the
 repository's **Security** tab and choose **Report a vulnerability**.
 
+If you can't use GitHub, email **security@nectarlink.org** instead.
+
 Please include:
 
 - what the issue is and its impact,
@@ -28,5 +30,8 @@ the issue publicly.
 
 ## Supported versions
 
-Security fixes go into the latest release. Both apps update themselves from
-GitHub Releases, so keeping **Check for updates** on is the way to get them.
+Security fixes go into the latest release. The apps from GitHub Releases update
+themselves, so keeping **Check for updates** on (**Check for updates
+automatically** on the phone) is the way to get them. The Mac app doesn't update
+itself yet: install each new release over the old one. F-Droid updates its own
+build of the phone app.

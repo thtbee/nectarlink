@@ -13,7 +13,7 @@
 
 use std::{
     collections::{HashMap, VecDeque},
-    sync::Arc,
+    sync::{Arc, Weak},
     time::{Duration, Instant},
 };
 
@@ -27,7 +27,7 @@ use ring::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{ConnectionPath, Error, Result, node::Shared, session::Session};
+use crate::{Error, Result, node::Shared, session::Session};
 
 /// Bytes in `K`.
 pub const KEY_LEN: usize = 32;
@@ -35,6 +35,9 @@ pub const KEY_LEN: usize = 32;
 pub const REQUEST_TTL: Duration = Duration::from_secs(30);
 /// How long the phone's owner has to agree to enrolling.
 pub const ENROLL_TTL: Duration = Duration::from_secs(90);
+/// How long a check of the connection's path waits for iroh to select one when
+/// none is selected ([`Session::wait_for_selected_path`]).
+const PATH_SETTLE: Duration = Duration::from_secs(2);
 /// Capability a phone offers when it can hold a key behind a biometric.
 pub const KEY: &str = unlock::CAP_KEY;
 /// Capability a PC offers when it can unlock its locked session with a phone.
@@ -213,6 +216,7 @@ pub struct Requests {
     pending: HashMap<RequestId, Request>,
     failures: VecDeque<Instant>,
     locked_until: Option<Instant>,
+    in_flight: Weak<()>,
 }
 
 impl Requests {
@@ -275,6 +279,41 @@ impl Requests {
     pub fn succeeded(&mut self) {
         self.failures.clear();
     }
+
+    /// Reserves the single in-flight prompt slot for this peer, returning a
+    /// guard whose drop releases it. Returns `None` while another prompt is
+    /// already in progress.
+    pub(crate) fn try_begin_prompt(&mut self) -> Option<Arc<()>> {
+        if self.in_flight.strong_count() != 0 {
+            return None;
+        }
+        let guard = Arc::new(());
+        self.in_flight = Arc::downgrade(&guard);
+        Some(guard)
+    }
+}
+
+enum PromptSlot {
+    Ready(Arc<()>),
+    LockedOut,
+    Busy,
+}
+
+fn try_begin_prompt(
+    prompts: &std::sync::Mutex<HashMap<DeviceId, Requests>>,
+    peer: DeviceId,
+    check_lockout: bool,
+    now: Instant,
+) -> PromptSlot {
+    let mut map = lock(prompts);
+    let entry = map.entry(peer).or_default();
+    if check_lockout && entry.locked_out(now).is_some() {
+        return PromptSlot::LockedOut;
+    }
+    match entry.try_begin_prompt() {
+        Some(guard) => PromptSlot::Ready(guard),
+        None => PromptSlot::Busy,
+    }
 }
 
 // ---- On the wire ----
@@ -301,6 +340,10 @@ pub enum KeyRefusal {
     /// cleared): the PC must enroll again.
     #[error("the phone's key is gone; turn unlocking on again")]
     KeyGone,
+    /// The prompt closed without the owner's answer: the phone's system
+    /// cancelled it, or its screen went away. Not a no, so not counted (#929).
+    #[error("the phone's prompt closed without an answer")]
+    Dismissed,
 }
 
 impl KeyRefusal {
@@ -309,8 +352,129 @@ impl KeyRefusal {
             KeyRefusal::Declined => Envelope::error(ErrorCode::Denied, "declined"),
             KeyRefusal::Unsupported => Envelope::error(ErrorCode::Unsupported, "no strong biometric"),
             KeyRefusal::KeyGone => Envelope::error(ErrorCode::NotFound, "key gone"),
+            KeyRefusal::Dismissed => {
+                Envelope::error(ErrorCode::Other(unlock::ERR_DISMISSED.into()), "closed without an answer")
+            }
         }
     }
+}
+
+/// PC side: why the platform won't start an unlock a phone asked for
+/// (`unlock.from-phone`). Each is only reported; none loosens a check.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum FromPhoneRefusal {
+    /// This PC can't unlock with a phone right now: its unlock service isn't
+    /// running, or it can't tell which session is its own.
+    #[error("not ready")]
+    NotReady,
+    /// The session isn't locked, so there's nothing to unlock.
+    #[error("not locked")]
+    NotLocked,
+    /// Nobody has typed the password since NectarLink started here (ADR 0009:
+    /// a restart always asks for the real password first).
+    #[error("password first")]
+    PasswordFirst,
+    /// The signed-in user isn't set up to unlock with this phone.
+    #[error("not enrolled")]
+    NotEnrolled,
+    /// A request from a phone is already waiting on the lock screen.
+    #[error("busy")]
+    Busy,
+}
+
+/// Phone side: why a PC won't start an unlock this phone asked for, or why
+/// this phone didn't ask. Carried by [`Error::PcUnlockRefused`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum PcUnlockRefusal {
+    /// Unlocking is off for the other device, here or on the PC.
+    #[error("unlocking is off")]
+    Off,
+    /// Not on the same network (or the USB cable) as the PC.
+    #[error("not on the same network")]
+    Away,
+    /// The PC's session isn't locked.
+    #[error("the PC isn't locked")]
+    NotLocked,
+    /// The PC needs its password typed once since NectarLink started there.
+    #[error("the PC needs its password first")]
+    PasswordFirst,
+    /// The account on the PC isn't set up to unlock with this phone.
+    #[error("not set up for this phone")]
+    NotEnrolled,
+    /// The PC can't unlock with a phone right now.
+    #[error("the PC isn't ready to unlock")]
+    NotReady,
+    /// The PC is already waiting on an unlock from a phone.
+    #[error("the PC is already unlocking")]
+    Busy,
+}
+
+impl PcUnlockRefusal {
+    /// The message a PC sends with `DENIED` for this refusal.
+    pub fn wire(self) -> &'static str {
+        match self {
+            PcUnlockRefusal::Off => unlock::FROM_PHONE_OFF,
+            PcUnlockRefusal::Away => unlock::FROM_PHONE_AWAY,
+            PcUnlockRefusal::NotLocked => unlock::FROM_PHONE_NOT_LOCKED,
+            PcUnlockRefusal::PasswordFirst => unlock::FROM_PHONE_PASSWORD_FIRST,
+            PcUnlockRefusal::NotEnrolled => unlock::FROM_PHONE_NOT_ENROLLED,
+            PcUnlockRefusal::NotReady => unlock::FROM_PHONE_NOT_READY,
+            PcUnlockRefusal::Busy => unlock::FROM_PHONE_BUSY,
+        }
+    }
+
+    /// The refusal a PC's `DENIED` message names, if it's one of ours. Exact
+    /// match only: anything else (a PC before 0.1.7) stays a plain denial.
+    pub fn from_wire(msg: &str) -> Option<PcUnlockRefusal> {
+        [
+            PcUnlockRefusal::Off,
+            PcUnlockRefusal::Away,
+            PcUnlockRefusal::NotLocked,
+            PcUnlockRefusal::PasswordFirst,
+            PcUnlockRefusal::NotEnrolled,
+            PcUnlockRefusal::NotReady,
+            PcUnlockRefusal::Busy,
+        ]
+        .into_iter()
+        .find(|r| r.wire() == msg)
+    }
+}
+
+impl From<FromPhoneRefusal> for PcUnlockRefusal {
+    fn from(refusal: FromPhoneRefusal) -> Self {
+        match refusal {
+            FromPhoneRefusal::NotReady => PcUnlockRefusal::NotReady,
+            FromPhoneRefusal::NotLocked => PcUnlockRefusal::NotLocked,
+            FromPhoneRefusal::PasswordFirst => PcUnlockRefusal::PasswordFirst,
+            FromPhoneRefusal::NotEnrolled => PcUnlockRefusal::NotEnrolled,
+            FromPhoneRefusal::Busy => PcUnlockRefusal::Busy,
+        }
+    }
+}
+
+/// Why unlocking may not happen over `session` right now, if it may not: the
+/// toggle is off here for the other device ([`PcUnlockRefusal::Off`]), or the
+/// two aren't on the same network ([`PcUnlockRefusal::Away`]).
+fn not_allowed_because(shared: &Shared, session: &Session) -> Option<PcUnlockRefusal> {
+    if !shared.toggle_on(&session.peer, TOGGLE) {
+        Some(PcUnlockRefusal::Off)
+    } else if !on_local_network(shared, session) {
+        Some(PcUnlockRefusal::Away)
+    } else {
+        None
+    }
+}
+
+/// Phone side: what the PC's error answer to `unlock.from-phone` means here.
+/// `DENIED` with one of our messages says why; any other `DENIED` (a PC before
+/// 0.1.7) stays [`Error::Denied`].
+fn from_phone_refusal(error: ProtocolError) -> Error {
+    if let ProtocolError::Remote { code: ErrorCode::Denied, msg } = &error
+        && let Some(refusal) = PcUnlockRefusal::from_wire(msg)
+    {
+        return Error::PcUnlockRefused(refusal);
+    }
+    error.into()
 }
 
 /// Whether unlocking may happen over `session`: the toggle is on here for the
@@ -330,11 +494,12 @@ fn not_allowed(shared: &Shared, session: &Session) -> Envelope {
     }
 }
 
-/// Whether `session` runs over the USB cable or a direct path to an address on this
-/// network (`Shared::is_unlock_local_ip`). Never a relay, a tailnet or an internet
+/// Whether `session` runs over the USB cable (adb's tunnel or the phone's USB
+/// tethering) or a direct path to an address on this network
+/// (`Shared::is_unlock_local_ip`). Never a relay, a tailnet or an internet
 /// address, even with away mode on, and not while no path is selected.
 pub(crate) fn on_local_network(shared: &Shared, session: &Session) -> bool {
-    if session.path() == ConnectionPath::Usb {
+    if session.path().is_cable() {
         return true;
     }
     session.selected_direct_addr().is_some_and(|addr| shared.is_unlock_local_ip(&session.peer, addr.ip()))
@@ -360,6 +525,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         // Phone side: wrap a key for this PC.
         types::UNLOCK_ENROLL => match env.body::<UnlockEnroll>() {
             Ok(enroll) if enroll.is_valid() => {
+                session.wait_for_selected_path(PATH_SETTLE).await;
                 // Unsupported, not Denied: the PC then says to turn it on here,
                 // rather than that the phone's owner said no (#579).
                 if !shared.toggle_on(&session.peer, TOGGLE) {
@@ -367,29 +533,43 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 } else if !on_local_network(shared, session) {
                     Envelope::error(ErrorCode::Denied, "not on this network")
                 } else {
-                    let user = enroll.user.clone();
-                    let ask = Ask {
-                        pc_name: shown_name(&shared.peer_name(&session.peer)),
-                        user_name: enroll.user_name,
-                        user: enroll.user,
-                    };
-                    let key = Secret::new(enroll.key);
-                    let (platform, pc) = (shared.platform.clone(), session.peer);
-                    let wrapped = tokio::time::timeout(
-                        ENROLL_TTL,
-                        tokio::task::spawn_blocking(move || platform.unlock_wrap(&pc, &ask, key.expose())),
-                    )
-                    .await;
-                    match wrapped {
-                        Ok(Ok(Ok(wrapped)))
-                            if !wrapped.is_empty() && wrapped.len() <= unlock::MAX_WRAPPED =>
-                        {
-                            // A forget this phone still owes the PC would drop the new key.
-                            enrolled(shared, &session.peer, FORGET_UNLOCK, &user);
-                            Envelope::new(types::UNLOCK_WRAPPED, &UnlockWrapped { wrapped })?
+                    match try_begin_prompt(&shared.unlock_prompts, session.peer, false, Instant::now()) {
+                        PromptSlot::Busy | PromptSlot::LockedOut => {
+                            Envelope::error(ErrorCode::Busy, "unlock prompt in progress")
                         }
-                        Ok(Ok(Err(refusal))) => refusal.reply(),
-                        _ => KeyRefusal::Declined.reply(),
+                        PromptSlot::Ready(_prompt_guard) => {
+                            let user = enroll.user.clone();
+                            let ask = Ask {
+                                pc_name: shown_name(&shared.peer_name(&session.peer)),
+                                user_name: enroll.user_name,
+                                user: enroll.user,
+                            };
+                            let key = Secret::new(enroll.key);
+                            let (platform, pc) = (shared.platform.clone(), session.peer);
+                            let platform_guard = Arc::clone(&_prompt_guard);
+                            let wrapped = tokio::time::timeout(
+                                ENROLL_TTL,
+                                tokio::task::spawn_blocking(move || {
+                                    let _guard = platform_guard;
+                                    platform.unlock_wrap(&pc, &ask, key.expose())
+                                }),
+                            )
+                            .await;
+                            match wrapped {
+                                Ok(Ok(Ok(wrapped)))
+                                    if !wrapped.is_empty() && wrapped.len() <= unlock::MAX_WRAPPED =>
+                                {
+                                    // A forget this phone still owes the PC would drop the new key.
+                                    enrolled(shared, &session.peer, FORGET_UNLOCK, &user);
+                                    Envelope::new(types::UNLOCK_WRAPPED, &UnlockWrapped { wrapped })?
+                                }
+                                // Nothing counts enrollments: a closed prompt reads as not agreed,
+                                // to PCs of every version alike.
+                                Ok(Ok(Err(KeyRefusal::Dismissed))) => KeyRefusal::Declined.reply(),
+                                Ok(Ok(Err(refusal))) => refusal.reply(),
+                                _ => KeyRefusal::Declined.reply(),
+                            }
+                        }
                     }
                 }
             }
@@ -398,60 +578,89 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         // Phone side: release the key for one unlock.
         types::UNLOCK_REQUEST => match env.body::<UnlockRequest>() {
             Ok(request) if request.is_valid() => {
-                let now = Instant::now();
-                let prompts_locked = lock(&shared.unlock_prompts)
-                    .get(&session.peer)
-                    .is_some_and(|p| p.locked_out(now).is_some());
+                session.wait_for_selected_path(PATH_SETTLE).await;
                 if !allowed(shared, session) {
                     not_allowed(shared, session)
-                } else if prompts_locked {
-                    // Too many prompts from this PC went unconfirmed: don't ask again for now.
-                    Envelope::error(ErrorCode::Other(unlock::ERR_RESTING.into()), RESTING)
                 } else {
-                    // The phone names the PC as it knows it, not as the PC says.
-                    let ask = Ask {
-                        pc_name: shown_name(&shared.peer_name(&session.peer)),
-                        user_name: request.user_name,
-                        user: request.user,
-                    };
-                    let (platform, pc, wrapped) = (shared.platform.clone(), session.peer, request.wrapped);
-                    let key = tokio::time::timeout(
-                        REQUEST_TTL,
-                        tokio::task::spawn_blocking(move || platform.unlock_unwrap(&pc, &ask, &wrapped)),
-                    )
-                    .await;
-                    let mut prompts = lock(&shared.unlock_prompts);
-                    let counted = prompts.entry(session.peer).or_default();
-                    match key {
-                        // Turned off, or off the network, while the owner was asked: the key
-                        // stays here.
-                        Ok(Ok(Ok(_))) if !allowed(shared, session) => not_allowed(shared, session),
-                        Ok(Ok(Ok(key))) if key.len() == unlock::KEY_LEN => {
-                            counted.succeeded();
-                            let key = Secret::new(key);
-                            Envelope::new(
-                                types::UNLOCK_RELEASE,
-                                &UnlockRelease { request: request.request, key: key.expose().to_vec() },
-                            )?
+                    match try_begin_prompt(&shared.unlock_prompts, session.peer, true, Instant::now()) {
+                        PromptSlot::LockedOut => {
+                            // Too many prompts from this PC went unconfirmed: don't ask again for now.
+                            Envelope::error(ErrorCode::Other(unlock::ERR_RESTING.into()), RESTING)
                         }
-                        Ok(Ok(Err(KeyRefusal::Declined))) | Err(_) => {
-                            counted.failed(Instant::now());
-                            KeyRefusal::Declined.reply()
+                        PromptSlot::Busy => Envelope::error(ErrorCode::Busy, "unlock prompt in progress"),
+                        PromptSlot::Ready(_prompt_guard) => {
+                            // The phone names the PC as it knows it, not as the PC says.
+                            let ask = Ask {
+                                pc_name: shown_name(&shared.peer_name(&session.peer)),
+                                user_name: request.user_name,
+                                user: request.user,
+                            };
+                            let (platform, pc, wrapped) =
+                                (shared.platform.clone(), session.peer, request.wrapped);
+                            let platform_guard = Arc::clone(&_prompt_guard);
+                            let key = tokio::time::timeout(
+                                REQUEST_TTL,
+                                tokio::task::spawn_blocking(move || {
+                                    let _guard = platform_guard;
+                                    platform.unlock_unwrap(&pc, &ask, &wrapped)
+                                }),
+                            )
+                            .await;
+                            session.wait_for_selected_path(PATH_SETTLE).await;
+                            let mut prompts = lock(&shared.unlock_prompts);
+                            let counted = prompts.entry(session.peer).or_default();
+                            match key {
+                                // Turned off, or off the network, while the owner was asked: the key
+                                // stays here.
+                                Ok(Ok(Ok(_))) if !allowed(shared, session) => not_allowed(shared, session),
+                                Ok(Ok(Ok(key))) if key.len() == unlock::KEY_LEN => {
+                                    counted.succeeded();
+                                    let key = Secret::new(key);
+                                    Envelope::new(
+                                        types::UNLOCK_RELEASE,
+                                        &UnlockRelease {
+                                            request: request.request,
+                                            key: key.expose().to_vec(),
+                                        },
+                                    )?
+                                }
+                                Ok(Ok(Err(KeyRefusal::Declined))) | Err(_) => {
+                                    counted.failed(Instant::now());
+                                    KeyRefusal::Declined.reply()
+                                }
+                                // Closed without the owner's answer (#929), unsupported or gone: no
+                                // prompt the owner turned down, so not counted here or on the PC.
+                                Ok(Ok(Err(refusal))) => refusal.reply(),
+                                _ => KeyRefusal::Declined.reply(),
+                            }
                         }
-                        Ok(Ok(Err(refusal))) => refusal.reply(),
-                        _ => KeyRefusal::Declined.reply(),
                     }
                 }
             }
             _ => Envelope::error(ErrorCode::BadMessage, "invalid unlock.request"),
         },
         types::UNLOCK_FROM_PHONE => {
-            if env.b.is_some() {
+            if env.has_body() {
                 Envelope::error(ErrorCode::BadMessage, "invalid unlock.from-phone")
-            } else if !allowed(shared, session) || !shared.platform.unlock_from_phone(session.peer) {
-                Envelope::error(ErrorCode::Denied, "unlock needs an enrolled phone and a locked session")
             } else {
-                Envelope::empty(types::UNLOCK_FROM_PHONE)
+                // Still DENIED, so phones before 0.1.7 show what they always did;
+                // the message says which check failed.
+                session.wait_for_selected_path(PATH_SETTLE).await;
+                let started = match not_allowed_because(shared, session) {
+                    Some(refusal) => Err(refusal),
+                    None => shared.platform.unlock_from_phone(session.peer).map_err(PcUnlockRefusal::from),
+                };
+                match started {
+                    Ok(()) => Envelope::empty(types::UNLOCK_FROM_PHONE),
+                    Err(refusal) => {
+                        tracing::info!(
+                            peer = %session.peer.short(),
+                            reason = refusal.wire(),
+                            "refused an unlock the phone asked for"
+                        );
+                        Envelope::error(ErrorCode::Denied, refusal.wire())
+                    }
+                }
             }
         }
         // Either side: the other one turned it off.
@@ -478,16 +687,20 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
     Ok(true)
 }
 
+/// Phone side: asks the PC to start a fresh biometric prompt. A refusal, here
+/// or on a PC from 0.1.7, says why ([`Error::PcUnlockRefused`]); an older PC's
+/// refusal is [`Error::Denied`].
 pub(crate) async fn request_from_phone(shared: &Shared, session: &Session) -> Result<()> {
-    if !allowed(shared, session) {
-        return Err(Error::Denied);
+    session.wait_for_selected_path(PATH_SETTLE).await;
+    if let Some(refusal) = not_allowed_because(shared, session) {
+        return Err(Error::PcUnlockRefused(refusal));
     }
     if !shared.offers(&session.peer, FROM_PHONE).unwrap_or(false) {
         return Err(Error::Unsupported);
     }
     let reply =
         session.request(Envelope::empty(types::UNLOCK_FROM_PHONE), crate::session::REQUEST_TIMEOUT).await?;
-    Ok(reply.expect(types::UNLOCK_FROM_PHONE)?)
+    reply.expect(types::UNLOCK_FROM_PHONE).map_err(from_phone_refusal)
 }
 
 /// PC side: enrolls `user` to unlock with `phone`. The phone's owner agrees
@@ -506,6 +719,7 @@ pub(crate) async fn enroll(
     if !shared.toggle_on(&session.peer, TOGGLE) {
         return Err(Error::Denied);
     }
+    session.wait_for_selected_path(PATH_SETTLE).await;
     if !on_local_network(shared, session) {
         return Err(Error::Offline);
     }
@@ -554,6 +768,7 @@ pub(crate) async fn password(shared: &Arc<Shared>, session: &Arc<Session>, user:
     if !shared.toggle_on(&session.peer, TOGGLE) {
         return Err(Error::Unsupported);
     }
+    session.wait_for_selected_path(PATH_SETTLE).await;
     if !on_local_network(shared, session) {
         return Err(Error::Offline);
     }
@@ -574,7 +789,8 @@ pub(crate) async fn password(shared: &Arc<Shared>, session: &Arc<Session>, user:
             // The request is used up; a key that's gone means enrolling again. A
             // declined or unanswered prompt counts toward the lockout, so the lock
             // screen can't keep asking the phone's owner. A phone with unlocking
-            // off, away or resting said nothing about the owner: not counted.
+            // off, away or resting, or whose prompt closed without an answer, said
+            // nothing about the owner: not counted.
             let now = Instant::now();
             let mut requests = lock(&shared.unlock_requests);
             let _ = requests.answer(&id, session.peer, now);
@@ -591,6 +807,7 @@ pub(crate) async fn password(shared: &Arc<Shared>, session: &Arc<Session>, user:
         .store
         .unlock_entry(&session.peer, user)?
         .is_some_and(|now| now.enrolled_at == entry.enrolled_at && now.wrapped == entry.wrapped);
+    session.wait_for_selected_path(PATH_SETTLE).await;
     // Not counted, and not a decline either: say what changed.
     let changed = if !still_enrolled {
         Some(Error::NotFound)
@@ -626,9 +843,10 @@ pub(crate) async fn password(shared: &Arc<Shared>, session: &Arc<Session>, user:
 
 /// What a phone's error answer to `unlock.request` means here. Only the owner's
 /// no stays [`Error::Denied`], which counts toward the lockout; unlocking off
-/// on the phone and the phone resting are [`Error::Unsupported`], and a phone
-/// that doesn't see the connection as local is [`Error::Offline`]. Then the PC
-/// goes on to its other phones.
+/// on the phone and the phone resting are [`Error::Unsupported`], a phone
+/// that doesn't see the connection as local is [`Error::Offline`], and a
+/// prompt that closed without the owner's answer is [`Error::Declined`]. Then
+/// the PC goes on to its other phones.
 fn refusal(error: ProtocolError) -> Error {
     if let ProtocolError::Remote { code, msg } = &error {
         match code {
@@ -637,6 +855,7 @@ fn refusal(error: ProtocolError) -> Error {
             ErrorCode::Denied if msg == OFF || msg == RESTING => return Error::Unsupported,
             ErrorCode::Other(code) if code == unlock::ERR_AWAY => return Error::Offline,
             ErrorCode::Other(code) if code == unlock::ERR_RESTING => return Error::Unsupported,
+            ErrorCode::Other(code) if code == unlock::ERR_DISMISSED => return Error::Declined,
             _ => {}
         }
     }
@@ -843,6 +1062,9 @@ mod tests {
         assert!(matches!(away, Error::Offline) && !counted(&away));
         let resting = refusal(remote(ErrorCode::Other(unlock::ERR_RESTING.into()), RESTING));
         assert!(matches!(resting, Error::Unsupported) && !counted(&resting));
+        // The phone's system closed the prompt before its owner answered (#929).
+        let dismissed = refusal(remote(ErrorCode::Other(unlock::ERR_DISMISSED.into()), "closed"));
+        assert!(matches!(dismissed, Error::Declined) && !counted(&dismissed));
         assert!(matches!(refusal(remote(ErrorCode::NotFound, "key gone")), Error::NotFound));
 
         // An unknown code isn't counted.
@@ -870,6 +1092,94 @@ mod tests {
             unlock::ERR_RESTING.parse::<ErrorCode>().unwrap(),
             ErrorCode::Other("UNLOCK_RESTING".into())
         );
+        assert_eq!(
+            unlock::ERR_DISMISSED.parse::<ErrorCode>().unwrap(),
+            ErrorCode::Other("UNLOCK_DISMISSED".into())
+        );
+    }
+
+    #[test]
+    fn a_dismissed_prompt_goes_out_as_its_own_code_and_reads_back_uncounted() {
+        let reply = KeyRefusal::Dismissed.reply();
+        let Err(error) = reply.expect(types::UNLOCK_RELEASE) else { panic!("an error reply") };
+        let ProtocolError::Remote { code, .. } = &error else { panic!("a remote error: {error:?}") };
+        assert_eq!(*code, ErrorCode::Other(unlock::ERR_DISMISSED.into()));
+        assert!(matches!(refusal(error), Error::Declined));
+        // A real no keeps its code, which the PC counts.
+        let Err(error) = KeyRefusal::Declined.reply().expect(types::UNLOCK_RELEASE) else {
+            panic!("an error reply")
+        };
+        assert!(matches!(refusal(error), Error::Denied));
+    }
+
+    const PC_REFUSALS: [PcUnlockRefusal; 7] = [
+        PcUnlockRefusal::Off,
+        PcUnlockRefusal::Away,
+        PcUnlockRefusal::NotLocked,
+        PcUnlockRefusal::PasswordFirst,
+        PcUnlockRefusal::NotEnrolled,
+        PcUnlockRefusal::NotReady,
+        PcUnlockRefusal::Busy,
+    ];
+
+    #[test]
+    fn a_from_phone_refusal_round_trips_through_its_message() {
+        for refusal in PC_REFUSALS {
+            assert_eq!(PcUnlockRefusal::from_wire(refusal.wire()), Some(refusal), "{refusal:?}");
+            let error = from_phone_refusal(remote(ErrorCode::Denied, refusal.wire()));
+            assert!(matches!(error, Error::PcUnlockRefused(r) if r == refusal), "{error:?}");
+        }
+        let messages: std::collections::HashSet<_> = PC_REFUSALS.iter().map(|r| r.wire()).collect();
+        assert_eq!(messages.len(), PC_REFUSALS.len(), "each reason has its own message");
+    }
+
+    #[test]
+    fn the_from_phone_messages_are_frozen() {
+        // Phones match these exactly; changing one turns its reason back into
+        // a plain denial on every phone already out there.
+        assert_eq!(PcUnlockRefusal::Off.wire(), "from-phone: off");
+        assert_eq!(PcUnlockRefusal::Away.wire(), "from-phone: away");
+        assert_eq!(PcUnlockRefusal::NotLocked.wire(), "from-phone: not locked");
+        assert_eq!(PcUnlockRefusal::PasswordFirst.wire(), "from-phone: password first");
+        assert_eq!(PcUnlockRefusal::NotEnrolled.wire(), "from-phone: not enrolled");
+        assert_eq!(PcUnlockRefusal::NotReady.wire(), "from-phone: not ready");
+        assert_eq!(PcUnlockRefusal::Busy.wire(), "from-phone: busy");
+    }
+
+    #[test]
+    fn an_older_pcs_or_unknown_from_phone_refusal_stays_denied() {
+        // What PCs before 0.1.7 send.
+        let old = from_phone_refusal(remote(
+            ErrorCode::Denied,
+            "unlock needs an enrolled phone and a locked session",
+        ));
+        assert!(matches!(old, Error::Denied), "{old:?}");
+        for msg in ["", "from-phone: something new", "from-phone: busy ", "From-phone: busy", OFF] {
+            assert!(matches!(from_phone_refusal(remote(ErrorCode::Denied, msg)), Error::Denied), "{msg:?}");
+        }
+        // Only with DENIED: the same message under another code means what that code means.
+        assert!(matches!(
+            from_phone_refusal(remote(ErrorCode::Unsupported, unlock::FROM_PHONE_BUSY)),
+            Error::Unsupported
+        ));
+        assert!(matches!(
+            from_phone_refusal(remote(ErrorCode::BadMessage, unlock::FROM_PHONE_OFF)),
+            Error::Protocol(_)
+        ));
+    }
+
+    #[test]
+    fn each_platform_refusal_keeps_its_reason() {
+        let pairs = [
+            (FromPhoneRefusal::NotReady, PcUnlockRefusal::NotReady),
+            (FromPhoneRefusal::NotLocked, PcUnlockRefusal::NotLocked),
+            (FromPhoneRefusal::PasswordFirst, PcUnlockRefusal::PasswordFirst),
+            (FromPhoneRefusal::NotEnrolled, PcUnlockRefusal::NotEnrolled),
+            (FromPhoneRefusal::Busy, PcUnlockRefusal::Busy),
+        ];
+        for (platform, phone) in pairs {
+            assert_eq!(PcUnlockRefusal::from(platform), phone);
+        }
     }
 
     #[test]
@@ -922,5 +1232,46 @@ mod tests {
         requests.succeeded();
         requests.failed(start + Duration::from_secs(10));
         assert!(requests.begin(phone, "S-1", start + Duration::from_secs(11)).is_ok());
+    }
+
+    #[test]
+    fn only_one_prompt_per_pc_is_allowed_at_a_time() {
+        let prompts = std::sync::Mutex::new(HashMap::new());
+        let pc_a = DeviceId([1; 32]);
+        let pc_b = DeviceId([2; 32]);
+        let now = Instant::now();
+
+        let PromptSlot::Ready(guard_a) = try_begin_prompt(&prompts, pc_a, true, now) else {
+            panic!("first prompt for pc_a should start");
+        };
+        assert!(matches!(try_begin_prompt(&prompts, pc_a, true, now), PromptSlot::Busy));
+        assert!(matches!(try_begin_prompt(&prompts, pc_a, false, now), PromptSlot::Busy));
+
+        // Another PC is tracked independently.
+        let PromptSlot::Ready(guard_b) = try_begin_prompt(&prompts, pc_b, false, now) else {
+            panic!("prompt for pc_b should start while pc_a is busy");
+        };
+        assert!(matches!(try_begin_prompt(&prompts, pc_b, true, now), PromptSlot::Busy));
+
+        // Dropping the guard frees the slot for the next prompt.
+        drop(guard_a);
+        let PromptSlot::Ready(second_a) = try_begin_prompt(&prompts, pc_a, true, now) else {
+            panic!("slot for pc_a should reopen after guard drops");
+        };
+        drop(second_a);
+        drop(guard_b);
+
+        // Lockout is reported before reserving the slot when checked.
+        {
+            let mut map = lock(&prompts);
+            let entry = map.entry(pc_a).or_default();
+            for i in 0..MAX_FAILURES {
+                entry.failed(now + Duration::from_secs(i as u64));
+            }
+        }
+        assert!(matches!(
+            try_begin_prompt(&prompts, pc_a, true, now + Duration::from_secs(MAX_FAILURES as u64)),
+            PromptSlot::LockedOut
+        ));
     }
 }

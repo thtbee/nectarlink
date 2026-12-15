@@ -2,7 +2,8 @@
 //! The Qt objects QML talks to. Each one is a thin view over the shared
 //! [`crate::state::Hub`]: it subscribes to the parts it shows and refreshes
 //! on the Qt thread, coalesced so a burst of core events costs one refresh
-//! (spikes/s1-qt-rust, lesson 1).
+//! (lesson 1 of the Qt + Rust spike:
+//! `git show 34985f5bc:spikes/s1-qt-rust/README.md`).
 
 // cxx-qt generates FFI code with `unsafe`; these modules are the boundary.
 #[allow(unsafe_code)]
@@ -20,11 +21,15 @@ pub mod devices;
 #[allow(unsafe_code)]
 pub mod history;
 #[allow(unsafe_code)]
+pub mod keymap;
+#[allow(unsafe_code)]
 pub mod media;
 #[allow(unsafe_code)]
 pub mod messages;
 #[allow(unsafe_code)]
 pub mod mirror;
+#[allow(unsafe_code)]
+pub mod mirror_drag;
 #[allow(unsafe_code)]
 pub mod native;
 #[allow(unsafe_code)]
@@ -32,11 +37,15 @@ pub mod notifications;
 #[allow(unsafe_code)]
 pub mod pairing;
 #[allow(unsafe_code)]
+pub mod phone_files;
+#[allow(unsafe_code)]
 pub mod phone_install;
 #[allow(unsafe_code)]
 pub mod phone_mic;
 #[allow(unsafe_code)]
 pub mod phone_picker;
+#[allow(unsafe_code)]
+pub mod phone_picture;
 #[allow(unsafe_code)]
 pub mod photo_backup;
 #[allow(unsafe_code)]
@@ -48,9 +57,13 @@ pub mod report;
 #[allow(unsafe_code)]
 pub mod setup;
 #[allow(unsafe_code)]
+pub mod texts_backup;
+#[allow(unsafe_code)]
 pub mod timeline;
 #[allow(unsafe_code)]
 pub mod transfers;
+#[allow(unsafe_code)]
+pub mod web_share;
 #[allow(unsafe_code)]
 pub mod webcam;
 

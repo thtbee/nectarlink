@@ -26,13 +26,17 @@ Rectangle {
         default: return s.state === "unsupported" ? unsupportedLabel(s.reason || "") : ""
         }
     }
-    // The core's UnsupportedReason, e.g. "windows:22000" or "android:11".
+    // The core's UnsupportedReason, e.g. "windows:22000", "android:11", "harmonyos" or "headless".
     function unsupportedLabel(reason) {
         const [kind, needs] = reason.split(":")
         if (kind === "windows")
             return needs === "22000" ? qsTr("Needs Windows 11") : qsTr("Needs a newer Windows")
         if (kind === "android" && needs)
             return qsTr("Needs Android %1").arg(needs)
+        if (kind === "harmonyos")
+            return qsTr("Not on HarmonyOS")
+        if (kind === "headless")
+            return qsTr("Not on a server")
         return qsTr("Unavailable")
     }
     readonly property string label: shortLabel
@@ -53,9 +57,9 @@ Rectangle {
         const s = feature || {}
         switch (lockKind) {
         case "assist":
-            return qsTr("On your phone, open NectarLink › Settings › Permissions › Control from your PC and turn on the Accessibility service.")
+            return qsTr("On your phone, open NectarLink › Settings › Power and permissions and tap Allow under Assist.")
         case "elevated":
-            return qsTr("Needs Elevated: set it up in NectarLink › Settings › Permissions › Control from your PC, or connect the phone over USB with USB debugging allowed.")
+            return qsTr("Needs Elevated: set it up in NectarLink › Settings › Power and permissions › Elevated, or connect the phone over USB with USB debugging allowed.")
         case "role":
             return qsTr("On your phone, set NectarLink as the default SMS/Caller ID app when prompted.")
         case "permission":
@@ -119,8 +123,8 @@ Rectangle {
         spacing: 5
         Icon {
             anchors.verticalCenter: parent.verticalCenter
-            width: 13; height: 13
-            path: Icons.lock
+            size: 16
+            name: Icons.lock
             color: Theme.surfaceContentVariant
         }
         Txt {

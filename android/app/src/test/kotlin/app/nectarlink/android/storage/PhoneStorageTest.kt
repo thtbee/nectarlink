@@ -12,10 +12,25 @@ import java.nio.file.Files
 
 class PhoneStorageTest {
     @Test
+    fun folderPickerForScopedAndroidTenAndPlay() {
+        assertFalse(PhoneStorage.offersAllFiles(play = false, sdk = 29, legacy = false))
+        assertTrue(PhoneStorage.offersAllFiles(play = false, sdk = 29, legacy = true))
+        assertTrue(PhoneStorage.offersAllFiles(play = false, sdk = 30, legacy = false))
+        for (sdk in 26..37) assertFalse(PhoneStorage.offersAllFiles(play = true, sdk = sdk, legacy = true))
+    }
+
+    @Test
     fun namesMatchWhateverTheirCaseAndAccentEncoding() {
         assertEquals(PhoneStorage.nameKey("rock"), PhoneStorage.nameKey("Rock"))
         assertEquals(PhoneStorage.nameKey("Canción.mp3"), PhoneStorage.nameKey("canción.MP3"))
         assertFalse(PhoneStorage.nameKey("Cancion.mp3") == PhoneStorage.nameKey("Canción.mp3"))
+    }
+
+    @Test
+    fun safPathsCompareLikeSharedStorage() {
+        assertTrue(PhoneStorage.safPathWithin(listOf("DCIM", "Camera"), listOf("dcim")))
+        assertFalse(PhoneStorage.safPathWithin(listOf("DCIM"), listOf("dcim")))
+        assertFalse(PhoneStorage.safPathWithin(listOf("DCIM2", "Camera"), listOf("DCIM")))
     }
 
     @Test
@@ -37,6 +52,10 @@ class PhoneStorageTest {
         assertFalse(PhoneStorage.isValidPath("DCIM/../secret"))
         assertFalse(PhoneStorage.isValidPath("DCIM/Camera/"))
         assertFalse(PhoneStorage.isValidPath("DCIM//Camera"))
+        assertTrue(PhoneStorage.isValidName("é".repeat(127)))
+        assertFalse(PhoneStorage.isValidName("é".repeat(128)))
+        assertFalse(PhoneStorage.isValidPath((1..33).joinToString("/") { "a" }))
+        assertTrue(PhoneStorage.isValidPath((1..32).joinToString("/") { "a" }))
     }
 
     @Test
@@ -241,5 +260,91 @@ class PhoneStorageTest {
             parseUri = { it },
         )
         assertEquals(listOf("Music" to "content://tree/music"), partial)
+    }
+
+    @Test
+    fun thumbnailsAcceptOnlyPhotoAndVideoExtensions() {
+        assertTrue(PhoneStorage.isPhotoExtension("DCIM/Camera/IMG_001.JPG"))
+        assertTrue(PhoneStorage.isPhotoExtension("photo.heic"))
+        assertTrue(PhoneStorage.isPhotoExtension("shot.webp"))
+        assertTrue(PhoneStorage.isVideoExtension("Movies/clip.MP4"))
+        assertTrue(PhoneStorage.isVideoExtension("clip.mkv"))
+        assertTrue(PhoneStorage.isThumbnailable("DCIM/IMG_1.png"))
+        assertTrue(PhoneStorage.isThumbnailable("DCIM/VID_1.mov"))
+
+        assertFalse(PhoneStorage.isThumbnailable("Documents/report.pdf"))
+        assertFalse(PhoneStorage.isThumbnailable("Music/song.mp3"))
+        assertFalse(PhoneStorage.isThumbnailable("Pictures/vector.svg"))
+        assertFalse(PhoneStorage.isThumbnailable(".jpg"))
+        assertFalse(PhoneStorage.isThumbnailable("DCIM/.hidden.jpg".substringBeforeLast(".jpg")))
+        assertFalse(PhoneStorage.isThumbnailable("README"))
+        assertFalse(PhoneStorage.isThumbnailable("trailing."))
+    }
+
+    @Test
+    fun matchesBlockedDirsRegardlessOfCase() {
+        val temp = Files.createTempDirectory("nectarlink-storage-case-test").toFile()
+        try {
+            val root = File(temp, "shared").apply { mkdirs() }
+            val canonRoot = root.canonicalFile
+            val lowerData = File(root, "android/data/app.nectarlink").apply { mkdirs() }
+            File(lowerData, "private.db").writeText("private")
+            val blocked = listOf(
+                File("/data"),
+                File(root, "Android/data"),
+                File(root, "Android/obb"),
+            )
+
+            assertFalse(PhoneStorage.isInsideRoot(canonRoot, blocked, File(canonRoot, "android/data")))
+            assertFalse(PhoneStorage.isInsideRoot(canonRoot, blocked, File(canonRoot, "android/data/app.nectarlink/private.db")))
+            assertFalse(PhoneStorage.isInsideRoot(canonRoot, blocked, File(canonRoot, "ANDROID/OBB/pack.obb")))
+            assertFalse(PhoneStorage.isInsideRoot(canonRoot, blocked, File(canonRoot, "AnDrOiD/DaTa")))
+            assertTrue(PhoneStorage.isInsideRoot(canonRoot, blocked, File(canonRoot, "android/media/photo.jpg")))
+            assertTrue(PhoneStorage.isInsideRoot(canonRoot, blocked, File(canonRoot, "android/data2/file.txt")))
+
+            assertTrue(PhoneStorage.containsBlockedDir(File(canonRoot, "android"), blocked))
+            assertTrue(PhoneStorage.containsBlockedDir(File(canonRoot, "ANDROID"), blocked))
+            assertTrue(PhoneStorage.containsBlockedDir(File(canonRoot, "android/data"), blocked))
+            assertTrue(PhoneStorage.containsBlockedDir(File(canonRoot, "ANDROID/OBB"), blocked))
+            assertFalse(PhoneStorage.containsBlockedDir(File(canonRoot, "android2"), blocked))
+            assertFalse(PhoneStorage.containsBlockedDir(File(canonRoot, "Documents"), blocked))
+
+            try {
+                PhoneStorage.resolveExistingInRoot(
+                    root,
+                    blocked,
+                    "android/data/app.nectarlink/private.db",
+                    allowRoot = false,
+                )
+                fail("expected Denied for lowercase android/data")
+            } catch (_: StorageFailure.Denied) {
+            }
+
+            for (target in listOf("android/data/app.nectarlink/new.db", "ANDROID/OBB/pack.obb")) {
+                try {
+                    PhoneStorage.resolveTargetInRoot(root, blocked, target)
+                    fail("expected Denied for $target")
+                } catch (_: StorageFailure.Denied) {
+                }
+            }
+        } finally {
+            temp.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun aFolderWatcherReportsOnlyRealChanges() {
+        // FileObserver's CREATE, DELETE, MOVED_FROM, MOVED_TO and CLOSE_WRITE.
+        val mask = 0x100 or 0x200 or 0x40 or 0x80 or 0x8
+        assertTrue(PhoneStorage.isFolderChange(0x100, mask, "photo.jpg"))
+        assertTrue(PhoneStorage.isFolderChange(0x8, mask, "notes.txt"))
+        // A stopped watcher's IGNORED (0x8000) isn't a change: reporting it made the PC
+        // list the folder again and push out the next watcher, without end.
+        assertFalse(PhoneStorage.isFolderChange(0x8000, mask, null))
+        // Reads aren't changes either.
+        assertFalse(PhoneStorage.isFolderChange(0x1, mask, "photo.jpg"))
+        assertFalse(PhoneStorage.isFolderChange(0x20, mask, "photo.jpg"))
+        // NectarLink's own temporary files don't count.
+        assertFalse(PhoneStorage.isFolderChange(0x100, mask, ".nectarlink-part"))
     }
 }

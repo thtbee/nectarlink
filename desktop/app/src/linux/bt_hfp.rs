@@ -9,6 +9,8 @@ use std::sync::{Mutex, OnceLock};
 
 use zbus::zvariant::{OwnedObjectPath, OwnedValue};
 
+use crate::i18n::tr;
+
 const UUID_HFP_AG: &str = "0000111f-0000-1000-8000-00805f9b34fb";
 const UUID_HFP_HF: &str = "0000111e-0000-1000-8000-00805f9b34fb";
 const UUID_A2DP_SOURCE: &str = "0000110a-0000-1000-8000-00805f9b34fb";
@@ -230,9 +232,9 @@ pub fn probe_status(phone_name: Option<&str>) -> HfpStatus {
         };
         let connected = query_device_connected(mac);
         let detail = if connected {
-            format!("Bluetooth connected ({display}).")
+            tr!("CallsPage", "Bluetooth connected (%1).", display)
         } else {
-            format!("Bluetooth paired with {display} (not currently connected).")
+            tr!("CallsPage", "Bluetooth paired with %1 (not currently connected).", display)
         };
         return HfpStatus { available: true, connected, device_name: display, detail };
     }
@@ -241,7 +243,7 @@ pub fn probe_status(phone_name: Option<&str>) -> HfpStatus {
         available: false,
         connected: false,
         device_name: phone_name.unwrap_or_default().to_string(),
-        detail: "Pair your phone over system Bluetooth to route call audio through this PC.".to_string(),
+        detail: tr!("CallsPage", "Pair your phone in this PC's Bluetooth settings to hear calls on this PC."),
     }
 }
 
@@ -253,7 +255,7 @@ pub fn connect_audio(phone_name: Option<&str>) -> Result<HfpStatus, String> {
         enumerate_paired_devices()
     };
     let Some((mac, name)) = match_endpoint(&endpoints, phone_name) else {
-        return Err("No paired Bluetooth phone endpoint found on this PC.".to_string());
+        return Err(tr!("CallsPage", "No phone is paired with this PC over Bluetooth."));
     };
     let display = if name.trim().is_empty() {
         phone_name.map(str::trim).filter(|s| !s.is_empty()).unwrap_or(mac.as_str()).to_owned()
@@ -312,9 +314,9 @@ pub fn connect_audio(phone_name: Option<&str>) -> Result<HfpStatus, String> {
         *guard = Some((mac.clone(), display.clone()));
     }
     let detail = if connected {
-        format!("Bluetooth HFP call audio connected ({display}).")
+        tr!("CallsPage", "Call sound connected over Bluetooth (%1).", display)
     } else {
-        format!("Bluetooth paired with {display} (not currently connected).")
+        tr!("CallsPage", "Bluetooth paired with %1 (not currently connected).", display)
     };
     Ok(HfpStatus { available: true, connected, device_name: display, detail })
 }

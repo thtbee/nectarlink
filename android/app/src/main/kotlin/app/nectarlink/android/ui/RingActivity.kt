@@ -37,12 +37,12 @@ class RingActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val core = (application as NectarlinkApplication).core
         if (core.state.value.ringingPeer == null) {
-            finish()
+            finishOverlay()
             return
         }
         lifecycleScope.launch {
             core.state.first { it.ringingPeer == null }
-            finish()
+            finishOverlay()
         }
         val preferences = Preferences(this)
         setContent {
@@ -69,7 +69,10 @@ class RingActivity : ComponentActivity() {
     }
 
     companion object {
+        internal const val LAUNCH_FLAGS =
+            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
+
         internal fun intent(context: Context) = Intent(context, RingActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .addFlags(LAUNCH_FLAGS)
     }
 }

@@ -17,6 +17,8 @@ import androidx.core.content.edit
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.media.ACTION_VOLUME_CHANGED
 import app.nectarlink.android.media.EXTRA_VOLUME_STREAM_TYPE
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlin.math.roundToInt
 
 /**
@@ -28,7 +30,9 @@ import kotlin.math.roundToInt
  * The PC's slider moves it back ([fromPc]).
  *
  * Another app's session can take the keys back (one that starts playing after
- * this). Then they turn the phone's own media volume up from the 0 that
+ * this). When the phone's players are seen (notification access), a player
+ * that starts or resumes makes this session take them back ([phonePlaying]).
+ * Without that, they turn the phone's own media volume up from the 0 that
  * [PhoneQuiet] set: that counts as a step up on the PC, the phone goes quiet
  * again and this session takes the keys back.
  */
@@ -40,12 +44,18 @@ object PcSoundVolume {
 
     private const val EXTRA_VALUE = "android.media.EXTRA_VOLUME_STREAM_VALUE"
 
+    data class Level(val pcId: String, val percent: Int)
+
+    private val _level = MutableStateFlow<Level?>(null)
+    val level = _level.asStateFlow()
+
     private val main = Handler(Looper.getMainLooper())
     private var session: MediaSession? = null
     private var provider: VolumeProvider? = null
     private var receiver: BroadcastReceiver? = null
-    private var pcId: String? = null
     private var context: Context? = null
+    /** The phone's players playing at the last [phonePlaying], kept while this is off too. */
+    private var playingPlayers: Set<String> = emptySet()
 
     /** The phone's sound started playing on [pc]: its volume keys go there. */
     fun start(context: Context, pc: String) {
@@ -62,26 +72,53 @@ object PcSoundVolume {
     fun fromPc(context: Context, pc: String, level: Int) {
         val app = context.applicationContext
         main.post {
-            prefs(app).edit { putInt(pc, level.coerceIn(0, 100)) }
-            if (pcId == pc) provider?.currentVolume = toSteps(level)
+            val clamped = level.coerceIn(0, 100)
+            prefs(app).edit { putInt(pc, clamped) }
+            if (_level.value?.pcId == pc) showLevel(pc, clamped)
+        }
+    }
+
+    /** The sound-sharing banner sets the same PC playback level as the cast controls. */
+    fun setLevel(pc: String, level: Int) {
+        main.post {
+            if (_level.value?.pcId == pc) sendLevel(level)
+        }
+    }
+
+    /**
+     * The phone's players that are playing now (ids from [app.nectarlink.android.media.PhoneMedia]).
+     * One that just started or resumed got the volume keys from Android, so
+     * while the phone's sound plays on a PC they're taken back (#1043).
+     */
+    fun phonePlaying(players: Set<String>) {
+        main.post {
+            val started = startedPlaying(playingPlayers, players)
+            playingPlayers = players
+            if (started) session?.let { takeKeysBack(it) }
         }
     }
 
     private fun startNow(app: Context, pc: String) {
         stopNow()
         context = app
-        pcId = pc
-        val volume = object : VolumeProvider(VOLUME_CONTROL_ABSOLUTE, STEPS, toSteps(prefs(app).getInt(pc, 100))) {
-            override fun onSetVolumeTo(volume: Int) = set(volume)
+        val initialLevel = prefs(app).getInt(pc, 100).coerceIn(0, 100)
+        val volume = object : VolumeProvider(VOLUME_CONTROL_ABSOLUTE, STEPS, toSteps(initialLevel)) {
+            override fun onSetVolumeTo(volume: Int) {
+                main.post { if (provider === this) set(volume) }
+            }
 
             override fun onAdjustVolume(direction: Int) {
-                when (direction) {
-                    AudioManager.ADJUST_RAISE, AudioManager.ADJUST_LOWER -> set(currentVolume + direction)
-                    AudioManager.ADJUST_MUTE -> set(0)
+                main.post {
+                    if (provider !== this) return@post
+                    when (direction) {
+                        AudioManager.ADJUST_RAISE, AudioManager.ADJUST_LOWER -> set(currentVolume + direction)
+                        AudioManager.ADJUST_MUTE -> set(0)
+                    }
                 }
             }
         }
         provider = volume
+        _level.value = Level(pc, initialLevel)
         session = runCatching {
             MediaSession(app, TAG).apply {
                 setPlaybackToRemote(volume)
@@ -110,19 +147,26 @@ object PcSoundVolume {
         session?.let { runCatching { it.release() } }
         session = null
         provider = null
-        pcId = null
+        _level.value = null
         context = null
     }
 
     private fun set(steps: Int) {
-        val volume = provider ?: return
-        val pc = pcId ?: return
+        sendLevel(steps.coerceIn(0, STEPS) * 100 / STEPS)
+    }
+
+    private fun sendLevel(level: Int) {
+        val pc = _level.value?.pcId ?: return
         val app = context ?: return
-        val clamped = steps.coerceIn(0, STEPS)
-        volume.currentVolume = clamped
-        val level = clamped * 100 / STEPS
-        prefs(app).edit { putInt(pc, level) }
-        (app as NectarlinkApplication).core.mirrorVolume(pc, level)
+        val clamped = level.coerceIn(0, 100)
+        showLevel(pc, clamped)
+        prefs(app).edit { putInt(pc, clamped) }
+        (app as NectarlinkApplication).core.mirrorVolume(pc, clamped)
+    }
+
+    private fun showLevel(pc: String, level: Int) {
+        provider?.currentVolume = toSteps(level)
+        _level.value = Level(pc, level)
     }
 
     private fun playing(session: MediaSession) {
@@ -147,3 +191,6 @@ object PcSoundVolume {
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }
+
+/** Whether a player in [now] wasn't playing in [before] (outside the object, so JVM tests reach it). */
+internal fun startedPlaying(before: Set<String>, now: Set<String>): Boolean = now.any { it !in before }

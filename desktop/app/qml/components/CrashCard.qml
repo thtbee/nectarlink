@@ -40,7 +40,8 @@ Rectangle {
 
     Column {
         id: content
-        x: 16
+        anchors.left: parent.left
+        anchors.leftMargin: 16
         y: 16
         width: card.width - 32
         spacing: 10
@@ -62,7 +63,7 @@ Rectangle {
                 ? qsTr("This crash is fixed in NectarLink %1. Update to get the fix.").arg(Report.crashFixedIn)
                 : Report.crashState === "failed"
                 ? qsTr("The crash report couldn't be sent. Use Look first to send it another way.")
-                : qsTr("A crash report helps fix it. It says where in NectarLink it happened and which versions you run, nothing personal.")
+                : qsTr("A crash report helps fix it. It becomes a public issue on GitHub, with where in NectarLink it happened, your devices' versions, systems and models, their checks and how features have been doing.")
         }
         Flow {
             width: parent.width

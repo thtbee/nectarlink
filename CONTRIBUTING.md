@@ -5,8 +5,12 @@ and these guidelines still change often.
 
 ## Before you start
 
-- Read [docs/PLAN.md](docs/PLAN.md) to understand the goals, the architecture
-  and the roadmap.
+- Read [docs/technical/architecture.md](docs/technical/architecture.md),
+  [docs/technical/security-model.md](docs/technical/security-model.md),
+  [docs/technical/protocol-overview.md](docs/technical/protocol-overview.md), and
+  [docs/technical/building-and-testing.md](docs/technical/building-and-testing.md)
+  to understand how NectarLink works today. See [docs/PLAN.md](docs/PLAN.md)
+  for the original product roadmap and historical design notes.
 - For anything bigger than a small fix, open an issue first so we can agree on
   the approach.
 - Be kind. Everyone is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
@@ -52,6 +56,9 @@ Before opening a pull request, run the same checks as CI:
 ./scripts/check.ps1
 ```
 
+Without Qt, `./scripts/check.ps1 -Core` runs what CI's Core job runs (add
+`-Fast` to skip its tests).
+
 A pull request that changes only docs (Markdown, `docs/` apart from
 `docs/design/`, `LICENSES/`) skips CI's builds; the rule is in
 `.github/scripts/docs-only.sh`. The core's tests read `CHANGELOG.md`, so a
@@ -68,6 +75,24 @@ through `./scripts/qml-tests.ps1`. The Rust singletons the components read
 are stubbed in `desktop/app/tests/qml/stubs`; a test that needs one more
 adds it there.
 
+## Following code that moved
+
+Big files get split up from time to time. A split moves code without changing
+it, as a commit of its own, and `scripts/move-check.py` proves that: it fails
+on any line that isn't moved, apart from the `mod`, `use` and `import` lines a
+move needs. Those commits are listed in `.git-blame-ignore-revs`.
+
+To see who last really changed a line, skip them:
+
+```sh
+git config blame.ignoreRevsFile .git-blame-ignore-revs   # once per clone
+git blame -C -C -M path/to/file.rs
+```
+
+`-M` follows lines moved inside a file, and `-C -C` follows lines that came
+from another file in the same commit. GitHub's blame view skips the listed
+commits on its own.
+
 ## Ground rules for code
 
 These come from the plan and will grow into a full style guide:
@@ -76,7 +101,13 @@ These come from the plan and will grow into a full style guide:
   describes screens, layout and animation.
 - **One bridge.** Only `desktop/app/src/bridge` (cxx-qt) connects Rust to Qt.
 - **Privacy first.** Never log notification text, message content, file names
-  or keys. No telemetry.
+  or keys. The [daily count](core/nectarlink-core/src/diag/usage.rs) sends
+  version, channel, platform, OS version, phone make and model on Android,
+  yesterday's feature outcome counts and a random 128-bit ID only for counting
+  installs. It defaults on for PC, GitHub and Google Play and off for F-Droid.
+  Debug builds skip it. Google Play waits a day before the first count.
+  Turning it off in Settings > Storage and privacy deletes the ID. Turning it
+  back on creates a new one. PCs also honor `NECTARLINK_NO_DAILY_COUNT=1`.
 - **All user-facing strings are translatable**: `qsTr` in QML,
   `tr!("Context", "Sent to %1", name)` for text the desktop app builds in
   Rust, string resources on Android. After changing text on Windows, run
@@ -92,10 +123,12 @@ These come from the plan and will grow into a full style guide:
 
 Questions, ideas that need talking through, and "how do I…" belong in
 [Discussions](https://github.com/thtbee/nectarlink/discussions), not issues.
-For a quick chat with other contributors, join the [Hive on Discord](https://discord.gg/AA2Dp8PYqf).
+For a quick chat with other contributors, join the [Hive on Discord](https://nectarlink.org/discord).
 
 ## Reporting bugs
 
 Open an issue with your Windows build, phone model, Android version, and the
-NectarLink versions on both sides. Security problems go through
+NectarLink versions on both sides. To catch the PC's and the phone's logs
+while you make the bug happen, run `./scripts/capture-repro.ps1` (it needs
+adb for the phone's), and read what it saved before you attach it. Security problems go through
 [SECURITY.md](SECURITY.md) instead, never a public issue.

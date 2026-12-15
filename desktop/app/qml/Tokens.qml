@@ -5,6 +5,16 @@ import QtQuick
 
 QtObject {
     readonly property var data: ({
+      "brand": {
+        "markDark": "#FFB95F",
+        "markLight": "#8A5100"
+      },
+      "call": {
+        "accept": "#1E8E3E",
+        "end": "#D93025",
+        "onAccept": "#FFFFFF",
+        "onEnd": "#FFFFFF"
+      },
       "elevation": {
         "bloom": {
           "level0": "none",
@@ -18,9 +28,34 @@ QtObject {
         }
       },
       "icons": {
-        "set": "Material Symbols Rounded (Apache-2.0)",
-        "size": 20,
-        "stroke": "outlined, 400 weight; filled when selected"
+        "fill": {
+          "rest": 0,
+          "selected": 1
+        },
+        "grade": {
+          "dark": -25,
+          "light": 0
+        },
+        "license": "Apache-2.0",
+        "light": {
+          "opticalSize": 24,
+          "weight": 300
+        },
+        "opticalSize": {
+          "max": 40,
+          "min": 20
+        },
+        "set": "Material Symbols Rounded",
+        "sizes": {
+          "2xl": 40,
+          "2xs": 12,
+          "lg": 24,
+          "md": 20,
+          "sm": 18,
+          "xl": 32,
+          "xs": 16
+        },
+        "weight": 400
       },
       "layout": {
         "desktop": {
@@ -30,8 +65,8 @@ QtObject {
             880,
             600
           ],
-          "railWidth": 80,
-          "topBarHeight": 52
+          "railWidth": 96,
+          "topBarHeight": 68
         },
         "phone": {
           "gutter": 10,
@@ -474,8 +509,10 @@ QtObject {
             "breathSeconds": 6.0,
             "cell": 24,
             "frameMs": 33,
+            "glowAlphaAmoled": 0.45,
             "glowAlphaDark": 0.7,
             "glowAlphaLight": 0.75,
+            "lineAlphaAmoled": 0.16,
             "lineAlphaDark": 0.27,
             "lineAlphaLight": 0.11,
             "pulseSeconds": 4.5
@@ -528,6 +565,27 @@ QtObject {
               "surfaceContainerHigh": "#212124",
               "surfaceContainerHighest": "#29292D",
               "surfaceContainerLow": "#151517",
+              "warning": "#F5D58A"
+            },
+            "combBlack": {
+              "error": "#F0A39C",
+              "onError": "#3B0B07",
+              "onPrimary": "#2C1600",
+              "onPrimaryContainer": "#FFDDB3",
+              "onSecondaryContainer": "#F0E0CC",
+              "onSurface": "#EDE6DD",
+              "onSurfaceVariant": "#ABA195",
+              "outline": "#8D8379",
+              "outlineVariant": "#2E2A25",
+              "primary": "#FFB95F",
+              "primaryContainer": "#5A3A0E",
+              "secondaryContainer": "#221E1A",
+              "success": "#FFB95F",
+              "surface": "#000000",
+              "surfaceContainer": "#0D0C0B",
+              "surfaceContainerHigh": "#151412",
+              "surfaceContainerHighest": "#1E1C19",
+              "surfaceContainerLow": "#070605",
               "warning": "#F5D58A"
             },
             "wax": {

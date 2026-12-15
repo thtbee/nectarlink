@@ -82,6 +82,26 @@ static NSString *own_app_group(void) {
     return group;
 }
 
+// Whether this process may install system extensions: its signature carries
+// com.apple.developer.system-extension.install, which only an Apple Developer
+// ID signature with a provisioning profile that allows it can have. An ad-hoc
+// signed build never does, and macOS would refuse the request.
+extern "C" int nl_sysext_can_install(void) {
+    SecTaskRef task = SecTaskCreateFromSelf(NULL);
+    if (task == NULL) {
+        return 0;
+    }
+    CFTypeRef value =
+        SecTaskCopyValueForEntitlement(task, CFSTR("com.apple.developer.system-extension.install"), NULL);
+    CFRelease(task);
+    int allowed = 0;
+    if (value != NULL) {
+        allowed = CFGetTypeID(value) == CFBooleanGetTypeID() && CFBooleanGetValue((CFBooleanRef)value);
+        CFRelease(value);
+    }
+    return allowed;
+}
+
 // macOS creates an App Group's container when an entitled process first asks for
 // it. The extension only starts when an app opens the camera, so create it up
 // front: NectarLink writes the camera frames into it right after activation.

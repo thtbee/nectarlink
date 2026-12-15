@@ -3,6 +3,8 @@ import QtQuick
 import app.nectarlink
 
 // A navigation rail destination: an icon in a pill indicator above a label.
+// The selected one shows in the pill and the icon's colour; a stroke icon
+// also grows a touch, a glyph fills instead.
 FocusScope {
     id: item
     property string iconPath
@@ -10,12 +12,14 @@ FocusScope {
     property bool selected: false
     // Something new here (a count): shown as a badge on the icon, 0 for none.
     property int badge: 0
+    // Tighter height for short windows so the rail stays clear of the pair button.
+    property bool compact: false
     readonly property alias hovered: mouse.containsMouse
     property bool activeHover: mouse.containsMouse
     signal clicked
 
-    implicitWidth: 76
-    implicitHeight: 52
+    implicitWidth: 84
+    implicitHeight: compact ? (Theme.fluent ? 46 : 48) : (Theme.fluent ? 52 : 54)
     activeFocusOnTab: true
 
     Accessible.role: Accessible.PageTab
@@ -58,14 +62,15 @@ FocusScope {
     Rectangle {
         id: pill
         anchors.horizontalCenter: parent.horizontalCenter
-        y: Theme.fluent ? 6 : 2
-        width: 52; height: Theme.fluent ? 24 : 30
+        y: item.compact ? (Theme.fluent ? 3 : 1) : (Theme.fluent ? 6 : 2)
+        width: 52; height: item.compact ? (Theme.fluent ? 24 : 28) : (Theme.fluent ? 24 : 32)
         radius: Theme.pill(height)
         color: "transparent"
         scale: mouse.pressed ? Theme.pressScale : 1.0
         Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
         Rectangle {
+            id: pillFill
             anchors.centerIn: parent
             height: parent.height
             width: item.selected ? parent.width : (item.activeHover ? 42 : 24)
@@ -73,12 +78,11 @@ FocusScope {
             visible: !Theme.fluent
             color: item.selected
                 ? (Theme.glass
-                    ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.14 : 0.62), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.28 : 0.22))
+                    ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.16 : 0.78), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.26 : 0.18))
                     : Theme.indicator)
-                : Theme.surfaceContent
-            opacity: item.selected ? 1.0 : (item.activeHover ? 0.08 : 0.0)
-            border.width: Theme.glass && item.selected ? 1 : 0
-            border.color: Qt.rgba(1, 1, 1, Theme.dark ? 0.28 : 0.78)
+                : (Theme.glass ? Qt.rgba(1, 1, 1, Theme.dark ? 0.12 : 0.42) : Theme.surfaceContent)
+            opacity: item.selected ? 1.0 : (item.activeHover ? (Theme.glass ? 0.85 : 0.08) : 0.0)
+            border.width: 0
             Behavior on width {
                 enabled: !Theme.reduceMotion
                 NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
@@ -91,15 +95,31 @@ FocusScope {
                 enabled: !Theme.reduceMotion
                 ColorAnimation { duration: Theme.fadeFast }
             }
+
+            GlassRim {
+                visible: Theme.glass && item.selected && width > 0 && height > 0
+                radius: pillFill.radius
+                strength: item.activeHover ? 1.35 : 1.1
+                sheen: 1.05
+                Behavior on strength { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
+            }
         }
 
         Icon {
+            id: navIcon
+            objectName: "navIcon"
             anchors.centerIn: parent
-            path: item.iconPath
+            size: Theme.iconLg
+            name: item.iconPath
+            filled: item.selected
             color: Theme.fluent
                 ? (item.selected ? Theme.primary : Theme.surfaceContent)
                 : (item.selected ? Theme.indicatorContent : (item.activeHover ? Theme.surfaceContent : Theme.surfaceContentVariant))
-            scale: Theme.fluent ? 1.0 : (item.selected ? 1.05 : (item.activeHover ? 1.02 : 1.0))
+            // A stroke drawing grows a little when selected or hovered, as
+            // the rail always did; a glyph fills instead and never grows, so
+            // it's never resampled.
+            scale: Theme.fluent || !navIcon.stroked ? 1.0
+                : (item.selected ? 1.05 : (item.activeHover ? 1.02 : 1.0))
             Behavior on scale {
                 enabled: !Theme.reduceMotion
                 NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
@@ -111,16 +131,19 @@ FocusScope {
         }
     }
     Badge {
-        // At the icon's top right corner.
-        x: pill.x + pill.width / 2 + 2
-        y: pill.y - 2
+        objectName: "navBadge"
+        // On the icon's top right corner (top left when mirrored).
+        readonly property real ltrX: pill.x + pill.width / 2 + 6
+        x: LayoutMirroring.enabled ? parent.width - ltrX - width : ltrX
+        y: pill.y - (Theme.fluent ? 2 : 1)
         count: item.badge
     }
     Txt {
+        objectName: "navLabel"
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: pill.bottom
-        anchors.topMargin: 4
-        width: item.width
+        anchors.topMargin: item.compact ? 2 : 4
+        width: item.width - 8
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
         text: item.text

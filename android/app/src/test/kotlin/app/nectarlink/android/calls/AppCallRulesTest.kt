@@ -82,6 +82,14 @@ class AppCallRulesTest {
             "Telegram calling", "org.telegram.messenger", "call",
             titles = listOf("End call"), expected = CallPhase.ACTIVE,
         ),
+        // WhatsApp's own "Calling…" before the other side answers isn't CallStyle:
+        // BigTextStyle in the call category, ongoing, a lone Hang up, no timer and
+        // no full-screen intent (seen on WhatsApp 2.26.48, Android 16). Under 0.1.6
+        // this showed on PCs as an incoming call to answer.
+        Sample(
+            "WhatsApp calling, without CallStyle", "com.whatsapp", "call",
+            titles = listOf("Hang up"), expected = CallPhase.ACTIVE,
+        ),
         Sample(
             "Legacy calling, unknown button", "com.example.voip", "call",
             titles = listOf("◼"), expected = CallPhase.ACTIVE,

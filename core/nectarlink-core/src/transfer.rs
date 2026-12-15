@@ -4,7 +4,7 @@
 //! and resuming after a dropped connection.
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     path::{Path, PathBuf},
     sync::Arc,
     time::{Duration, Instant},
@@ -120,6 +120,8 @@ pub struct Transfer {
     /// True when the sender handed off a single document that should open with
     /// the default app once it arrives (`docs/protocol/files.md`).
     pub open_on_arrival: bool,
+    /// Whether the recipient was asked to show its share chooser.
+    pub share_on_arrival: bool,
 }
 
 /// Never prints file names (protocol v0 §11).
@@ -136,6 +138,7 @@ impl std::fmt::Debug for Transfer {
             .field("recording", &self.recording)
             .field("markers", &self.markers.len())
             .field("open_on_arrival", &self.open_on_arrival)
+            .field("share_on_arrival", &self.share_on_arrival)
             .finish()
     }
 }
@@ -283,20 +286,43 @@ pub fn save_received(dir: &Path, name: &str, from: &Path) -> std::io::Result<Pat
     Ok(to)
 }
 
-/// `dir/name`, or `dir/name (2).ext` and so on if that's taken.
+enum EntryState {
+    Free,
+    Occupied,
+    /// Non-`NotFound` I/O error (e.g. `PermissionDenied`, `ENOTDIR`,
+    /// `ENAMETOOLONG`): stop probing instead of treating the path as free or
+    /// spinning through thousands of failing syscalls.
+    Error,
+}
+
+fn probe_entry(path: &Path) -> EntryState {
+    match std::fs::symlink_metadata(path) {
+        Ok(_) => EntryState::Occupied,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => EntryState::Free,
+        Err(_) => EntryState::Error,
+    }
+}
+
+/// `dir/name`, or `dir/name (2).ext` and so on if that's taken (including by a
+/// dangling symlink).
 pub(crate) fn unique_path(dir: &Path, name: &str) -> PathBuf {
     let first = dir.join(name);
-    if !first.exists() {
+    if matches!(probe_entry(&first), EntryState::Free) {
         return first;
     }
     let (stem, ext) = match name.rfind('.') {
         Some(dot) if dot > 0 => (&name[..dot], &name[dot..]),
         _ => (name, ""),
     };
-    (2..)
-        .map(|n| dir.join(format!("{stem} ({n}){ext}")))
-        .find(|p| !p.exists())
-        .unwrap_or_else(|| dir.join(format!("{stem} ({}){ext}", new_id())))
+    for n in 2..=10_000 {
+        let candidate = dir.join(format!("{stem} ({n}){ext}"));
+        match probe_entry(&candidate) {
+            EntryState::Free => return candidate,
+            EntryState::Occupied => continue,
+            EntryState::Error => break,
+        }
+    }
+    dir.join(format!("{stem} ({}){ext}", new_id()))
 }
 
 pub(crate) fn new_id() -> String {
@@ -374,15 +400,32 @@ static PHOTO_TRANSFERS: std::sync::Mutex<Option<std::collections::HashMap<String
     std::sync::Mutex::new(None);
 
 /// Marks an incoming transfer ID as a requested photo transfer (`photos.get`).
+/// An entry already recorded for it (the transfer finished before this)
+/// becomes a photo. The mark goes in first, as [`mark_quiet_transfer`]'s does,
+/// so a transfer finishing meanwhile sees one or the other.
 pub(crate) fn mark_photo_transfer(shared: &Shared, transfer_id: &str) {
-    if shared.store.update_timeline_kind_by_ref(transfer_id, crate::TimelineKind::Photo).unwrap_or(false) {
-        shared.emit(NodeEvent::TimelineChanged);
-    } else {
-        let now = Instant::now();
+    let now = Instant::now();
+    {
         let mut guard = PHOTO_TRANSFERS.lock().unwrap_or_else(|e| e.into_inner());
         let map = guard.get_or_insert_with(std::collections::HashMap::new);
         map.retain(|_, t| now.duration_since(*t) < RETRY_FOR);
         map.insert(transfer_id.to_owned(), now);
+    }
+    if shared.store.update_timeline_kind_by_ref(transfer_id, crate::TimelineKind::Photo).unwrap_or(false) {
+        // It had finished already, so nothing will take the mark.
+        take_photo_transfer(transfer_id);
+        shared.emit(NodeEvent::TimelineChanged);
+    }
+}
+
+/// After a finished transfer was recorded as a file: makes it a photo if its
+/// `photos.get` mark came in after the kind was chosen but before the entry
+/// was there for [`mark_photo_transfer`] to change.
+pub(crate) fn catch_late_photo_mark(shared: &Shared, transfer_id: &str) {
+    if take_photo_transfer(transfer_id)
+        && shared.store.update_timeline_kind_by_ref(transfer_id, crate::TimelineKind::Photo).unwrap_or(false)
+    {
+        shared.emit(NodeEvent::TimelineChanged);
     }
 }
 
@@ -417,7 +460,7 @@ fn take_quiet_transfer(transfer_id: &str) -> bool {
     })
 }
 
-fn take_photo_transfer(transfer_id: &str) -> bool {
+pub(crate) fn take_photo_transfer(transfer_id: &str) -> bool {
     let now = Instant::now();
     PHOTO_TRANSFERS.lock().unwrap_or_else(|e| e.into_inner()).as_mut().is_some_and(|map| {
         map.retain(|_, t| now.duration_since(*t) < RETRY_FOR);
@@ -460,7 +503,7 @@ fn transfer_timeline_detail(entries: &[FileEntry], recording: bool, markers: &[R
 /// Starts sending files; progress and the outcome arrive as
 /// [`NodeEvent::Transfer`]. Returns the transfer's ID.
 pub(crate) async fn send(shared: &Arc<Shared>, peer: DeviceId, files: Vec<OutgoingFile>) -> Result<String> {
-    enqueue_outgoing(shared, peer, files, false, Vec::new(), false).await
+    enqueue_outgoing(shared, peer, files, false, Vec::new(), Arrival::Save).await
 }
 
 /// Starts sending a handed-off document that should open with the default app
@@ -470,10 +513,24 @@ pub(crate) async fn send_handoff(
     peer: DeviceId,
     files: Vec<OutgoingFile>,
 ) -> Result<String> {
-    let open_on_arrival = files.len() == 1
+    let arrival = if files.len() == 1
         && files[0].folder.is_none()
-        && crate::handoff::is_safe_handoff_document(&files[0].name);
-    enqueue_outgoing(shared, peer, files, false, Vec::new(), open_on_arrival).await
+        && crate::handoff::is_safe_handoff_document(&files[0].name)
+    {
+        Arrival::Open
+    } else {
+        Arrival::Save
+    };
+    enqueue_outgoing(shared, peer, files, false, Vec::new(), arrival).await
+}
+
+/// Starts sending files for the receiving device's share chooser.
+pub(crate) async fn send_share(
+    shared: &Arc<Shared>,
+    peer: DeviceId,
+    files: Vec<OutgoingFile>,
+) -> Result<String> {
+    enqueue_outgoing(shared, peer, files, false, Vec::new(), Arrival::Share).await
 }
 
 /// Starts sending photos requested via `photos.get`.
@@ -495,7 +552,7 @@ pub(crate) async fn send_recording(
 ) -> Result<String> {
     file.folder = None;
     let clean_markers = sanitize_markers(markers);
-    enqueue_outgoing(shared, peer, vec![file], true, clean_markers, false).await
+    enqueue_outgoing(shared, peer, vec![file], true, clean_markers, Arrival::Save).await
 }
 
 fn sanitize_markers(markers: Vec<RecordingMarker>) -> Vec<RecordingMarker> {
@@ -536,19 +593,99 @@ pub(crate) fn outgoing_target_path(path: &Path, folder: Option<&str>) -> String 
     }
 }
 
+/// Reads the size and time of each file to queue, and copies open files
+/// (which can't be reopened later) into `stage_dir`, hashing them on the way.
+/// Blocking: run it off the async workers. On an error, what was staged so far
+/// stays in `stage_dir` for the caller to remove.
+fn prepare_outgoing(
+    files: Vec<OutgoingFile>,
+    stage_dir: &Path,
+) -> std::io::Result<(Vec<crate::QueuedFileSpec>, Vec<FileEntry>)> {
+    use std::io::{Read, Seek, SeekFrom, Write};
+    let mut specs = Vec::with_capacity(files.len());
+    let mut entries = Vec::with_capacity(files.len());
+    // One copy buffer for every open file in the list.
+    let mut buf: Vec<u8> = Vec::new();
+    for (idx, file) in files.into_iter().enumerate() {
+        let clean_name = safe_file_name(&file.name);
+        let spec = match file.source {
+            FileSource::Path(path) => {
+                let meta = std::fs::File::open(&path)?.metadata()?;
+                crate::QueuedFileSpec {
+                    path,
+                    name: clean_name.clone(),
+                    folder: file.folder.clone(),
+                    size: meta.len(),
+                    mtime_ms: crate::file_mtime_ms(&meta),
+                    staged: false,
+                    blake3: None,
+                }
+            }
+            FileSource::File(mut src) => {
+                std::fs::create_dir_all(stage_dir)?;
+                let stage_path = stage_dir.join(format!("{idx}_{}", storable_name(&clean_name)));
+                let _ = src.seek(SeekFrom::Start(0));
+                let mut dst = std::fs::File::create(&stage_path)?;
+                // Hashed while it's copied, in large pieces: hashing the copy
+                // before sending read the whole file a second time.
+                let mut hasher = blake3::Hasher::new();
+                if buf.is_empty() {
+                    buf = vec![0u8; HASH_READ];
+                }
+                loop {
+                    let n = match src.read(&mut buf) {
+                        Ok(0) => break,
+                        Ok(n) => n,
+                        Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                        Err(e) => return Err(e),
+                    };
+                    hasher.update(&buf[..n]);
+                    dst.write_all(&buf[..n])?;
+                }
+                dst.flush()?;
+                let meta = dst.metadata()?;
+                crate::QueuedFileSpec {
+                    path: stage_path,
+                    name: clean_name.clone(),
+                    folder: file.folder.clone(),
+                    size: meta.len(),
+                    mtime_ms: crate::file_mtime_ms(&meta),
+                    staged: true,
+                    blake3: Some(hasher.finalize().to_hex().to_string()),
+                }
+            }
+        };
+        entries.push(FileEntry {
+            name: clean_name,
+            size: spec.size,
+            folder: file.folder,
+            blake3: Some("0".repeat(64)),
+        });
+        specs.push(spec);
+    }
+    Ok((specs, entries))
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Arrival {
+    Save,
+    Open,
+    Share,
+}
+
 async fn enqueue_outgoing(
     shared: &Arc<Shared>,
     peer: DeviceId,
     files: Vec<OutgoingFile>,
     recording: bool,
     markers: Vec<RecordingMarker>,
-    open_on_arrival: bool,
+    arrival: Arrival,
 ) -> Result<String> {
     if files.is_empty() || files.len() > files::MAX_FILES || (recording && files.len() != 1) {
         return Err(Error::Protocol("send between 1 and 5000 files".into()));
     }
     if !shared.store.is_paired(&peer)? {
-        if !recording && shared.localsend.has_peer(&peer) {
+        if !recording && arrival != Arrival::Share && shared.localsend.has_peer(&peer) {
             return crate::localsend::send_files(shared, peer, files).await;
         }
         return Err(Error::NotPaired);
@@ -559,119 +696,32 @@ async fn enqueue_outgoing(
     }
 
     let id = new_id();
-    let mut specs = Vec::with_capacity(files.len());
-    let mut entries = Vec::with_capacity(files.len());
-
-    for (idx, file) in files.into_iter().enumerate() {
-        if file.folder.as_deref().is_some_and(|f| !is_valid_folder(f)) {
-            cleanup_staging_id(shared, &id);
-            return Err(Error::Protocol("invalid folder name".into()));
-        }
-        let clean_name = safe_file_name(&file.name);
-        match file.source {
-            FileSource::Path(path) => {
-                let path_for_meta = path.clone();
-                let meta_res = tokio::task::spawn_blocking(move || -> std::io::Result<(u64, i64)> {
-                    let opened_file = std::fs::File::open(&path_for_meta)?;
-                    let meta = opened_file.metadata()?;
-                    Ok((meta.len(), crate::file_mtime_ms(&meta)))
-                })
-                .await
-                .map_err(|e| Error::Internal(e.to_string()));
-                let (size, mtime_ms) = match meta_res {
-                    Ok(Ok(v)) => v,
-                    Ok(Err(e)) => {
-                        cleanup_staging_id(shared, &id);
-                        return Err(e.into());
-                    }
-                    Err(e) => {
-                        cleanup_staging_id(shared, &id);
-                        return Err(e);
-                    }
-                };
-                specs.push(crate::QueuedFileSpec {
-                    path,
-                    name: clean_name.clone(),
-                    folder: file.folder.clone(),
-                    size,
-                    mtime_ms,
-                    staged: false,
-                    blake3: None,
-                });
-                entries.push(FileEntry {
-                    name: clean_name,
-                    size,
-                    folder: file.folder,
-                    blake3: Some("0".repeat(64)),
-                });
-            }
-            FileSource::File(handle) => {
-                let stage_dir = shared.queue_staging_dir().join(&id);
-                let stage_path = stage_dir.join(format!("{idx}_{}", storable_name(&clean_name)));
-                let stage_path_clone = stage_path.clone();
-                let staged_res =
-                    tokio::task::spawn_blocking(move || -> std::io::Result<(u64, i64, String)> {
-                        use std::io::{Read, Seek, SeekFrom, Write};
-                        std::fs::create_dir_all(&stage_dir)?;
-                        let mut src = handle;
-                        let _ = src.seek(SeekFrom::Start(0));
-                        let mut dst = std::fs::File::create(&stage_path_clone)?;
-                        // Hashed while it's copied, in large pieces: hashing the copy
-                        // before sending read the whole file a second time.
-                        let mut hasher = blake3::Hasher::new();
-                        let mut buf = vec![0u8; HASH_READ];
-                        loop {
-                            let n = match src.read(&mut buf) {
-                                Ok(0) => break,
-                                Ok(n) => n,
-                                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
-                                Err(e) => return Err(e),
-                            };
-                            hasher.update(&buf[..n]);
-                            dst.write_all(&buf[..n])?;
-                        }
-                        dst.flush()?;
-                        let meta = dst.metadata()?;
-                        Ok((meta.len(), crate::file_mtime_ms(&meta), hasher.finalize().to_hex().to_string()))
-                    })
-                    .await
-                    .map_err(|e| Error::Internal(e.to_string()));
-                let (size, mtime_ms, digest) = match staged_res {
-                    Ok(Ok(v)) => v,
-                    Ok(Err(e)) => {
-                        cleanup_staging_id(shared, &id);
-                        return Err(e.into());
-                    }
-                    Err(e) => {
-                        cleanup_staging_id(shared, &id);
-                        return Err(e);
-                    }
-                };
-                specs.push(crate::QueuedFileSpec {
-                    path: stage_path,
-                    name: clean_name.clone(),
-                    folder: file.folder.clone(),
-                    size,
-                    mtime_ms,
-                    staged: true,
-                    blake3: Some(digest),
-                });
-                entries.push(FileEntry {
-                    name: clean_name,
-                    size,
-                    folder: file.folder,
-                    blake3: Some("0".repeat(64)),
-                });
-            }
-        }
+    if files.iter().any(|file| file.folder.as_deref().is_some_and(|f| !is_valid_folder(f))) {
+        return Err(Error::Protocol("invalid folder name".into()));
     }
+    // One blocking task for the whole list: a hop per file added up for a
+    // folder of thousands.
+    let stage_dir = shared.queue_staging_dir().join(&id);
+    let prepared = tokio::task::spawn_blocking(move || prepare_outgoing(files, &stage_dir)).await;
+    let (specs, entries) = match prepared {
+        Ok(Ok(prepared)) => prepared,
+        Ok(Err(e)) => {
+            cleanup_staging_id(shared, &id);
+            return Err(e.into());
+        }
+        Err(e) => {
+            cleanup_staging_id(shared, &id);
+            return Err(Error::Internal(e.to_string()));
+        }
+    };
 
-    let open_on_arrival = open_on_arrival
+    let open_on_arrival = arrival == Arrival::Open
         && !recording
         && entries.len() == 1
         && entries[0].folder.is_none()
         && crate::handoff::is_safe_handoff_document(&entries[0].name);
 
+    let share_on_arrival = arrival == Arrival::Share;
     let offer = Envelope::new(
         files::OFFER,
         &FilesOffer {
@@ -680,6 +730,7 @@ async fn enqueue_outgoing(
             recording,
             markers: markers.clone(),
             open_on_arrival,
+            share_on_arrival,
         },
     )
     .map_err(|e| {
@@ -703,9 +754,9 @@ async fn enqueue_outgoing(
             .iter()
             .find_map(|s| s.folder.as_deref().map(|f| f.split('/').next().unwrap_or(f).to_owned()))
             .unwrap_or_else(|| "Folder".into());
-        crate::QueuePayload::Folder { root_name, files: specs }
+        crate::QueuePayload::Folder { root_name, files: specs, share_on_arrival }
     } else {
-        crate::QueuePayload::Files { files: specs }
+        crate::QueuePayload::Files { files: specs, share_on_arrival }
     };
 
     if let Err(e) = shared.store.enqueue_send_item(&id, &peer, &payload, None, crate::now_unix_ms()) {
@@ -728,6 +779,7 @@ async fn enqueue_outgoing(
         recording,
         markers,
         open_on_arrival,
+        share_on_arrival,
     };
     shared.emit(NodeEvent::QueueChanged);
     shared.emit(NodeEvent::Transfer(transfer));
@@ -752,14 +804,16 @@ pub(crate) async fn deliver_queued_files(
     payload: &crate::QueuePayload,
 ) {
     let (specs, recording, markers, open_on_arrival) = match payload {
-        crate::QueuePayload::Files { files } => (files.clone(), false, Vec::new(), false),
-        crate::QueuePayload::Folder { files, .. } => (files.clone(), false, Vec::new(), false),
+        crate::QueuePayload::Files { files, .. } | crate::QueuePayload::Folder { files, .. } => {
+            (files.clone(), false, Vec::new(), false)
+        }
         crate::QueuePayload::HandoffDocument { file, .. } => (vec![file.clone()], false, Vec::new(), true),
         crate::QueuePayload::Recording { file, markers } => {
             (vec![file.clone()], true, markers.clone(), false)
         }
         _ => return,
     };
+    let share_on_arrival = payload.share_on_arrival();
 
     let peer = item.peer;
     let prelim_entries: Vec<FileEntry> = specs
@@ -784,6 +838,7 @@ pub(crate) async fn deliver_queued_files(
         recording,
         markers: markers.clone(),
         open_on_arrival,
+        share_on_arrival,
     };
 
     let (cancel, mut pause_rx) = shared.ensure_transfer_control(&item.id, peer, Direction::Outgoing);
@@ -1141,6 +1196,7 @@ async fn send_inner(
             recording,
             markers: markers.clone(),
             open_on_arrival,
+            share_on_arrival: false,
         },
     )
     .map_err(|e| Error::Protocol(e.to_string()))?;
@@ -1159,6 +1215,7 @@ async fn send_inner(
         recording,
         markers,
         open_on_arrival,
+        share_on_arrival: false,
     };
     let id = transfer.id.clone();
     let tl_detail = if open_on_arrival {
@@ -1262,7 +1319,19 @@ async fn send_until_done(
         if reporter.transfer.state == TransferState::Paused {
             reporter.set(TransferState::Running);
         }
-        let Some(session) = reporter.shared.session(&peer) else {
+        // Woken when a session starts or ends instead of looking every second;
+        // registered before the look, so a session that comes up in between
+        // still wakes it.
+        let sessions = reporter.shared.queue_notify.clone();
+        let session_changed = sessions.notified();
+        tokio::pin!(session_changed);
+        session_changed.as_mut().enable();
+        // A Bluetooth link carries no streams: files wait for a network path
+        // as they do for a device that's offline (#1220). Moving off Bluetooth
+        // starts no new session, so that's looked at again now and then.
+        let session = reporter.shared.session(&peer);
+        let on_bluetooth = session.as_ref().is_some_and(|s| s.on_bluetooth());
+        let Some(session) = session.filter(|_| !on_bluetooth) else {
             if Instant::now() >= give_up_at {
                 return TransferState::Failed(TransferFailure::Unreachable);
             }
@@ -1273,7 +1342,9 @@ async fn send_until_done(
                 _ = cancel.cancelled() => return TransferState::Cancelled,
                 _ = shutdown.cancelled() => return TransferState::Failed(TransferFailure::Interrupted),
                 Ok(()) = pause_rx.changed() => continue,
-                _ = tokio::time::sleep(Duration::from_secs(1)) => continue,
+                () = &mut session_changed => continue,
+                () = tokio::time::sleep(crate::bluetooth::LOOK_FOR_A_NETWORK_EVERY), if on_bluetooth => continue,
+                () = tokio::time::sleep_until(give_up_at.into()) => continue,
             }
         };
         let sent_before = reporter.transfer.done;
@@ -1326,7 +1397,7 @@ async fn attempt(
     cancel: &CancellationToken,
     pause_rx: &mut tokio::sync::watch::Receiver<bool>,
 ) -> Attempt {
-    let Ok((mut send, mut recv)) = session.conn.open_bi().await else { return Attempt::Retry };
+    let Ok((mut send, mut recv)) = session.open_bi().await else { return Attempt::Retry };
     let header = StreamHeader { svc: files::SERVICE.into(), op: files::OP_SEND.into(), v: files::VERSION };
     let offer = FilesOffer {
         id: reporter.transfer.id.clone(),
@@ -1334,6 +1405,7 @@ async fn attempt(
         recording: reporter.transfer.recording,
         markers: reporter.transfer.markers.clone(),
         open_on_arrival: reporter.transfer.open_on_arrival,
+        share_on_arrival: reporter.transfer.share_on_arrival,
     };
     let (Ok(header), Ok(offer)) =
         (Envelope::new(types::STREAM, &header), Envelope::new(files::OFFER, &offer))
@@ -1651,14 +1723,23 @@ pub(crate) async fn accept_stream(
                 && h.op == nectarlink_protocol::messages::storage::OP_READ
                 && h.v == nectarlink_protocol::messages::storage::VERSION =>
         {
-            crate::storage::serve_read(shared, session.peer, send, recv).await;
+            crate::storage::serve_read(shared, &session, send, recv).await;
         }
         Some(h)
             if h.svc == nectarlink_protocol::messages::storage::SERVICE
                 && h.op == nectarlink_protocol::messages::storage::OP_WRITE
                 && h.v == nectarlink_protocol::messages::storage::VERSION =>
         {
-            crate::storage::serve_write(shared, session.peer, send, recv).await;
+            crate::storage::serve_write(shared, &session, send, recv).await;
+        }
+        Some(h)
+            if h.svc == nectarlink_protocol::messages::diag::SERVICE
+                && h.v == nectarlink_protocol::messages::diag::VERSION
+                && (h.op == nectarlink_protocol::messages::diag::OP_SINK
+                    || h.op == nectarlink_protocol::messages::diag::OP_SOURCE) =>
+        {
+            let sink = h.op == nectarlink_protocol::messages::diag::OP_SINK;
+            crate::link_test::receive(shared, session.peer, sink, send, recv).await;
         }
         _ => {
             let reply = Envelope::error(ErrorCode::Unsupported, "unknown stream");
@@ -1951,6 +2032,7 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
         recording: offer.recording,
         markers: offer.markers.clone(),
         open_on_arrival,
+        share_on_arrival: offer.share_on_arrival && !offer.recording && !offer.open_on_arrival,
     };
     let mut reporter = Reporter::new(shared.clone(), transfer);
     reporter.set(TransferState::Running);
@@ -2013,6 +2095,9 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
                         duration_secs: 0,
                         ref_id: Some(offer.id.clone()),
                     });
+                    if kind == crate::TimelineKind::File {
+                        catch_late_photo_mark(&shared, &offer.id);
+                    }
                 }
                 TransferState::Done { saved }
             }
@@ -2034,10 +2119,22 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
             state
         }
     };
-    if state == TransferState::Paused {
-        reporter.transfer.state = TransferState::Paused;
-        shared.mark_transfer_paused(&offer.id, reporter.transfer.clone());
-        reporter.set(TransferState::Paused);
+    if matches!(state, TransferState::Paused | TransferState::Waiting) {
+        // Shown first: a cancel from here on is reported after it, below or
+        // by the cancel itself.
+        reporter.set(state);
+        if shared.incoming_attempt_ended(&offer.id, &reporter.transfer, &cancel) {
+            return;
+        }
+        // Cancelled while this attempt was stopping: the cancel left it to
+        // this attempt to report, and to remove what arrived.
+        let _ = take_photo_transfer(&offer.id);
+        let _ = take_quiet_transfer(&offer.id);
+        let _ = tokio::fs::remove_dir_all(&dir).await;
+        if let Some(parent) = dir.parent() {
+            let _ = tokio::fs::remove_dir(parent).await;
+        }
+        reporter.set(TransferState::Cancelled);
         return;
     }
     reporter.set(state);
@@ -2116,7 +2213,8 @@ struct PartWriter {
     /// The file and its hasher, while no piece is being written.
     idle: Option<(std::fs::File, Option<blake3::Hasher>)>,
     writing: Option<tokio::task::JoinHandle<PieceWritten>>,
-    /// A buffer the piece being written gives back, for the one after next.
+    /// A buffer the piece being written gives back, for the one after next,
+    /// and passed on to the next file's writer when this file is done.
     spare: Option<Vec<u8>>,
 }
 
@@ -2124,8 +2222,14 @@ type PieceWritten = (std::fs::File, Option<blake3::Hasher>, Vec<u8>, std::io::Re
 
 impl PartWriter {
     /// Opens a part file to go on from `have` bytes (a longer one, which
-    /// changed or failed a check, is cut back to it).
-    async fn open(path: PathBuf, have: u64, hasher: Option<blake3::Hasher>) -> std::io::Result<PartWriter> {
+    /// changed or failed a check, is cut back to it). `spare` is a buffer to
+    /// fill again (the one the previous file's writer finished with).
+    async fn open(
+        path: PathBuf,
+        have: u64,
+        hasher: Option<blake3::Hasher>,
+        spare: Option<Vec<u8>>,
+    ) -> std::io::Result<PartWriter> {
         let file = tokio::task::spawn_blocking(move || {
             let file = std::fs::OpenOptions::new().create(true).append(true).open(&path)?;
             if have < file.metadata()?.len() {
@@ -2135,7 +2239,7 @@ impl PartWriter {
         })
         .await
         .map_err(std::io::Error::other)??;
-        Ok(PartWriter { idle: Some((file, hasher)), writing: None, spare: None })
+        Ok(PartWriter { idle: Some((file, hasher)), writing: None, spare })
     }
 
     /// Waits for the piece being written; returns how many bytes it put on disk.
@@ -2165,11 +2269,12 @@ impl PartWriter {
         Ok(before)
     }
 
-    /// A buffer of `len` bytes to fill next.
+    /// A buffer of `len` bytes to fill next: the spare one when it has the
+    /// room, so a transfer of many files doesn't allocate a buffer per file.
     fn buffer(&mut self, len: usize) -> Vec<u8> {
         match self.spare.take() {
-            Some(mut buf) if buf.len() >= len => {
-                buf.truncate(len);
+            Some(mut buf) if buf.capacity() >= len => {
+                buf.resize(len, 0);
                 buf
             }
             _ => vec![0u8; len],
@@ -2205,6 +2310,8 @@ async fn receive_bytes(
 ) -> std::result::Result<(), TransferState> {
     // Progress counts what's on disk, which is also where a resumed transfer continues.
     let mut on_disk: u64 = have.iter().sum();
+    // The last file's buffer, filled again for the next one.
+    let mut spare: Option<Vec<u8>> = None;
     for (i, (file, have)) in offer.files.iter().zip(have).enumerate() {
         let part_path = part(i);
         let hasher = if file.blake3.is_some() && *have == 0 {
@@ -2222,9 +2329,10 @@ async fn receive_bytes(
         } else {
             None
         };
-        let mut out = PartWriter::open(part_path.clone(), *have, hasher).await.map_err(|e| {
-            TransferState::Failed(TransferFailure::Other(format!("can't write: {}", e.kind())))
-        })?;
+        let mut out =
+            PartWriter::open(part_path.clone(), *have, hasher, spare.take()).await.map_err(|e| {
+                TransferState::Failed(TransferFailure::Other(format!("can't write: {}", e.kind())))
+            })?;
         let mut left = file.size - have;
         let piece_len = |left: u64| WRITE_BUFFER.min(usize::try_from(left).unwrap_or(usize::MAX));
         let mut piece = out.buffer(piece_len(left));
@@ -2309,6 +2417,8 @@ async fn receive_bytes(
         let last = out.settle().await.map_err(|e| write_failed(&e, recv))?;
         on_disk += last;
         reporter.progress(on_disk);
+        // What the last write gave back, or the unused buffer of an empty file.
+        spare = out.spare.take().or(Some(piece)).filter(|buf| buf.capacity() > 0);
         let hasher = out.idle.take().and_then(|(_, hasher)| hasher);
         if let (Some(expected), Some(h)) = (file.blake3.as_deref(), hasher) {
             let actual = h.finalize().to_hex();
@@ -2359,6 +2469,33 @@ async fn store(
     .map_err(std::io::Error::other)?
 }
 
+/// Creates the directory `folder` (the sender's `/`-joined names) under
+/// `target`, and remembers it by its original path. Names that the receiving
+/// system can't store are made storable one folder at a time, so two distinct
+/// sent folders that clean up to the same name get distinct directories
+/// instead of being merged.
+fn place_folder(
+    target: &Path,
+    folder: &str,
+    placed: &mut HashMap<String, PathBuf>,
+) -> std::io::Result<PathBuf> {
+    if let Some(path) = placed.get(folder) {
+        return Ok(path.clone());
+    }
+    let (parent_folder, leaf) = match folder.rsplit_once('/') {
+        Some((parent, leaf)) => (Some(parent), leaf),
+        None => (None, folder),
+    };
+    let parent = match parent_folder {
+        Some(parent) => place_folder(target, parent, placed)?,
+        None => target.to_path_buf(),
+    };
+    let path = unique_path(&parent, &storable_name(leaf));
+    std::fs::create_dir(&path)?;
+    placed.insert(folder.to_owned(), path.clone());
+    Ok(path)
+}
+
 /// Moves the received part files into `target`, under their own names.
 /// When one can't be saved, the ones already moved go back to their part
 /// files: the sender hears it failed, and a retry resumes instead of leaving
@@ -2369,6 +2506,7 @@ fn save_files(target: &Path, entries: &[FileEntry], parts: Vec<PathBuf>) -> std:
     // A sent folder lands under a name of its own: `Trip`, or
     // `Trip (2)` when there already is one.
     let mut folders: HashMap<String, PathBuf> = HashMap::new();
+    let mut saved_tops: HashSet<String> = HashSet::new();
     let mut saved = Vec::with_capacity(entries.len());
     let mut moved: Vec<(PathBuf, PathBuf)> = Vec::new();
     let result = (|| {
@@ -2376,20 +2514,13 @@ fn save_files(target: &Path, entries: &[FileEntry], parts: Vec<PathBuf>) -> std:
             let at = match entry.folder.as_deref() {
                 None => target.to_path_buf(),
                 Some(folder) => {
-                    let mut names = folder.split('/').map(storable_name);
-                    let top = names.next().unwrap_or_else(|| "Folder".into());
-                    let mut at = match folders.get(&top) {
-                        Some(at) => at.clone(),
-                        None => {
-                            let at = unique_path(target, &top);
-                            std::fs::create_dir(&at)?;
-                            folders.insert(top, at.clone());
-                            saved.push(at.clone());
-                            at
-                        }
-                    };
-                    at.extend(names);
-                    std::fs::create_dir_all(&at)?;
+                    let at = place_folder(target, folder, &mut folders)?;
+                    let top = folder.split('/').next().unwrap_or(folder);
+                    if saved_tops.insert(top.to_owned())
+                        && let Some(path) = folders.get(top)
+                    {
+                        saved.push(path.clone());
+                    }
                     at
                 }
             };
@@ -2418,12 +2549,19 @@ fn save_files(target: &Path, entries: &[FileEntry], parts: Vec<PathBuf>) -> std:
     Ok(saved)
 }
 
+#[cfg(any(target_os = "macos", test))]
+fn quarantine_value(unix_secs: u64) -> String {
+    format!("0081;{unix_secs:08x};NectarLink;")
+}
+
 /// Marks a received file as coming from another device, the way a browser
 /// marks a download: on Windows that's the Internet zone (Mark of the Web),
-/// so SmartScreen checks a program before it runs and Office opens a
-/// document in Protected View. Best effort: a drive without alternate data
-/// streams (FAT32, say) takes no mark.
-pub(crate) fn mark_from_elsewhere(path: &Path) {
+/// and on macOS that's the `com.apple.quarantine` extended attribute, so the
+/// OS checks a program before it runs and Office opens a document in Protected
+/// View. Best effort: a volume without alternate data streams or extended
+/// attributes (FAT32, say) takes no mark.
+#[cfg_attr(target_os = "macos", allow(unsafe_code))]
+pub fn mark_from_elsewhere(path: &Path) {
     #[cfg(windows)]
     {
         let mut stream = path.as_os_str().to_owned();
@@ -2432,7 +2570,34 @@ pub(crate) fn mark_from_elsewhere(path: &Path) {
             tracing::debug!(error = %e, "can't mark a received file as from elsewhere");
         }
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        let Ok(c_path) = std::ffi::CString::new(path.as_os_str().as_bytes()) else {
+            return;
+        };
+        let secs = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let value = quarantine_value(secs);
+        // SAFETY: `c_path` and the attribute name are NUL-terminated, and `value` is valid for `value.len()` bytes.
+        let rc = unsafe {
+            libc::setxattr(
+                c_path.as_ptr(),
+                c"com.apple.quarantine".as_ptr(),
+                value.as_ptr().cast(),
+                value.len(),
+                0,
+                libc::XATTR_NOFOLLOW,
+            )
+        };
+        if rc != 0 {
+            let e = std::io::Error::last_os_error();
+            tracing::debug!(error = %e, "can't mark a received file as from elsewhere");
+        }
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     let _ = path;
 }
 
@@ -2487,14 +2652,28 @@ pub(crate) fn move_file(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Deletes partly received files nobody resumed in time.
-pub(crate) fn clean_incoming(dir: &Path) {
+/// Whether a staged entry, or for a folder everything directly in it, is
+/// older than [`KEEP_PARTIAL`].
+fn is_stale_incoming(entry: &std::fs::DirEntry) -> bool {
     let is_stale = |entry: &std::fs::DirEntry| {
         entry
             .metadata()
             .and_then(|m| m.modified())
             .is_ok_and(|t| t.elapsed().unwrap_or_default() > KEEP_PARTIAL)
     };
+    if !is_stale(entry) {
+        return false;
+    }
+    if !entry.file_type().is_ok_and(|t| t.is_dir()) {
+        return true;
+    }
+    // Writing more bytes to a `.part` file does not change its folder's
+    // modification time. A resumed transfer is recent when its parts are.
+    std::fs::read_dir(entry.path()).is_ok_and(|entries| entries.flatten().all(|e| is_stale(&e)))
+}
+
+/// Deletes partly received files nobody resumed in time.
+pub(crate) fn clean_incoming(dir: &Path) {
     let Ok(peers) = std::fs::read_dir(dir) else { return };
     for peer in peers.flatten() {
         let path = peer.path();
@@ -2503,7 +2682,7 @@ pub(crate) fn clean_incoming(dir: &Path) {
         if peer.file_name() == "storage" {
             for peer in std::fs::read_dir(&path).into_iter().flatten().flatten() {
                 for part in std::fs::read_dir(peer.path()).into_iter().flatten().flatten() {
-                    if is_stale(&part) {
+                    if is_stale_incoming(&part) {
                         let _ = std::fs::remove_file(part.path());
                     }
                 }
@@ -2514,7 +2693,7 @@ pub(crate) fn clean_incoming(dir: &Path) {
         }
         if peer.file_name() == "localsend" {
             for session in std::fs::read_dir(&path).into_iter().flatten().flatten() {
-                if is_stale(&session) {
+                if is_stale_incoming(&session) {
                     let _ = std::fs::remove_dir_all(session.path());
                 }
             }
@@ -2523,14 +2702,14 @@ pub(crate) fn clean_incoming(dir: &Path) {
         }
         // Transfers from before they were kept per peer: `incoming/<offer>`.
         if peer.file_name().to_str().and_then(|n| n.parse::<DeviceId>().ok()).is_none() {
-            if is_stale(&peer) {
+            if is_stale_incoming(&peer) {
                 let _ = std::fs::remove_dir_all(&path);
             }
             continue;
         }
         if let Ok(offers) = std::fs::read_dir(&path) {
             for offer in offers.flatten() {
-                if is_stale(&offer) {
+                if is_stale_incoming(&offer) {
                     let _ = std::fs::remove_dir_all(offer.path());
                 }
             }
@@ -2542,6 +2721,97 @@ pub(crate) fn clean_incoming(dir: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn queueing_files_reads_paths_and_stages_open_files_in_one_go() {
+        use std::io::Write;
+        let dir = tempfile::tempdir().unwrap();
+        let on_disk = dir.path().join("report.pdf");
+        std::fs::write(&on_disk, b"twelve bytes").unwrap();
+        let shared_item = dir.path().join("shared");
+        let mut handle = std::fs::File::options()
+            .create(true)
+            .truncate(true)
+            .read(true)
+            .write(true)
+            .open(&shared_item)
+            .unwrap();
+        handle.write_all(b"from a content uri").unwrap();
+        let stage = dir.path().join("stage");
+        let files = vec![
+            OutgoingFile {
+                name: "report.pdf".into(),
+                folder: None,
+                source: FileSource::Path(on_disk.clone()),
+            },
+            OutgoingFile {
+                name: "photo.jpg".into(),
+                folder: Some("Trip".into()),
+                source: FileSource::File(handle),
+            },
+        ];
+
+        let (specs, entries) = prepare_outgoing(files, &stage).unwrap();
+
+        assert_eq!(specs.len(), 2);
+        assert_eq!((specs[0].path.as_path(), specs[0].size, specs[0].staged), (on_disk.as_path(), 12, false));
+        assert!(specs[0].blake3.is_none());
+        // The open file was copied (from the start, though it was written to the end) and hashed.
+        assert!(specs[1].staged);
+        assert!(specs[1].path.starts_with(&stage));
+        assert_eq!(std::fs::read(&specs[1].path).unwrap(), b"from a content uri");
+        let digest = blake3::hash(b"from a content uri").to_hex().to_string();
+        assert_eq!(specs[1].blake3.as_deref(), Some(digest.as_str()));
+        assert_eq!(specs[1].folder.as_deref(), Some("Trip"));
+        let names: Vec<(&str, u64)> = entries.iter().map(|e| (e.name.as_str(), e.size)).collect();
+        assert_eq!(names, [("report.pdf", 12), ("photo.jpg", 18)]);
+    }
+
+    #[test]
+    fn queueing_a_missing_file_fails_and_leaves_what_was_staged_for_cleanup() {
+        let dir = tempfile::tempdir().unwrap();
+        let shared_item = dir.path().join("shared");
+        std::fs::write(&shared_item, b"x").unwrap();
+        let stage = dir.path().join("stage");
+        let files = vec![
+            OutgoingFile {
+                name: "a".into(),
+                folder: None,
+                source: FileSource::File(std::fs::File::open(&shared_item).unwrap()),
+            },
+            OutgoingFile {
+                name: "b".into(),
+                folder: None,
+                source: FileSource::Path(dir.path().join("gone")),
+            },
+        ];
+        let err = prepare_outgoing(files, &stage).unwrap_err();
+        assert_eq!(err.kind(), std::io::ErrorKind::NotFound);
+        assert!(stage.exists(), "the caller removes the staging folder");
+    }
+
+    #[tokio::test]
+    async fn a_part_writer_fills_the_buffer_it_was_handed_and_gives_it_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let first = dir.path().join("0.part");
+        let given: Vec<u8> = Vec::with_capacity(64);
+        let at = given.as_ptr();
+        let mut out = PartWriter::open(first.clone(), 0, None, Some(given)).await.unwrap();
+        let mut piece = out.buffer(48);
+        assert_eq!((piece.len(), piece.as_ptr()), (48, at), "no new buffer while the given one has room");
+        piece.copy_from_slice(&[7u8; 48]);
+        assert_eq!(out.write(piece).await.unwrap(), 0);
+        assert_eq!(out.settle().await.unwrap(), 48);
+        assert_eq!(std::fs::read(&first).unwrap(), vec![7u8; 48]);
+
+        // Handed on to the next file's writer, and a bigger piece than it holds gets a new one.
+        let back = out.spare.take().unwrap();
+        assert_eq!(back.as_ptr(), at);
+        let mut next = PartWriter::open(dir.path().join("1.part"), 0, None, Some(back)).await.unwrap();
+        let reused = next.buffer(16);
+        assert_eq!(reused.as_ptr(), at);
+        assert_eq!(next.buffer(128).len(), 128);
+    }
 
     #[test]
     fn reading_ahead_ignores_where_another_handle_moved_the_file() {
@@ -2608,6 +2878,40 @@ mod tests {
     }
 
     #[test]
+    fn macos_quarantine_value_matches_os_format() {
+        assert_eq!(quarantine_value(0x6543_2100), "0081;65432100;NectarLink;");
+        assert_eq!(quarantine_value(0), "0081;00000000;NectarLink;");
+    }
+
+    #[cfg(target_os = "macos")]
+    #[allow(unsafe_code)]
+    #[test]
+    fn received_files_are_marked_with_quarantine_attribute() {
+        use std::os::unix::ffi::OsStrExt;
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("app.dmg");
+        std::fs::write(&file, b"test").unwrap();
+        mark_from_elsewhere(&file);
+        let c_path = std::ffi::CString::new(file.as_os_str().as_bytes()).unwrap();
+        let mut buf = [0u8; 128];
+        // SAFETY: `c_path` and attribute name are NUL-terminated and `buf` is writable.
+        let n = unsafe {
+            libc::getxattr(
+                c_path.as_ptr(),
+                c"com.apple.quarantine".as_ptr(),
+                buf.as_mut_ptr().cast(),
+                buf.len(),
+                0,
+                libc::XATTR_NOFOLLOW,
+            )
+        };
+        assert!(n > 0, "expected com.apple.quarantine xattr");
+        let text = std::str::from_utf8(&buf[..n as usize]).unwrap();
+        assert!(text.starts_with("0081;"), "got {text:?}");
+        assert!(text.ends_with(";NectarLink;"), "got {text:?}");
+    }
+
+    #[test]
     fn free_space_is_read_for_a_real_folder() {
         let dir = tempfile::tempdir().unwrap();
         assert!(free_space(dir.path()).is_some_and(|free| free > 0));
@@ -2640,6 +2944,57 @@ mod tests {
         let saved = save_files(&target, &entries, parts).unwrap();
         assert_eq!(saved, [target.join("a.txt"), target.join("Trip"), target.join("c.txt")]);
         assert_eq!(std::fs::read(target.join("Trip").join("b.txt")).unwrap(), b"b");
+    }
+
+    #[test]
+    fn folders_whose_storable_names_collide_stay_separate() {
+        let dir = tempfile::tempdir().unwrap();
+        let (incoming, target) = (dir.path().join("incoming"), dir.path().join("Downloads"));
+        std::fs::create_dir_all(&incoming).unwrap();
+        let entry = |name: &str, folder: &str| FileEntry {
+            name: name.into(),
+            size: 1,
+            folder: Some(folder.into()),
+            blake3: None,
+        };
+        let entries = [
+            entry("a.txt", "One<Two"),
+            entry("b.txt", "One>Two"),
+            entry("c.txt", "One<Two/Sub<"),
+            entry("d.txt", "One<Two/Sub>"),
+        ];
+        let parts: Vec<PathBuf> = (0..entries.len()).map(|i| incoming.join(format!("{i}.part"))).collect();
+        for (part, bytes) in parts.iter().zip([b"a", b"b", b"c", b"d"]) {
+            std::fs::write(part, bytes).unwrap();
+        }
+
+        let saved = save_files(&target, &entries, parts).unwrap();
+        let first = target.join("One_Two");
+        let second = target.join("One_Two (2)");
+        assert_eq!(saved, [first.clone(), second.clone()]);
+        assert_eq!(std::fs::read(first.join("a.txt")).unwrap(), b"a");
+        assert_eq!(std::fs::read(second.join("b.txt")).unwrap(), b"b");
+        assert_eq!(std::fs::read(first.join("Sub_").join("c.txt")).unwrap(), b"c");
+        assert_eq!(std::fs::read(first.join("Sub_ (2)").join("d.txt")).unwrap(), b"d");
+    }
+
+    #[test]
+    fn recently_written_parts_keep_an_old_offer_folder_resumable() {
+        let dir = tempfile::tempdir().unwrap();
+        let peer = DeviceId([7; 32]).to_string();
+        let offer = dir.path().join(peer).join("offer");
+        std::fs::create_dir_all(&offer).unwrap();
+        let part = offer.join("0.part");
+        std::fs::write(&part, b"resume me").unwrap();
+        let old = std::time::SystemTime::now() - KEEP_PARTIAL - Duration::from_secs(60);
+        filetime_backdate_dir(&offer, old).unwrap();
+
+        clean_incoming(dir.path());
+        assert_eq!(std::fs::read(&part).unwrap(), b"resume me", "the recent part keeps the offer");
+
+        std::fs::File::options().write(true).open(&part).unwrap().set_modified(old).unwrap();
+        clean_incoming(dir.path());
+        assert!(!offer.exists(), "once the part is stale too, the offer goes");
     }
 
     #[test]
@@ -2853,5 +3208,46 @@ mod tests {
             out.extend_from_slice(&block.unwrap());
         }
         assert_eq!(out, b"hello world");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn unique_path_skips_dangling_symlinks() {
+        use std::os::unix::fs::symlink;
+
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let target = outside.path().join("never-create.txt");
+        let dangling = dir.path().join("report.txt");
+        symlink(&target, &dangling).unwrap();
+        assert!(!dangling.exists(), "symlink target does not exist yet");
+
+        assert_eq!(unique_path(dir.path(), "report.txt"), dir.path().join("report (2).txt"));
+
+        let staged = tempfile::tempdir().unwrap();
+        let src = staged.path().join("staged.bin");
+        std::fs::write(&src, b"incoming").unwrap();
+        let saved = save_received(dir.path(), "report.txt", &src).unwrap();
+        assert_eq!(saved, dir.path().join("report (2).txt"));
+        assert_eq!(std::fs::read(&saved).unwrap(), b"incoming");
+        assert!(!target.exists(), "must not follow dangling symlink outside dir");
+        assert!(
+            std::fs::symlink_metadata(&dangling).unwrap().file_type().is_symlink(),
+            "dangling symlink itself must remain untouched"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn unique_path_stops_probing_on_non_not_found_io_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let not_a_dir = dir.path().join("regular_file");
+        std::fs::write(&not_a_dir, b"x").unwrap();
+
+        // Probing `regular_file/a.txt` returns ENOTDIR (not NotFound):
+        // unique_path must neither return `regular_file/a.txt` as free nor spin.
+        let picked = unique_path(&not_a_dir, "a.txt");
+        assert_ne!(picked, not_a_dir.join("a.txt"));
+        assert_ne!(picked, not_a_dir.join("a (2).txt"));
     }
 }

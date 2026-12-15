@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Shell shortcuts (.lnk files), and where Explorer's "Send to" menu lives.
 
+#![allow(unsafe_code)]
+
 use std::path::{Path, PathBuf};
 
 use windows::{

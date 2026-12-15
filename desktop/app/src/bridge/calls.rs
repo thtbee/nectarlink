@@ -5,6 +5,7 @@
 
 use crate::i18n::tr;
 use std::pin::Pin;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
@@ -29,6 +30,8 @@ pub mod qobject {
         #[qproperty(bool, active)]
         /// Whether the call is currently ringing (incoming).
         #[qproperty(bool, ringing)]
+        /// The ringing call was silenced, here or on the phone: it still rings for the caller.
+        #[qproperty(bool, silenced)]
         /// Who's on the call, as well as the phone knows.
         #[qproperty(QString, caller)]
         /// The number, when there's a name to show above it.
@@ -122,6 +125,9 @@ pub mod qobject {
         /// Hangs up or declines.
         #[qinvokable]
         fn end(self: &PhoneCall);
+        /// Stops the ringing call's ring here and on the phone; the call stays.
+        #[qinvokable]
+        fn silence(self: &PhoneCall);
         #[qinvokable]
         #[cxx_name = "setMute"]
         fn set_mute(self: &PhoneCall, on: bool);
@@ -172,11 +178,22 @@ pub mod qobject {
     }
 }
 
+/// Bumped by each microphone listing, so a slower, older one never lands
+/// over a newer one.
+static MIC_LISTING: AtomicU64 = AtomicU64::new(0);
+
+/// The microphones as QML reads them: `[{ id, name }]`.
+fn mics_json(devices: &[nectarlink_core::AudioOutputDevice]) -> String {
+    let list: Vec<_> = devices.iter().map(|d| serde_json::json!({ "id": d.id, "name": d.name })).collect();
+    serde_json::Value::from(list).to_string()
+}
+
 #[derive(Default)]
 pub struct PhoneCallRust {
     device: QString,
     active: bool,
     ringing: bool,
+    silenced: bool,
     caller: QString,
     number: QString,
     caller_photo: QString,
@@ -275,7 +292,7 @@ impl qobject::PhoneCall {
     }
 
     pub fn copy(&self, text: &QString) {
-        match crate::win::clipboard::write(&String::from(text)) {
+        match crate::platform::clipboard::write(&String::from(text)) {
             Ok(()) => crate::bridge::app::show_message(crate::i18n::tr!("App", "Copied to clipboard.")),
             Err(reason) => {
                 tracing::warn!(reason, "can't copy");
@@ -334,6 +351,7 @@ impl qobject::PhoneCall {
         self.as_mut().set_held(controls.held);
         self.as_mut().set_can_hold(controls.can_hold);
         self.as_mut().set_ringing(is_ringing);
+        self.as_mut().set_silenced(is_ringing && call.as_ref().is_some_and(|c| c.silenced));
         self.as_mut().set_active(call.is_some());
 
         let hfp = calls::hfp_status(call_device);
@@ -350,20 +368,22 @@ impl qobject::PhoneCall {
 
         let view = calls::view();
         if self.rust().last_view.as_ref() != Some(&view) {
-            let last = self.rust().last_view.clone();
-            let differs = |f: fn(&calls::View) -> String| last.as_ref().is_none_or(|l| f(l) != f(&view));
+            let last = self.rust().last_view.as_ref();
+            let log_changed = last.is_none_or(|v| v.call_log != view.call_log);
+            let contacts_changed = last.is_none_or(|v| v.contacts != view.contacts);
+            let sims_changed = last.is_none_or(|v| v.sims != view.sims);
             self.as_mut().set_log_status(QString::from(view.log_status.as_str()));
-            if differs(|v| v.call_log.to_string()) {
+            if log_changed {
                 self.as_mut().set_call_log(QString::from(&view.call_log.to_string()));
             }
             self.as_mut().set_more_log(view.more_log);
             self.as_mut().set_loading_older(view.loading_older);
             self.as_mut().set_contacts_status(QString::from(view.contacts_status.as_str()));
-            if differs(|v| v.contacts.to_string()) {
+            if contacts_changed {
                 self.as_mut().set_contacts(QString::from(&view.contacts.to_string()));
             }
             self.as_mut().set_dialing(view.dialing);
-            if differs(|v| v.sims.to_string()) {
+            if sims_changed {
                 self.as_mut().set_sims(QString::from(&view.sims.to_string()));
             }
             self.as_mut().set_sim(QString::from(&view.sim));
@@ -383,6 +403,12 @@ impl qobject::PhoneCall {
 
     pub fn end(&self) {
         self.send(CallCommand::Decline);
+    }
+
+    pub fn silence(&self) {
+        if let Some((device, call)) = self.rust().call.clone() {
+            calls::silence(device, Some(&call));
+        }
     }
 
     pub fn set_mute(&self, on: bool) {
@@ -410,16 +436,31 @@ impl qobject::PhoneCall {
         self.send(CallCommand::Volume(up));
     }
 
-    pub fn refresh_call_mics(mut self: Pin<&mut Self>) {
-        let (devices, current) = crate::call_audio::mics();
-        let list: Vec<_> =
-            devices.iter().map(|d| serde_json::json!({ "id": d.id, "name": d.name })).collect();
-        self.as_mut().set_call_mics(QString::from(&serde_json::Value::from(list).to_string()));
-        self.as_mut().set_call_mic(QString::from(&current.unwrap_or_default()));
+    /// Lists the microphones on a worker: asking Windows (WASAPI) or macOS
+    /// for its endpoints can take tens of milliseconds, too long for the GUI
+    /// thread while Settings opens. The newest listing wins.
+    pub fn refresh_call_mics(self: Pin<&mut Self>) {
+        let generation = MIC_LISTING.fetch_add(1, Ordering::SeqCst) + 1;
+        let qt = self.qt_thread();
+        let spawned = std::thread::Builder::new().name("call-mics".into()).spawn(move || {
+            let (devices, current) = crate::call_audio::mics();
+            let list = mics_json(&devices);
+            let _ = qt.queue(move |mut object| {
+                if MIC_LISTING.load(Ordering::SeqCst) == generation {
+                    object.as_mut().set_call_mics(QString::from(&list));
+                    object.as_mut().set_call_mic(QString::from(&current.unwrap_or_default()));
+                }
+            });
+        });
+        if let Err(e) = spawned {
+            tracing::warn!(error = %e, "can't start listing the call microphones");
+        }
     }
 
-    pub fn choose_call_mic(self: Pin<&mut Self>, id: &QString) {
+    pub fn choose_call_mic(mut self: Pin<&mut Self>, id: &QString) {
         crate::call_audio::set_mic(String::from(id));
+        // Marked at once; the listing that follows confirms it.
+        self.as_mut().set_call_mic(id.clone());
         self.refresh_call_mics();
     }
 

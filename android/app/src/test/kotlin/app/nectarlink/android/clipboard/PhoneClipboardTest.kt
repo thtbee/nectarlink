@@ -119,9 +119,16 @@ class PhoneClipboardTest {
     fun `SendActivity and OutgoingFiles reject file URIs, blocked authorities, and ungranted streams`() {
         assertFalse(OutgoingFiles.isAllowedShareUri("file", "", "app.nectarlink"))
         assertFalse(OutgoingFiles.isAllowedShareUri("content", "sms", "app.nectarlink"))
+        assertFalse(OutgoingFiles.isAllowedShareUri("content", "0@sms", "app.nectarlink"))
+        assertFalse(OutgoingFiles.isAllowedShareUri("content", "0@mms", "app.nectarlink"))
         assertFalse(OutgoingFiles.isAllowedShareUri("content", "call_log", "app.nectarlink"))
+        assertFalse(OutgoingFiles.isAllowedShareUri("content", "0@call_log", "app.nectarlink"))
         assertFalse(OutgoingFiles.isAllowedShareUri("content", "com.android.contacts", "app.nectarlink"))
+        assertFalse(OutgoingFiles.isAllowedShareUri("content", "0@com.android.contacts", "app.nectarlink"))
         assertFalse(OutgoingFiles.isAllowedShareUri("content", "app.nectarlink.shizuku", "app.nectarlink"))
+        assertFalse(OutgoingFiles.isAllowedShareUri("content", "0@app.nectarlink.shizuku", "app.nectarlink"))
+        assertFalse(OutgoingFiles.isAllowedShareUri("content", "0@1@sms", "app.nectarlink"))
+        assertFalse(OutgoingFiles.isAllowedShareUri("content", "sms@", "app.nectarlink"))
         assertTrue(OutgoingFiles.isAllowedShareUri("content", "media", "app.nectarlink"))
 
         data class FakeUri(val raw: String, val scheme: String?, val auth: String?)
@@ -178,4 +185,97 @@ class PhoneClipboardTest {
         assertFalse(OutgoingFiles.isAppPrivatePath("/data/user/0/app.nectarlink/cache/clipboard/Image 1.png", priv, clipCache))
         assertFalse(OutgoingFiles.isAppPrivatePath("/storage/emulated/0/Download/report.pdf", priv, clipCache))
     }
+
+    @Test
+    fun `bitmapSampleSize keeps huge images within the decoded pixel budget`() {
+        val max = 8L * 1024 * 1024
+        assertEquals(1, PhoneClipboard.bitmapSampleSize(1024, 1024, max))
+        assertEquals(4, PhoneClipboard.bitmapSampleSize(10000, 10000, max))
+        val sample = PhoneClipboard.bitmapSampleSize(40000, 30000, max)
+        assertTrue(sample and (sample - 1) == 0)
+        assertTrue((40000L / sample) * (30000L / sample) <= max)
+    }
+
+    @Test
+    fun `selectClipItem never invokes coercedText for items with a blocked URI`() {
+        var coercedCalled = false
+        val choice = PhoneClipboard.selectClipItem(
+            items = listOf(
+                ClipCandidate<String>(
+                    text = null,
+                    uri = null,
+                    hasUri = true,
+                    coercedText = {
+                        coercedCalled = true
+                        "leaked provider text"
+                    },
+                ),
+            ),
+            descHasImage = false,
+        )
+        assertEquals(ItemChoice.Empty, choice)
+        assertFalse(coercedCalled)
+    }
+
+    @Test
+    fun `internal SendActivity launch flags exclude the trampoline task from Recents`() {
+        val flags = SendActivity.INTERNAL_LAUNCH_FLAGS
+        assertTrue((flags and android.content.Intent.FLAG_ACTIVITY_NEW_TASK) != 0)
+        assertTrue((flags and android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION) != 0)
+        assertTrue((flags and android.content.Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS) != 0)
+    }
+
+    @Test
+    fun `fromElevatedRead maps helper clips and respects syncPasswords`() {
+        assertEquals(
+            PhoneClipboard.Read.Text("hello", "<b>hello</b>"),
+            PhoneClipboard.fromElevatedRead(
+                app.nectarlink.android.elevated.Elevated.ClipboardRead.Clip(
+                    text = "hello",
+                    html = "<b>hello</b>",
+                    sensitive = false,
+                    own = false,
+                    timestampMs = 1_000L,
+                ),
+                syncPasswords = false,
+            ),
+        )
+        assertEquals(
+            PhoneClipboard.Read.Text("plain", null),
+            PhoneClipboard.fromElevatedRead(
+                app.nectarlink.android.elevated.Elevated.ClipboardRead.Clip(
+                    text = "plain",
+                    html = "   ",
+                    sensitive = false,
+                    own = false,
+                    timestampMs = 1_000L,
+                ),
+                syncPasswords = false,
+            ),
+        )
+        val secret = app.nectarlink.android.elevated.Elevated.ClipboardRead.Clip(
+            text = "p@ss",
+            html = null,
+            sensitive = true,
+            own = false,
+            timestampMs = 1_000L,
+        )
+        assertEquals(PhoneClipboard.Read.Private, PhoneClipboard.fromElevatedRead(secret, syncPasswords = false))
+        assertEquals(PhoneClipboard.Read.Sensitive("p@ss"), PhoneClipboard.fromElevatedRead(secret, syncPasswords = true))
+        assertEquals(
+            PhoneClipboard.Read.Empty,
+            PhoneClipboard.fromElevatedRead(
+                app.nectarlink.android.elevated.Elevated.ClipboardRead.Empty,
+                syncPasswords = false,
+            ),
+        )
+        assertEquals(
+            PhoneClipboard.Read.Empty,
+            PhoneClipboard.fromElevatedRead(
+                app.nectarlink.android.elevated.Elevated.ClipboardRead.Unavailable,
+                syncPasswords = false,
+            ),
+        )
+    }
+
 }

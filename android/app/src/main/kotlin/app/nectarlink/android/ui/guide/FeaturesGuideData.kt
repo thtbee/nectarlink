@@ -3,6 +3,7 @@ package app.nectarlink.android.ui.guide
 
 import android.content.Context
 import androidx.annotation.StringRes
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.services.client.NectarlinkServiceContract
@@ -44,6 +45,8 @@ enum class GuideHighlightTarget {
     SETTINGS_CLIPBOARD,
     SETTINGS_LOCALSEND,
     SETTINGS_DATA_STORAGE,
+    SETTINGS_SCREEN,
+    SETTINGS_CONNECTION,
 }
 
 /**
@@ -275,7 +278,7 @@ object FeaturesGuideCatalog {
             dataAndPrivacyRes = R.string.guide_sms_privacy,
             limitsRes = R.string.guide_sms_limits,
             evaluateBadge = { state ->
-                if (!state.smsAccess || !state.contactsAccess) {
+                if (!state.smsAccess) {
                     FeatureLiveBadge.NeedsPermission(R.string.guide_req_sms_contacts)
                 } else if (state.devices.none { it.online }) {
                     FeatureLiveBadge.ConnectPcToCheck
@@ -284,7 +287,7 @@ object FeaturesGuideCatalog {
                 }
             },
             evaluateFixAction = { state ->
-                if (!state.smsAccess || !state.contactsAccess) GuideFixAction.GRANT_SMS_CONTACTS else null
+                if (!state.smsAccess) GuideFixAction.GRANT_SMS_CONTACTS else null
             },
         ),
 
@@ -483,27 +486,28 @@ object FeaturesGuideCatalog {
             keywords = listOf("storage in file explorer", "storage", "file explorer", "mount", "folders", "saf", "browse"),
             whereTextRes = R.string.guide_storage_where,
             showMeTarget = GuideHighlightTarget.SETTINGS_PHOTOS_STORAGE,
-            needsSummaryRes = R.string.guide_storage_needs,
+            // The Play build has picked folders only, no All files access (its *_play strings).
+            needsSummaryRes = if (BuildConfig.PLAY) R.string.guide_storage_needs_play else R.string.guide_storage_needs,
             whatYouNeedResIds = listOf(
-                R.string.guide_storage_need_1,
+                if (BuildConfig.PLAY) R.string.guide_storage_need_1_play else R.string.guide_storage_need_1,
                 R.string.guide_storage_need_2,
             ),
             stepByStepPhoneResIds = listOf(
-                R.string.guide_storage_phone_1,
+                if (BuildConfig.PLAY) R.string.guide_storage_phone_1_play else R.string.guide_storage_phone_1,
                 R.string.guide_storage_phone_2,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_storage_pc_1,
             ),
             optionsExplainedResIds = listOf(
-                R.string.guide_storage_opt_1,
+                if (BuildConfig.PLAY) R.string.guide_storage_opt_1_play else R.string.guide_storage_opt_1,
             ),
             dataAndPrivacyRes = R.string.guide_storage_privacy,
             limitsRes = R.string.guide_storage_limits,
             evaluateBadge = { state ->
                 val hasStoragePerm = state.storageAllFilesAccess || state.storageSafFolders.isNotEmpty()
                 if (!hasStoragePerm) {
-                    FeatureLiveBadge.NeedsPermission(R.string.guide_req_storage)
+                    FeatureLiveBadge.NeedsPermission(if (BuildConfig.PLAY) R.string.guide_req_storage_play else R.string.guide_req_storage)
                 } else if (state.devices.none { it.online }) {
                     FeatureLiveBadge.ConnectPcToCheck
                 } else {
@@ -884,7 +888,8 @@ object FeaturesGuideCatalog {
                 R.string.guide_assist_opt_1,
             ),
             dataAndPrivacyRes = R.string.guide_assist_privacy,
-            limitsRes = R.string.guide_assist_limits,
+            // Play installs aren't held back like a downloaded APK's (restricted settings).
+            limitsRes = if (BuildConfig.PLAY) R.string.guide_assist_limits_play else R.string.guide_assist_limits,
             evaluateBadge = { state ->
                 if (!state.inputAccess && !state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION)) {
                     FeatureLiveBadge.NeedsPowerLevel(R.string.guide_req_assist_or_elevated)
@@ -895,7 +900,10 @@ object FeaturesGuideCatalog {
                 }
             },
             evaluateFixAction = { state ->
-                if (!state.inputAccess && !state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION)) {
+                // Nothing to open where the system won't run Assist (#541).
+                if (!state.inputAccess && !state.assistBlocked &&
+                    !state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION)
+                ) {
                     GuideFixAction.OPEN_ACCESSIBILITY
                 } else {
                     null
@@ -936,7 +944,7 @@ object FeaturesGuideCatalog {
                 }
             },
             evaluateFixAction = { state ->
-                if (!state.elevated && !state.hideElevated) GuideFixAction.ENABLE_ELEVATED else null
+                if (!state.elevated && !state.hideElevated && !state.harmonyNext) GuideFixAction.ENABLE_ELEVATED else null
             },
         ),
 
@@ -1051,7 +1059,7 @@ object FeaturesGuideCatalog {
             summaryRes = R.string.guide_quick_summary,
             keywords = listOf("quick actions", "toggles", "ring", "lock", "sleep", "dnd", "do not disturb", "flashlight", "brightness", "widget"),
             whereTextRes = R.string.guide_quick_where,
-            showMeTarget = GuideHighlightTarget.SETTINGS_CONTROL,
+            showMeTarget = GuideHighlightTarget.SETTINGS_SCREEN,
             needsSummaryRes = R.string.guide_quick_needs,
             whatYouNeedResIds = listOf(
                 R.string.guide_quick_need_1,
@@ -1098,7 +1106,7 @@ object FeaturesGuideCatalog {
             summaryRes = R.string.guide_away_summary,
             keywords = listOf("connect over mobile data", "mobile data", "lte", "5g", "relay", "usb", "tethering", "adb", "network"),
             whereTextRes = R.string.guide_away_where,
-            showMeTarget = GuideHighlightTarget.SETTINGS_DEVICES,
+            showMeTarget = GuideHighlightTarget.SETTINGS_CONNECTION,
             needsSummaryRes = R.string.guide_away_needs,
             whatYouNeedResIds = listOf(
                 R.string.guide_away_need_1,

@@ -23,6 +23,7 @@ bindgen = ["uniffi/cli"]
 
 [dependencies]
 nectarlink-core.workspace = true
+nectarlink-feed-signature.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 tracing.workspace = true

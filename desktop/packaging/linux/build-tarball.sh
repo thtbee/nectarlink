@@ -19,11 +19,16 @@ fi
 ARCH="${ARCH:-$(uname -m)}"
 # Locate Qt 6 qmake if available so we can bundle a private Qt 6.12+ runtime
 # when built against a non-system Qt SDK (e.g. aqtinstall on Ubuntu 24.04).
+# Qt's folder for this architecture, as aqtinstall names it.
+case "${ARCH}" in
+    aarch64|arm64) QT_ARCH_DIR=gcc_arm64 ;;
+    *) QT_ARCH_DIR=gcc_64 ;;
+esac
 if [[ -z "${QMAKE:-}" ]]; then
     if [[ -n "${QT_ROOT_DIR:-}" && -x "${QT_ROOT_DIR}/bin/qmake" ]]; then
         export QMAKE="${QT_ROOT_DIR}/bin/qmake"
-    elif [[ -x "${REPO_ROOT}/.qt6-sysroot/6.12.0/gcc_64/bin/qmake" ]]; then
-        export QMAKE="${REPO_ROOT}/.qt6-sysroot/6.12.0/gcc_64/bin/qmake"
+    elif [[ -x "${REPO_ROOT}/.qt6-sysroot/6.12.0/${QT_ARCH_DIR}/bin/qmake" ]]; then
+        export QMAKE="${REPO_ROOT}/.qt6-sysroot/6.12.0/${QT_ARCH_DIR}/bin/qmake"
     fi
 fi
 
@@ -40,7 +45,7 @@ bash "${SCRIPT_DIR}/build-translations.sh" "${STAGE_DIR}/translations"
 
 BUNDLE_NAME="Nectarlink-${VERSION}-linux-${ARCH}"
 BUNDLE_DIR="${STAGE_DIR}/${BUNDLE_NAME}"
-mkdir -p "${BUNDLE_DIR}/share/applications" "${BUNDLE_DIR}/share/metainfo" "${BUNDLE_DIR}/share/icons" "${BUNDLE_DIR}/share/nectarlink"
+mkdir -p "${BUNDLE_DIR}/share/applications" "${BUNDLE_DIR}/share/metainfo"
 
 install -m 0755 "${BIN_PATH}" "${BUNDLE_DIR}/nectarlink-desktop"
 AGENT_PATH="${AGENT_PATH:-$(dirname "${BIN_PATH}")/nectarlink-agent}"
@@ -49,31 +54,25 @@ for adapter in "$(dirname "${BIN_PATH}")"/libnectarlink-video-ffmpeg*.so; do
     [[ ! -f "${adapter}" ]] || install -m 0755 "${adapter}" "${BUNDLE_DIR}/"
 done
 printf '%s\n' "${VERSION}" > "${BUNDLE_DIR}/VERSION"
+# Beside the program, where the app looks first and install.sh copies them
+# from: one copy of each.
 for qm in "${STAGE_DIR}"/translations/nectarlink_*.qm; do
-    if [[ -f "${qm}" ]]; then
-        install -m 0644 "${qm}" "${BUNDLE_DIR}/$(basename "${qm}")"
-        install -m 0644 "${qm}" "${BUNDLE_DIR}/share/nectarlink/$(basename "${qm}")"
-    fi
+    [[ ! -f "${qm}" ]] || install -m 0644 "${qm}" "${BUNDLE_DIR}/$(basename "${qm}")"
 done
 install -m 0644 "${SCRIPT_DIR}/nectarlink.desktop" "${BUNDLE_DIR}/share/applications/nectarlink.desktop"
 install -m 0644 "${SCRIPT_DIR}/org.nectarlink.desktop.metainfo.xml" "${BUNDLE_DIR}/share/metainfo/org.nectarlink.desktop.metainfo.xml"
 
-if [[ -f "${REPO_ROOT}/assets/brand/icon.svg" ]]; then
-    install -m 0644 "${REPO_ROOT}/assets/brand/icon.svg" "${BUNDLE_DIR}/share/icons/nectarlink.svg"
-fi
-if [[ -f "${REPO_ROOT}/assets/brand/icon-512.png" ]]; then
-    install -m 0644 "${REPO_ROOT}/assets/brand/icon-512.png" "${BUNDLE_DIR}/share/icons/nectarlink.png"
-fi
+bash "${SCRIPT_DIR}/install-icons.sh" "${BUNDLE_DIR}/share/icons/hicolor"
 
+# The Qt install a private copy came from and where it went, for the notices.
+QT_NOTICES=()
 bundle_private_qt_if_needed() {
     local qmake_bin="${QMAKE:-}"
     if [[ -z "${qmake_bin}" || ! -x "${qmake_bin}" ]]; then
         return 0
     fi
-    local qt_libs qt_plugins qt_qml
+    local qt_libs
     qt_libs="$("${qmake_bin}" -query QT_INSTALL_LIBS 2>/dev/null || true)"
-    qt_plugins="$("${qmake_bin}" -query QT_INSTALL_PLUGINS 2>/dev/null || true)"
-    qt_qml="$("${qmake_bin}" -query QT_INSTALL_QML 2>/dev/null || true)"
     if [[ -z "${qt_libs}" || "${qt_libs}" == /usr/* ]]; then
         return 0
     fi
@@ -81,60 +80,9 @@ bundle_private_qt_if_needed() {
     echo "Bundling private Qt runtime from ${qt_libs} into tarball..."
     mkdir -p "${BUNDLE_DIR}/lib" "${BUNDLE_DIR}/plugins" "${BUNDLE_DIR}/qml"
 
-    local pattern
-    for pattern in \
-        "libQt6Core.so*" \
-        "libQt6Gui.so*" \
-        "libQt6Widgets.so*" \
-        "libQt6Qml*.so*" \
-        "libQt6Quick*.so*" \
-        "libQt6Network.so*" \
-        "libQt6OpenGL.so*" \
-        "libQt6Svg.so*" \
-        "libQt6DBus.so*" \
-        "libQt6XcbQpa.so*" \
-        "libQt6WaylandClient.so*" \
-        "libQt6WaylandEglClientHwIntegration.so*" \
-        "libQt6WlShellIntegration.so*" \
-        "libQt6ShaderTools.so*" \
-        "libQt6LabsFolderListModel.so*" \
-        "libicui18n.so*" \
-        "libicuuc.so*" \
-        "libicudata.so*"
-    do
-        compgen -G "${qt_libs}/${pattern}" >/dev/null && cp -a "${qt_libs}"/${pattern} "${BUNDLE_DIR}/lib/" || true
-    done
-    # Caught by the patterns above but unused, and they need Qt modules that
-    # aren't bundled (Sql, Test).
-    rm -f "${BUNDLE_DIR}/lib"/libQt6QmlLocalStorage.so* "${BUNDLE_DIR}/lib"/libQt6QuickTest.so*
-
-    if [[ -n "${qt_plugins}" && -d "${qt_plugins}" ]]; then
-        local plug_dir
-        for plug_dir in \
-            platforms \
-            platformthemes \
-            wayland-decoration-client \
-            wayland-graphics-integration-client \
-            wayland-shell-integration \
-            xcbglintegrations \
-            imageformats \
-            iconengines \
-            tls
-        do
-            if [[ -d "${qt_plugins}/${plug_dir}" ]]; then
-                cp -a "${qt_plugins}/${plug_dir}" "${BUNDLE_DIR}/plugins/"
-            fi
-        done
-    fi
-
-    if [[ -n "${qt_qml}" && -d "${qt_qml}" ]]; then
-        local qml_dir
-        for qml_dir in QtQuick QtQml QtCore Qt; do
-            if [[ -d "${qt_qml}/${qml_dir}" ]]; then
-                cp -a "${qt_qml}/${qml_dir}" "${BUNDLE_DIR}/qml/"
-            fi
-        done
-    fi
+    # Only what the app loads (qt-bundle.sh lists it).
+    bash "${SCRIPT_DIR}/qt-bundle.sh" "${qmake_bin}" "${BUNDLE_DIR}/lib" "${BUNDLE_DIR}/plugins" "${BUNDLE_DIR}/qml"
+    QT_NOTICES=("$("${qmake_bin}" -query QT_INSTALL_PREFIX)" "${BUNDLE_DIR}")
 
     cat > "${BUNDLE_DIR}/qt.conf" <<'QTEOF'
 [Paths]
@@ -146,6 +94,7 @@ QTEOF
 }
 
 bundle_private_qt_if_needed
+bash "${SCRIPT_DIR}/write-notices.sh" "${BUNDLE_DIR}" "${ARCH}" "${QT_NOTICES[@]}"
 
 cat > "${BUNDLE_DIR}/install.sh" <<'EOF'
 #!/usr/bin/env bash
@@ -158,18 +107,16 @@ if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
     BIN_LINK="/usr/local/bin/nectarlink-desktop"
     APPS_DIR="/usr/share/applications"
     META_DIR="/usr/share/metainfo"
-    ICON_DIR="/usr/share/icons/hicolor/scalable/apps"
-    PNG_ICON_DIR="/usr/share/icons/hicolor/512x512/apps"
+    ICON_ROOT="/usr/share/icons/hicolor"
 else
     PREFIX="${XDG_DATA_HOME:-$HOME/.local/share}/nectarlink-app"
     BIN_LINK="${HOME}/.local/bin/nectarlink-desktop"
     APPS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
     META_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/metainfo"
-    ICON_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps"
-    PNG_ICON_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/512x512/apps"
+    ICON_ROOT="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor"
 fi
 
-mkdir -p "${PREFIX}" "$(dirname "${BIN_LINK}")" "${APPS_DIR}" "${META_DIR}" "${ICON_DIR}" "${PNG_ICON_DIR}"
+mkdir -p "${PREFIX}" "$(dirname "${BIN_LINK}")" "${APPS_DIR}" "${META_DIR}" "${ICON_ROOT}"
 install -m 0755 "${SELF_DIR}/nectarlink-desktop" "${PREFIX}/nectarlink-desktop"
 [[ ! -f "${SELF_DIR}/nectarlink-agent" ]] || install -m 0755 "${SELF_DIR}/nectarlink-agent" "${PREFIX}/nectarlink-agent"
 for adapter in "${SELF_DIR}"/libnectarlink-video-ffmpeg*.so; do
@@ -177,6 +124,8 @@ for adapter in "${SELF_DIR}"/libnectarlink-video-ffmpeg*.so; do
 done
 [[ -f "${SELF_DIR}/VERSION" ]] && install -m 0644 "${SELF_DIR}/VERSION" "${PREFIX}/VERSION"
 [[ -f "${SELF_DIR}/qt.conf" ]] && install -m 0644 "${SELF_DIR}/qt.conf" "${PREFIX}/qt.conf"
+install -m 0644 "${SELF_DIR}/LICENSE" "${PREFIX}/LICENSE"
+install -m 0644 "${SELF_DIR}/THIRD-PARTY-NOTICES.txt" "${PREFIX}/THIRD-PARTY-NOTICES.txt"
 for dir in lib plugins qml; do
     if [[ -d "${SELF_DIR}/${dir}" ]]; then
         rm -rf "${PREFIX:?}/${dir}"
@@ -197,19 +146,45 @@ if [[ -d "${PREFIX}/lib" ]]; then
 export LD_LIBRARY_PATH="${PREFIX}/lib\${LD_LIBRARY_PATH:+:\${LD_LIBRARY_PATH}}"
 export QT_PLUGIN_PATH="${PREFIX}/plugins\${QT_PLUGIN_PATH:+:\${QT_PLUGIN_PATH}}"
 export QML2_IMPORT_PATH="${PREFIX}/qml\${QML2_IMPORT_PATH:+:\${QML2_IMPORT_PATH}}"
+# This Qt can't load the distribution's Fcitx plugin, built for its own Qt:
+# when Fcitx is asked for, IBus's plugin, which Fcitx 5 also answers.
+im="\${QT_IM_MODULES:-\${QT_IM_MODULE:-}}"
+case ";\${im};" in
+    *";ibus;"*) ;;
+    *";fcitx"*) export QT_IM_MODULES="\${im};ibus" ;;
+esac
 exec "${PREFIX}/nectarlink-desktop" "\$@"
 WRAPEOF
     chmod 0755 "${BIN_LINK}"
 else
     ln -sf "${PREFIX}/nectarlink-desktop" "${BIN_LINK}"
 fi
-install -m 0644 "${SELF_DIR}/share/applications/nectarlink.desktop" "${APPS_DIR}/nectarlink.desktop"
+if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
+    install -m 0644 "${SELF_DIR}/share/applications/nectarlink.desktop" "${APPS_DIR}/nectarlink.desktop"
+else
+    # The desktop's PATH may leave out ~/.local/bin, so the entry names the
+    # launcher in full, quoted and escaped as an Exec= line needs.
+    exec_path="$(printf '%s' "${BIN_LINK}" | sed -e 's/[\\"`$]/\\&/g' -e 's/%/%%/g')"
+    rm -f "${APPS_DIR}/nectarlink.desktop"
+    while IFS= read -r line; do
+        case "${line}" in
+            "Exec=nectarlink-desktop"*) printf 'Exec="%s"%s\n' "${exec_path}" "${line#Exec=nectarlink-desktop}" ;;
+            *) printf '%s\n' "${line}" ;;
+        esac
+    done < "${SELF_DIR}/share/applications/nectarlink.desktop" > "${APPS_DIR}/nectarlink.desktop"
+    chmod 0644 "${APPS_DIR}/nectarlink.desktop"
+fi
 install -m 0644 "${SELF_DIR}/share/metainfo/org.nectarlink.desktop.metainfo.xml" "${META_DIR}/org.nectarlink.desktop.metainfo.xml"
-[[ -f "${SELF_DIR}/share/icons/nectarlink.svg" ]] && install -m 0644 "${SELF_DIR}/share/icons/nectarlink.svg" "${ICON_DIR}/nectarlink.svg"
-[[ -f "${SELF_DIR}/share/icons/nectarlink.png" ]] && install -m 0644 "${SELF_DIR}/share/icons/nectarlink.png" "${PNG_ICON_DIR}/nectarlink.png"
+# Every icon size, the scalable icon and the symbolic one, each in its folder.
+(cd "${SELF_DIR}/share/icons/hicolor" && find . -type f -print) | while IFS= read -r icon; do
+    install -Dm 0644 "${SELF_DIR}/share/icons/hicolor/${icon}" "${ICON_ROOT}/${icon}"
+done
 
 if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database -q "${APPS_DIR}" || true
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -q -t -f "${ICON_ROOT}" || true
 fi
 echo "Installed NectarLink to ${PREFIX} (${BIN_LINK})"
 EOF
@@ -224,16 +199,21 @@ if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
     rm -f /usr/local/bin/nectarlink-desktop
     rm -f /usr/share/applications/nectarlink.desktop
     rm -f /usr/share/metainfo/org.nectarlink.desktop.metainfo.xml
-    rm -f /usr/share/icons/hicolor/scalable/apps/nectarlink.svg
-    rm -f /usr/share/icons/hicolor/512x512/apps/nectarlink.png
+    rm -f /usr/share/icons/hicolor/*/apps/nectarlink.png /usr/share/icons/hicolor/scalable/apps/nectarlink.svg
+    rm -f /usr/share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg
+    ICON_ROOT="/usr/share/icons/hicolor"
 else
     PREFIX="${XDG_DATA_HOME:-$HOME/.local/share}/nectarlink-app"
     rm -rf "${PREFIX}"
     rm -f "${HOME}/.local/bin/nectarlink-desktop"
     rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/nectarlink.desktop"
     rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/metainfo/org.nectarlink.desktop.metainfo.xml"
-    rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps/nectarlink.svg"
-    rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/512x512/apps/nectarlink.png"
+    ICON_ROOT="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor"
+    rm -f "${ICON_ROOT}"/*/apps/nectarlink.png "${ICON_ROOT}/scalable/apps/nectarlink.svg"
+    rm -f "${ICON_ROOT}/symbolic/apps/nectarlink-symbolic.svg"
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -q -t -f "${ICON_ROOT}" >/dev/null 2>&1 || true
 fi
 echo "Uninstalled NectarLink."
 EOF
@@ -244,5 +224,6 @@ mkdir -p "${OUT_DIR}"
 OUT_TAR="${OUT_DIR}/${BUNDLE_NAME}.tar.gz"
 
 # As root: the updater unpacks this as root, and tar then keeps the owner recorded.
-tar --owner=0 --group=0 --numeric-owner -C "${STAGE_DIR}" -czf "${OUT_TAR}" "${BUNDLE_NAME}"
+# gzip -9 keeps the .tar.gz name the updater and install.sh look for.
+tar --owner=0 --group=0 --numeric-owner -C "${STAGE_DIR}" -cf - "${BUNDLE_NAME}" | gzip -9 > "${OUT_TAR}"
 echo "Built ${OUT_TAR}"

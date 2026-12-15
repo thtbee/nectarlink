@@ -7,7 +7,7 @@
 
 use nectarlink_core::{DeviceId, NodeEvent, diag::send};
 
-use crate::{core_host, i18n::tr, win::toast};
+use crate::{core_host, i18n::tr, platform::toast};
 
 /// The notifications' group.
 pub const TOAST_GROUP: &str = "nectarlink-report";
@@ -52,6 +52,7 @@ fn ask(device: DeviceId) {
         silent: false,
         progress: None,
         call: false,
+        persistent: false,
     });
 }
 
@@ -79,6 +80,7 @@ pub fn notice(notice: send::Notice, rid: &str, latest: Option<send::ThreadEntry>
         silent: false,
         progress: None,
         call: false,
+        persistent: false,
     });
 }
 
@@ -108,7 +110,7 @@ pub fn on_opened(key: &str) {
     if let Some(rid) = key.strip_prefix(REPORT_KEY) {
         crate::bridge::report::show_conversations(rid);
     } else if let Some(issue) = key.strip_prefix("issue:").and_then(|n| n.parse::<u64>().ok())
-        && let Err(e) = crate::win::shell::open_url(&send::issue_url(issue))
+        && let Err(e) = crate::platform::shell::open_url(&send::issue_url(issue))
     {
         tracing::warn!(error = %e, "can't open the report");
     }
@@ -142,6 +144,7 @@ pub fn on_reply(key: &str, text: &str) {
                 silent: true,
                 progress: None,
                 call: false,
+                persistent: false,
             });
         }
     });

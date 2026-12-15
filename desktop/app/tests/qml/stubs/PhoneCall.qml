@@ -6,6 +6,7 @@ import QtQuick
 QtObject {
     property bool active: false
     property bool ringing: false
+    property bool silenced: false
     property bool held: false
     property bool muted: false
     property bool canEnd: false
@@ -31,5 +32,29 @@ QtObject {
     function dial(number) {}
     function answer() {}
     function end() {}
+    // How often Silence was pressed (tst_islandwindow).
+    property int silences: 0
+    function silence() { silences++ }
     function setMute(on) {}
+
+    // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
+    property bool callAudioTestAvailable: false
+    property string callMic: ""
+    property string callMics: "[]"
+    property string callerPhoto: ""
+    property bool canHold: false
+    function chooseCallMic(id) {}
+    function connectPcAudio() {}
+    property string device: ""
+    property bool hfpAvailable: false
+    property bool hfpConnected: false
+    property string hfpDetail: ""
+    function moveCallAudio(here) {}
+    function openBluetoothSettings() {}
+    function press(key) {}
+    function refreshCallMics() {}
+    function setHold(on) {}
+    function setSpeakerOn(on) {}
+    property bool speaker: false
+    function volume(up) {}
 }

@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package app.nectarlink.android.widget
+
+import android.content.Context
+import android.os.Bundle
+import android.widget.RemoteViews
+import app.nectarlink.android.R
+import app.nectarlink.android.core.CoreState
+
+/**
+ * Unlock PC in one tap (#1341), 1×1. It unlocks the only PC, or the one
+ * picked for it; with several and none picked, the first tap asks which.
+ * The PC still asks this phone for the fingerprint every time.
+ */
+class UnlockWidgetProvider : BloomWidget() {
+
+    override fun render(context: Context, id: Int, options: Bundle, state: CoreState?): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_unlock)
+        val pcs = Widgets.pcs(state)
+        val label = context.getString(R.string.action_unlock_pc)
+        when (val target = UnlockWidget.target(pcs, Widgets.pickedPc(context, id))) {
+            UnlockTarget.Pair -> {
+                views.setTextViewText(R.id.unlock_label, label)
+                views.setFloat(R.id.unlock_tile, "setAlpha", DIM)
+                views.setOnClickPendingIntent(R.id.unlock_tile, Widgets.openApp(context))
+                views.setContentDescription(R.id.unlock_tile, "$label. ${context.getString(R.string.widget_pc_tap_to_pair)}")
+            }
+            UnlockTarget.Choose -> {
+                views.setTextViewText(R.id.unlock_label, label)
+                views.setFloat(R.id.unlock_tile, "setAlpha", 1f)
+                views.setOnClickPendingIntent(R.id.unlock_tile, Widgets.pcPicker(context, id, thenUnlock = true))
+                views.setContentDescription(R.id.unlock_tile, "$label. ${context.getString(R.string.widget_choose_pc)}")
+            }
+            is UnlockTarget.Pc -> {
+                val pc = target.pc
+                val name = pc.name.ifBlank { context.getString(R.string.your_pc) }
+                // With several PCs it says which one it unlocks.
+                views.setTextViewText(R.id.unlock_label, if (pcs.size > 1) name else label)
+                // Dimmed while it can't unlock; a tap still says why.
+                views.setFloat(R.id.unlock_tile, "setAlpha", if (UnlockWidget.blocked(pc) == null) 1f else DIM)
+                views.setOnClickPendingIntent(R.id.unlock_tile, Widgets.action(context, PcWidgetProvider.ACTION_UNLOCK_PC, pc.id))
+                views.setContentDescription(R.id.unlock_tile, context.getString(R.string.widget_unlock_pc_named, name))
+            }
+        }
+        return views
+    }
+
+    private companion object {
+        const val DIM = 0.38f
+    }
+}

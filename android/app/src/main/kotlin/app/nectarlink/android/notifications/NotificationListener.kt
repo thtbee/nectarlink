@@ -12,6 +12,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationManagerCompat
 import app.nectarlink.android.NectarlinkApplication
+import app.nectarlink.android.calls.CallDnd
 import app.nectarlink.android.ui.Preferences
 
 /**
@@ -26,7 +27,7 @@ class NotificationListener : NotificationListenerService() {
     private val core get() = (application as NectarlinkApplication).core
     private val reader by lazy { NotificationReader(this) }
     private val limiter = LiveRateLimiter { notification -> core.notificationPosted(notification) }
-    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+    private val worker = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
         Thread(r, "nectarlink-notif-reader").apply { isDaemon = true }
     }
 
@@ -48,7 +49,7 @@ class NotificationListener : NotificationListenerService() {
             limiter.clear()
             sent.clear()
             val (calls, others) = snapshot.partition { core.appCalls.isAppCall(it) }
-            calls.forEach(::reportCall)
+            calls.forEach { reportCall(it, ranking) }
             val items = others.mapNotNull { reader.read(it, ranking, update = false) }
             sent.addAll(items.map { it.key })
             core.notificationAccessChanged(true, items)
@@ -66,23 +67,32 @@ class NotificationListener : NotificationListenerService() {
         // Still allowed: the system let go of it (a vendor killed the app, say).
         // Without asking to be bound again, PCs get no notifications until the
         // app is opened.
-        if (androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)) {
+        // Not after Quit: then the app let go on purpose, and asking again would
+        // bounce between bind and unbind inside Android without end.
+        if (shouldRebind(
+                quit = Preferences.isAppQuit(this),
+                allowed = androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName),
+            )
+        ) {
             requestRebind(component(this))
         }
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap?) {
         val key = sbn.key
+        // A call or an alarm, which Android would light an asleep screen for:
+        // a screen turned off for PCs lights too, so it shows (#1424).
+        if (sbn.notification.fullScreenIntent != null) core.lightScreenForAlert(key, sbn.notification.`when`)
         work {
             // A call in another app goes to PCs as a call, not a notification (#434).
             if (core.appCalls.isAppCall(sbn)) {
-                reportCall(sbn)
+                reportCall(sbn, rankingMap)
                 if (sent.remove(key)) core.notificationRemoved(key)
                 return@work
             }
             // A call's notification that stopped being one ("Call ended") ends it.
             core.appCalls.removed(sbn)
-            val notification = reader.read(sbn, rankingMap, update = key in sent)
+            val notification = reader.read(sbn, rankingMap, update = key in sent, livePost = true)
             if (notification == null) {
                 // Something we mirrored may have turned into something we don't
                 // (e.g. it became ongoing); take it away on the PC.
@@ -104,8 +114,15 @@ class NotificationListener : NotificationListenerService() {
         }
     }
 
-    private fun reportCall(sbn: StatusBarNotification) {
-        core.appCalls.posted(sbn, reader.callerName(sbn), { reader.callerPhoto(sbn) }, reader.appName(sbn.packageName))
+    private fun reportCall(sbn: StatusBarNotification, rankingMap: RankingMap?) {
+        // Do Not Disturb's own answer for this notification (#1058).
+        val matches = rankingMap?.let { map ->
+            val ranking = Ranking()
+            ranking.takeIf { map.getRanking(sbn.key, it) }?.matchesInterruptionFilter()
+        }
+        val quiet = CallDnd.quietByRanking(currentInterruptionFilter, matches)
+        val app = reader.appName(sbn.packageName)
+        core.appCalls.posted(sbn, reader.callerName(sbn), { reader.callerPhoto(sbn) }, app, quiet)
     }
 
     override fun onDestroy() {
@@ -157,10 +174,29 @@ class NotificationListener : NotificationListenerService() {
     internal fun active(): List<StatusBarNotification> =
         runCatching { activeNotifications?.toList().orEmpty() }.getOrDefault(emptyList())
 
+    /** Runs [task] on the worker after [delayMs], unless the listener has shut down or the app quit. */
+    internal fun scheduleAfter(delayMs: Long, task: () -> Unit) {
+        try {
+            worker.schedule(
+                { if (!Preferences.isAppQuit(this)) task() },
+                delayMs,
+                java.util.concurrent.TimeUnit.MILLISECONDS,
+            )
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+        }
+    }
+
     internal fun find(key: String): StatusBarNotification? =
         runCatching { getActiveNotifications(arrayOf(key)) }.getOrNull()?.firstOrNull()
 
     companion object {
+        /**
+         * Whether to ask Android to bind the listener again after it let go: only while
+         * access is still allowed and the app wasn't quit. After Quit the listener unbinds
+         * itself, and asking again would bounce between bind and unbind without end.
+         */
+        internal fun shouldRebind(quit: Boolean, allowed: Boolean): Boolean = allowed && !quit
+
         /** The connected listener, if notification access is granted. */
         @Volatile
         internal var instance: NotificationListener? = null
@@ -213,8 +249,6 @@ class NotificationListener : NotificationListenerService() {
             }.getOrDefault(false)
         }
 
-        /** The app-op's name for `appops set`. */
-        const val OP_SENSITIVE_NAME = "RECEIVE_SENSITIVE_NOTIFICATIONS"
         private const val OP_SENSITIVE = "android:receive_sensitive_notifications"
 
         fun component(context: Context) = ComponentName(context, NotificationListener::class.java)

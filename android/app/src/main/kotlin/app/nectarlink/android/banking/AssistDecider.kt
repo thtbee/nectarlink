@@ -6,6 +6,14 @@ internal object AssistDecider {
     enum class Action { NONE, TURN_ON, SCHEDULE_OFF, TURN_OFF }
 
     /**
+     * Whether a PC uses the phone: it streams the screen or an app window
+     * ([streaming]), types on it ([typingPcs]), or has its mouse on it
+     * ([pointerPcs], Beside this PC, whose keys type on the phone too, #892).
+     */
+    fun inUse(streaming: Boolean, typingPcs: Int, pointerPcs: Int): Boolean =
+        streaming || typingPcs > 0 || pointerPcs > 0
+
+    /**
      * What to do with the service, with this switched on. [inUse]: a PC shows
      * the phone or types on it; [on]: the service is enabled now; [offByUs]:
      * this turned it off; [now]: the off delay has passed.

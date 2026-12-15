@@ -9,7 +9,14 @@ import app.nectarlink
 // and Glass' backdrop it gets the card surface, so text never sits on them.
 Item {
     id: header
+    // A StrokeIcons path or an Icons glyph (SettingsIcon), with the glyph's
+    // size, weight and optical size (0: the ramp rule). lightIcon draws it
+    // in Settings › Appearance's lighter set: wght 300 at opsz 24.
     property string iconPath
+    property bool lightIcon: false
+    property real iconSize: 20
+    property real iconWeight: lightIcon ? Theme.iconLightWeight : Theme.iconWeight
+    property real iconOpticalSize: lightIcon ? Theme.iconLightOpticalSize : 0
     property string title
     property string subtitle
     property bool open: false
@@ -38,13 +45,17 @@ Item {
     Accessible.onPressAction: header.toggled()
 
     Keys.onPressed: (event) => {
+        // The arrow towards the text opens, as in a tree: Left in a
+        // right-to-left language.
+        const openKey = LayoutMirroring.enabled ? Qt.Key_Left : Qt.Key_Right
+        const closeKey = LayoutMirroring.enabled ? Qt.Key_Right : Qt.Key_Left
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
             header.toggled()
             event.accepted = true
-        } else if (event.key === Qt.Key_Right && !header.open) {
+        } else if (event.key === openKey && !header.open) {
             header.toggled()
             event.accepted = true
-        } else if (event.key === Qt.Key_Left && header.open) {
+        } else if (event.key === closeKey && header.open) {
             header.toggled()
             event.accepted = true
         }
@@ -60,34 +71,49 @@ Item {
                 ? (header.framed ? Qt.tint(Theme.cardColor, Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0.05))
                                  : Theme.surfaceContainer)
                 : (header.framed ? Theme.cardColor : "transparent"))
-        border.width: Theme.focusVisible(header) ? 2 : (header.framed ? 1 : 0)
+        border.width: Theme.focusVisible(header) ? 2 : (header.framed && !Theme.glass ? 1 : 0)
         border.color: Theme.focusVisible(header) ? Theme.primary : Theme.cardBorder
         Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
+
+        GlassRim {
+            visible: Theme.glass && !Theme.focusVisible(header) && width > 0 && height > 0
+            radius: surface.radius
+            strength: mouse.pressed ? 1.35 : (header.hovered ? 1.2 : 0.95)
+            Behavior on strength { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
+        }
     }
 
     Rectangle {
         id: tile
-        x: 12
+        objectName: "foldTile"
+        anchors.left: parent.left
+        anchors.leftMargin: 12
         y: Math.round(header.narrow && header.hasChips ? (texts.y + Math.min(texts.implicitHeight, 36) / 2 - height / 2) : (header.height - height) / 2)
         width: 36
         height: 36
         radius: Theme.graphite ? Theme.radiusSm : 12
-        color: Theme.graphite ? "transparent" : Theme.surfaceContainerHigh
-        border.width: Theme.graphite ? 1 : 0
-        border.color: Theme.outlineVariant
-        Icon {
+        color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHigh)
+        border.width: Theme.graphite || Theme.glass ? 1 : 0
+        border.color: Theme.glass ? Theme.cardBorder : Theme.outlineVariant
+        SettingsIcon {
             anchors.centerIn: parent
-            width: 20
-            height: 20
-            path: header.iconPath
+            width: header.iconSize
+            height: header.iconSize
+            source: header.iconPath
+            weight: header.iconWeight
+            opticalSize: header.iconOpticalSize
             color: Theme.surfaceContentVariant
         }
     }
 
     Column {
         id: texts
-        x: tile.x + tile.width + 14
-        width: chevron.x - x - 14 - (header.narrow || !header.hasChips ? 0 : chips.implicitWidth + 14)
+        objectName: "foldTexts"
+        // Between the tile and the chevron, mirrored in a right-to-left language.
+        readonly property bool rtl: LayoutMirroring.enabled
+        x: rtl ? tile.x - 14 - width : tile.x + tile.width + 14
+        width: header.width - 12 - tile.width - 14 - 14 - chevron.width - 12
+            - (header.narrow || !header.hasChips ? 0 : chips.implicitWidth + 14)
         y: header.narrow && header.hasChips ? 10 : Math.round((header.height - implicitHeight) / 2)
         spacing: 1
         Txt {
@@ -115,7 +141,8 @@ Item {
         id: chips
         visible: header.hasChips
         spacing: 6
-        x: header.narrow ? texts.x : chevron.x - 14 - implicitWidth
+        x: header.narrow ? (texts.rtl ? texts.x + texts.width - implicitWidth : texts.x)
+            : (texts.rtl ? chevron.x + chevron.width + 14 : chevron.x - 14 - implicitWidth)
         y: header.narrow ? texts.y + texts.implicitHeight + 6 : Math.round((header.height - height) / 2)
         NewPill {
             visible: header.isNew
@@ -144,13 +171,14 @@ Item {
         }
     }
 
-    Icon {
+    StrokeIcon {
         id: chevron
-        x: header.width - width - 12
+        objectName: "foldChevron"
+        x: texts.rtl ? 12 : header.width - width - 12
         y: Math.round((header.height - height) / 2)
         width: 20
         height: 20
-        path: Icons.chevronDown
+        path: StrokeIcons.chevronDown
         color: Theme.surfaceContentVariant
         rotation: header.open ? 180 : 0
         Behavior on rotation { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }

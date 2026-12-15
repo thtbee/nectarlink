@@ -72,11 +72,15 @@ if [[ -n "${BIN_PATH:-}" && "${#RUST_TARGETS[@]}" -gt 1 ]]; then
     echo "error: BIN_PATH names one binary, so it needs ARCH=arm64 or ARCH=x86_64" >&2
     exit 1
 fi
+# A prebuilt binary's agent and translations are the ones built next to it.
+if [[ -n "${BIN_PATH:-}" ]]; then
+    AGENT_PATH="${AGENT_PATH:-$(dirname "${BIN_PATH}")/nectarlink-agent}"
+fi
 
 # Matches LSMinimumSystemVersion in Info.plist, and Qt 6.12's own floor.
 export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-14.4}"
 
-if [[ -z "${MACDEPLOYQT:-}" ]]; then
+if [[ -z "${SIGN_BUNDLE:-}" && -z "${MACDEPLOYQT:-}" ]]; then
     if [[ -n "${QT_ROOT_DIR:-}" && -x "${QT_ROOT_DIR}/bin/macdeployqt" ]]; then
         MACDEPLOYQT="${QT_ROOT_DIR}/bin/macdeployqt"
     elif command -v macdeployqt >/dev/null 2>&1; then
@@ -147,6 +151,33 @@ notarize() {
 
 # --- Binaries ----------------------------------------------------------------
 
+STAGE_DIR="$(mktemp -d -t nectarlink-macos-XXXXXX)"
+trap 'rm -rf "${STAGE_DIR}"' EXIT
+
+APP_DIR="${STAGE_DIR}/NectarLink.app"
+CONTENTS_DIR="${APP_DIR}/Contents"
+MACOS_DIR="${CONTENTS_DIR}/MacOS"
+RESOURCES_DIR="${CONTENTS_DIR}/Resources"
+
+# --- Virtual camera extension ------------------------------------------------
+
+HOST_BUNDLE_ID="app.nectarlink.desktop"
+VCAM_DIR="${REPO_ROOT}/desktop/vcam/macos"
+VCAM_BUILD="${STAGE_DIR}/vcam"
+EXT_NAME="${HOST_BUNDLE_ID}.camera-extension.systemextension"
+EXT_DEST="${CONTENTS_DIR}/Library/SystemExtensions/${EXT_NAME}"
+HOST_ENTITLEMENTS="${ENTITLEMENTS}"
+VCAM_PROFILES=0
+
+profile_team_id() {
+    security cms -D -i "$1" 2>/dev/null | plutil -extract 'TeamIdentifier.0' raw -o - - 2>/dev/null || true
+}
+
+# Release builds pass only the prepared app to the signing step.
+if [[ -n "${SIGN_BUNDLE:-}" ]]; then
+    ditto "${SIGN_BUNDLE}" "${APP_DIR}"
+    mkdir -p "${VCAM_BUILD}"
+else
 for target in "${RUST_TARGETS[@]}"; do
     if command -v rustup >/dev/null 2>&1 && ! rustup target list --installed | grep -qx "${target}"; then
         rustup target add "${target}"
@@ -165,14 +196,6 @@ for target in "${RUST_TARGETS[@]}"; do
         (cd "${REPO_ROOT}" && cargo build --locked --release --target "${target}" -p nectarlink-desktop -p nectarlink-mcp)
     fi
 done
-
-STAGE_DIR="$(mktemp -d -t nectarlink-macos-XXXXXX)"
-trap 'rm -rf "${STAGE_DIR}"' EXIT
-
-APP_DIR="${STAGE_DIR}/NectarLink.app"
-CONTENTS_DIR="${APP_DIR}/Contents"
-MACOS_DIR="${CONTENTS_DIR}/MacOS"
-RESOURCES_DIR="${CONTENTS_DIR}/Resources"
 
 mkdir -p "${MACOS_DIR}" "${RESOURCES_DIR}"
 
@@ -208,19 +231,7 @@ install_binary() {
 install_binary nectarlink-desktop "${MACOS_DIR}/nectarlink-desktop" required
 install_binary nectarlink-agent "${MACOS_DIR}/nectarlink-agent" optional
 
-# --- Virtual camera extension ------------------------------------------------
-
-HOST_BUNDLE_ID="app.nectarlink.desktop"
-VCAM_DIR="${REPO_ROOT}/desktop/vcam/macos"
-VCAM_BUILD="${STAGE_DIR}/vcam"
-EXT_NAME="${HOST_BUNDLE_ID}.camera-extension.systemextension"
-EXT_DEST="${CONTENTS_DIR}/Library/SystemExtensions/${EXT_NAME}"
-HOST_ENTITLEMENTS="${ENTITLEMENTS}"
-VCAM_PROFILES=0
-
-profile_team_id() {
-    security cms -D -i "$1" 2>/dev/null | plutil -extract 'TeamIdentifier.0' raw -o - - 2>/dev/null || true
-}
+fi
 
 if [[ "${SKIP_VCAM:-0}" != "1" ]]; then
     HOST_PROFILE="${HOST_PROVISIONING_PROFILE:-}"
@@ -262,8 +273,11 @@ if [[ "${SKIP_VCAM:-0}" != "1" ]]; then
         exit 1
     fi
 
-    echo "Building the virtual camera extension (${DMG_ARCH}${TEAM_ID:+, team ${TEAM_ID}})..."
-    ARCHS="${DMG_ARCH}" VERSION="${VERSION}" BUNDLE_VERSION="${BUNDLE_VERSION}" TEAM_ID="${TEAM_ID}" \
+    if [[ -n "${SIGN_BUNDLE:-}" ]]; then
+        test -x "${EXT_DEST}/Contents/MacOS/${EXT_NAME%.systemextension}"
+        mv "${EXT_DEST}" "${VCAM_BUILD}/${EXT_NAME}"
+    fi
+    SIGN_BUNDLE="${SIGN_BUNDLE:-}" ARCHS="${DMG_ARCH}" VERSION="${VERSION}" BUNDLE_VERSION="${BUNDLE_VERSION}" TEAM_ID="${TEAM_ID}" \
         HOST_BUNDLE_ID="${HOST_BUNDLE_ID}" EXT_PROFILE="${VCAM_PROFILE}" \
         PROFILE_KEYS="$([[ "${VCAM_PROFILES}" == "1" ]] && echo 1 || echo 0)" \
         bash "${VCAM_DIR}/build-vcam-extension.sh" "${VCAM_BUILD}"
@@ -282,6 +296,7 @@ if [[ "${SKIP_VCAM:-0}" != "1" ]]; then
     fi
 fi
 
+if [[ -z "${SIGN_BUNDLE:-}" ]]; then
 # Translations go in Resources: Contents/MacOS is for code only, which
 # is what codesign expects there. Compiled here from the catalogues with
 # Qt's lrelease; the ones the build left next to the binary otherwise.
@@ -296,12 +311,12 @@ if [[ -z "${LRELEASE}" ]]; then
 fi
 qm_count=0
 if [[ -n "${LRELEASE}" ]]; then
-    for ts in "${DESKTOP_DIR}"/i18n/nectarlink_*.ts; do
-        "${LRELEASE}" -silent "${ts}" -qm "${RESOURCES_DIR}/$(basename "${ts%.ts}").qm"
-        qm_count=$((qm_count + 1))
-    done
+    # The languages Settings offers, as on Windows and Linux: a catalogue
+    # still being translated stays out.
+    LRELEASE="${LRELEASE}" bash "${REPO_ROOT}/desktop/packaging/linux/build-translations.sh" "${RESOURCES_DIR}" >/dev/null
+    qm_count="$(find "${RESOURCES_DIR}" -maxdepth 1 -name 'nectarlink_*.qm' | wc -l | tr -d ' ')"
 else
-    for qm in "$(dirname "$(release_bin "${RUST_TARGETS[0]}" nectarlink-desktop)")"/nectarlink_*.qm; do
+    for qm in "$(dirname "${BIN_PATH:-$(release_bin "${RUST_TARGETS[0]}" nectarlink-desktop)}")"/nectarlink_*.qm; do
         if [[ -f "${qm}" ]]; then
             install -m 0644 "${qm}" "${RESOURCES_DIR}/$(basename "${qm}")"
             qm_count=$((qm_count + 1))
@@ -333,6 +348,110 @@ fi
 
 echo "Bundling Qt frameworks via ${MACDEPLOYQT}..."
 "${MACDEPLOYQT}" "${APP_DIR}" -qmldir="${DESKTOP_DIR}/qml" -always-overwrite
+
+# macdeployqt copies every Controls style, which QtQuick.Dialogs pulls in,
+# and modules its scan reaches but the app never loads. Only QtQuick.Dialogs'
+# own dialog draws Controls, in the macOS style, which builds on Fusion and
+# Basic and imports the iOS style (through its impl module): those stay.
+# Gone: the other styles, Qt SQL and its drivers (with
+# LocalStorage, their only user), Particles, VectorImage, XmlListModel and
+# Qt's design and tooling modules, the TLS and network information plugins
+# (for Qt's own networking, which the app doesn't use), Windows icons, and
+# type descriptions only Qt's tools read.
+FRAMEWORKS_DIR="${CONTENTS_DIR}/Frameworks"
+PLUGINS_DIR="${CONTENTS_DIR}/PlugIns"
+QML_DIR="${RESOURCES_DIR}/qml"
+for style in FluentWinUI3 Imagine Material Universal; do
+    rm -rf "${FRAMEWORKS_DIR}/QtQuickControls2${style}.framework" "${FRAMEWORKS_DIR}/QtQuickControls2${style}StyleImpl.framework"
+    lower="$(printf '%s' "${style}" | tr '[:upper:]' '[:lower:]')"
+    rm -f "${PLUGINS_DIR}/quick/libqtquickcontrols2${lower}styleplugin.dylib" \
+        "${PLUGINS_DIR}/quick/libqtquickcontrols2${lower}styleimplplugin.dylib"
+done
+for framework in QtSql QtQmlLocalStorage QtQuickParticles QtQuickVectorImage QtQuickVectorImageGenerator \
+    QtQuickVectorImageHelpers QtQuickShapesDesignHelpers QtQmlDesignSupport QtQmlXmlListModel; do
+    rm -rf "${FRAMEWORKS_DIR}/${framework}.framework"
+done
+for plugin in qmllocalstorageplugin particlesplugin qquickvectorimageplugin qquickvectorimagehelpersplugin \
+    qtquickshapesdesignhelpersplugin qmldesignsupportplugin qmlxmllistmodelplugin quicktoolingplugin; do
+    rm -f "${PLUGINS_DIR}/quick/lib${plugin}.dylib"
+done
+rm -rf "${PLUGINS_DIR}/sqldrivers" "${PLUGINS_DIR}/tls" "${PLUGINS_DIR}/networkinformation"
+rm -f "${PLUGINS_DIR}/imageformats/libqico.dylib"
+for module in QtQuick/Controls/FluentWinUI3 QtQuick/Controls/Imagine QtQuick/Controls/Material \
+    QtQuick/Controls/Universal QtQuick/LocalStorage QtQuick/Particles QtQuick/VectorImage QtQuick/Shapes/DesignHelpers \
+    QtQuick/tooling QtQml/DesignSupport QtQml/XmlListModel; do
+    rm -rf "${QML_DIR:?}/${module}"
+done
+find "${QML_DIR}" -name '*.qmltypes' -type f -delete
+find "${QML_DIR}" -name designer -type d -prune -exec rm -rf {} +
+
+# Nothing kept links a Qt framework that's gone, and every QML module kept
+# has the modules it imports and its plugin.
+missing_links=""
+while IFS= read -r -d '' file; do
+    while read -r dep; do
+        framework="$(printf '%s' "${dep}" | sed -n 's|^@[a-z_]*/\(.*/\)\{0,1\}\(Qt[A-Za-z0-9]*\.framework/.*\)$|\2|p')"
+        if [[ -n "${framework}" && ! -e "${FRAMEWORKS_DIR}/${framework}" ]]; then
+            missing_links+="  ${file#"${APP_DIR}"/} links ${dep}"$'\n'
+        fi
+    done < <(otool -L "${file}" 2>/dev/null | awk '/^\t/ { print $1 }')
+done < <(find "${MACOS_DIR}" "${FRAMEWORKS_DIR}" "${PLUGINS_DIR}" -type f \( -perm -u+x -o -name '*.dylib' \) -print0)
+if [[ -n "${missing_links}" ]]; then
+    printf 'error: the app needs Qt frameworks it no longer has:\n%s' "${missing_links}" >&2
+    exit 1
+fi
+python3 "${REPO_ROOT}/scripts/check-qml-modules.py" --qml "${QML_DIR}" --os macos \
+    --plugins "${PLUGINS_DIR}/quick" --app-qml "${DESKTOP_DIR}/qml"
+
+# The license and what the app includes, inside the bundle so they're signed with it.
+install -m 0644 "${REPO_ROOT}/LICENSE" "${RESOURCES_DIR}/LICENSE"
+notice_targets=()
+for target in "${RUST_TARGETS[@]}"; do
+    notice_targets+=(--target "${target}")
+done
+# With the third-party code inside the Qt frameworks and plugins kept, from
+# the bill of materials of the Qt macdeployqt came from (<Qt>/sbom).
+QT_PREFIX="${QT_ROOT_DIR:-$(cd "$(dirname "${MACDEPLOYQT}")/.." && pwd)}"
+(cd "${REPO_ROOT}" && cargo xtask notices "${RESOURCES_DIR}/THIRD-PARTY-NOTICES.txt" "${notice_targets[@]}" \
+    --qt "${QT_PREFIX}" --shipped "${APP_DIR}")
+
+# version_gt <a> <b>: whether macOS version a is newer than b.
+version_gt() {
+    local IFS=. i
+    local -a a b
+    read -r -a a <<< "$1"
+    read -r -a b <<< "$2"
+    for i in 0 1 2; do
+        if ((10#${a[i]:-0} > 10#${b[i]:-0})); then return 0; fi
+        if ((10#${a[i]:-0} < 10#${b[i]:-0})); then return 1; fi
+    done
+    return 1
+}
+
+# Nothing in the bundle may need a newer macOS than LSMinimumSystemVersion
+# says: macOS would let it install, then fail to load it.
+MIN_MACOS="$(plutil -extract LSMinimumSystemVersion raw -o - "${CONTENTS_DIR}/Info.plist")"
+NEWEST_MACOS="0"
+NEWEST_FILE=""
+while IFS= read -r -d '' file; do
+    while read -r minos; do
+        if version_gt "${minos}" "${NEWEST_MACOS}"; then
+            NEWEST_MACOS="${minos}"
+            NEWEST_FILE="${file#"${APP_DIR}"/}"
+        fi
+    done < <(otool -arch all -l "${file}" 2>/dev/null | awk '$1 == "minos" { print $2 }')
+done < <(find "${CONTENTS_DIR}" -type f \( -perm -u+x -o -name '*.dylib' \) -print0)
+echo "The newest macOS the bundle's code needs: ${NEWEST_MACOS} (${NEWEST_FILE}); Info.plist says ${MIN_MACOS}"
+if version_gt "${NEWEST_MACOS}" "${MIN_MACOS}"; then
+    echo "error: ${NEWEST_FILE} needs macOS ${NEWEST_MACOS}, newer than LSMinimumSystemVersion ${MIN_MACOS}" >&2
+    exit 1
+fi
+
+if [[ -n "${PREPARE_BUNDLE:-}" ]]; then
+    ditto "${APP_DIR}" "${PREPARE_BUNDLE}"
+    exit 0
+fi
+fi
 
 # --- Signing -----------------------------------------------------------------
 
@@ -392,10 +511,13 @@ DMG_PATH="${OUT_DIR}/Nectarlink-${VERSION}-macos-${DMG_ARCH}.dmg"
 rm -f "${DMG_PATH}"
 
 echo "Creating ${DMG_PATH}..."
+# ULMO (LZMA) is about a third smaller than UDZO (zlib). Macs read it from
+# macOS 10.15 on; the app needs 14.4.
 hdiutil create -volname "NectarLink ${VERSION}" \
     -srcfolder "${DMG_SRC}" \
-    -ov -format UDZO \
+    -ov -format ULMO \
     "${DMG_PATH}" >/dev/null
+hdiutil verify -quiet "${DMG_PATH}"
 
 if [[ -n "${SIGN_IDENTITY}" ]]; then
     sign_path "${DMG_PATH}"

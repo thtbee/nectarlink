@@ -6,6 +6,9 @@
 //! with (Settings › Bluetooth & devices), and hands it to the core on a
 //! loopback port, like an adb forward. The core checks it's really that
 //! phone and runs the usual encrypted session over it (light messages only).
+//! When to look and what Settings shows is [`crate::bluetooth_link`]'s.
+
+#![allow(unsafe_code)]
 
 use std::{
     collections::HashMap,
@@ -15,10 +18,12 @@ use std::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use nectarlink_core::{DeviceId, Node};
+
+use crate::bluetooth_link::{self as pace, Facts, LinkStatus, Pacer};
 use windows::{
     Devices::{
         Bluetooth::{BluetoothDevice, BluetoothMajorClass},
@@ -35,10 +40,9 @@ use windows::{
 const SERVICE: GUID = GUID::from_u128(0xa3f6b0e2_5c1d_4b7e_9e2a_7d4c1f8b6e53);
 const AF_BTH: u16 = 32;
 const BTHPROTO_RFCOMM: i32 = 3;
-/// How often to look while a paired phone is offline, and the longest wait
-/// after links that didn't work.
-const FIRST_WAIT: Duration = Duration::from_secs(20);
-const LONGEST_WAIT: Duration = Duration::from_secs(300);
+/// How long a forwarded link waits for the core to connect: it does at once,
+/// giving up after 3 s ([`nectarlink_core::usb`]'s hello timeout).
+const CORE_CONNECT_WAIT: Duration = Duration::from_secs(10);
 
 static ENABLED: AtomicBool = AtomicBool::new(false);
 static STARTED: AtomicBool = AtomicBool::new(false);
@@ -53,7 +57,9 @@ struct SockaddrBth {
 
 /// Turns looking for phones over Bluetooth on or off.
 pub fn set_enabled(on: bool) {
-    ENABLED.store(on, Ordering::Relaxed);
+    if ENABLED.swap(on, Ordering::Relaxed) != on {
+        pace::poke();
+    }
 }
 
 /// Starts the loop (once); it only acts while [`set_enabled`] is on.
@@ -64,34 +70,54 @@ pub fn start(node: Node) {
     crate::core_host::spawn(async move {
         // Which Bluetooth device turned out to be which phone.
         let known: Arc<Mutex<HashMap<DeviceId, u64>>> = Arc::default();
-        let mut wait = FIRST_WAIT;
+        let mut pacer = Pacer::default();
+        let mut phones: Vec<(u64, String)> = Vec::new();
         loop {
-            tokio::time::sleep(wait).await;
+            let poked = tokio::task::spawn_blocking(|| pace::sleep(pace::LOOK_EVERY)).await.unwrap_or(false);
             if !ENABLED.load(Ordering::Relaxed) {
-                wait = FIRST_WAIT;
+                pacer.off();
+                pace::report(LinkStatus::Off);
                 continue;
             }
             let wanted = node.bluetooth_wanted();
-            if wanted.is_empty() {
-                wait = FIRST_WAIT;
+            if pacer.should_look(Instant::now(), poked, !wanted.is_empty()) {
+                let (radio, paired) = tokio::task::spawn_blocking(|| {
+                    (crate::platform::radios::read().1, paired_phones().unwrap_or_default())
+                })
+                .await
+                .unwrap_or_default();
+                pacer.looked(Instant::now(), radio);
+                phones = paired;
+            }
+            let status = pace::status_of(&Facts {
+                enabled: true,
+                radio_on: pacer.radio(),
+                paired_phones: phones.len(),
+                connected: pace::connected(),
+                phone_offline: !wanted.is_empty(),
+            });
+            pace::report(status);
+            if !pacer.should_try(Instant::now(), status, poked) {
                 continue;
             }
-            let connected = try_phones(&node, &wanted, &known).await;
-            wait = if connected { FIRST_WAIT } else { (wait * 2).min(LONGEST_WAIT) };
+            let linked = try_phones(&node, &wanted, &phones, &known).await;
+            if let Some(wait) = pacer.tried(Instant::now(), linked) {
+                tracing::info!(retry_in = wait.as_secs(), "no phone answered over Bluetooth");
+            }
         }
     });
 }
 
-/// Tries the paired Bluetooth phones, likeliest first. Whether one connected.
+/// Tries the paired Bluetooth phones `devices`, likeliest first. Whether one connected.
 async fn try_phones(
     node: &Node,
     wanted: &[(DeviceId, String)],
+    devices: &[(u64, String)],
     known: &Mutex<HashMap<DeviceId, u64>>,
 ) -> bool {
-    let Ok(Ok(devices)) = tokio::task::spawn_blocking(paired_phones).await else { return false };
     let order = {
         let known = known.lock().unwrap_or_else(|e| e.into_inner());
-        likeliest_first(&devices, wanted, &known)
+        likeliest_first(devices, wanted, &known)
     };
     for addr in order {
         let Ok(Ok(link)) = tokio::task::spawn_blocking(move || Link::open(addr)).await else { continue };
@@ -141,7 +167,7 @@ fn paired_phones() -> windows::core::Result<Vec<(u64, String)>> {
             .and_then(|c| c.MajorClass())
             .is_ok_and(|c| c == BluetoothMajorClass::Phone);
         if is_phone {
-            phones.push((device.BluetoothAddress()?, device.Name()?.to_string()));
+            phones.push((device.BluetoothAddress()?, device.Name()?.to_string_lossy()));
         }
     }
     Ok(phones)
@@ -179,8 +205,11 @@ impl Link {
     fn forward(self) -> std::io::Result<SocketAddr> {
         let listener = TcpListener::bind(("127.0.0.1", 0))?;
         let addr = listener.local_addr()?;
+        listener.set_nonblocking(true)?;
         std::thread::Builder::new().name("bt-link".into()).spawn(move || {
-            let Ok((core, _)) = listener.accept() else { return };
+            // A core that gave up never connects: the thread and the link
+            // mustn't wait for it forever (#1222).
+            let Some(core) = accept_within(&listener, CORE_CONNECT_WAIT) else { return };
             let _ = core.set_nodelay(true);
             self.pipe(core);
         })?;
@@ -194,7 +223,7 @@ impl Link {
         let up = {
             let link = link.clone();
             let mut core_write = core;
-            std::thread::spawn(move || {
+            nectarlink_core::threads::spawn("bt-link-up", move || {
                 let mut buf = vec![0u8; 16 * 1024];
                 // SAFETY: recv into a buffer this thread owns.
                 loop {
@@ -206,6 +235,8 @@ impl Link {
                 let _ = core_write.shutdown(Shutdown::Both);
             })
         };
+        // Without its other half the link can't work: dropping it closes both ends.
+        let Some(up) = up else { return };
         let mut buf = vec![0u8; 16 * 1024];
         while let Ok(n) = core_read.read(&mut buf) {
             if n == 0 || !link.send_all(&buf[..n]) {
@@ -228,6 +259,28 @@ impl Link {
             data = &data[n as usize..];
         }
         true
+    }
+}
+
+/// The first connection to `listener` (non-blocking) within `wait`, made
+/// blocking like any other stream.
+fn accept_within(listener: &TcpListener, wait: Duration) -> Option<TcpStream> {
+    let deadline = std::time::Instant::now() + wait;
+    loop {
+        match listener.accept() {
+            Ok((stream, _)) => {
+                // Windows hands out accepted sockets non-blocking like the listener.
+                stream.set_nonblocking(false).ok()?;
+                return Some(stream);
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock && std::time::Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            Err(e) => {
+                tracing::debug!(error = %e, "the core didn't take a Bluetooth link");
+                return None;
+            }
+        }
     }
 }
 
@@ -256,6 +309,28 @@ mod tests {
         assert_eq!(likeliest_first(&devices, &wanted, &HashMap::new()), vec![20, 10, 30]);
         let known = HashMap::from([(pixel, 30)]);
         assert_eq!(likeliest_first(&devices, &wanted, &known), vec![30, 20, 10]);
+    }
+
+    #[test]
+    fn a_link_the_core_never_takes_stops_waiting() {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let started = std::time::Instant::now();
+        assert!(accept_within(&listener, Duration::from_millis(200)).is_none());
+        assert!(started.elapsed() < Duration::from_secs(5));
+    }
+
+    #[test]
+    fn a_link_the_core_takes_is_handed_over_blocking() {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let addr = listener.local_addr().unwrap();
+        let mut client = TcpStream::connect(addr).unwrap();
+        let mut accepted = accept_within(&listener, Duration::from_secs(5)).expect("the core connected");
+        client.write_all(b"hi").unwrap();
+        let mut got = [0u8; 2];
+        accepted.read_exact(&mut got).expect("a blocking read waits for the bytes");
+        assert_eq!(&got, b"hi");
     }
 
     #[test]

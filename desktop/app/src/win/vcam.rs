@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Windows 11 Virtual Camera (`MFCreateVirtualCamera`) registration and
-//! session management for `"NectarLink Webcam"`.
+//! Windows camera registration and Media Foundation session management.
+
+#![allow(unsafe_code)]
 
 use std::ffi::c_void;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
+use nectarlink_vcam::channel::{CameraChannel, OWNER_SID_ATTRIBUTE, SECRET_ATTRIBUTE};
+use nectarlink_vcam::directshow;
+
 use windows::{
     Win32::{
-        Foundation::{CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, ERROR_SUCCESS},
+        Foundation::{CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, ERROR_SUCCESS, WAIT_OBJECT_0},
         Media::{
             KernelStreaming::{KSCATEGORY_CAPTURE, KSCATEGORY_VIDEO, KSCATEGORY_VIDEO_CAMERA},
             MediaFoundation::{
@@ -50,10 +54,23 @@ pub fn dll_path() -> Option<PathBuf> {
     Some(dir.join("nectarlink_vcam.dll"))
 }
 
+/// Whether this copy of the app can register the add-on: its DLL sits next
+/// to it in Program Files, where only administrators can change it. Windows'
+/// camera service loads the DLL registered in `HKLM`, so one from a folder a
+/// user can write to would run that user's code as the service. Not when
+/// NectarLink was installed to a folder of its own choosing (#783).
+pub fn installed_in_program_files() -> bool {
+    dll_path().is_some_and(|dll| crate::platform::unlock::protected(&dll))
+}
+
 /// Checks whether the virtual camera COM media source is registered under `root\classes_prefix`
 /// and its `InprocServer32` DLL exists on disk.
 pub fn is_registered_under(root: HKEY, classes_prefix: &str) -> bool {
-    let subkey = format!(r"{classes_prefix}\{CLSID_STR}\InprocServer32");
+    is_class_registered_under(root, classes_prefix, CLSID_STR)
+}
+
+fn is_class_registered_under(root: HKEY, classes_prefix: &str, clsid: &str) -> bool {
+    let subkey = format!(r"{classes_prefix}\{clsid}\InprocServer32");
     let mut buf = [0u16; 512];
     let mut size = std::mem::size_of_val(&buf) as u32;
     let status = unsafe {
@@ -80,7 +97,33 @@ pub fn is_registered_under(root: HKEY, classes_prefix: &str) -> bool {
 
 /// Returns `true` if `nectarlink_vcam.dll` is registered in `HKLM` and exists on disk.
 pub fn is_registered() -> bool {
-    is_registered_under(HKEY_LOCAL_MACHINE, HKLM_CLSID_PREFIX)
+    if uses_directshow() {
+        is_class_registered_under(HKEY_LOCAL_MACHINE, HKLM_CLSID_PREFIX, directshow::CLSID_STR)
+            && directshow_entry_exists()
+    } else {
+        is_registered_under(HKEY_LOCAL_MACHINE, HKLM_CLSID_PREFIX)
+    }
+}
+
+fn directshow_entry_exists() -> bool {
+    let subkey = format!(
+        r"{HKLM_CLSID_PREFIX}\{}\Instance\{}",
+        directshow::VIDEO_INPUT_CATEGORY,
+        directshow::CLSID_STR
+    );
+    let mut size = 0;
+    // The filter mapper stores the class ID under the video-input category.
+    unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            &HSTRING::from(subkey),
+            w!("CLSID"),
+            RRF_RT_REG_SZ,
+            None,
+            None,
+            Some(&mut size),
+        ) == ERROR_SUCCESS
+    }
 }
 
 fn set_reg_sz(key: HKEY, name: Option<&str>, value: &str) -> Result<(), String> {
@@ -154,57 +197,118 @@ pub fn register_under(
 /// Removes the COM `CLSID` and FrameServer source registration keys under `root`.
 pub fn unregister_under(root: HKEY, classes_prefix: &str, frameserver_prefix: &str) -> Result<(), String> {
     for subkey in [format!(r"{classes_prefix}\{CLSID_STR}"), format!(r"{frameserver_prefix}\{CLSID_STR}")] {
-        let status = unsafe { RegDeleteTreeW(root, &HSTRING::from(subkey.as_str())) };
-        if status != ERROR_SUCCESS && status != ERROR_FILE_NOT_FOUND && status != ERROR_PATH_NOT_FOUND {
-            return Err(format!("RegDeleteTreeW({subkey}) failed: {}", status.0));
-        }
+        delete_registration(root, &subkey)?;
     }
     Ok(())
 }
 
-/// Registers `nectarlink_vcam.dll` in `HKLM` (requires administrator privileges).
+fn delete_registration(root: HKEY, subkey: &str) -> Result<(), String> {
+    let status = unsafe { RegDeleteTreeW(root, &HSTRING::from(subkey)) };
+    if status != ERROR_SUCCESS && status != ERROR_FILE_NOT_FOUND && status != ERROR_PATH_NOT_FOUND {
+        return Err(format!("RegDeleteTreeW({subkey}) failed: {}", status.0));
+    }
+    Ok(())
+}
+
+/// Registers `nectarlink_vcam.dll` in `HKLM` (requires administrator
+/// privileges), only from Program Files ([`installed_in_program_files`]).
 pub fn register_hklm() -> Result<(), String> {
     let dll = dll_path().ok_or_else(|| "cannot resolve nectarlink_vcam.dll path".to_owned())?;
-    register_under(HKEY_LOCAL_MACHINE, HKLM_CLSID_PREFIX, HKLM_FRAMESERVER_PREFIX, &dll)
+    if !crate::platform::unlock::protected(&dll) {
+        return Err(format!("{} isn't in Program Files; not registering it", dll.display()));
+    }
+    if !uses_directshow() {
+        unregister_directshow()?;
+        return register_under(HKEY_LOCAL_MACHINE, HKLM_CLSID_PREFIX, HKLM_FRAMESERVER_PREFIX, &dll);
+    }
+
+    if !dll.is_file() {
+        return Err(format!("missing {}", dll.display()));
+    }
+    let clsid = directshow::CLSID_STR;
+    let class = format!(r"{HKLM_CLSID_PREFIX}\{clsid}");
+    create_and_set(
+        HKEY_LOCAL_MACHINE,
+        &format!(r"{class}\InprocServer32"),
+        &[(None, &dll.to_string_lossy()), (Some("ThreadingModel"), "Both")],
+    )?;
+    if let Err(error) = directshow::register_filter(true) {
+        let _ = delete_registration(HKEY_LOCAL_MACHINE, &class);
+        return Err(format!("register DirectShow camera: {error}"));
+    }
+    Ok(())
 }
 
 /// Unregisters `nectarlink_vcam.dll` from `HKLM` (requires administrator privileges).
 pub fn unregister_hklm() -> Result<(), String> {
-    unregister_under(HKEY_LOCAL_MACHINE, HKLM_CLSID_PREFIX, HKLM_FRAMESERVER_PREFIX)
+    let legacy = unregister_directshow();
+    let media_foundation = unregister_under(HKEY_LOCAL_MACHINE, HKLM_CLSID_PREFIX, HKLM_FRAMESERVER_PREFIX);
+    legacy.and(media_foundation)
+}
+
+fn unregister_directshow() -> Result<(), String> {
+    if directshow_entry_exists() {
+        directshow::register_filter(false)
+            .map_err(|error| format!("unregister DirectShow camera: {error}"))?;
+    }
+    delete_registration(HKEY_LOCAL_MACHINE, &format!(r"{HKLM_CLSID_PREFIX}\{}", directshow::CLSID_STR))
 }
 
 /// Launches `nectarlink-desktop.exe <arg>` elevated via `ShellExecuteExW` (`"runas"`)
 /// and invokes `on_done` once the helper process exits.
 pub fn run_elevated(arg: &'static str, on_done: impl FnOnce(bool) + Send + 'static) {
-    std::thread::spawn(move || {
-        let Ok(exe) = std::env::current_exe() else {
-            on_done(false);
-            return;
-        };
-        let exe_h = HSTRING::from(exe.as_os_str());
-        let params_h = HSTRING::from(arg);
-        let mut info = SHELLEXECUTEINFOW {
-            cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
-            fMask: SEE_MASK_NOCLOSEPROCESS,
-            lpVerb: w!("runas"),
-            lpFile: PCWSTR(exe_h.as_ptr()),
-            lpParameters: PCWSTR(params_h.as_ptr()),
-            nShow: SW_HIDE.0,
-            ..Default::default()
-        };
-        let ok = unsafe { ShellExecuteExW(&mut info) }.is_ok();
-        if !ok || info.hProcess.is_invalid() {
-            on_done(false);
-            return;
-        }
-        unsafe {
-            let _ = WaitForSingleObject(info.hProcess, 60_000);
-            let mut code = 1u32;
-            let _ = GetExitCodeProcess(info.hProcess, &mut code);
-            let _ = CloseHandle(info.hProcess);
-            on_done(code == 0);
+    run_elevated_for_code(arg, move |code| on_done(code == Some(0)));
+}
+
+/// [`run_elevated`], telling `on_done` the exit code: `None` when it didn't
+/// start (the prompt was declined) or was still running after a minute.
+pub fn run_elevated_for_code(arg: &'static str, on_done: impl FnOnce(Option<u32>) + Send + 'static) {
+    fn take<T>(slot: &std::sync::Mutex<Option<T>>) -> Option<T> {
+        slot.lock().unwrap_or_else(|e| e.into_inner()).take()
+    }
+    // Shared with the thread, so a thread that never starts still answers.
+    let on_done = std::sync::Arc::new(std::sync::Mutex::new(Some(on_done)));
+    let worker = on_done.clone();
+    let started = nectarlink_core::threads::spawn("run-elevated", move || {
+        let code = elevated_exit_code(arg);
+        if let Some(done) = take(&*worker) {
+            done(code);
         }
     });
+    if started.is_none()
+        && let Some(done) = take(&*on_done)
+    {
+        done(None);
+    }
+}
+
+/// Runs `nectarlink-desktop.exe <arg>` elevated and waits up to a minute for
+/// its exit code: `None` when it didn't start or didn't end in time.
+fn elevated_exit_code(arg: &str) -> Option<u32> {
+    let exe = std::env::current_exe().ok()?;
+    let exe_h = HSTRING::from(exe.as_os_str());
+    let params_h = HSTRING::from(arg);
+    let mut info = SHELLEXECUTEINFOW {
+        cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
+        fMask: SEE_MASK_NOCLOSEPROCESS,
+        lpVerb: w!("runas"),
+        lpFile: PCWSTR(exe_h.as_ptr()),
+        lpParameters: PCWSTR(params_h.as_ptr()),
+        nShow: SW_HIDE.0,
+        ..Default::default()
+    };
+    let ok = unsafe { ShellExecuteExW(&mut info) }.is_ok();
+    if !ok || info.hProcess.is_invalid() {
+        return None;
+    }
+    // SAFETY: a valid process handle from ShellExecuteExW, closed once here.
+    unsafe {
+        let exited = WaitForSingleObject(info.hProcess, 60_000) == WAIT_OBJECT_0;
+        let mut code = 1u32;
+        let read = GetExitCodeProcess(info.hProcess, &mut code).is_ok();
+        let _ = CloseHandle(info.hProcess);
+        (exited && read).then_some(code)
+    }
 }
 
 /// `MFCreateVirtualCamera`, from `mfsensorgroup.dll`.
@@ -232,9 +336,17 @@ fn create_virtual_camera() -> Option<CreateVirtualCamera> {
     })
 }
 
-/// Active `IMFVirtualCamera` session handle.
+pub fn uses_directshow() -> bool {
+    create_virtual_camera().is_none()
+}
+
+/// Active Media Foundation session or a registered DirectShow source.
 pub struct VirtualCameraHandle {
     vcam: Option<IMFVirtualCamera>,
+    /// The shared memory this camera's media source reads, private to this
+    /// account. None for the DirectShow camera, which reads this session's
+    /// own mapping from inside each camera app.
+    channel: Option<CameraChannel>,
 }
 
 // SAFETY: `IMFVirtualCamera` is a thread-safe COM interface.
@@ -243,7 +355,7 @@ unsafe impl Sync for VirtualCameraHandle {}
 
 impl std::fmt::Debug for VirtualCameraHandle {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("VirtualCameraHandle").finish()
+        f.debug_struct("VirtualCameraHandle").field("channel", &self.channel).finish()
     }
 }
 
@@ -254,8 +366,15 @@ impl VirtualCameraHandle {
         if !super::h264::media_foundation_available() {
             return Err(super::h264::MF_MISSING.to_owned());
         }
-        let create =
-            create_virtual_camera().ok_or_else(|| "the virtual camera needs Windows 11".to_owned())?;
+        let Some(create) = create_virtual_camera() else {
+            // DirectShow clients instantiate the registered filter themselves.
+            return Ok(Self { vcam: None, channel: None });
+        };
+        // A new secret for every camera, so each one (and each account) gets
+        // its own shared memory.
+        let channel = super::unlock::current_user_sid()
+            .and_then(|sid| CameraChannel::with_random_secret(&sid, rand::random()))
+            .ok_or_else(|| "can't read this account's SID for the virtual camera".to_owned())?;
         unsafe {
             MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET).map_err(|e| e.to_string())?;
             let categories = [KSCATEGORY_VIDEO_CAMERA, KSCATEGORY_VIDEO, KSCATEGORY_CAPTURE];
@@ -279,12 +398,25 @@ impl VirtualCameraHandle {
             }
             // SAFETY: on success the out parameter holds an owned IMFVirtualCamera reference.
             let vcam = IMFVirtualCamera::from_raw(raw);
-            let handle = Self { vcam: Some(vcam) };
+            let handle = Self { vcam: Some(vcam), channel: Some(channel.clone()) };
             if let Some(vcam) = &handle.vcam {
+                // Frame Server hands the camera's attributes to the media
+                // source when it activates it, so they must be set before Start.
+                vcam.SetString(&OWNER_SID_ATTRIBUTE, &HSTRING::from(channel.owner_sid()))
+                    .map_err(|e| e.to_string())?;
+                vcam.SetString(&SECRET_ATTRIBUTE, &HSTRING::from(channel.secret()))
+                    .map_err(|e| e.to_string())?;
                 vcam.Start(None).map_err(|e| e.to_string())?;
             }
+            tracing::debug!(channel = channel.id(), "virtual camera started");
             Ok(handle)
         }
+    }
+
+    /// The shared memory this camera reads frames from, when it's the Media
+    /// Foundation camera.
+    pub fn channel(&self) -> Option<&CameraChannel> {
+        self.channel.as_ref()
     }
 }
 
@@ -295,8 +427,8 @@ impl Drop for VirtualCameraHandle {
                 let _ = vcam.Stop();
                 let _ = vcam.Remove();
                 drop(vcam);
+                let _ = MFShutdown();
             }
-            let _ = MFShutdown();
         }
     }
 }
@@ -307,9 +439,13 @@ mod tests {
     use windows::Win32::System::Registry::HKEY_CURRENT_USER;
 
     #[test]
-    fn finds_create_virtual_camera_at_runtime_on_windows_11() {
-        // Development and CI run on Windows 11, where the export exists.
-        assert!(create_virtual_camera().is_some());
+    fn selects_the_camera_backend_for_the_windows_build() {
+        let version = crate::platform::os_version();
+        let build: u32 = version.rsplit('.').next().unwrap().parse().unwrap();
+        assert_eq!(uses_directshow(), build < 22000);
+        if uses_directshow() {
+            assert!(VirtualCameraHandle::start().unwrap().vcam.is_none());
+        }
     }
 
     #[test]
@@ -333,5 +469,16 @@ mod tests {
         unsafe {
             let _ = RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from(base.as_str()));
         }
+    }
+
+    #[test]
+    fn only_a_dll_in_program_files_is_registered_for_the_camera_service() {
+        // A DLL a user can write to, like one in the temporary folder, isn't protected.
+        let tmp = tempfile::NamedTempFile::new().unwrap();
+        assert!(!crate::platform::unlock::protected(tmp.path()));
+        // The test runs from the build folder: nothing is written, the step refuses first.
+        assert!(!installed_in_program_files());
+        let refused = register_hklm().unwrap_err();
+        assert!(refused.contains("Program Files"), "{refused}");
     }
 }

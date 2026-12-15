@@ -168,7 +168,15 @@ Item {
             list.contentY -= 1500
             wait(30)
             Messages.messages = JSON.stringify(root.messageRows(80, 1000))
-            Messages.thread = "t2"
+            let inserts = 0
+            const inserted = () => inserts++
+            list.model.rowsInserted.connect(inserted)
+            try {
+                Messages.thread = "t2"
+                compare(inserts, 0, "the new conversation was already loaded")
+            } finally {
+                list.model.rowsInserted.disconnect(inserted)
+            }
             wait(100)
             const newest = list.itemAtIndex(0)
             verify(newest)

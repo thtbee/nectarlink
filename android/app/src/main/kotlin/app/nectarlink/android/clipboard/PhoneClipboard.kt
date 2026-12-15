@@ -25,6 +25,9 @@ object PhoneClipboard {
     /** The largest image sent (docs/protocol/clipboard.md). */
     private const val MAX_IMAGE_BYTES = 32L * 1024 * 1024
 
+    /** ARGB_8888 uses four bytes a pixel; don't decode past the wire limit in memory. */
+    private const val MAX_DECODED_PIXELS = MAX_IMAGE_BYTES / 4
+
     /** Where images from a PC are kept while they're on the clipboard. */
     private const val IMAGE_DIR = "clipboard"
 
@@ -36,8 +39,21 @@ object PhoneClipboard {
     private const val ECHO_WINDOW_MS = 6_000L
 
     private const val PREFS = "clipboard"
+    private const val STARTUP_SYNC = "startup_sync"
+
+    fun startupSync(context: Context): Boolean? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).let {
+            if (it.contains(STARTUP_SYNC)) it.getBoolean(STARTUP_SYNC, false) else null
+        }
+
+    fun setStartupSync(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(STARTUP_SYNC, enabled).apply()
+    }
     private const val SYNC_PASSWORDS = "sync_passwords"
     private const val SCREENSHOT_SYNC_SINCE = "screenshot_sync_since"
+    private const val LAST_SYNCED_AT_MS = "last_synced_at_ms"
+    private const val LAST_SYNCED_HASH = "last_synced_hash"
+    private val lastSyncedLock = Any()
 
     private fun normalizeClipText(s: String): String = s.replace("\r\n", "\n").replace('\r', '\n')
 
@@ -97,6 +113,7 @@ object PhoneClipboard {
     internal class ClipCandidate<out U>(
         val text: CharSequence? = null,
         val uri: U? = null,
+        val hasUri: Boolean = uri != null,
         val isUriEcho: Boolean = false,
         val uriMime: () -> String? = { null },
         val coercedText: () -> CharSequence? = { null },
@@ -124,9 +141,10 @@ object PhoneClipboard {
         }
         val coerced = items.asSequence()
             .withIndex()
-            // Never call coerceToText on an item with a content URI because Android opens a FileInputStream
-            // on the URI and decodes raw binary file bytes (e.g. JPEG/JFIF) as UTF-8 text.
-            .filter { (_, item) -> item.uri == null }
+            // Never call coerceToText on an item with any URI (including blocked URIs),
+            // because Android opens a ContentResolver stream on the URI and can read
+            // provider text or binary bytes as UTF-8.
+            .filter { (_, item) -> !item.hasUri }
             .firstNotNullOfOrNull { (index, item) ->
                 item.coercedText()?.toString()?.takeIf(String::isNotBlank)?.let { index to it }
             }
@@ -150,13 +168,15 @@ object PhoneClipboard {
             .any { clip.description.getMimeType(it)?.startsWith("image/") == true }
         val candidates = (0 until clip.itemCount).map { i ->
             val item = clip.getItemAt(i)
-            val uri = item.uri?.takeIf { OutgoingFiles.isAllowedShareUri(it.scheme, it.authority, context.packageName) }
+            val rawUri = item.uri
+            val uri = rawUri?.takeIf { OutgoingFiles.isAllowedShareUri(it.scheme, it.authority, context.packageName) }
             ClipCandidate(
                 text = item.text,
                 uri = uri,
+                hasUri = rawUri != null,
                 isUriEcho = uri != null && isRecentUriEcho(uri),
                 uriMime = { uri?.let { runCatching { resolver.getType(it) }.getOrNull() } },
-                coercedText = { item.coerceToText(context) },
+                coercedText = { if (rawUri == null) item.coerceToText(context) else null },
             )
         }
         return when (val choice = selectClipItem(candidates, descHasImage, ::isRecentEcho)) {
@@ -211,15 +231,80 @@ object PhoneClipboard {
         when (val mime = resolver.getType(uri)) {
             "image/png", "image/jpeg" -> ImageResult.Ready(ImageData(mime, bytes))
             else -> {
-                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return ImageResult.Unreadable
+                // Decode bounds first: a small HEIC/WebP can be tens of
+                // thousands of pixels across, and decoding it whole can take
+                // the app down with an OutOfMemoryError.
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return ImageResult.Unreadable
+                val options = BitmapFactory.Options().apply {
+                    inSampleSize = bitmapSampleSize(bounds.outWidth, bounds.outHeight, MAX_DECODED_PIXELS)
+                }
+                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return ImageResult.Unreadable
                 val png = java.io.ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 bitmap.recycle()
                 if (png.size() > MAX_IMAGE_BYTES) ImageResult.TooLarge else ImageResult.Ready(ImageData("image/png", png.toByteArray()))
             }
         }
     }.getOrElse {
-        Log.w(TAG, "can't read the copied image", it)
+        Log.w(TAG, "can't read the copied image: ${it.javaClass.name}")
         ImageResult.Unreadable
+    }
+
+    /**
+     * Converts a shell-helper clipboard read ([app.nectarlink.android.elevated.Elevated.ClipboardRead])
+     * into a [Read] value matching [read], respecting [syncPasswords] (#1315).
+     */
+    internal fun fromElevatedRead(
+        read: app.nectarlink.android.elevated.Elevated.ClipboardRead,
+        syncPasswords: Boolean,
+    ): Read = when (read) {
+        is app.nectarlink.android.elevated.Elevated.ClipboardRead.Clip -> when {
+            read.text.isBlank() -> Read.Empty
+            read.sensitive && !syncPasswords -> Read.Private
+            read.sensitive -> Read.Sensitive(read.text)
+            else -> Read.Text(read.text, read.html?.takeIf(String::isNotBlank))
+        }
+        app.nectarlink.android.elevated.Elevated.ClipboardRead.Empty,
+        app.nectarlink.android.elevated.Elevated.ClipboardRead.Unavailable,
+        -> Read.Empty
+    }
+
+    /** What was last synced between this phone and a paired device (#1315). */
+    fun lastSynced(context: Context): StartupClipboardSync.LastSynced = synchronized(lastSyncedLock) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        StartupClipboardSync.LastSynced(
+            timestampMs = prefs.getLong(LAST_SYNCED_AT_MS, 0L),
+            contentHash = prefs.getString(LAST_SYNCED_HASH, null)?.takeIf(String::isNotEmpty),
+        )
+    }
+
+    /**
+     * Records a synced text/HTML clip (in either direction) as a SHA-256 hash and
+     * timestamp so startup sync never loops or re-sends older clips (#1315).
+     * Plaintext is never written to preferences.
+     */
+    fun recordSyncedText(
+        context: Context,
+        text: String,
+        html: String?,
+        timestampMs: Long = System.currentTimeMillis(),
+    ) = synchronized(lastSyncedLock) {
+        val hash = StartupClipboardSync.contentHash(text, html)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putLong(LAST_SYNCED_AT_MS, timestampMs.coerceAtLeast(0L))
+            .putString(LAST_SYNCED_HASH, hash)
+            .apply()
+    }
+
+    /**
+     * Advances the last-synced timestamp for a non-text clip (image or screenshot)
+     * without discarding the last text hash, so older text won't sync over it (#1315).
+     */
+    fun recordSyncedNonText(context: Context, timestampMs: Long = System.currentTimeMillis()) = synchronized(lastSyncedLock) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putLong(LAST_SYNCED_AT_MS, timestampMs.coerceAtLeast(0L))
+            .apply()
     }
 
     /** Puts text (and optional HTML) a PC sent on the clipboard. */
@@ -336,7 +421,7 @@ object PhoneClipboard {
         val clip = ClipData.newUri(context.contentResolver, "Nectarlink", uri)
         manager(context)?.setPrimaryClip(clip) != null
     }.getOrElse {
-        Log.w(TAG, "can't put an image on the clipboard", it)
+        Log.w(TAG, "can't put an image on the clipboard: ${it.javaClass.name}")
         false
     }
 
@@ -356,7 +441,7 @@ object PhoneClipboard {
         mgr.setPrimaryClip(clip)
         true
     }.getOrElse {
-        Log.w(TAG, "can't put a file URI on the clipboard", it)
+        Log.w(TAG, "can't put a file URI on the clipboard: ${it.javaClass.name}")
         false
     }
 
@@ -364,6 +449,17 @@ object PhoneClipboard {
     fun setFileUri(uri: Uri, label: String = "NectarLink file"): Boolean {
         val ctx = appContext ?: return false
         return setFileUri(ctx, uri, label)
+    }
+
+    /** BitmapFactory sample size (a power of two) that brings the decoded image under `maxPixels`. */
+    internal fun bitmapSampleSize(width: Int, height: Int, maxPixels: Long): Int {
+        var sample = 1
+        while (sample < (1 shl 30)) {
+            val pixels = (width.toLong() / sample) * (height.toLong() / sample)
+            if (pixels in 1..maxPixels) return sample
+            sample *= 2
+        }
+        return sample
     }
 
     private fun manager(context: Context) = context.getSystemService(ClipboardManager::class.java)

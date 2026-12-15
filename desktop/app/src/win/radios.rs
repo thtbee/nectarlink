@@ -3,31 +3,7 @@
 //! on, and turning them on or off, through `Windows.Devices.Radios` (the
 //! same switches as Windows' quick settings and airplane mode).
 
-#![allow(unsafe_code)]
-
-use windows::{
-    Devices::Radios::{Radio, RadioAccessStatus, RadioKind, RadioState},
-    Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize},
-};
-
-/// COM on the calling thread for as long as it lives (WinRT needs it).
-struct Com(bool);
-
-impl Com {
-    fn new() -> Self {
-        // SAFETY: COM for this thread, undone on drop if this call did it.
-        Com(unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok())
-    }
-}
-
-impl Drop for Com {
-    fn drop(&mut self) {
-        if self.0 {
-            // SAFETY: balances a successful CoInitializeEx on this thread.
-            unsafe { CoUninitialize() };
-        }
-    }
-}
+use windows::Devices::Radios::{Radio, RadioAccessStatus, RadioKind, RadioState};
 
 fn radios() -> Vec<Radio> {
     Radio::GetRadiosAsync()
@@ -54,7 +30,9 @@ fn state_of(radios: &[Radio], kind: RadioKind) -> Option<bool> {
 /// Whether Wi-Fi and Bluetooth are on, each `None` where this PC has no such
 /// radio. Blocks a moment.
 pub fn read() -> (Option<bool>, Option<bool>) {
-    let _com = Com::new();
+    // The radios' factory is cached for the whole run: its apartment must
+    // outlive it (#1099). Taking COM down after each read crashed the app.
+    super::keep_mta();
     let radios = radios();
     (state_of(&radios, RadioKind::WiFi), state_of(&radios, RadioKind::Bluetooth))
 }
@@ -67,7 +45,7 @@ pub fn available() -> bool {
 
 /// Turns Wi-Fi and/or Bluetooth on or off. Blocks a moment.
 pub fn set(wifi: Option<bool>, bluetooth: Option<bool>) -> Result<(), String> {
-    let _com = Com::new();
+    super::keep_mta();
     let access = Radio::RequestAccessAsync().and_then(|op| op.join()).map_err(|e| e.to_string())?;
     if access != RadioAccessStatus::Allowed {
         return Err(format!("Windows doesn't let apps switch radios ({access:?})"));
@@ -99,5 +77,31 @@ mod tests {
         let (wifi, bluetooth) = super::read();
         eprintln!("wifi {wifi:?} bluetooth {bluetooth:?}");
         assert_eq!(super::available(), wifi.is_some() || bluetooth.is_some());
+    }
+
+    /// A thread that sets COM up and takes it down around its own work can't
+    /// end the apartment under the radios' cached factory (#1099): reads on
+    /// threads that come and go keep working.
+    #[test]
+    #[allow(unsafe_code)]
+    fn reads_survive_threads_taking_com_down() {
+        use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize};
+        let first = super::read();
+        for _ in 0..3 {
+            let again = std::thread::spawn(|| {
+                // SAFETY: balanced on the same thread when it succeeded.
+                let ours = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
+                let read = super::read();
+                if ours {
+                    // SAFETY: pairs with the successful CoInitializeEx above.
+                    unsafe { CoUninitialize() };
+                }
+                read
+            })
+            .join()
+            .expect("the read doesn't panic");
+            assert_eq!(again.0.is_some(), first.0.is_some());
+            assert_eq!(again.1.is_some(), first.1.is_some());
+        }
     }
 }

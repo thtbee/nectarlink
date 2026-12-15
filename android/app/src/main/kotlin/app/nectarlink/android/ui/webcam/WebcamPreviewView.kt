@@ -15,6 +15,13 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import app.nectarlink.android.webcam.WebcamPreviewTarget
 
+internal data class PreviewOutlineInputs(
+    val shape: Shape,
+    val density: Float,
+    val fontScale: Float,
+    val direction: LayoutDirection,
+)
+
 /** Display sink only: destroying this surface never reconfigures the camera. */
 internal class WebcamPreviewView(
     context: Context,
@@ -23,6 +30,29 @@ internal class WebcamPreviewView(
     private var enabled = false
     private var surfaceWidth = 0
     private var surfaceHeight = 0
+    private var lastOutlineInputs: PreviewOutlineInputs? = null
+    private var previewShape: Shape? = null
+    private var previewDensity: Density? = null
+    private var previewDirection: LayoutDirection? = null
+    private val previewOutlineProvider = object : ViewOutlineProvider() {
+        override fun getOutline(view: View, outline: Outline) {
+            val shape = previewShape ?: return
+            val density = previewDensity ?: return
+            val direction = previewDirection ?: return
+            when (val result = shape.createOutline(Size(view.width.toFloat(), view.height.toFloat()), direction, density)) {
+                is androidx.compose.ui.graphics.Outline.Rectangle -> outline.setRect(0, 0, view.width, view.height)
+                is androidx.compose.ui.graphics.Outline.Rounded -> {
+                    val path = Path().apply { addRoundRect(result.roundRect) }.asAndroidPath()
+                    @Suppress("DEPRECATION")
+                    outline.setConvexPath(path)
+                }
+                is androidx.compose.ui.graphics.Outline.Generic -> {
+                    @Suppress("DEPRECATION")
+                    outline.setConvexPath(result.path.asAndroidPath())
+                }
+            }
+        }
+    }
 
     init {
         holder.addCallback(this)
@@ -55,21 +85,14 @@ internal class WebcamPreviewView(
     }
 
     fun setPreviewShape(shape: Shape, density: Density, direction: LayoutDirection) {
-        outlineProvider = object : ViewOutlineProvider() {
-            override fun getOutline(view: View, outline: Outline) {
-                when (val result = shape.createOutline(Size(view.width.toFloat(), view.height.toFloat()), direction, density)) {
-                    is androidx.compose.ui.graphics.Outline.Rectangle -> outline.setRect(0, 0, view.width, view.height)
-                    is androidx.compose.ui.graphics.Outline.Rounded -> {
-                        val path = Path().apply { addRoundRect(result.roundRect) }.asAndroidPath()
-                        @Suppress("DEPRECATION")
-                        outline.setConvexPath(path)
-                    }
-                    is androidx.compose.ui.graphics.Outline.Generic -> {
-                        @Suppress("DEPRECATION")
-                        outline.setConvexPath(result.path.asAndroidPath())
-                    }
-                }
-            }
+        val next = PreviewOutlineInputs(shape, density.density, density.fontScale, direction)
+        if (lastOutlineInputs == next) return
+        lastOutlineInputs = next
+        previewShape = shape
+        previewDensity = density
+        previewDirection = direction
+        if (outlineProvider !== previewOutlineProvider) {
+            outlineProvider = previewOutlineProvider
         }
         invalidateOutline()
     }

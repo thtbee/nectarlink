@@ -26,3 +26,9 @@ crons = ["*/15 * * * *"]
 [observability]
 enabled = true
 head_sampling_rate = 1
+
+# Only what the code logs (failures, with no address or report text). Cloudflare's
+# per-request invocation logs carry request details, the sender's address
+# among them, which the service doesn't keep.
+[observability.logs]
+invocation_logs = false

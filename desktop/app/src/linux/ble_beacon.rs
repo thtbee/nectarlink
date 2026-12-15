@@ -19,10 +19,10 @@ use zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
 
 pub const COMPANY_ID: u16 = 0xFFFF;
 
-/// How often the beacon is checked: whether a phone needs it (one setting up
-/// "Wake when PC is nearby" asks just before Android looks for it), and it
-/// comes back this long after Bluetooth is turned back on.
+/// How often the beacon is checked while starting or recovering from an error.
 const BEACON_CHECK_INTERVAL: Duration = Duration::from_secs(5);
+const BROADCASTING_CHECK_INTERVAL: Duration = Duration::from_secs(30);
+const IDLE_CHECK_INTERVAL: Duration = Duration::from_secs(60);
 
 const BLUEZ: &str = "org.bluez";
 const ADAPTER: &str = "org.bluez.Adapter1";
@@ -30,9 +30,16 @@ const ADVERTISING_MANAGER: &str = "org.bluez.LEAdvertisingManager1";
 const ADVERTISEMENT_PATH: &str = "/app/nectarlink/beacon";
 
 static RUNNING: AtomicBool = AtomicBool::new(false);
-static STOP_MU: Mutex<bool> = Mutex::new(false);
+static STOP_MU: Mutex<(bool, u64)> = Mutex::new((false, 0));
 static STOP_CV: Condvar = Condvar::new();
 static WORKER: Mutex<Option<JoinHandle<()>>> = Mutex::new(None);
+
+/// Wakes the beacon worker to re-check immediately.
+pub fn wake() {
+    let mut guard = STOP_MU.lock().unwrap_or_else(|e| e.into_inner());
+    guard.1 = guard.1.wrapping_add(1);
+    STOP_CV.notify_all();
+}
 
 type ManagedObjects = HashMap<OwnedObjectPath, HashMap<String, HashMap<String, OwnedValue>>>;
 
@@ -50,7 +57,7 @@ fn start_with(
     if RUNNING.swap(true, Ordering::SeqCst) {
         return;
     }
-    *STOP_MU.lock().unwrap_or_else(|e| e.into_inner()) = false;
+    STOP_MU.lock().unwrap_or_else(|e| e.into_inner()).0 = false;
     let handle =
         thread::Builder::new().name("ble-beacon".into()).spawn(move || run_worker(frame, report)).ok();
     if let Ok(mut guard) = WORKER.lock() {
@@ -62,7 +69,7 @@ pub fn stop() {
     RUNNING.store(false, Ordering::SeqCst);
     {
         let mut stopped = STOP_MU.lock().unwrap_or_else(|e| e.into_inner());
-        *stopped = true;
+        stopped.0 = true;
         STOP_CV.notify_all();
     }
     let handle = WORKER.lock().ok().and_then(|mut guard| guard.take());
@@ -84,6 +91,7 @@ impl Advertisement {
     /// BlueZ dropped the beacon (its adapter went away); it is registered again.
     fn release(&self) {
         self.released.store(true, Ordering::SeqCst);
+        wake();
     }
 
     #[zbus(property, name = "Type")]
@@ -267,9 +275,11 @@ fn run_worker(frame: impl Fn() -> Option<[u8; FRAME_LEN]>, report: impl Fn(PcBea
 
     let mut reported = None;
     while RUNNING.load(Ordering::Relaxed) {
+        let wake_seen = STOP_MU.lock().unwrap_or_else(|e| e.into_inner()).1;
+        let wanted = frame();
         let objects = managed_objects(&conn);
         if let (Some(objects), Some(beacon)) = (objects.as_ref(), beacon.as_mut()) {
-            beacon.sync(&conn, objects, frame());
+            beacon.sync(&conn, objects, wanted);
         }
         let state = health(objects.as_ref(), beacon.as_ref());
         if reported != Some(state) {
@@ -277,9 +287,16 @@ fn run_worker(frame: impl Fn() -> Option<[u8; FRAME_LEN]>, report: impl Fn(PcBea
             report(state);
         }
 
+        let wait = if wanted.is_none() {
+            IDLE_CHECK_INTERVAL
+        } else if state == PcBeacon::Broadcasting {
+            BROADCASTING_CHECK_INTERVAL
+        } else {
+            BEACON_CHECK_INTERVAL
+        };
         let guard = STOP_MU.lock().unwrap_or_else(|e| e.into_inner());
-        let _ = STOP_CV.wait_timeout_while(guard, BEACON_CHECK_INTERVAL, |stopped| {
-            !*stopped && RUNNING.load(Ordering::Relaxed)
+        let _ = STOP_CV.wait_timeout_while(guard, wait, |state| {
+            !state.0 && state.1 == wake_seen && RUNNING.load(Ordering::Relaxed)
         });
     }
     if let Some(beacon) = beacon.as_mut() {

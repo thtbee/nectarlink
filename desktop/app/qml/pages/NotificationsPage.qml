@@ -10,12 +10,14 @@ Item {
     property string deviceId: ""
     property string deviceName: ""
     property string deviceFilter: ""
+    property bool externalDeviceBar: false
     property bool confirmClearAll: false
     // Overridable in QML tests; uses the Rust NotificationList singleton in the app.
     property var notificationModel: NotificationList
 
-    property int visibleRowCount: 0
-    property bool hasDismissible: false
+    readonly property int visibleRowCount: NotificationList.visibleCount
+    readonly property bool hasDismissible: NotificationList.hasDismissible
+    onHasDismissibleChanged: if (!hasDismissible) confirmClearAll = false
 
     signal pairRequested
 
@@ -24,7 +26,7 @@ Item {
     // Lowercased like the model's own search, so both agree on what matches.
     readonly property string searchQuery: searchInput.text.trim().toLowerCase()
     readonly property bool hasActiveFilter: searchQuery.length > 0 || deviceFilter.length > 0
-    readonly property bool hasAnyNotifications: NotificationList.count > 0 || listRepeater.count > 0
+    readonly property bool hasAnyNotifications: NotificationList.count > 0
 
     readonly property string selectedDeviceName: {
         if (deviceFilter.length === 0)
@@ -55,53 +57,11 @@ Item {
     readonly property bool notificationsToggleOff: notificationsFeature.state === "locked"
         && notificationsFeature.action === "enableToggle"
 
-    // The model does the search itself (see the Binding below), so matches
-    // inside collapsed groups show as their own rows. This repeats the check
-    // for models that don't search.
-    function matchesNotification(devId, devName, appName, title, text, sub) {
-        if (deviceFilter.length > 0 && devId !== deviceFilter)
-            return false
-        if (searchQuery.length === 0)
-            return true
-        const hay = [appName, title, text, sub, devName]
-            .filter(s => s && s.length > 0)
-            .join(" ")
-            .toLowerCase()
-        return hay.indexOf(searchQuery) >= 0
-    }
-
     function canOpenAppFor(devId, app) {
         if (!app || app.length === 0 || !devId || devId.length === 0 || AppController.capsRevision < 0)
             return false
         const st = AppController.featureState(devId, "mirroring.app_windows")
         return Boolean(st && st.state === "available")
-    }
-
-    function recountVisible() {
-        let rows = 0
-        let dismissible = false
-        for (let i = 0; i < listRepeater.count; i++) {
-            const it = listRepeater.itemAt(i)
-            if (!it || !it.matchesFilter)
-                continue
-            rows += 1
-            if (it.canDismiss)
-                dismissible = true
-        }
-        visibleRowCount = rows
-        hasDismissible = dismissible
-        if (!dismissible && confirmClearAll)
-            confirmClearAll = false
-    }
-
-    function visibleNotificationItems() {
-        const items = []
-        for (let i = 0; i < listRepeater.count; i++) {
-            const it = listRepeater.itemAt(i)
-            if (it && it.matchesFilter)
-                items.push(it)
-        }
-        return items
     }
 
     function focusItemAndReveal(target) {
@@ -117,25 +77,18 @@ Item {
         }
     }
 
-    function moveFocus(fromItem, delta) {
-        const items = visibleNotificationItems()
-        if (items.length === 0)
-            return
-        const idx = items.indexOf(fromItem)
-        const nextIdx = idx < 0
-            ? (delta > 0 ? 0 : items.length - 1)
-            : Math.max(0, Math.min(items.length - 1, idx + delta))
-        focusItemAndReveal(items[nextIdx])
+    function moveFocus(index, delta) {
+        const next = Math.max(0, Math.min(visibleRowCount - 1, index + delta))
+        focusItemAndReveal(listRepeater.itemAt(next))
     }
 
-    function focusAfterDismiss(dismissedItem) {
-        const items = visibleNotificationItems()
-        const idx = items.indexOf(dismissedItem)
-        const nextTarget = idx >= 0 && idx + 1 < items.length
-            ? items[idx + 1]
-            : (idx > 0 ? items[idx - 1] : null)
-        if (nextTarget)
-            Qt.callLater(() => focusItemAndReveal(nextTarget))
+    function focusAfterDismiss(index) {
+        // Resolve the neighbour before the model removes the current row.
+        const target = listRepeater.itemAt(index + 1) || listRepeater.itemAt(index - 1)
+        if (target)
+            Qt.callLater(() => focusItemAndReveal(target))
+        else
+            searchInput.forceActiveFocus(Qt.TabFocusReason)
     }
 
     function openGuidance() {
@@ -143,18 +96,13 @@ Item {
         AppController.openGuideDoc("notifications")
     }
 
-    onDeviceFilterChanged: {
-        confirmClearAll = false
-        recountVisible()
-    }
-    onSearchQueryChanged: {
-        confirmClearAll = false
-        recountVisible()
-    }
+    onDeviceFilterChanged: confirmClearAll = false
+    onSearchQueryChanged: confirmClearAll = false
 
-    Connections {
+    Binding {
         target: NotificationList
-        function onCountChanged() { page.recountVisible() }
+        property: "deviceFilter"
+        value: page.deviceFilter
     }
 
     Connections {
@@ -167,15 +115,11 @@ Item {
         }
     }
 
-    Component.onCompleted: recountVisible()
-
-    // While the page is open, the list searches every notification, older
-    // ones in collapsed groups included. Restores "" when the page closes.
+    // Keep the same rows during page switches, including replies in progress.
     Binding {
         target: NotificationList
         property: "search"
         value: page.searchQuery
-        when: page.active
     }
 
     Shortcut {
@@ -194,12 +138,18 @@ Item {
         }
     }
 
+    readonly property bool windowShown: Window.window !== null
+        && Window.window.visible
+        && Window.window.visibility !== Window.Hidden
+        && Window.window.visibility !== Window.Minimized
+
     Timer {
         id: feedClock
         property int minutes: 0
         interval: 60000
         repeat: true
-        running: page.active && page.visibleRowCount > 0
+        running: page.active && page.windowShown && page.visibleRowCount > 0
+        onRunningChanged: if (running) minutes++
         onTriggered: minutes++
     }
 
@@ -265,10 +215,11 @@ Item {
 
                 Icon {
                     id: searchIcon
-                    x: 14
+                    anchors.left: parent.left
+                    anchors.leftMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 16; height: 16
-                    path: Icons.search
+                    size: 18
+                    name: Icons.search
                     color: Theme.surfaceContentVariant
                 }
                 TextInput {
@@ -280,7 +231,9 @@ Item {
                     anchors.rightMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
                     font.family: Theme.fontUi
-                    font.pixelSize: 14
+                    font.variableAxes: Theme.fieldAxes
+                    font.pixelSize: Theme.textPx(14)
+                    renderType: Theme.textRenderType
                     color: Theme.surfaceContent
                     selectionColor: Theme.primaryContainer
                     selectedTextColor: Theme.primaryContainerContent
@@ -315,13 +268,13 @@ Item {
             }
         }
 
-        // Phone filter chips when more than one device is paired
+        // Phone filter chips when more than one device is paired (unless hosted in the shell bar).
         Flow {
             id: phoneFilterRow
             objectName: "phoneFilterRow"
             width: parent.width
             spacing: 8
-            visible: DeviceList.count > 1
+            visible: !page.externalDeviceBar && DeviceList.count > 1
 
             Chip {
                 objectName: "allPhonesChip"
@@ -360,7 +313,8 @@ Item {
 
             Item {
                 id: confirmRow
-                x: 14
+                anchors.left: parent.left
+                anchors.leftMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 28
                 height: Math.max(confirmLabel.implicitHeight, confirmBtns.implicitHeight)
@@ -425,18 +379,20 @@ Item {
             border.color: Theme.glass ? Theme.cardBorder : Theme.outlineVariant
             Row {
                 id: toastsOffRow
-                x: 12
+                anchors.left: parent.left
+                anchors.leftMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 24
                 spacing: 12
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
-                    path: Icons.bell
+                    size: Theme.iconLg
+                    name: Icons.bell
                     color: Theme.surfaceContentVariant
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 32 - (turnOnToastsBtn.visible ? turnOnToastsBtn.width + 24 : 0)
+                    width: parent.width - 36 - (turnOnToastsBtn.visible ? turnOnToastsBtn.width + 24 : 0)
                     role: "bodySmall"
                     wrapMode: Text.WordWrap
                     text: Qt.platform.os === "windows"
@@ -449,9 +405,13 @@ Item {
                     variant: "tonal"
                     size: "sm"
                     text: qsTr("Turn on")
-                    Accessible.name: qsTr("Turn on Windows notifications")
-                    visible: Qt.platform.os === "windows"
-                    onClicked: Qt.openUrlExternally("ms-settings:notifications")
+                    Accessible.name: Qt.platform.os === "osx"
+                        ? qsTr("Open the Mac's notification settings")
+                        : qsTr("Turn on Windows notifications")
+                    visible: Qt.platform.os === "windows" || Qt.platform.os === "osx"
+                    onClicked: Qt.openUrlExternally(Qt.platform.os === "osx"
+                        ? "x-apple.systempreferences:com.apple.Notifications-Settings.extension"
+                        : "ms-settings:notifications")
                 }
             }
         }
@@ -480,8 +440,8 @@ Item {
                 border.color: Theme.glass ? Theme.cardBorder : Theme.outlineVariant
                 Icon {
                     anchors.centerIn: parent
-                    width: 22; height: 22
-                    path: Icons.bell
+                    size: 24
+                    name: Icons.bell
                     color: Theme.surfaceContentVariant
                 }
             }
@@ -625,31 +585,19 @@ Item {
                     id: listRepeater
                     objectName: "notificationsRepeater"
                     model: page.notificationModel
-                    onCountChanged: page.recountVisible()
-                    onItemAdded: page.recountVisible()
-                    onItemRemoved: page.recountVisible()
 
                     delegate: NotificationItem {
-                        id: noteDelegate
-                        readonly property bool matchesFilter: page.matchesNotification(
-                            deviceId, deviceName, appName, title, text, sub
-                        )
+                        required property int index
                         width: listColumn.width
                         clock: feedClock.minutes
                         showDeviceName: DeviceList.count > 1
                         listNavigation: true
-                        visible: matchesFilter
-                        height: visible ? implicitHeight : 0
                         canOpenApp: page.canOpenAppFor(deviceId, app)
-                        onMatchesFilterChanged: page.recountVisible()
-                        onGroupCountChanged: page.recountVisible()
-                        onGroupExpandedChanged: page.recountVisible()
-                        onCanDismissChanged: page.recountVisible()
-                        onOpenAppRequested: Mirror.startApp(deviceId, app, appName.length > 0 ? appName : app)
+                        onOpenAppRequested: Mirror.startAppFromNotification(deviceId, app, appName.length > 0 ? appName : app, key)
                         onOptionsRequested: appSheet.openFor(app, appName, title, text)
                         onImageClicked: (url) => imagePreviewSheet.openFor(url, title.length > 0 ? title : appName)
-                        onNavigateRequested: (delta) => page.moveFocus(noteDelegate, delta)
-                        onDismissedByKey: page.focusAfterDismiss(noteDelegate)
+                        onNavigateRequested: (delta) => page.moveFocus(index, delta)
+                        onDismissedByKey: page.focusAfterDismiss(index)
                     }
                 }
             }

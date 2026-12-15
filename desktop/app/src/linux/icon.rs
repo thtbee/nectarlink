@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+
+#![allow(unsafe_code)]
+
 use std::fs;
 use std::io::Result;
 use std::path::Path;

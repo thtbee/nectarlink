@@ -97,9 +97,9 @@ Sheet {
         spacing: 10
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 32; height: 32
+            size: 40
+            name: notice.icon
             stroke: 1.5
-            path: notice.icon
             color: Theme.surfaceContentVariant
         }
         Txt {
@@ -231,6 +231,7 @@ Sheet {
                     hint: qsTr("Videos can't be attached to a message.")
                 }
 
+                WheelScroll { flick: grid }
                 GridView {
                     id: grid
                     anchors.fill: parent
@@ -287,9 +288,9 @@ Sheet {
                             border.color: Theme.primary
                             Icon {
                                 anchors.centerIn: parent
-                                width: 24; height: 24
+                                size: 24
                                 visible: tile.thumb.length === 0
-                                path: Icons.photo
+                                name: Icons.photo
                                 color: Theme.surfaceContentVariant
                             }
                             Image {
@@ -363,13 +364,16 @@ Sheet {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 38
                         height: parent.height
-                        contentWidth: crumbRow.width
-                        contentX: Math.max(0, contentWidth - width)
+                        // The deepest folder in sight: at the right end, or
+                        // the left one in a right-to-left language (#1251).
+                        contentWidth: Math.max(width, crumbRow.width)
+                        contentX: LayoutMirroring.enabled ? 0 : Math.max(0, contentWidth - width)
                         clip: true
                         interactive: contentWidth > width
                         boundsBehavior: Flickable.StopAtBounds
                         Row {
                             id: crumbRow
+                            anchors.left: parent.left
                             height: parent.height
                             spacing: 2
                             Repeater {
@@ -384,8 +388,8 @@ Sheet {
                                     Icon {
                                         visible: crumb.index > 0
                                         anchors.verticalCenter: parent.verticalCenter
-                                        width: 14; height: 14
-                                        path: Icons.chevronRight
+                                        size: 16
+                                        name: Icons.chevronRight
                                         color: Theme.surfaceContentVariant
                                     }
                                     Chip {
@@ -436,6 +440,7 @@ Sheet {
                     hint: ""
                 }
 
+                WheelScroll { flick: fileList }
                 ListView {
                     id: fileList
                     anchors.top: crumbBar.bottom
@@ -503,13 +508,13 @@ Sheet {
                             opacity: row.usable ? 1 : 0.45
                             Icon {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 20; height: 20
-                                path: row.dir ? Icons.folder : filesPane.iconOf(row.modelData.name)
+                                size: 24
+                                name: row.dir ? Icons.folder : filesPane.iconOf(row.modelData.name)
                                 color: row.dir ? Theme.primary : Theme.surfaceContentVariant
                             }
                             Txt {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - 32
+                                width: parent.width - 36
                                 elide: Text.ElideMiddle
                                 role: "body"
                                 text: row.modelData.name
@@ -531,8 +536,8 @@ Sheet {
                             Icon {
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: row.dir
-                                width: 16; height: 16
-                                path: Icons.chevronRight
+                                size: 18
+                                name: Icons.chevronRight
                                 color: Theme.surfaceContentVariant
                             }
                             Spinner {

@@ -74,17 +74,19 @@ fun rememberPowerSaver(): Boolean {
 fun HiveComb(
     dark: Boolean,
     animate: Boolean,
+    /** Pure black under it: lighter lines and glow, which read louder on black. */
+    amoled: Boolean = false,
     modifier: Modifier = Modifier,
     cellDp: Float = Tokens.COMB_CELL_DP,
     origin: (androidx.compose.ui.geometry.Size) -> Offset = { Offset(it.width / 2f, it.height * 0.18f) },
 ) {
     val line = if (dark) {
-        Color(0xFFFFB95F).copy(alpha = Tokens.COMB_LINE_ALPHA_DARK)
+        Color(0xFFFFB95F).copy(alpha = if (amoled) Tokens.COMB_LINE_ALPHA_AMOLED else Tokens.COMB_LINE_ALPHA_DARK)
     } else {
         Color(0xFF8A5100).copy(alpha = Tokens.COMB_LINE_ALPHA_LIGHT)
     }
     val glow = if (dark) {
-        Color(1.0f, 0.62f, 0.18f, Tokens.COMB_GLOW_ALPHA_DARK)
+        Color(1.0f, 0.62f, 0.18f, if (amoled) Tokens.COMB_GLOW_ALPHA_AMOLED else Tokens.COMB_GLOW_ALPHA_DARK)
     } else {
         Color(1.0f, 0.72f, 0.37f, Tokens.COMB_GLOW_ALPHA_LIGHT)
     }
@@ -158,17 +160,19 @@ private fun PathComb(
             val stroke = Stroke(width = 1.2f * density)
             val o = origin(size)
             val glowRadius = 150f * density
+            val glowBrush = androidx.compose.ui.graphics.Brush.radialGradient(
+                listOf(glow.copy(alpha = glow.alpha * 0.32f), Color.Transparent),
+                center = o,
+                radius = glowRadius,
+            )
             onDrawBehind {
                 val breathe = 0.78f + 0.22f * sin(time() * 2f * PI.toFloat() / Tokens.COMB_BREATH_SECONDS) * pulse
                 drawPath(path, line.copy(alpha = line.alpha * breathe), style = stroke)
                 drawCircle(
-                    brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                        listOf(glow.copy(alpha = glow.alpha * 0.32f * breathe), Color.Transparent),
-                        center = o,
-                        radius = glowRadius,
-                    ),
+                    brush = glowBrush,
                     radius = glowRadius,
                     center = o,
+                    alpha = breathe,
                 )
             }
         },

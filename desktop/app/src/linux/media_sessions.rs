@@ -9,6 +9,8 @@
 
 use std::collections::HashMap;
 use std::fs;
+use std::io::Read;
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::{Mutex, OnceLock, mpsc};
@@ -21,8 +23,25 @@ use zbus::zvariant::{ObjectPath, OwnedValue};
 const ART_BYTES: u64 = 256 * 1024;
 const ACTIVE_REFRESH_INTERVAL: Duration = Duration::from_secs(3);
 const IDLE_REFRESH_INTERVAL: Duration = Duration::from_secs(10);
+/// With no phone connected and nothing playing, the players are looked at less
+/// often (MPRIS signals still wake the loop at once).
+const OFFLINE_IDLE_REFRESH_INTERVAL: Duration = Duration::from_secs(15);
+const OFFLINE_EMPTY_REFRESH_INTERVAL: Duration = Duration::from_secs(60);
 const SIGNAL_COALESCE_WINDOW: Duration = Duration::from_millis(60);
 const CALL_PAUSE_TTL: Duration = Duration::from_secs(60 * 30);
+
+/// How long to wait for an MPRIS signal before looking at the players again anyway.
+fn refresh_after(any_playing: bool, has_players: bool, phone_online: bool) -> Duration {
+    if any_playing {
+        ACTIVE_REFRESH_INTERVAL
+    } else if phone_online {
+        IDLE_REFRESH_INTERVAL
+    } else if has_players {
+        OFFLINE_IDLE_REFRESH_INTERVAL
+    } else {
+        OFFLINE_EMPTY_REFRESH_INTERVAL
+    }
+}
 
 const PLAYERCTL_FORMAT: &str = "{{playerName}}\t{{status}}\t{{mpris:trackid}}\t{{xesam:title}}\t{{xesam:artist}}\t{{xesam:album}}\t{{mpris:length}}\t{{position}}\t{{mpris:artUrl}}";
 
@@ -152,7 +171,17 @@ pub(crate) fn resolve_art_file_url(art_url: &str) -> Option<PathBuf> {
 
 fn load_art_from_url(art_url: &str) -> Option<(String, Vec<u8>)> {
     let path = resolve_art_file_url(art_url)?;
-    let bytes = fs::read(path).ok().filter(|b| !b.is_empty())?;
+    const MAX_SOURCE: u64 = 32 * 1024 * 1024;
+    let file = fs::OpenOptions::new().read(true).custom_flags(libc::O_NONBLOCK).open(path).ok()?;
+    let meta = file.metadata().ok()?;
+    if !meta.is_file() || meta.len() > MAX_SOURCE {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    file.take(MAX_SOURCE + 1).read_to_end(&mut bytes).ok()?;
+    if bytes.is_empty() || bytes.len() as u64 > MAX_SOURCE {
+        return None;
+    }
     let is_png_or_jpeg = bytes.starts_with(b"\x89PNG") || bytes.starts_with(b"\xFF\xD8\xFF");
     if is_png_or_jpeg && (bytes.len() as u64) <= ART_BYTES {
         let key = format!("{:016x}", fnv(&bytes));
@@ -196,6 +225,7 @@ fn run(on_change: &OnChange) {
     loop {
         let players = snapshot(&mut art_cache);
         let any_playing = players.iter().any(|p| p.playing);
+        let has_players = !players.is_empty();
         let should_emit = match &last {
             None => true,
             Some((prev, prev_at)) => players_meaningfully_changed(prev, &players, prev_at.elapsed()),
@@ -204,7 +234,7 @@ fn run(on_change: &OnChange) {
             on_change(players.clone());
             last = Some((players, Instant::now()));
         }
-        let wait_timeout = if any_playing { ACTIVE_REFRESH_INTERVAL } else { IDLE_REFRESH_INTERVAL };
+        let wait_timeout = refresh_after(any_playing, has_players, crate::core_host::has_online_device());
         if wake_rx.recv_timeout(wait_timeout).is_ok() {
             while wake_rx.recv_timeout(SIGNAL_COALESCE_WINDOW).is_ok() {}
         }
@@ -1075,12 +1105,19 @@ pub fn command(player: &str, action: MediaAction, position: Option<u64>) -> Resu
     }
 }
 
-pub fn pause_for_call() {
-    let _ = std::thread::Builder::new().name("call-media-pause".into()).spawn(pause_for_call_blocking);
+pub fn pause_for_call_now() {
+    pause_playing(true, false);
 }
 
-fn pause_for_call_blocking() {
+pub fn pause_for_automation_now(discard_notification_pause: bool) {
+    pause_playing(false, discard_notification_pause);
+}
+
+fn pause_playing(remember: bool, discard_previous: bool) {
     let _serial = CALL_MEDIA.lock().unwrap_or_else(|e| e.into_inner());
+    if discard_previous {
+        PAUSED_FOR_CALL.lock().unwrap_or_else(|e| e.into_inner()).take();
+    }
     let mut paused = Vec::new();
 
     if let Ok(conn) = zbus::blocking::Connection::session()
@@ -1140,7 +1177,8 @@ fn pause_for_call_blocking() {
         }
     }
 
-    if !paused.is_empty()
+    if remember
+        && !paused.is_empty()
         && let Ok(mut guard) = PAUSED_FOR_CALL.lock()
     {
         *guard = Some(PausedForCall { players: paused, paused_at: Instant::now() });
@@ -1153,11 +1191,19 @@ pub fn open_app(_player: &str, _title: &str) -> bool {
     false
 }
 
-pub fn resume_after_call() {
-    let _ = std::thread::Builder::new().name("call-media-resume".into()).spawn(resume_after_call_blocking);
+/// Whether a player plays now, asked again: MPRIS players say when they
+/// change, so Play or pause goes by what was last seen.
+pub fn is_playing(_player: &str) -> Option<bool> {
+    None
 }
 
-fn resume_after_call_blocking() {
+/// The players that play now, asked again: as for [`is_playing`], what was
+/// last seen is used.
+pub fn playing_now() -> Option<Vec<String>> {
+    None
+}
+
+pub fn resume_after_call_now() {
     let _serial = CALL_MEDIA.lock().unwrap_or_else(|e| e.into_inner());
     let players = PAUSED_FOR_CALL
         .lock()
@@ -1195,6 +1241,22 @@ fn resume_after_call_blocking() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn skips_oversized_covers_before_decoding() {
+        let cover = tempfile::NamedTempFile::new().unwrap();
+        cover.as_file().set_len(32 * 1024 * 1024 + 1).unwrap();
+        assert!(load_art_from_url(&format!("file://{}", cover.path().display())).is_none());
+    }
+
+    #[test]
+    fn players_are_looked_at_as_before_while_a_phone_is_connected() {
+        assert_eq!(refresh_after(true, true, false), ACTIVE_REFRESH_INTERVAL);
+        assert_eq!(refresh_after(false, true, true), IDLE_REFRESH_INTERVAL);
+        assert_eq!(refresh_after(false, false, true), IDLE_REFRESH_INTERVAL);
+        assert_eq!(refresh_after(false, true, false), OFFLINE_IDLE_REFRESH_INTERVAL);
+        assert_eq!(refresh_after(false, false, false), OFFLINE_EMPTY_REFRESH_INTERVAL);
+    }
 
     fn sample_player(id: &str, playing: bool, position: Option<u64>) -> MediaPlayer {
         MediaPlayer {

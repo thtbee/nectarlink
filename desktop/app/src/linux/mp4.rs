@@ -102,30 +102,10 @@ pub fn has_idr_slice(data: &[u8]) -> bool {
     split_annexb(data).into_iter().any(|nal| nal_type(nal) == Some(5))
 }
 
-/// Returns `true` if `data` already carries both SPS (NAL 7) and PPS (NAL 8) units in-band.
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-pub fn has_inband_sps_pps(data: &[u8]) -> bool {
-    let nals = split_annexb(data);
-    nals.iter().any(|nal| nal_type(nal) == Some(7)) && nals.iter().any(|nal| nal_type(nal) == Some(8))
-}
-
 /// Returns `true` if `data` is non-empty and every NAL unit is a parameter set (SPS/PPS).
 pub fn is_parameter_only(data: &[u8]) -> bool {
     let nals = split_annexb(data);
     !nals.is_empty() && nals.into_iter().all(|nal| matches!(nal_type(nal), Some(7 | 8)))
-}
-
-/// Extracts only SPS (NAL 7) and PPS (NAL 8) units from `data` with 4-byte Annex-B start codes.
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-pub fn extract_sps_pps(data: &[u8]) -> Option<Vec<u8>> {
-    let mut out = Vec::new();
-    for nal in split_annexb(data) {
-        if matches!(nal_type(nal), Some(7 | 8)) {
-            out.extend_from_slice(&[0, 0, 0, 1]);
-            out.extend_from_slice(nal);
-        }
-    }
-    (!out.is_empty()).then_some(out)
 }
 
 /// The video codec of a mirror stream.
@@ -270,10 +250,20 @@ pub struct MirrorRecorder {
     started: Instant,
     started_epoch_ms: i64,
     got_keyframe: bool,
+    /// When the first keyframe was written: the picture's time zero.
+    video_started: Option<Instant>,
     first_pts_us: Option<u64>,
     last_pts_us: u64,
     frames: Vec<RecordedFrame>,
     audio_pcm: Vec<u8>,
+    /// The first audio packet's time, and how many frames are in `audio_pcm`
+    /// since: a later packet that comes after a gap (the phone stops sending
+    /// while it's silent) gets the gap filled with silence first.
+    audio_first_us: Option<u64>,
+    audio_frames: u64,
+    /// Silence put before the first audio packet, which can come well after
+    /// the picture started; not counted in `audio_frames`.
+    audio_lead_frames: u64,
 }
 
 impl MirrorRecorder {
@@ -300,10 +290,14 @@ impl MirrorRecorder {
             started: Instant::now(),
             started_epoch_ms,
             got_keyframe: false,
+            video_started: None,
             first_pts_us: None,
             last_pts_us: 0,
             frames: Vec::new(),
             audio_pcm: Vec::new(),
+            audio_first_us: None,
+            audio_frames: 0,
+            audio_lead_frames: 0,
         }
     }
 
@@ -324,6 +318,11 @@ impl MirrorRecorder {
 
     /// The stream's codec; only H.264 is recorded here (see [`can_record`]).
     pub fn set_codec(&mut self, _codec: VideoCodec) {}
+
+    /// Whether the first keyframe is in: from then on the size is fixed.
+    pub fn is_writing(&self) -> bool {
+        self.got_keyframe
+    }
 
     /// Updates stream dimensions before the first keyframe initializes the recording.
     pub fn on_config(&mut self, width: u32, height: u32) {
@@ -378,6 +377,7 @@ impl MirrorRecorder {
                 return Ok(());
             }
             self.got_keyframe = true;
+            self.video_started = Some(Instant::now());
         }
 
         let first_us = *self.first_pts_us.get_or_insert(time_us);
@@ -393,11 +393,46 @@ impl MirrorRecorder {
     }
 
     /// Processes an incoming 16-bit interleaved PCM audio packet.
-    pub fn on_audio(&mut self, _time_us: u64, pcm: &[u8]) -> Result<(), String> {
-        if self.audio_cfg.is_some() && !pcm.is_empty() {
-            self.audio_pcm.extend_from_slice(pcm);
+    pub fn on_audio(&mut self, time_us: u64, pcm: &[u8]) -> Result<(), String> {
+        self.on_audio_at(Instant::now(), time_us, pcm)
+    }
+
+    fn on_audio_at(&mut self, now: Instant, time_us: u64, pcm: &[u8]) -> Result<(), String> {
+        let Some((rate, channels)) = self.audio_cfg else {
+            return Ok(());
+        };
+        if pcm.is_empty() || rate == 0 || channels == 0 {
+            return Ok(());
         }
+        // Sound from before the first keyframe has no picture to go with.
+        let Some(video_started) = self.video_started else {
+            return Ok(());
+        };
+        let frame_bytes = usize::from(channels) * 2;
+        let elapsed_us =
+            u64::try_from(now.saturating_duration_since(video_started).as_micros()).unwrap_or(u64::MAX);
+        if self.audio_first_us.is_none() {
+            // The phone sends nothing while it's silent: start the sound as far
+            // into the picture as it came.
+            self.audio_lead_frames = elapsed_us.saturating_mul(u64::from(rate)) / 1_000_000;
+            self.push_silence(self.audio_lead_frames, frame_bytes);
+        }
+        let first = *self.audio_first_us.get_or_insert(time_us);
+        let room = silence_room_frames(elapsed_us, rate)
+            .saturating_sub(self.audio_lead_frames.saturating_add(self.audio_frames));
+        let gap = silence_gap_frames(first, self.audio_frames, time_us, rate).min(room);
+        if gap > 0 {
+            self.push_silence(gap, frame_bytes);
+            self.audio_frames += gap;
+        }
+        self.audio_pcm.extend_from_slice(pcm);
+        self.audio_frames += (pcm.len() / frame_bytes) as u64;
         Ok(())
+    }
+
+    fn push_silence(&mut self, frames: u64, frame_bytes: usize) {
+        let bytes = usize::try_from(frames).unwrap_or(usize::MAX).saturating_mul(frame_bytes);
+        self.audio_pcm.resize(self.audio_pcm.len().saturating_add(bytes), 0);
     }
 
     /// Finalizes the MP4 container and flushes it to disk.
@@ -719,8 +754,13 @@ fn write_mp4_container(
     );
     let use_large_mdat = total_mdat_payload + 8 > u64::from(u32::MAX);
     let mdat_header_len = if use_large_mdat { 16 } else { 8 };
-    let video_chunk_offset = (ftyp.len() + dummy_moov.len() + mdat_header_len) as u32;
-    let audio_chunk_offset = video_chunk_offset.saturating_add(payload_bytes as u32);
+    // The sound comes after the whole picture: past 4 GiB its offset needs a
+    // `co64` box, which is 4 bytes longer than the `stco` in `dummy_moov`.
+    let audio_offset_if_wide = (ftyp.len() + dummy_moov.len() + 4 + mdat_header_len) as u64 + payload_bytes;
+    let audio_wide = audio_track.is_some() && audio_offset_if_wide > u64::from(u32::MAX);
+    let moov_len = dummy_moov.len() + if audio_wide { 4 } else { 0 };
+    let video_chunk_offset = (ftyp.len() + moov_len + mdat_header_len) as u32;
+    let audio_chunk_offset = u64::from(video_chunk_offset) + payload_bytes;
     let moov = build_moov(
         width.max(1) as u16,
         height.max(1) as u16,
@@ -793,7 +833,7 @@ fn build_moov(
     sample_sizes: &[u32],
     chunk_offset: u32,
     audio_track: Option<&EncodedAacTrack>,
-    audio_chunk_offset: u32,
+    audio_chunk_offset: u64,
 ) -> Vec<u8> {
     let total_duration: u32 = sample_deltas.iter().copied().fold(0u32, u32::saturating_add).max(1);
     let next_track_id = if audio_track.is_some() { 3 } else { 2 };
@@ -858,7 +898,7 @@ fn aac_lc_audio_specific_config(sample_rate: u32, channels: u8) -> [u8; 2] {
     [b0, b1]
 }
 
-fn build_audio_trak(audio: &EncodedAacTrack, chunk_offset: u32) -> Vec<u8> {
+fn build_audio_trak(audio: &EncodedAacTrack, chunk_offset: u64) -> Vec<u8> {
     let num_frames = audio.frame_sizes.len() as u32;
     let audio_samples = num_frames.saturating_mul(1024).max(1);
     let mvhd_duration = ((u64::from(audio_samples) * u64::from(TIMESCALE))
@@ -1097,7 +1137,7 @@ fn build_stbl(
     let stss = build_stss(sync_samples);
     let stsc = build_stsc(sample_sizes.len() as u32);
     let stsz = build_stsz(sample_sizes);
-    let stco = build_stco(chunk_offset);
+    let stco = build_stco(u64::from(chunk_offset));
 
     let mut body = Vec::new();
     body.extend_from_slice(&stsd);
@@ -1199,15 +1239,50 @@ fn build_stsz(sample_sizes: &[u32]) -> Vec<u8> {
     mp4_full_box(b"stsz", 0, 0, &body)
 }
 
-fn build_stco(chunk_offset: u32) -> Vec<u8> {
-    let mut body = Vec::with_capacity(8);
+/// One chunk's offset: `stco`, or `co64` once it's past 4 GiB.
+fn build_stco(chunk_offset: u64) -> Vec<u8> {
+    let mut body = Vec::with_capacity(12);
     body.extend_from_slice(&1u32.to_be_bytes()); // entry_count = 1
-    body.extend_from_slice(&chunk_offset.to_be_bytes());
-    mp4_full_box(b"stco", 0, 0, &body)
+    match u32::try_from(chunk_offset) {
+        Ok(offset) => {
+            body.extend_from_slice(&offset.to_be_bytes());
+            mp4_full_box(b"stco", 0, 0, &body)
+        }
+        Err(_) => {
+            body.extend_from_slice(&chunk_offset.to_be_bytes());
+            mp4_full_box(b"co64", 0, 0, &body)
+        }
+    }
+}
+
+/// Frames of silence to put before a sound packet stamped `time_us`, when the
+/// sound so far (`frames_so_far` from `first_us`) ends more than a little
+/// before it: the phone sends nothing while it's silent. Small jitter is left
+/// alone, and one gap is never filled with more than an hour.
+fn silence_gap_frames(first_us: u64, frames_so_far: u64, time_us: u64, rate: u32) -> u64 {
+    const SLACK_US: u64 = 30_000;
+    const MAX_GAP_US: u64 = 3_600_000_000;
+    let rate = u64::from(rate.max(1));
+    let played_until = first_us.saturating_add(frames_so_far.saturating_mul(1_000_000) / rate);
+    let gap_us = time_us.saturating_sub(played_until);
+    if gap_us <= SLACK_US {
+        return 0;
+    }
+    gap_us.min(MAX_GAP_US).saturating_mul(rate) / 1_000_000
+}
+
+/// The most sound frames the recording can hold `elapsed_us` after its
+/// picture started, with a second to spare: a jump in the phone's clock is
+/// never filled with more silence than really passed.
+fn silence_room_frames(elapsed_us: u64, rate: u32) -> u64 {
+    const SPARE_US: u64 = 1_000_000;
+    elapsed_us.saturating_add(SPARE_US).saturating_mul(u64::from(rate.max(1))) / 1_000_000
 }
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use super::*;
 
     fn contains_subslice(haystack: &[u8], needle: &[u8]) -> bool {
@@ -1215,21 +1290,91 @@ mod tests {
     }
 
     #[test]
-    fn extract_sps_pps_picks_out_parameter_sets_only() {
-        let stream = [
-            0x00, 0x00, 0x00, 0x01, 0x67, 0x42, 0x00, 0x1F, // SPS (type 7)
-            0x00, 0x00, 0x00, 0x01, 0x68, 0xCE, 0x3C, 0x80, // PPS (type 8)
-            0x00, 0x00, 0x00, 0x01, 0x65, 0x88, 0x84, 0x21, // IDR (type 5)
-        ];
-        let extracted = extract_sps_pps(&stream).expect("should extract SPS and PPS");
+    fn a_gap_in_the_sound_is_filled_with_silence_and_jitter_is_not() {
+        // 10 ms packets at 48 kHz: 480 frames each.
+        assert_eq!(silence_gap_frames(1_000, 480, 11_000, 48_000), 0, "on time");
+        assert_eq!(silence_gap_frames(1_000, 480, 31_000, 48_000), 0, "within the slack");
+        assert_eq!(silence_gap_frames(1_000, 480, 2_011_000, 48_000), 96_000, "2 s of silence");
+        assert_eq!(silence_gap_frames(5_000, 0, 1_000, 48_000), 0, "a packet from before the start");
         assert_eq!(
-            extracted,
-            vec![
-                0x00, 0x00, 0x00, 0x01, 0x67, 0x42, 0x00, 0x1F, 0x00, 0x00, 0x00, 0x01, 0x68, 0xCE, 0x3C,
-                0x80,
-            ]
+            silence_gap_frames(0, 0, u64::MAX, 48_000),
+            3_600 * 48_000,
+            "never more than an hour at once"
         );
-        assert!(extract_sps_pps(&[0x00, 0x00, 0x00, 0x01, 0x65, 0x88]).is_none());
+    }
+
+    #[test]
+    fn recorded_sound_keeps_its_place_across_silent_gaps() {
+        let dir = std::env::temp_dir().join(format!("nl-mp4-gap-{}", std::process::id()));
+        let mut rec = MirrorRecorder::new(dir.join("gap.mp4"), 64, 64, 30, Some((48_000, 2)));
+        let started = Instant::now();
+        rec.video_started = Some(started);
+        let packet = vec![1u8; 480 * 4];
+        rec.on_audio_at(started, 0, &packet).unwrap();
+        rec.on_audio_at(started, 10_000, &packet).unwrap();
+        // Half a second with nothing sent, then sound again.
+        rec.on_audio_at(started, 520_000, &packet).unwrap();
+        assert_eq!(rec.audio_frames, 480 * 2 + 24_000 + 480);
+        assert_eq!(rec.audio_pcm.len() as u64, rec.audio_frames * 4);
+        assert!(rec.audio_pcm[480 * 2 * 4..(480 * 2 + 24_000) * 4].iter().all(|&b| b == 0));
+    }
+
+    #[test]
+    fn sound_from_before_the_first_keyframe_is_left_out() {
+        let dir = std::env::temp_dir().join(format!("nl-mp4-early-{}", std::process::id()));
+        let mut rec = MirrorRecorder::new(dir.join("early.mp4"), 64, 64, 30, Some((48_000, 2)));
+        rec.on_audio_at(Instant::now(), 0, &[1u8; 480 * 4]).unwrap();
+        assert_eq!(rec.audio_frames, 0);
+        assert!(rec.audio_pcm.is_empty());
+        assert_eq!(rec.audio_first_us, None);
+    }
+
+    #[test]
+    fn sound_that_starts_after_the_picture_starts_as_far_in() {
+        let dir = std::env::temp_dir().join(format!("nl-mp4-lead-{}", std::process::id()));
+        let mut rec = MirrorRecorder::new(dir.join("lead.mp4"), 64, 64, 30, Some((48_000, 2)));
+        let started = Instant::now();
+        rec.video_started = Some(started);
+        let packet = vec![1u8; 480 * 4];
+        // The phone was silent for the first 2 s of the recording.
+        let later = started + Duration::from_secs(2);
+        rec.on_audio_at(later, 7_000_000, &packet).unwrap();
+        assert_eq!(rec.audio_lead_frames, 96_000);
+        assert_eq!(rec.audio_pcm.len(), (96_000 + 480) * 4);
+        assert!(rec.audio_pcm[..96_000 * 4].iter().all(|&b| b == 0));
+        assert!(rec.audio_pcm[96_000 * 4..].iter().all(|&b| b == 1));
+        // Later packets keep their place from there.
+        rec.on_audio_at(later, 7_010_000, &packet).unwrap();
+        assert_eq!(rec.audio_pcm.len(), (96_000 + 960) * 4);
+    }
+
+    #[test]
+    fn a_jump_in_the_phone_clock_adds_no_more_silence_than_time_passed() {
+        let dir = std::env::temp_dir().join(format!("nl-mp4-jump-{}", std::process::id()));
+        let mut rec = MirrorRecorder::new(dir.join("jump.mp4"), 64, 64, 30, Some((48_000, 2)));
+        let started = Instant::now();
+        rec.video_started = Some(started);
+        let packet = vec![1u8; 480 * 4];
+        rec.on_audio_at(started, 0, &packet).unwrap();
+        for _ in 0..3 {
+            rec.on_audio_at(started + Duration::from_millis(100), u64::MAX / 2, &packet).unwrap();
+        }
+        // 1.1 s of room, plus the real packets.
+        assert!(rec.audio_frames <= 52_800 + 480 * 3, "{}", rec.audio_frames);
+        assert_eq!(rec.audio_pcm.len() as u64, rec.audio_frames * 4);
+    }
+
+    #[test]
+    fn chunk_offsets_past_4_gib_use_co64() {
+        let small = build_stco(1_000);
+        assert_eq!(&small[4..8], b"stco");
+        assert_eq!(small.len(), 20);
+        assert_eq!(&small[16..20], &1_000u32.to_be_bytes());
+        let wide = build_stco(5_000_000_000);
+        assert_eq!(&wide[4..8], b"co64");
+        assert_eq!(wide.len(), 24);
+        assert_eq!(&wide[16..24], &5_000_000_000u64.to_be_bytes());
+        assert_eq!(build_stco(u64::from(u32::MAX)).len(), 20);
     }
 
     #[test]

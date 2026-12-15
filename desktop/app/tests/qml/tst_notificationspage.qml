@@ -8,7 +8,29 @@ Item {
     width: 960
     height: 700
 
+    property var sourceRows: []
     ListModel { id: testNotifications }
+    // Stand in for the Rust model's search, device scope and summary properties.
+    function updateModel() {
+        testNotifications.clear()
+        let dismissible = false
+        for (const row of sourceRows) {
+            if (NotificationList.deviceFilter && row.deviceId !== NotificationList.deviceFilter)
+                continue
+            const hay = [row.appName, row.title, row.text, row.sub, row.deviceName].join(" ").toLowerCase()
+            if (!hay.includes(NotificationList.search))
+                continue
+            testNotifications.append(row)
+            dismissible = dismissible || !row.ongoing || (row.groupCount > 1 && !row.groupExpanded)
+        }
+        NotificationList.visibleCount = testNotifications.count
+        NotificationList.hasDismissible = dismissible
+    }
+    Connections {
+        target: NotificationList
+        function onDeviceFilterChanged() { root.updateModel() }
+        function onSearchChanged() { root.updateModel() }
+    }
 
     NotificationsPage {
         id: page
@@ -34,7 +56,7 @@ Item {
                 when: opts.when || Date.now(),
                 iconUrl: "",
                 imageUrl: "",
-                actions: "[]",
+                actions: opts.actions || "[]",
                 replyAction: opts.replyAction || "",
                 replyLabel: opts.replyLabel || "",
                 replies: "[]",
@@ -56,16 +78,16 @@ Item {
         }
 
         function setRows(rows) {
-            testNotifications.clear()
+            root.sourceRows = []
             let total = 0
             for (let i = 0; i < rows.length; i++) {
                 const r = makeRow(rows[i])
-                testNotifications.append(r)
+                root.sourceRows.push(r)
                 if (r.groupIndex === 0)
                     total += r.groupCount
             }
             NotificationList.count = total
-            page.recountVisible()
+            root.updateModel()
             wait(0)
         }
 
@@ -74,7 +96,7 @@ Item {
             Mirror.reset()
             DeviceList.clear()
             DeviceList.revision += 1
-            testNotifications.clear()
+            root.sourceRows = []
             AppController.currentPage = "notifications"
             AppController.openedGuideDoc = ""
             AppController.featureStates = ({})
@@ -88,7 +110,7 @@ Item {
             const search = findChild(page, "searchInput")
             if (search)
                 search.text = ""
-            page.recountVisible()
+            root.updateModel()
             wait(10)
         }
 
@@ -119,14 +141,26 @@ Item {
             // Filtering to the second device narrows the list.
             page.deviceFilter = "dev-2"
             compare(page.visibleRowCount, 1)
-            compare(repeater.itemAt(0).visible, false)
-            compare(repeater.itemAt(1).visible, true)
+            compare(repeater.count, 1)
+            compare(repeater.itemAt(0).deviceId, "dev-2")
 
             // With only one paired phone, phone name and filter bar stay hidden.
             page.deviceFilter = ""
             setDevices([{ deviceId: "dev-1", name: "Pixel 9", kind: "phone" }])
             compare(phoneFilterRow.visible, false)
-            compare(firstMeta.text.indexOf("Pixel 9"), -1)
+            compare(findChild(repeater.itemAt(0), "metaLabel").text.indexOf("Pixel 9"), -1)
+
+            // When the shell shows its top DevicePillBar, the page hides its own
+            // filter row while keeping deviceFilter active.
+            setDevices([
+                { deviceId: "dev-1", name: "Pixel 9", kind: "phone" },
+                { deviceId: "dev-2", name: "Galaxy Tab", kind: "tablet" }
+            ])
+            page.externalDeviceBar = true
+            compare(phoneFilterRow.visible, false)
+            page.deviceFilter = "dev-2"
+            compare(page.visibleRowCount, 1)
+            page.externalDeviceBar = false
         }
 
         function test_dismiss_button_copy_and_delete_key_emit_actions() {
@@ -268,11 +302,11 @@ Item {
             compare(emptyState.visible, false)
             compare(NotificationList.search, "")
 
-            // A search left in the box doesn't stay on the model once the page closes.
+            // Keep matching rows alive even if they belong to a collapsed group.
             search.text = "bank"
             compare(NotificationList.search, "bank")
             page.active = false
-            compare(NotificationList.search, "")
+            compare(NotificationList.search, "bank")
             page.active = true
             compare(NotificationList.search, "bank")
         }
@@ -327,6 +361,12 @@ Item {
             compare(Mirror.startedApps.length, 1)
             compare(Mirror.startedApps[0].device, "dev-1")
             compare(Mirror.startedApps[0].app, "com.chat")
+            // With the notification, so the window opens on its screen (#879).
+            compare(Mirror.startedApps[0].notificationKey, "k1")
+            // Opening it here counts as looking at it, for the badge.
+            compare(NotificationList.markSeenCalls.length, 1)
+            compare(NotificationList.markSeenCalls[0].device, "dev-1")
+            compare(NotificationList.markSeenCalls[0].key, "k1")
 
             // Group expand toggle and Clear N emit group actions.
             const toggleBtn = findChild(firstItem, "toggleGroupButton")
@@ -348,6 +388,11 @@ Item {
             mouseClick(replyBtn)
             tryVerify(() => firstItem.replying && replyInput.activeFocus, 1000)
             replyInput.text = "Yes, see you soon"
+            page.active = false
+            compare(findChild(page, "notificationsRepeater").itemAt(0), firstItem)
+            page.active = true
+            compare(findChild(firstItem, "replyInput").text, "Yes, see you soon")
+            replyInput.forceActiveFocus()
             keyClick(Qt.Key_Return)
             compare(NotificationList.replyCalls.length, 1)
             compare(NotificationList.replyCalls[0].device, "dev-1")
@@ -355,6 +400,53 @@ Item {
             compare(NotificationList.replyCalls[0].action, "reply-1")
             compare(NotificationList.replyCalls[0].text, "Yes, see you soon")
             compare(firstItem.replying, false)
+        }
+
+        function test_mark_as_read_action_button_runs_action_without_opening_app() {
+            setDevices([{ deviceId: "dev-1", name: "Pixel 9", kind: "phone" }])
+            page.deviceId = "dev-1"
+            AppController.featureStates = ({
+                "dev-1:mirroring.app_windows": { state: "available" }
+            })
+            AppController.capsRevision += 1
+            setRows([
+                {
+                    deviceId: "dev-1",
+                    deviceName: "Pixel 9",
+                    key: "0|com.whatsapp|1|null|10123",
+                    app: "com.whatsapp",
+                    appName: "WhatsApp",
+                    title: "Sam",
+                    text: "Are you free?",
+                    actions: JSON.stringify([{ id: "1:read", title: "Mark as read" }]),
+                    replyAction: "0:reply",
+                    replyLabel: "Reply"
+                }
+            ])
+
+            const repeater = findChild(page, "notificationsRepeater")
+            const firstItem = repeater.itemAt(0)
+            let markReadBtn = null
+            function findButton(obj) {
+                if (!obj || markReadBtn) return
+                if (obj.text === "Mark as read" && typeof obj.clicked === "function") {
+                    markReadBtn = obj
+                    return
+                }
+                const kids = obj.children || []
+                for (let i = 0; i < kids.length; i++) findButton(kids[i])
+            }
+            findButton(firstItem)
+            verify(markReadBtn !== null, "Mark as read button rendered")
+            tryVerify(() => markReadBtn.visible && markReadBtn.width > 0 && markReadBtn.height > 0, 1000)
+            waitForRendering(markReadBtn)
+
+            mouseClick(markReadBtn)
+            compare(NotificationList.runActionCalls.length, 1)
+            compare(NotificationList.runActionCalls[0].device, "dev-1")
+            compare(NotificationList.runActionCalls[0].key, "0|com.whatsapp|1|null|10123")
+            compare(NotificationList.runActionCalls[0].action, "1:read")
+            compare(Mirror.startedApps.length, 0)
         }
     }
 }

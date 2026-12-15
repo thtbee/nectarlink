@@ -21,6 +21,8 @@ pub use self::com::*;
 #[allow(unsafe_code)]
 mod com {
     use std::{
+        io::{Seek, Write},
+        os::windows::ffi::OsStrExt,
         panic::{AssertUnwindSafe, catch_unwind},
         path::PathBuf,
         sync::atomic::{AtomicU32, AtomicUsize, Ordering},
@@ -46,7 +48,7 @@ mod com {
                 SHStrDupW, SIGDN_FILESYSPATH,
             },
         },
-        core::{BOOL, GUID, HRESULT, HSTRING, IUnknown, Interface, PCWSTR, PWSTR, Ref, implement},
+        core::{BOOL, ComObject, GUID, HRESULT, HSTRING, IUnknown, Interface, PCWSTR, PWSTR, Ref, implement},
     };
 
     use crate::menu::{self, Phone};
@@ -59,6 +61,13 @@ mod com {
 
     /// Objects from this DLL still alive, for [`DllCanUnloadNow`].
     static ACTIVE_OBJECTS: AtomicU32 = AtomicU32::new(0);
+    static SERVER_LOCKS: AtomicU32 = AtomicU32::new(0);
+
+    fn change_lock_count(count: &AtomicU32, lock: bool) {
+        let _ = count.try_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
+            if lock { n.checked_add(1) } else { n.checked_sub(1) }
+        });
+    }
 
     /// Counts one live object while it exists.
     #[derive(Debug)]
@@ -190,11 +199,24 @@ mod com {
             return Ok(());
         }
         let exe = own_dir().ok_or(E_FAIL)?.join(APP_EXE);
-        std::process::Command::new(&exe)
-            .args(send_args(device, &paths))
-            .spawn()
-            .map(drop)
-            .map_err(|_| E_FAIL.into())
+        let mut command = std::process::Command::new(&exe);
+        let units = exe.as_os_str().encode_wide().count()
+            + device.encode_utf16().count()
+            + paths.iter().map(|p| p.as_os_str().encode_wide().count() + 4).sum::<usize>();
+        if units < 32_000 {
+            command.args(send_args(device, &paths));
+        } else {
+            // Pass the open, delete-on-close list as stdin, never a file name.
+            // The new process forwards the usual Send request to an older app.
+            let mut list = tempfile::tempfile().map_err(|_| E_FAIL)?;
+            for path in &paths {
+                let path = path.to_str().ok_or(E_FAIL)?;
+                list.write_all(path.as_bytes()).and_then(|()| list.write_all(&[0])).map_err(|_| E_FAIL)?;
+            }
+            list.rewind().map_err(|_| E_FAIL)?;
+            command.args(["--send-list", device]).stdin(list);
+        }
+        command.spawn().map(drop).map_err(|_| E_FAIL.into())
     }
 
     /// The entry in the menu's first level.
@@ -260,7 +282,7 @@ mod com {
             }
             let commands = phones
                 .into_iter()
-                .map(|phone| PhoneCommand { phone, _guard: ObjectGuard::new() }.into())
+                .map(|phone| ComObject::new(PhoneCommand { phone, _guard: ObjectGuard::new() }))
                 .collect();
             Ok(Commands { commands, next: AtomicUsize::new(0), _guard: ObjectGuard::new() }.into())
         }
@@ -314,7 +336,7 @@ mod com {
     /// The list of phones, as Explorer reads it.
     #[implement(IEnumExplorerCommand)]
     struct Commands {
-        commands: Vec<IExplorerCommand>,
+        commands: Vec<ComObject<PhoneCommand>>,
         next: AtomicUsize,
         _guard: ObjectGuard,
     }
@@ -325,10 +347,10 @@ mod com {
                 return E_POINTER;
             }
             let start = self.next.load(Ordering::Relaxed).min(self.commands.len());
-            let given = &self.commands[start..(start + wanted as usize).min(self.commands.len())];
+            let given = &self.commands[start..start.saturating_add(wanted as usize).min(self.commands.len())];
             for (i, command) in given.iter().enumerate() {
                 // SAFETY: Explorer passes room for `wanted` commands.
-                unsafe { out.add(i).write(Some(command.clone())) };
+                unsafe { out.add(i).write(Some(command.to_interface())) };
             }
             self.next.store(start + given.len(), Ordering::Relaxed);
             if !fetched.is_null() {
@@ -339,7 +361,7 @@ mod com {
         }
 
         fn Skip(&self, count: u32) -> windows::core::Result<()> {
-            let next = self.next.load(Ordering::Relaxed) + count as usize;
+            let next = self.next.load(Ordering::Relaxed).saturating_add(count as usize);
             self.next.store(next.min(self.commands.len()), Ordering::Relaxed);
             if next <= self.commands.len() { Ok(()) } else { Err(S_FALSE.into()) }
         }
@@ -388,11 +410,7 @@ mod com {
         }
 
         fn LockServer(&self, lock: BOOL) -> windows::core::Result<()> {
-            if lock.as_bool() {
-                ACTIVE_OBJECTS.fetch_add(1, Ordering::Relaxed);
-            } else {
-                ACTIVE_OBJECTS.fetch_sub(1, Ordering::Relaxed);
-            }
+            change_lock_count(&SERVER_LOCKS, lock.as_bool());
             Ok(())
         }
     }
@@ -430,7 +448,11 @@ mod com {
     /// Standard COM entry point: whether nothing from this DLL is still alive.
     #[unsafe(no_mangle)]
     pub extern "system" fn DllCanUnloadNow() -> HRESULT {
-        if ACTIVE_OBJECTS.load(Ordering::Relaxed) == 0 { S_OK } else { S_FALSE }
+        if ACTIVE_OBJECTS.load(Ordering::Relaxed) == 0 && SERVER_LOCKS.load(Ordering::Relaxed) == 0 {
+            S_OK
+        } else {
+            S_FALSE
+        }
     }
 
     #[cfg(test)]
@@ -456,6 +478,15 @@ mod com {
                 CoTaskMemFree(Some(s.0 as *const _));
                 t
             }
+        }
+
+        #[test]
+        fn extra_unlocks_leave_the_server_unlocked() {
+            let count = AtomicU32::new(0);
+            for lock in [false, true, false, false] {
+                change_lock_count(&count, lock);
+            }
+            assert_eq!(count.load(Ordering::Relaxed), 0);
         }
 
         #[test]
@@ -518,6 +549,8 @@ mod com {
                 assert_eq!(list.Next(&mut one, None), S_OK);
                 let tip = text(one[0].as_ref().unwrap().GetToolTip(None).unwrap());
                 assert_eq!(tip, "Send to Pixel 8 with NectarLink");
+                let _ = list.Skip(u32::MAX);
+                assert_eq!(list.Next(&mut one, None), S_FALSE);
             }
         }
 

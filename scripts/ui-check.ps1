@@ -62,6 +62,9 @@ foreach ($pass in @('walkthrough', 'home', 'settings-sidebar', 'settings-one-pag
     $null = $app.Handle
     if (-not $app.WaitForExit(120000)) {
         $app.Kill()
+        # What it printed says why: a window that failed to load never quits.
+        $null = $app.WaitForExit(10000)
+        Get-Content $stderr | Write-Host
         throw "the app didn't quit within 2 minutes"
     }
     Get-Content $stderr | Write-Host

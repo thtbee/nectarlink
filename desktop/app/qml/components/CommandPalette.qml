@@ -5,10 +5,15 @@ import app.nectarlink
 // Fast, keyboard-first Command Palette modal overlay (PLAN.md §3.9 / §3.11 P1).
 // Loaded lazily via a Loader in MainWindow.qml only while open, so it costs
 // zero memory and zero CPU while closed.
-Item {
+ModalLayer {
     id: palette
+    initialFocus: searchInput
     anchors.fill: parent
     z: 150
+    // A sheet opening over the palette (a phone's prompt) closes it: the
+    // sheet is drawn below the palette, so it mustn't take the keyboard unseen.
+    closesWhenCovered: true
+    onCoveredByModal: AppController.closeCommandPalette()
 
     property int selectedIndex: 0
     readonly property var items: {
@@ -59,14 +64,26 @@ Item {
     Component.onCompleted: {
         if (!Theme.reduceMotion)
             openAnim.restart()
-        searchInput.forceActiveFocus()
         Qt.callLater(() => AppController.noteCommandPaletteShown())
     }
 
     Shortcut {
         sequence: "Esc"
-        enabled: palette.visible
+        enabled: palette.topmost
         onActivated: AppController.closeCommandPalette()
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        enabled: palette.visible
+        acceptedButtons: Qt.NoButton
+        hoverEnabled: true
+        onWheel: (wheel) => wheel.accepted = true
+    }
+    TapHandler {
+        enabled: palette.visible
+        acceptedButtons: Qt.AllButtons
+        gesturePolicy: TapHandler.WithinBounds
     }
 
     Rectangle {
@@ -74,6 +91,8 @@ Item {
         anchors.fill: parent
         color: Qt.rgba(0, 0, 0, Theme.dark ? 0.52 : 0.28)
         TapHandler {
+            enabled: palette.visible
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
             onTapped: (eventPoint) => {
                 const p = card.mapFromItem(scrim, eventPoint.position)
                 const inside = p.x >= 0 && p.y >= 0 && p.x <= card.width && p.y <= card.height
@@ -83,8 +102,12 @@ Item {
         }
     }
 
+    // In a short window the card can reach the top bar: there it's the card, not a drag handle.
+    CaptionHole { target: card }
+
     Rectangle {
         id: card
+        objectName: "commandPaletteCard"
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.max(56, Math.round(parent.height * 0.12))
         width: Math.min(580, parent.width - 48)
@@ -109,9 +132,8 @@ Item {
                     anchors.left: parent.left
                     anchors.leftMargin: 18
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 18
-                    height: 18
-                    path: Icons.search
+                    size: 20
+                    name: Icons.search
                     color: Theme.surfaceContentVariant
                 }
 
@@ -125,6 +147,7 @@ Item {
 
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
                         visible: Theme.hintShown(searchInput)
                         text: qsTr("Type a command, contact, or app…")
                         role: "body"
@@ -133,14 +156,16 @@ Item {
 
                     TextInput {
                         id: searchInput
+                        objectName: "commandSearch"
                         anchors.fill: parent
                         verticalAlignment: TextInput.AlignVCenter
                         font.family: Theme.fontUi
-                        font.pixelSize: 15
+                        font.variableAxes: Theme.fieldAxes
+                        font.pixelSize: Theme.textPx(15)
+                        renderType: Theme.textRenderType
                         color: Theme.surfaceContent
                         selectionColor: Theme.primaryContainer
                         selectedTextColor: Theme.primaryContainerContent
-                        focus: true
                         clip: true
                         Accessible.name: qsTr("Command palette search")
 
@@ -237,6 +262,7 @@ Item {
                 width: parent.width
                 height: palette.items.length > 0 ? Math.min(resultsList.contentHeight + 12, 360) : 72
 
+                WheelScroll { flick: resultsList }
                 ListView {
                     id: resultsList
                     anchors.fill: parent
@@ -249,6 +275,7 @@ Item {
 
                     delegate: Rectangle {
                         id: row
+                        objectName: "commandPaletteRow_" + index
                         required property var modelData
                         required property int index
                         readonly property bool selected: index === palette.selectedIndex
@@ -298,9 +325,8 @@ Item {
 
                             Icon {
                                 anchors.centerIn: parent
-                                width: 16
-                                height: 16
-                                path: (row.modelData.icon && Icons[row.modelData.icon])
+                                size: 18
+                                name: (row.modelData.icon && Icons[row.modelData.icon])
                                     ? Icons[row.modelData.icon]
                                     : Icons.terminal
                                 color: row.selected ? Theme.primaryContainerContent : Theme.surfaceContent
@@ -392,7 +418,7 @@ Item {
                     anchors.rightMargin: 16
                     anchors.verticalCenter: parent.verticalCenter
                     text: {
-                        const hk = Preferences.commandPaletteHotkey.length > 0
+                        const hk = Qt.platform.os !== "osx" && Preferences.commandPaletteHotkey.length > 0
                             ? Preferences.commandPaletteHotkey
                             : "Ctrl+K"
                         if (AppController.commandPaletteOpenMs <= 0)

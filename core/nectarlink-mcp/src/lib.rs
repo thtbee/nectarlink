@@ -12,7 +12,7 @@ pub mod resources;
 pub mod server;
 
 pub use client::{AppClient, ClientError};
-pub use server::{Mode, serve_stdio};
+pub use server::{Connect, Mode, serve_stdio};
 
 /// What agents are told when they connect, and what the skill file says.
 pub const INSTRUCTIONS: &str = "NectarLink connects the user's phone and PC. \

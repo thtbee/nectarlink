@@ -3,6 +3,8 @@
 //! proxy settings and certificates, and no extra dependencies. Used to
 //! check for updates and download them.
 
+#![allow(unsafe_code)]
+
 use std::{
     io::Write,
     path::Path,

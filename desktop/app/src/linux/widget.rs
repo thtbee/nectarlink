@@ -13,7 +13,7 @@ use nectarlink_core::LinkState;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::{core_host, launch::Request, win::single_instance};
+use crate::{core_host, launch::Request, platform::single_instance};
 
 /// CLI flag launched for the widget provider mode.
 pub const ARG: &str = "--widget-provider";
@@ -260,7 +260,7 @@ pub fn handle_action_verb(verb: &str, data_dir: Option<&Path>) -> Result<(), Str
         cmd.arg("--data-dir").arg(dir);
     }
     if action != "open" {
-        cmd.arg(crate::win::jumplist::ARG).arg(action);
+        cmd.arg(crate::platform::jumplist::ARG).arg(action);
     }
     cmd.spawn().map(|_| ()).map_err(|e| e.to_string())
 }

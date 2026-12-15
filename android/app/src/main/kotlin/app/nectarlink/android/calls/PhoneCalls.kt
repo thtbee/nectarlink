@@ -3,6 +3,7 @@ package app.nectarlink.android.calls
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -11,7 +12,6 @@ import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.database.Cursor
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
@@ -25,16 +25,36 @@ import android.telecom.TelecomManager
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import android.util.Log
+import android.view.KeyEvent
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import app.nectarlink.android.contacts.PhoneContacts
+import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.core.Call
 import app.nectarlink.core.CallCommand
 import app.nectarlink.core.CallLogEntry
 import app.nectarlink.core.CallPhase
 import app.nectarlink.core.CallSim
+import app.nectarlink.services.client.NectarlinkServiceContract
 import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
 import java.util.concurrent.Executors
+
+/** One positive idle reading is enough unless the other service sees a live call. */
+internal fun phoneIdle(state: Int?, inCall: Boolean?): Boolean =
+    (state == TelephonyManager.CALL_STATE_IDLE || state == null && inCall == false) && inCall != true
+
+/**
+ * A stable SIM/calling-account ID within the protocol's 64-byte limit. Long
+ * Android account IDs, and any with control characters (which a PC refuses),
+ * are hashed, not truncated, so two accounts cannot collapse into one choice.
+ */
+internal fun simProtocolId(rawId: String): String {
+    val bytes = rawId.toByteArray(Charsets.UTF_8)
+    if (bytes.size <= PhoneCalls.MAX_ID_BYTES && rawId.none(Char::isISOControl)) return rawId
+    val hex = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    return "h" + hex.take(PhoneCalls.MAX_ID_BYTES - 1)
+}
 
 /**
  * The phone's calls, for PCs (docs/protocol/calls.md): follows the call
@@ -62,23 +82,71 @@ internal class PhoneCalls(
     /** Contacts found for the call in progress, by number (only touched on [worker]). */
     private val contacts = HashMap<String, Pair<String?, ByteArray?>>()
 
+    /**
+     * Whether Do Not Disturb kept the ringing call quiet, by its ID: a missed
+     * call says the same as it rang (only touched on [worker]).
+     */
+    private var rangQuiet: Pair<String, Boolean?>? = null
+
     /** Number dialed from a PC, used when Android's OFFHOOK broadcast omits the number. */
     @Volatile
     private var lastDialed: Pair<String, Long>? = null
 
-    private data class Tracked(
+    internal data class Tracked(
         val id: String,
         val incoming: Boolean,
         var number: String?,
         var name: String? = null,
-        var answered: Boolean = false,
+        @Volatile var answered: Boolean = false,
         /** Declined from a PC: not a missed call. */
-        var declined: Boolean = false,
+        @Volatile var declined: Boolean = false,
         /** When it was answered (Unix ms). */
         var since: Long? = null,
         /** Started from [CallCompanion] without a telephony broadcast (for example, READ_PHONE_STATE not granted). */
         var fromCompanion: Boolean = false,
+        /** Still ringing for the caller, with this phone's ringer silenced (the volume key, or a PC). */
+        var silenced: Boolean = false,
+    ) {
+        fun decline(hangUp: () -> Boolean): Boolean {
+            if (!hangUp()) return false
+            if (!answered) declined = true
+            return true
+        }
+
+        fun checkMissed() = incoming && !answered && !declined
+
+        fun updateCaller(newNumber: String?, newName: String?): Boolean {
+            if (newNumber != null && number != newNumber) {
+                if (number != null) name = null
+                number = newNumber
+                if (newName != null) name = newName
+                return true
+            }
+            if (newName == null || name == newName) return false
+            name = newName
+            return true
+        }
+    }
+
+    /** Hears the ringtone stop while a call still rings (the volume key). */
+    private val ringSilence = RingSilence(
+        audio = context.applicationContext.getSystemService(AudioManager::class.java),
+        main = main,
+        stillRinging = { current?.let { it.incoming && !it.answered } == true },
+        onSilenced = ::ringSilenced,
     )
+
+    /**
+     * This phone's ringer stopped for the ringing call while it still rings for the
+     * caller: every PC is told, so they stop ringing too and keep the call (on the
+     * main thread).
+     */
+    private fun ringSilenced() {
+        val call = current ?: return
+        if (!call.incoming || call.answered || call.silenced) return
+        call.silenced = true
+        report(call, CallPhase.RINGING)
+    }
 
     fun start() {
         instance = this
@@ -119,7 +187,7 @@ internal class PhoneCalls(
                 }.also {
                     context.contentResolver.registerContentObserver(CallLog.Calls.CONTENT_URI, true, it)
                 }
-            }.onFailure { Log.w(TAG, "couldn't watch call log", it) }
+            }.onFailure { Log.w(TAG, "couldn't watch call log: ${it.javaClass.name}") }
         }
     }
 
@@ -129,6 +197,7 @@ internal class PhoneCalls(
         logObserver?.let { runCatching { context.contentResolver.unregisterContentObserver(it) } }
         logObserver = null
         main.removeCallbacks(notifyLog)
+        ringSilence.stop()
         current = null
         // The IDLE broadcast that would unmute it no longer arrives.
         restoreRinger()
@@ -147,6 +216,9 @@ internal class PhoneCalls(
                     )
                     current = tracked
                     report(tracked, CallPhase.RINGING)
+                    ringSilence.start()
+                    // A screen turned off for PCs lights, so the call shows (#1424).
+                    (context.applicationContext as? app.nectarlink.android.NectarlinkApplication)?.core?.lightScreenForAlert()
                 }
                 // The same call again, now with its number.
                 call.number == null && number != null && !call.answered -> {
@@ -156,41 +228,16 @@ internal class PhoneCalls(
                 }
                 else -> call.fromCompanion = false
             }
-            TelephonyManager.EXTRA_STATE_OFFHOOK -> when {
-                call == null -> {
-                    // Calling out.
-                    val now = System.currentTimeMillis()
-                    val dialed = lastDialed?.takeIf { now - it.second < 15_000L }?.first
-                    // Android's broadcast never has the number of a call made on
-                    // the phone: the one dialed from a PC, or Telecom's.
-                    val outNumber = number ?: dialed ?: CallCompanion.number()
-                    val tracked = Tracked(
-                        id = now.toString(),
-                        incoming = false,
-                        number = outNumber,
-                        name = CallCompanion.name(),
-                        answered = true,
-                        since = now,
-                    )
-                    current = tracked
-                    report(tracked, CallPhase.ACTIVE)
-                }
-                !call.answered -> {
-                    call.fromCompanion = false
-                    if (call.number == null && number != null) {
-                        call.number = number
-                    }
-                    call.answered = true
-                    call.since = System.currentTimeMillis()
-                    report(call, CallPhase.ACTIVE)
-                }
-                else -> call.fromCompanion = false
+            TelephonyManager.EXTRA_STATE_OFFHOOK -> {
+                ringSilence.stop()
+                offHook(call, number)
             }
             TelephonyManager.EXTRA_STATE_IDLE -> if (call != null) {
+                ringSilence.stop()
                 current = null
                 lastDialed = null
                 restoreRinger()
-                if (call.incoming && !call.answered && !call.declined) {
+                if (call.checkMissed()) {
                     // Missed, or turned down on the phone: the call log knows,
                     // once it's written.
                     main.postDelayed({ report(call, CallPhase.ENDED, missedCheck = true) }, LOG_DELAY_MS)
@@ -201,13 +248,47 @@ internal class PhoneCalls(
         }
     }
 
+    private fun offHook(call: Tracked?, number: String?) {
+        when {
+            call == null -> {
+                // Calling out.
+                val now = System.currentTimeMillis()
+                val dialed = lastDialed?.takeIf { now - it.second < 15_000L }?.first
+                // Android's broadcast never has the number of a call made on
+                // the phone: the one dialed from a PC, or Telecom's.
+                val outNumber = number ?: dialed ?: CallCompanion.number()
+                val tracked = Tracked(
+                    id = now.toString(),
+                    incoming = false,
+                    number = outNumber,
+                    name = CallCompanion.name(),
+                    answered = true,
+                    since = now,
+                )
+                current = tracked
+                report(tracked, CallPhase.ACTIVE)
+            }
+            !call.answered -> {
+                call.fromCompanion = false
+                if (call.number == null && number != null) {
+                    call.number = number
+                }
+                call.answered = true
+                call.since = System.currentTimeMillis()
+                report(call, CallPhase.ACTIVE)
+            }
+            else -> call.fromCompanion = false
+        }
+    }
+
     private fun report(call: Tracked, phase: CallPhase, missedCheck: Boolean = false) {
         // A snapshot: the call may change while this waits its turn.
         val number = call.number
         val fallbackName = call.name
         val incoming = call.incoming
         val since = call.since
-        worker.execute { send(call.id, phase, incoming, number, fallbackName, since, missedCheck) }
+        val silenced = call.silenced && phase == CallPhase.RINGING
+        worker.execute { send(call.id, phase, incoming, number, fallbackName, since, missedCheck, silenced) }
     }
 
     private fun send(
@@ -218,6 +299,7 @@ internal class PhoneCalls(
         fallbackName: String?,
         since: Long?,
         missedCheck: Boolean,
+        silenced: Boolean,
     ) {
         // Every report carries the name (an answered call kept it before
         // only on the phone); looked up once per number while the call lasts.
@@ -227,6 +309,13 @@ internal class PhoneCalls(
         val safeName = rawName?.let { truncateUtf8(it, MAX_TEXT_BYTES) }?.takeIf { it.isNotEmpty() }
         if (phase == CallPhase.ENDED) contacts.clear()
         val missed = missedCheck && wasMissed(id, number)
+        val quiet = when {
+            !incoming -> null
+            phase == CallPhase.RINGING -> dndQuiet(number).also { rangQuiet = id to it }
+            phase == CallPhase.ENDED && missed -> rangQuiet?.takeIf { it.first == id }?.second ?: dndQuiet(number)
+            else -> null
+        }
+        if (phase == CallPhase.ENDED) rangQuiet = null
         onChange(
             Call(
                 id = truncateUtf8(id, MAX_ID_BYTES),
@@ -238,9 +327,75 @@ internal class PhoneCalls(
                 missed = missed,
                 since = since.takeIf { phase == CallPhase.ACTIVE },
                 controls = if (phase == CallPhase.ACTIVE) CallCompanion.controls() else null,
+                quiet = quiet,
+                silenced = silenced,
             ),
         )
     }
+
+    /**
+     * Whether Do Not Disturb keeps a call from [number] from ringing, as
+     * Android decides it (#1058); null when it can't be told. Off the main
+     * thread: Android looks the number up in the contacts.
+     */
+    @SuppressLint("MissingPermission")
+    private fun dndQuiet(number: String?): Boolean? = runCatching<Boolean?> {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return@runCatching null
+        val filter = manager.currentInterruptionFilter
+        if (filter == NotificationManager.INTERRUPTION_FILTER_ALL) return@runCatching false
+        // Android 13+ answers for the number itself, with every rule the
+        // user set; it needs notification access or the contacts.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && number != null &&
+            (hasNotificationAccess() || granted(context, Manifest.permission.READ_CONTACTS))
+        ) {
+            return@runCatching !manager.matchesCallFilter(Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null))
+        }
+        val policy = manager.notificationPolicy
+        val (contact, starred) = number?.let(::contactKind) ?: (false to false)
+        CallDnd.quietByPolicy(
+            filter,
+            policy.priorityCategories,
+            policy.priorityCallSenders,
+            contact = contact,
+            starred = starred,
+            repeatCaller = number != null && calledRecently(number),
+        )
+    }.getOrElse {
+        Log.i(TAG, "can't tell what Do Not Disturb does with a call: ${it.javaClass.name}")
+        null
+    }
+
+    /** Whether [number] is a contact, and a starred one. */
+    private fun contactKind(number: String): Pair<Boolean, Boolean> {
+        if (!granted(context, Manifest.permission.READ_CONTACTS)) return false to false
+        val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
+        return context.contentResolver.query(uri, arrayOf(ContactsContract.PhoneLookup.STARRED), null, null, null)
+            ?.use { cursor -> if (cursor.moveToFirst()) true to (cursor.getInt(0) == 1) else false to false }
+            ?: (false to false)
+    }
+
+    /** Whether [number] called in the last 15 minutes: a repeat caller to Do Not Disturb. */
+    @SuppressLint("MissingPermission")
+    private fun calledRecently(number: String): Boolean {
+        if (!granted(context, Manifest.permission.READ_CALL_LOG)) return false
+        val since = System.currentTimeMillis() - CallDnd.REPEAT_CALLER_MS
+        return context.contentResolver.query(
+            CallLog.Calls.CONTENT_URI,
+            arrayOf(CallLog.Calls.NUMBER),
+            "${CallLog.Calls.DATE} > ? AND ${CallLog.Calls.TYPE} != ?",
+            arrayOf(since.toString(), CallLog.Calls.OUTGOING_TYPE.toString()),
+            "${CallLog.Calls.DATE} DESC",
+        )?.use { cursor ->
+            var found = false
+            while (!found && cursor.moveToNext()) {
+                found = cursor.getString(0)?.takeIf { it.isNotBlank() }?.let { sameNumber(number, it) } == true
+            }
+            found
+        } ?: false
+    }
+
+    private fun hasNotificationAccess(): Boolean =
+        androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
 
     /** The companion's mute, speaker or hold changed: PCs hear of it. */
     private fun resendActive() {
@@ -258,24 +413,15 @@ internal class PhoneCalls(
                     stateChanged(TelephonyManager.EXTRA_STATE_IDLE, null)
                     return@post
                 }
+                val updated = call.updateCaller(number, name)
                 if (call.fromCompanion && !call.answered &&
                     (state == android.telecom.Call.STATE_ACTIVE || state == android.telecom.Call.STATE_HOLDING)
                 ) {
-                    if (call.number == null && number != null) call.number = number
-                    if (name != null) call.name = name
                     call.answered = true
                     call.since = System.currentTimeMillis()
+                    ringSilence.stop()
                     report(call, CallPhase.ACTIVE)
                     return@post
-                }
-                var updated = false
-                if (call.number == null && number != null) {
-                    call.number = number
-                    updated = true
-                }
-                if (name != null && call.name != name) {
-                    call.name = name
-                    updated = true
                 }
                 if (updated) {
                     report(call, if (call.answered) CallPhase.ACTIVE else CallPhase.RINGING)
@@ -292,6 +438,7 @@ internal class PhoneCalls(
                         )
                         current = tracked
                         report(tracked, CallPhase.RINGING)
+                        ringSilence.start()
                     }
                     android.telecom.Call.STATE_ACTIVE, android.telecom.Call.STATE_HOLDING -> {
                         val now = System.currentTimeMillis()
@@ -325,14 +472,18 @@ internal class PhoneCalls(
                 cursor.getString(0) to photo
             } ?: (null to null)
         }.getOrElse {
-            Log.i(TAG, "no contact for a call", it)
+            Log.i(TAG, "no contact for a call: ${it.javaClass.name}")
             null to null
         }
     }
 
     /** A JPEG of at most 64 KB. */
     private fun photoBytes(uri: Uri): ByteArray? {
-        val bitmap = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: return null
+        val bitmap = app.nectarlink.android.contacts.ContactPhotoDecode.decode(
+            context.contentResolver,
+            uri,
+            CALL_PHOTO_EDGE,
+        ) ?: return null
         return try {
             generateSequence(90) { it - 15 }.takeWhile { it >= 45 }
                 .map { quality -> ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray() }
@@ -373,6 +524,20 @@ internal class PhoneCalls(
         return da.isNotEmpty() && da == db
     }
 
+    /** Recover a missed IDLE without letting a slow system query end a newer call. */
+    @SuppressLint("MissingPermission")
+    @Suppress("DEPRECATION") // Aggregate call state, not just the default SIM.
+    fun endCallIfIdle(id: String): Boolean {
+        val call = current?.takeIf { it.id == id } ?: return false
+        if (!canFollow(context)) return false
+        val state = runCatching { context.getSystemService(TelephonyManager::class.java)?.callState }.getOrNull()
+        val inCall = runCatching { context.getSystemService(TelecomManager::class.java)?.isInCall }.getOrNull()
+        if (!phoneIdle(state, inCall)) return false
+        return main.post {
+            if (current === call) stateChanged(TelephonyManager.EXTRA_STATE_IDLE, null)
+        }
+    }
+
     /**
      * Runs what a PC asked; false if the phone couldn't. The companion
      * (when Telecom has bound it) controls the call itself; otherwise
@@ -381,7 +546,7 @@ internal class PhoneCalls(
     @SuppressLint("MissingPermission")
     fun command(id: String, command: CallCommand): Boolean {
         val call = current?.takeIf { it.id == id } ?: return false
-        return runCatching {
+        val done = runCatching {
             when (command) {
                 CallCommand.Answer -> CallCompanion.answer() || telecom()?.let {
                     // Deprecated for dialer apps, which get the call directly;
@@ -390,11 +555,10 @@ internal class PhoneCalls(
                     it.acceptRingingCall()
                     true
                 } == true
-                CallCommand.Decline -> {
-                    call.declined = !call.answered
+                CallCommand.Decline -> call.decline {
                     CallCompanion.hangUp() || hangUpWithTelecom()
                 }
-                CallCommand.Silence -> telecom()?.let { silence(it); true } == true
+                CallCommand.Silence -> !call.answered && silenceRinger().also { silenced -> if (silenced) main.post(::ringSilenced) }
                 is CallCommand.Mute -> CallCompanion.mute(command.on)
                 is CallCommand.Speaker -> CallCompanion.speaker(command.on)
                 is CallCommand.Hold -> CallCompanion.hold(command.on)
@@ -408,10 +572,8 @@ internal class PhoneCalls(
                     true
                 }
             }
-        }.getOrElse {
-            Log.w(TAG, "a call action failed", it)
-            false
-        }
+        }.onFailure { Log.w(TAG, "a call action failed: ${it.javaClass.name}") }.getOrDefault(false)
+        return done || (command == CallCommand.Decline && endCallIfIdle(id))
     }
 
     /** Recent calls from the phone's call history (`call.log`). */
@@ -463,8 +625,9 @@ internal class PhoneCalls(
             resolver.query(CallLog.Calls.CONTENT_URI, columns, selection, args, "${CallLog.Calls.DATE} DESC")?.use { c ->
                 buildList {
                     while (size < max && c.moveToNext()) {
+                        // Withheld numbers come through empty, and the protocol carries them
+                        // that way: they're still calls in the log.
                         val number = c.getString(1)?.trim().orEmpty()
-                        if (number.isEmpty()) continue
                         val direction = when (c.getInt(3)) {
                             CallLog.Calls.OUTGOING_TYPE -> "outgoing"
                             CallLog.Calls.MISSED_TYPE -> "missed"
@@ -487,7 +650,7 @@ internal class PhoneCalls(
                 }
             }.orEmpty()
         } catch (e: Exception) {
-            Log.w(TAG, "can't read call log", e)
+            Log.w(TAG, "can't read call log: ${e.javaClass.name}")
             emptyList()
         }
     }
@@ -514,15 +677,14 @@ internal class PhoneCalls(
             tm.callCapablePhoneAccounts.mapNotNull { handle ->
                 val rawId = handle.id?.trim().orEmpty()
                 if (rawId.isEmpty()) return@mapNotNull null
-                val id = truncateUtf8(rawId, MAX_ID_BYTES)
-                CallSim(id = id, label = simLabel(tm, handle), isDefault = handle == default)
+                CallSim(id = simProtocolId(rawId), label = simLabel(tm, handle), isDefault = handle == default)
             }.let { sims ->
                 // The calling apps fit within what a PC takes, after the SIMs.
                 val apps = AppDial.choices(context)
                 sims.take(MAX_SIMS - apps.size) + apps
             }
         }.getOrElse {
-            Log.w(TAG, "can't list the SIMs", it)
+            Log.w(TAG, "can't list the SIMs: ${it.javaClass.name}")
             emptyList()
         }
     }
@@ -539,7 +701,7 @@ internal class PhoneCalls(
             runCatching {
                 context.getSystemService(TelecomManager::class.java)?.callCapablePhoneAccounts?.firstOrNull {
                     val rawId = it.id?.trim().orEmpty()
-                    rawId == sim || truncateUtf8(rawId, MAX_ID_BYTES) == sim
+                    rawId == sim || simProtocolId(rawId) == sim
                 }
             }.getOrNull()
         } else {
@@ -614,7 +776,7 @@ internal class PhoneCalls(
             context.startActivity(Intent(Intent.ACTION_DIAL, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             true
         }.getOrElse {
-            Log.w(TAG, "couldn't dial a call", it)
+            Log.w(TAG, "couldn't dial a call: ${it.javaClass.name}")
             false
         }
     }
@@ -644,16 +806,36 @@ internal class PhoneCalls(
         restoreRinger()
     }
 
+    /**
+     * Silences the ringing call's ringer for a PC, however this phone allows it:
+     * Telecom's own silencing (for the phone app, or with the system's permission);
+     * with Elevated, the volume key as if pressed on the phone, which Android takes
+     * as "silence" while a call rings; else the ring stream muted for this call
+     * (unmuted when it ends), which some phones allow only with Do Not Disturb access.
+     */
     @SuppressLint("MissingPermission")
-    private fun silence(telecom: TelecomManager) {
-        // Telecom's own silencing needs a permission only system apps get on
-        // some versions; muting the ring stream for this call does the same.
-        try {
-            telecom.silenceRinger()
-        } catch (_: SecurityException) {
-            val audio = context.getSystemService(AudioManager::class.java)
-            audio.adjustStreamVolume(AudioManager.STREAM_RING, AudioManager.ADJUST_MUTE, 0)
+    private fun silenceRinger(): Boolean {
+        val telecom = telecom()
+        if (telecom != null) {
+            try {
+                telecom.silenceRinger()
+                return true
+            } catch (_: SecurityException) {
+                // Only the phone app or the system may: the next way.
+            }
+        }
+        if (Elevated.hasCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION) &&
+            Elevated.keyCode(KeyEvent.KEYCODE_VOLUME_DOWN, 0)
+        ) {
+            return true
+        }
+        return try {
+            context.getSystemService(AudioManager::class.java).adjustStreamVolume(AudioManager.STREAM_RING, AudioManager.ADJUST_MUTE, 0)
             mutedRinger = true
+            true
+        } catch (e: SecurityException) {
+            Log.i(TAG, "can't silence the ringer here: ${e.javaClass.name}")
+            false
         }
     }
 
@@ -671,13 +853,18 @@ internal class PhoneCalls(
         private const val TAG = "PhoneCalls"
         /** The protocol's limit for a label (`calls::MAX_TEXT_BYTES`), in characters to be safe. */
         private const val MAX_SIM_LABEL = 64
-        internal const val MAX_ID_BYTES = 128
+        internal const val MAX_ID_BYTES = 64
         /** SIMs and calling apps a PC takes in `call.sims`, at most (protocol `calls::MAX_SIMS`). */
         internal const val MAX_SIMS = 8
-        internal const val MAX_NUMBER_BYTES = 64
+        internal const val MAX_NUMBER_BYTES = 256
         internal const val MAX_TEXT_BYTES = 256
 
         @Volatile private var instance: PhoneCalls? = null
+
+        /** Telecom silenced the ringing call's ringer (the volume key, seen by the companion). */
+        internal fun ringerSilenced() {
+            instance?.let { calls -> calls.main.post(calls::ringSilenced) }
+        }
 
         /** The companion's view of the call changed (mute, speaker, hold). */
         internal fun controlsChanged() {
@@ -709,19 +896,21 @@ internal class PhoneCalls(
             return text.substring(0, i)
         }
         private const val MAX_PHOTO_BYTES = 64 * 1024
+        /** A caller photo is decoded near this many pixels, plenty for a call banner. */
+        private const val CALL_PHOTO_EDGE = 512
         private const val MAX_LOG_PAGE = 100
         /** How long the call log takes to have the call that just ended. */
         private const val LOG_DELAY_MS = 1500L
         private const val LOG_SETTLE_MS = 500L
 
         /** Following calls, with numbers, contact names, answering, and calling. */
-        val permissions: Array<String> = arrayOf(
+        private val required = arrayOf(
             Manifest.permission.READ_PHONE_STATE,
             Manifest.permission.READ_CALL_LOG,
             Manifest.permission.ANSWER_PHONE_CALLS,
             Manifest.permission.CALL_PHONE,
-            Manifest.permission.READ_CONTACTS,
         )
+        val permissions get() = required.copyOf()
 
         private fun granted(context: Context, permission: String) =
             ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
@@ -764,7 +953,7 @@ internal class PhoneCalls(
                 granted(context, Manifest.permission.CALL_PHONE) &&
                 granted(context, Manifest.permission.READ_PHONE_STATE)
 
-        /** Whether everything the card asks for is granted. */
-        fun hasAll(context: Context) = permissions.all { granted(context, it) }
+        /** Contact names are optional. */
+        fun hasAll(context: Context) = required.all { granted(context, it) }
     }
 }

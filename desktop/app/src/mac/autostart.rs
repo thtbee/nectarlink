@@ -31,9 +31,18 @@ pub fn set_enabled(enabled: bool) -> Result<(), String> {
         if enabled {
             let _ = std::fs::create_dir_all(&agents);
             let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-            let escaped_exe = xml_escape(&exe.to_string_lossy());
-            let content = format!(
-                r#"<?xml version="1.0" encoding="UTF-8"?>
+            std::fs::write(&plist, launch_agent(&exe)).map_err(|e| e.to_string())?;
+        } else if plist.exists() {
+            let _ = std::fs::remove_file(&plist);
+        }
+    }
+    Ok(())
+}
+
+fn launch_agent(exe: &Path) -> String {
+    let escaped_exe = xml_escape(&exe.to_string_lossy());
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
@@ -42,18 +51,21 @@ pub fn set_enabled(enabled: bool) -> Result<(), String> {
     <key>ProgramArguments</key>
     <array>
         <string>{escaped_exe}</string>
+        <string>--minimized</string>
     </array>
     <key>RunAtLoad</key>
     <true/>
 </dict>
 </plist>"#
-            );
-            std::fs::write(&plist, content).map_err(|e| e.to_string())?;
-        } else if plist.exists() {
-            let _ = std::fs::remove_file(&plist);
-        }
-    }
-    Ok(())
+    )
+}
+
+#[test]
+fn login_starts_minimized_with_a_separate_argument() {
+    let plist = launch_agent(Path::new("/Apps/A & B/NectarLink"));
+    assert!(
+        plist.contains("<string>/Apps/A &amp; B/NectarLink</string>\n        <string>--minimized</string>")
+    );
 }
 
 pub fn set(enabled: bool, _exe: &Path) -> Result<(), String> {

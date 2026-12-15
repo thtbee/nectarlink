@@ -19,15 +19,16 @@ It's off until you turn it on.
    **Set up by hand** shows the MCP settings, the commands or the HTTP request instead.
 
 To change what one agent may do, click **Permissions** next to it and pick **Off**, **Read** or
-**Read and act** for each area. Your phone's files, Deck tiles and turning PCs off are never in a
-preset; give them here if you want an agent to use them.
+**Read and act** for each area. Changing your phone's files, pressing Deck tiles and locking, waking
+or turning off PCs are never in a preset; give them here if you want an agent to use them.
 
 The clipboard and one-time codes (the 6-digit kind) stay private in both
 presets.
 
 ## What always asks you first
 
-Sending a text, replying in a chat, placing or answering a call, deleting
+Sending a text, replying in a chat or to a notification, pressing a
+notification's button, placing or answering a call, deleting
 anything (photos and phone files included), uninstalling a phone app, locking,
 sleeping or shutting down a PC, accepting files from a nearby LocalSend device
 and opening a link on your phone always show a window in NectarLink with exactly
@@ -36,9 +37,18 @@ no, the agent is told to stop. If an agent gets three no's in ten minutes, it's
 paused until you resume it.
 
 Sending files to your own phone, copying photos or phone files to the PC,
-putting a file on the phone, opening a phone app on the PC, changing a quick
-setting, pressing a Deck tile, waking a PC and locking this PC ask the first
-time; you can choose **Always allow for this agent**.
+putting a file on the phone, making a folder or renaming or moving a file on
+the phone, dismissing a notification, opening a phone app on the PC, changing a
+quick setting, pressing a Deck tile, waking a PC and locking this PC ask the
+first time; you can choose **Always allow for this agent**.
+
+When an agent asks, a desktop notification also appears so you don't miss the
+request. On Windows and Linux it stays on screen until you click it, dismiss it,
+or the request ends, and it disappears on its own once you answer or the request
+times out. Clicking it or its **Open** button brings up
+the confirmation window; allowing and denying always stay in NectarLink. On macOS,
+whether notifications stay on screen is controlled in System Settings ›
+Notifications › NectarLink.
 
 ## What agents can never do
 

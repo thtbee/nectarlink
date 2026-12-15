@@ -43,6 +43,7 @@ class GuardedPlatformTest {
             override fun storageMkdir(path: String): Unit = throw error
             override fun storageRename(from: String, to: String, replace: Boolean): Unit = throw error
             override fun storageDelete(path: String, confirmed: Boolean): Unit = throw error
+            override fun storageThumb(path: String): ByteArray = throw error
         }
     }
 
@@ -62,6 +63,31 @@ class GuardedPlatformTest {
         assertFalse((actionErr as NotificationFailure.Failed).reason.contains("secret"))
 
         assertEquals(listOf("dismissNotification", "runNotificationAction"), recorded.map { it.first })
+    }
+
+    @Test
+    fun `running out of memory is thrown on after naming the method`() {
+        val oom = OutOfMemoryError()
+        val fatal = mutableListOf<Pair<String, Throwable>>()
+        val caught = mutableListOf<String>()
+        val guarded = GuardedPlatform(platformThrowing(oom), onFatal = { what, err -> fatal += what to err }) { what, _ ->
+            caught += what
+        }
+
+        assertSame(oom, runCatching { guarded.photoThumbs(listOf("1")) }.exceptionOrNull())
+        assertSame(oom, runCatching { guarded.dismissNotification("key-1") }.exceptionOrNull())
+        assertSame(oom, runCatching { guarded.storageList("/") }.exceptionOrNull())
+
+        assertEquals(listOf("photoThumbs", "dismissNotification", "storageList"), fatal.map { it.first })
+        assertTrue(fatal.all { it.second === oom })
+        assertEquals(emptyList<String>(), caught)
+    }
+
+    @Test
+    fun `a failing fatal recorder never hides the error`() {
+        val oom = OutOfMemoryError()
+        val guarded = GuardedPlatform(platformThrowing(oom), onFatal = { _, _ -> throw OutOfMemoryError("again") })
+        assertSame(oom, runCatching { guarded.startRinging() }.exceptionOrNull())
     }
 
     @Test
@@ -117,9 +143,10 @@ class GuardedPlatformTest {
         assertTrue(runCatching { guarded.storageMkdir("dir") }.exceptionOrNull() is StorageFailure.Failed)
         assertTrue(runCatching { guarded.storageRename("a", "b", false) }.exceptionOrNull() is StorageFailure.Failed)
         assertTrue(runCatching { guarded.storageDelete("a", false) }.exceptionOrNull() is StorageFailure.Failed)
+        assertTrue(runCatching { guarded.storageThumb("a.jpg") }.exceptionOrNull() is StorageFailure.Failed)
 
         assertEquals(
-            listOf("storageList", "storageOpenRead", "storageWrite", "storageMkdir", "storageRename", "storageDelete"),
+            listOf("storageList", "storageOpenRead", "storageWrite", "storageMkdir", "storageRename", "storageDelete", "storageThumb"),
             recorded,
         )
     }
@@ -138,6 +165,7 @@ class GuardedPlatformTest {
             runCatching { guarded.storageMkdir("dir") }.exceptionOrNull(),
             runCatching { guarded.storageRename("a", "b", false) }.exceptionOrNull(),
             runCatching { guarded.storageDelete("a", false) }.exceptionOrNull(),
+            runCatching { guarded.storageThumb("a.jpg") }.exceptionOrNull(),
         )
 
         for (err in errors) {

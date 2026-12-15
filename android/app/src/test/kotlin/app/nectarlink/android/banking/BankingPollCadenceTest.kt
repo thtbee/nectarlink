@@ -20,11 +20,11 @@ class BankingPollCadenceTest {
     private val idleMs = 15_000L
 
     @Test
-    fun screenOffIdlesWithAReceiverAndScreenReturnEndsTheWait() = runBlocking {
-        assertEquals(idleMs, bankingPollWaitMs(false, true, pollMs, idleMs))
-        assertEquals(pollMs, bankingPollWaitMs(true, true, pollMs, idleMs))
+    fun screenOffWithNothingPausedWaitsOnlyForTheScreen() = runBlocking {
+        assertNull(bankingPollWaitMs(false, true, paused = false, pollMs = pollMs, idleMs = idleMs))
+        assertEquals(pollMs, bankingPollWaitMs(true, true, paused = false, pollMs = pollMs, idleMs = idleMs))
         val wake = Channel<Unit>(Channel.CONFLATED)
-        val waiting = async(start = CoroutineStart.UNDISPATCHED) { awaitScreenWake(idleMs, wake) }
+        val waiting = async(start = CoroutineStart.UNDISPATCHED) { awaitScreenWake(null, wake) }
         assertFalse(waiting.isCompleted)
         wake.trySend(Unit)
         assertTrue(waiting.await())
@@ -32,9 +32,29 @@ class BankingPollCadenceTest {
     }
 
     @Test
+    fun screenOffWhilePausedKeepsTheIdleWaitSoThePauseStillEnds() = runBlocking {
+        assertEquals(idleMs, bankingPollWaitMs(false, true, paused = true, pollMs = pollMs, idleMs = idleMs))
+        assertEquals(pollMs, bankingPollWaitMs(true, true, paused = true, pollMs = pollMs, idleMs = idleMs))
+        val wake = Channel<Unit>(Channel.CONFLATED)
+        val waiting = async(start = CoroutineStart.UNDISPATCHED) { awaitScreenWake(idleMs, wake) }
+        assertFalse(waiting.isCompleted)
+        wake.trySend(Unit)
+        assertTrue(waiting.await())
+    }
+
+    @Test
+    fun aScreenReturnBeforeTheWaitStillEndsIt() = runBlocking {
+        val wake = Channel<Unit>(Channel.CONFLATED)
+        wake.trySend(Unit)
+        assertTrue(withTimeout(1_000L) { awaitScreenWake(null, wake) })
+    }
+
+    @Test
     fun receiverFailureKeepsTheShortPollAndTimeoutDoesNotReportAWake() = runBlocking {
-        assertEquals(pollMs, bankingPollWaitMs(false, false, pollMs, idleMs))
-        assertEquals(pollMs, bankingPollWaitMs(true, false, pollMs, idleMs))
+        for (paused in listOf(false, true)) {
+            assertEquals(pollMs, bankingPollWaitMs(false, false, paused = paused, pollMs = pollMs, idleMs = idleMs))
+            assertEquals(pollMs, bankingPollWaitMs(true, false, paused = paused, pollMs = pollMs, idleMs = idleMs))
+        }
         assertFalse(awaitScreenWake(1L, Channel(Channel.CONFLATED)))
     }
 

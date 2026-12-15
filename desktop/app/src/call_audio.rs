@@ -40,7 +40,7 @@ struct State {
     phase: Phase,
     /// The PC's microphone, going into the call.
     #[cfg(any(windows, target_os = "macos"))]
-    recorder: Option<crate::win::audio_in::Recorder>,
+    recorder: Option<crate::platform::audio_in::Recorder>,
     uplink: Option<Arc<nectarlink_core::MirrorStream>>,
 }
 
@@ -95,6 +95,8 @@ pub fn start(device: DeviceId) {
             });
             return;
         }
+        // The call plays from these speakers now: not at a volume lowered for it (#1090).
+        crate::calls::call_sound_here();
         let uplink = match node.call_audio_open(device, true).await {
             Ok(stream) => Arc::new(stream),
             Err(e) => {
@@ -130,14 +132,14 @@ pub fn start(device: DeviceId) {
 }
 
 #[cfg(any(windows, target_os = "macos"))]
-pub(crate) use crate::win::audio_in::MicError;
+pub(crate) use crate::platform::audio_in::MicError;
 
 /// Why the PC's microphone can't be used, asking for access first (macOS asks the first
 /// time); None when it can, and off Windows and macOS, where the sound never moves here.
 async fn microphone_refused() -> Option<MicError> {
     #[cfg(any(windows, target_os = "macos"))]
     {
-        tokio::task::spawn_blocking(crate::win::audio_in::request_access).await.ok()?.err()
+        tokio::task::spawn_blocking(crate::platform::audio_in::request_access).await.ok()?.err()
     }
     #[cfg(not(any(windows, target_os = "macos")))]
     {
@@ -177,7 +179,7 @@ pub(crate) fn mic_message(e: &MicError) -> String {
         MicError::Missing => tr!("Calls", "No microphone on this PC to talk with."),
         MicError::Other(_) => tr!(
             "Calls",
-            "The PC's microphone couldn't be started. Pick another one in Settings › Camera & Audio › Microphone for calls, or try again."
+            "The PC's microphone couldn't be started. Pick another one in Settings › Calls › Microphone for calls, or try again."
         ),
     }
 }
@@ -198,7 +200,9 @@ fn record_into(uplink: &Arc<nectarlink_core::MirrorStream>, device: DeviceId) ->
 
 /// Records the chosen microphone into `uplink`. Blocks a moment.
 #[cfg(any(windows, target_os = "macos"))]
-fn recorder(uplink: &Arc<nectarlink_core::MirrorStream>) -> Result<crate::win::audio_in::Recorder, MicError> {
+fn recorder(
+    uplink: &Arc<nectarlink_core::MirrorStream>,
+) -> Result<crate::platform::audio_in::Recorder, MicError> {
     let stream = uplink.clone();
     recorder_with(move |time_us, pcm| {
         stream.send(nectarlink_core::PacketKind::Frame, time_us, pcm);
@@ -212,10 +216,10 @@ fn recorder(uplink: &Arc<nectarlink_core::MirrorStream>) -> Result<crate::win::a
 #[cfg(any(windows, target_os = "macos"))]
 pub(crate) fn recorder_with(
     mut on_pcm: impl FnMut(u64, Vec<u8>) + Send + 'static,
-) -> Result<crate::win::audio_in::Recorder, MicError> {
+) -> Result<crate::platform::audio_in::Recorder, MicError> {
     let rate = nectarlink_core::CALLS_AUDIO_RATE;
     let mut samples = 0u64;
-    crate::win::audio_in::Recorder::start(chosen_mic(), rate, move |pcm| {
+    crate::platform::audio_in::Recorder::start(chosen_mic(), rate, move |pcm| {
         let time_us = samples * 1_000_000 / u64::from(rate);
         samples += pcm.len() as u64 / 2;
         on_pcm(time_us, pcm);
@@ -255,7 +259,7 @@ pub fn chosen_mic() -> Option<String> {
 /// it's there, else Windows' default communications microphone.
 pub fn mics() -> (Vec<nectarlink_core::AudioOutputDevice>, Option<String>) {
     #[cfg(any(windows, target_os = "macos"))]
-    let devices = crate::win::audio::input_devices();
+    let devices = crate::platform::audio::input_devices();
     #[cfg(not(any(windows, target_os = "macos")))]
     let devices: Vec<nectarlink_core::AudioOutputDevice> = Vec::new();
     let chosen = chosen_mic().filter(|id| devices.iter().any(|d| &d.id == id));
@@ -278,10 +282,8 @@ pub fn set_mic(id: String) {
             show_message(mic_message(&e));
         }
     });
-    let dir = &core_host::host().data_dir;
-    let mut settings = crate::settings::Settings::load(dir);
-    settings.call_mic = Some(id);
-    if let Err(e) = settings.save(dir) {
+    let saved = crate::settings::Settings::update(&core_host::host().data_dir, |s| s.call_mic = Some(id));
+    if let Err(e) = saved {
         tracing::warn!(error = %e, "can't save the call microphone");
     }
     #[cfg(any(windows, target_os = "macos"))]
@@ -350,6 +352,20 @@ pub fn end(device: DeviceId) -> bool {
     true
 }
 
+/// The phone stopped carrying the call's sound by itself while the call went
+/// on (#1183): its system stopped letting NectarLink reach the sound. The
+/// sound is back on the phone, and the person hears why instead of seeing it
+/// flip back with no word.
+pub fn lost(device: DeviceId) {
+    end(device);
+    if crate::calls::active(device).is_some() {
+        show_message(tr!(
+            "Calls",
+            "The call's sound went back to the phone because the phone stopped sending it. Some phones don't let apps keep a call's sound."
+        ));
+    }
+}
+
 fn set_phase(phase: Phase) {
     state(|s| s.phase = phase);
     core_host::host().hub.changed(Changes::CALLS);
@@ -366,7 +382,7 @@ pub fn sink(peer: &DeviceId) -> Option<Arc<dyn MicSink>> {
 struct Sink {
     peer: DeviceId,
     #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
-    player: Mutex<Option<crate::win::audio_out::Player>>,
+    player: Mutex<Option<crate::platform::audio_out::Player>>,
     #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     player: Mutex<Option<()>>,
 }
@@ -376,7 +392,7 @@ impl MicSink for Sink {
         // Plays on the default output; on speakers the microphone hears
         // the other party too (no echo cancelling), so headphones work best.
         #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
-        match crate::win::audio_out::Player::start(config.rate, u16::from(config.channels)) {
+        match crate::platform::audio_out::Player::start(config.rate, u16::from(config.channels)) {
             Ok(player) => *self.player.lock().unwrap_or_else(|e| e.into_inner()) = Some(player),
             Err(e) => tracing::warn!(error = %e, "can't play the call"),
         }

@@ -15,6 +15,14 @@
 //! in [`BLOCK_AFTER_RUNS`] separate runs (one bad moment, a busy GPU, doesn't
 //! turn it off), is tried again after [`RETRY_AFTER_DAYS`] or a driver
 //! update, and is forgotten once it works.
+//!
+//! A hardware encoder can also crash the app inside its own DLL (#1282: AMD's
+//! `amdh264enc64.dll`), which no error code tells. While one is in use, a
+//! note of it stays in [`IN_USE_FILE`]; the next start reads it, and when the
+//! last run crashed in that encoder's DLL (or the vendor runtime it drives),
+//! the encoder is skipped from then on in both modes, as if it had failed in
+//! [`BLOCK_AFTER_RUNS`] runs, and the log says so. It's tried again after
+//! [`RETRY_AFTER_DAYS`] or a driver update, like any other.
 
 use std::{
     collections::HashMap,
@@ -27,6 +35,10 @@ use serde::{Deserialize, Serialize};
 
 /// The file, in the app's data folder.
 pub const FILE_NAME: &str = "video-encoders.json";
+/// The hardware encoders in use right now, beside [`FILE_NAME`]; gone when none is.
+pub const IN_USE_FILE: &str = "video-encoder-in-use.json";
+/// What a crash in an encoder is remembered as (`stage`).
+const CRASHED: &str = "crashed";
 /// Bumped whenever the code driving encoders changes in a way that could
 /// make one that failed work, so failures seen by older code don't count.
 pub const LOGIC_VERSION: u32 = 1;
@@ -148,6 +160,17 @@ struct File {
     entries: Vec<Entry>,
 }
 
+/// A hardware encoder in use, as [`IN_USE_FILE`] keeps it: enough to skip it
+/// after a crash, and the DLL it's in to tell whether the crash was its.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InUse {
+    pub clsid: String,
+    pub codec: String,
+    pub adapter: Adapter,
+    /// The DLL's file name (`amdh264enc64.dll`), from the encoder's registration.
+    pub dll: Option<String>,
+}
+
 /// The memory: this run's failures and the file's.
 #[derive(Debug)]
 pub struct Memory {
@@ -156,6 +179,9 @@ pub struct Memory {
     /// This run's failures, and when.
     this_run: HashMap<RunKey, Instant>,
     entries: Vec<Entry>,
+    /// The hardware encoders in use, by the token [`Memory::begin_use`] gave.
+    in_use: Vec<(u64, InUse)>,
+    next_token: u64,
 }
 
 impl Memory {
@@ -169,7 +195,95 @@ impl Memory {
             .filter(|file| file.version == FILE_VERSION)
             .map(|file| file.entries)
             .unwrap_or_default();
-        Memory { path, run, this_run: HashMap::new(), entries }
+        Memory { path, run, this_run: HashMap::new(), entries, in_use: Vec::new(), next_token: 0 }
+    }
+
+    /// The encoder `key` stands for is about to be loaded and used, from its
+    /// `dll`: noted in [`IN_USE_FILE`] until [`Memory::end_use`] with the
+    /// token this returns. None for an encoder whose GPU can't be told
+    /// across runs: nothing to remember it by.
+    pub fn begin_use(&mut self, key: &EncoderKey, dll: Option<String>) -> Option<u64> {
+        let adapter = key.adapter?;
+        self.next_token += 1;
+        let token = self.next_token;
+        let used = InUse { clsid: key.clsid.clone(), codec: key.codec.clone(), adapter, dll };
+        self.in_use.push((token, used));
+        self.save_in_use();
+        Some(token)
+    }
+
+    /// The encoder [`Memory::begin_use`] gave `token` for is shut down.
+    pub fn end_use(&mut self, token: u64) {
+        let before = self.in_use.len();
+        self.in_use.retain(|(t, _)| *t != token);
+        if self.in_use.len() != before {
+            self.save_in_use();
+        }
+    }
+
+    /// The last run crashed with exception `code` in `encoder`: skipped from
+    /// now on, in both modes, until [`RETRY_AFTER_DAYS`] after `today` or a
+    /// driver update.
+    pub fn record_crash(&mut self, encoder: &InUse, code: i32, today: u64) {
+        let run = self.run;
+        for surface in [Surface::Gpu, Surface::Cpu] {
+            let key = EncoderKey {
+                clsid: encoder.clsid.clone(),
+                codec: encoder.codec.clone(),
+                surface,
+                luid: 0,
+                adapter: Some(encoder.adapter),
+            };
+            match self.entries.iter_mut().find(|entry| entry.matches(&key)) {
+                Some(entry) => {
+                    entry.runs = entry.runs.max(BLOCK_AFTER_RUNS);
+                    entry.run = run;
+                    entry.stage = CRASHED.to_owned();
+                    entry.error = code;
+                    entry.last_day = today;
+                }
+                None => self.entries.push(Entry {
+                    clsid: key.clsid,
+                    codec: key.codec,
+                    surface,
+                    adapter: encoder.adapter,
+                    logic: LOGIC_VERSION,
+                    stage: CRASHED.to_owned(),
+                    error: code,
+                    runs: BLOCK_AFTER_RUNS,
+                    run,
+                    first_day: today,
+                    last_day: today,
+                }),
+            }
+        }
+        if self.entries.len() > MAX_ENTRIES {
+            self.entries.sort_by_key(|entry| std::cmp::Reverse(entry.last_day));
+            self.entries.truncate(MAX_ENTRIES);
+        }
+        self.save();
+    }
+
+    fn save_in_use(&self) {
+        let Some(path) = self.path.as_deref().map(|path| path.with_file_name(IN_USE_FILE)) else {
+            return;
+        };
+        let result = if self.in_use.is_empty() {
+            match std::fs::remove_file(&path) {
+                Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error),
+                _ => Ok(()),
+            }
+        } else {
+            let used: Vec<&InUse> = self.in_use.iter().map(|(_, used)| used).collect();
+            serde_json::to_vec(&used).map_err(std::io::Error::from).and_then(|bytes| {
+                let tmp = path.with_extension(format!("json.{}.tmp", std::process::id()));
+                std::fs::write(&tmp, bytes)?;
+                std::fs::rename(&tmp, &path)
+            })
+        };
+        if let Err(error) = result {
+            tracing::debug!(%error, "can't note the video encoder in use");
+        }
     }
 
     /// Whether to skip the encoder `key` stands for, on `today` at `now`.
@@ -276,6 +390,75 @@ fn write_atomically(path: &Path, file: &File) -> std::io::Result<()> {
     std::fs::rename(&tmp, path)
 }
 
+/// The hardware encoders the last run had in use when it ended, from
+/// `data_dir`. The note goes either way, so it's never read twice.
+pub fn take_in_use(data_dir: &Path) -> Vec<InUse> {
+    let path = data_dir.join(IN_USE_FILE);
+    let Ok(bytes) = std::fs::read(&path) else { return Vec::new() };
+    let _ = std::fs::remove_file(&path);
+    serde_json::from_slice(&bytes).unwrap_or_default()
+}
+
+/// Runtimes the vendors' encoder DLLs drive, by GPU vendor: a crash in one
+/// while that vendor's encoder was in use is the encoder's too.
+const VENDOR_RUNTIMES: [(u32, &str); 3] =
+    [(0x1002, "amfrt64.dll"), (0x10DE, "nvencodeapi64.dll"), (0x8086, "libmfxhw64.dll")];
+
+/// Whether a crash at `location` (`amdh264enc64.dll+0x1a2b`) with the stack
+/// `frames` (`a.dll+0x10, b.dll+0x20`, innermost first) was in `encoder`: in
+/// its DLL, at the top or anywhere down the stack, or in its vendor's
+/// encoding runtime at the top.
+pub fn crashed_in(encoder: &InUse, location: &str, frames: Option<&str>) -> bool {
+    let module = |place: &str| place.trim().rsplit_once("+0x").map(|(module, _)| module.to_ascii_lowercase());
+    let top = module(location);
+    let dll = encoder.dll.as_deref().map(str::to_ascii_lowercase).filter(|dll| !dll.is_empty());
+    if let Some(dll) = &dll {
+        let in_stack =
+            frames.is_some_and(|frames| frames.split(',').any(|f| module(f).as_ref() == Some(dll)));
+        if top.as_ref() == Some(dll) || in_stack {
+            return true;
+        }
+    }
+    top.is_some_and(|top| {
+        VENDOR_RUNTIMES.iter().any(|&(vendor, runtime)| vendor == encoder.adapter.vendor && top == runtime)
+    })
+}
+
+/// The exception code in a native crash record's message (`exception
+/// c0000005`, maybe with more after it), or 0.
+pub fn exception_code(message: &str) -> i32 {
+    message
+        .strip_prefix("exception ")
+        .and_then(|rest| rest.get(..8))
+        .and_then(|hex| u32::from_str_radix(hex, 16).ok())
+        .map_or(0, |code| code as i32)
+}
+
+/// The last run crashed (`location`, `frames`, exception `code`, as its crash
+/// record has them) with `in_use` in use: each encoder it crashed in is
+/// skipped from now on, and the log says which. Called once at startup with
+/// the app's `data_dir`.
+pub fn blame_crash(data_dir: &Path, in_use: &[InUse], location: &str, frames: Option<&str>, code: i32) {
+    let blamed: Vec<&InUse> = in_use.iter().filter(|used| crashed_in(used, location, frames)).collect();
+    if blamed.is_empty() {
+        return;
+    }
+    let today = today();
+    with_in(Some(data_dir), |memory| {
+        for encoder in blamed {
+            tracing::warn!(
+                codec = encoder.codec,
+                code = encoder.clsid,
+                dll = encoder.dll.as_deref().unwrap_or("unknown"),
+                vendor = encoder.adapter.vendor,
+                gpu_device = encoder.adapter.device,
+                "a video encoder crashed the last run; screen sharing skips it and uses another encoder or software"
+            );
+            memory.record_crash(encoder, code, today);
+        }
+    });
+}
+
 /// Days since 1970, UTC.
 pub fn today() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_secs() / 86_400)
@@ -284,6 +467,12 @@ pub fn today() -> u64 {
 /// The app's memory, read once from the data folder (this run only when
 /// there is none, as in tests).
 pub fn with<R>(f: impl FnOnce(&mut Memory) -> R) -> R {
+    with_in(None, f)
+}
+
+/// [`with`], reading the memory from `data_dir` if it isn't read yet: at
+/// startup, before the app's data folder is known to [`with`].
+fn with_in<R>(data_dir: Option<&Path>, f: impl FnOnce(&mut Memory) -> R) -> R {
     static MEMORY: Mutex<Option<Memory>> = Mutex::new(None);
     static RUN: OnceLock<u64> = OnceLock::new();
     let run = *RUN.get_or_init(|| {
@@ -292,7 +481,8 @@ pub fn with<R>(f: impl FnOnce(&mut Memory) -> R) -> R {
     });
     let mut memory = MEMORY.lock().unwrap_or_else(|e| e.into_inner());
     let memory = memory.get_or_insert_with(|| {
-        Memory::load(crate::core_host::try_data_dir().map(|dir| dir.join(FILE_NAME)), run)
+        let dir = data_dir.or(crate::core_host::try_data_dir());
+        Memory::load(dir.map(|dir| dir.join(FILE_NAME)), run)
     });
     f(memory)
 }
@@ -469,6 +659,133 @@ mod tests {
         assert!(!path.exists());
         memory.record_success(&unknown);
         assert_eq!(memory.skip(&unknown, DAY, at(0)), None);
+    }
+
+    fn amd_encoder() -> InUse {
+        InUse {
+            clsid: "ADC9BC80-0F41-46C6-AB75-D693D793597D".into(),
+            codec: "h264".into(),
+            adapter: Adapter {
+                vendor: 0x1002,
+                device: 0x73df,
+                subsys: 0x2406_1849,
+                driver: [31, 0, 24033, 1003],
+            },
+            dll: Some("amdh264enc64.dll".into()),
+        }
+    }
+
+    fn key_of(encoder: &InUse, surface: Surface) -> EncoderKey {
+        EncoderKey {
+            clsid: encoder.clsid.clone(),
+            codec: encoder.codec.clone(),
+            surface,
+            luid: 7,
+            adapter: Some(encoder.adapter),
+        }
+    }
+
+    #[test]
+    fn a_crash_in_the_encoders_dll_is_the_encoders() {
+        let amd = amd_encoder();
+        // #1282, as 0.1.6 reported it, and as a crash note has it.
+        assert!(crashed_in(&amd, "amdh264enc64.dll+0x0", None));
+        assert!(crashed_in(&amd, "AMDH264ENC64.DLL+0x1a2b", None));
+        assert!(crashed_in(
+            &amd,
+            "ntdll.dll+0x9f1c",
+            Some("ntdll.dll+0x9f1c, amdh264enc64.dll+0x4410, mfplat.dll+0x10")
+        ));
+        assert!(crashed_in(&amd, "amfrt64.dll+0x2c0", None), "AMD's runtime under it");
+    }
+
+    #[test]
+    fn the_exception_code_is_read_from_the_record() {
+        assert_eq!(exception_code("exception c0000005"), 0xC000_0005_u32 as i32);
+        assert_eq!(exception_code("exception c0000005 (read null+0x10)"), 0xC000_0005_u32 as i32);
+        assert_eq!(exception_code("exception <unknown>"), 0);
+        assert_eq!(exception_code("panicked"), 0);
+    }
+
+    #[test]
+    fn a_crash_elsewhere_is_not_the_encoders() {
+        let amd = amd_encoder();
+        assert!(!crashed_in(&amd, "Qt6Quick.dll+0x1a2b3c", Some("Qt6Quick.dll+0x1a2b3c, Qt6Gui.dll+0x10")));
+        assert!(!crashed_in(&amd, "nvencodeapi64.dll+0x10", None), "another vendor's runtime");
+        assert!(!crashed_in(&amd, "unknown", None));
+        assert!(!crashed_in(&amd, "", None));
+        let unknown_dll = InUse { dll: None, ..amd.clone() };
+        assert!(!crashed_in(&unknown_dll, "amdh264enc64.dll+0x0", None), "nothing to tell it by");
+        assert!(crashed_in(&unknown_dll, "amfrt64.dll+0x0", None));
+    }
+
+    #[test]
+    fn a_crashed_encoder_is_skipped_at_once_in_both_modes_and_tried_again_later() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(FILE_NAME);
+        let amd = amd_encoder();
+        Memory::load(Some(path.clone()), 1).record_crash(&amd, 0xC000_0005_u32 as i32, DAY);
+
+        let next = Memory::load(Some(path.clone()), 2);
+        assert_eq!(next.skip(&key_of(&amd, Surface::Gpu), DAY, at(0)), Some(Skip::FailedBefore));
+        assert_eq!(next.skip(&key_of(&amd, Surface::Cpu), DAY, at(0)), Some(Skip::FailedBefore));
+        assert_eq!(next.entries[0].stage, CRASHED);
+        assert_eq!(next.entries[0].error, 0xC000_0005_u32 as i32);
+        assert_eq!(next.skip(&key_of(&amd, Surface::Gpu), DAY + RETRY_AFTER_DAYS, at(0)), None);
+        let mut updated = key_of(&amd, Surface::Gpu);
+        updated.adapter.as_mut().unwrap().driver = [32, 0, 1, 1];
+        assert_eq!(next.skip(&updated, DAY, at(0)), None, "a new driver is tried");
+        let mut hevc = key_of(&amd, Surface::Gpu);
+        hevc.codec = "h265".into();
+        assert_eq!(next.skip(&hevc, DAY, at(0)), None, "its other codecs are their own");
+    }
+
+    #[test]
+    fn a_crash_after_one_failed_run_blocks_rather_than_counting_once() {
+        let amd = amd_encoder();
+        let mut memory = Memory::load(None, 1);
+        memory.record_failure(&key_of(&amd, Surface::Gpu), "output_wait", 1, DAY, at(0));
+        memory.this_run.clear();
+        memory.record_crash(&amd, 1, DAY);
+        assert_eq!(memory.entries.len(), 2, "one per mode");
+        assert_eq!(memory.skip(&key_of(&amd, Surface::Gpu), DAY, at(0)), Some(Skip::FailedBefore));
+    }
+
+    #[test]
+    fn the_encoders_in_use_are_noted_until_they_end() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(FILE_NAME);
+        let amd = amd_encoder();
+        let mut memory = Memory::load(Some(path), 1);
+        let first = memory.begin_use(&key_of(&amd, Surface::Gpu), amd.dll.clone()).unwrap();
+        let second = memory.begin_use(&key_of(&amd, Surface::Cpu), None).unwrap();
+        assert_ne!(first, second);
+        memory.end_use(first);
+        // As if the app crashed now.
+        let noted = std::fs::read(dir.path().join(IN_USE_FILE)).unwrap();
+        assert_eq!(
+            serde_json::from_slice::<Vec<InUse>>(&noted).unwrap(),
+            [InUse { dll: None, ..amd.clone() }]
+        );
+        memory.end_use(second);
+        assert!(!dir.path().join(IN_USE_FILE).exists(), "gone once none is in use");
+
+        let mut unknown = key_of(&amd, Surface::Gpu);
+        unknown.adapter = None;
+        assert_eq!(memory.begin_use(&unknown, None), None, "nothing to remember it by");
+    }
+
+    #[test]
+    fn the_note_is_taken_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let amd = amd_encoder();
+        let mut memory = Memory::load(Some(dir.path().join(FILE_NAME)), 1);
+        memory.begin_use(&key_of(&amd, Surface::Gpu), amd.dll.clone()).unwrap();
+        assert_eq!(take_in_use(dir.path()), [amd]);
+        assert!(take_in_use(dir.path()).is_empty());
+        std::fs::write(dir.path().join(IN_USE_FILE), "not json").unwrap();
+        assert!(take_in_use(dir.path()).is_empty());
+        assert!(!dir.path().join(IN_USE_FILE).exists());
     }
 
     #[test]

@@ -5,15 +5,18 @@ import android.content.Context
 import android.hardware.biometrics.BiometricManager
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyInfo
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.Log
 import androidx.annotation.RequiresApi
+import app.nectarlink.core.UnlockRefusal
 import java.security.KeyStore
 import java.security.MessageDigest
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
+import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 
 /**
@@ -62,7 +65,7 @@ object UnlockKeys {
         store.deleteEntry(alias)
         val (cipher, strongBox) = strongBoxOrNot(
             make = { strongBox ->
-                val key = generate(alias, strongBox)
+                val key = generate(store, alias, strongBox)
                 Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key) }
             },
             strongBoxFailed = { e ->
@@ -96,8 +99,30 @@ object UnlockKeys {
         }
     }
 
+    /**
+     * Returns [key] when [isEnforced] confirms the hardware enforces its user-authentication
+     * requirement; otherwise runs [onRefused] to remove the key and throws [UnlockRefusal.Unsupported].
+     */
+    internal fun <T> requireHardwareEnforced(
+        key: T,
+        onRefused: () -> Unit,
+        isEnforced: (T) -> Boolean,
+    ): T {
+        val enforced = try {
+            isEnforced(key)
+        } catch (e: Exception) {
+            onRefused()
+            throw e
+        }
+        if (!enforced) {
+            onRefused()
+            throw UnlockRefusal.Unsupported()
+        }
+        return key
+    }
+
     @RequiresApi(Build.VERSION_CODES.R)
-    private fun generate(alias: String, strongBox: Boolean): SecretKey {
+    private fun generate(store: KeyStore, alias: String, strongBox: Boolean): SecretKey {
         val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
@@ -108,9 +133,14 @@ object UnlockKeys {
             .setInvalidatedByBiometricEnrollment(true)
             .setIsStrongBoxBacked(strongBox)
             .build()
-        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, STORE).run {
+        val key = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, STORE).run {
             init(spec)
             generateKey()
+        }
+        return requireHardwareEnforced(key, onRefused = { runCatching { store.deleteEntry(alias) } }) { generated ->
+            val info = SecretKeyFactory.getInstance(KeyProperties.KEY_ALGORITHM_AES, STORE)
+                .getKeySpec(generated, KeyInfo::class.java) as KeyInfo
+            info.isUserAuthenticationRequirementEnforcedBySecureHardware
         }
     }
 

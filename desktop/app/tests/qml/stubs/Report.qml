@@ -33,4 +33,7 @@ QtObject {
     function openOnGithub() { githubOpened++; return true }
     function send() { sends++; sentIssue = 412; sendState = "filed" }
     function openSentIssue() { return sentIssue > 0 }
+
+    // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
+    function openConversations(rid) {}
 }

@@ -212,10 +212,14 @@ impl QueuedFileSpec {
 pub enum QueuePayload {
     Files {
         files: Vec<QueuedFileSpec>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        share_on_arrival: bool,
     },
     Folder {
         root_name: String,
         files: Vec<QueuedFileSpec>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        share_on_arrival: bool,
     },
     Clipboard {
         text: String,
@@ -223,11 +227,19 @@ pub enum QueuePayload {
         html: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         rtf: Option<String>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        skip_history: bool,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        no_history: bool,
     },
     ClipboardImage {
         mime: String,
         width: u32,
         height: u32,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        skip_history: bool,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        no_history: bool,
     },
     Link {
         url: String,
@@ -253,6 +265,13 @@ pub enum QueuePayload {
 }
 
 impl QueuePayload {
+    pub(crate) fn share_on_arrival(&self) -> bool {
+        matches!(
+            self,
+            Self::Files { share_on_arrival: true, .. } | Self::Folder { share_on_arrival: true, .. }
+        )
+    }
+
     /// The bytes NectarLink holds a copy of for this item, the only ones the
     /// queue's 10 GiB cap counts: files copied into `queue_staging` and a
     /// clipboard image's data. Files sent from their own path take no space.
@@ -262,7 +281,7 @@ impl QueuePayload {
             files.iter().filter(|f| f.staged).map(|f| f.size).fold(0, u64::saturating_add)
         };
         match self {
-            QueuePayload::Files { files } | QueuePayload::Folder { files, .. } => staged(files),
+            QueuePayload::Files { files, .. } | QueuePayload::Folder { files, .. } => staged(files),
             QueuePayload::HandoffDocument { file, .. } | QueuePayload::Recording { file, .. } => {
                 staged(std::slice::from_ref(file))
             }
@@ -289,7 +308,7 @@ impl QueuePayload {
     #[must_use]
     pub fn files_vec(&self) -> Vec<QueuedFileSpec> {
         match self {
-            QueuePayload::Files { files } | QueuePayload::Folder { files, .. } => files.clone(),
+            QueuePayload::Files { files, .. } | QueuePayload::Folder { files, .. } => files.clone(),
             QueuePayload::HandoffDocument { file, .. } | QueuePayload::Recording { file, .. } => {
                 vec![file.clone()]
             }
@@ -300,7 +319,7 @@ impl QueuePayload {
     #[must_use]
     pub fn totals(&self, payload_blob: Option<&[u8]>) -> (u64, u32) {
         match self {
-            QueuePayload::Files { files } | QueuePayload::Folder { files, .. } => {
+            QueuePayload::Files { files, .. } | QueuePayload::Folder { files, .. } => {
                 let bytes = files.iter().map(|f| f.size).fold(0u64, u64::saturating_add);
                 let count = u32::try_from(files.len()).unwrap_or(u32::MAX);
                 (bytes, count)
@@ -328,7 +347,7 @@ impl QueuePayload {
 
     pub fn title_and_detail(&self) -> (String, String) {
         match self {
-            QueuePayload::Files { files } => {
+            QueuePayload::Files { files, .. } => {
                 let title = match files.len() {
                     0 => "Files".into(),
                     1 => files[0].name.clone(),
@@ -340,7 +359,7 @@ impl QueuePayload {
                 };
                 (title, detail)
             }
-            QueuePayload::Folder { root_name, files } => {
+            QueuePayload::Folder { root_name, files, .. } => {
                 let title = if root_name.trim().is_empty() {
                     files
                         .first()
@@ -369,7 +388,7 @@ impl QueuePayload {
                 };
                 (title, "Clipboard text".into())
             }
-            QueuePayload::ClipboardImage { mime, width, height } => {
+            QueuePayload::ClipboardImage { mime, width, height, .. } => {
                 let detail = if *width > 0 && *height > 0 {
                     format!("{mime} · {width}×{height}")
                 } else {
@@ -418,18 +437,6 @@ pub enum QueueStatus {
     Sending,
     Failed { error: String },
     Expired { error: String },
-}
-
-impl QueueStatus {
-    #[must_use]
-    pub const fn as_db_str(&self) -> &'static str {
-        match self {
-            QueueStatus::Waiting => "waiting",
-            QueueStatus::Sending => "sending",
-            QueueStatus::Failed { .. } => "failed",
-            QueueStatus::Expired { .. } => "expired",
-        }
-    }
 }
 
 /// An item in the persistent outgoing send queue.
@@ -722,7 +729,7 @@ pub struct UnlockEntry {
 }
 
 /// A paired device as stored on disk.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct PeerRecord {
     pub id: DeviceId,
     pub info: DeviceInfo,
@@ -798,6 +805,10 @@ pub(crate) struct Store {
     /// after the write succeeded, so a reader never sees a device the database
     /// no longer has. Lock order: `conn`, then this.
     peers: Mutex<Option<HashMap<DeviceId, Arc<PeerRecord>>>>,
+    /// The timeline limits, read once: every new timeline entry needs them.
+    /// Filled and replaced only while `conn` is held. Lock order: `conn`, then
+    /// this.
+    timeline_retention: Mutex<Option<TimelineRetention>>,
 }
 
 /// On Unix, takes the group's and others' access off NectarLink's data folder
@@ -890,6 +901,7 @@ impl Store {
             queue_seal: QueueSeal::default(),
             toggles: Mutex::default(),
             peers: Mutex::default(),
+            timeline_retention: Mutex::default(),
         })
     }
 
@@ -969,6 +981,22 @@ impl Store {
         self.peers.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    fn retention_cache(&self) -> MutexGuard<'_, Option<TimelineRetention>> {
+        self.timeline_retention.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// The timeline limits, from the cache or (filling it) from `c`. Call with
+    /// `conn` held.
+    fn cached_retention(&self, c: &Connection) -> rusqlite::Result<TimelineRetention> {
+        let mut cache = self.retention_cache();
+        if let Some(retention) = *cache {
+            return Ok(retention);
+        }
+        let retention = read_retention_conn(c)?;
+        *cache = Some(retention);
+        Ok(retention)
+    }
+
     /// Reads `id` again into the cached peers after a write to its row. Call
     /// with `conn` held (`c`), once the write is committed. Nothing to do
     /// before the first read; if the row can't be read the copy goes, and the
@@ -1020,7 +1048,8 @@ impl Store {
     ) -> Result<()> {
         let screen = encode_screen(info.screen.as_ref());
         self.with(|c| {
-            c.execute(
+            let tx = c.unchecked_transaction()?;
+            tx.execute(
                 "INSERT INTO peers (id, name, kind, os, os_ver, model, accent, paired_at, screen, install_id)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
                  ON CONFLICT(id) DO UPDATE SET
@@ -1043,7 +1072,8 @@ impl Store {
                     valid_install_id(info)
                 ],
             )?;
-            cleanup_peers(c, Some(id), skip_ids)?;
+            cleanup_peers_in_tx(&tx, Some(id), skip_ids)?;
+            tx.commit()?;
             // A stale copy of this device may be gone, toggles and all, and
             // with it any other identity of the same install: the next read
             // loads every device again.
@@ -1090,8 +1120,10 @@ impl Store {
                     screen,
                 ],
             )?;
+            // Only rows with another name: a device says its name on every
+            // reconnect, and rewriting the whole timeline each time was wasted.
             tx.execute(
-                "UPDATE timeline SET device_name = ?2 WHERE device_id = ?1",
+                "UPDATE timeline SET device_name = ?2 WHERE device_id = ?1 AND device_name != ?2",
                 params![id.as_bytes().as_slice(), info.name],
             )?;
             tx.commit()?;
@@ -1500,15 +1532,7 @@ impl Store {
         })?;
         // Its toggles went with it.
         self.toggle_cache().remove(id);
-        let dropped: Vec<(String, QueuePayload)> = rows
-            .into_iter()
-            .filter_map(|(id, json)| self.queue_seal.payload(&json).map(|p| (id, p)))
-            .collect();
-        // After the commit: files are only removed once nothing refers to them.
-        for (id, payload) in &dropped {
-            cleanup_staged_payload(self.data_dir.as_deref(), id, Some(payload));
-        }
-        Ok((existed, dropped))
+        Ok((existed, self.drop_staged(rows)))
     }
 
     pub fn get_peer(&self, id: &DeviceId) -> Result<Option<PeerRecord>> {
@@ -1545,10 +1569,29 @@ impl Store {
         Ok(self.peer(id)?.is_some())
     }
 
+    /// Every paired device, oldest pairing first, from the cached peers.
     pub fn list_peers(&self) -> Result<Vec<PeerRecord>> {
+        fn sorted(peers: &HashMap<DeviceId, Arc<PeerRecord>>) -> Vec<PeerRecord> {
+            let mut list: Vec<PeerRecord> = peers.values().map(|p| (**p).clone()).collect();
+            list.sort_by(|a, b| {
+                a.paired_at.cmp(&b.paired_at).then_with(|| a.id.as_bytes().cmp(b.id.as_bytes()))
+            });
+            list
+        }
+        if let Some(peers) = self.peer_cache().as_ref() {
+            return Ok(sorted(peers));
+        }
         self.with(|c| {
-            let mut stmt = c.prepare_cached(&format!("{SELECT} ORDER BY paired_at"))?;
-            stmt.query_map([], row_to_peer)?.collect()
+            let mut cache = self.peer_cache();
+            if cache.is_none() {
+                let mut stmt = c.prepare_cached(SELECT)?;
+                let peers = stmt
+                    .query_map([], row_to_peer)?
+                    .map(|peer| peer.map(|peer| (peer.id, Arc::new(peer))))
+                    .collect::<rusqlite::Result<HashMap<_, _>>>()?;
+                *cache = Some(peers);
+            }
+            Ok(cache.as_ref().map(sorted).unwrap_or_default())
         })
     }
 
@@ -1576,7 +1619,10 @@ impl Store {
     // ---- Timeline ----
 
     pub fn timeline_retention(&self) -> Result<TimelineRetention> {
-        self.with(read_retention_conn)
+        if let Some(retention) = *self.retention_cache() {
+            return Ok(retention);
+        }
+        self.with(|c| self.cached_retention(c))
     }
 
     pub fn set_timeline_retention(&self, retention: TimelineRetention, now_unix: i64) -> Result<()> {
@@ -1594,6 +1640,7 @@ impl Store {
             )?;
             purge_timeline_conn(&tx, now_unix, retention)?;
             tx.commit()?;
+            *self.retention_cache() = Some(retention);
             Ok(())
         })
     }
@@ -1601,7 +1648,7 @@ impl Store {
     pub fn insert_timeline(&self, entry: &NewTimelineEntry, now_unix: i64) -> Result<i64> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
-            let retention = read_retention_conn(&tx)?;
+            let retention = self.cached_retention(&tx)?;
             tx.execute(
                 "INSERT INTO timeline (
                     kind, device_id, device_name, incoming, timestamp,
@@ -1708,6 +1755,68 @@ impl Store {
                 params![device.as_bytes().as_slice(), ref_id],
             )
             .map(|n| n > 0)
+        })
+    }
+
+    /// Whether the chat with `device` has any notes on this device.
+    pub fn has_chat_notes(&self, device: &DeviceId) -> Result<bool> {
+        self.with(|c| {
+            c.query_row(
+                "SELECT EXISTS(SELECT 1 FROM timeline
+                 WHERE device_id = ?1 AND kind = 'message' AND ref_id GLOB 'chat:?*')",
+                [device.as_bytes().as_slice()],
+                |row| row.get(0),
+            )
+        })
+    }
+
+    /// Deletes every note of the chat with `device` here, and nothing else:
+    /// the files, photos and recordings sent between the two stay. Returns
+    /// how many went.
+    pub fn clear_chat_notes(&self, device: &DeviceId) -> Result<usize> {
+        self.with(|c| {
+            c.execute(
+                "DELETE FROM timeline WHERE device_id = ?1 AND kind = 'message' AND ref_id GLOB 'chat:?*'",
+                [device.as_bytes().as_slice()],
+            )
+        })
+    }
+
+    /// Keeps chat notes `days` days (`0`: no age limit of their own) and
+    /// deletes the older ones at once. Returns how many went.
+    pub fn set_chat_retention_days(&self, days: u32, now_unix: i64) -> Result<usize> {
+        self.with(|c| {
+            let tx = c.unchecked_transaction()?;
+            tx.execute(
+                "INSERT INTO meta (key, value) VALUES ('chat_max_days', ?1)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                [days.to_string()],
+            )?;
+            let removed = purge_chat_notes_conn(&tx, now_unix)?;
+            tx.commit()?;
+            Ok(removed)
+        })
+    }
+
+    /// Deletes the chat notes older than the kept days. Returns how many went.
+    pub fn purge_chat_notes(&self, now_unix: i64) -> Result<usize> {
+        self.with(|c| purge_chat_notes_conn(c, now_unix))
+    }
+
+    /// How many chat notes, in every chat, keeping them `days` days would
+    /// delete now: the ones older than that. `0` for `days == 0`.
+    pub fn count_chat_notes_older_than(&self, days: u32, now_unix: i64) -> Result<u64> {
+        if days == 0 || now_unix <= 0 {
+            return Ok(0);
+        }
+        self.with(|c| {
+            c.query_row(
+                "SELECT COUNT(*) FROM timeline WHERE kind = 'message' AND ref_id GLOB 'chat:?*'
+                 AND timestamp < ?1 - ?2 * 86400",
+                params![now_unix, i64::from(days)],
+                |row| row.get::<_, i64>(0),
+            )
+            .map(|n| u64::try_from(n).unwrap_or(0))
         })
     }
 
@@ -1819,158 +1928,56 @@ impl Store {
         app_icon: Option<&[u8]>,
         is_snapshot: bool,
     ) -> Result<Option<String>> {
-        let Some(conv) = &n.conversation else {
+        if !is_chat_notification(n) {
             return Ok(None);
-        };
-        if conv.messages.is_empty() || conv.title.trim().is_empty() {
-            return Ok(None);
-        };
-        let thread_id = chat_thread_id(&n.app, &conv.title);
-        let reply_action_id = n.actions.iter().find(|a| a.reply).map(|a| a.id.clone());
-        let Some(latest) = conv.messages.last() else {
-            return Ok(None);
-        };
-        let snippet = latest.text.clone();
-        let last_sender = if latest.self_sent { None } else { latest.sender.clone() };
-        let updated_ms = conv.messages.iter().map(|m| m.time).max().unwrap_or(n.when).max(n.when);
+        }
         let peer_str = peer.to_string();
-        let icon_bytes = app_icon.or(n.icon.as_deref());
-
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
-            let existing: Vec<(String, String, bool)> = {
-                let mut stmt = tx.prepare_cached(
-                    "SELECT IFNULL(sender, ''), text, self_sent
-                     FROM (
-                         SELECT id, sender, text, time_ms, self_sent
-                         FROM chat_messages
-                         WHERE peer = ?1 AND thread_id = ?2
-                         ORDER BY time_ms DESC, id DESC
-                         LIMIT 50
-                     )
-                     ORDER BY time_ms ASC, id ASC",
-                )?;
-                stmt.query_map(params![peer_str, thread_id], |r| {
-                    Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)? != 0))
-                })?
-                .collect::<rusqlite::Result<Vec<_>>>()?
-            };
-
-            let incoming_keys: Vec<(String, String, bool)> = conv
-                .messages
-                .iter()
-                .map(|m| (m.sender.clone().unwrap_or_default(), m.text.clone(), m.self_sent))
-                .collect();
-
-            let mut matched_prefix = 0usize;
-            for p in (1..=incoming_keys.len().min(existing.len())).rev() {
-                let prefix = &incoming_keys[..p];
-                if existing.windows(p).any(|w| w == prefix) {
-                    matched_prefix = p;
-                    break;
-                }
+            let thread = upsert_chat_notification_tx(&tx, &peer_str, n, app_icon, is_snapshot)?;
+            if let Some(thread_id) = &thread {
+                prune_chat_conn(&tx, &peer_str, thread_id)?;
             }
-
-            let mut new_incoming_count = 0i64;
-            for msg in conv.messages.iter().skip(matched_prefix) {
-                let exists: Option<i64> = tx
-                    .query_row(
-                        "SELECT id FROM chat_messages
-                         WHERE peer = ?1 AND thread_id = ?2
-                           AND IFNULL(sender, '') = IFNULL(?3, '')
-                           AND text = ?4
-                           AND self_sent = ?5
-                           AND (time_ms = ?6 OR (self_sent != 0 AND ABS(time_ms - ?6) <= 5000))
-                         LIMIT 1",
-                        params![
-                            peer_str,
-                            thread_id,
-                            msg.sender,
-                            msg.text,
-                            i64::from(msg.self_sent),
-                            msg.time,
-                        ],
-                        |r| r.get(0),
-                    )
-                    .optional()?;
-                if exists.is_none() {
-                    tx.execute(
-                        "INSERT INTO chat_messages (peer, thread_id, sender, text, time_ms, self_sent, avatar)
-                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-                        params![
-                            peer_str,
-                            thread_id,
-                            msg.sender,
-                            msg.text,
-                            msg.time,
-                            i64::from(msg.self_sent),
-                            msg.avatar,
-                        ],
-                    )?;
-                    if !msg.self_sent {
-                        new_incoming_count += 1;
-                    }
-                }
-            }
-
-            let snapshot_unread = new_incoming_count.min(conv.messages.len() as i64);
-            let initial_unread = if is_snapshot { snapshot_unread } else { new_incoming_count };
-            tx.execute(
-                "INSERT INTO chat_threads (
-                    peer, thread_id, app, app_name, notification_key, reply_action_id,
-                    title, is_group, snippet, last_sender, updated_ms, unread, active, avatar, app_icon
-                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 1, ?13, ?14)
-                 ON CONFLICT(peer, thread_id) DO UPDATE SET
-                    app = excluded.app,
-                    app_name = excluded.app_name,
-                    notification_key = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
-                        THEN excluded.notification_key ELSE chat_threads.notification_key END,
-                    reply_action_id = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
-                        THEN excluded.reply_action_id ELSE chat_threads.reply_action_id END,
-                    title = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
-                        THEN excluded.title ELSE chat_threads.title END,
-                    is_group = excluded.is_group,
-                    -- An older notification (a replay after reconnecting) doesn't
-                    -- replace what the newest one said.
-                    snippet = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
-                        THEN excluded.snippet ELSE chat_threads.snippet END,
-                    last_sender = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
-                        THEN excluded.last_sender ELSE chat_threads.last_sender END,
-                    updated_ms = MAX(chat_threads.updated_ms, excluded.updated_ms),
-                    unread = CASE
-                        WHEN ?15 != 0 THEN CASE
-                            WHEN ?16 > 0 THEN ?16
-                            ELSE chat_threads.unread
-                        END
-                        ELSE chat_threads.unread + ?17
-                    END,
-                    active = 1,
-                    avatar = COALESCE(excluded.avatar, chat_threads.avatar),
-                    app_icon = COALESCE(excluded.app_icon, chat_threads.app_icon)",
-                params![
-                    peer_str,
-                    thread_id,
-                    n.app,
-                    n.app_name,
-                    n.key,
-                    reply_action_id,
-                    conv.title.trim(),
-                    i64::from(conv.group),
-                    snippet,
-                    last_sender,
-                    updated_ms,
-                    initial_unread,
-                    conv.avatar,
-                    icon_bytes,
-                    i64::from(is_snapshot),
-                    snapshot_unread,
-                    new_incoming_count,
-                ],
-            )?;
-
-            prune_chat_conn(&tx, &peer_str, &thread_id)?;
             tx.commit()?;
-            Ok(Some(thread_id))
+            Ok(thread)
+        })
+    }
+
+    /// Records many notifications (a phone's snapshot after it connects) in one
+    /// transaction, pruning each touched thread and the thread list once at the
+    /// end instead of after every item. Returns the last thread that changed.
+    pub fn upsert_chat_notifications_batch(
+        &self,
+        peer: &DeviceId,
+        items: &[(Notification, Option<Vec<u8>>)],
+        is_snapshot: bool,
+    ) -> Result<Option<String>> {
+        if !items.iter().any(|(n, _)| is_chat_notification(n)) {
+            return Ok(None);
+        }
+        let peer_str = peer.to_string();
+        self.with(|c| {
+            let tx = c.unchecked_transaction()?;
+            let mut last_changed = None;
+            let mut touched: Vec<String> = Vec::new();
+            for (n, icon) in items {
+                if let Some(thread_id) =
+                    upsert_chat_notification_tx(&tx, &peer_str, n, icon.as_deref(), is_snapshot)?
+                {
+                    if !touched.contains(&thread_id) {
+                        touched.push(thread_id.clone());
+                    }
+                    last_changed = Some(thread_id);
+                }
+            }
+            for thread_id in &touched {
+                prune_chat_messages_conn(&tx, &peer_str, thread_id)?;
+            }
+            if !touched.is_empty() {
+                prune_chat_threads_conn(&tx, &peer_str)?;
+            }
+            tx.commit()?;
+            Ok(last_changed)
         })
     }
 
@@ -2626,30 +2633,45 @@ impl Store {
 
     /// Computes the earliest wakeup timestamp (`expires_at` across all waiting items, or
     /// `next_retry_ms` across waiting items for `online_peers`), or `None` if no items are waiting.
-    pub fn next_queue_wake_ms(&self, online_peers: &[DeviceId]) -> Result<Option<i64>> {
+    ///
+    /// Retries in a lane listed in `busy_lanes` are left out: that lane's worker is already
+    /// on it and wakes the coordinator when it stops, so counting them would only make the
+    /// coordinator spin while the worker is busy with something else in the same lane.
+    pub(crate) fn next_queue_wake_ms(
+        &self,
+        online_peers: &[DeviceId],
+        busy_lanes: &std::collections::HashSet<(DeviceId, QueueLane)>,
+    ) -> Result<Option<i64>> {
         self.with(|c| {
             let min_expire: Option<i64> = c
-                .query_row(
-                    "SELECT MIN(expires_at) FROM send_queue WHERE status = 'waiting'",
-                    [],
-                    |r| r.get(0),
-                )
+                .query_row("SELECT MIN(expires_at) FROM send_queue WHERE status = 'waiting'", [], |r| {
+                    r.get(0)
+                })
                 .optional()?
                 .flatten();
             let min_retry: Option<i64> = if online_peers.is_empty() {
                 None
             } else {
                 let mut stmt = c.prepare_cached(
-                    "SELECT peer_id, next_retry_ms FROM send_queue WHERE status = 'waiting' AND next_retry_ms > 0",
+                    "SELECT peer_id, kind, next_retry_ms FROM send_queue
+                     WHERE status = 'waiting' AND next_retry_ms > 0",
                 )?;
-                let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
-                let online_strs: BTreeSet<String> = online_peers.iter().map(ToString::to_string).collect();
+                let rows = stmt.query_map([], |r| {
+                    Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?))
+                })?;
                 let mut best: Option<i64> = None;
                 for row in rows {
-                    let (peer_str, retry_ms) = row?;
-                    if online_strs.contains(&peer_str) {
-                        best = Some(best.map_or(retry_ms, |b| b.min(retry_ms)));
+                    let (peer_str, kind, retry_ms) = row?;
+                    let Ok(peer) = peer_str.parse::<DeviceId>() else { continue };
+                    if !online_peers.contains(&peer) {
+                        continue;
                     }
+                    if let Some(kind) = QueueKind::from_str_opt(&kind)
+                        && busy_lanes.contains(&(peer, kind.lane()))
+                    {
+                        continue;
+                    }
+                    best = Some(best.map_or(retry_ms, |b| b.min(retry_ms)));
                 }
                 best
             };
@@ -2896,7 +2918,7 @@ impl Store {
     /// Removes all `'failed'` and `'expired'` items (for `peer` when `Some`, or all peers when `None`),
     /// cleans up their staged files, and returns their `(id, payload)` pairs.
     pub fn clear_finished_queue_items(&self, peer: Option<&DeviceId>) -> Result<Vec<(String, QueuePayload)>> {
-        let removed: Vec<(String, QueuePayload)> = self.with(|c| {
+        let rows: Vec<(String, String)> = self.with(|c| {
             let rows: Vec<(String, String)> = if let Some(p) = peer {
                 let peer_str = p.to_string();
                 let mut stmt = c.prepare_cached(
@@ -2924,15 +2946,25 @@ impl Store {
             } else {
                 c.execute("DELETE FROM send_queue WHERE status IN ('failed', 'expired')", [])?;
             }
-            Ok(rows
-                .into_iter()
-                .filter_map(|(id, json)| self.queue_seal.payload(&json).map(|p| (id, p)))
-                .collect())
+            Ok(rows)
         })?;
-        for (id, payload) in &removed {
-            cleanup_staged_payload(self.data_dir.as_deref(), id, Some(payload));
+        Ok(self.drop_staged(rows))
+    }
+
+    /// The payloads of queue rows just deleted, `(id, payload_json)`, once
+    /// their staged copies are removed. Each row's staging folder goes even
+    /// when its payload can't be read back; that row is left out of the list.
+    fn drop_staged(&self, rows: Vec<(String, String)>) -> Vec<(String, QueuePayload)> {
+        let mut dropped = Vec::with_capacity(rows.len());
+        // After the commit: files are only removed once nothing refers to them.
+        for (id, json) in rows {
+            let payload = self.queue_seal.payload(&json);
+            cleanup_staged_payload(self.data_dir.as_deref(), &id, payload.as_ref());
+            if let Some(payload) = payload {
+                dropped.push((id, payload));
+            }
         }
-        Ok(removed)
+        dropped
     }
 }
 
@@ -3119,6 +3151,163 @@ const SELECT_CHAT_THREADS: &str = "SELECT thread_id, app, app_name, notification
      title, is_group, snippet, last_sender, updated_ms, unread, active, avatar, app_icon \
      FROM chat_threads";
 
+/// Whether `n` is a conversation that has a thread: a titled
+/// `MessagingStyle` notification with at least one message.
+pub(crate) fn is_chat_notification(n: &Notification) -> bool {
+    n.conversation.as_ref().is_some_and(|c| !c.messages.is_empty() && !c.title.trim().is_empty())
+}
+
+/// Records one `MessagingStyle` notification in its thread (new messages and
+/// the thread's row) inside the caller's transaction `tx`, without pruning.
+/// Returns the thread, or `None` for a notification that isn't a conversation.
+fn upsert_chat_notification_tx(
+    tx: &Connection,
+    peer_str: &str,
+    n: &Notification,
+    app_icon: Option<&[u8]>,
+    is_snapshot: bool,
+) -> rusqlite::Result<Option<String>> {
+    let Some(conv) = &n.conversation else {
+        return Ok(None);
+    };
+    if conv.messages.is_empty() || conv.title.trim().is_empty() {
+        return Ok(None);
+    };
+    let thread_id = chat_thread_id(&n.app, &conv.title);
+    let reply_action_id = n.actions.iter().find(|a| a.reply).map(|a| a.id.clone());
+    let Some(latest) = conv.messages.last() else {
+        return Ok(None);
+    };
+    let snippet = latest.text.clone();
+    let last_sender = if latest.self_sent { None } else { latest.sender.clone() };
+    let updated_ms = conv.messages.iter().map(|m| m.time).max().unwrap_or(n.when).max(n.when);
+    let icon_bytes = app_icon.or(n.icon.as_deref());
+
+    let existing: Vec<(String, String, bool)> = {
+        let mut stmt = tx.prepare_cached(
+            "SELECT IFNULL(sender, ''), text, self_sent
+             FROM (
+                 SELECT id, sender, text, time_ms, self_sent
+                 FROM chat_messages
+                 WHERE peer = ?1 AND thread_id = ?2
+                 ORDER BY time_ms DESC, id DESC
+                 LIMIT 50
+             )
+             ORDER BY time_ms ASC, id ASC",
+        )?;
+        stmt.query_map(params![peer_str, thread_id], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)? != 0))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?
+    };
+
+    let incoming_keys: Vec<(String, String, bool)> = conv
+        .messages
+        .iter()
+        .map(|m| (m.sender.clone().unwrap_or_default(), m.text.clone(), m.self_sent))
+        .collect();
+
+    let mut matched_prefix = 0usize;
+    for p in (1..=incoming_keys.len().min(existing.len())).rev() {
+        let prefix = &incoming_keys[..p];
+        if existing.windows(p).any(|w| w == prefix) {
+            matched_prefix = p;
+            break;
+        }
+    }
+
+    let mut new_incoming_count = 0i64;
+    for msg in conv.messages.iter().skip(matched_prefix) {
+        let exists: Option<i64> = tx
+            .query_row(
+                "SELECT id FROM chat_messages
+                 WHERE peer = ?1 AND thread_id = ?2
+                   AND IFNULL(sender, '') = IFNULL(?3, '')
+                   AND text = ?4
+                   AND self_sent = ?5
+                   AND (time_ms = ?6 OR (self_sent != 0 AND ABS(time_ms - ?6) <= 5000))
+                 LIMIT 1",
+                params![peer_str, thread_id, msg.sender, msg.text, i64::from(msg.self_sent), msg.time,],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if exists.is_none() {
+            tx.execute(
+                "INSERT INTO chat_messages (peer, thread_id, sender, text, time_ms, self_sent, avatar)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![
+                    peer_str,
+                    thread_id,
+                    msg.sender,
+                    msg.text,
+                    msg.time,
+                    i64::from(msg.self_sent),
+                    msg.avatar,
+                ],
+            )?;
+            if !msg.self_sent {
+                new_incoming_count += 1;
+            }
+        }
+    }
+
+    let snapshot_unread = new_incoming_count.min(conv.messages.len() as i64);
+    let initial_unread = if is_snapshot { snapshot_unread } else { new_incoming_count };
+    tx.execute(
+        "INSERT INTO chat_threads (
+            peer, thread_id, app, app_name, notification_key, reply_action_id,
+            title, is_group, snippet, last_sender, updated_ms, unread, active, avatar, app_icon
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 1, ?13, ?14)
+         ON CONFLICT(peer, thread_id) DO UPDATE SET
+            app = excluded.app,
+            app_name = excluded.app_name,
+            notification_key = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
+                THEN excluded.notification_key ELSE chat_threads.notification_key END,
+            reply_action_id = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
+                THEN excluded.reply_action_id ELSE chat_threads.reply_action_id END,
+            title = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
+                THEN excluded.title ELSE chat_threads.title END,
+            is_group = excluded.is_group,
+            -- An older notification (a replay after reconnecting) doesn't
+            -- replace what the newest one said.
+            snippet = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
+                THEN excluded.snippet ELSE chat_threads.snippet END,
+            last_sender = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
+                THEN excluded.last_sender ELSE chat_threads.last_sender END,
+            updated_ms = MAX(chat_threads.updated_ms, excluded.updated_ms),
+            unread = CASE
+                WHEN ?15 != 0 THEN CASE
+                    WHEN ?16 > 0 THEN ?16
+                    ELSE chat_threads.unread
+                END
+                ELSE chat_threads.unread + ?17
+            END,
+            active = 1,
+            avatar = COALESCE(excluded.avatar, chat_threads.avatar),
+            app_icon = COALESCE(excluded.app_icon, chat_threads.app_icon)",
+        params![
+            peer_str,
+            thread_id,
+            n.app,
+            n.app_name,
+            n.key,
+            reply_action_id,
+            conv.title.trim(),
+            i64::from(conv.group),
+            snippet,
+            last_sender,
+            updated_ms,
+            initial_unread,
+            conv.avatar,
+            icon_bytes,
+            i64::from(is_snapshot),
+            snapshot_unread,
+            new_incoming_count,
+        ],
+    )?;
+    Ok(Some(thread_id))
+}
+
 fn prune_chat_messages_conn(c: &Connection, peer_str: &str, thread_id: &str) -> rusqlite::Result<()> {
     c.execute(
         "DELETE FROM chat_messages
@@ -3136,6 +3325,12 @@ fn prune_chat_messages_conn(c: &Connection, peer_str: &str, thread_id: &str) -> 
 
 fn prune_chat_conn(c: &Connection, peer_str: &str, thread_id: &str) -> rusqlite::Result<()> {
     prune_chat_messages_conn(c, peer_str, thread_id)?;
+    prune_chat_threads_conn(c, peer_str)
+}
+
+/// Drops `peer_str`'s threads that are too old or past the per-device limit,
+/// and any messages left without a thread.
+fn prune_chat_threads_conn(c: &Connection, peer_str: &str) -> rusqlite::Result<()> {
     let max_updated: Option<i64> = c
         .query_row("SELECT MAX(updated_ms) FROM chat_threads WHERE peer = ?1", [peer_str], |r| r.get(0))
         .optional()?
@@ -3233,6 +3428,7 @@ fn read_retention_conn(c: &Connection) -> rusqlite::Result<TimelineRetention> {
 }
 
 fn purge_timeline_conn(c: &Connection, now_unix: i64, retention: TimelineRetention) -> rusqlite::Result<()> {
+    purge_chat_notes_conn(c, now_unix)?;
     if retention.max_days > 0 && now_unix > 0 {
         let cutoff = now_unix.saturating_sub(i64::from(retention.max_days) * 86_400);
         c.execute("DELETE FROM timeline WHERE timestamp < ?1", [cutoff])?;
@@ -3253,6 +3449,20 @@ fn purge_timeline_conn(c: &Connection, now_unix: i64, retention: TimelineRetenti
         }
     }
     Ok(())
+}
+
+/// Deletes the chat notes older than `chat_max_days` (none while it's `0` or
+/// unset). Its cutoff is `count_chat_notes_older_than`'s.
+fn purge_chat_notes_conn(c: &Connection, now_unix: i64) -> rusqlite::Result<usize> {
+    if now_unix <= 0 {
+        return Ok(0);
+    }
+    c.execute(
+        "DELETE FROM timeline WHERE kind = 'message' AND ref_id GLOB 'chat:?*'
+         AND timestamp < (SELECT ?1 - CAST(value AS INTEGER) * 86400 FROM meta
+                          WHERE key = 'chat_max_days' AND CAST(value AS INTEGER) > 0)",
+        [now_unix],
+    )
 }
 
 fn escape_like(s: &str) -> String {
@@ -3368,6 +3578,7 @@ fn kind_to_str(kind: DeviceKind) -> &'static str {
         DeviceKind::Tablet => "tablet",
         DeviceKind::Desktop => "desktop",
         DeviceKind::Laptop => "laptop",
+        DeviceKind::Server => "server",
         DeviceKind::Unknown => "unknown",
     }
 }
@@ -3378,6 +3589,7 @@ fn kind_from_str(kind: &str) -> DeviceKind {
         "tablet" => DeviceKind::Tablet,
         "desktop" => DeviceKind::Desktop,
         "laptop" => DeviceKind::Laptop,
+        "server" => DeviceKind::Server,
         _ => DeviceKind::Unknown,
     }
 }
@@ -3409,6 +3621,16 @@ fn migrate(conn: &Connection) -> Result<()> {
 /// never do: two family phones of the same model often share a default name, and
 /// merging them would silently unpair one.
 fn cleanup_peers(
+    conn: &Connection,
+    keep_id: Option<&DeviceId>,
+    skip_ids: &[DeviceId],
+) -> rusqlite::Result<()> {
+    let tx = conn.unchecked_transaction()?;
+    cleanup_peers_in_tx(&tx, keep_id, skip_ids)?;
+    tx.commit()
+}
+
+fn cleanup_peers_in_tx(
     conn: &Connection,
     keep_id: Option<&DeviceId>,
     skip_ids: &[DeviceId],
@@ -3472,21 +3694,25 @@ fn cleanup_peers(
             let stale_str = row.id.to_string();
             // Unlocking with the phone is never carried over: the new identity is turned
             // on for it again by hand (ADR 0009).
-            let _ = conn.execute(
+            conn.execute(
                 "INSERT OR IGNORE INTO peer_toggles (peer, toggle, enabled)
                  SELECT ?1, toggle, enabled FROM peer_toggles WHERE peer = ?2 AND toggle <> 'unlock'",
                 params![winner_id.as_bytes().as_slice(), row.id.as_bytes().as_slice()],
-            );
-            let _ = conn.execute(
+            )?;
+            conn.execute(
                 "UPDATE timeline SET device_id = ?1 WHERE device_id = ?2",
                 params![winner_id.as_bytes().as_slice(), row.id.as_bytes().as_slice()],
-            );
-            let _ = conn.execute(
+            )?;
+            conn.execute(
                 "UPDATE send_queue SET peer_id = ?1 WHERE peer_id = ?2",
                 params![&winner_str, &stale_str],
-            );
-            let _ = conn.execute("DELETE FROM chat_messages WHERE peer = ?1", [&stale_str]);
-            let _ = conn.execute("DELETE FROM chat_threads WHERE peer = ?1", [&stale_str]);
+            )?;
+            conn.execute("DELETE FROM chat_messages WHERE peer = ?1", [&stale_str])?;
+            conn.execute("DELETE FROM chat_threads WHERE peer = ?1", [&stale_str])?;
+            // What unpairing removes of its settings too.
+            conn.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(&row.id)])?;
+            conn.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(&row.id)])?;
+            conn.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(&row.id)])?;
             conn.execute("DELETE FROM peers WHERE id = ?1", [row.id.as_bytes().as_slice()])?;
         }
     }
@@ -3737,6 +3963,110 @@ mod tests {
         assert!(store.edit_chat_note(&b, "chat:x", true, "changed").unwrap());
         assert!(store.delete_chat_note(&b, "chat:x").unwrap());
         assert_eq!(store.query_timeline(&TimelineQuery::default(), &[]).unwrap().entries.len(), 1);
+    }
+
+    fn chat_history_entry(device_id: DeviceId, timestamp: i64) -> NewTimelineEntry {
+        NewTimelineEntry {
+            kind: TimelineKind::Message,
+            device_id,
+            device_name: "Phone".into(),
+            incoming: true,
+            timestamp,
+            title: String::new(),
+            detail: "A note".into(),
+            target: String::new(),
+            size_bytes: 0,
+            duration_secs: 0,
+            ref_id: Some("chat:note".into()),
+        }
+    }
+
+    #[test]
+    fn chat_history_clear_is_local_to_one_chats_notes() {
+        let store = Store::in_memory().unwrap();
+        let (phone, other) = (DeviceId([6; 32]), DeviceId([7; 32]));
+        let note = chat_history_entry(phone, 100);
+        let incoming = store.insert_timeline(&note, 100).unwrap();
+        let outgoing =
+            store.insert_timeline(&NewTimelineEntry { incoming: false, ..note.clone() }, 100).unwrap();
+        let other_note = store.insert_timeline(&chat_history_entry(other, 100), 100).unwrap();
+        let file = store
+            .insert_timeline(&NewTimelineEntry { kind: TimelineKind::File, ..note.clone() }, 100)
+            .unwrap();
+        let other_message = store.insert_timeline(&NewTimelineEntry { ref_id: None, ..note }, 100).unwrap();
+
+        assert!(store.has_chat_notes(&phone).unwrap());
+        assert_eq!(store.clear_chat_notes(&phone).unwrap(), 2);
+        assert!(!store.has_chat_notes(&phone).unwrap());
+        assert_eq!(store.clear_chat_notes(&phone).unwrap(), 0);
+        for id in [incoming, outgoing] {
+            assert!(store.get_timeline(id).unwrap().is_none());
+        }
+        for id in [other_note, file, other_message] {
+            assert!(store.get_timeline(id).unwrap().is_some());
+        }
+    }
+
+    #[test]
+    fn chat_history_retention_keeps_the_cutoff_and_newer_notes() {
+        let store = Store::in_memory().unwrap();
+        let now = 10 * 86_400;
+        let cutoff = now - 86_400;
+        let note = chat_history_entry(DeviceId([6; 32]), cutoff - 1);
+        let expired = store.insert_timeline(&note, now).unwrap();
+        let boundary =
+            store.insert_timeline(&NewTimelineEntry { timestamp: cutoff, ..note.clone() }, now).unwrap();
+        let recent = store.insert_timeline(&chat_history_entry(DeviceId([7; 32]), now), now).unwrap();
+        let file = store
+            .insert_timeline(&NewTimelineEntry { kind: TimelineKind::File, ..note.clone() }, now)
+            .unwrap();
+        let other_message = store
+            .insert_timeline(&NewTimelineEntry { ref_id: Some("sms:note".into()), ..note.clone() }, now)
+            .unwrap();
+
+        assert_eq!(store.purge_chat_notes(now).unwrap(), 0, "off by default");
+        assert_eq!(store.set_chat_retention_days(1, now).unwrap(), 1);
+        assert!(store.get_timeline(expired).unwrap().is_none());
+        for id in [boundary, recent, file, other_message] {
+            assert!(store.get_timeline(id).unwrap().is_some());
+        }
+        let late = store.insert_timeline(&note, now).unwrap();
+        assert!(store.get_timeline(late).unwrap().is_none(), "normal timeline writes prune old notes");
+        // The boundary note is now older than a day, even without a timeline write.
+        assert_eq!(store.purge_chat_notes(now + 1).unwrap(), 1);
+        assert!(store.get_timeline(boundary).unwrap().is_none());
+        assert_eq!(store.set_chat_retention_days(0, now + 86_401).unwrap(), 0);
+        assert_eq!(store.purge_chat_notes(now + 86_401).unwrap(), 0);
+        assert!(store.get_timeline(recent).unwrap().is_some());
+    }
+
+    #[test]
+    fn chat_history_count_is_what_the_retention_would_delete() {
+        let store = Store::in_memory().unwrap();
+        let now = 40 * 86_400;
+        let (phone, tablet) = (DeviceId([6; 32]), DeviceId([7; 32]));
+        let note = chat_history_entry(phone, now - 8 * 86_400);
+        store.insert_timeline(&note, now).unwrap();
+        store.insert_timeline(&chat_history_entry(tablet, now - 2 * 86_400), now).unwrap();
+        store.insert_timeline(&chat_history_entry(phone, now - 86_400), now).unwrap();
+        store.insert_timeline(&chat_history_entry(phone, now), now).unwrap();
+        // Not notes: they stay whatever the setting, so they're never counted.
+        store.insert_timeline(&NewTimelineEntry { kind: TimelineKind::File, ..note.clone() }, now).unwrap();
+        store.insert_timeline(&NewTimelineEntry { ref_id: Some("sms:x".into()), ..note }, now).unwrap();
+
+        assert_eq!(store.count_chat_notes_older_than(0, now).unwrap(), 0, "off deletes nothing");
+        assert_eq!(store.count_chat_notes_older_than(30, now).unwrap(), 0);
+        assert_eq!(store.count_chat_notes_older_than(7, now).unwrap(), 1);
+        // Exactly a day old is kept, as the purge keeps it.
+        assert_eq!(store.count_chat_notes_older_than(1, now).unwrap(), 2);
+        assert_eq!(store.count_chat_notes_older_than(1, 0).unwrap(), 0, "no clock, no count");
+
+        // The count is what the setting then deletes, in every chat.
+        let counted = store.count_chat_notes_older_than(1, now).unwrap();
+        assert_eq!(store.set_chat_retention_days(1, now).unwrap() as u64, counted);
+        assert_eq!(store.count_chat_notes_older_than(1, now).unwrap(), 0);
+        assert!(store.has_chat_notes(&phone).unwrap());
+        assert!(!store.has_chat_notes(&tablet).unwrap());
     }
 
     #[test]
@@ -4150,6 +4480,7 @@ mod tests {
             actions: vec![NotificationAction { id: "reply".into(), title: "Reply".into(), reply: true }],
             silent: false,
             ongoing: false,
+            sounded: false,
             icon: Some(vec![0x89, b'P', b'N', b'G']),
             image: None,
             live: None,
@@ -4234,6 +4565,7 @@ mod tests {
             actions: Vec::new(),
             silent: false,
             ongoing: false,
+            sounded: false,
             icon: None,
             image: None,
             live: None,
@@ -4317,6 +4649,7 @@ mod tests {
             actions: vec![],
             silent: false,
             ongoing: false,
+            sounded: false,
             icon: None,
             image: None,
             live: None,
@@ -4536,6 +4869,7 @@ mod tests {
                 actions: vec![],
                 silent: false,
                 ongoing: false,
+                sounded: false,
                 icon: None,
                 image: None,
                 live: None,
@@ -4627,9 +4961,27 @@ mod tests {
                 params![old_phone.as_bytes().as_slice(), now - 250],
             )
             .unwrap();
+            // Settings kept for the old entry go with it, as when unpairing.
+            for key in [
+                notify_hidden_key(&old_phone),
+                beacon_key_key(&old_phone),
+                crate::proximity::settings_key(&old_phone),
+                notify_hidden_key(&new_phone),
+            ] {
+                conn.execute("INSERT INTO meta (key, value) VALUES (?1, 'x')", [key]).unwrap();
+            }
         }
 
         let store = Store::open(dir.path()).unwrap();
+        let meta_keys: Vec<String> = store
+            .with(|c| {
+                let mut stmt = c.prepare("SELECT key FROM meta ORDER BY key")?;
+                let mapped = stmt.query_map([], |r| r.get(0))?;
+                mapped.collect()
+            })
+            .unwrap();
+        assert!(!meta_keys.iter().any(|k| k.ends_with(&old_phone.to_string())), "{meta_keys:?}");
+        assert!(meta_keys.contains(&notify_hidden_key(&new_phone)), "the current entry's stay");
         let mut ids: Vec<DeviceId> = store.list_peers().unwrap().into_iter().map(|p| p.id).collect();
         ids.sort_by_key(|id| id.0);
         assert_eq!(
@@ -4685,6 +5037,63 @@ mod tests {
     }
 
     #[test]
+    fn failed_peer_cleanup_rolls_back_without_deleting_stale_peer() {
+        let store = Store::in_memory().unwrap();
+        let (old, new) = (DeviceId([0x91; 32]), DeviceId([0x92; 32]));
+        let mut phone = info("Test Phone");
+        phone.install_id = Some("fedcba9876543210fedcba9876543210".into());
+        store.upsert_peer(&old, &phone, 100).unwrap();
+        store.set_toggle(&old, "clipboard", false).unwrap();
+        store
+            .with(|c| {
+                c.execute(
+                    "INSERT INTO timeline (kind, device_id, device_name, incoming, timestamp, title)
+                     VALUES ('file', ?1, 'Test Phone', 1, 150, 'report.pdf')",
+                    params![old.as_bytes().as_slice()],
+                )?;
+                c.execute_batch(
+                    "CREATE TRIGGER fail_timeline_move BEFORE UPDATE ON timeline
+                     BEGIN SELECT RAISE(ABORT, 'timeline locked'); END;",
+                )
+            })
+            .unwrap();
+
+        assert!(
+            store.upsert_peer(&new, &phone, 200).is_err(),
+            "failed timeline migration must propagate instead of deleting the stale peer"
+        );
+        assert_eq!(store.list_peers().unwrap().into_iter().map(|p| p.id).collect::<Vec<_>>(), vec![old]);
+        assert_cache_matches(&store, &[old, new]);
+        assert_eq!(store.toggle(&old, "clipboard").unwrap(), Some(false));
+        let page = store.query_timeline(&TimelineQuery { limit: 10, ..Default::default() }, &[]).unwrap();
+        assert_eq!(page.total, 1);
+        assert_eq!(page.entries[0].device_id, old);
+
+        // Standalone cleanup_peers (used on startup after migrations) also rolls back completely.
+        store.upsert_peer_skipping(&new, &phone, 200, &[old]).unwrap();
+        store
+            .with(|c| {
+                assert!(cleanup_peers(c, None, &[]).is_err());
+                let peers_count: i64 = c.query_row("SELECT COUNT(*) FROM peers", [], |r| r.get(0))?;
+                assert_eq!(peers_count, 2, "stale peer must survive a failed merge");
+                let new_toggles: i64 = c.query_row(
+                    "SELECT COUNT(*) FROM peer_toggles WHERE peer = ?1",
+                    [new.as_bytes().as_slice()],
+                    |r| r.get(0),
+                )?;
+                assert_eq!(new_toggles, 0, "copied toggles must roll back with the failed merge");
+                let old_toggles: i64 = c.query_row(
+                    "SELECT COUNT(*) FROM peer_toggles WHERE peer = ?1",
+                    [old.as_bytes().as_slice()],
+                    |r| r.get(0),
+                )?;
+                assert_eq!(old_toggles, 1, "stale peer toggles must remain intact");
+                Ok(())
+            })
+            .unwrap();
+    }
+
+    #[test]
     fn an_older_notification_doesnt_replace_the_newest_snippet() {
         use nectarlink_protocol::messages::{NotificationChatMessage, NotificationConversation};
         let store = Store::in_memory().unwrap();
@@ -4701,6 +5110,7 @@ mod tests {
             actions: Vec::new(),
             silent: false,
             ongoing: false,
+            sounded: false,
             icon: None,
             image: None,
             live: None,
@@ -4742,6 +5152,7 @@ mod tests {
             actions: Vec::new(),
             silent: false,
             ongoing: false,
+            sounded: false,
             icon: None,
             image: None,
             live: None,
@@ -4809,7 +5220,13 @@ mod tests {
             .enqueue_send_item(
                 "clip-a1",
                 &peer_a,
-                &QueuePayload::Clipboard { text: "First clip".into(), html: None, rtf: None },
+                &QueuePayload::Clipboard {
+                    text: "First clip".into(),
+                    html: None,
+                    rtf: None,
+                    skip_history: false,
+                    no_history: false,
+                },
                 None,
                 now_ms,
             )
@@ -4820,7 +5237,13 @@ mod tests {
             .enqueue_send_item(
                 "clip-b1",
                 &peer_b,
-                &QueuePayload::Clipboard { text: "Peer B clip".into(), html: None, rtf: None },
+                &QueuePayload::Clipboard {
+                    text: "Peer B clip".into(),
+                    html: None,
+                    rtf: None,
+                    skip_history: false,
+                    no_history: false,
+                },
                 None,
                 now_ms + 10,
             )
@@ -4840,7 +5263,13 @@ mod tests {
             .enqueue_send_item(
                 "clip-a2",
                 &peer_a,
-                &QueuePayload::Clipboard { text: "Latest clip".into(), html: None, rtf: None },
+                &QueuePayload::Clipboard {
+                    text: "Latest clip".into(),
+                    html: None,
+                    rtf: None,
+                    skip_history: false,
+                    no_history: false,
+                },
                 None,
                 now_ms + 30,
             )
@@ -4853,7 +5282,13 @@ mod tests {
             .enqueue_send_item(
                 "clip-a3",
                 &peer_a,
-                &QueuePayload::ClipboardImage { mime: "image/png".into(), width: 100, height: 80 },
+                &QueuePayload::ClipboardImage {
+                    mime: "image/png".into(),
+                    width: 100,
+                    height: 80,
+                    skip_history: false,
+                    no_history: false,
+                },
                 Some(&[1, 2, 3, 4]),
                 now_ms + 40,
             )
@@ -4867,7 +5302,13 @@ mod tests {
             .enqueue_send_item(
                 "clip-a4",
                 &peer_a,
-                &QueuePayload::Clipboard { text: "Final text clip".into(), html: None, rtf: None },
+                &QueuePayload::Clipboard {
+                    text: "Final text clip".into(),
+                    html: None,
+                    rtf: None,
+                    skip_history: false,
+                    no_history: false,
+                },
                 None,
                 now_ms + 50,
             )
@@ -4909,6 +5350,7 @@ mod tests {
                 "file-a1",
                 &peer_a,
                 &QueuePayload::Files {
+                    share_on_arrival: false,
                     files: vec![QueuedFileSpec {
                         path: PathBuf::from("/tmp/doc.pdf"),
                         name: "doc.pdf".into(),
@@ -4964,6 +5406,7 @@ mod tests {
 
         // 5. Capacity limits: > 10 GiB of copies and > 200 active items return Error::QueueFull.
         let huge = |staged: bool| QueuePayload::Files {
+            share_on_arrival: false,
             files: vec![QueuedFileSpec {
                 path: PathBuf::from("/tmp/huge.bin"),
                 name: "huge.bin".into(),
@@ -5010,6 +5453,49 @@ mod tests {
     }
 
     #[test]
+    fn a_staged_copy_goes_even_when_its_queue_row_cant_be_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(dir.path()).unwrap();
+        let peer = DeviceId([0x45; 32]);
+        store.upsert_peer(&peer, &info("Pixel 9"), 100).unwrap();
+        for id in ["q-unreadable", "q-unpair-unreadable"] {
+            let stage_dir = dir.path().join("queue_staging").join(id);
+            std::fs::create_dir_all(&stage_dir).unwrap();
+            let path = stage_dir.join("0_doc.txt");
+            std::fs::write(&path, b"staged-bytes").unwrap();
+            let meta = std::fs::metadata(&path).unwrap();
+            let spec = QueuedFileSpec {
+                path,
+                name: "doc.txt".into(),
+                folder: None,
+                size: meta.len(),
+                mtime_ms: file_mtime_ms(&meta),
+                staged: true,
+                blake3: None,
+            };
+            store
+                .enqueue_send_item(
+                    id,
+                    &peer,
+                    &QueuePayload::Files { share_on_arrival: false, files: vec![spec] },
+                    None,
+                    1_760_000_000_000,
+                )
+                .unwrap();
+        }
+        // Damaged, or sealed with a key this install no longer has.
+        store.with(|c| c.execute("UPDATE send_queue SET payload_json = 'not a payload'", [])).unwrap();
+
+        store.mark_queue_failed("q-unreadable", "Denied").unwrap();
+        assert!(store.clear_finished_queue_items(Some(&peer)).unwrap().is_empty());
+        assert!(!dir.path().join("queue_staging").join("q-unreadable").exists());
+
+        let (existed, dropped) = store.remove_peer_with_queue(&peer).unwrap();
+        assert!(existed && dropped.is_empty());
+        assert!(!dir.path().join("queue_staging").join("q-unpair-unreadable").exists());
+    }
+
+    #[test]
     fn send_queue_preserved_on_clear_history_and_staged_files_deleted_on_all_terminal_paths() {
         let dir = tempfile::tempdir().unwrap();
         let store = Store::open(dir.path()).unwrap();
@@ -5038,7 +5524,13 @@ mod tests {
         for id in ["q-complete", "q-cancel", "q-expire", "q-fail-clear", "q-unpair"] {
             let spec = stage_file(id, "doc.txt");
             store
-                .enqueue_send_item(id, &peer, &QueuePayload::Files { files: vec![spec] }, None, now_ms)
+                .enqueue_send_item(
+                    id,
+                    &peer,
+                    &QueuePayload::Files { share_on_arrival: false, files: vec![spec] },
+                    None,
+                    now_ms,
+                )
                 .unwrap();
             assert!(dir.path().join("queue_staging").join(id).exists());
         }
@@ -5136,6 +5628,7 @@ mod tests {
         };
         // A damaged row: a staged file outside staging, and a path escaping it.
         let payload = QueuePayload::Files {
+            share_on_arrival: false,
             files: vec![
                 spec(outside.clone()),
                 spec(dir.path().join("queue_staging").join("q1").join("..").join("..").join("precious.txt")),
@@ -5195,10 +5688,22 @@ mod tests {
             blake3: None,
         };
         store
-            .enqueue_send_item("q-file", &peer, &QueuePayload::Files { files: vec![file] }, None, 1_000)
+            .enqueue_send_item(
+                "q-file",
+                &peer,
+                &QueuePayload::Files { share_on_arrival: false, files: vec![file] },
+                None,
+                1_000,
+            )
             .unwrap();
         assert!(!store.has_active_messages_for_peer(&peer).unwrap(), "a file holds up no clip");
-        let clip = QueuePayload::Clipboard { text: "copied".into(), html: None, rtf: None };
+        let clip = QueuePayload::Clipboard {
+            text: "copied".into(),
+            html: None,
+            rtf: None,
+            skip_history: false,
+            no_history: false,
+        };
         store.enqueue_send_item("q-clip", &peer, &clip, None, 1_001).unwrap();
         let link = QueuePayload::Link { url: "https://example.com".into(), title: None };
         store.enqueue_send_item("q-link", &peer, &link, None, 1_002).unwrap();
@@ -5229,7 +5734,13 @@ mod tests {
         let res = store.enqueue_send_item(
             "img-too-big",
             &peer,
-            &QueuePayload::ClipboardImage { mime: "image/png".into(), width: 100, height: 100 },
+            &QueuePayload::ClipboardImage {
+                mime: "image/png".into(),
+                width: 100,
+                height: 100,
+                skip_history: false,
+                no_history: false,
+            },
             Some(&oversized),
             now_ms,
         );
@@ -5241,6 +5752,7 @@ mod tests {
                 "almost-full-file",
                 &peer,
                 &QueuePayload::Files {
+                    share_on_arrival: false,
                     files: vec![QueuedFileSpec {
                         path: PathBuf::from("/tmp/big.bin"),
                         name: "big.bin".into(),
@@ -5259,7 +5771,13 @@ mod tests {
         let img_exceeding_total = store.enqueue_send_item(
             "img-overflow-total",
             &peer,
-            &QueuePayload::ClipboardImage { mime: "image/png".into(), width: 10, height: 10 },
+            &QueuePayload::ClipboardImage {
+                mime: "image/png".into(),
+                width: 10,
+                height: 10,
+                skip_history: false,
+                no_history: false,
+            },
             Some(&[0u8; 20]),
             now_ms + 1,
         );
@@ -5291,17 +5809,20 @@ mod tests {
 
         // When offline_peer is not in online_peers, next_queue_wake_ms ignores its next_retry_ms
         // and returns only min(expires_at).
-        let wake_no_online = store.next_queue_wake_ms(&[]).unwrap();
+        let wake_no_online = store.next_queue_wake_ms(&[], &std::collections::HashSet::new()).unwrap();
         assert_eq!(wake_no_online, Some(item_off.expires_at));
 
         // When offline_peer IS in online_peers, its next_retry_ms is returned.
-        let wake_with_online = store.next_queue_wake_ms(&[offline_peer]).unwrap();
+        let wake_with_online =
+            store.next_queue_wake_ms(&[offline_peer], &std::collections::HashSet::new()).unwrap();
         assert_eq!(wake_with_online, Some(now_ms + 1_000));
 
         // clear_send_queue_retry_delays resets next_retry_ms to 0 for the disconnected peer.
         assert_eq!(store.clear_send_queue_retry_delays(&offline_peer).unwrap(), 1);
         assert_eq!(
-            store.next_queue_wake_ms(&[offline_peer, online_peer]).unwrap(),
+            store
+                .next_queue_wake_ms(&[offline_peer, online_peer], &std::collections::HashSet::new())
+                .unwrap(),
             Some(item_off.expires_at)
         );
     }
@@ -5338,7 +5859,13 @@ mod tests {
         let peer = DeviceId([7; 32]);
         store.upsert_peer(&peer, &info("Phone"), 1).unwrap();
         let secret = "hunter2-the-password";
-        let payload = QueuePayload::Clipboard { text: secret.into(), html: None, rtf: None };
+        let payload = QueuePayload::Clipboard {
+            text: secret.into(),
+            html: None,
+            rtf: None,
+            skip_history: false,
+            no_history: false,
+        };
         let item = store.enqueue_send_item("c1", &peer, &payload, None, 1000).unwrap();
         assert_eq!(item.title, secret, "the caller still sees what it queued");
 
@@ -5361,7 +5888,13 @@ mod tests {
         let peer = DeviceId([7; 32]);
         store.upsert_peer(&peer, &info("Phone"), 1).unwrap();
         let bytes = b"not really a png".to_vec();
-        let image = QueuePayload::ClipboardImage { mime: "image/png".into(), width: 1, height: 1 };
+        let image = QueuePayload::ClipboardImage {
+            mime: "image/png".into(),
+            width: 1,
+            height: 1,
+            skip_history: false,
+            no_history: false,
+        };
         store.enqueue_send_item("i1", &peer, &image, Some(&bytes), 1000).unwrap();
         assert_ne!(raw_queue_columns(&store)[0].3.as_deref(), Some(bytes.as_slice()));
         let (_, _, blob, _) = store.get_queue_item("i1").unwrap().unwrap();
@@ -5374,7 +5907,13 @@ mod tests {
         let peer = DeviceId([7; 32]);
         store.upsert_peer(&peer, &info("Phone"), 1).unwrap();
         let secret = "from-an-older-version";
-        let payload = QueuePayload::Clipboard { text: secret.into(), html: None, rtf: None };
+        let payload = QueuePayload::Clipboard {
+            text: secret.into(),
+            html: None,
+            rtf: None,
+            skip_history: false,
+            no_history: false,
+        };
         // No protector yet, and written the way an older version did.
         store.enqueue_send_item("old", &peer, &payload, None, 1000).unwrap();
         store
@@ -5398,7 +5937,13 @@ mod tests {
         store.seal_queue_with(Arc::new(Flip)).unwrap();
         let peer = DeviceId([7; 32]);
         store.upsert_peer(&peer, &info("Phone"), 1).unwrap();
-        let clip = QueuePayload::Clipboard { text: "x".into(), html: None, rtf: None };
+        let clip = QueuePayload::Clipboard {
+            text: "x".into(),
+            html: None,
+            rtf: None,
+            skip_history: false,
+            no_history: false,
+        };
         store.enqueue_send_item("c", &peer, &clip, None, 1000).unwrap();
         assert_eq!(store.expire_stale_queue_items(i64::MAX).unwrap(), 1);
         assert!(!store.has_queue_item("c"));
@@ -5409,7 +5954,13 @@ mod tests {
         let store = Store::in_memory().unwrap();
         let peer = DeviceId([7; 32]);
         store.upsert_peer(&peer, &info("Phone"), 1).unwrap();
-        let clip = QueuePayload::Clipboard { text: "x".into(), html: None, rtf: None };
+        let clip = QueuePayload::Clipboard {
+            text: "x".into(),
+            html: None,
+            rtf: None,
+            skip_history: false,
+            no_history: false,
+        };
         let link = QueuePayload::Link { url: "https://example.com".into(), title: None };
         store.enqueue_send_item("c", &peer, &clip, None, 1000).unwrap();
         store.enqueue_send_item("l", &peer, &link, None, 1000).unwrap();
@@ -5428,7 +5979,13 @@ mod tests {
             .enqueue_send_item(
                 "clip-failed",
                 &peer,
-                &QueuePayload::Clipboard { text: "old".into(), html: None, rtf: None },
+                &QueuePayload::Clipboard {
+                    text: "old".into(),
+                    html: None,
+                    rtf: None,
+                    skip_history: false,
+                    no_history: false,
+                },
                 None,
                 now_ms,
             )
@@ -5439,7 +5996,13 @@ mod tests {
             .enqueue_send_item(
                 "clip-waiting",
                 &peer,
-                &QueuePayload::Clipboard { text: "new".into(), html: None, rtf: None },
+                &QueuePayload::Clipboard {
+                    text: "new".into(),
+                    html: None,
+                    rtf: None,
+                    skip_history: false,
+                    no_history: false,
+                },
                 None,
                 now_ms + 1,
             )
@@ -5454,5 +6017,183 @@ mod tests {
             .collect();
         assert_eq!(waiting.len(), 1);
         assert_eq!(waiting[0].id, "clip-failed");
+    }
+
+    #[test]
+    fn a_busy_lanes_retries_dont_wake_the_queue_coordinator() {
+        let store = Store::in_memory().unwrap();
+        let peer = DeviceId([0x44; 32]);
+        store.upsert_peer(&peer, &info("Pixel"), 100).unwrap();
+        let now_ms = 1_760_000_000_000i64;
+        let link = QueuePayload::Link { url: "https://nectarlink.dev/a".into(), title: None };
+        let item = store.enqueue_send_item("l1", &peer, &link, None, now_ms).unwrap();
+        store.mark_queue_retry_or_wait("l1", 1, now_ms + 500, Some("retry")).unwrap();
+        let none = std::collections::HashSet::new();
+        assert_eq!(store.next_queue_wake_ms(&[peer], &none).unwrap(), Some(now_ms + 500));
+
+        // The messages lane has a worker: its retry is the worker's, only the expiry is left.
+        let messages_busy: std::collections::HashSet<_> = [(peer, QueueLane::Messages)].into();
+        assert_eq!(store.next_queue_wake_ms(&[peer], &messages_busy).unwrap(), Some(item.expires_at));
+        // A worker in the other lane changes nothing.
+        let files_busy: std::collections::HashSet<_> = [(peer, QueueLane::Files)].into();
+        assert_eq!(store.next_queue_wake_ms(&[peer], &files_busy).unwrap(), Some(now_ms + 500));
+        // Another device's busy lane neither.
+        let other_busy: std::collections::HashSet<_> = [(DeviceId([0x45; 32]), QueueLane::Messages)].into();
+        assert_eq!(store.next_queue_wake_ms(&[peer], &other_busy).unwrap(), Some(now_ms + 500));
+    }
+
+    #[test]
+    fn listed_devices_come_from_the_cache_in_pairing_order_and_follow_every_change() {
+        let store = Store::in_memory().unwrap();
+        let (a, b, c) = (DeviceId([0x11; 32]), DeviceId([0x22; 32]), DeviceId([0x33; 32]));
+        assert!(store.list_peers().unwrap().is_empty());
+        store.upsert_peer(&b, &info("Second"), 200).unwrap();
+        store.upsert_peer(&c, &info("Same time"), 200).unwrap();
+        store.upsert_peer(&a, &info("First"), 100).unwrap();
+        let names = |store: &Store| -> Vec<String> {
+            store.list_peers().unwrap().into_iter().map(|p| p.info.name).collect()
+        };
+        // Oldest first; the same pairing time in ID order.
+        assert_eq!(names(&store), ["First", "Second", "Same time"]);
+        store.update_info(&a, &info("First, renamed")).unwrap();
+        assert_eq!(names(&store), ["First, renamed", "Second", "Same time"]);
+        store.remove_peer(&b).unwrap();
+        assert_eq!(names(&store), ["First, renamed", "Same time"]);
+        // Read back from the database, it's the same list.
+        *store.peer_cache() = None;
+        assert_eq!(names(&store), ["First, renamed", "Same time"]);
+    }
+
+    #[test]
+    fn the_timeline_limits_are_read_once_and_follow_changes() {
+        let store = Store::in_memory().unwrap();
+        let device = DeviceId([0x12; 32]);
+        assert_eq!(store.timeline_retention().unwrap(), TimelineRetention::default());
+        let tight = TimelineRetention { max_days: 0, max_entries: 2 };
+        store.set_timeline_retention(tight, 1_000).unwrap();
+        assert_eq!(store.timeline_retention().unwrap(), tight);
+        assert_eq!(*store.retention_cache(), Some(tight));
+        let entry = |at: i64| NewTimelineEntry {
+            kind: TimelineKind::Link,
+            device_id: device,
+            device_name: "D".into(),
+            incoming: true,
+            timestamp: at,
+            title: String::new(),
+            detail: String::new(),
+            target: String::new(),
+            size_bytes: 0,
+            duration_secs: 0,
+            ref_id: None,
+        };
+        // New entries keep to the limits just set.
+        for at in 1..=3 {
+            store.insert_timeline(&entry(at), 1_000).unwrap();
+        }
+        assert_eq!(store.query_timeline(&TimelineQuery::default(), &[]).unwrap().total, 2);
+    }
+
+    #[test]
+    fn a_device_saying_the_same_name_again_leaves_its_timeline_rows_alone() {
+        let store = Store::in_memory().unwrap();
+        let device = DeviceId([0x13; 32]);
+        store.upsert_peer(&device, &info("Pixel"), 100).unwrap();
+        for at in 1..=3 {
+            store
+                .insert_timeline(
+                    &NewTimelineEntry {
+                        kind: TimelineKind::Link,
+                        device_id: device,
+                        device_name: "Pixel".into(),
+                        incoming: true,
+                        timestamp: at,
+                        title: String::new(),
+                        detail: String::new(),
+                        target: String::new(),
+                        size_bytes: 0,
+                        duration_secs: 0,
+                        ref_id: None,
+                    },
+                    10,
+                )
+                .unwrap();
+        }
+        let changes = |store: &Store| store.with(|c| Ok(c.total_changes())).unwrap();
+        let before = changes(&store);
+        store.update_info(&device, &info("Pixel")).unwrap();
+        assert_eq!(changes(&store) - before, 1, "only the device's own row");
+
+        let before = changes(&store);
+        store.update_info(&device, &info("Pixel 9")).unwrap();
+        assert_eq!(changes(&store) - before, 4, "the device and its three timeline rows");
+        let entries = store.query_timeline(&TimelineQuery::default(), &[]).unwrap().entries;
+        assert!(entries.iter().all(|e| e.device_name == "Pixel 9"));
+    }
+
+    fn chat_notification(title: &str, text: &str, when: i64) -> Notification {
+        use nectarlink_protocol::messages::{NotificationChatMessage, NotificationConversation};
+        Notification {
+            key: format!("chat|{title}"),
+            app: "com.chat".into(),
+            app_name: "Chat".into(),
+            title: Some(title.into()),
+            text: Some(text.into()),
+            sub: None,
+            when,
+            actions: Vec::new(),
+            silent: false,
+            ongoing: false,
+            sounded: false,
+            icon: None,
+            image: None,
+            live: None,
+            conversation: Some(NotificationConversation {
+                v: 1,
+                title: title.into(),
+                group: false,
+                avatar: None,
+                messages: vec![NotificationChatMessage {
+                    sender: Some(title.into()),
+                    text: text.into(),
+                    time: when,
+                    self_sent: false,
+                    avatar: None,
+                }],
+            }),
+        }
+    }
+
+    #[test]
+    fn a_snapshot_of_conversations_is_written_in_one_go_like_one_at_a_time() {
+        let now_ms = crate::now_unix() * 1000;
+        let (peer, other) = (DeviceId([0x55; 32]), DeviceId([0x56; 32]));
+        let plain = Notification { conversation: None, ..chat_notification("Ads", "50% off", now_ms) };
+        let items = vec![
+            (chat_notification("Alice", "hello", now_ms - 2_000), None),
+            (plain.clone(), None),
+            (chat_notification("Bob", "world", now_ms - 1_000), Some(vec![1u8, 2, 3])),
+            (chat_notification("Alice", "hello again", now_ms), None),
+        ];
+        let batched = Store::in_memory().unwrap();
+        let last = batched.upsert_chat_notifications_batch(&peer, &items, true).unwrap();
+        assert_eq!(last.as_deref(), Some(chat_thread_id("com.chat", "Alice").as_str()));
+
+        let one_by_one = Store::in_memory().unwrap();
+        for (n, icon) in &items {
+            one_by_one.upsert_chat_notification(&other, n, icon.as_deref(), true).unwrap();
+        }
+        let summary = |store: &Store, peer: &DeviceId| -> Vec<(String, String, u32, bool)> {
+            store
+                .chat_threads(peer)
+                .unwrap()
+                .into_iter()
+                .map(|t| (t.title, t.snippet, t.unread, t.app_icon.is_some()))
+                .collect()
+        };
+        assert_eq!(summary(&batched, &peer), summary(&one_by_one, &other));
+        assert_eq!(summary(&batched, &peer).len(), 2, "the plain notification has no thread");
+
+        // Nothing that is a conversation: nothing written, nothing to report.
+        assert_eq!(batched.upsert_chat_notifications_batch(&peer, &[(plain, None)], true).unwrap(), None);
     }
 }

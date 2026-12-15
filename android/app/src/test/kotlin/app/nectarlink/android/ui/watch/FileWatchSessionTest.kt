@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package app.nectarlink.android.ui.watch
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class FileWatchSessionTest {
+    @Test
+    fun `surfaceDestroyed while playing detaches synchronously and disposes once source-first`() {
+        val surface = Any()
+        val events = mutableListOf<String>()
+        var savedResume: Long? = null
+        val session = WatchPlayerSession(
+            surface = surface,
+            readPositionMs = { 42_000L },
+            pausePlayer = { events.add("pause") },
+            clearSurface = { events.add("clearSurface") },
+            closeSource = { events.add("closeSource") },
+            stopPlayer = { events.add("stop") },
+            releasePlayer = { events.add("release") },
+            onDetachPrepared = { pos ->
+                savedResume = pos
+                events.add("detachPrepared:$pos")
+            },
+        )
+
+        assertTrue(session.markPrepared())
+        session.detachSurface(surface)
+        assertEquals(42_000L, savedResume)
+        assertEquals(listOf("detachPrepared:42000", "pause", "closeSource", "clearSurface"), events)
+
+        session.dispose()
+        session.dispose()
+        assertEquals(
+            listOf("detachPrepared:42000", "pause", "closeSource", "clearSurface", "closeSource", "stop", "release"),
+            events,
+        )
+    }
+
+    @Test
+    fun `rotation while preparing detaches surface, ignores late prepare, and releases without stop`() {
+        val surface = Any()
+        val events = mutableListOf<String>()
+        val session = WatchPlayerSession(
+            surface = surface,
+            readPositionMs = { 10_000L },
+            pausePlayer = { events.add("pause") },
+            clearSurface = { events.add("clearSurface") },
+            closeSource = { events.add("closeSource") },
+            stopPlayer = { events.add("stop") },
+            releasePlayer = { events.add("release") },
+            onDetachPrepared = { events.add("detachPrepared:$it") },
+        )
+
+        session.detachSurface(surface)
+        assertTrue(session.detached)
+        assertFalse(session.markPrepared())
+        assertEquals(listOf("closeSource", "clearSurface"), events)
+
+        session.dispose()
+        assertEquals(listOf("closeSource", "clearSurface", "closeSource", "release"), events)
+    }
+
+    @Test
+    fun `direct dispose closes source before clearing surface and stops prepared player`() {
+        val surface = Any()
+        val events = mutableListOf<String>()
+        val session = WatchPlayerSession(
+            surface = surface,
+            readPositionMs = { 12_345L },
+            pausePlayer = { events.add("pause") },
+            clearSurface = { events.add("clearSurface") },
+            closeSource = { events.add("closeSource") },
+            stopPlayer = { events.add("stop") },
+            releasePlayer = { events.add("release") },
+            onDetachPrepared = { events.add("detachPrepared:$it") },
+        )
+
+        assertTrue(session.markPrepared())
+        session.dispose()
+        assertEquals(listOf("detachPrepared:12345", "closeSource", "clearSurface", "stop", "release"), events)
+    }
+
+    @Test
+    fun `mismatched surface destruction does not detach a newer player`() {
+        val activeSurface = Any()
+        val oldSurface = Any()
+        val events = mutableListOf<String>()
+        val session = WatchPlayerSession(
+            surface = activeSurface,
+            readPositionMs = { null },
+            pausePlayer = { events.add("pause") },
+            clearSurface = { events.add("clearSurface") },
+            closeSource = { events.add("closeSource") },
+            stopPlayer = { events.add("stop") },
+            releasePlayer = { events.add("release") },
+            onDetachPrepared = { events.add("detachPrepared") },
+        )
+
+        session.detachSurface(oldSurface)
+        assertFalse(session.detached)
+        assertTrue(events.isEmpty())
+    }
+}

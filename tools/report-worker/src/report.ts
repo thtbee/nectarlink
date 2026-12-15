@@ -78,8 +78,8 @@ export function parse(value: unknown): Report | string {
 
 /**
  * A reply from the app, as a comment: a fixed line, then the text quoted,
- * with mentions and issue links defused so it can't ping anyone, and a
- * marker the app knows its own replies by.
+ * with mentions, issue references, and links defused so it stays plain text,
+ * and a marker the app knows its own replies by.
  */
 export function replyBody(rid: string, text: string): string {
   const clean = text
@@ -88,6 +88,10 @@ export function replyBody(rid: string, text: string): string {
     .trim()
     .replace(/@/g, "@\u200b")
     .replace(/#(?=\d)/g, "#\u200b")
+    .replace(/\]\(/g, "]\u200b(")
+    .replace(/!\[/g, "!\u200b[")
+    .replace(/:\/\//g, ":\u200b//")
+    .replace(/(www)\./gi, "$1\u200b.")
     .replace(/</g, "&lt;");
   const quoted = clean
     .split("\n")
@@ -135,24 +139,66 @@ export function labels(r: Report): string[] {
   return out;
 }
 
+function fencedReport(r: Report): string[] {
+  const longest = Math.max(0, ...Array.from(r.body.matchAll(/`+/g), (m) => m[0].length));
+  const fence = "`".repeat(Math.max(3, longest + 1));
+  const body = r.body.replace(/\r\n?/g, "\n").replace(/\n+$/, "");
+  return [
+    `${fence}text`,
+    body,
+    fence,
+    "",
+    `<!-- nectarlink-report rid=${r.rid}${r.sig ? ` sig=${r.sig}` : ""} -->`,
+  ];
+}
+
 /**
  * The issue text: a fixed line, then the whole report inside one code fence
  * longer than any run of backticks in it, so nothing in it renders, links
  * or mentions anyone.
  */
 export function issueBody(r: Report): string {
-  const longest = Math.max(0, ...Array.from(r.body.matchAll(/`+/g), (m) => m[0].length));
-  const fence = "`".repeat(Math.max(3, longest + 1));
-  const body = r.body.replace(/\r\n?/g, "\n").replace(/\n+$/, "");
   return [
     "Sent from the app's **Report a problem**. Everything below is what the sender saw before sending.",
     "",
-    `${fence}text`,
-    body,
-    fence,
-    "",
-    `<!-- nectarlink-report rid=${r.rid}${r.sig ? ` sig=${r.sig}` : ""} -->`,
+    ...fencedReport(r),
   ].join("\n");
+}
+
+/** A repeat crash report that adds new stack or diagnostic details to an open issue. */
+export function repeatCrashBody(r: Report): string {
+  return [
+    "Another report of this crash arrived with new details:",
+    "",
+    ...fencedReport(r),
+  ].join("\n");
+}
+
+/**
+ * Extracts the canonical crash-detail lines (`thread:`, `frames:`, `cause:`,
+ * `memory:`) for `sig` from a rendered report body, or `null` when no entry
+ * for `sig` carries those details. Strips the trailing `(version ..., ...)`
+ * from the crash line so identical stacks across builds hash alike (#1259).
+ */
+export function crashDetails(body: string, sig: string): string | null {
+  const lines = body.replace(/\r\n?/g, "\n").split("\n");
+  const prefix = `- ${sig} `;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line.startsWith(prefix)) continue;
+    const details: string[] = [];
+    for (let j = i + 1; j < lines.length; j++) {
+      const sub = lines[j];
+      if (!sub.startsWith("  - ")) break;
+      if (/^  - (?:thread|frames|cause|memory): /.test(sub)) {
+        details.push(sub.trim());
+      }
+    }
+    if (details.length === 0) continue;
+    const header = line.replace(/\s+\(version [^)]*\)\s*$/, "").trim();
+    return [header, ...details].join("\n");
+  }
+  return null;
 }
 
 /** The tally comment on a crash issue, edited in place. */

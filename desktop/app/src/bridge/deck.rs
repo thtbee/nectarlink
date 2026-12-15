@@ -17,6 +17,7 @@ use crate::{bridge::app::show_message, deck, state::Changes};
 #[derive(Default)]
 pub struct DeckControllerRust {
     pub(super) pages_json: QString,
+    pub(super) tile_states_json: QString,
     pub(super) volume: i32,
     pub(super) muted: bool,
     pub(super) mic_state: i32,
@@ -35,10 +36,7 @@ struct UiTile {
     alt: bool,
     shift: bool,
     win: bool,
-    status: String,
     subtitle: String,
-    /// A toggle tile that's on (#640).
-    on: bool,
     /// The ID of the picture shown instead of the icon, or "" (#490).
     image: String,
     /// A `file:` URL for that picture, or "" when there's none on disk.
@@ -63,9 +61,13 @@ fn action_fields(action: &DeckAction) -> (String, bool, bool, bool, bool, String
         DeckAction::VolumeMute => (String::new(), false, false, false, false, "Speaker".into()),
         DeckAction::MicMute => (String::new(), false, false, false, false, "Microphone".into()),
         DeckAction::LockPc => (String::new(), false, false, false, false, "Win + L".into()),
+        DeckAction::ScreenOff => (String::new(), false, false, false, false, String::new()),
         DeckAction::ShowDesktop => (String::new(), false, false, false, false, "Win + D".into()),
         DeckAction::SwitchWindow => (String::new(), false, false, false, false, tr!("Deck", "Alt + Tab")),
         DeckAction::Screenshot => (String::new(), false, false, false, false, "Win + Shift + S".into()),
+        DeckAction::ZoomIn | DeckAction::ZoomOut | DeckAction::MagnifierOff => {
+            (String::new(), false, false, false, false, tr!("Deck", "Screen magnifier"))
+        }
         DeckAction::Shortcut { key, mods } => {
             let ctrl = mods.contains(&KeyMod::Ctrl);
             let alt = mods.contains(&KeyMod::Alt);
@@ -142,6 +144,7 @@ impl qobject::DeckController {
     fn refresh(mut self: Pin<&mut Self>) {
         let cfg = deck::config();
         let st = deck::state();
+        let mut states = std::collections::BTreeMap::new();
         let ui_pages: Vec<UiPage> = cfg
             .pages
             .iter()
@@ -165,6 +168,7 @@ impl qobject::DeckController {
                         } else {
                             st.tile_status(&kind).unwrap_or_default()
                         };
+                        states.insert(&t.id, serde_json::json!({ "on": on, "status": status }));
                         UiTile {
                             id: t.id.clone(),
                             label: t.label.clone(),
@@ -176,9 +180,7 @@ impl qobject::DeckController {
                             alt,
                             shift,
                             win,
-                            status,
                             subtitle,
-                            on,
                             image: t.image.clone().unwrap_or_default(),
                             image_url: t.image.as_deref().map(deck::image_url).unwrap_or_default(),
                         }
@@ -188,6 +190,8 @@ impl qobject::DeckController {
             .collect();
         let json = serde_json::to_string(&ui_pages).unwrap_or_else(|_| "[]".into());
         self.as_mut().set_pages_json(QString::from(&json));
+        let states = serde_json::to_string(&states).unwrap_or_else(|_| "{}".into());
+        self.as_mut().set_tile_states_json(QString::from(&states));
         self.as_mut().set_volume(i32::from(st.volume));
         self.as_mut().set_muted(st.muted);
         self.as_mut().set_mic_state(match st.mic_muted {
@@ -196,6 +200,10 @@ impl qobject::DeckController {
             Some(true) => 1,
         });
         self.as_mut().set_playing(st.playing);
+    }
+
+    pub fn can_screen_off(&self) -> bool {
+        crate::platform::shell::can_screen_off()
     }
 
     pub fn default_label_for(&self, kind: &QString) -> QString {
@@ -283,8 +291,22 @@ impl qobject::DeckController {
 
     pub fn test_tile(self: Pin<&mut Self>, tile_id: &QString) {
         let id = String::from(tile_id);
-        if let Err(e) = deck::execute_tile(&id) {
-            show_message(e);
+        // Off the GUI thread, as a phone's tap runs it: some actions wait on
+        // Windows (Lock PC checks the lock took, up to a few seconds), and the
+        // window mustn't freeze meanwhile. The message is queued back to Qt.
+        let spawned = std::thread::Builder::new().name("deck-test".into()).spawn(move || {
+            if let Err(e) = deck::execute_tile(&id) {
+                let message = match e.as_str() {
+                    "deck not initialized" => tr!("Deck", "Deck is not ready."),
+                    "a toggle runs from its tile" => tr!("Deck", "Run the toggle from its tile."),
+                    _ if e.starts_with("unknown tile ") => tr!("Deck", "Tile not found."),
+                    _ => tr!("Deck", "Could not run the tile: %1", e),
+                };
+                show_message(message);
+            }
+        });
+        if let Err(e) = spawned {
+            show_message(tr!("Deck", "Could not run the tile: %1", e));
         }
     }
 

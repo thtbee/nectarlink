@@ -39,6 +39,8 @@ pub mod qobject {
         #[qproperty(QString, crumbs)]
         /// What it holds (JSON).
         #[qproperty(QString, entries)]
+        /// The folders in it only, by name (JSON: `[{ "name", "path" }]`).
+        #[qproperty(QString, folders)]
         /// The photo ID or path being brought over ("" for none).
         #[qproperty(QString, busy)]
         /// Why the last pick failed ("" when it didn't).
@@ -95,6 +97,7 @@ pub struct PhonePickerRust {
     folder: QString,
     crumbs: QString,
     entries: QString,
+    folders: QString,
     busy: QString,
     problem: QString,
     picked: i32,
@@ -109,6 +112,7 @@ impl cxx_qt::Initialize for qobject::PhonePicker {
         self.as_mut().set_photos(QString::from("[]"));
         self.as_mut().set_crumbs(QString::from("[]"));
         self.as_mut().set_entries(QString::from("[]"));
+        self.as_mut().set_folders(QString::from("[]"));
         super::subscribe(self.qt_thread(), Changes::MESSAGES, Self::update_view);
         self.update_view();
     }
@@ -139,6 +143,9 @@ impl qobject::PhonePicker {
         }
         if differs(|v| &v.entries) {
             self.as_mut().set_entries(QString::from(&view.entries.to_string()));
+        }
+        if differs(|v| &v.folders) {
+            self.as_mut().set_folders(QString::from(&view.folders.to_string()));
         }
         self.as_mut().set_busy(QString::from(&view.busy));
         self.as_mut().set_problem(QString::from(&view.problem));

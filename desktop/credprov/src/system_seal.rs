@@ -203,12 +203,12 @@ pub fn open(key: NCRYPT_KEY_HANDLE, user: &str, sealed: &[u8]) -> Option<Vec<u8>
             )
         };
         if opened.is_err() || len as usize > CHUNK_PLAIN {
-            out.fill(0);
-            password.fill(0);
+            super::wire::wipe(&mut out);
+            super::wire::wipe(&mut password);
             return None;
         }
         password.extend_from_slice(&out[..len as usize]);
-        out.fill(0);
+        super::wire::wipe(&mut out);
     }
     Some(password)
 }

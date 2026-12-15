@@ -21,8 +21,21 @@ QtObject {
         ? JSON.parse(AppController.systemAccent) : null
     readonly property bool dark: Preferences.colorMode === "dark"
                                  || (Preferences.colorMode === "system" && AppController.systemDark)
-    readonly property bool amoled: dark && Preferences.amoled && (graphite || Preferences.seed === "black")
+    readonly property bool amoled: dark && Preferences.amoled && !fluent && !hive
+        && (graphite || Preferences.seed === "black")
+    // Hive dark with Pure black on: its own warm black ramp (tokens.json
+    // "combBlack") rather than the cool one above, with hairlines in place
+    // of glow.
+    readonly property bool hiveAmoled: hive && dark && Preferences.amoled
     readonly property bool reduceMotion: AppController.reduceMotion
+    // Whether the window asks Windows 11 for its backdrop. Glass is
+    // translucent by design and always has its Acrylic, AMOLED included;
+    // Fluent shows the one picked for it; Bloom and Graphite follow the Mica
+    // switch unless pure black covers it; Hive keeps its own fixed colors.
+    readonly property bool backdropWanted: !hive
+        && (glass || (fluent ? Preferences.fluentBackdrop !== "none" : (Preferences.backdrop && !amoled)))
+    // The Mica switch in Settings: only for the themes it controls.
+    readonly property bool micaSwitchShown: !hive && !glass && !fluent
 
     // ---- Hive's comb ----
     readonly property var comb: Tokens.data.themes.hive.comb
@@ -33,24 +46,22 @@ QtObject {
     // Windows draws without a graphics driver (the main window says so):
     // every animated frame then costs CPU, so the comb keeps still.
     property bool softwareRendering: false
+    // Lighter on pure black, where the same lines read louder.
     readonly property color combLine: Qt.rgba(primary.r, primary.g, primary.b,
-                                              dark ? comb.lineAlphaDark : comb.lineAlphaLight)
-    readonly property color combGlow: dark ? Qt.rgba(1.0, 0.62, 0.18, comb.glowAlphaDark)
+                                              hiveAmoled ? comb.lineAlphaAmoled
+                                                         : (dark ? comb.lineAlphaDark : comb.lineAlphaLight))
+    readonly property color combGlow: dark ? Qt.rgba(1.0, 0.62, 0.18, hiveAmoled ? comb.glowAlphaAmoled : comb.glowAlphaDark)
                                            : Qt.rgba(1.0, 0.72, 0.37, comb.glowAlphaLight)
     // One clock for every comb in the app (seconds), so two combs never draw
     // twice as often. The main window runs it while it's in front.
     property real combTime: 0
     property bool combClockRunning: false
-    // A comb is on screen outside Hive (the invitation to try it).
-    property bool combPreviewShown: false
     property double _combSince: 0
     property real _combBase: 0
     readonly property Timer _combClock: Timer {
         interval: theme.comb.frameMs
         repeat: true
-        running: theme.combClockRunning
-                 && (theme.combMotion || (theme.combPreviewShown && !theme.reduceMotion && !AppController.powerSaver
-                     && !theme.softwareRendering))
+        running: theme.combClockRunning && theme.combMotion
         onRunningChanged: {
             if (running)
                 theme._combSince = Date.now()
@@ -75,9 +86,7 @@ QtObject {
             return null
         }
     }
-    readonly property string artworkUrl: MediaList.activeArt
     readonly property bool isArtworkSeed: Preferences.seed === "artwork"
-    readonly property bool artworkAmbientActive: false
     readonly property bool ambientBlurActive: glass
     // Material You color schemes from paired phones (`[{ id, key, name, label, hasAccent, scheme }]`).
     readonly property var phoneSeeds: AppController.phoneColors !== ""
@@ -121,7 +130,7 @@ QtObject {
           ? activePhoneSeed
           : (seed === "wallpaper" ? wallpaperSeed : bloomSeeds[seed])
     readonly property var palette: hive
-        ? Tokens.data.themes.hive.variants[dark ? "comb" : "wax"]
+        ? Tokens.data.themes.hive.variants[dark ? (hiveAmoled ? "combBlack" : "comb") : "wax"]
         : (graphite
             ? Tokens.data.themes.graphite.variants[dark ? "slate" : "paper"]
             : (fluent
@@ -169,6 +178,10 @@ QtObject {
     readonly property color errorContainer: Qt.tint(surfaceContainerHigh, Qt.rgba(error.r, error.g, error.b, dark ? 0.22 : 0.14))
     readonly property color errorContainerContent: surfaceContent
 
+    // Menus sit above content. Keep the Glass tint over an opaque surface so
+    // photos and the desktop wallpaper never bleed through the text.
+    readonly property color menuSurface: glass ? Qt.tint(surfaceContainerHigh, cardColor) : surfaceContainerHigh
+
     // ---- Component colors (docs/design/assets/nl.css) ----
     // Hive: nearly opaque, so the comb shows through as texture without
     // ever crossing text.
@@ -177,75 +190,81 @@ QtObject {
         ? (dark ? Qt.rgba(1, 1, 1, 0.051) : Qt.rgba(1, 1, 1, 0.70))
         : hive
         ? (function() {
-            const c = Qt.tint(surfaceContainer, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, dark ? 0.12 : 0.18))
-            return Qt.rgba(c.r, c.g, c.b, dark ? 0.90 : 0.92)
+            const c = Qt.tint(surfaceContainer, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b,
+                                                        hiveAmoled ? 0.10 : (dark ? 0.12 : 0.18)))
+            return Qt.rgba(c.r, c.g, c.b, hiveAmoled ? 0.94 : (dark ? 0.90 : 0.92))
         })()
         : graphite ? "transparent"
         : (glass
-            ? Qt.tint(
-                Qt.rgba(surfaceContainer.r, surfaceContainer.g, surfaceContainer.b, amoled ? 0.56 : (dark ? 0.36 : 0.52)),
-                Qt.rgba(primary.r, primary.g, primary.b, dark ? 0.08 : 0.06)
-            )
-            : (artworkAmbientActive
-                ? Qt.rgba(surfaceContainer.r, surfaceContainer.g, surfaceContainer.b, dark ? 0.74 : 0.80)
-                : (amoled
-                    ? Qt.tint(surfaceContainer, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, 0.08))
-                    : Qt.tint(
-                        surfaceContainer,
-                        Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, isPhoneSeed ? (dark ? 0.28 : 0.36) : (dark ? 0.16 : 0.22))
-                    ))))
+            ? (dark
+                ? Qt.tint(
+                    Qt.tint(
+                        Qt.rgba(surfaceContainer.r, surfaceContainer.g, surfaceContainer.b, amoled ? 0.48 : 0.34),
+                        Qt.rgba(1, 1, 1, amoled ? 0.045 : 0.06)
+                    ),
+                    Qt.rgba(primary.r, primary.g, primary.b, 0.06)
+                )
+                : Qt.tint(
+                    Qt.rgba(1, 1, 1, 0.58),
+                    Qt.rgba(primary.r, primary.g, primary.b, 0.05)
+                ))
+            : (amoled
+                ? Qt.tint(surfaceContainer, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, 0.08))
+                : Qt.tint(
+                    surfaceContainer,
+                    Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, isPhoneSeed ? (dark ? 0.28 : 0.36) : (dark ? 0.16 : 0.22))
+                )))
     // Hive: a faint honey edge, like wax around a cell.
     readonly property color cardBorder: fluent
         ? (dark ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(0, 0, 0, 0.059))
         : hive
-        ? Qt.rgba(primary.r, primary.g, primary.b, dark ? 0.14 : 0.16)
+        ? Qt.rgba(primary.r, primary.g, primary.b, hiveAmoled ? 0.20 : (dark ? 0.14 : 0.16))
         : graphite ? outlineVariant
         : (glass
-            ? (dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.28))
-            : (artworkAmbientActive
-                ? Qt.rgba(outlineVariant.r, outlineVariant.g, outlineVariant.b, dark ? 0.36 : 0.45)
-                : (amoled ? "#1D1F27" : "transparent")))
+            ? (dark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.58))
+            : (amoled ? "#1D1F27" : "transparent"))
     readonly property color tileColor: fluent
         ? (dark ? Qt.rgba(1, 1, 1, 0.061) : Qt.rgba(1, 1, 1, 0.70))
         : hive
-        ? Qt.tint(surfaceContainerHigh, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, dark ? 0.14 : 0.20))
+        ? Qt.tint(surfaceContainerHigh, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b,
+                                                hiveAmoled ? 0.12 : (dark ? 0.14 : 0.20)))
         : graphite ? "transparent"
         : (glass
             ? Qt.tint(
-                Qt.rgba(1, 1, 1, dark ? 0.08 : 0.48),
-                Qt.rgba(primary.r, primary.g, primary.b, dark ? 0.08 : 0.06)
+                Qt.rgba(1, 1, 1, dark ? (amoled ? 0.07 : 0.095) : 0.54),
+                Qt.rgba(primary.r, primary.g, primary.b, dark ? 0.07 : 0.05)
             )
-            : (artworkAmbientActive
-                ? Qt.rgba(surfaceContainerHigh.r, surfaceContainerHigh.g, surfaceContainerHigh.b, dark ? 0.76 : 0.82)
-                : (amoled
-                    ? Qt.tint(surfaceContainerHigh, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, 0.10))
-                    : Qt.tint(
-                        surfaceContainerHigh,
-                        Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, isPhoneSeed ? (dark ? 0.32 : 0.42) : (dark ? 0.18 : 0.24))
-                    ))))
+            : (amoled
+                ? Qt.tint(surfaceContainerHigh, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, 0.10))
+                : Qt.tint(
+                    surfaceContainerHigh,
+                    Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, isPhoneSeed ? (dark ? 0.32 : 0.42) : (dark ? 0.18 : 0.24))
+                )))
     readonly property color heroColor: fluent ? cardColor
         : hive
-        ? Qt.tint(surface, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, dark ? 0.55 : 0.62))
+        ? Qt.tint(surface, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b,
+                                   hiveAmoled ? 0.42 : (dark ? 0.55 : 0.62)))
         : graphite ? "transparent"
         : Qt.tint(
             ambientBlurActive
-                ? Qt.rgba(surface.r, surface.g, surface.b, glass ? (amoled ? 0.54 : (dark ? 0.34 : 0.48)) : (dark ? 0.65 : 0.72))
+                ? Qt.rgba(surface.r, surface.g, surface.b, glass ? (amoled ? 0.44 : (dark ? 0.30 : 0.46)) : (dark ? 0.65 : 0.72))
                 : (amoled ? "#090A0E" : surface),
-            Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, glass ? (dark ? 0.30 : 0.38) : (artworkAmbientActive ? 0.52 : (amoled ? 0.32 : 0.68)))
+            Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, glass ? (dark ? 0.26 : 0.32) : (amoled ? 0.32 : 0.68))
         )
+    // The hero's edge where it draws one (HomeCardFrame): Hive AMOLED's deep
+    // honey card gets a honey hairline instead of glowing.
+    readonly property color heroBorder: hiveAmoled ? Qt.rgba(primary.r, primary.g, primary.b, 0.22) : outlineVariant
     readonly property color heroContent: graphite || fluent ? surfaceContent : primaryContainerContent
     // Hive's rail is the comb itself; Fluent's sits straight on Mica.
     readonly property color railColor: graphite || hive || fluent ? "transparent"
         : (glass
-            ? Qt.rgba(surfaceLow.r, surfaceLow.g, surfaceLow.b, amoled ? 0.48 : (dark ? 0.28 : 0.42))
-            : (artworkAmbientActive
-                ? Qt.rgba(surfaceLow.r, surfaceLow.g, surfaceLow.b, dark ? 0.62 : 0.68)
-                : (amoled
-                    ? "#030305"
-                    : Qt.tint(
-                        surfaceLow,
-                        Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, isPhoneSeed ? (dark ? 0.24 : 0.32) : (dark ? 0.14 : 0.18))
-                    ))))
+            ? Qt.rgba(surfaceLow.r, surfaceLow.g, surfaceLow.b, amoled ? 0.40 : (dark ? 0.28 : 0.42))
+            : (amoled
+                ? "#030305"
+                : Qt.tint(
+                    surfaceLow,
+                    Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, isPhoneSeed ? (dark ? 0.24 : 0.32) : (dark ? 0.14 : 0.18))
+                )))
     readonly property color indicator: graphite ? surfaceContent
         : (hive ? primaryContainer : (fluent ? subtleFillSecondary : secondaryContainer))
     readonly property color indicatorContent: graphite ? surface
@@ -268,10 +287,13 @@ QtObject {
     // The page layer over Mica, with its stroke.
     readonly property color layerFill: dark ? Qt.rgba(0.227, 0.227, 0.227, 0.30) : Qt.rgba(1, 1, 1, 0.50)
     readonly property color layerStroke: dark ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(0, 0, 0, 0.059)
-    // Hive: the honey halo around a primary control on hover.
-    readonly property color glow: Qt.rgba(primary.r, primary.g, primary.b, dark ? 0.30 : 0.22)
-    readonly property color buttonShadow: graphite ? palette.buttonShadow : "transparent"
-    readonly property color scrim: Qt.rgba(0, 0, 0, dark ? 0.5 : 0.32)
+    // Hive: the honey halo around a primary control on hover. None on pure
+    // black (focus rings still show).
+    readonly property color glow: hiveAmoled ? "transparent" : Qt.rgba(primary.r, primary.g, primary.b, dark ? 0.30 : 0.22)
+    // The token includes the CSS offset, which Button draws separately.
+    readonly property color buttonShadow: graphite ? String(palette.buttonShadow || "transparent").split(" ").pop() : "transparent"
+    // Black over black needs more to dim what's behind.
+    readonly property color scrim: Qt.rgba(0, 0, 0, hiveAmoled ? 0.72 : (dark ? 0.5 : 0.32))
 
     // ---- Shape ----
     readonly property var shape: graphite ? Tokens.data.themes.graphite.shape
@@ -291,29 +313,129 @@ QtObject {
     // that tight tracking crowds. Follows a language switch live; the text
     // drawing choice (#733) can key off it too.
     readonly property bool cjk: /^(zh|ja|ko)/.test(Preferences.uiLanguage)
+    // The app is in Arabic, whose letters join: any tracking pulls them apart.
+    readonly property bool arabic: /^ar/.test(Preferences.uiLanguage)
     // Bundled with the app (assets/fonts).
     // Fluent uses Windows' own Segoe UI Variable where it's installed.
+    readonly property var _fontFamilies: Qt.fontFamilies()
     function firstFont(names, fallback) {
-        const have = Qt.fontFamilies()
         for (let i = 0; i < names.length; i++) {
-            if (have.indexOf(names[i]) >= 0)
+            if (_fontFamilies.indexOf(names[i]) >= 0)
                 return names[i]
         }
         return fallback
     }
     readonly property string fluentText: firstFont(["Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI"], "Figtree")
     readonly property string fluentDisplay: firstFont(["Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI"], "Figtree")
-    readonly property string fontUi: fluent ? fluentText : "Figtree"
-    readonly property string fontDisplay: graphite ? "Instrument Serif" : (fluent ? fluentDisplay : "Figtree")
+    // The font picked in Settings (#733): "" for the theme's own, "system",
+    // or a family name.
+    readonly property string fontChoice: Preferences.fontFamily
+    // The system's UI font. Qt names Windows 11's Segoe UI, whose Variable
+    // cut is the one Windows' own apps draw with. Qt resolves its own name
+    // elsewhere (.AppleSystemUIFont on macOS), so it isn't looked up.
+    readonly property string systemFont: Qt.platform.os === "windows"
+        ? firstFont(["Segoe UI Variable Text", "Segoe UI"], Preferences.systemFont || "")
+        : (Preferences.systemFont || "")
+    // The picked family, or "" for the theme's: also when the picked one
+    // isn't installed any more. The list read at start answers almost
+    // always; a font added since is looked up again.
+    readonly property string pickedFont: fontChoice === "" ? ""
+        : (fontChoice === "system" ? systemFont
+            : (_fontFamilies.indexOf(fontChoice) >= 0 || Qt.fontFamilies().indexOf(fontChoice) >= 0
+                ? fontChoice : ""))
+    // A picked font replaces the theme's everywhere, Graphite's serif
+    // headings and mono labels included; only codes keep the mono.
+    readonly property bool fontPicked: pickedFont !== ""
+    readonly property string fontUi: fontPicked ? pickedFont : (fluent ? fluentText : "Figtree")
+    readonly property string fontDisplay: fontPicked ? pickedFont
+        : (graphite ? "Instrument Serif" : (fluent ? fluentDisplay : "Figtree"))
     readonly property string fontMono: "Space Mono"
+    // Graphite's labels: mono, unless a font is picked.
+    readonly property string fontLabel: graphite && !fontPicked ? fontMono : fontUi
+    // Fonts with a weight axis that Txt sets to its exact weight.
+    function variableFont(family) {
+        return family === "Figtree" || family.startsWith("Segoe UI Variable")
+    }
+    // Upright at `weight` (#733): a variable font with a slant axis, such as
+    // Google Sans Flex, can otherwise come out in one of its slanted
+    // instances, the whole app in italics. Fonts without these axes ignore
+    // them.
+    function uprightAxes(weight) {
+        return { "wght": weight, "ital": 0, "slnt": 0 }
+    }
+    // The variable axes for text in `family` at `weight`: a picked font
+    // upright, the theme's own at their exact weight.
+    function fontAxes(family, weight) {
+        if (fontPicked && family === pickedFont)
+            return uprightAxes(weight)
+        return variableFont(family) ? { "wght": weight } : {}
+    }
+    // The same for text at the regular weight outside Txt (text fields).
+    readonly property var fieldAxes: fontPicked ? uprightAxes(400) : ({})
+
+    // How text is drawn (#785): the system's renderer, lined up with the
+    // pixels ("sharp"), Qt's with exact shapes ("smooth"), or "auto": the
+    // system's in Fluent and for Chinese and Japanese on Windows below 150%
+    // scale, as decided in Rust (#1155, #1163). macOS has no choice.
+    readonly property int textRenderType: Qt.platform.os === "osx" ? Text.QtRendering
+        : (Preferences.textRendering === "sharp" ? Text.NativeRendering
+            : (Preferences.textRendering === "smooth" ? Text.QtRendering
+                : (Preferences.defaultNativeText ? Text.NativeRendering : Text.QtRendering)))
+
+    // Text size (#733), on top of App size: 1, 1.12 or 1.25.
+    readonly property real textScale: Preferences.textSize > 0 ? Preferences.textSize / 100 : 1
+    // A design size in pixels at the picked text size, for text outside Txt.
+    function textPx(size) { return Math.max(1, Math.round(size * textScale)) }
     // Caption button glyphs: Segoe Fluent Icons ships with Windows 11 only;
     // Windows 10's Segoe MDL2 Assets has the same code points.
-    readonly property string captionIconFont: Qt.fontFamilies().indexOf("Segoe Fluent Icons") >= 0
+    readonly property string captionIconFont: _fontFamilies.indexOf("Segoe Fluent Icons") >= 0
         ? "Segoe Fluent Icons" : "Segoe MDL2 Assets"
     readonly property var typography: Tokens.data.typography
     readonly property var labelStyle: graphite ? Tokens.data.themes.graphite.label
         : (hive ? Tokens.data.themes.hive.label
             : (fluent ? Tokens.data.themes.fluent.label : Tokens.data.themes.bloom.label))
+
+    // ---- Icons (tokens.json "icons"; drawn by Icon and PathIcon) ----
+    readonly property var iconTokens: Tokens.data.icons
+    // The size ramp, logical px. Nothing else: Icon snaps to it.
+    readonly property int icon2xs: iconTokens.sizes["2xs"]
+    readonly property int iconXs: iconTokens.sizes.xs
+    readonly property int iconSm: iconTokens.sizes.sm
+    readonly property int iconMd: iconTokens.sizes.md
+    readonly property int iconLg: iconTokens.sizes.lg
+    readonly property int iconXl: iconTokens.sizes.xl
+    readonly property int icon2xl: iconTokens.sizes["2xl"]
+    readonly property var iconRamp: [icon2xs, iconXs, iconSm, iconMd, iconLg, iconXl, icon2xl]
+    readonly property int iconWeight: iconTokens.weight
+    // Settings › Appearance's lighter, larger glyphs: their weight and the
+    // optical size they're drawn at, whatever their size.
+    readonly property int iconLightWeight: iconTokens.light.weight
+    readonly property int iconLightOpticalSize: iconTokens.light.opticalSize
+    // Grade: lighter strokes for light ink on a dark surface, which looks heavier.
+    readonly property int iconGradeLight: iconTokens.grade.light
+    readonly property int iconGradeDark: iconTokens.grade.dark
+    readonly property int iconGrade: dark ? iconGradeDark : iconGradeLight
+    // The ramp step nearest `px`; halfway goes to the larger step.
+    function iconSize(px) {
+        const ramp = iconRamp
+        let best = ramp[0]
+        for (let i = 1; i < ramp.length; i++) {
+            if (Math.abs(ramp[i] - px) <= Math.abs(best - px))
+                best = ramp[i]
+        }
+        return best
+    }
+    // The font's optical size for an icon of `px`: it thickens strokes at small sizes.
+    function iconOpticalSize(px) {
+        return Math.max(iconTokens.opticalSize.min, Math.min(iconTokens.opticalSize.max, px))
+    }
+    // The mark's honey, whatever the theme's seed (tokens.json "brand").
+    readonly property color brandMark: dark ? Tokens.data.brand.markDark : Tokens.data.brand.markLight
+    // Answer and end call: the one telephony exception to "no green".
+    readonly property color callAccept: Tokens.data.call.accept
+    readonly property color callAcceptContent: Tokens.data.call.onAccept
+    readonly property color callEnd: Tokens.data.call.end
+    readonly property color callEndContent: Tokens.data.call.onEnd
 
     // ---- Layout and spacing ----
     readonly property var layout: Tokens.data.layout.desktop
@@ -332,6 +454,12 @@ QtObject {
                 || item.focusReason === Qt.BacktabFocusReason)
     }
 
+    // A translated percent sign before a number can look like another %1.
+    // Replace only placeholders from the original text, never from an argument.
+    function formatArgs(pattern, values) {
+        return pattern.replace(/%([1-9][0-9]?)/g, (match, n) => n <= values.length ? values[n - 1] : match)
+    }
+
     // A text field's grey hint shows only while the field is empty. What an
     // input method is still composing (pinyin before it's committed, #857)
     // is in preeditText, not text, so the hint has to check both or it sits
@@ -343,9 +471,7 @@ QtObject {
 
     // ---- Motion ----
     // QML springs take a strength and a damping ratio; these are tuned to
-    // match the token springs (gentle / standard / snappy).
-    readonly property real springGentle: 2.4
-    readonly property real dampingGentle: 0.36
+    // match the token springs (standard / snappy).
     readonly property real springStandard: 3.6
     readonly property real dampingStandard: 0.32
     readonly property real springSnappy: 5.6

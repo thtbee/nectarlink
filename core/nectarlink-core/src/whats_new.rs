@@ -29,7 +29,7 @@ const RELEASES_URL: &str = "https://github.com/thtbee/nectarlink/releases";
 /// Points per group; the rest is "and N more".
 const MAX_POINTS: usize = 5;
 /// How many entries of the last update are kept to show again.
-const BATCH_LIMIT: usize = 400;
+const BATCH_LIMIT: usize = SEEN_LIMIT;
 /// A point longer than this is cut at a word.
 const MAX_POINT_CHARS: usize = 90;
 

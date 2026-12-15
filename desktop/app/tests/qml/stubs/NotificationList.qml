@@ -5,6 +5,8 @@ import QtQuick
 // Stands in for the Rust NotificationList in QML tests.
 QtObject {
     property int count: 0
+    property int alertCount: 0
+    property int alertRevision: 0
     property string latestApp: ""
     property string latestTitle: ""
     property string latestIcon: ""
@@ -12,6 +14,11 @@ QtObject {
     property bool historyEnabled: false
     property string apps: "[]"
     property string search: ""
+    property string deviceFilter: ""
+    property string previewDevice: ""
+    property int previewLimit: 0
+    property int visibleCount: 0
+    property bool hasDismissible: false
 
     property var dismissCalls: []
     property var dismissGroupCalls: []
@@ -24,9 +31,13 @@ QtObject {
     property int undoDismissCount: 0
     property int clearUndoCount: 0
     property var appRules: ({})
+    property var removeAppCalls: []
+    property var markSeenCalls: []
 
     function reset() {
         count = 0
+        alertCount = 0
+        alertRevision = 0
         latestApp = ""
         latestTitle = ""
         latestIcon = ""
@@ -42,6 +53,8 @@ QtObject {
         undoDismissCount = 0
         clearUndoCount = 0
         appRules = ({})
+        removeAppCalls = []
+        markSeenCalls = []
     }
 
     function countFor(device) { return count }
@@ -61,4 +74,10 @@ QtObject {
         next[app] = rule
         appRules = next
     }
+    function markSeen(device, key) { markSeenCalls = markSeenCalls.concat([{ device: device, key: key }]) }
+    function removeApp(app) { removeAppCalls = removeAppCalls.concat([app]) }
+
+    // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
+    function clearHistory() {}
+    function setHistoryEnabled(on) {}
 }

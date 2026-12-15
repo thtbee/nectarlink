@@ -11,10 +11,7 @@ pub struct Bitmap {
 }
 
 const BITMAPFILEHEADER_SIZE: usize = 14;
-const BITMAPV5HEADER_SIZE: u32 = 124;
-const BI_RGB: u32 = 0;
 const BI_BITFIELDS: u32 = 3;
-const LCS_SRGB: u32 = 0x7352_4742;
 
 const PNG_SIG: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
 
@@ -686,8 +683,11 @@ fn decode_baseline_jpeg(bytes: &[u8]) -> Option<Bitmap> {
                             let ac_tab = ac_tables[comp_ac[c]].as_ref()?;
                             let mut zz = [0i32; 64];
                             let cat = br.decode_huff(dc_tab)?;
+                            if cat > 15 {
+                                return None;
+                            }
                             let diff_bits = br.read_bits(cat)?;
-                            let dc_val = prev_dc[c] + extend_magnitude(diff_bits, cat);
+                            let dc_val = prev_dc[c].checked_add(extend_magnitude(diff_bits, cat))?;
                             prev_dc[c] = dc_val;
                             zz[0] = dc_val;
 
@@ -904,8 +904,9 @@ fn decode_with_qt(bytes: &[u8]) -> Option<Bitmap> {
 }
 
 fn decode_via_python_or_ffmpeg(bytes: &[u8]) -> Option<Bitmap> {
-    use std::io::Write;
+    use std::io::{Read, Write};
     use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
 
     let mut child = Command::new("ffmpeg")
         .args([
@@ -935,8 +936,26 @@ fn decode_via_python_or_ffmpeg(bytes: &[u8]) -> Option<Bitmap> {
             let _ = stdin.write_all(&input);
         });
     }
-    let output = child.wait_with_output().ok()?;
-    if output.status.success() { decode_bmp(&output.stdout) } else { None }
+    const MAX_BMP: u64 = MAX_PIXELS * 4 + 4096;
+    let stdout = child.stdout.take()?;
+    let reader = std::thread::spawn(move || {
+        let mut data = Vec::new();
+        stdout.take(MAX_BMP + 1).read_to_end(&mut data).ok()?;
+        (data.len() as u64 <= MAX_BMP).then_some(data)
+    });
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) if status.success() => return decode_bmp(&reader.join().ok()??),
+            Ok(Some(_)) => return None,
+            Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(15)),
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        }
+    }
 }
 
 pub fn decode(bytes: &[u8]) -> Result<Bitmap> {
@@ -1002,33 +1021,6 @@ pub fn scale_to(bitmap: &Bitmap, max: u32) -> Bitmap {
     Bitmap { width, height, bgra }
 }
 
-/// Crops the center square of `bitmap`.
-pub fn crop_square(bitmap: &Bitmap) -> Bitmap {
-    let side = bitmap.width.min(bitmap.height);
-    if side == 0 || (bitmap.width == bitmap.height) {
-        return bitmap.clone();
-    }
-    let x_off = (bitmap.width - side) / 2;
-    let y_off = (bitmap.height - side) / 2;
-    let mut bgra = Vec::with_capacity((side * side * 4) as usize);
-    for y in 0..side {
-        let src_row = (y_off + y) as usize * bitmap.width as usize;
-        let start = (src_row + x_off as usize) * 4;
-        let end = start + (side as usize * 4);
-        bgra.extend_from_slice(&bitmap.bgra[start..end]);
-    }
-    Bitmap { width: side, height: side, bgra }
-}
-
-/// Decodes an image, center-crops it to a square, scales to at most `max_side`,
-/// and encodes it as a baseline JPEG.
-pub fn crop_square_jpeg(bytes: &[u8], max_side: u32, quality: u8) -> Result<Vec<u8>> {
-    let decoded = decode(bytes)?;
-    let cropped = crop_square(&decoded);
-    let scaled = if max_side > 0 { scale_to(&cropped, max_side) } else { cropped };
-    encode_jpeg(&scaled, quality)
-}
-
 pub fn bmp_from_dib(dib: &[u8]) -> Option<Vec<u8>> {
     if dib.len() < 40 {
         return None;
@@ -1066,43 +1058,6 @@ pub fn bmp_from_dib(dib: &[u8]) -> Option<Vec<u8>> {
     bmp.extend_from_slice(&pixel_offset.to_le_bytes());
     bmp.extend_from_slice(dib);
     Some(bmp)
-}
-
-pub fn dibv5(bitmap: &Bitmap) -> Vec<u8> {
-    let row_bytes = (bitmap.width as usize) * 4;
-    let image_bytes = row_bytes * (bitmap.height as usize);
-    let mut out = Vec::with_capacity((BITMAPV5HEADER_SIZE as usize) + image_bytes);
-
-    let neg_height = -i32::try_from(bitmap.height).unwrap_or(i32::MAX);
-    out.extend_from_slice(&BITMAPV5HEADER_SIZE.to_le_bytes());
-    out.extend_from_slice(&(bitmap.width as i32).to_le_bytes());
-    out.extend_from_slice(&neg_height.to_le_bytes());
-    out.extend_from_slice(&1u16.to_le_bytes());
-    out.extend_from_slice(&32u16.to_le_bytes());
-    out.extend_from_slice(&BI_BITFIELDS.to_le_bytes());
-    out.extend_from_slice(&(image_bytes as u32).to_le_bytes());
-    out.extend_from_slice(&2835i32.to_le_bytes());
-    out.extend_from_slice(&2835i32.to_le_bytes());
-    out.extend_from_slice(&0u32.to_le_bytes());
-    out.extend_from_slice(&0u32.to_le_bytes());
-    out.extend_from_slice(&0x00FF_0000u32.to_le_bytes());
-    out.extend_from_slice(&0x0000_FF00u32.to_le_bytes());
-    out.extend_from_slice(&0x0000_00FFu32.to_le_bytes());
-    out.extend_from_slice(&0xFF00_0000u32.to_le_bytes());
-    out.extend_from_slice(&LCS_SRGB.to_le_bytes());
-    out.extend_from_slice(&[0u8; 36]);
-    out.extend_from_slice(&0u32.to_le_bytes());
-    out.extend_from_slice(&0u32.to_le_bytes());
-    out.extend_from_slice(&0u32.to_le_bytes());
-    out.extend_from_slice(&4u32.to_le_bytes());
-    out.extend_from_slice(&0u32.to_le_bytes());
-    out.extend_from_slice(&0u32.to_le_bytes());
-    out.extend_from_slice(&0u32.to_le_bytes());
-    debug_assert_eq!(out.len(), BITMAPV5HEADER_SIZE as usize);
-
-    let _ = BI_RGB;
-    out.extend_from_slice(&bitmap.bgra[..image_bytes]);
-    out
 }
 
 #[cfg(test)]
@@ -1150,18 +1105,6 @@ mod tests {
         assert!(decoded.bgra[1].abs_diff(120) <= 8);
         assert!(decoded.bgra[2].abs_diff(220) <= 8);
         assert_eq!(decoded.bgra[3], 255);
-    }
-
-    #[test]
-    fn crop_square_jpeg_crops_and_scales_rectangular_image() {
-        let rect = sample_bitmap(80, 40);
-        let png = encode_png(&rect).expect("encode_png");
-        let square_jpg = crop_square_jpeg(&png, 24, 85).expect("crop_square_jpeg");
-        assert!(square_jpg.starts_with(&[0xFF, 0xD8, 0xFF]));
-
-        let decoded = decode(&square_jpg).expect("decode cropped jpeg");
-        assert_eq!(decoded.width, 24);
-        assert_eq!(decoded.height, 24);
     }
 
     #[test]
@@ -1252,5 +1195,46 @@ mod tests {
         assert_eq!(decoded.width, 32);
         assert_eq!(decoded.height, 24);
         assert_eq!(decoded.bgra[3], 255);
+    }
+
+    const BITMAPV5HEADER_SIZE: u32 = 124;
+    const LCS_SRGB: u32 = 0x7352_4742;
+
+    /// A top-down 32-bit BGRA `BITMAPV5HEADER` DIB of `bitmap`, as Windows puts
+    /// on the clipboard.
+    fn dibv5(bitmap: &Bitmap) -> Vec<u8> {
+        let row_bytes = (bitmap.width as usize) * 4;
+        let image_bytes = row_bytes * (bitmap.height as usize);
+        let mut out = Vec::with_capacity((BITMAPV5HEADER_SIZE as usize) + image_bytes);
+
+        let neg_height = -i32::try_from(bitmap.height).unwrap_or(i32::MAX);
+        out.extend_from_slice(&BITMAPV5HEADER_SIZE.to_le_bytes());
+        out.extend_from_slice(&(bitmap.width as i32).to_le_bytes());
+        out.extend_from_slice(&neg_height.to_le_bytes());
+        out.extend_from_slice(&1u16.to_le_bytes());
+        out.extend_from_slice(&32u16.to_le_bytes());
+        out.extend_from_slice(&BI_BITFIELDS.to_le_bytes());
+        out.extend_from_slice(&(image_bytes as u32).to_le_bytes());
+        out.extend_from_slice(&2835i32.to_le_bytes());
+        out.extend_from_slice(&2835i32.to_le_bytes());
+        out.extend_from_slice(&0u32.to_le_bytes());
+        out.extend_from_slice(&0u32.to_le_bytes());
+        out.extend_from_slice(&0x00FF_0000u32.to_le_bytes());
+        out.extend_from_slice(&0x0000_FF00u32.to_le_bytes());
+        out.extend_from_slice(&0x0000_00FFu32.to_le_bytes());
+        out.extend_from_slice(&0xFF00_0000u32.to_le_bytes());
+        out.extend_from_slice(&LCS_SRGB.to_le_bytes());
+        out.extend_from_slice(&[0u8; 36]);
+        out.extend_from_slice(&0u32.to_le_bytes());
+        out.extend_from_slice(&0u32.to_le_bytes());
+        out.extend_from_slice(&0u32.to_le_bytes());
+        out.extend_from_slice(&4u32.to_le_bytes());
+        out.extend_from_slice(&0u32.to_le_bytes());
+        out.extend_from_slice(&0u32.to_le_bytes());
+        out.extend_from_slice(&0u32.to_le_bytes());
+        debug_assert_eq!(out.len(), BITMAPV5HEADER_SIZE as usize);
+
+        out.extend_from_slice(&bitmap.bgra[..image_bytes]);
+        out
     }
 }

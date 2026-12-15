@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Hardware video encoding through the optional FFmpeg runtime libraries.
 
+#![allow(unsafe_code)]
+
 use std::{
     ffi::{CStr, c_char, c_void},
     ptr::NonNull,

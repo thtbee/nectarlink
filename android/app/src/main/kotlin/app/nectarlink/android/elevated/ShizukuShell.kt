@@ -29,7 +29,8 @@ import kotlin.system.exitProcess
  * and hands NectarLink a Binder to it. Through that it runs the same grants
  * and starts the same [InputServer] as the other ways do. Like root, it's
  * only used when that user is the shell (Shizuku started through Wireless
- * debugging or a PC), never when Shizuku runs as root.
+ * debugging or a PC), never when Shizuku runs as root. The helper outlives
+ * the app's process, see [ShizukuShell].
  */
 object ShizukuElevated {
     /** Shizuku's own app. */
@@ -94,22 +95,34 @@ object ShizukuElevated {
         }
     }
 
-    private var args: Shizuku.UserServiceArgs? = null
     private var connection: ServiceConnection? = null
     @Volatile private var service: IBinder? = null
 
-    /** The service's Binder, binding it first if needed. Null if Shizuku won't. */
-    private suspend fun bind(context: Context): IBinder? {
-        service?.takeIf { it.pingBinder() }?.let { return it }
-        stop()
-        val bound = CompletableDeferred<IBinder?>()
-        val serviceArgs = Shizuku.UserServiceArgs(ComponentName(context.packageName, ShizukuShell::class.java.name))
+    /**
+     * The helper's service, the same in every process of this install, so a
+     * NectarLink started again binds the one already running.
+     */
+    private fun serviceArgs(context: Context) =
+        Shizuku.UserServiceArgs(ComponentName(context.packageName, ShizukuShell::class.java.name))
             .processNameSuffix("elevated")
             .tag("elevated")
-            .version(app.nectarlink.android.BuildConfig.VERSION_CODE)
+            .version(ShizukuShellRules.serviceVersion(context))
             .debuggable(app.nectarlink.android.BuildConfig.DEBUG)
-            // Ends with NectarLink, so the helper never outlives the app that controls it.
-            .daemon(false)
+            // Outlives NectarLink's process (#1246): Android may end the app in
+            // the background, and Shizuku won't tell the app started again that
+            // it runs until it comes to the front. Elevated ends it when it stops.
+            .daemon(true)
+
+    /**
+     * The service's Binder, binding it first if needed. Null if Shizuku won't.
+     * A service this process didn't bind is ended first: its helper is one the
+     * app gave up on, and a new one is starting.
+     */
+    private suspend fun bind(context: Context): IBinder? {
+        service?.takeIf { it.pingBinder() }?.let { return it }
+        stop(context)
+        val bound = CompletableDeferred<IBinder?>()
+        val serviceArgs = serviceArgs(context)
         val conn = object : ServiceConnection {
             override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
                 bound.complete(service?.takeIf { it.pingBinder() })
@@ -124,7 +137,6 @@ object ShizukuElevated {
             runCatching { Shizuku.bindUserService(serviceArgs, conn) }
                 .onFailure { Log.i(TAG, "Shizuku didn't bind the helper's service", it) }
         }
-        args = serviceArgs
         connection = conn
         return withTimeoutOrNull(BIND_MS) { bound.await() }.also { service = it }
     }
@@ -156,14 +168,17 @@ object ShizukuElevated {
         }
     }
 
-    /** Stops the helper and lets Shizuku end the service's process. */
-    fun stop() {
-        val serviceArgs = args ?: return
+    /**
+     * Stops the helper and has Shizuku end the service's process, also one an
+     * earlier process of NectarLink started. Only while Shizuku answers: the
+     * helper itself is told to stop first ([InputServer.QUIT]).
+     */
+    fun stop(context: Context) {
         val conn = connection
-        args = null
         connection = null
         service = null
-        runCatching { Shizuku.unbindUserService(serviceArgs, conn, true) }
+        if (!running()) return
+        runCatching { Shizuku.unbindUserService(serviceArgs(context), conn, true) }
             .onFailure { Log.i(TAG, "Shizuku didn't unbind the helper's service", it) }
     }
 
@@ -191,6 +206,14 @@ object ShizukuElevated {
  * Shizuku, and only to: say which user it runs as, run a grant from
  * [ShizukuShellRules.isGrant], and start [InputServer] from NectarLink's own
  * APK with a token. Nothing it's given ends up in a shell command line.
+ *
+ * It runs as a daemon (#1246): when Android ends NectarLink in the
+ * background, Shizuku keeps this process and the helper going, and the app
+ * started again reconnects to the helper ([ShizukuShellRules.KeptHelper])
+ * without waiting for Shizuku, which only reaches an app when it comes to
+ * the front. Turning Elevated off ends both ([ShizukuElevated.stop]); an
+ * update or reinstall changes [ShizukuShellRules.serviceVersion], and Shizuku
+ * replaces the old process then.
  */
 class ShizukuShell(context: Context) : Binder() {
     private val appUid = context.applicationInfo.uid
@@ -238,7 +261,8 @@ class ShizukuShell(context: Context) : Binder() {
     private fun startHelper(token: String): Pair<Int, String> {
         stopHelper()
         val process = runCatching {
-            ProcessBuilder(APP_PROCESS, "/system/bin", InputServer::class.java.name, token)
+            // Stays when the app's connection ends, as this process does (#1246).
+            ProcessBuilder(APP_PROCESS, "/system/bin", InputServer::class.java.name, token, InputServer.STAY)
                 .redirectErrorStream(true)
                 .apply { environment()["CLASSPATH"] = apk }
                 .start()
@@ -319,4 +343,38 @@ object ShizukuShellRules {
     /** The port in the helper's first line (`ready <port>`), if that's what it said. */
     fun readyPort(line: String): Int? =
         line.takeIf { it.startsWith("ready ") }?.removePrefix("ready ")?.trim()?.toIntOrNull()?.takeIf { it in 1..65535 }
+
+    /**
+     * The helper service's version for this install: the app's [versionCode]
+     * and where its [apk] is, which changes with every update or reinstall
+     * (also one with the same version code), so Shizuku replaces a service
+     * left running by the install before, whose APK is gone.
+     */
+    fun serviceVersion(versionCode: Int, apk: String): Int = (31 * versionCode + apk.hashCode()) and Int.MAX_VALUE
+
+    fun serviceVersion(context: Context): Int =
+        serviceVersion(app.nectarlink.android.BuildConfig.VERSION_CODE, context.applicationInfo.sourceDir.orEmpty())
+
+    /**
+     * The helper Shizuku keeps running, as the app saves it so a process of
+     * NectarLink started later reconnects to it (#1246): the [version] of the
+     * service that started it, where it listens, and its token.
+     */
+    data class KeptHelper(val version: Int, val port: Int, val token: String) {
+        fun encode() = "$version $port $token"
+
+        /** Whether it's from this install's service ([serviceVersion]); one from an earlier install is stopped, not used. */
+        fun isFrom(version: Int) = this.version == version
+
+        companion object {
+            /** What [encode] saved, or null when it isn't (an older or damaged value). */
+            fun decode(saved: String?): KeptHelper? {
+                val parts = saved?.split(' ')?.takeIf { it.size == 3 } ?: return null
+                val version = parts[0].toIntOrNull()?.takeIf { it >= 0 } ?: return null
+                val port = parts[1].toIntOrNull()?.takeIf { it in 1..65535 } ?: return null
+                val token = parts[2].takeIf { isToken(it) } ?: return null
+                return KeptHelper(version, port, token)
+            }
+        }
+    }
 }

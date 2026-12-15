@@ -8,6 +8,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.InputStream
 import java.util.TimeZone
 
 class ChatNotesTest {
@@ -271,5 +273,93 @@ class ChatNotesTest {
         assertTrue(startsDay(items, 0, utc))
         assertTrue(startsDay(items, 1, utc))
         assertFalse(startsDay(items, 2, utc))
+    }
+
+    @Test
+    fun `sampled decode reads bounds then decodes from a second stream and closes both`() {
+        var opened = 0
+        var closed = 0
+        fun trackingStream(): InputStream = object : ByteArrayInputStream(byteArrayOf(1, 2, 3)) {
+            override fun close() {
+                closed++
+                super.close()
+            }
+        }
+
+        var decodedSample = -1
+        val result = decodeSampledWith(
+            open = {
+                opened++
+                trackingStream()
+            },
+            readBounds = { 2560 to 1440 },
+            decode = { _, sample ->
+                decodedSample = sample
+                "decoded-$sample"
+            },
+            maxSide = 640,
+        )
+
+        assertEquals("decoded-4", result)
+        assertEquals(4, decodedSample)
+        assertEquals(2, opened)
+        assertEquals(2, closed)
+    }
+
+    @Test
+    fun `sampled decode stops on missing streams or invalid image bounds`() {
+        var decodeCalls = 0
+        assertNull(
+            decodeSampledWith(
+                open = { null },
+                readBounds = { 1280 to 720 },
+                decode = { _, _ ->
+                    decodeCalls++
+                    "unexpected"
+                },
+            ),
+        )
+        assertEquals(0, decodeCalls)
+
+        var invalidOpens = 0
+        var invalidCloses = 0
+        assertNull(
+            decodeSampledWith(
+                open = {
+                    invalidOpens++
+                    object : ByteArrayInputStream(byteArrayOf()) {
+                        override fun close() {
+                            invalidCloses++
+                            super.close()
+                        }
+                    }
+                },
+                readBounds = { -1 to -1 },
+                decode = { _, _ ->
+                    decodeCalls++
+                    "unexpected"
+                },
+            ),
+        )
+        assertEquals(1, invalidOpens)
+        assertEquals(1, invalidCloses)
+        assertEquals(0, decodeCalls)
+
+        var secondMissingOpens = 0
+        assertNull(
+            decodeSampledWith(
+                open = {
+                    secondMissingOpens++
+                    if (secondMissingOpens == 1) ByteArrayInputStream(byteArrayOf(1)) else null
+                },
+                readBounds = { 600 to 400 },
+                decode = { _, _ ->
+                    decodeCalls++
+                    "unexpected"
+                },
+            ),
+        )
+        assertEquals(2, secondMissingOpens)
+        assertEquals(0, decodeCalls)
     }
 }

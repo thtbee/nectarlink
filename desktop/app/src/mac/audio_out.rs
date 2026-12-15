@@ -168,9 +168,13 @@ impl Jitter {
             }
             return;
         }
-        for byte in dst.iter_mut() {
-            *byte = self.pcm.pop_front().unwrap_or(0);
-        }
+        // In two copies (the queue may wrap) rather than a byte at a time.
+        let n = dst.len();
+        let (front, back) = self.pcm.as_slices();
+        let from_front = front.len().min(n);
+        dst[..from_front].copy_from_slice(&front[..from_front]);
+        dst[from_front..].copy_from_slice(&back[..n - from_front]);
+        self.pcm.drain(..n);
     }
 }
 
@@ -197,28 +201,30 @@ unsafe extern "C" fn output_callback(
     in_aq: AudioQueueRef,
     in_buffer: AudioQueueBufferRef,
 ) {
-    if in_user_data.is_null() || in_aq.is_null() || in_buffer.is_null() {
-        return;
-    }
-    // SAFETY: `in_user_data` points to `Shared` kept alive until after `AudioQueueDispose`.
-    let shared = unsafe { &*(in_user_data as *const Shared) };
-    if shared.stopping.load(Ordering::Acquire) {
-        return;
-    }
-    // SAFETY: `in_buffer` was allocated with `m_audio_data_bytes_capacity` bytes of writable memory.
-    let buf = unsafe { &mut *in_buffer };
-    let cap = buf.m_audio_data_bytes_capacity as usize;
-    if !buf.m_audio_data.is_null() && cap > 0 {
-        let dst = unsafe { slice::from_raw_parts_mut(buf.m_audio_data.cast::<u8>(), cap) };
-        if let Ok(mut jitter) = shared.jitter.lock() {
-            jitter.pull(dst);
-        } else {
-            dst.fill(0);
+    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        if in_user_data.is_null() || in_aq.is_null() || in_buffer.is_null() {
+            return;
         }
-        buf.m_audio_data_byte_size = cap as u32;
-        // SAFETY: `in_aq` and `in_buffer` are valid and not stopping.
-        let _ = unsafe { AudioQueueEnqueueBuffer(in_aq, in_buffer, 0, ptr::null()) };
-    }
+        // SAFETY: `in_user_data` points to `Shared` kept alive until after `AudioQueueDispose`.
+        let shared = unsafe { &*(in_user_data as *const Shared) };
+        if shared.stopping.load(Ordering::Acquire) {
+            return;
+        }
+        // SAFETY: `in_buffer` was allocated with `m_audio_data_bytes_capacity` bytes of writable memory.
+        let buf = unsafe { &mut *in_buffer };
+        let cap = buf.m_audio_data_bytes_capacity as usize;
+        if !buf.m_audio_data.is_null() && cap > 0 {
+            let dst = unsafe { slice::from_raw_parts_mut(buf.m_audio_data.cast::<u8>(), cap) };
+            if let Ok(mut jitter) = shared.jitter.lock() {
+                jitter.pull(dst);
+            } else {
+                dst.fill(0);
+            }
+            buf.m_audio_data_byte_size = cap as u32;
+            // SAFETY: `in_aq` and `in_buffer` are valid and not stopping.
+            let _ = unsafe { AudioQueueEnqueueBuffer(in_aq, in_buffer, 0, ptr::null()) };
+        }
+    }));
 }
 
 impl Player {
@@ -342,6 +348,28 @@ fn osstatus_err(op: &str, status: OSStatus) -> Error {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn jitter_plays_bytes_in_order_across_the_queue_wrapping() {
+        let mut jitter = Jitter::new(48_000, 2);
+        let start = jitter.start_bytes;
+        let mut sent = 0usize;
+        let mut played = 0usize;
+        let byte = |n: usize| (n % 251) as u8;
+        // Far more than the queue holds goes through it, so it wraps many times.
+        for round in 0..40 {
+            let packet: Vec<u8> = (sent..sent + start).map(byte).collect();
+            jitter.push(&packet);
+            sent += start;
+            // Three quarters, then all that's left, so the copies split at changing places.
+            let take = if round % 2 == 0 { start * 3 / 4 } else { sent - played };
+            let mut out = vec![0u8; take];
+            jitter.pull(&mut out);
+            assert!(out.iter().enumerate().all(|(i, &b)| b == byte(played + i)), "in order from {played}");
+            played += out.len();
+        }
+        assert_eq!(jitter.pcm.len(), sent - played);
+    }
 
     #[test]
     fn jitter_outputs_silence_until_primed_then_drains() {

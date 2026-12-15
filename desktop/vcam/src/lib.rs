@@ -1,28 +1,35 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! `nectarlink_vcam`: Windows 11 Media Foundation virtual camera media source
-//! COM DLL and shared-memory frame transport (`docs/protocol/webcam.md`).
+//! Virtual camera COM DLL for Media Foundation and DirectShow, and its
+//! shared-memory frame transport (`docs/protocol/webcam.md`).
 
 #![allow(linker_messages)]
 
 #[cfg(windows)]
-use std::sync::atomic::Ordering;
+use std::{
+    panic::{AssertUnwindSafe, catch_unwind},
+    sync::atomic::Ordering,
+};
 
 #[cfg(windows)]
 use windows::{
     Win32::{
-        Foundation::{CLASS_E_CLASSNOTAVAILABLE, E_INVALIDARG, E_POINTER, S_FALSE, S_OK},
+        Foundation::{CLASS_E_CLASSNOTAVAILABLE, E_INVALIDARG, E_POINTER, E_UNEXPECTED, S_FALSE, S_OK},
         Media::MediaFoundation::{MF_VERSION, MFSTARTUP_NOSOCKET, MFStartup},
         System::Com::IClassFactory,
     },
     core::{GUID, HRESULT, IUnknown, Interface},
 };
 
+pub mod channel;
+#[cfg(windows)]
+pub mod directshow;
 #[cfg(windows)]
 pub mod gpu;
 pub mod shm;
 #[cfg(windows)]
 pub mod source;
 
+pub use channel::CameraChannel;
 pub use shm::{
     DEFAULT_MAPPING_NAME, LOCAL_MAPPING_NAME, MAX_FRAME_BYTES, MAX_HEIGHT, MAX_WIDTH, SharedFrameMapping,
     bgrx_to_nv12, fit_bgrx_aspect, render_placeholder_bgrx,
@@ -35,8 +42,7 @@ pub use source::{SAMPLE_DURATION_100NS, VcamClassFactory, VcamMediaSource, VcamM
 #[cfg(windows)]
 pub const CLSID_NECTARLINK_VCAM: GUID = GUID::from_u128(0x8e6c3b74_5d4a_4b9e_9a12_7c8f1e2d3a40);
 
-/// Standard COM DLL entry point returning an `IClassFactory` for
-/// [`CLSID_NECTARLINK_VCAM`].
+/// Standard COM DLL entry point for both virtual camera classes.
 ///
 /// # Safety
 /// `rclsid`, `riid`, and `ppv` must be valid pointers as specified by COM.
@@ -48,24 +54,30 @@ pub unsafe extern "system" fn DllGetClassObject(
     riid: *const GUID,
     ppv: *mut *mut std::ffi::c_void,
 ) -> HRESULT {
-    if ppv.is_null() {
-        return E_POINTER;
-    }
-    unsafe { *ppv = std::ptr::null_mut() };
-    if rclsid.is_null() || riid.is_null() {
-        return E_INVALIDARG;
-    }
-    let clsid = unsafe { *rclsid };
-    if clsid != CLSID_NECTARLINK_VCAM {
-        return CLASS_E_CLASSNOTAVAILABLE;
-    }
-    let _ = unsafe { MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET) };
-    let factory: IClassFactory = VcamClassFactory::new().into();
-    let unk: IUnknown = match factory.cast() {
-        Ok(u) => u,
-        Err(e) => return e.code(),
-    };
-    unsafe { unk.query(riid, ppv) }
+    catch_unwind(AssertUnwindSafe(|| {
+        if ppv.is_null() {
+            return E_POINTER;
+        }
+        unsafe { *ppv = std::ptr::null_mut() };
+        if rclsid.is_null() || riid.is_null() {
+            return E_INVALIDARG;
+        }
+        let clsid = unsafe { *rclsid };
+        let factory: IClassFactory = match clsid {
+            CLSID_NECTARLINK_VCAM => {
+                let _ = unsafe { MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET) };
+                VcamClassFactory::new().into()
+            }
+            directshow::CLSID => VcamClassFactory::directshow().into(),
+            _ => return CLASS_E_CLASSNOTAVAILABLE,
+        };
+        let unk: IUnknown = match factory.cast() {
+            Ok(u) => u,
+            Err(e) => return e.code(),
+        };
+        unsafe { unk.query(riid, ppv) }
+    }))
+    .unwrap_or(E_UNEXPECTED)
 }
 
 /// Standard COM DLL unload check.
@@ -73,7 +85,11 @@ pub unsafe extern "system" fn DllGetClassObject(
 #[unsafe(no_mangle)]
 #[allow(unsafe_code)]
 pub extern "system" fn DllCanUnloadNow() -> HRESULT {
-    if source::ACTIVE_OBJECTS.load(Ordering::Relaxed) == 0 { S_OK } else { S_FALSE }
+    if source::ACTIVE_OBJECTS.load(Ordering::Relaxed) == 0 && !directshow::filter_in_use() {
+        S_OK
+    } else {
+        S_FALSE
+    }
 }
 
 #[cfg(test)]
@@ -156,6 +172,30 @@ mod tests {
             let before_drop = source::ACTIVE_OBJECTS.load(Ordering::Relaxed);
             drop(detached);
             assert_eq!(source::ACTIVE_OBJECTS.load(Ordering::Relaxed), before_drop - 2);
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn dll_get_class_object_activates_directshow_capture_pin() {
+        use windows::Win32::Media::{
+            DirectShow::{IAMStreamConfig, IBaseFilter},
+            KernelStreaming::IKsPropertySet,
+        };
+        use windows::core::w;
+
+        unsafe {
+            let clsid = directshow::CLSID;
+            let mut raw = std::ptr::null_mut();
+            assert_eq!(DllGetClassObject(&clsid, &IClassFactory::IID, &mut raw), S_OK);
+            let factory = IClassFactory::from_raw(raw);
+            let filter: IBaseFilter = factory.CreateInstance(None).unwrap();
+            let pin = filter.FindPin(w!("1")).unwrap();
+            let _: IKsPropertySet = pin.cast().unwrap();
+            let config: IAMStreamConfig = pin.cast().unwrap();
+            let (mut count, mut size) = (0, 0);
+            config.GetNumberOfCapabilities(&mut count, &mut size).unwrap();
+            assert!(count > 0 && size > 0);
         }
     }
 

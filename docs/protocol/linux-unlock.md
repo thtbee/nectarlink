@@ -26,7 +26,9 @@ Invalid requests, unsupported capabilities, missing keys, and a denied
 biometric return an error. The phone compares both device IDs to the session's
 authenticated PC and its own identity before opening a prompt. The signing
 request carries no display labels. The phone keeps one Linux biometric prompt
-active at a time and backs off after repeated refusals or timeouts. Both sides
+active at a time and backs off after repeated refusals or timeouts, but not
+after prompts its system closed before the owner answered, which it answers
+with `DENIED` uncounted. Both sides
 recheck consent, pairing, capabilities, and path after a successful response.
 They discard a pending attempt if the connection leaves the selected local
 path for a nonlocal route or loses its path event history. The PC also cancels

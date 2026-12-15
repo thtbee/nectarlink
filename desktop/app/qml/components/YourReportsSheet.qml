@@ -49,6 +49,7 @@ Sheet {
             height: Math.max(heading.height, refresh.height)
             Txt {
                 id: heading
+                anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Your reports")
                 role: "headline"
@@ -99,7 +100,8 @@ Sheet {
 
                 Column {
                     id: convCol
-                    x: 14
+                    anchors.left: parent.left
+                    anchors.leftMargin: 14
                     y: 14
                     width: parent.width - 28
                     spacing: 10
@@ -109,16 +111,19 @@ Sheet {
                         height: Math.max(convTitle.height, onGithub.height)
                         Column {
                             id: convTitle
+                            anchors.left: parent.left
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - onGithub.width - 8
                             spacing: 2
                             Txt {
+                                anchors.left: parent.left
                                 role: "title"
                                 text: conv.modelData.issue > 0
                                     ? (conv.modelData.closed ? qsTr("Report #%1 · closed") : qsTr("Report #%1")).arg(conv.modelData.issue)
                                     : qsTr("Waiting to be filed")
                             }
                             Txt {
+                                anchors.left: parent.left
                                 role: "bodySmall"
                                 muted: true
                                 text: qsTr("Sent %1").arg(sheet.sentOn(conv.modelData.at))
@@ -164,7 +169,8 @@ Sheet {
                             color: mine ? Theme.secondaryContainer : Theme.surfaceContainerHighest
                             Column {
                                 id: bubbleCol
-                                x: 12
+                                anchors.left: parent.left
+                                anchors.leftMargin: 12
                                 y: 10
                                 width: parent.width - 24
                                 spacing: 4
@@ -181,7 +187,10 @@ Sheet {
                                     wrapMode: TextEdit.Wrap
                                     textFormat: TextEdit.PlainText
                                     color: bubble.mine ? Theme.secondaryContainerContent : Theme.surfaceContent
-                                    font.pixelSize: 14
+                                    font.family: Theme.fontUi
+                                    font.variableAxes: Theme.fieldAxes
+                                    font.pixelSize: Theme.textPx(14)
+                                    renderType: Theme.textRenderType
                                     text: bubble.modelData.text
                                     Accessible.name: sheet.whoLabel(bubble.modelData)
                                 }
@@ -228,7 +237,10 @@ Sheet {
                                     id: replyText
                                     width: replyScroll.width
                                     color: Theme.surfaceContent
-                                    font.pixelSize: 14
+                                    font.family: Theme.fontUi
+                                    font.variableAxes: Theme.fieldAxes
+                                    font.pixelSize: Theme.textPx(14)
+                                    renderType: Theme.textRenderType
                                     wrapMode: TextEdit.Wrap
                                     selectByMouse: true
                                     Accessible.name: qsTr("Reply to report %1").arg(conv.modelData.issue)

@@ -8,7 +8,7 @@
 //! agent access on in Settings.
 
 use std::{
-    net::SocketAddr,
+    collections::VecDeque,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, OnceLock},
     time::Duration,
@@ -16,11 +16,17 @@ use std::{
 
 use nectarlink_actions::{
     ActionDef, ActionError, ActionHost, Caller, Client, Code, ConfirmRequest, Decision, Gateway, Grant,
-    Store, Switches, host::BoxFuture, store::label_ok,
+    Store, Switches,
+    deck::{DeckTile, TileEffects},
+    host::BoxFuture,
+    store::label_ok,
 };
 use nectarlink_core::{DeviceId, MediaPlayer, NodeEvent, Notification, PowerAction};
 use serde_json::{Value, json};
-use tokio::{net::TcpListener, sync::oneshot};
+use tokio::{
+    net::TcpListener,
+    sync::{Semaphore, oneshot},
+};
 
 use crate::{
     core_host,
@@ -33,13 +39,50 @@ use crate::{
 pub const DEFAULT_PORT: u16 = 53321;
 /// How long reading a request may take.
 const READ_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long writing a response may take.
+const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 /// How long a call may take, confirmation included.
 const CALL_TIMEOUT: Duration = Duration::from_secs(60);
+/// Maximum concurrent accepted connections handled at once.
+const MAX_CONCURRENT_CONNECTIONS: usize = 64;
 
 struct Agents {
     gateway: Arc<Gateway>,
     server: Mutex<Option<Server>>,
     pending: Arc<Mutex<Vec<Pending>>>,
+    /// Recently seen hidden notification `(device, key)` pairs so
+    /// `NotificationRemoved` stays filtered even when notification history is off.
+    hidden_keys: Mutex<HiddenKeys>,
+}
+
+const MAX_HIDDEN_KEYS: usize = 2_000;
+
+#[derive(Default)]
+struct HiddenKeys(VecDeque<(DeviceId, String)>);
+
+impl HiddenKeys {
+    fn insert(&mut self, device: DeviceId, key: String) {
+        if self.0.iter().any(|(d, k)| *d == device && *k == key) {
+            return;
+        }
+        if self.0.len() >= MAX_HIDDEN_KEYS {
+            self.0.pop_front();
+        }
+        self.0.push_back((device, key));
+    }
+
+    fn take(&mut self, device: DeviceId, key: &str) -> bool {
+        if let Some(pos) = self.0.iter().position(|(d, k)| *d == device && k == key) {
+            self.0.remove(pos);
+            true
+        } else {
+            false
+        }
+    }
+
+    fn remove_device(&mut self, device: DeviceId) {
+        self.0.retain(|(d, _)| *d != device);
+    }
 }
 
 struct Server {
@@ -72,7 +115,12 @@ fn agents() -> Option<&'static Agents> {
             upgrade_presets(&store);
             let pending = Arc::new(Mutex::new(Vec::new()));
             let host = Arc::new(DesktopHost { pending: pending.clone() });
-            Some(Agents { gateway: Arc::new(Gateway::new(host, store)), server: Mutex::new(None), pending })
+            Some(Agents {
+                gateway: Arc::new(Gateway::new(host, store)),
+                server: Mutex::new(None),
+                pending,
+                hidden_keys: Mutex::new(HiddenKeys::default()),
+            })
         })
         .as_ref()
 }
@@ -93,6 +141,22 @@ fn upgrade_presets(store: &Store) {
 /// Keeps what agents may follow with `events.wait`, while agent access is on.
 pub fn on_event(event: &NodeEvent) {
     if let Some(a) = agents().filter(|a| a.gateway.switches().enabled) {
+        if matches!(
+            event,
+            NodeEvent::NotificationPosted { .. }
+                | NodeEvent::NotificationsReset { .. }
+                | NodeEvent::NotificationRemoved { .. }
+                | NodeEvent::SmsChanged { thread: Some(_), .. }
+                | NodeEvent::DeviceRemoved(_)
+        ) {
+            let forward = core_host::host().hub.read(|s| {
+                let mut hidden = lock(&a.hidden_keys);
+                filter_event(s, &mut hidden, event)
+            });
+            if !forward {
+                return;
+            }
+        }
         a.gateway.events().push(event);
     }
 }
@@ -120,12 +184,30 @@ pub fn sync_from_settings() {
     apply(&Settings::load(&core_host::host().data_dir));
 }
 
-pub fn stop() {
+/// Holds agents to `settings`' switches at once, in memory: a call that comes
+/// in after access goes off, or read-only on, is refused. Saving them, and
+/// starting or stopping the server, follow off the GUI thread
+/// ([`sync_from_settings`] once saved).
+pub fn set_switches_now(settings: &Settings) {
     if let Some(a) = agents() {
-        *lock(&a.server) = None;
-        close_all(a);
+        a.gateway.set_switches(Switches {
+            enabled: settings.agent_access_enabled,
+            read_only: settings.agent_read_only,
+        });
     }
-    let _ = std::fs::remove_file(agents_dir(&core_host::host().data_dir).join("server.json"));
+}
+
+pub fn stop() {
+    let file = agents_dir(&core_host::host().data_dir).join("server.json");
+    let Some(a) = agents() else {
+        let _ = std::fs::remove_file(&file);
+        return;
+    };
+    let mut server = lock(&a.server);
+    *server = None;
+    let _ = std::fs::remove_file(&file);
+    drop(server);
+    close_all(a);
 }
 
 fn apply(settings: &Settings) {
@@ -134,52 +216,100 @@ fn apply(settings: &Settings) {
         enabled: settings.agent_access_enabled,
         read_only: settings.agent_read_only,
     });
-    if !settings.agent_access_enabled {
-        stop();
-        return;
-    }
-    if lock(&a.server).is_some() {
-        return;
-    }
-    let gateway = a.gateway.clone();
     let dir = agents_dir(&core_host::host().data_dir);
-    core_host::spawn(async move {
-        match serve(DEFAULT_PORT, gateway).await {
-            Ok((addr, server)) => {
-                if let Some(a) = agents() {
-                    *lock(&a.server) = Some(server);
-                }
-                if let Err(e) = write_server_file(&dir, addr.port()) {
-                    tracing::warn!(error = %e, "can't write agents/server.json");
-                }
-                tracing::info!(%addr, "agent access listening");
-            }
-            Err(e) => tracing::warn!(error = %e, "can't start agent access"),
+    // Held while binding and writing `server.json`, so two quick changes
+    // can't start two servers or leave the file saying the wrong one.
+    let mut server = lock(&a.server);
+    if !settings.agent_access_enabled {
+        *server = None;
+        write_server_file(&dir, &Gate::Off);
+        drop(server);
+        close_all(a);
+        return;
+    }
+    if server.is_some() {
+        return;
+    }
+    match bind(DEFAULT_PORT).and_then(|listener| serve(listener, a.gateway.clone())) {
+        Ok(started) => {
+            write_server_file(&dir, &Gate::Listening(started.port));
+            tracing::info!(port = started.port, "agent access listening");
+            *server = Some(started);
         }
-    });
+        Err(e) => {
+            tracing::warn!(error = %e, "can't start agent access");
+            write_server_file(&dir, &Gate::Failed(e.to_string()));
+        }
+    }
 }
 
-fn write_server_file(dir: &Path, port: u16) -> std::io::Result<()> {
+/// What `server.json` tells `nectarlink-agent` while the app runs (it goes
+/// when the app quits), so the agent can say which of "not running", "access
+/// off" and "couldn't start" it is (#1277).
+#[derive(Debug)]
+enum Gate {
+    Listening(u16),
+    Off,
+    Failed(String),
+}
+
+impl Gate {
+    fn to_json(&self, pid: u32) -> Value {
+        match self {
+            Gate::Listening(port) => json!({ "port": port, "pid": pid }),
+            Gate::Off => json!({ "access": "off", "pid": pid }),
+            Gate::Failed(error) => json!({ "error": error, "pid": pid }),
+        }
+    }
+}
+
+fn write_server_file(dir: &Path, gate: &Gate) {
     use std::io::Write;
-    let mut f = crate::settings::create_private_file(&dir.join("server.json"))?;
-    f.write_all(json!({ "port": port, "pid": std::process::id() }).to_string().as_bytes())
+    let written = crate::settings::create_private_file(&dir.join("server.json"))
+        .and_then(|mut f| f.write_all(gate.to_json(std::process::id()).to_string().as_bytes()));
+    if let Err(e) = written {
+        tracing::warn!(error = %e, "can't write agents/server.json");
+    }
 }
 
 // ---- The loopback server ----
 
-async fn serve(port: u16, gateway: Arc<Gateway>) -> std::io::Result<(SocketAddr, Server)> {
-    let listener = TcpListener::bind(("127.0.0.1", port)).await?;
-    let addr = listener.local_addr()?;
+/// The listener for agents: on `port` when it's free, else on any free port.
+/// Windows can keep blocks of ports for Hyper-V, WSL and Docker (`netsh int
+/// ipv4 show excludedportrange protocol=tcp`), and another app may hold it;
+/// agents read the port from `server.json` either way (#1277).
+fn bind(port: u16) -> std::io::Result<std::net::TcpListener> {
+    std::net::TcpListener::bind(("127.0.0.1", port)).or_else(|e| {
+        tracing::warn!(port, error = %e, "the agent access port is taken; using another");
+        std::net::TcpListener::bind(("127.0.0.1", 0))
+    })
+}
+
+fn serve(listener: std::net::TcpListener, gateway: Arc<Gateway>) -> std::io::Result<Server> {
+    listener.set_nonblocking(true)?;
+    let port = listener.local_addr()?.port();
     let (stop_tx, mut stop_rx) = oneshot::channel::<()>();
-    tokio::spawn(async move {
+    let permits = Arc::new(Semaphore::new(MAX_CONCURRENT_CONNECTIONS));
+    core_host::spawn(async move {
+        let listener = match TcpListener::from_std(listener) {
+            Ok(l) => l,
+            Err(e) => {
+                tracing::warn!(error = %e, "can't start agent access");
+                return;
+            }
+        };
         loop {
             tokio::select! {
                 _ = &mut stop_rx => break,
                 accepted = listener.accept() => {
                     let Ok((mut stream, _)) = accepted else { continue };
+                    let Ok(permit) = permits.clone().try_acquire_owned() else {
+                        drop(stream);
+                        continue;
+                    };
                     let gateway = gateway.clone();
-                    let port = addr.port();
                     tokio::spawn(async move {
+                        let _permit = permit;
                         let Ok(Ok(Some(req))) = tokio::time::timeout(READ_TIMEOUT, read_http_request(&mut stream)).await else {
                             return;
                         };
@@ -187,13 +317,17 @@ async fn serve(port: u16, gateway: Arc<Gateway>) -> std::io::Result<(SocketAddr,
                             Ok(r) => r,
                             Err(_) => (504, "Gateway Timeout", ActionError::new(Code::Timeout, "It took too long.").to_json()),
                         };
-                        let _ = write_json_response(&mut stream, status, reason, &body).await;
+                        let _ = tokio::time::timeout(
+                            WRITE_TIMEOUT,
+                            write_json_response(&mut stream, status, reason, &body),
+                        )
+                        .await;
                     });
                 }
             }
         }
     });
-    Ok((addr, Server { port: addr.port(), _stop: stop_tx }))
+    Ok(Server { port, _stop: stop_tx })
 }
 
 async fn handle(gateway: &Gateway, port: u16, req: HttpRequest) -> (u16, &'static str, Value) {
@@ -369,7 +503,7 @@ impl ActionHost for DesktopHost {
         let client = request.client.clone();
         lock(&self.pending).push(Pending { request, answer: tx });
         core_host::host().hub.changed(Changes::REMOTE);
-        notify_user(&client, &title);
+        crate::platform::toast::show(confirm_toast(&id, &client, &title));
         let pending = self.pending.clone();
         Box::pin(async move {
             let answer = tokio::time::timeout(Duration::from_secs(expires_s), rx).await;
@@ -382,14 +516,26 @@ impl ActionHost for DesktopHost {
             if lock(&pending).len() != before {
                 core_host::host().hub.changed(Changes::REMOTE);
             }
+            // Answered, expired or closed: its toast has nothing left to ask.
+            crate::platform::toast::remove(TOAST_GROUP, &confirm_toast_key(&id));
             decision
         })
     }
 
     fn notifications(&self) -> Vec<(DeviceId, Notification)> {
-        core_host::host()
-            .hub
-            .read(|s| s.notifications.iter().map(|n| (n.device, n.notification.clone())).collect())
+        core_host::host().hub.read(visible_notifications)
+    }
+
+    fn notification_history(&self) -> Vec<(DeviceId, Notification)> {
+        core_host::host().hub.read(visible_notification_history)
+    }
+
+    fn is_app_hidden(&self, app: &str) -> bool {
+        core_host::host().hub.read(|s| s.app_rule(app) == crate::state::AppRule::Hidden)
+    }
+
+    fn is_notification_hidden(&self, device: DeviceId, key: &str) -> bool {
+        core_host::host().hub.read(|s| hidden_notification_key(s, device, key))
     }
 
     fn media_players(&self) -> Vec<(Option<DeviceId>, MediaPlayer)> {
@@ -405,7 +551,7 @@ impl ActionHost for DesktopHost {
     }
 
     fn pc_lock(&self) -> Result<(), String> {
-        crate::win::shell::lock()
+        crate::platform::shell::lock()
     }
 
     fn transfers(&self) -> Vec<Value> {
@@ -435,11 +581,12 @@ impl ActionHost for DesktopHost {
 
     fn pc_power(&self, action: PowerAction) -> Result<(), String> {
         match action {
-            PowerAction::Lock => crate::win::shell::lock(),
-            PowerAction::Sleep => crate::win::shell::sleep(),
-            PowerAction::Hibernate => crate::win::shell::hibernate(),
-            PowerAction::Shutdown => crate::win::shell::shutdown(),
+            PowerAction::Lock => crate::platform::shell::lock(),
+            PowerAction::Sleep => crate::platform::shell::sleep(),
+            PowerAction::Hibernate => crate::platform::shell::hibernate(),
+            PowerAction::Shutdown => crate::platform::shell::shutdown(),
             PowerAction::Restart => Err("PC restart is unavailable to agents".into()),
+            PowerAction::ScreenOff => crate::platform::shell::screen_off(),
         }
     }
 
@@ -507,10 +654,18 @@ impl ActionHost for DesktopHost {
             .collect()
     }
 
+    fn deck_tile(&self, tile: &str) -> Option<DeckTile> {
+        crate::deck::current_tile(tile).map(|t| DeckTile { label: t.label, action: t.action })
+    }
+
+    fn deck_tile_details(&self, tile: &DeckTile) -> Vec<(String, String)> {
+        tile_details(tile)
+    }
+
     fn deck_run(&self, tile: &str) -> Result<(), String> {
-        let config = crate::deck::config();
-        let found = config
-            .tile(tile)
+        // The gateway has checked the tile and asked the user as it needed;
+        // a restart is refused here too, whatever reached this far.
+        let found = crate::deck::current_tile(tile)
             .ok_or_else(|| "There's no Deck tile with that id. See deck_tiles.".to_owned())?;
         agent_may_run(&found.action)?;
         crate::deck::execute_tile(tile)
@@ -536,22 +691,44 @@ impl ActionHost for DesktopHost {
     }
 }
 
-/// A toast, so the user notices a request while the window is hidden.
-fn notify_user(client: &str, title: &str) {
-    crate::win::toast::show(crate::win::toast::Toast {
-        device: String::new(),
-        key: "agent-confirm".into(),
+/// The toast group of agent confirmations. A device ID is 52 characters, so
+/// it can't be one.
+pub const TOAST_GROUP: &str = "agents";
+
+/// Action button on a confirmation toast: opens NectarLink to the confirmation
+/// window. Allowing and denying stay in the app, never on the toast.
+pub const ACTION_OPEN: &str = "open";
+
+/// The toast key of confirmation `id`: one toast per request, so each goes
+/// when its own request ends.
+fn confirm_toast_key(id: &str) -> String {
+    format!("confirm:{id}")
+}
+
+/// A toast, so the user notices a request while the window is hidden. It
+/// only points to the app: allowing stays in the confirmation window.
+fn confirm_toast(id: &str, client: &str, title: &str) -> crate::platform::toast::Toast {
+    crate::platform::toast::Toast {
+        device: TOAST_GROUP.into(),
+        key: confirm_toast_key(id),
         title: crate::i18n::tr!("Agents", "%1 is asking", client),
         body: crate::i18n::tr!("Agents", "%1. Open NectarLink to allow or deny it.", title),
         attribution: "NectarLink".into(),
         icon: None,
         image: None,
-        actions: Vec::new(),
+        // Linux servers already offer an "Open" default action for every
+        // notification; a second one would show twice.
+        actions: if cfg!(target_os = "linux") {
+            Vec::new()
+        } else {
+            vec![(ACTION_OPEN.into(), crate::i18n::tr!("Notifications", "Open"))]
+        },
         reply: None,
         silent: false,
         progress: None,
         call: false,
-    });
+        persistent: true,
+    }
 }
 
 // ---- For Settings and the confirmation window ----
@@ -658,27 +835,349 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 }
 
 /// Agents can't restart the PC ([`ActionHost::pc_power`] above), and a Deck
-/// tile mustn't get around that. Macros and toggles never hold a restart
-/// ([`nectarlink_core::DeckAction::fits_in_macro`]).
+/// tile mustn't get around that, not even from inside a hand-edited macro.
 fn agent_may_run(action: &nectarlink_core::DeckAction) -> Result<(), String> {
-    match action {
-        nectarlink_core::DeckAction::RestartPc => Err("PC restart is unavailable to agents".into()),
-        _ => Ok(()),
+    if TileEffects::of(action).restarts {
+        return Err("PC restart is unavailable to agents".into());
     }
+    Ok(())
+}
+
+/// The phones' notifications an agent may see: none from apps set to Hidden.
+fn visible_notifications(state: &crate::state::AppState) -> Vec<(DeviceId, Notification)> {
+    state
+        .notifications
+        .iter()
+        .filter(|n| state.app_rule(&n.notification.app) != crate::state::AppRule::Hidden)
+        .map(|n| (n.device, n.notification.clone()))
+        .collect()
+}
+
+/// The phones' notification history an agent may see: none from apps set to Hidden.
+fn visible_notification_history(state: &crate::state::AppState) -> Vec<(DeviceId, Notification)> {
+    state
+        .history
+        .iter()
+        .filter(|h| state.app_rule(&h.notification.app) != crate::state::AppRule::Hidden)
+        .map(|h| (h.device, h.notification.clone()))
+        .collect()
+}
+
+/// Extracts the app package name from a notification-backed chat thread ID
+/// (`chat:<app>:<title>`).
+fn chat_thread_app(thread: &str) -> Option<&str> {
+    let rest = thread.strip_prefix("chat:")?;
+    let (app, _) = rest.split_once(':')?;
+    (!app.is_empty()).then_some(app)
+}
+
+/// Whether notification `key` on `device` belongs to an app set to Hidden.
+fn hidden_notification_key(state: &crate::state::AppState, device: DeviceId, key: &str) -> bool {
+    if let Some(view) = state.notifications.iter().find(|n| n.device == device && n.notification.key == key) {
+        return state.app_rule(&view.notification.app) == crate::state::AppRule::Hidden;
+    }
+    if let Some(entry) = state.history.iter().find(|h| h.device == device && h.notification.key == key) {
+        return state.app_rule(&entry.notification.app) == crate::state::AppRule::Hidden;
+    }
+    // Android StatusBarNotification keys are `<userId>|<package>|<id>|<tag>|<uid>`.
+    let mut parts = key.split('|');
+    if let (Some(_), Some(pkg), Some(_)) = (parts.next(), parts.next(), parts.next())
+        && !pkg.is_empty()
+    {
+        return state.app_rule(pkg) == crate::state::AppRule::Hidden;
+    }
+    false
+}
+
+/// Tracks hidden notification keys and returns whether `event` may reach
+/// `events.wait`: notifications and notification-backed chat updates from apps
+/// set to Hidden stay out, even when notification history is disabled.
+fn filter_event(state: &crate::state::AppState, hidden_keys: &mut HiddenKeys, event: &NodeEvent) -> bool {
+    match event {
+        NodeEvent::NotificationsReset { device, items } => {
+            hidden_keys.remove_device(*device);
+            for n in items {
+                if state.app_rule(&n.app) == crate::state::AppRule::Hidden {
+                    hidden_keys.insert(*device, n.key.clone());
+                }
+            }
+            true
+        }
+        NodeEvent::DeviceRemoved(device) => {
+            hidden_keys.remove_device(*device);
+            true
+        }
+        NodeEvent::NotificationPosted { device, notification } => {
+            if state.app_rule(&notification.app) == crate::state::AppRule::Hidden {
+                hidden_keys.insert(*device, notification.key.clone());
+                false
+            } else {
+                true
+            }
+        }
+        NodeEvent::NotificationRemoved { device, key } => {
+            let was_hidden = hidden_keys.take(*device, key);
+            !was_hidden && !hidden_notification_key(state, *device, key)
+        }
+        NodeEvent::SmsChanged { thread: Some(thread), .. } => {
+            !chat_thread_app(thread).is_some_and(|app| state.app_rule(app) == crate::state::AppRule::Hidden)
+        }
+        _ => true,
+    }
+}
+
+/// The confirmation window's lines for an agent pressing `tile`, in the
+/// app's language: [`nectarlink_actions::deck::details`], translated.
+fn tile_details(tile: &DeckTile) -> Vec<(String, String)> {
+    let effects = TileEffects::of(&tile.action);
+    let does = if effects.shuts_down {
+        Some(crate::i18n::tr!("Agents", "Shuts down the PC"))
+    } else if effects.runs_command && matches!(tile.action, nectarlink_core::DeckAction::RunCommand { .. }) {
+        Some(crate::i18n::tr!("Agents", "Runs a command"))
+    } else if effects.runs_command {
+        Some(crate::i18n::tr!("Agents", "Runs steps that include a command"))
+    } else {
+        None
+    };
+    let mut lines =
+        vec![(crate::i18n::tr!("Agents", "Tile"), nectarlink_actions::deck::shown_label(&tile.label))];
+    if let Some(does) = does {
+        lines.push((crate::i18n::tr!("Agents", "Does"), does));
+    }
+    if let Some(commands) = nectarlink_actions::deck::shown_commands(&tile.action) {
+        lines.push((crate::i18n::tr!("Agents", "Command"), commands));
+    }
+    lines
 }
 
 #[cfg(test)]
 mod tests {
-    use nectarlink_core::DeckAction;
+    use nectarlink_actions::deck::DeckTile;
+    use nectarlink_core::{DeckAction, DeviceId, MacroStep, NodeEvent, Notification};
 
-    use super::agent_may_run;
+    use crate::state::{AppRule, AppState};
+
+    use super::{
+        ACTION_OPEN, Gate, HiddenKeys, TOAST_GROUP, agent_may_run, bind, confirm_toast, filter_event,
+        tile_details, visible_notification_history, visible_notifications,
+    };
+
+    /// #1347: the toast had no group, so Linux dropped it, and nothing took
+    /// it down once the request ended. It now stays on screen until answered
+    /// or ended, with only an Open button pointing back to the app.
+    #[test]
+    fn confirmation_toast_has_its_own_group_and_key() {
+        let first = confirm_toast("cf_1", "Claude", "Lock the PC");
+        let second = confirm_toast("cf_2", "Claude", "Lock the PC");
+        assert_eq!(first.device, TOAST_GROUP);
+        assert!(!first.device.trim().is_empty() && !first.key.trim().is_empty());
+        assert!(first.device.parse::<DeviceId>().is_err(), "can't be taken for a device");
+        assert_ne!(first.key, second.key, "each request has its own toast");
+        assert!(first.persistent, "stays on screen until answered or ended");
+        assert!(!first.call);
+        if cfg!(target_os = "linux") {
+            assert!(first.actions.is_empty(), "the server's default action opens the app");
+        } else {
+            assert_eq!(
+                first.actions.len(),
+                1,
+                "only opens the app; allowing stays in the confirmation window"
+            );
+            assert_eq!(first.actions[0].0, ACTION_OPEN);
+            assert!(!first.actions[0].1.is_empty());
+        }
+        assert!(first.reply.is_none(), "allowing stays in the app");
+    }
+
+    /// #1277: Windows can hold 53321 for Hyper-V, WSL or Docker, or another
+    /// app can; agent access then takes any free port instead of none.
+    #[test]
+    fn agent_access_takes_another_port_when_its_own_is_taken() {
+        let holder = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let taken = holder.local_addr().unwrap().port();
+        let listener = bind(taken).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        assert_ne!(port, taken);
+        assert!(listener.local_addr().unwrap().ip().is_loopback());
+        assert!(std::net::TcpStream::connect(("127.0.0.1", port)).is_ok());
+        drop(listener);
+        // A free port is used as asked.
+        drop(holder);
+        assert_eq!(bind(taken).unwrap().local_addr().unwrap().port(), taken);
+    }
+
+    /// The shapes `nectarlink-agent` reads (core/nectarlink-mcp/src/client.rs,
+    /// `gateway_port`).
+    #[test]
+    fn server_file_says_which_state_agent_access_is_in() {
+        assert_eq!(Gate::Listening(61873).to_json(7), serde_json::json!({ "port": 61873, "pid": 7 }));
+        assert_eq!(Gate::Off.to_json(7), serde_json::json!({ "access": "off", "pid": 7 }));
+        assert_eq!(
+            Gate::Failed("access denied".into()).to_json(7),
+            serde_json::json!({ "error": "access denied", "pid": 7 })
+        );
+    }
 
     #[test]
     fn agents_cant_restart_the_pc_through_a_deck_tile() {
         assert!(agent_may_run(&DeckAction::RestartPc).is_err());
         assert!(agent_may_run(&DeckAction::MediaPlayPause).is_ok());
-        assert!(agent_may_run(&DeckAction::ShutDownPc).is_ok(), "agents may shut it down, as with pc.power");
-        // A macro or toggle can't hold a restart in the first place.
+        // The gateway asks every time and checks pc.power before a shut down.
+        assert!(agent_may_run(&DeckAction::ShutDownPc).is_ok());
+        // A macro or toggle can't hold a restart in the first place, and one
+        // that somehow does is still refused.
         assert!(!DeckAction::RestartPc.fits_in_macro());
+        let odd = DeckAction::Macro { steps: vec![MacroStep { action: DeckAction::RestartPc, delay_ms: 0 }] };
+        assert!(agent_may_run(&odd).is_err());
+    }
+
+    #[test]
+    fn the_confirmation_names_the_tile_and_what_it_does() {
+        // With no translation loaded the app's lines are the gateway's own.
+        for tile in [
+            DeckTile {
+                label: "Back up".into(),
+                action: DeckAction::RunCommand { command: "backup.bat".into() },
+            },
+            DeckTile { label: "Night".into(), action: DeckAction::ShutDownPc },
+            DeckTile {
+                label: "VPN".into(),
+                action: DeckAction::Toggle {
+                    on: Box::new(DeckAction::RunCommand { command: "vpn up".into() }),
+                    off: Box::new(DeckAction::MicMute),
+                },
+            },
+            DeckTile { label: "Play".into(), action: DeckAction::MediaPlayPause },
+        ] {
+            assert_eq!(tile_details(&tile), nectarlink_actions::deck::details(&tile), "{}", tile.label);
+        }
+    }
+
+    #[test]
+    fn visible_notifications_skips_hidden_apps() {
+        let mut state = AppState::default();
+        let phone = DeviceId([1; 32]);
+        let note = |key: &str, app: &str, when: i64| Notification {
+            key: key.into(),
+            app: app.into(),
+            app_name: app.into(),
+            title: Some(key.to_owned()),
+            text: Some("body".into()),
+            sub: None,
+            when,
+            actions: Vec::new(),
+            silent: false,
+            ongoing: false,
+            sounded: false,
+            icon: None,
+            image: None,
+            live: None,
+            conversation: None,
+        };
+
+        state.set_history_enabled(true);
+        state.set_app_rule("com.quiet", AppRule::Quiet);
+        state.set_app_rule("com.hidden", AppRule::Hidden);
+        state.apply(&NodeEvent::NotificationPosted {
+            device: phone,
+            notification: note("k-show", "com.show", 300),
+        });
+        state.apply(&NodeEvent::NotificationPosted {
+            device: phone,
+            notification: note("k-quiet", "com.quiet", 200),
+        });
+        state.apply(&NodeEvent::NotificationPosted {
+            device: phone,
+            notification: note("k-hidden", "com.hidden", 100),
+        });
+
+        let keys: Vec<String> = visible_notifications(&state).into_iter().map(|(_, n)| n.key).collect();
+        assert_eq!(keys, ["k-show", "k-quiet"]);
+    }
+
+    #[test]
+    fn visible_notification_history_and_events_skip_hidden_apps() {
+        let mut state = AppState::default();
+        let phone = DeviceId([1; 32]);
+        let note = |key: &str, app: &str, when: i64| Notification {
+            key: key.into(),
+            app: app.into(),
+            app_name: app.into(),
+            title: Some(key.to_owned()),
+            text: Some("body".into()),
+            sub: None,
+            when,
+            actions: Vec::new(),
+            silent: false,
+            ongoing: false,
+            sounded: false,
+            icon: None,
+            image: None,
+            live: None,
+            conversation: None,
+        };
+
+        state.set_history_enabled(true);
+        state.set_app_rule("com.quiet", AppRule::Quiet);
+        state.set_app_rule("com.hidden", AppRule::Hidden);
+
+        let show_ev =
+            NodeEvent::NotificationPosted { device: phone, notification: note("k-show", "com.show", 100) };
+        let quiet_ev =
+            NodeEvent::NotificationPosted { device: phone, notification: note("k-quiet", "com.quiet", 200) };
+        let hidden_ev = NodeEvent::NotificationPosted {
+            device: phone,
+            notification: note("k-hidden", "com.hidden", 300),
+        };
+
+        let mut hidden_keys = HiddenKeys::default();
+        assert!(filter_event(&state, &mut hidden_keys, &show_ev));
+        assert!(filter_event(&state, &mut hidden_keys, &quiet_ev));
+        assert!(!filter_event(&state, &mut hidden_keys, &hidden_ev));
+
+        for ev in [&show_ev, &quiet_ev, &hidden_ev] {
+            state.apply(ev);
+        }
+        for key in ["k-show", "k-quiet", "k-hidden"] {
+            state.apply(&NodeEvent::NotificationRemoved { device: phone, key: key.into() });
+        }
+
+        let keys: Vec<String> =
+            visible_notification_history(&state).into_iter().map(|(_, n)| n.key).collect();
+        assert_eq!(keys, ["k-quiet", "k-show"]);
+
+        // Removed notifications and chat SmsChanged events from hidden apps stay out,
+        // even after history is disabled.
+        state.set_history_enabled(false);
+        assert!(filter_event(
+            &state,
+            &mut hidden_keys,
+            &NodeEvent::NotificationRemoved { device: phone, key: "k-show".into() }
+        ));
+        assert!(!filter_event(
+            &state,
+            &mut hidden_keys,
+            &NodeEvent::NotificationRemoved { device: phone, key: "k-hidden".into() }
+        ));
+        assert!(!filter_event(
+            &state,
+            &mut hidden_keys,
+            &NodeEvent::NotificationRemoved { device: phone, key: "0|com.hidden|42|null|10123".into() }
+        ));
+        assert!(filter_event(
+            &state,
+            &mut hidden_keys,
+            &NodeEvent::SmsChanged { device: phone, thread: Some("chat:com.show:alice".into()) }
+        ));
+        assert!(!filter_event(
+            &state,
+            &mut hidden_keys,
+            &NodeEvent::SmsChanged { device: phone, thread: Some("chat:com.hidden:alice".into()) }
+        ));
+        assert!(filter_event(
+            &state,
+            &mut hidden_keys,
+            &NodeEvent::SmsChanged { device: phone, thread: Some("sms-thread-7".into()) }
+        ));
     }
 }

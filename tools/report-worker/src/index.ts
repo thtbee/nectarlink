@@ -12,21 +12,23 @@
 // Nothing about the sender is kept: no address, no account. Report text is
 // held only while a report waits in the queue.
 
-import { AppClient, type GitHub } from "./github";
+import { AppClient, GitHubError, type GitHub } from "./github";
 import { hex, sha256, verify } from "./pow";
 import {
   MAX_REPLY,
   MAX_REQUEST,
   type Report,
+  crashDetails,
   issueBody,
   labels,
   merge,
   parse,
+  repeatCrashBody,
   replyBody,
   tally,
   title,
 } from "./report";
-import { isStatsKey, receivePing, statsPage, sweepUsage } from "./usage";
+import { isStatsKey, receivePing, senderHash, statsPage, sweepUsage } from "./usage";
 
 export interface Env {
   DB: D1Database;
@@ -42,6 +44,8 @@ export interface Env {
   SENDER_DAILY: string;
   /** Secret: the key in the stats page's link. */
   STATS_KEY?: string;
+  /** Secret: keys the hashes of installs' count IDs. Without it no install is told apart. */
+  COUNT_KEY?: string;
 }
 
 const DAY = 86_400;
@@ -50,6 +54,8 @@ const QUEUE_DAYS = 7;
 const KEEP_DAYS = 90;
 /** Replies a day on one report. */
 const REPLIES_DAILY = 10;
+/** Most repeat detail comments posted on one open crash issue. */
+const MAX_DETAIL_COMMENTS = 5;
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -73,8 +79,7 @@ export async function handle(request: Request, env: Env, github: GitHub, now: nu
   if (url.pathname === "/v1/ping") {
     if (request.method !== "POST") return reply(405, { error: "method" });
     if (!request.headers.get("content-type")?.startsWith("application/json")) return reply(415, { error: "json" });
-    const day = dayOf(now);
-    return receivePing(request, env, now, await senderHash(env, day, request.headers.get("cf-connecting-ip") ?? ""));
+    return receivePing(request, env, now);
   }
   if (url.pathname === "/stats") {
     if (request.method !== "GET") return reply(405, { error: "method" });
@@ -129,18 +134,16 @@ async function receive(request: Request, env: Env, github: GitHub, now: number):
 
   const day = dayOf(now);
   const sender = await senderHash(env, day, request.headers.get("cf-connecting-ip") ?? "");
-  const sent = await env.DB.prepare("SELECT count FROM senders WHERE day = ?1 AND hash = ?2")
-    .bind(day, sender)
-    .first<{ count: number }>();
-  if ((sent?.count ?? 0) >= Number(env.SENDER_DAILY)) return reply(429, { error: "limit" });
-  await env.DB.prepare(
-    "INSERT INTO senders (day, hash, count) VALUES (?1, ?2, 1) ON CONFLICT (day, hash) DO UPDATE SET count = count + 1",
-  )
-    .bind(day, sender)
-    .run();
+  const limit = Number(env.SENDER_DAILY);
+  if (!(limit > 0)) return reply(429, { error: "limit" });
+  const sent = await env.DB.prepare(
+    `INSERT INTO senders (day, hash, count) VALUES (?1, ?2, 1)
+     ON CONFLICT (day, hash) DO UPDATE SET count = count + 1 WHERE count < ?3`,
+  ).bind(day, sender, limit).run();
+  if (sent.meta.changes !== 1) return reply(429, { error: "limit" });
 
   const issue = await file(report, bodyHash, env, github, now);
-  if (issue !== undefined) return filed(env, issue);
+  if (typeof issue === "number") return filed(env, issue);
   const queued = await env.DB.prepare("SELECT COUNT(*) AS n FROM queue").first<{ n: number }>();
   if ((queued?.n ?? 0) >= QUEUE_MAX) return reply(503, { error: "busy" });
   await env.DB.prepare("INSERT INTO queue (rid, payload, at) VALUES (?1, ?2, ?3)")
@@ -152,7 +155,8 @@ async function receive(request: Request, env: Env, github: GitHub, now: number):
 /**
  * Files `report`: a crash whose signature has an open issue is counted on
  * it; anything else becomes a new issue, unless today's limit is reached.
- * `undefined` when it has to wait (the limit, or GitHub failing).
+ * `defer` for a rejected item, `stop` for a shared outage and `undefined`
+ * when the day's quota is exhausted.
  */
 async function file(
   report: Report,
@@ -160,7 +164,7 @@ async function file(
   env: Env,
   github: GitHub,
   now: number,
-): Promise<number | undefined> {
+): Promise<number | "defer" | "stop" | undefined> {
   try {
     const sig = report.sig
       ? await env.DB.prepare("SELECT * FROM sigs WHERE sig = ?1").bind(report.sig).first<SigRow>()
@@ -171,35 +175,55 @@ async function file(
         await env.DB.prepare("DELETE FROM sigs WHERE sig = ?1").bind(sig.sig).run();
       } else if (report.kind === "crash") {
         await count(sig, report, env, github, now);
-        await remember(env, report.rid, bodyHash, sig.issue, now, report.reply_hash);
+        await remember(env, report.rid, bodyHash, sig.issue, now);
         return sig.issue;
       }
     }
 
     const day = dayOf(now);
-    const today = await env.DB.prepare("SELECT issues FROM days WHERE day = ?1").bind(day).first<{ issues: number }>();
-    if ((today?.issues ?? 0) >= Number(env.DAILY_ISSUES)) return undefined;
+    const dailyLimit = Number(env.DAILY_ISSUES);
+    if (!(dailyLimit > 0)) return undefined;
+    const reserved = await env.DB.prepare(
+      "INSERT INTO days (day, issues) VALUES (?1, 1) ON CONFLICT (day) DO UPDATE SET issues = issues + 1 WHERE issues < ?2",
+    )
+      .bind(day, dailyLimit)
+      .run();
+    if (reserved.meta.changes !== 1) return undefined;
 
-    const issue = await github.createIssue(title(report), issueBody(report), labels(report));
+    let issue: number;
+    try {
+      issue = await github.createIssue(title(report), issueBody(report), labels(report));
+    } catch (e) {
+      await env.DB.prepare("UPDATE days SET issues = MAX(issues - 1, 0) WHERE day = ?1").bind(day).run().catch(() => {});
+      throw e;
+    }
+    const initialDetail = await detailHash(report);
     await env.DB.batch([
-      env.DB.prepare(
-        "INSERT INTO days (day, issues) VALUES (?1, 1) ON CONFLICT (day) DO UPDATE SET issues = issues + 1",
-      ).bind(day),
       env.DB.prepare(
         "INSERT OR REPLACE INTO reports (rid, body_hash, issue, at, reply_hash) VALUES (?1, ?2, ?3, ?4, ?5)",
       ).bind(report.rid, bodyHash, issue, now, report.reply_hash ?? null),
       ...(report.sig
         ? [
             env.DB.prepare(
-              "INSERT OR IGNORE INTO sigs (sig, issue, count, versions, platforms, at) VALUES (?1, ?2, 1, ?3, ?4, ?5)",
-            ).bind(report.sig, issue, JSON.stringify(report.versions), JSON.stringify(report.platforms), now),
+              "INSERT OR IGNORE INTO sigs (sig, issue, count, versions, platforms, at, detail_hashes) VALUES (?1, ?2, 1, ?3, ?4, ?5, ?6)",
+            ).bind(
+              report.sig,
+              issue,
+              JSON.stringify(report.versions),
+              JSON.stringify(report.platforms),
+              now,
+              JSON.stringify(initialDetail ? [initialDetail] : []),
+            ),
           ]
         : []),
     ]);
     return issue;
   } catch (e) {
     console.error("filing failed", e instanceof Error ? e.message : "unknown");
-    return undefined;
+    if (e instanceof GitHubError && e.status >= 400 && e.status < 500 && ![401, 403, 429].includes(e.status)) {
+      return "defer";
+    }
+    return "stop";
   }
 }
 
@@ -210,21 +234,39 @@ interface SigRow {
   comment: number | null;
   versions: string;
   platforms: string;
+  detail_hashes: string;
 }
 
-/** Adds a report to a crash's tally comment. */
+async function detailHash(report: Report): Promise<string | null> {
+  if (!report.sig) return null;
+  const details = crashDetails(report.body, report.sig);
+  if (details === null) return null;
+  return hex(await sha256(details)).slice(0, 12);
+}
+
+/**
+ * Adds a report to a crash's tally comment, and posts the report as a comment
+ * when it carries stack or diagnostic details not yet seen on this issue
+ * (deduped by hash and capped at `MAX_DETAIL_COMMENTS`) (#1259).
+ */
 async function count(sig: SigRow, report: Report, env: Env, github: GitHub, now: number): Promise<void> {
   const n = sig.count + 1;
   const versions = merge(JSON.parse(sig.versions) as string[], report.versions);
   const platforms = merge(JSON.parse(sig.platforms) as string[], report.platforms);
+  const hashes = JSON.parse(sig.detail_hashes || "[]") as string[];
+  const hash = await detailHash(report);
   const text = tally(n, versions, platforms);
   let comment = sig.comment;
   if (comment === null) comment = await github.createComment(sig.issue, text);
   else await github.updateComment(comment, text);
+  if (hash !== null && !hashes.includes(hash) && hashes.length < MAX_DETAIL_COMMENTS) {
+    await github.createComment(sig.issue, repeatCrashBody(report));
+    hashes.push(hash);
+  }
   await env.DB.prepare(
-    "UPDATE sigs SET count = ?2, comment = ?3, versions = ?4, platforms = ?5, at = ?6 WHERE sig = ?1",
+    "UPDATE sigs SET count = ?2, comment = ?3, versions = ?4, platforms = ?5, at = ?6, detail_hashes = ?7 WHERE sig = ?1",
   )
-    .bind(sig.sig, n, comment, JSON.stringify(versions), JSON.stringify(platforms), now)
+    .bind(sig.sig, n, comment, JSON.stringify(versions), JSON.stringify(platforms), now, JSON.stringify(hashes))
     .run();
 }
 
@@ -234,12 +276,11 @@ async function remember(
   bodyHash: string,
   issue: number,
   now: number,
-  replyHash?: string,
 ): Promise<void> {
   await env.DB.prepare(
     "INSERT OR REPLACE INTO reports (rid, body_hash, issue, at, reply_hash) VALUES (?1, ?2, ?3, ?4, ?5)",
   )
-    .bind(rid, bodyHash, issue, now, replyHash ?? null)
+    .bind(rid, bodyHash, issue, now, null)
     .run();
 }
 
@@ -275,19 +316,20 @@ async function receiveReply(rid: string, request: Request, env: Env, github: Git
   if (!row?.reply_hash || row.reply_hash !== hex(await sha256(json.key))) return reply(404, { error: "unknown" });
 
   const day = dayOf(now);
-  const today = await env.DB.prepare("SELECT count FROM replies WHERE rid = ?1 AND day = ?2")
-    .bind(rid, day)
-    .first<{ count: number }>();
-  if ((today?.count ?? 0) >= REPLIES_DAILY) return reply(429, { error: "limit" });
+  const reserved = await env.DB.prepare(
+    "INSERT INTO replies (rid, day, count) VALUES (?1, ?2, 1) ON CONFLICT (rid, day) DO UPDATE SET count = count + 1 WHERE count < ?3",
+  )
+    .bind(rid, day, REPLIES_DAILY)
+    .run();
+  if (reserved.meta.changes !== 1) return reply(429, { error: "limit" });
   try {
     const comment = await github.createComment(row.issue, replyBody(rid, text));
-    await env.DB.prepare(
-      "INSERT INTO replies (rid, day, count) VALUES (?1, ?2, 1) ON CONFLICT (rid, day) DO UPDATE SET count = count + 1",
-    )
-      .bind(rid, day)
-      .run();
     return reply(200, { comment });
   } catch (e) {
+    await env.DB.prepare("UPDATE replies SET count = MAX(count - 1, 0) WHERE rid = ?1 AND day = ?2")
+      .bind(rid, day)
+      .run()
+      .catch(() => {});
     console.error("reply failed", e instanceof Error ? e.message : "unknown");
     return reply(503, { error: "busy" });
   }
@@ -303,24 +345,31 @@ async function lookup(rid: string, env: Env): Promise<Response> {
 }
 
 /**
- * Every 15 minutes: files what's waiting, oldest first, stopping at the
- * first failure or the day's limit; then forgets what's past keeping.
+ * Every 15 minutes: files what's waiting, trying deferred rows last.
+ * Stops for a shared outage or quota, then forgets what's past keeping.
  */
 export async function sweep(env: Env, github: GitHub, now: number): Promise<void> {
-  const waiting = await env.DB.prepare("SELECT rid, payload FROM queue ORDER BY at LIMIT 20").all<{
+  const waiting = await env.DB.prepare("SELECT rid, payload FROM queue ORDER BY tries, at, rid LIMIT 20").all<{
     rid: string;
     payload: string;
   }>();
   for (const row of waiting.results) {
-    const report = parse(JSON.parse(row.payload));
+    let payload: unknown;
+    try {
+      payload = JSON.parse(row.payload);
+    } catch {
+      payload = null;
+    }
+    const report = parse(payload);
     if (typeof report === "string") {
       await env.DB.prepare("DELETE FROM queue WHERE rid = ?1").bind(row.rid).run();
       continue;
     }
     const issue = await file(report, hex(await sha256(report.body)), env, github, now);
-    if (issue === undefined) {
+    if (issue === undefined || issue === "stop") break;
+    if (issue === "defer") {
       await env.DB.prepare("UPDATE queue SET tries = tries + 1 WHERE rid = ?1").bind(row.rid).run();
-      break;
+      continue;
     }
     await env.DB.prepare("DELETE FROM queue WHERE rid = ?1").bind(row.rid).run();
   }
@@ -335,14 +384,6 @@ export async function sweep(env: Env, github: GitHub, now: number): Promise<void
     env.DB.prepare("DELETE FROM days WHERE day < ?1").bind(dayOf(now - 30 * DAY)),
     ...sweepUsage(env, now),
   ]);
-}
-
-/** The sender's address hashed with today's random salt, which is deleted tomorrow. */
-async function senderHash(env: Env, day: string, ip: string): Promise<string> {
-  const fresh = hex(crypto.getRandomValues(new Uint8Array(32)));
-  await env.DB.prepare("INSERT OR IGNORE INTO salts (day, salt) VALUES (?1, ?2)").bind(day, fresh).run();
-  const row = await env.DB.prepare("SELECT salt FROM salts WHERE day = ?1").bind(day).first<{ salt: string }>();
-  return hex(await sha256(`${row?.salt ?? fresh}|${ip}`));
 }
 
 function dayOf(secs: number): string {

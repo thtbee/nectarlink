@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Comment guard
+
+# Deletes comments from people outside the project that tell readers to paste a
+# command which downloads and runs a program, and warns the thread once
+# (.github/scripts/comment_guard.py). Issue and discussion events run this file
+# as it is on main and never check out anything a commenter can change; the
+# text is only read from the event, never put into a shell command.
+on:
+  issue_comment:
+    types: [created, edited]
+  discussion_comment:
+    types: [created, edited]
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: read
+  issues: write
+  discussions: write
+
+jobs:
+  guard:
+    name: Comment guard
+    # The project's own comments never need checking: skip the owner and
+    # maintainers, so the guard only runs for people outside the project
+    # (and the reports app, which posts reporters' words).
+    if: >-
+      !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
+        github.event.comment.author_association || github.event.issue.author_association || 'NONE')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Remove download-and-run commands
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/comment_guard.py

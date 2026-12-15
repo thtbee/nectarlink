@@ -45,23 +45,42 @@ import java.io.IOException
  * catch `Exception` into `Failed`, so wrapping them here records the crash
  * (excluding expected `IOException`s from storage) and returns a clean reason
  * without raw exception text.
+ *
+ * A `VirtualMachineError` (out of memory, mostly) isn't answered: it's
+ * thrown on, since nothing after it can be trusted, but [onFatal] records
+ * which method it came from first (#1054), since the core only sees that
+ * a callback failed.
  */
 internal class GuardedPlatform internal constructor(
     private val inner: Platform,
+    private val onFatal: (String, VirtualMachineError) -> Unit = { _, _ -> },
     private val onError: (String, Throwable) -> Unit = { _, _ -> },
 ) : Platform {
     constructor(context: Context, inner: Platform) : this(
         inner = inner,
+        onFatal = context.applicationContext.let { appContext ->
+            { what, error -> Crashes.fatal(appContext, what, error) }
+        },
         onError = context.applicationContext.let { appContext ->
             { what, error -> Crashes.caught(appContext, "Platform.$what", error) }
         },
     )
 
+    /** Records [error] from [what] with [onFatal], which must not get in the way of throwing it on. */
+    private fun fatal(what: String, error: VirtualMachineError): VirtualMachineError {
+        try {
+            onFatal(what, error)
+        } catch (_: Throwable) {
+            // The heap may be full: the error itself matters more.
+        }
+        return error
+    }
+
     private inline fun <T> guard(what: String, fallback: T, block: () -> T): T =
         try {
             block()
         } catch (e: VirtualMachineError) {
-            throw e
+            throw fatal(what, e)
         } catch (e: Throwable) {
             onError(what, e)
             fallback
@@ -77,7 +96,7 @@ internal class GuardedPlatform internal constructor(
         try {
             block()
         } catch (e: VirtualMachineError) {
-            throw e
+            throw fatal(what, e)
         } catch (e: Throwable) {
             if (isExpected(e)) throw e
             if (shouldRecord(e)) onError(what, e)
@@ -149,6 +168,7 @@ internal class GuardedPlatform internal constructor(
 
     override fun photoDelete(ids: List<String>): UInt = guard("photoDelete", 0u) { inner.photoDelete(ids) }
 
+    override fun endCallIfIdle(id: String): Boolean = guard("endCallIfIdle", false) { inner.endCallIfIdle(id) }
     override fun callCommand(id: String, command: CallCommand): Boolean = guard("callCommand", false) { inner.callCommand(id, command) }
 
     override fun callLog(before: Long?, limit: UInt): List<CallLogEntry> = guard("callLog", emptyList()) { inner.callLog(before, limit) }
@@ -167,9 +187,14 @@ internal class GuardedPlatform internal constructor(
 
     override fun appUninstallRequested(pcId: String, pkg: String): Boolean = guard("appUninstallRequested", false) { inner.appUninstallRequested(pcId, pkg) }
 
+    override fun appManageRequested(pcId: String, pkg: String, action: String): app.nectarlink.core.AppManageResult =
+        guard("appManageRequested", app.nectarlink.core.AppManageResult.FAILED) { inner.appManageRequested(pcId, pkg, action) }
+
     override fun mirrorStopRequested(pcId: String, session: UInt) = guard("mirrorStopRequested", Unit) { inner.mirrorStopRequested(pcId, session) }
 
     override fun mirrorKeyframeRequested(pcId: String, session: UInt) = guard("mirrorKeyframeRequested", Unit) { inner.mirrorKeyframeRequested(pcId, session) }
+
+    override fun mirrorOpenNotification(pcId: String, session: UInt, key: String) = guard("mirrorOpenNotification", Unit) { inner.mirrorOpenNotification(pcId, session, key) }
 
     override fun mirrorResizeRequested(pcId: String, session: UInt, width: UInt, height: UInt, zoom: UInt) = guard("mirrorResizeRequested", Unit) { inner.mirrorResizeRequested(pcId, session, width, height, zoom) }
 
@@ -213,7 +238,8 @@ internal class GuardedPlatform internal constructor(
 
     override fun cameraCaptureCancelled(pcId: String, requestId: String) = guard("cameraCaptureCancelled", Unit) { inner.cameraCaptureCancelled(pcId, requestId) }
 
-    override fun phoneApps(): List<PhoneApp> = guard("phoneApps", emptyList()) { inner.phoneApps() }
+    override fun phoneApps(withOff: Boolean): List<PhoneApp> = guard("phoneApps", emptyList()) { inner.phoneApps(withOff) }
+    override fun allPhoneApps(): List<PhoneApp> = guard("allPhoneApps", emptyList()) { inner.allPhoneApps() }
 
     override fun smsThreads(limit: UInt): List<SmsThread> = guard("smsThreads", emptyList()) { inner.smsThreads(limit) }
 
@@ -227,17 +253,28 @@ internal class GuardedPlatform internal constructor(
 
     override fun smsSendOn(to: List<String>, body: String, attachments: List<SmsAttachment>, sim: String): Boolean = guard("smsSendOn", false) { inner.smsSendOn(to, body, attachments, sim) }
 
+    override fun smsSendGroup(to: List<String>, body: String, attachments: List<SmsAttachment>, sim: String?): Boolean = guard("smsSendGroup", false) { inner.smsSendGroup(to, body, attachments, sim) }
+
     override fun smsMarkRead(thread: String): Boolean = guard("smsMarkRead", false) { inner.smsMarkRead(thread) }
 
     override fun smsMarkUnread(thread: String, message: String?): Boolean =
         guard("smsMarkUnread", false) { inner.smsMarkUnread(thread, message) }
 
-    override fun smsDelete(thread: String, messages: List<String>): Boolean =
-        guard("smsDelete", false) { inner.smsDelete(thread, messages) }
+    override fun smsDelete(thread: String, messages: List<String>, before: Long?): Boolean =
+        guard("smsDelete", false) { inner.smsDelete(thread, messages, before) }
 
     override fun smsPart(id: String): SmsPartData? = guard("smsPart", null) { inner.smsPart(id) }
 
+    override fun backupRows(set: app.nectarlink.core.BackupSet, after: Long, limit: UInt): app.nectarlink.core.BackupPage? =
+        guard("backupRows", null) { inner.backupRows(set, after, limit) }
+
+    override fun backupPart(id: Long, offset: ULong, max: UInt): app.nectarlink.core.BackupPartChunk? =
+        guard("backupPart", null) { inner.backupPart(id, offset, max) }
+
     override fun setPhoneToggle(id: String, value: PhoneToggleValue): Boolean = guard("setPhoneToggle", false) { inner.setPhoneToggle(id, value) }
+
+    override fun phoneWallpaper(): app.nectarlink.core.PhoneWallpaper =
+        guard("phoneWallpaper", app.nectarlink.core.PhoneWallpaper(jpeg = null, why = "none")) { inner.phoneWallpaper() }
 
     override fun unlockWrap(pc: String, pcName: String, userName: String, user: String, key: ByteArray): ByteArray = guardThrowing(
         "unlockWrap",
@@ -297,5 +334,9 @@ internal class GuardedPlatform internal constructor(
 
     override fun storageDelete(path: String, confirmed: Boolean) = guardStorage("storageDelete") {
         inner.storageDelete(path, confirmed)
+    }
+
+    override fun storageThumb(path: String): ByteArray = guardStorage("storageThumb") {
+        inner.storageThumb(path)
     }
 }

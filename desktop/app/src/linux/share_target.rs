@@ -1,12 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Linux Share Target / freedesktop MIME & URI-scheme handler (`nectarlink://`, `file://`, URLs).
 
-#![allow(dead_code)]
-
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use tokio::sync::mpsc::UnboundedSender;
 
 /// Command-line flag to share files, URLs, or text with a paired phone.
 pub const ARG: &str = "--share";
@@ -23,16 +20,6 @@ impl SharedPayload {
     pub fn is_empty(&self) -> bool {
         self.files.is_empty() && self.url.is_none() && self.text.is_none()
     }
-}
-
-/// Register the Linux share target listener.
-///
-/// On Linux, `.desktop` / `MimeType=x-scheme-handler/nectarlink;` invocations launch
-/// a new process whose arguments are parsed via [`parse_targets`] and forwarded over
-/// the single-instance Unix domain socket (`single_instance.rs`) or persisted to
-/// `activated-share.json` and consumed by [`take_activated_share`].
-pub fn register_listener(_tx: UnboundedSender<SharedPayload>) -> Result<(), String> {
-    Ok(())
 }
 
 /// Consume a pending `activated-share.json` drop file inside `data_dir` if present.

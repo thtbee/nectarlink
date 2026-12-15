@@ -27,21 +27,22 @@ pub enum Mode {
     Dispatch,
 }
 
+/// Finds the running app and the agent's token. The server asks again for
+/// every call, so an app opened, restarted on another port, or given agent
+/// access after the agent started is reached without restarting the agent.
+pub type Connect = Arc<dyn Fn() -> Result<AppClient, ClientError> + Send + Sync>;
+
 /// Serves MCP on stdin and stdout until the client goes away.
-pub async fn serve_stdio(
-    client: Result<AppClient, ClientError>,
-    mode: Mode,
-    toolsets: Vec<String>,
-) -> anyhow::Result<()> {
-    let server = Server { client: Arc::new(client), mode, toolsets };
+pub async fn serve_stdio(connect: Connect, mode: Mode, toolsets: Vec<String>) -> anyhow::Result<()> {
+    let server = Server { connect, mode, toolsets };
     let running = server.serve(rmcp::transport::stdio()).await?;
     running.waiting().await?;
     Ok(())
 }
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 struct Server {
-    client: Arc<Result<AppClient, ClientError>>,
+    connect: Connect,
     mode: Mode,
     toolsets: Vec<String>,
 }
@@ -49,7 +50,7 @@ struct Server {
 impl Server {
     /// The app's actions for this agent; nothing when it can't be reached.
     async fn actions(&self) -> Vec<Value> {
-        let Ok(client) = self.client.as_ref() else { return Vec::new() };
+        let Ok(client) = (self.connect)() else { return Vec::new() };
         let list = client.actions().await.unwrap_or_default();
         list.into_iter()
             .filter(|a| {
@@ -71,7 +72,7 @@ impl Server {
     }
 
     async fn run(&self, action: &str, args: Value) -> CallToolResult {
-        let reply = match self.client.as_ref() {
+        let reply = match (self.connect)() {
             Ok(c) => c.call(action, args).await.unwrap_or_else(|e| e),
             Err(e) => e.to_json(),
         };
@@ -262,7 +263,7 @@ impl ServerHandler for Server {
         let Some((action, args)) = resources::resolve(&request.uri) else {
             return Err(ErrorData::resource_not_found("No such NectarLink resource.", None));
         };
-        let reply = match self.client.as_ref() {
+        let reply = match (self.connect)() {
             Ok(c) => c.call(action, args).await.unwrap_or_else(|e| e),
             Err(e) => e.to_json(),
         };
@@ -324,6 +325,70 @@ impl ServerHandler for Server {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    /// Answers one request on `listener` with `body`, after reading all of it.
+    async fn answer_once(listener: tokio::net::TcpListener, body: &'static str) {
+        let (mut stream, _) = listener.accept().await.unwrap();
+        let mut request = Vec::new();
+        let mut chunk = [0u8; 4096];
+        loop {
+            let n = stream.read(&mut chunk).await.unwrap();
+            request.extend_from_slice(&chunk[..n]);
+            let text = String::from_utf8_lossy(&request);
+            if let Some((head, rest)) = text.split_once("\r\n\r\n") {
+                let length = head
+                    .lines()
+                    .find_map(|l| l.strip_prefix("Content-Length: "))
+                    .and_then(|l| l.trim().parse::<usize>().ok())
+                    .unwrap_or(0);
+                if n == 0 || rest.len() >= length {
+                    break;
+                }
+            }
+        }
+        let reply =
+            format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+        stream.write_all(reply.as_bytes()).await.unwrap();
+        stream.shutdown().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn the_app_is_found_again_for_each_call() {
+        // An agent started before NectarLink, or before agent access was on,
+        // kept saying so; and one started before the app moved to another
+        // port kept calling the old one (#1277).
+        let dir = tempfile::tempdir().unwrap();
+        let agents = dir.path().join("agents");
+        std::fs::create_dir_all(&agents).unwrap();
+        std::fs::write(agents.join("test-agent.token"), "secret").unwrap();
+        let app_dir = dir.path().to_owned();
+        let server = Server {
+            connect: Arc::new(move || AppClient::connect(&app_dir, "test-agent", "mcp-stdio")),
+            mode: Mode::Tools,
+            toolsets: Vec::new(),
+        };
+        let text = |r: &CallToolResult| format!("{:?}", r.content);
+
+        let closed = server.run("devices.list", json!({})).await;
+        assert_eq!(closed.is_error, Some(true));
+        assert!(text(&closed).contains("APP_NOT_RUNNING"), "{}", text(&closed));
+
+        std::fs::write(agents.join("server.json"), r#"{"access":"off","pid":7}"#).unwrap();
+        let off = server.run("devices.list", json!({})).await;
+        assert!(text(&off).contains("AGENT_ACCESS_OFF"), "{}", text(&off));
+
+        for _ in 0..2 {
+            let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+            let port = listener.local_addr().unwrap().port();
+            std::fs::write(agents.join("server.json"), json!({ "port": port, "pid": 7 }).to_string())
+                .unwrap();
+            let app = tokio::spawn(answer_once(listener, r#"{"ok":true,"result":{"devices":[]}}"#));
+            let on = server.run("devices.list", json!({})).await;
+            assert_eq!(on.is_error, Some(false), "{}", text(&on));
+            app.await.unwrap();
+        }
+    }
 
     #[test]
     fn app_answers_become_tool_results() {

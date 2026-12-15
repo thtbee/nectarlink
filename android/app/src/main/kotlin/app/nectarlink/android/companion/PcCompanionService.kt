@@ -51,7 +51,7 @@ class PcCompanionService : CompanionDeviceService() {
 
     private fun wakeAndReconnect() {
         val appContext = applicationContext ?: return
-        if (!app.nectarlink.android.ui.Preferences.isBackgroundServiceEnabled(appContext)) {
+        if (!app.nectarlink.android.ui.Preferences.canReconnectInBackground(appContext)) {
             return
         }
         val core = (appContext as? NectarlinkApplication)?.core
@@ -60,7 +60,7 @@ class PcCompanionService : CompanionDeviceService() {
             PcCompanion.disassociateForRemovedPc(appContext, pcName = null, noDevicesRemaining = true)
             return
         }
-        ConnectionService.start(appContext)
+        ConnectionService.start(appContext, allowForegroundFallback = true)
         core?.reconnectNow()
     }
 }

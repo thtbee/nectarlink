@@ -35,9 +35,52 @@ constexpr DWORD kSystemBackdropType = 38;    // DWMWA_SYSTEMBACKDROP_TYPE
 constexpr int kBackdropNone = 1;             // DWMSBT_NONE
 constexpr int kBackdropMica = 2;             // DWMSBT_MAINWINDOW
 constexpr int kBackdropAcrylic = 3;          // DWMSBT_TRANSIENTWINDOW (Desktop Acrylic blur)
+constexpr int kBackdropMicaAlt = 4;          // DWMSBT_TABBEDWINDOW
 constexpr COLORREF kColorNone = 0xFFFFFFFE;  // DWMWA_COLOR_NONE
 
-constexpr DWORD kFirstWindows11Build = 22000;
+constexpr bool supportsSystemBackdrop(DWORD build)
+{
+    return build >= 22621; // DWMWA_SYSTEMBACKDROP_TYPE, Windows 11 22H2
+}
+
+static_assert(!supportsSystemBackdrop(19045));
+static_assert(!supportsSystemBackdrop(22000));
+static_assert(supportsSystemBackdrop(22621));
+
+// The frameless fallback has no non-client area on any of the four sides.
+constexpr long resizeHit(POINT pt, RECT client, int border, bool frameless)
+{
+    if (pt.y < border) {
+        if (pt.x < border * 2)
+            return HTTOPLEFT;
+        if (pt.x >= client.right - border * 2)
+            return HTTOPRIGHT;
+        return HTTOP;
+    }
+    if (frameless) {
+        if (pt.y >= client.bottom - border) {
+            if (pt.x < border * 2)
+                return HTBOTTOMLEFT;
+            if (pt.x >= client.right - border * 2)
+                return HTBOTTOMRIGHT;
+            return HTBOTTOM;
+        }
+        if (pt.x < border)
+            return HTLEFT;
+        if (pt.x >= client.right - border)
+            return HTRIGHT;
+    }
+    return HTCLIENT;
+}
+
+constexpr RECT kTestClient { 0, 0, 800, 600 };
+static_assert(resizeHit({ 7, 300 }, kTestClient, 8, true) == HTLEFT);
+static_assert(resizeHit({ 792, 300 }, kTestClient, 8, true) == HTRIGHT);
+static_assert(resizeHit({ 400, 592 }, kTestClient, 8, true) == HTBOTTOM);
+static_assert(resizeHit({ 0, 599 }, kTestClient, 8, true) == HTBOTTOMLEFT);
+static_assert(resizeHit({ 799, 599 }, kTestClient, 8, true) == HTBOTTOMRIGHT);
+static_assert(resizeHit({ 799, 599 }, kTestClient, 8, false) == HTCLIENT);
+static_assert(resizeHit({ 799, 0 }, kTestClient, 8, false) == HTTOPRIGHT);
 
 // With ExpandedClientAreaHint, Qt adds a child window that paints a title bar
 // of its own: an opaque strip with the icon, the title and the buttons. The
@@ -450,7 +493,7 @@ NativeWindow::NativeWindow(QWindow *parent)
 bool NativeWindow::systemBackdropSupported()
 {
 #ifdef _WIN32
-    return windows_build_number() >= kFirstWindows11Build;
+    return supportsSystemBackdrop(windows_build_number());
 #else
     return false;
 #endif
@@ -477,6 +520,15 @@ void NativeWindow::setAcrylic(bool on)
     m_acrylic = on;
     applyFrame();
     emit acrylicChanged();
+}
+
+void NativeWindow::setMicaAlt(bool on)
+{
+    if (m_micaAlt == on)
+        return;
+    m_micaAlt = on;
+    applyFrame();
+    emit micaAltChanged();
 }
 
 void NativeWindow::setDarkFrame(bool dark)
@@ -517,6 +569,9 @@ void NativeWindow::addCaptionHole(QQuickItem *item)
 {
     if (item)
         item->setProperty("_nl_caption_hole", true);
+    // Overlays loaded on demand register their cards too: drop the ones gone since.
+    m_holes.erase(std::remove_if(m_holes.begin(), m_holes.end(), [](const auto &h) { return h.isNull(); }),
+                  m_holes.end());
     if (item && std::none_of(m_holes.begin(), m_holes.end(), [item](const auto &h) { return h == item; }))
         m_holes.emplace_back(item);
 }
@@ -657,7 +712,7 @@ void NativeWindow::applyFrame()
     const MARGINS margins { 0, 0, 0, 0 };
     DwmExtendFrameIntoClientArea(hwnd, &margins);
     if (!systemBackdropSupported()) {
-        // Windows 10, frameless: give back the frame styles so Snap, Win+arrow,
+        // Frameless fallback: give back the frame styles so Snap, Win+arrow,
         // min/max animations and the shadow work. WM_NCCALCSIZE below keeps the
         // whole window as client area, so no caption is drawn.
         const LONG_PTR style = GetWindowLongPtrW(hwnd, GWL_STYLE);
@@ -678,7 +733,8 @@ void NativeWindow::applyFrame()
     if (systemBackdropSupported()) {
         if (!hideQtTitleBar(hwnd))
             qWarning("NativeWindow: Qt's title bar window wasn't found, so it can't be hidden");
-        const int backdrop = m_backdrop ? (m_acrylic ? kBackdropAcrylic : kBackdropMica) : kBackdropNone;
+        const int backdrop = !m_backdrop ? kBackdropNone
+            : (m_acrylic ? kBackdropAcrylic : (m_micaAlt ? kBackdropMicaAlt : kBackdropMica));
         DwmSetWindowAttribute(hwnd, kSystemBackdropType, &backdrop, sizeof(backdrop));
         const COLORREF none = kColorNone;
         DwmSetWindowAttribute(hwnd, kCaptionColor, &none, sizeof(none));
@@ -715,6 +771,8 @@ bool NativeWindow::isCaptionHoleAt(const QPointF &scenePoint) const
 long NativeWindow::hitTest(int screenX, int screenY) const
 {
 #ifdef _WIN32
+    if (!handle())
+        return HTCLIENT;
     const HWND hwnd = hwndOf(this);
     POINT pt { screenX, screenY };
     ScreenToClient(hwnd, &pt);
@@ -724,18 +782,19 @@ long NativeWindow::hitTest(int screenX, int screenY) const
     if (!IsZoomed(hwnd) && minimumSize() != maximumSize()) {
         const UINT dpi = GetDpiForWindow(hwnd);
         const int border = GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
-        if (pt.y < border) {
+        const bool frameless = !systemBackdropSupported();
+        if (frameless || pt.y < border) {
             RECT client {};
             GetClientRect(hwnd, &client);
-            if (pt.x < border * 2)
-                return HTTOPLEFT;
-            if (pt.x >= client.right - border * 2)
-                return HTTOPRIGHT;
-            return HTTOP;
+            const long hit = resizeHit(pt, client, border, frameless);
+            if (hit != HTCLIENT)
+                return hit;
         }
     }
 
     const qreal dpr = devicePixelRatio();
+    if (dpr <= 0.0)
+        return HTCLIENT;
     const QPointF point(pt.x / dpr, pt.y / dpr);
     if (itemContains(m_maximizeButton, point))
         return HTMAXBUTTON;
@@ -762,7 +821,7 @@ bool NativeWindow::nativeEvent(const QByteArray &eventType, void *message, qintp
 
     switch (msg->message) {
     case WM_NCCALCSIZE:
-        // Windows 10 (frame styles on a frameless window): all client area.
+        // Frame styles on a frameless window: all client area.
         if (msg->wParam == TRUE && !systemBackdropSupported()) {
             if (IsZoomed(msg->hwnd)) {
                 // Maximized windows hang their frame off-screen: pull it back in.

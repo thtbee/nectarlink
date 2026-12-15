@@ -80,6 +80,11 @@ CHANGELOG = """# Changelog
 
 
 class ChangelogNotes(unittest.TestCase):
+    def test_changed_heading_counts_changes(self):
+        body = ["### Changed", "- First"]
+        self.assertEqual(notes.changelog_summary("1", body), "NectarLink 1 brings 1 change.")
+        self.assertEqual(notes.changelog_summary("1", body + ["- Second"]), "NectarLink 1 brings 2 changes.")
+
     def test_written_summary_from_the_section(self):
         out = notes.changelog_notes("0.1.6", CHANGELOG)
         first, rest = out.split("\n", 1)
@@ -99,6 +104,13 @@ class ChangelogNotes(unittest.TestCase):
         )
         out = notes.changelog_notes("0.1.6", text)
         self.assertTrue(out.startswith("Toolbar layouts, screen swipes and fixes.\n\n<details>"))
+
+    def test_lead_paragraphs_stay_apart(self):
+        text = CHANGELOG.replace(
+            "## 0.1.6 (unreleased)\n\n", "## 0.1.6 (unreleased)\n\nToolbar layouts\nand fixes.\n\n**Mac users** need\nmacOS 14.4.\n\n"
+        )
+        out = notes.changelog_notes("0.1.6", text)
+        self.assertTrue(out.startswith("Toolbar layouts and fixes.\n\n**Mac users** need macOS 14.4.\n\n<details>"))
 
     def test_no_section(self):
         self.assertEqual(notes.changelog_notes("9.9.9", CHANGELOG), "")

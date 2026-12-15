@@ -57,7 +57,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,6 +81,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.scale
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.NectarlinkApplication
@@ -96,7 +97,6 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -139,6 +139,7 @@ class ContinuityCameraActivity : ComponentActivity() {
 
         val app = application as NectarlinkApplication
         val preferences = Preferences(this)
+        val model = ViewModelProvider(this)[CaptureModel::class.java]
 
         setContent {
             val appearance by preferences.appearance.collectAsStateWithLifecycle()
@@ -160,10 +161,15 @@ class ContinuityCameraActivity : ComponentActivity() {
                 ) {
                     if (hasCamera) {
                         androidx.compose.runtime.key(pcId, requestId) {
+                            val edits = remember { model.edits(pcId, requestId, initialMode) }
                             ContinuityCameraScreen(
+                                edits = edits,
                                 pcName = pcName,
-                                initialMode = initialMode,
                                 onSendResult = { mode, fileName, width, height, jpegBytes ->
+                                    val active = ContinuityCameraRequests.active.value
+                                    if (active?.pcId != edits.pc || active.requestId != edits.request ||
+                                        pcId != edits.pc || requestId != edits.request || completedOrCancelled
+                                    ) return@ContinuityCameraScreen
                                     completedOrCancelled = true
                                     ContinuityCameraRequests.clearActive(pcId, requestId)
                                     ContinuityCameraRequests.dismissNotification(this@ContinuityCameraActivity, pcId)
@@ -263,28 +269,47 @@ class ContinuityCameraActivity : ComponentActivity() {
     }
 }
 
+internal class CaptureEdits(val pc: String, val request: String, initialMode: String) {
+    val mode = mutableStateOf(initialMode)
+    val useFrontCamera = mutableStateOf(false)
+    val flashOn = mutableStateOf(false)
+    val capturedBitmap = mutableStateOf<Bitmap?>(null)
+    val editQuad = mutableStateOf(DocumentScannerProcessor.DEFAULT_QUAD)
+    val enhanceScan = mutableStateOf(true)
+    val showRectifiedPreview = mutableStateOf(false)
+    val sending = mutableStateOf(false)
+}
+
+// Keep only the current request. Bitmaps never go into the saved-state bundle.
+internal class CaptureModel : ViewModel() {
+    private var current: CaptureEdits? = null
+
+    fun edits(pc: String, request: String, mode: String): CaptureEdits =
+        current?.takeIf { it.pc == pc && it.request == request }
+            ?: CaptureEdits(pc, request, mode).also { current = it }
+}
+
 @Composable
 private fun ContinuityCameraScreen(
+    edits: CaptureEdits,
     pcName: String,
-    initialMode: String,
     onSendResult: (mode: String, fileName: String, width: Int, height: Int, jpegBytes: ByteArray) -> Unit,
     onCancel: (reason: String) -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val scope = rememberCoroutineScope()
-
-    var mode by remember(initialMode) { mutableStateOf(initialMode) }
-    var useFrontCamera by remember { mutableStateOf(false) }
-    var flashOn by remember { mutableStateOf(false) }
+    var mode by edits.mode
+    var useFrontCamera by edits.useFrontCamera
+    var flashOn by edits.flashOn
     var liveQuad by remember { mutableStateOf(DocumentScannerProcessor.DEFAULT_QUAD) }
-
-    var capturedBitmap by remember { mutableStateOf<Bitmap?>(null) }
-    var editQuad by remember { mutableStateOf(DocumentScannerProcessor.DEFAULT_QUAD) }
-    var enhanceScan by remember { mutableStateOf(true) }
-    var showRectifiedPreview by remember { mutableStateOf(false) }
+    var capturedBitmap by edits.capturedBitmap
+    var editQuad by edits.editQuad
+    var enhanceScan by edits.enhanceScan
+    var showRectifiedPreview by edits.showRectifiedPreview
     var rectifiedBitmap by remember { mutableStateOf<Bitmap?>(null) }
-    var busy by remember { mutableStateOf(false) }
+    var capturing by remember { mutableStateOf(false) }
+    var sending by edits.sending
+    val busy = capturing || sending
 
     val previewView = remember {
         PreviewView(context).apply {
@@ -295,6 +320,26 @@ private fun ContinuityCameraScreen(
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
     var boundCamera by remember { mutableStateOf<Camera?>(null) }
     val cancelledText = stringResource(R.string.continuity_camera_cancelled)
+
+    // If recreation cancels encoding, restart it in the new composition. Only
+    // the active composition can return from withContext and deliver the result.
+    LaunchedEffect(sending) {
+        if (!sending) return@LaunchedEffect
+        val currentCaptured = capturedBitmap ?: return@LaunchedEffect
+        val result = withContext(Dispatchers.Default) {
+            val finalBmp = if (mode == "scan") {
+                DocumentScannerProcessor.rectifyDocument(currentCaptured, editQuad, enhanceScan)
+            } else {
+                scaleDownIfNeeded(currentCaptured, MAX_OUTPUT_PX)
+            }
+            val jpeg = encodeJpegUnderLimit(finalBmp)
+            val prefix = if (mode == "scan") "scan" else "photo"
+            val name = "$prefix-${System.currentTimeMillis()}.jpg"
+            Triple(name, finalBmp.width to finalBmp.height, jpeg)
+        }
+        val (fileName, dims, jpegBytes) = result
+        onSendResult(mode, fileName, dims.first, dims.second, jpegBytes)
+    }
 
     BackHandler {
         if (capturedBitmap != null && !busy) {
@@ -319,9 +364,12 @@ private fun ContinuityCameraScreen(
     }
 
     DisposableEffect(lifecycleOwner, mode, useFrontCamera, capturedBitmap == null) {
+        var disposed = false
+        var bound = emptyArray<androidx.camera.core.UseCase>()
         val providerFuture = ProcessCameraProvider.getInstance(context)
         if (capturedBitmap == null) {
             providerFuture.addListener({
+                if (disposed) return@addListener
                 runCatching {
                     val provider = providerFuture.get()
                     val preview = Preview.Builder().build().also {
@@ -341,7 +389,6 @@ private fun ContinuityCameraScreen(
                         CameraSelector.DEFAULT_BACK_CAMERA
                     }
 
-                    provider.unbindAll()
                     val cam = if (mode == "scan") {
                         val analysis = ImageAnalysis.Builder()
                             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
@@ -357,15 +404,17 @@ private fun ContinuityCameraScreen(
                                         val (luma, w, h) = lumaData
                                         val quad = DocumentScannerProcessor.detectDocumentQuad(luma, w, h)
                                         ContextCompat.getMainExecutor(context).execute {
-                                            liveQuad = quad
+                                            if (!disposed) liveQuad = quad
                                         }
                                     }
                                 }
                             }
                         }
-                        provider.bindToLifecycle(lifecycleOwner, selector, preview, capture, analysis)
+                        bound = arrayOf(preview, capture, analysis)
+                        provider.bindToLifecycle(lifecycleOwner, selector, *bound)
                     } else {
-                        provider.bindToLifecycle(lifecycleOwner, selector, preview, capture)
+                        bound = arrayOf(preview, capture)
+                        provider.bindToLifecycle(lifecycleOwner, selector, *bound)
                     }
                     boundCamera = cam
                     cam.cameraControl.enableTorch(flashOn && (!useFrontCamera || mode == "scan"))
@@ -374,8 +423,12 @@ private fun ContinuityCameraScreen(
         }
 
         onDispose {
-            if (capturedBitmap != null && providerFuture.isDone) {
-                runCatching { providerFuture.get().unbindAll() }
+            disposed = true
+            imageCapture = null
+            boundCamera = null
+            capturing = false
+            if (bound.isNotEmpty()) {
+                runCatching { providerFuture.get().unbind(*bound) }
             }
         }
     }
@@ -580,7 +633,7 @@ private fun ContinuityCameraScreen(
                                 )
                                 return@clickable
                             }
-                            busy = true
+                            capturing = true
                             cap.takePicture(
                                 cameraExecutor,
                                 object : ImageCapture.OnImageCapturedCallback() {
@@ -593,7 +646,8 @@ private fun ContinuityCameraScreen(
                                             liveQuad
                                         }
                                         ContextCompat.getMainExecutor(context).execute {
-                                            busy = false
+                                            if (cap !== imageCapture) return@execute
+                                            capturing = false
                                             val finalBmp = decoded ?: previewView.bitmap
                                             if (finalBmp != null) {
                                                 capturedBitmap = finalBmp
@@ -605,7 +659,8 @@ private fun ContinuityCameraScreen(
 
                                     override fun onError(exception: ImageCaptureException) {
                                         ContextCompat.getMainExecutor(context).execute {
-                                            busy = false
+                                            if (cap !== imageCapture) return@execute
+                                            capturing = false
                                             val fallback = previewView.bitmap
                                             if (fallback != null) {
                                                 onPhotoCaptured(
@@ -687,22 +742,7 @@ private fun ContinuityCameraScreen(
                     Button(
                         onClick = {
                             if (busy) return@Button
-                            busy = true
-                            scope.launch {
-                                val result = withContext(Dispatchers.Default) {
-                                    val finalBmp = if (mode == "scan") {
-                                        DocumentScannerProcessor.rectifyDocument(currentCaptured, editQuad, enhanceScan)
-                                    } else {
-                                        scaleDownIfNeeded(currentCaptured, MAX_OUTPUT_PX)
-                                    }
-                                    val jpeg = encodeJpegUnderLimit(finalBmp)
-                                    val prefix = if (mode == "scan") "scan" else "photo"
-                                    val name = "$prefix-${System.currentTimeMillis()}.jpg"
-                                    Triple(name, finalBmp.width to finalBmp.height, jpeg)
-                                }
-                                val (fileName, dims, jpegBytes) = result
-                                onSendResult(mode, fileName, dims.first, dims.second, jpegBytes)
-                            }
+                            sending = true
                         },
                         enabled = !busy,
                         modifier = Modifier.weight(1f),
@@ -894,7 +934,7 @@ private fun imageProxyToBitmap(image: ImageProxy, mirrorHorizontally: Boolean): 
     val rawBitmap = if (image.format == ImageFormat.JPEG || image.planes.size == 1) {
         val buf = image.planes[0].buffer
         val bytes = ByteArray(buf.remaining()).also { buf.get(it) }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        decodeCapturedJpeg(bytes)
     } else {
         yuv420ToBitmap(image)
     } ?: return null
@@ -905,16 +945,41 @@ private fun imageProxyToBitmap(image: ImageProxy, mirrorHorizontally: Boolean): 
             if (rot != 0) postRotate(rot.toFloat())
             if (mirrorHorizontally) postScale(-1f, 1f)
         }
-        Bitmap.createBitmap(rawBitmap, 0, 0, rawBitmap.width, rawBitmap.height, matrix, true)
+        Bitmap.createBitmap(rawBitmap, 0, 0, rawBitmap.width, rawBitmap.height, matrix, true).also {
+            if (it !== rawBitmap) rawBitmap.recycle()
+        }
     } else {
         rawBitmap
     }
-    scaleDownIfNeeded(rotated, MAX_OUTPUT_PX)
+    val scaled = scaleDownIfNeeded(rotated, MAX_OUTPUT_PX)
+    if (scaled !== rotated) rotated.recycle()
+    scaled
 }.getOrNull()
+
+/** BitmapFactory sample size that decodes a camera JPEG close to the output size. */
+internal fun cameraJpegSampleSize(width: Int, height: Int, maxSide: Int): Int {
+    var sample = 1
+    while (maxOf(width, height) / (sample * 2) >= maxSide) sample *= 2
+    return sample
+}
+
+/** Decodes a captured JPEG no sharper than the output needs: camera sensors can be tens or hundreds of megapixels. */
+private fun decodeCapturedJpeg(bytes: ByteArray): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    val options = BitmapFactory.Options().apply {
+        inSampleSize = cameraJpegSampleSize(bounds.outWidth, bounds.outHeight, MAX_OUTPUT_PX)
+    }
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+}
 
 private fun yuv420ToBitmap(image: ImageProxy): Bitmap? {
     val w = image.width
     val h = image.height
+    val sample = cameraJpegSampleSize(w, h, MAX_OUTPUT_PX)
+    val outW = ((w + sample - 1) / sample).coerceAtLeast(1)
+    val outH = ((h + sample - 1) / sample).coerceAtLeast(1)
     val yPlane = image.planes[0]
     val uPlane = image.planes[1]
     val vPlane = image.planes[2]
@@ -925,12 +990,15 @@ private fun yuv420ToBitmap(image: ImageProxy): Bitmap? {
     val yPixStride = yPlane.pixelStride
     val uvRowStride = uPlane.rowStride
     val uvPixStride = uPlane.pixelStride
-    val pixels = IntArray(w * h)
+    val bitmap = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+    val row = IntArray(outW)
 
-    for (y in 0 until h) {
+    for (outY in 0 until outH) {
+        val y = (outY * sample).coerceAtMost(h - 1)
         val yRow = y * yRowStride
         val uvRow = (y ushr 1) * uvRowStride
-        for (x in 0 until w) {
+        for (outX in 0 until outW) {
+            val x = (outX * sample).coerceAtMost(w - 1)
             val yVal = (yBuf.get(yRow + x * yPixStride).toInt() and 0xFF)
             val uvIdx = uvRow + (x ushr 1) * uvPixStride
             val uVal = (uBuf.get(uvIdx).toInt() and 0xFF) - 128
@@ -938,10 +1006,11 @@ private fun yuv420ToBitmap(image: ImageProxy): Bitmap? {
             val r = (yVal + (1.370705f * vVal).toInt()).coerceIn(0, 255)
             val g = (yVal - (0.698001f * vVal).toInt() - (0.337633f * uVal).toInt()).coerceIn(0, 255)
             val b = (yVal + (1.732446f * uVal).toInt()).coerceIn(0, 255)
-            pixels[y * w + x] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+            row[outX] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
         }
+        bitmap.setPixels(row, 0, outW, 0, outY, outW, 1)
     }
-    return Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888)
+    return bitmap
 }
 
 private fun scaleDownIfNeeded(bitmap: Bitmap, maxSide: Int): Bitmap {

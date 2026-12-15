@@ -62,13 +62,16 @@ Item {
 
     Item {
         id: icon
-        x: 4; y: 10
+        anchors.left: parent.left
+        anchors.leftMargin: 4
+        y: 10
         width: 28; height: 28
         Image {
             id: image
             anchors.fill: parent
             source: item.iconUrl
             sourceSize: Qt.size(56, 56)
+            asynchronous: true
             smooth: true
             mipmap: true
             visible: status === Image.Ready

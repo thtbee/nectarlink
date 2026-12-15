@@ -9,13 +9,14 @@
 
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
+    hash::{DefaultHasher, Hash, Hasher},
     sync::{Arc, Mutex},
 };
 
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode,
     messages::{
-        Notification, NotifyAction, NotifyHide, NotifyHold, NotifyKey, NotifySnapshot,
+        DeviceKind, Notification, NotifyAction, NotifyHide, NotifyHold, NotifyKey, NotifySnapshot,
         notify_limits::SNAPSHOT_ITEMS, types,
     },
 };
@@ -34,11 +35,23 @@ pub(crate) const TOGGLE: &str = "notifications";
 pub const SHOW: &str = "notify.show";
 /// Understands `notify.hide`: keeps the notifications of apps a PC hides (#701).
 pub const HIDE: &str = "notify.hide";
+/// Takes `notify.posted.same_pictures`: keeps a notification's picture and
+/// avatars across its updates, so a phone needn't send them again each time.
+pub const SAME_PICTURES: &str = types::NOTIFY_POSTED_SAME_PICTURES;
 
 /// A snapshot stays well under the 1 MiB frame limit (v0 §3).
 const SNAPSHOT_BUDGET: usize = 768 * 1024;
 /// Maximum cached app icons in memory.
 const MAX_CACHED_ICONS: usize = 256;
+/// Phone side: past this many notifications remembered for one session, the
+/// pictures each got are forgotten, and the next posts send theirs again.
+const MAX_SENT_PICTURES: usize = 2 * SNAPSHOT_ITEMS;
+
+/// Dismissals sent to one device at a time; the rest wait their turn. A
+/// device runs only so many requests like these at once and turns the rest
+/// away, so clearing a long list in one go left most of it on the phone
+/// (#1209).
+pub(crate) const DISMISSALS_AT_ONCE: usize = 8;
 
 /// Why the phone couldn't dismiss a notification or run its action.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,6 +87,114 @@ struct FeedState {
     /// On a PC: the apps hidden here, once the app has said (`None` before:
     /// nothing is sent, so a phone keeps what it was last told).
     hiding: Option<BTreeSet<String>>,
+    /// On a PC: the picture and avatars each phone's notifications last came
+    /// with, put back into an update that leaves them out.
+    kept: HashMap<(DeviceId, String), Pictures>,
+    /// The turns for dismissals going to each device ([`DISMISSALS_AT_ONCE`]).
+    dismiss_turns: HashMap<DeviceId, Arc<tokio::sync::Semaphore>>,
+}
+
+/// A notification's picture and avatars, as it last came.
+#[derive(Clone)]
+struct Pictures {
+    image: Option<Vec<u8>>,
+    avatar: Option<Vec<u8>>,
+    /// Each message's avatar, in order.
+    avatars: Vec<Option<Vec<u8>>>,
+}
+
+impl Pictures {
+    /// What `n` shows, or `None` when it has no picture or avatar at all.
+    fn of(n: &Notification) -> Option<Pictures> {
+        let conversation = n.conversation.as_ref();
+        let pictures = Pictures {
+            image: n.image.clone(),
+            avatar: conversation.and_then(|c| c.avatar.clone()),
+            avatars: conversation
+                .map(|c| c.messages.iter().map(|m| m.avatar.clone()).collect())
+                .unwrap_or_default(),
+        };
+        let any = pictures.image.is_some()
+            || pictures.avatar.is_some()
+            || pictures.avatars.iter().any(Option::is_some);
+        any.then_some(pictures)
+    }
+
+    /// Puts these back into `n`, which came without them. The phone leaves
+    /// them out only when they're the same, its messages included (see
+    /// [`pictures_hash`]), so each message gets the avatar at its place.
+    fn put_back(&self, n: &mut Notification) {
+        if n.image.is_none() {
+            n.image.clone_from(&self.image);
+        }
+        if let Some(c) = n.conversation.as_mut() {
+            if c.avatar.is_none() {
+                c.avatar.clone_from(&self.avatar);
+            }
+            if c.messages.len() == self.avatars.len() {
+                for (m, avatar) in c.messages.iter_mut().zip(&self.avatars) {
+                    if m.avatar.is_none() {
+                        m.avatar.clone_from(avatar);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A fingerprint of `n`'s picture and avatars, each message's in its place;
+/// `None` when it has none.
+fn pictures_hash(n: &Notification) -> Option<u64> {
+    let conversation = n.conversation.as_ref();
+    let any = n.image.is_some()
+        || conversation.is_some_and(|c| c.avatar.is_some() || c.messages.iter().any(|m| m.avatar.is_some()));
+    if !any {
+        return None;
+    }
+    let mut h = DefaultHasher::new();
+    n.image.hash(&mut h);
+    conversation.map(|c| &c.avatar).hash(&mut h);
+    if let Some(c) = conversation {
+        c.messages.len().hash(&mut h);
+        for m in &c.messages {
+            m.avatar.hash(&mut h);
+        }
+    }
+    Some(h.finish())
+}
+
+/// `n` without its picture and avatars.
+fn without_pictures(mut n: Notification) -> Notification {
+    n.image = None;
+    if let Some(c) = n.conversation.as_mut() {
+        c.avatar = None;
+        for m in &mut c.messages {
+            m.avatar = None;
+        }
+    }
+    n
+}
+
+/// Phone side: whether a post of `key` with pictures `hash` can leave them out
+/// for a peer: only for one that `keeps` them across updates, and only when
+/// they're what it got last time. A peer from before gets them every time,
+/// and nothing is noted for it.
+fn leaves_out_pictures(keeps: bool, sent: &mut HashMap<String, u64>, key: &str, hash: Option<u64>) -> bool {
+    keeps && same_pictures_as_sent(sent, key, hash)
+}
+
+/// Phone side: notes the pictures (`hash`) a peer that keeps them gets with
+/// the notification `key` now, in `sent` (what it got with each). Whether
+/// they're what it got last time, so they can be left out.
+fn same_pictures_as_sent(sent: &mut HashMap<String, u64>, key: &str, hash: Option<u64>) -> bool {
+    let Some(hash) = hash else {
+        sent.remove(key);
+        return false;
+    };
+    if sent.len() >= MAX_SENT_PICTURES && !sent.contains_key(key) {
+        sent.clear();
+    }
+    sent.insert(key.to_owned(), hash) == Some(hash)
 }
 
 impl Feed {
@@ -111,7 +232,22 @@ impl Feed {
     pub(crate) fn clear_peer(&self, peer: &DeviceId) {
         let mut state = self.lock();
         state.peer_icons.retain(|(p, _), _| p != peer);
+        state.kept.retain(|(p, _), _| p != peer);
         state.hidden.remove(peer);
+        state.dismiss_turns.remove(peer);
+    }
+
+    /// Waits for a turn to send `peer` a dismissal, held until the answer is
+    /// in: a burst (Clear all, a whole app, the PC's own notification centre
+    /// cleared) goes out [`DISMISSALS_AT_ONCE`] at a time.
+    pub(crate) async fn dismiss_turn(&self, peer: DeviceId) -> Option<tokio::sync::OwnedSemaphorePermit> {
+        let turns = self
+            .lock()
+            .dismiss_turns
+            .entry(peer)
+            .or_insert_with(|| Arc::new(tokio::sync::Semaphore::new(DISMISSALS_AT_ONCE)))
+            .clone();
+        turns.acquire_owned().await.ok()
     }
 
     pub(crate) fn clear_all(&self) {
@@ -119,15 +255,63 @@ impl Feed {
         state.items.clear();
         state.icons.clear();
         state.peer_icons.clear();
+        state.kept.clear();
+    }
+
+    /// On a PC: keeps the pictures `n` came with from `peer`, for updates
+    /// that leave them out. At most a snapshot's worth for each phone.
+    fn keep_pictures(&self, peer: DeviceId, n: &Notification) {
+        let mut state = self.lock();
+        let key = (peer, n.key.clone());
+        let Some(pictures) = Pictures::of(n) else {
+            state.kept.remove(&key);
+            return;
+        };
+        if !state.kept.contains_key(&key)
+            && state.kept.keys().filter(|(p, _)| *p == peer).count() >= SNAPSHOT_ITEMS
+            && let Some(evict) = state.kept.keys().find(|(p, _)| *p == peer).cloned()
+        {
+            state.kept.remove(&evict);
+        }
+        state.kept.insert(key, pictures);
+    }
+
+    /// On a PC: what a snapshot from `peer` shows replaces what was kept for it.
+    fn keep_snapshot_pictures(&self, peer: DeviceId, items: &[Notification]) {
+        let mut state = self.lock();
+        state.kept.retain(|(p, _), _| *p != peer);
+        for n in items.iter().take(SNAPSHOT_ITEMS) {
+            if let Some(pictures) = Pictures::of(n) {
+                state.kept.insert((peer, n.key.clone()), pictures);
+            }
+        }
+    }
+
+    /// On a PC: a notification from `peer` went away.
+    fn forget_pictures(&self, peer: DeviceId, key: &str) {
+        self.lock().kept.remove(&(peer, key.to_owned()));
+    }
+
+    /// On a PC: puts back the pictures kept for `n` from `peer`. Without any
+    /// (none came, or they were let go), it stays without.
+    fn put_back_pictures(&self, peer: DeviceId, n: &mut Notification) {
+        if let Some(pictures) = self.lock().kept.get(&(peer, n.key.clone())) {
+            pictures.put_back(n);
+        }
     }
 
     /// Stores a notification (its icon separately); returns it without the
-    /// icon, sanitized, or `None` if it can't be shown.
+    /// icon, sanitized, or `None` if it can't be shown or there's nothing new
+    /// to send (see [`unchanged_repost`]).
     fn post(&self, notification: Notification) -> Option<Notification> {
         let mut n = notification.sanitized()?;
+        let icon = n.icon.take();
         let mut state = self.lock();
         state.active = true;
-        if let Some(icon) = n.icon.take() {
+        if state.items.get(&n.key).is_some_and(|before| unchanged_repost(before, &n)) {
+            return None;
+        }
+        if let Some(icon) = icon {
             if !state.icons.contains_key(&n.app)
                 && state.icons.len() >= MAX_CACHED_ICONS
                 && let Some(evict) = state.icons.keys().next().cloned()
@@ -169,8 +353,9 @@ impl Feed {
     }
 
     /// The newest notifications that fit a frame, each app's icon attached
-    /// once unless `session` already got it.
-    fn snapshot(&self, session: &Session, hidden: &BTreeSet<String>) -> NotifySnapshot {
+    /// once unless `session` already got it. For a peer that `keeps_pictures`,
+    /// notes what each one's pictures were, so updates can leave the same ones out.
+    fn snapshot(&self, session: &Session, hidden: &BTreeSet<String>, keeps_pictures: bool) -> NotifySnapshot {
         let state = self.lock();
         let mut items: Vec<&Notification> =
             state.items.values().filter(|n| !hidden.contains(&n.app)).collect();
@@ -204,6 +389,17 @@ impl Feed {
                 n.icon = Some(icon.clone());
             }
             out.push(n);
+        }
+        drop(sent);
+        // Same lock order as everywhere: the feed, then the session.
+        let mut sent_pictures = session.sent_pictures();
+        sent_pictures.clear();
+        if keeps_pictures {
+            for n in &out {
+                if let Some(hash) = pictures_hash(n) {
+                    sent_pictures.insert(n.key.clone(), hash);
+                }
+            }
         }
         NotifySnapshot { items: out }
     }
@@ -274,18 +470,31 @@ impl Shared {
             .collect()
     }
 
+    /// Whether `peer` keeps a notification's pictures across its updates
+    /// ([`SAME_PICTURES`]). One from before (0.1.6 and earlier) gets them
+    /// with every post, as it always did.
+    fn keeps_pictures(&self, peer: &DeviceId) -> bool {
+        self.store.peer(peer).ok().flatten().is_some_and(|p| p.caps.contains(SAME_PICTURES))
+    }
+
     pub(crate) fn is_desktop(&self, peer: &DeviceId) -> bool {
         self.store.peer(peer).ok().flatten().is_some_and(|p| role_of(&p.info) == Some(Role::Desktop))
     }
 
     /// Whether `peer` shows this device's notifications: a PC does, and a
-    /// phone or tablet that offers `notify.show`.
+    /// phone or tablet that offers `notify.show`. A server without a screen
+    /// (#731) never does: nobody would read them there.
     pub(crate) fn shows_notifications(&self, peer: &DeviceId) -> bool {
-        self.store
-            .peer(peer)
-            .ok()
-            .flatten()
-            .is_some_and(|p| role_of(&p.info) == Some(Role::Desktop) || p.caps.contains(SHOW))
+        self.store.peer(peer).ok().flatten().is_some_and(|p| {
+            p.info.kind != DeviceKind::Server
+                && (role_of(&p.info) == Some(Role::Desktop) || p.caps.contains(SHOW))
+        })
+    }
+
+    /// Whether this device is a server without a screen (#731), which keeps
+    /// no phone's notifications, even from a phone too old to know it.
+    fn is_headless(&self) -> bool {
+        self.local.read().unwrap_or_else(|e| e.into_inner()).device.kind == DeviceKind::Server
     }
 
     /// On a phone: the apps `peer` hides, whose notifications stay here.
@@ -337,9 +546,11 @@ impl Shared {
             return;
         }
         let snapshot = if self.notifications_allowed(&session.peer) {
-            self.notifications.snapshot(session, &self.hidden_by(&session.peer))
+            let keeps = self.keeps_pictures(&session.peer);
+            self.notifications.snapshot(session, &self.hidden_by(&session.peer), keeps)
         } else {
             session.sent_icons().clear();
+            session.sent_pictures().clear();
             NotifySnapshot { items: Vec::new() }
         };
         if let Ok(env) = Envelope::new(types::NOTIFY_SNAPSHOT, &snapshot) {
@@ -372,16 +583,35 @@ impl Shared {
         }
     }
 
+    /// Sends a notification that appeared or changed to every PC that shows
+    /// it. To one that keeps pictures across updates, an update whose picture
+    /// and avatars are the same as it last got goes without them: a progress
+    /// or live notification is posted again and again with the same picture,
+    /// up to 160 KiB each time.
     pub(crate) async fn notification_posted(&self, notification: Notification) {
         let Some(n) = self.notifications.post(notification) else { return };
+        let pictures = pictures_hash(&n);
+        let mut plain: Option<Notification> = None;
         for session in self.notification_targets() {
             // An app the PC hides: its notifications stay on this phone (#701).
             if self.hidden_by(&session.peer).contains(&n.app) {
                 continue;
             }
-            if let Ok(env) =
+            let same = {
+                let keeps = self.keeps_pictures(&session.peer);
+                let mut sent = session.sent_pictures();
+                leaves_out_pictures(keeps, &mut sent, &n.key, pictures)
+            };
+            let env = if same {
+                let plain = plain.get_or_insert_with(|| without_pictures(n.clone()));
+                Envelope::new(
+                    types::NOTIFY_POSTED_SAME_PICTURES,
+                    &self.notifications.for_session(plain, &session),
+                )
+            } else {
                 Envelope::new(types::NOTIFY_POSTED, &self.notifications.for_session(&n, &session))
-            {
+            };
+            if let Ok(env) = env {
                 let _ = session.send(env).await;
             }
         }
@@ -389,6 +619,9 @@ impl Shared {
 
     pub(crate) async fn notification_removed(&self, key: String) {
         let Some(app) = self.notifications.remove(&key) else { return };
+        for session in self.live_sessions() {
+            session.sent_pictures().remove(&key);
+        }
         let Ok(env) = Envelope::new(types::NOTIFY_REMOVED, &NotifyKey { key }) else { return };
         for session in self.notification_targets() {
             // A key names its app, so a hidden app's removals stay here too (#701).
@@ -407,9 +640,92 @@ impl Shared {
     }
 }
 
+/// Whether `now` is `before` posted again with nothing new: apps repost a
+/// notification when anything in it changes, much of which isn't mirrored
+/// (a timer ticking, a progress bar the phone shows but we don't, an
+/// ongoing status refreshed), and each repost sent everything again, its
+/// pictures and conversation avatars included. A repost that alerts on the
+/// phone still goes, so the PC can alert too.
+fn unchanged_repost(before: &Notification, now: &Notification) -> bool {
+    if !now.silent {
+        return false;
+    }
+    let Notification {
+        key: b_key,
+        app: b_app,
+        app_name: b_app_name,
+        title: b_title,
+        text: b_text,
+        sub: b_sub,
+        when: b_when,
+        actions: b_actions,
+        silent: _,
+        sounded: _,
+        ongoing: b_ongoing,
+        icon: b_icon,
+        image: b_image,
+        live: b_live,
+        conversation: b_conversation,
+    } = before;
+    let Notification {
+        key: n_key,
+        app: n_app,
+        app_name: n_app_name,
+        title: n_title,
+        text: n_text,
+        sub: n_sub,
+        when: n_when,
+        actions: n_actions,
+        silent: _,
+        sounded: _,
+        ongoing: n_ongoing,
+        icon: n_icon,
+        image: n_image,
+        live: n_live,
+        conversation: n_conversation,
+    } = now;
+    b_when == n_when
+        && b_ongoing == n_ongoing
+        && b_key == n_key
+        && b_app == n_app
+        && b_app_name == n_app_name
+        && b_title == n_title
+        && b_text == n_text
+        && b_sub == n_sub
+        && b_actions == n_actions
+        && b_live == n_live
+        && b_icon == n_icon
+        && b_image == n_image
+        && b_conversation == n_conversation
+}
+
+/// Runs a conversation write on a blocking thread and gives back the thread it
+/// changed, if any. A snapshot can hold dozens of conversations, and SQLite
+/// waits on the disk, which mustn't hold up the async workers (two on Android)
+/// that every session runs on.
+async fn on_store(
+    shared: &Arc<Shared>,
+    write: impl FnOnce(&crate::store::Store) -> Result<Option<String>> + Send + 'static,
+) -> Option<String> {
+    let shared = shared.clone();
+    tokio::task::spawn_blocking(move || write(&shared.store)).await.ok()?.ok().flatten()
+}
+
 /// Handles a `notify.*` message on a session. Returns false for other types.
 pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &Envelope) -> Result<bool> {
     let peer = session.peer;
+    // A server without a screen (#731) shows nothing and keeps nothing: an
+    // older phone that takes it for a PC still sends, so it is dropped here.
+    if matches!(
+        env.t.as_str(),
+        types::NOTIFY_SNAPSHOT
+            | types::NOTIFY_POSTED
+            | types::NOTIFY_POSTED_SAME_PICTURES
+            | types::NOTIFY_REMOVED
+    ) && shared.is_headless()
+    {
+        return Ok(true);
+    }
     match env.t.as_str() {
         // ---- On the PC ----
         types::NOTIFY_SNAPSHOT => {
@@ -421,31 +737,50 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     .filter_map(Notification::sanitized)
                     .take(SNAPSHOT_ITEMS)
                     .collect();
-                let mut changed_thread = None;
+                shared.notifications.keep_snapshot_pictures(peer, &items);
+                let mut chats = Vec::new();
                 for n in &items {
+                    // Every item: this also keeps the app's icon for later notifications.
                     let cached_icon = shared.notifications.peer_icon(peer, &n.app, n.icon.as_deref());
-                    if let Ok(Some(tid)) =
-                        shared.store.upsert_chat_notification(&peer, n, cached_icon.as_deref(), true)
-                    {
-                        changed_thread = Some(tid);
+                    if crate::store::is_chat_notification(n) {
+                        chats.push((n.clone(), cached_icon));
                     }
                 }
+                let changed_thread = if chats.is_empty() {
+                    None
+                } else {
+                    on_store(shared, move |store| store.upsert_chat_notifications_batch(&peer, &chats, true))
+                        .await
+                };
                 if let Some(thread) = changed_thread {
                     shared.emit(NodeEvent::SmsChanged { device: peer, thread: Some(thread) });
                 }
                 shared.emit(NodeEvent::NotificationsReset { device: peer, items });
             }
         }
-        types::NOTIFY_POSTED => {
+        // A post, or one that left out the picture and avatars it had last time.
+        types::NOTIFY_POSTED | types::NOTIFY_POSTED_SAME_PICTURES => {
             if shared.notifications_allowed(&peer)
                 && !shared.notifications.is_holding()
-                && let Some(notification) = env.body::<Notification>()?.sanitized()
+                && let Some(mut notification) = env.body::<Notification>()?.sanitized()
             {
+                if env.t == types::NOTIFY_POSTED_SAME_PICTURES {
+                    shared.notifications.put_back_pictures(peer, &mut notification);
+                } else {
+                    shared.notifications.keep_pictures(peer, &notification);
+                }
                 let cached_icon =
                     shared.notifications.peer_icon(peer, &notification.app, notification.icon.as_deref());
-                if let Ok(Some(thread)) =
-                    shared.store.upsert_chat_notification(&peer, &notification, cached_icon.as_deref(), false)
-                {
+                let changed_thread = if crate::store::is_chat_notification(&notification) {
+                    let n = notification.clone();
+                    on_store(shared, move |store| {
+                        store.upsert_chat_notification(&peer, &n, cached_icon.as_deref(), false)
+                    })
+                    .await
+                } else {
+                    None
+                };
+                if let Some(thread) = changed_thread {
                     shared.emit(NodeEvent::SmsChanged { device: peer, thread: Some(thread) });
                 }
                 shared.emit(NodeEvent::NotificationPosted { device: peer, notification });
@@ -457,7 +792,11 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 && !key.is_empty()
                 && key.len() <= nectarlink_protocol::messages::notify_limits::KEY_BYTES
             {
-                if let Ok(Some(thread)) = shared.store.mark_chat_notification_removed(&peer, &key) {
+                shared.notifications.forget_pictures(peer, &key);
+                let removed = key.clone();
+                if let Some(thread) =
+                    on_store(shared, move |store| store.mark_chat_notification_removed(&peer, &removed)).await
+                {
                     shared.emit(NodeEvent::SmsChanged { device: peer, thread: Some(thread) });
                 }
                 shared.emit(NodeEvent::NotificationRemoved { device: peer, key });
@@ -568,3 +907,209 @@ async fn run_blocking(
 
 /// Per-session record of which apps' icons were sent.
 pub(crate) type SentIcons = Mutex<HashSet<String>>;
+/// Per-session record of the pictures each notification was sent with, by key.
+pub(crate) type SentPictures = Mutex<HashMap<String, u64>>;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn notification(text: &str, silent: bool) -> Notification {
+        Notification {
+            key: "0|com.example|1|null|10001".into(),
+            app: "com.example".into(),
+            app_name: "Example".into(),
+            title: Some("Delivery".into()),
+            text: Some(text.into()),
+            sub: None,
+            when: 1_700_000_000_000,
+            actions: Vec::new(),
+            silent,
+            ongoing: false,
+            sounded: false,
+            icon: Some(vec![0x89, b'P', b'N', b'G']),
+            image: None,
+            live: None,
+            conversation: None,
+        }
+    }
+
+    #[test]
+    fn a_silent_repost_with_nothing_new_is_not_sent_again() {
+        let feed = Feed::default();
+        assert!(feed.post(notification("On its way", false)).is_some(), "the first post goes");
+        assert!(feed.post(notification("On its way", true)).is_none(), "nothing new");
+        assert!(feed.post(notification("On its way", true)).is_none(), "still nothing new");
+        let changed = feed.post(notification("Arriving now", true)).expect("new text goes");
+        assert_eq!(changed.text.as_deref(), Some("Arriving now"));
+        assert!(changed.icon.is_none(), "the icon is kept apart from what's sent");
+    }
+
+    #[test]
+    fn a_repost_that_alerts_again_still_goes() {
+        let feed = Feed::default();
+        assert!(feed.post(notification("Reminder", false)).is_some());
+        assert!(feed.post(notification("Reminder", false)).is_some(), "it rang again on the phone");
+    }
+
+    fn with_pictures(text: &str, image: u8, avatar: u8) -> Notification {
+        use nectarlink_protocol::messages::{NotificationChatMessage, NotificationConversation};
+        let message = |text: &str, avatar: Option<Vec<u8>>| NotificationChatMessage {
+            sender: avatar.as_ref().map(|_| "Sam".to_owned()),
+            text: text.into(),
+            time: 1_700_000_000_000,
+            self_sent: avatar.is_none(),
+            avatar,
+        };
+        Notification {
+            image: Some(vec![0xFF, 0xD8, image]),
+            conversation: Some(NotificationConversation {
+                v: 1,
+                title: "Sam".into(),
+                group: false,
+                avatar: Some(vec![avatar, 1]),
+                messages: vec![
+                    message("Hi", Some(vec![avatar, 2])),
+                    message("Hey", None),
+                    message(text, Some(vec![avatar, 3])),
+                ],
+            }),
+            ..notification(text, true)
+        }
+    }
+
+    #[test]
+    fn the_pictures_fingerprint_changes_with_any_picture_and_only_then() {
+        assert_eq!(pictures_hash(&notification("Plain", true)), None, "nothing to leave out");
+        let first = pictures_hash(&with_pictures("Uploading", 1, 7));
+        assert!(first.is_some());
+        assert_eq!(pictures_hash(&with_pictures("Half way", 1, 7)), first, "new text, same pictures");
+        assert_ne!(pictures_hash(&with_pictures("Half way", 2, 7)), first, "another picture");
+        assert_ne!(pictures_hash(&with_pictures("Half way", 1, 8)), first, "other avatars");
+        let mut shifted = with_pictures("Half way", 1, 7);
+        shifted.conversation.as_mut().unwrap().messages.remove(1);
+        assert_ne!(pictures_hash(&shifted), first, "the avatars sit at other messages");
+        let only_avatars = Notification { image: None, ..with_pictures("x", 1, 7) };
+        assert!(pictures_hash(&only_avatars).is_some(), "avatars alone count");
+    }
+
+    #[test]
+    fn the_same_pictures_are_left_out_only_after_a_peer_got_them() {
+        let mut sent = HashMap::new();
+        let key = "k";
+        assert!(!same_pictures_as_sent(&mut sent, key, Some(1)), "the first post carries them");
+        assert!(same_pictures_as_sent(&mut sent, key, Some(1)), "the same again: left out");
+        assert!(!same_pictures_as_sent(&mut sent, key, Some(2)), "a new picture goes");
+        assert!(same_pictures_as_sent(&mut sent, key, Some(2)));
+        assert!(!same_pictures_as_sent(&mut sent, key, None), "none: nothing to leave out");
+        assert!(!sent.contains_key(key));
+        assert!(!same_pictures_as_sent(&mut sent, key, Some(2)), "after none, they go again");
+
+        // A PC from before keeps nothing: it gets the pictures with every post.
+        let mut old_pc = HashMap::new();
+        for _ in 0..3 {
+            assert!(!leaves_out_pictures(false, &mut old_pc, key, Some(1)));
+        }
+        assert!(old_pc.is_empty());
+        assert!(!leaves_out_pictures(true, &mut old_pc, key, Some(1)));
+        assert!(leaves_out_pictures(true, &mut old_pc, key, Some(1)));
+
+        // Past the cap the memory starts over: posts carry their pictures again.
+        for i in 0..MAX_SENT_PICTURES {
+            same_pictures_as_sent(&mut sent, &format!("n{i}"), Some(9));
+        }
+        assert!(sent.len() <= MAX_SENT_PICTURES);
+        assert!(!same_pictures_as_sent(&mut sent, key, Some(2)));
+    }
+
+    #[test]
+    fn a_pc_puts_back_the_pictures_an_update_left_out() {
+        let feed = Feed::default();
+        let phone = DeviceId([3; 32]);
+        let other = DeviceId([4; 32]);
+        let full = with_pictures("Uploading", 1, 7);
+        feed.keep_pictures(phone, &full);
+
+        let mut update = without_pictures(with_pictures("Half way", 1, 7));
+        assert!(update.image.is_none() && pictures_hash(&update).is_none());
+        feed.put_back_pictures(phone, &mut update);
+        assert!(update == with_pictures("Half way", 1, 7), "the picture and every avatar back in place");
+
+        // Another phone's notification with the same key has nothing kept.
+        let mut theirs = without_pictures(with_pictures("Half way", 1, 7));
+        feed.put_back_pictures(other, &mut theirs);
+        assert!(theirs.image.is_none());
+
+        // Gone, then posted again without pictures: it stays without.
+        feed.forget_pictures(phone, &full.key);
+        let mut again = without_pictures(full.clone());
+        feed.put_back_pictures(phone, &mut again);
+        assert!(again.image.is_none());
+
+        // A snapshot replaces what was kept for that phone.
+        feed.keep_pictures(phone, &full);
+        feed.keep_snapshot_pictures(phone, &[notification("Plain", true)]);
+        let mut after = without_pictures(full.clone());
+        feed.put_back_pictures(phone, &mut after);
+        assert!(after.image.is_none());
+
+        // A post without any picture lets go of the old ones.
+        feed.keep_pictures(phone, &full);
+        feed.keep_pictures(phone, &Notification { key: full.key.clone(), ..notification("Plain", true) });
+        let mut plain = without_pictures(full);
+        feed.put_back_pictures(phone, &mut plain);
+        assert!(plain.image.is_none());
+    }
+
+    #[test]
+    fn a_pc_keeps_at_most_a_snapshots_worth_of_pictures_for_each_phone() {
+        let feed = Feed::default();
+        let phone = DeviceId([5; 32]);
+        for i in 0..SNAPSHOT_ITEMS + 10 {
+            feed.keep_pictures(phone, &Notification { key: format!("n{i}"), ..with_pictures("x", 1, 7) });
+        }
+        assert_eq!(feed.lock().kept.len(), SNAPSHOT_ITEMS);
+        feed.clear_peer(&phone);
+        assert!(feed.lock().kept.is_empty());
+    }
+
+    #[test]
+    fn a_removed_notification_posted_again_goes() {
+        let feed = Feed::default();
+        assert!(feed.post(notification("On its way", true)).is_some());
+        feed.remove("0|com.example|1|null|10001");
+        assert!(feed.post(notification("On its way", true)).is_some());
+    }
+
+    #[test]
+    fn unchanged_repost_ignores_only_silent_and_sounded() {
+        let mut before = with_pictures("On its way", 1, 7);
+        before.silent = false;
+        before.sounded = true;
+
+        let mut now = before.clone();
+        now.silent = true;
+        now.sounded = false;
+        assert!(unchanged_repost(&before, &now));
+
+        now.silent = false;
+        assert!(!unchanged_repost(&before, &now), "alerting reposts must go");
+
+        now.silent = true;
+        let mut diff_ongoing = now.clone();
+        diff_ongoing.ongoing = !before.ongoing;
+        assert!(!unchanged_repost(&before, &diff_ongoing));
+
+        let mut diff_when = now.clone();
+        diff_when.when += 1;
+        assert!(!unchanged_repost(&before, &diff_when));
+
+        let mut diff_sub = now.clone();
+        diff_sub.sub = Some("extra".into());
+        assert!(!unchanged_repost(&before, &diff_sub));
+
+        let mut diff_image = now.clone();
+        diff_image.image = Some(vec![0xFF, 0xD8, 9]);
+        assert!(!unchanged_repost(&before, &diff_image));
+    }
+}

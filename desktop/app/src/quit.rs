@@ -104,7 +104,7 @@ pub fn live_mirrors(
 pub fn has_tray() -> bool {
     #[cfg(target_os = "linux")]
     {
-        crate::win::tray::is_tray_available()
+        crate::platform::tray::is_tray_available()
     }
     #[cfg(not(target_os = "linux"))]
     {
@@ -133,8 +133,9 @@ pub fn gather(update_busy: bool) -> Vec<Live> {
         .filter(|(_, shown)| shown.phase == crate::mirror::Phase::Showing)
         .map(|(window, _)| (window.device, crate::mirror::is_recording(&window)));
     live.extend(live_mirrors(showing, name_of));
-    if let crate::webcam::Phase::Streaming { device, .. } = crate::webcam::phase() {
-        live.push(Live::Webcam { device: name_of(&device) });
+    if let crate::webcam::Phase::Streaming { source, device, .. } = crate::webcam::phase() {
+        let label = device.map(|d| name_of(&d)).unwrap_or_else(|| source.quit_label());
+        live.push(Live::Webcam { device: label });
     }
     if update_busy {
         live.push(Live::Update);
@@ -178,6 +179,7 @@ mod tests {
             recording: false,
             markers: Vec::new(),
             open_on_arrival: false,
+            share_on_arrival: false,
         }
     }
 

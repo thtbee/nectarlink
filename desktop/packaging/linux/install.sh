@@ -64,7 +64,7 @@ good() { printf '      %s%s%s\n' "$GREEN" "$1" "$RESET"; }
 note() { printf '      %s%s%s\n' "$YELLOW" "$1" "$RESET"; }
 
 fail() {
-    printf '\n%sCould not install NectarLink:%s %s\n' "$RED" "$RESET" "$1" >&2
+    printf '\n%sCould not %s NectarLink:%s %s\n' "$RED" "${FAIL_ACTION:-install}" "$RESET" "$1" >&2
     [ -n "${2:-}" ] && printf '%s\n' "$2" >&2
     exit 1
 }
@@ -146,6 +146,9 @@ parse_args() {
         shift
     done
     WANT_VERSION="${WANT_VERSION#v}"
+    if [ -n "$WANT_VERSION" ] && ! printf '%s\n' "$WANT_VERSION" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+(-nightly\.[0-9]+)?'; then
+        fail "--version takes a release number, such as 0.1.7 or 0.1.7-nightly.11."
+    fi
     case "$PACKAGE" in
         ""|deb|rpm|tarball) ;;
         *) fail "--package takes deb, rpm or tarball." ;;
@@ -192,9 +195,15 @@ check_system() {
     ARCH="$(uname -m)"
     case "$ARCH" in
         x86_64|amd64) ARCH="x86_64"; DEB_ARCH="amd64" ;;
-        aarch64|arm64) fail "NectarLink for Linux is built for 64-bit Intel and AMD PCs so far, not ARM." ;;
-        *) fail "NectarLink for Linux needs a 64-bit Intel or AMD PC (this is $ARCH)." ;;
+        aarch64|arm64) ARCH="aarch64"; DEB_ARCH="arm64" ;;
+        *) fail "NectarLink for Linux needs a 64-bit PC: Intel, AMD or ARM (this is $ARCH)." ;;
     esac
+    # A 64-bit processor can run a 32-bit system (Raspberry Pi OS's 32-bit
+    # edition, say), whose programs can't run the 64-bit app.
+    if [ "$(getconf LONG_BIT 2>/dev/null)" = "32" ]; then
+        fail "this is a 32-bit system, and NectarLink needs a 64-bit one." \
+            "The processor is 64-bit ($ARCH): a 64-bit edition of the system runs NectarLink."
+    fi
 
     OS_NAME="Linux"
     if [ -r /etc/os-release ]; then
@@ -248,9 +257,9 @@ fetch() {
     if [ -n "${NECTARLINK_ASSETS_DIR:-}" ]; then
         cp "$NECTARLINK_ASSETS_DIR/${1##*/}" "$2"
     elif has curl; then
-        curl -fsSL --retry 3 -o "$2" "$1"
+        curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$2" "$1"
     elif has wget; then
-        wget -q -O "$2" "$1"
+        wget -q --https-only -O "$2" "$1"
     else
         fail "this needs curl or wget to download NectarLink." "Install one of them and run this again."
     fi
@@ -261,10 +270,10 @@ find_release() {
     if [ -n "$WANT_VERSION" ]; then
         VERSION="$WANT_VERSION"
     elif [ -n "${NECTARLINK_ASSETS_DIR:-}" ]; then
-        for f in "$NECTARLINK_ASSETS_DIR"/Nectarlink-*-linux-x86_64.tar.gz; do
+        for f in "$NECTARLINK_ASSETS_DIR"/Nectarlink-*-linux-"$ARCH".tar.gz; do
             [ -f "$f" ] || continue
             VERSION="${f##*/Nectarlink-}"
-            VERSION="${VERSION%-linux-x86_64.tar.gz}"
+            VERSION="${VERSION%-linux-"$ARCH".tar.gz}"
         done
     else
         fetch "https://api.github.com/repos/$REPO/releases/latest" "$WORK/release.json" \
@@ -284,8 +293,13 @@ find_release() {
 download() {
     step "Downloading $ASSET"
     say "From $BASE_URL"
-    fetch "$BASE_URL/$ASSET" "$WORK/$ASSET" || fail "couldn't download $ASSET." \
-        "If this release has no such file yet, try --package tarball."
+    if [ "$ARCH" = "aarch64" ]; then
+        # 64-bit ARM packages start with 0.1.7; an older release has none.
+        hint="Releases before 0.1.7 have no packages for 64-bit ARM; leave out --version to get the latest."
+    else
+        hint="If this release has no such file yet, try --package tarball."
+    fi
+    fetch "$BASE_URL/$ASSET" "$WORK/$ASSET" || fail "couldn't download $ASSET." "$hint"
     fetch "$BASE_URL/SHA256SUMS.txt" "$WORK/SHA256SUMS.txt" || fail "couldn't download SHA256SUMS.txt to check the download."
     size="$(du -h "$WORK/$ASSET" | cut -f1)"
     say "Downloaded $size"
@@ -322,7 +336,7 @@ install_app() {
             if has dnf; then
                 admin dnf install -y --nogpgcheck "$WORK/$ASSET" || fail "dnf couldn't install the package." "The messages above say why."
             else
-                admin zypper --non-interactive --no-gpg-checks install "$WORK/$ASSET" \
+                admin zypper --non-interactive install --allow-unsigned-rpm "$WORK/$ASSET" \
                     || fail "zypper couldn't install the package." "The messages above say why."
             fi
             ;;
@@ -502,11 +516,43 @@ finish() {
     echo "already open, quit and open it again."
 }
 
+# Whether NectarLink itself is installed outside the home folder.
+system_app_installed() {
+    { has dpkg && dpkg -s nectarlink >/dev/null 2>&1; } \
+        || { has rpm && rpm -q --quiet nectarlink 2>/dev/null; } \
+        || [ -d /opt/nectarlink ]
+}
+
+# Whether this script's files in /etc are there.
+system_settings_present() {
+    [ -e "$VCAM_MODULES_CONF" ] || [ -e "$VCAM_MODPROBE_CONF" ] || [ -e "$UINPUT_RULE" ] || [ -e "$UINPUT_MODULES_CONF" ]
+}
+
 uninstall() {
     STEPS=3
+    FAIL_ACTION="remove"
     find_admin
     find_user
     step "Removing NectarLink"
+    user_share="${XDG_DATA_HOME:-$TARGET_HOME/.local/share}"
+    # This script or the app opened the firewall.
+    firewall_opened=0
+    [ -e "$user_share/Nectarlink/firewall_verified" ] && firewall_opened=1
+    # Administrator rights only for what's outside the home folder: a copy
+    # installed there comes off without them. Asked once, up front, as when
+    # installing.
+    if [ -n "$SUDO" ]; then
+        if system_app_installed; then
+            say "Removing it needs administrator rights; $SUDO may ask for your password."
+            "$SUDO" true || fail "it's installed for the whole computer, which needs administrator rights."
+        elif system_settings_present || [ "$firewall_opened" -eq 1 ]; then
+            say "Removing its system settings needs administrator rights; $SUDO may ask for your password."
+            "$SUDO" true || { note "Without administrator rights, the system settings stay."; SUDO=""; HAVE_ADMIN=0; }
+        else
+            SUDO=""
+            HAVE_ADMIN=0
+        fi
+    fi
     removed=0
     if has dpkg && dpkg -s nectarlink >/dev/null 2>&1; then
         admin env DEBIAN_FRONTEND=noninteractive apt-get remove -y nectarlink && removed=1
@@ -520,16 +566,18 @@ uninstall() {
     if [ -d /opt/nectarlink ]; then
         admin rm -rf /opt/nectarlink /usr/local/bin/nectarlink-desktop /usr/share/applications/nectarlink.desktop \
             /usr/share/metainfo/org.nectarlink.desktop.metainfo.xml /usr/share/icons/hicolor/scalable/apps/nectarlink.svg \
-            /usr/share/icons/hicolor/512x512/apps/nectarlink.png && removed=1
+            /usr/share/icons/hicolor/*/apps/nectarlink.png \
+            /usr/share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg && removed=1
     fi
-    user_share="${XDG_DATA_HOME:-$TARGET_HOME/.local/share}"
     if [ -d "$user_share/nectarlink-app" ]; then
         run rm -rf "$user_share/nectarlink-app" "$TARGET_HOME/.local/bin/nectarlink-desktop" \
             "$user_share/metainfo/org.nectarlink.desktop.metainfo.xml" && removed=1
     fi
     # The menu entry and icon the app keeps for itself, and starting with the computer.
-    run rm -f "$user_share/applications/nectarlink.desktop" "$user_share/icons/hicolor/256x256/apps/nectarlink.png" \
-        "$user_share/icons/hicolor/512x512/apps/nectarlink.png" "$user_share/icons/hicolor/scalable/apps/nectarlink.svg" \
+    run rm -f "$user_share/applications/nectarlink.desktop" "$user_share/icons/hicolor/"*/apps/nectarlink.png \
+        "$user_share/icons/hicolor/scalable/apps/nectarlink.svg" \
+        "$user_share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg" \
+        "$user_share/icons/hicolor/scalable/apps/nectarlink-symbolic.svg" \
         "${XDG_CONFIG_HOME:-$TARGET_HOME/.config}/autostart/nectarlink.desktop"
     if [ "$removed" -eq 1 ]; then good "The app is removed"; else say "The app wasn't installed by a package or the tarball."; fi
 
@@ -538,27 +586,33 @@ uninstall() {
         admin rm -f "$VCAM_MODULES_CONF" "$VCAM_MODPROBE_CONF" "$UINPUT_RULE" "$UINPUT_MODULES_CONF"
         if has udevadm && [ -d /run/udev ]; then admin udevadm control --reload-rules || true; fi
         good "Webcam and keyboard settings are removed"
-    else
+    elif system_settings_present; then
         note "Without administrator rights, settings in /etc stay."
+    else
+        say "There are none to remove."
     fi
 
     step "Closing the firewall"
-    case "$(firewall_kind)" in
-        ufw)
-            ufw_rules delete | while IFS= read -r rule; do
-                # shellcheck disable=SC2086
-                admin $rule || true
-            done
-            good "NectarLink's ports are closed again"
-            ;;
-        firewalld)
-            firewalld_rules remove | sed 's/$/ || true/' > "$WORK/firewalld.sh"
-            echo "firewall-cmd --reload" >> "$WORK/firewalld.sh"
-            admin sh "$WORK/firewalld.sh" || true
-            good "NectarLink's ports are closed again"
-            ;;
-        *) say "No firewall is on." ;;
-    esac
+    if [ "$HAVE_ADMIN" -eq 0 ] && [ "$firewall_opened" -eq 0 ]; then
+        say "NectarLink's ports weren't opened."
+    else
+        case "$(firewall_kind)" in
+            ufw)
+                ufw_rules delete | while IFS= read -r rule; do
+                    # shellcheck disable=SC2086
+                    admin $rule || true
+                done
+                good "NectarLink's ports are closed again"
+                ;;
+            firewalld)
+                firewalld_rules remove | sed 's/$/ || true/' > "$WORK/firewalld.sh"
+                echo "firewall-cmd --reload" >> "$WORK/firewalld.sh"
+                admin sh "$WORK/firewalld.sh" || true
+                good "NectarLink's ports are closed again"
+                ;;
+            *) say "No firewall is on." ;;
+        esac
+    fi
 
     printf '\n%sNectarLink is removed.%s\n' "$BOLD" "$RESET"
     echo "Your settings and paired devices are still in ${user_share}/Nectarlink;"

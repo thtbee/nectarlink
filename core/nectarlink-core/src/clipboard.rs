@@ -17,6 +17,9 @@ use crate::{Error, Result, error::net, events::NodeEvent, node::Shared, session:
 /// How long an image may take to arrive, or to be answered: generous, for
 /// a large screenshot on a slow link.
 const IMAGE_TIMEOUT: Duration = Duration::from_secs(60);
+/// How long the receiver waits for its reply frame to be written and
+/// acknowledged before releasing the incoming stream slot.
+const IMAGE_REPLY_TIMEOUT: Duration = Duration::from_secs(5);
 /// Remote capability for receiving images.
 const IMAGE_CAPABILITY: &str = "clip.image";
 
@@ -47,12 +50,15 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 let html = clip.html;
                 let rtf = clip.rtf;
                 let sensitive = clip.sensitive;
+                let no_history = clip.no_history;
                 let clear_platform = platform.clone();
                 let written = {
                     let text = text.clone();
                     tokio::task::spawn_blocking(move || {
                         if sensitive {
                             platform.set_clipboard_private(&text)
+                        } else if no_history {
+                            platform.set_clipboard_no_history(&text, html.as_deref(), rtf.as_deref())
                         } else {
                             platform.set_clipboard_rich(&text, html.as_deref(), rtf.as_deref())
                         }
@@ -80,8 +86,9 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     }
                     Ok(Ok(())) => {
                         let peer_name = shared.peer_name(&peer);
-                        if let Some((clip_id, evicted)) =
-                            shared.clipboard_history.record_text_with_id(&text, &peer_name, true)
+                        if !no_history
+                            && let Some((clip_id, evicted)) =
+                                shared.clipboard_history.record_received_text(&text, &peer_name, peer)
                         {
                             shared.record_timeline_clip(peer, &peer_name, true, "text", clip_id, evicted);
                             shared.emit(NodeEvent::ClipboardHistoryChanged);
@@ -116,11 +123,14 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
 pub(crate) async fn send_image(
     shared: &Arc<Shared>,
     session: &Session,
-    mime: String,
-    bytes: Vec<u8>,
+    mime: &str,
+    bytes: &[u8],
+    skip_history: bool,
+    no_history: bool,
 ) -> Result<()> {
+    let skip_history = skip_history || no_history || shared.clipboard_history.policy().0;
     let peer = session.peer;
-    let image = ClipImage { mime, size: bytes.len() as u64 };
+    let image = ClipImage { mime: mime.to_owned(), size: bytes.len() as u64, no_history };
     if image.size > clip::MAX_IMAGE_BYTES {
         return Err(Error::TooLarge);
     }
@@ -131,16 +141,16 @@ pub(crate) async fn send_image(
         return Err(Error::Denied);
     }
     let takes_images = shared.store.get_peer(&peer)?.is_some_and(|p| p.caps.contains(IMAGE_CAPABILITY));
-    if !takes_images {
+    if !takes_images || (no_history && !session.clip_no_history) {
         return Err(Error::Unsupported);
     }
     let exchange = async {
-        let (mut send, mut recv) = session.conn.open_bi().await.map_err(net)?;
+        let (mut send, mut recv) = session.open_bi().await?;
         let header = StreamHeader { svc: clip::SERVICE.into(), op: clip::OP_IMAGE.into(), v: clip::VERSION };
         write_frame(&mut send, &Envelope::new(types::STREAM, &header)?.to_cbor()).await?;
         write_frame(&mut send, &Envelope::new(clip::IMAGE, &image)?.to_cbor()).await?;
         // A receiver that refuses stops reading; its answer still comes.
-        let written = send.write_all(&bytes).await;
+        let written = send.write_all(bytes).await;
         let _ = send.finish();
         let reply = read_frame(&mut recv).await?.ok_or(Error::Offline)?;
         Envelope::from_cbor(&reply)?.expect(types::OK)?;
@@ -149,8 +159,9 @@ pub(crate) async fn send_image(
     };
     tokio::time::timeout(IMAGE_TIMEOUT, exchange).await.map_err(|_| Error::Timeout)??;
     let peer_name = shared.peer_name(&peer);
-    if let Some((clip_id, evicted)) =
-        shared.clipboard_history.record_image_with_id(&image.mime, &bytes, &peer_name, false)
+    if !skip_history
+        && let Some((clip_id, evicted)) =
+            shared.clipboard_history.record_image_with_id(&image.mime, bytes, &peer_name, false)
     {
         shared.record_timeline_clip(peer, &peer_name, false, &image.mime, clip_id, evicted);
         shared.emit(NodeEvent::ClipboardHistoryChanged);
@@ -174,9 +185,15 @@ pub(crate) async fn receive_image(
     if reply.t != types::OK {
         let _ = recv.stop(0u32.into());
     }
-    let _ = write_frame(&mut send, &reply.to_cbor()).await;
-    let _ = send.finish();
-    let _ = send.stopped().await;
+    // Bound both writing the reply and waiting for the sender to see it so a
+    // stalled peer can't pin an incoming stream slot indefinitely.
+    let _ = tokio::time::timeout(IMAGE_REPLY_TIMEOUT, async {
+        if write_frame(&mut send, &reply.to_cbor()).await.is_ok() {
+            let _ = send.finish();
+            let _ = send.stopped().await;
+        }
+    })
+    .await;
 }
 
 async fn take_image(
@@ -207,16 +224,22 @@ async fn take_image(
     }
     let platform = shared.platform.clone();
     let mime = image.mime;
-    let written = {
-        let mime = mime.clone();
-        let bytes = bytes.clone();
-        tokio::task::spawn_blocking(move || platform.set_clipboard_image(&mime, &bytes)).await
-    };
+    let no_history = image.no_history;
+    let written = tokio::task::spawn_blocking(move || {
+        let res = if no_history {
+            platform.set_clipboard_image_no_history(&mime, &bytes)
+        } else {
+            platform.set_clipboard_image(&mime, &bytes)
+        };
+        res.map(|()| (mime, bytes))
+    })
+    .await;
     match written {
-        Ok(Ok(())) => {
+        Ok(Ok((mime, bytes))) => {
             let peer_name = shared.peer_name(&peer);
-            if let Some((clip_id, evicted)) =
-                shared.clipboard_history.record_image_with_id(&mime, &bytes, &peer_name, true)
+            if !no_history
+                && let Some((clip_id, evicted)) =
+                    shared.clipboard_history.record_received_image(&mime, &bytes, &peer_name, peer)
             {
                 shared.record_timeline_clip(peer, &peer_name, true, &mime, clip_id, evicted);
                 shared.emit(NodeEvent::ClipboardHistoryChanged);

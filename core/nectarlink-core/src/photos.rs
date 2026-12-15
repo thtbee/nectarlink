@@ -39,13 +39,10 @@ impl Shared {
     }
 
     pub(crate) async fn photo_taken(&self, photo: PhotoNew) -> Result<()> {
-        if !photo.is_valid() {
-            return Err(if photo.thumb.len() > photos::MAX_THUMB_BYTES {
-                Error::TooLarge
-            } else {
-                Error::Protocol("invalid photo".into())
-            });
-        }
+        // An oversized preview costs the preview, not the photo.
+        let Some(photo) = photo.with_valid_thumb() else {
+            return Err(Error::Protocol("invalid photo".into()));
+        };
         let env = Envelope::new(types::PHOTOS_NEW, &photo)?;
         for session in self.photo_targets() {
             let _ = session.send(env.clone()).await;
@@ -201,7 +198,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         types::PHOTOS_NEW => {
             let photo: PhotoNew = env.body()?;
             let shows = shared.we_offer(photos::SHOW);
-            if shows && photo.is_valid() && shared.toggle_on(&peer, TOGGLE) {
+            if shows
+                && shared.toggle_on(&peer, TOGGLE)
+                && let Some(photo) = photo.with_valid_thumb()
+            {
                 shared.emit(NodeEvent::PhotoAdded { device: peer, photo });
             }
             Ok(true)
@@ -365,10 +365,7 @@ fn sanitize_items(items: Vec<PhotoItem>) -> Vec<PhotoItem> {
 }
 
 fn sanitize_thumbs(thumbs: Vec<PhotoThumb>) -> Vec<PhotoThumb> {
-    thumbs
-        .into_iter()
-        .filter(|t| is_valid_photo_id(&t.id) && !t.data.is_empty() && t.data.len() <= photos::MAX_THUMB_BYTES)
-        .collect()
+    thumbs.into_iter().filter(|t| is_valid_photo_id(&t.id) && photos::is_valid_thumb(&t.data)).collect()
 }
 
 async fn send_photos(
@@ -448,12 +445,38 @@ mod tests {
         assert_eq!(items[0].name, "IMG_001.jpg");
         assert_eq!(items[0].album.as_deref(), Some("b1"));
 
+        let jpeg = |width: u16, height: u16| {
+            vec![
+                0xff,
+                0xd8,
+                0xff,
+                0xc0,
+                0x00,
+                0x0b,
+                8,
+                (height >> 8) as u8,
+                height as u8,
+                (width >> 8) as u8,
+                width as u8,
+                1,
+                1,
+                0x11,
+                0,
+                0xff,
+                0xd9,
+            ]
+        };
         let thumbs = sanitize_thumbs(vec![
-            PhotoThumb { id: "p1".into(), data: vec![0xff, 0xd8] },
+            PhotoThumb { id: "p1".into(), data: jpeg(256, 256) },
             PhotoThumb { id: "p2".into(), data: Vec::new() },
             PhotoThumb { id: "p3".into(), data: vec![0; photos::MAX_THUMB_BYTES + 1] },
+            PhotoThumb { id: "p4".into(), data: jpeg(2049, 256) },
+            PhotoThumb { id: "p5".into(), data: vec![0xff, 0xd8] },
+            // Phones before 0.1.7 sent Android's thumbnails unscaled.
+            PhotoThumb { id: "p6".into(), data: jpeg(270, 600) },
+            PhotoThumb { id: "p7".into(), data: jpeg(1000, 750) },
         ]);
-        assert_eq!(thumbs.len(), 1);
-        assert_eq!(thumbs[0].id, "p1");
+        let ids: Vec<_> = thumbs.iter().map(|t| t.id.as_str()).collect();
+        assert_eq!(ids, ["p1", "p6", "p7"]);
     }
 }

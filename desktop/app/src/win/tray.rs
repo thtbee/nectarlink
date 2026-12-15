@@ -7,12 +7,15 @@
 //! and Qt's event loop dispatches its messages. The one exception is the
 //! low-level mouse hook for the wheel and the flyout, in `tray_hook`.
 
+#![allow(unsafe_code)]
+
 use std::{
     cell::{Cell, RefCell},
     sync::{
         Mutex,
         atomic::{AtomicBool, AtomicIsize, Ordering},
     },
+    time::{Duration, Instant},
 };
 
 use windows::{
@@ -20,19 +23,23 @@ use windows::{
         Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
         Graphics::Gdi::{
             BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateBitmap, CreateDIBSection, DIB_RGB_COLORS,
-            DeleteObject, GetMonitorInfoW, HBITMAP, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint,
+            DeleteObject, GetMonitorInfoW, HBITMAP, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTOPRIMARY,
+            MONITORINFO, MonitorFromPoint, MonitorFromWindow,
         },
         System::{
             LibraryLoader::GetModuleHandleW,
+            RemoteDesktop::{
+                NOTIFY_FOR_THIS_SESSION, WTSRegisterSessionNotification, WTSUnRegisterSessionNotification,
+            },
             Threading::{AttachThreadInput, GetCurrentProcessId, GetCurrentThreadId},
         },
         UI::{
             Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent},
-            HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI},
+            HiDpi::{GetDpiForMonitor, GetSystemMetricsForDpi, MDT_EFFECTIVE_DPI},
             Input::KeyboardAndMouse::{
-                HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_MOUSE, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT,
-                MOD_SHIFT, MOD_WIN, MOUSEEVENTF_MOVE, MOUSEINPUT, RegisterHotKey, SendInput,
-                UnregisterHotKey,
+                GetAsyncKeyState, GetDoubleClickTime, HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_MOUSE,
+                MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, MOUSEEVENTF_MOVE, MOUSEINPUT,
+                RegisterHotKey, SendInput, UnregisterHotKey, VK_LBUTTON, VK_MBUTTON, VK_RBUTTON, VkKeyScanW,
             },
             Shell::{
                 NIF_ICON, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NIM_SETVERSION,
@@ -43,17 +50,18 @@ use windows::{
             WindowsAndMessaging::{
                 AppendMenuW, BringWindowToTop, CreateIconIndirect, CreatePopupMenu, CreateWindowExW,
                 DefWindowProcW, DestroyIcon, DestroyMenu, DestroyWindow, EVENT_SYSTEM_FOREGROUND,
-                GW_HWNDNEXT, GWL_EXSTYLE, GetClassNameW, GetCursorPos, GetForegroundWindow, GetSystemMetrics,
-                GetTopWindow, GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextW,
+                FindWindowW, GW_HWNDNEXT, GWL_EXSTYLE, GetClassNameW, GetCursorPos, GetForegroundWindow,
+                GetSystemMetrics, GetTopWindow, GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextW,
                 GetWindowThreadProcessId, HICON, HMENU, HWND_TOPMOST, ICONINFO, IsIconic, IsWindow,
                 IsWindowVisible, KillTimer, MF_GRAYED, MF_SEPARATOR, MF_STRING, PostMessageW,
-                RegisterClassExW, RegisterWindowMessageW, SM_CXSMICON, SW_RESTORE, SWP_NOACTIVATE,
-                SWP_NOMOVE, SWP_NOSIZE, SendMessageW, SetForegroundWindow, SetTimer, SetWindowLongW,
-                SetWindowPos, ShowWindow, TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenuEx,
-                WINDOW_EX_STYLE, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_APP, WM_CONTEXTMENU,
-                WM_HOTKEY, WM_LBUTTONDBLCLK, WM_MBUTTONUP, WM_MOUSEMOVE, WM_NULL, WM_POWERBROADCAST,
-                WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
-                WS_POPUP,
+                RegisterClassExW, RegisterWindowMessageW, SM_CXDOUBLECLK, SM_CXSMICON, SM_CYDOUBLECLK,
+                SW_RESTORE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SendMessageW, SetForegroundWindow,
+                SetTimer, SetWindowLongW, SetWindowPos, ShowWindow, TPM_BOTTOMALIGN, TPM_RETURNCMD,
+                TPM_RIGHTBUTTON, TrackPopupMenuEx, WINDOW_EX_STYLE, WINEVENT_OUTOFCONTEXT,
+                WINEVENT_SKIPOWNPROCESS, WM_APP, WM_CONTEXTMENU, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_HOTKEY,
+                WM_LBUTTONDBLCLK, WM_MBUTTONDBLCLK, WM_MBUTTONUP, WM_MOUSEMOVE, WM_NULL, WM_POWERBROADCAST,
+                WM_SETTINGCHANGE, WM_TIMER, WM_WTSSESSION_CHANGE, WNDCLASSEXW, WS_EX_NOACTIVATE,
+                WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
             },
         },
     },
@@ -61,13 +69,18 @@ use windows::{
 };
 
 use super::tray_hook;
+use crate::{
+    settings::TrayClickAction,
+    tray_clicks::{self, Click},
+};
 
 /// What the user or the system asked for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayEvent {
     Open,
-    LeftClick,
-    MiddleClick,
+    /// A click on the icon asked for this (#914). Never `None` or `Menu`:
+    /// the tray shows its menu itself.
+    Click(TrayClickAction),
     HoverOpen,
     HoverClose,
     Wheel(i32),
@@ -75,6 +88,9 @@ pub enum TrayEvent {
     FlyoutDismiss,
     CommandPalette,
     Shelf,
+    /// A click outside the Shelf, or another window came to the front, while
+    /// the Shelf was open without focus.
+    ShelfDismiss,
     /// Type the newest one-time code into the field in use (its shortcut).
     TypeOtp,
     TakePhoto,
@@ -121,8 +137,17 @@ const WM_UPDATE_HOTKEYS: u32 = WM_APP + 2;
 const WM_UPDATE_TRAY_MODE: u32 = WM_APP + 3;
 pub(super) const WM_TRAY_WHEEL: u32 = WM_APP + 4;
 pub(super) const WM_FLYOUT_DISMISS: u32 = WM_APP + 5;
+pub(super) const WM_SHELF_DISMISS: u32 = WM_APP + 6;
+const WM_REFRESH_ICON: u32 = WM_APP + 7;
 const WM_PASTE_MSG: u32 = 0x0302;
 const TIMER_MOUSE_HOOK: usize = 1;
+/// A click waiting to see if it's the start of a double-click.
+const TIMER_CLICK: usize = 2;
+/// Looks at the middle button for a middle double-click's second press (#1157).
+const TIMER_MIDDLE_LOOK: usize = 3;
+/// How often the middle button is looked at while a middle-click waits: the
+/// shortest timer Windows runs.
+const MIDDLE_LOOK_MS: u32 = 10;
 const HOTKEY_PHOTO_ID: i32 = 101;
 const HOTKEY_SCAN_ID: i32 = 102;
 const HOTKEY_PALETTE_ID: i32 = 103;
@@ -149,6 +174,8 @@ const SPI_SETDESKWALLPAPER: usize = 0x014;
 type Handler = Box<dyn Fn(TrayEvent)>;
 
 static TRAY_HWND: AtomicIsize = AtomicIsize::new(0);
+/// The tray's window is told when the session is locked or unlocked.
+static SESSION_NOTIFY_REGISTERED: AtomicBool = AtomicBool::new(false);
 static HOVER_FLYOUT: AtomicBool = AtomicBool::new(false);
 static WHEEL_ENABLED: AtomicBool = AtomicBool::new(false);
 static LAST_EXTERNAL_FOREGROUND: Mutex<Option<(isize, String)>> = Mutex::new(None);
@@ -163,14 +190,28 @@ thread_local! {
     static CAN_FIND_PHONE: Cell<bool> = const { Cell::new(false) };
     static TOOLTIP: RefCell<String> = const { RefCell::new(String::new()) };
     static ICON: Cell<HICON> = Cell::new(HICON::default());
+    /// What the icon in `ICON` was drawn for, so a redraw that would draw
+    /// the same pixels is skipped.
+    static ICON_LOOK: Cell<Option<IconLook>> = const { Cell::new(None) };
     static FG_HOOK: Cell<HWINEVENTHOOK> = Cell::new(HWINEVENTHOOK::default());
     static WATCH_WHEEL: Cell<bool> = const { Cell::new(false) };
     static WATCH_FLYOUT_OUTSIDE: Cell<bool> = const { Cell::new(false) };
+    static WATCH_SHELF_OUTSIDE: Cell<bool> = const { Cell::new(false) };
     static WHEEL_ACCUM: Cell<i32> = const { Cell::new(0) };
     static ICON_RECT: Cell<RECT> = Cell::new(RECT::default());
     static FLYOUT_RECT: Cell<RECT> = Cell::new(RECT::default());
+    static SHELF_RECT: Cell<RECT> = Cell::new(RECT::default());
     static LAST_ANCHOR_PT: Cell<Option<POINT>> = const { Cell::new(None) };
     static TASKBAR_CREATED: Cell<u32> = const { Cell::new(0) };
+    static CLICKS: RefCell<tray_clicks::Dispatcher> = RefCell::new(tray_clicks::Dispatcher::default());
+    /// The look for a middle double-click's second press, while a middle-click waits.
+    static MIDDLE_LOOK: Cell<Option<tray_clicks::SecondPress>> = const { Cell::new(None) };
+}
+
+/// Whether Windows tells the tray's window when the session is locked or
+/// unlocked (the lock watch then rarely needs to look by itself).
+pub fn has_session_notifications() -> bool {
+    SESSION_NOTIFY_REGISTERED.load(Ordering::Acquire)
 }
 
 fn window_title(hwnd: HWND) -> String {
@@ -439,6 +480,12 @@ pub fn tray_anchor() -> Option<TrayAnchor> {
     let raw = TRAY_HWND.load(Ordering::Acquire);
     let hwnd = HWND(raw as *mut _);
     let rect = if raw != 0 { refresh_icon_rect(hwnd, None)? } else { return None };
+    anchor_for_rect(rect)
+}
+
+/// A tray icon's anchor from its screen rectangle: the monitor it's on, that
+/// monitor's work area and scale factor. Also for the media tray icon (#911).
+pub(super) fn anchor_for_rect(rect: RECT) -> Option<TrayAnchor> {
     let center = POINT { x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2 };
     // SAFETY: Standard Win32 monitor and DPI queries.
     unsafe {
@@ -503,16 +550,29 @@ pub fn activate_flyout_window(title: &str) {
 /// Tells the hook thread what to watch. It hooks the mouse only while
 /// something is.
 fn sync_mouse_hook() {
+    let outside = WATCH_FLYOUT_OUTSIDE.with(Cell::get);
     tray_hook::set(tray_hook::Watch {
         wheel: WATCH_WHEEL.with(Cell::get),
-        outside: WATCH_FLYOUT_OUTSIDE.with(Cell::get),
+        outside,
         icon: ICON_RECT.with(Cell::get),
         flyout: FLYOUT_RECT.with(Cell::get),
+        // Asked only while it matters: a click on the media icon (#911)
+        // plays or pauses what the flyout shows, so it leaves it open (#1067).
+        media_icon: if outside {
+            super::media_tray::icon_rect().unwrap_or(tray_hook::NO_RECT)
+        } else {
+            tray_hook::NO_RECT
+        },
+        shelf_outside: WATCH_SHELF_OUTSIDE.with(Cell::get),
+        shelf: SHELF_RECT.with(Cell::get),
     });
 }
 
 fn maybe_unhook_mouse(hwnd: HWND) {
-    if !WATCH_WHEEL.with(Cell::get) && !WATCH_FLYOUT_OUTSIDE.with(Cell::get) {
+    if !WATCH_WHEEL.with(Cell::get)
+        && !WATCH_FLYOUT_OUTSIDE.with(Cell::get)
+        && !WATCH_SHELF_OUTSIDE.with(Cell::get)
+    {
         WHEEL_ACCUM.with(|a| a.set(0));
         if !hwnd.0.is_null() {
             // SAFETY: `hwnd` is our tray window.
@@ -534,6 +594,44 @@ pub fn set_flyout_watching(watching: bool) {
         sync_mouse_hook();
     } else {
         maybe_unhook_mouse(hwnd);
+    }
+}
+
+/// Watches for a click outside the Shelf window titled `title`, or another
+/// window coming to the front, while it's open without focus: over a
+/// full-screen app it opens unfocused, and Windows can refuse it focus. Either
+/// way it never hears that focus went elsewhere, so it can't close by itself.
+pub fn set_shelf_watching(title: &str, watching: bool) {
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    let hwnd = HWND(raw as *mut _);
+    let window = if watching { find_own_window_by_title(title) } else { None };
+    let rect = window.and_then(|cur| {
+        let mut rect = RECT::default();
+        // SAFETY: `cur` is a live top-level window owned by this process.
+        unsafe { GetWindowRect(cur, &mut rect) }.ok().map(|()| rect)
+    });
+    // Without its rectangle every click would look outside it, so it isn't
+    // watched at all; it then stays open until it's closed.
+    let watching = rect.is_some();
+    SHELF_RECT.with(|r| r.set(rect.unwrap_or_default()));
+    WATCH_SHELF_OUTSIDE.with(|w| w.set(watching));
+    if watching {
+        if raw != 0 {
+            let _ = refresh_icon_rect(hwnd, None);
+        }
+        sync_mouse_hook();
+    } else {
+        maybe_unhook_mouse(hwnd);
+    }
+}
+
+/// Whether a mouse button is physically down now. A press outside the Shelf
+/// may be a file being dragged in from another app, so the Shelf waits for
+/// the button to come up before it closes (#1324).
+pub fn mouse_button_held() -> bool {
+    // SAFETY: these calls just read the buttons' physical state.
+    unsafe {
+        [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON].into_iter().any(|key| GetAsyncKeyState(i32::from(key.0)) < 0)
     }
 }
 
@@ -563,8 +661,10 @@ pub fn set_wheel_enabled(on: bool) {
     }
 }
 
-/// Parses a hotkey string such as `"Ctrl+Alt+C"`, `"Ctrl+Alt+Space"` or `"Ctrl+Shift+F9"` into
-/// `(HOT_KEY_MODIFIERS bits including MOD_NOREPEAT, virtual_key_code)`.
+/// Parses a hotkey string such as `"Ctrl+Alt+C"`, `"Ctrl+Alt+Space"`, `"Ctrl+Shift+F9"` or
+/// ``"Ctrl+`"`` into `(HOT_KEY_MODIFIERS bits including MOD_NOREPEAT, virtual_key_code)`.
+/// Punctuation keys come back as their US `VK_OEM_*` code ([`crate::hotkey_keys`]);
+/// [`layout_vk`] finds the key on the PC's own layout when registering.
 pub fn parse_hotkey(spec: &str) -> Option<(u32, u32)> {
     let trimmed = spec.trim();
     if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("none") {
@@ -593,7 +693,9 @@ pub fn parse_hotkey(spec: &str) -> Option<(u32, u32)> {
                 if key_vk.is_some() {
                     return None;
                 }
-                let vk = if part.len() == 1 {
+                let vk = if let Some(vk) = crate::hotkey_keys::vk(part) {
+                    vk
+                } else if part.len() == 1 {
                     let b = part.as_bytes()[0];
                     if b.is_ascii_alphabetic() {
                         u32::from(b.to_ascii_uppercase())
@@ -620,6 +722,30 @@ pub fn parse_hotkey(spec: &str) -> Option<(u32, u32)> {
         return None;
     }
     Some((mods | MOD_NOREPEAT.0, vk))
+}
+
+/// The key that types the same punctuation as the US key `vk` on the keyboard layout
+/// in use, so ``Ctrl+` `` is the backtick key on a UK keyboard too (VK_OEM_8 there,
+/// VK_OEM_3 in the US). Letters, digits and the rest stay as they are, as does a
+/// punctuation key the layout has no plain key for (#1281).
+fn layout_vk(vk: u32) -> u32 {
+    let Some(ch) = crate::hotkey_keys::us_char(vk) else { return vk };
+    // SAFETY: a plain query about the calling thread's keyboard layout; `ch` is ASCII.
+    let found = unsafe { VkKeyScanW(ch as u16) };
+    vk_from_scan(vk, found)
+}
+
+/// [`layout_vk`]'s choice from what `VkKeyScanW` said for the character: its key when
+/// typed with no modifier, otherwise the US key.
+fn vk_from_scan(us_vk: u32, found: i16) -> u32 {
+    if found == -1 {
+        return us_vk;
+    }
+    let [vk, shift_state] = (found as u16).to_le_bytes();
+    if shift_state != 0 || vk == 0 {
+        return us_vk;
+    }
+    u32::from(vk)
 }
 
 /// Updates the Continuity Camera, Command Palette, and Shelf global hotkeys (`photo_spec`, `scan_spec`, `palette_spec`, and `shelf_spec`).
@@ -666,27 +792,30 @@ unsafe fn apply_hotkeys_on_window(hwnd: HWND) {
         let _ = UnregisterHotKey(Some(hwnd), HOTKEY_SHELF_ID);
         let _ = UnregisterHotKey(Some(hwnd), HOTKEY_OTP_ID);
         if let Some((mods, vk)) = parse_hotkey(&photo_spec)
-            && let Err(e) = RegisterHotKey(Some(hwnd), HOTKEY_PHOTO_ID, HOT_KEY_MODIFIERS(mods), vk)
+            && let Err(e) =
+                RegisterHotKey(Some(hwnd), HOTKEY_PHOTO_ID, HOT_KEY_MODIFIERS(mods), layout_vk(vk))
         {
             tracing::debug!(hotkey = %photo_spec, error = %e, "could not register Take Photo hotkey");
         }
         if let Some((mods, vk)) = parse_hotkey(&scan_spec)
-            && let Err(e) = RegisterHotKey(Some(hwnd), HOTKEY_SCAN_ID, HOT_KEY_MODIFIERS(mods), vk)
+            && let Err(e) = RegisterHotKey(Some(hwnd), HOTKEY_SCAN_ID, HOT_KEY_MODIFIERS(mods), layout_vk(vk))
         {
             tracing::debug!(hotkey = %scan_spec, error = %e, "could not register Scan Document hotkey");
         }
         if let Some((mods, vk)) = parse_hotkey(&palette_spec)
-            && let Err(e) = RegisterHotKey(Some(hwnd), HOTKEY_PALETTE_ID, HOT_KEY_MODIFIERS(mods), vk)
+            && let Err(e) =
+                RegisterHotKey(Some(hwnd), HOTKEY_PALETTE_ID, HOT_KEY_MODIFIERS(mods), layout_vk(vk))
         {
             tracing::debug!(hotkey = %palette_spec, error = %e, "could not register Command Palette hotkey");
         }
         if let Some((mods, vk)) = parse_hotkey(&shelf_spec)
-            && let Err(e) = RegisterHotKey(Some(hwnd), HOTKEY_SHELF_ID, HOT_KEY_MODIFIERS(mods), vk)
+            && let Err(e) =
+                RegisterHotKey(Some(hwnd), HOTKEY_SHELF_ID, HOT_KEY_MODIFIERS(mods), layout_vk(vk))
         {
             tracing::debug!(hotkey = %shelf_spec, error = %e, "could not register Shelf hotkey");
         }
         if let Some((mods, vk)) = parse_hotkey(&otp_spec)
-            && let Err(e) = RegisterHotKey(Some(hwnd), HOTKEY_OTP_ID, HOT_KEY_MODIFIERS(mods), vk)
+            && let Err(e) = RegisterHotKey(Some(hwnd), HOTKEY_OTP_ID, HOT_KEY_MODIFIERS(mods), layout_vk(vk))
         {
             tracing::debug!(hotkey = %otp_spec, error = %e, "could not register the type-code hotkey");
         }
@@ -739,6 +868,8 @@ impl Tray {
                 None,
             )?;
             TRAY_HWND.store(hwnd.0 as isize, Ordering::Release);
+            let session_ok = WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION).is_ok();
+            SESSION_NOTIFY_REGISTERED.store(session_ok, Ordering::Release);
             let hook = SetWinEventHook(
                 EVENT_SYSTEM_FOREGROUND,
                 EVENT_SYSTEM_FOREGROUND,
@@ -754,7 +885,7 @@ impl Tray {
             apply_hotkeys_on_window(hwnd);
             hwnd
         };
-        ICON.with(|i| i.set(create_icon().unwrap_or_default()));
+        ICON.with(|i| i.set(create_icon(IconLook::current()).unwrap_or_default()));
         add_icon(hwnd);
         Ok(Tray { hwnd })
     }
@@ -781,13 +912,22 @@ impl Tray {
 impl Drop for Tray {
     fn drop(&mut self) {
         TRAY_HWND.store(0, Ordering::Release);
+        let had_session = SESSION_NOTIFY_REGISTERED.swap(false, Ordering::AcqRel);
         WATCH_WHEEL.with(|w| w.set(false));
         WATCH_FLYOUT_OUTSIDE.with(|w| w.set(false));
+        WATCH_SHELF_OUTSIDE.with(|w| w.set(false));
         WHEEL_ACCUM.with(|a| a.set(0));
         tray_hook::stop();
+        CLICKS.with(|c| *c.borrow_mut() = tray_clicks::Dispatcher::default());
+        MIDDLE_LOOK.with(|l| l.set(None));
         let data = icon_data(self.hwnd);
-        // SAFETY: removing our own icon, hotkeys, event hook, and destroying our own window/icon.
+        // SAFETY: removing our own icon, hotkeys, event hook, timer, and destroying our own window/icon.
         unsafe {
+            if had_session {
+                let _ = WTSUnRegisterSessionNotification(self.hwnd);
+            }
+            let _ = KillTimer(Some(self.hwnd), TIMER_CLICK);
+            let _ = KillTimer(Some(self.hwnd), TIMER_MIDDLE_LOOK);
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_PHOTO_ID);
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_SCAN_ID);
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_PALETTE_ID);
@@ -846,20 +986,73 @@ fn add_icon(hwnd: HWND) {
 /// coloured tile.
 static ONE_COLOUR: AtomicBool = AtomicBool::new(false);
 
-/// Picks the coloured or the one-colour icon, and redraws it if the tray is up.
+/// Picks the coloured or the one-colour icon, and redraws it on the tray
+/// thread if the tray is up.
 pub fn set_one_colour(on: bool) {
     ONE_COLOUR.store(on, Ordering::Release);
-    refresh_icon();
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    if raw != 0 {
+        // SAFETY: posting to the tray window wakes the tray thread, which owns
+        // `ICON`, `ICON_LOOK` and `Shell_NotifyIconW`.
+        unsafe {
+            let _ = PostMessageW(Some(HWND(raw as *mut _)), WM_REFRESH_ICON, WPARAM(0), LPARAM(0));
+        }
+    }
 }
 
-/// Redraws the icon (its style changed, or the taskbar went light or dark).
+/// What the tray icon looks like: its size in pixels, and the ink of the
+/// one-colour glyph (`None`: the coloured tile).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct IconLook {
+    size: usize,
+    ink: Option<[u8; 3]>,
+}
+
+impl IconLook {
+    /// The look for the taskbar as it is now. A high contrast theme gets the
+    /// glyph in the theme's text colour, whichever style is picked.
+    fn current() -> Self {
+        let ink = super::high_contrast_ink().or_else(|| ONE_COLOUR.load(Ordering::Acquire).then(taskbar_ink));
+        IconLook { size: tray_icon_size(), ink }
+    }
+}
+
+/// The small icon size at the scale of the monitor the taskbar is on. The
+/// notification area draws icons at that monitor's scale, which isn't the
+/// system scale the app started with once the user changes it or the
+/// taskbar sits on another monitor; a bitmap of the wrong size is stretched
+/// and comes out soft.
+fn tray_icon_size() -> usize {
+    // SAFETY: these only read window and monitor state; without a taskbar
+    // window the primary monitor is used, and without its DPI, 96 (100%).
+    let size = unsafe {
+        let taskbar = FindWindowW(w!("Shell_TrayWnd"), PCWSTR::null()).unwrap_or_default();
+        let monitor = MonitorFromWindow(taskbar, MONITOR_DEFAULTTOPRIMARY);
+        let (mut dpi_x, mut dpi_y) = (0u32, 0u32);
+        let dpi = if GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y).is_ok() && dpi_x > 0
+        {
+            dpi_x
+        } else {
+            96
+        };
+        GetSystemMetricsForDpi(SM_CXSMICON, dpi)
+    };
+    size.clamp(16, 64) as usize
+}
+
+/// Redraws the icon if it would look different now: its style changed, the
+/// taskbar went light or dark or into high contrast, or the scale changed.
 fn refresh_icon() {
     let raw = TRAY_HWND.load(Ordering::Acquire);
     if raw == 0 {
         return;
     }
+    let look = IconLook::current();
+    if ICON_LOOK.with(Cell::get) == Some(look) && !ICON.with(Cell::get).is_invalid() {
+        return;
+    }
     let hwnd = HWND(raw as *mut _);
-    let old = ICON.with(|i| i.replace(create_icon().unwrap_or_default()));
+    let old = ICON.with(|i| i.replace(create_icon(look).unwrap_or_default()));
     let mut data = icon_data(hwnd);
     data.uFlags = NIF_ICON;
     // SAFETY: data is fully initialized for this window's icon; the old icon
@@ -872,17 +1065,32 @@ fn refresh_icon() {
     }
 }
 
-/// Builds an HICON from the mark rendered at the small-icon size.
-fn create_icon() -> windows::core::Result<HICON> {
-    // SAFETY: GetSystemMetrics has no preconditions.
-    let size = unsafe { GetSystemMetrics(SM_CXSMICON) }.clamp(16, 64) as usize;
-    let rgba = if ONE_COLOUR.load(Ordering::Acquire) {
-        // Black on a light taskbar, white on a dark one.
-        let ink = if super::taskbar_light() { [0x1c, 0x1b, 0x1f] } else { [0xff, 0xff, 0xff] };
-        crate::mark::render_glyph(size, ink)
-    } else {
-        crate::mark::render(size)
+/// Builds an HICON from the mark rendered for `look`, and remembers the look.
+fn create_icon(look: IconLook) -> windows::core::Result<HICON> {
+    let size = look.size;
+    let rgba = match look.ink {
+        Some(ink) => crate::mark::render_glyph(size, ink),
+        None => crate::mark::render(size),
     };
+    ICON_LOOK.with(|l| l.set(Some(look)));
+    icon_from_rgba(&rgba, size)
+}
+
+/// The tray's icon size in pixels (16 to 64), at the scale of the monitor the
+/// taskbar is on.
+pub(super) fn small_icon_size() -> usize {
+    tray_icon_size()
+}
+
+/// The ink for a one-colour tray icon: black on a light taskbar, white on a dark one.
+pub(super) fn taskbar_ink() -> [u8; 3] {
+    if super::taskbar_light() { [0x1c, 0x1b, 0x1f] } else { [0xff, 0xff, 0xff] }
+}
+
+/// An HICON from straight-alpha RGBA, `size`×`size`, row by row. The caller
+/// destroys it.
+pub(super) fn icon_from_rgba(rgba: &[u8], size: usize) -> windows::core::Result<HICON> {
+    debug_assert_eq!(rgba.len(), size * size * 4);
     // SAFETY: a top-down 32-bit DIB of `size`×`size`; we write exactly
     // size*size*4 bytes into its pixel buffer, then hand both bitmaps to
     // CreateIconIndirect, which copies them, and delete ours.
@@ -923,6 +1131,154 @@ fn emit(event: TrayEvent) {
             handler(event);
         }
     });
+}
+
+/// The system's double-click time. Also for the media tray icon (#911).
+pub(super) fn double_click_time() -> Duration {
+    // SAFETY: GetDoubleClickTime has no preconditions.
+    Duration::from_millis(u64::from(unsafe { GetDoubleClickTime() }).max(1))
+}
+
+/// Runs what the dispatcher decided, and arms the timer for a waiting click.
+fn finish_click(hwnd: HWND, outcome: tray_clicks::Outcome) {
+    // SAFETY: `hwnd` is our tray window on this thread.
+    unsafe {
+        let _ = KillTimer(Some(hwnd), TIMER_CLICK);
+        if let Some(wait) = outcome.wait {
+            let ms = u32::try_from(wait.as_millis()).unwrap_or(u32::MAX).max(1);
+            let _ = SetTimer(Some(hwnd), TIMER_CLICK, ms, None);
+        }
+    }
+    for action in outcome.run {
+        run_click(hwnd, action);
+    }
+}
+
+/// Feeds a click on the icon to the dispatcher.
+fn on_click(hwnd: HWND, click: Click) {
+    dispatch_click(hwnd, click, click.name());
+}
+
+fn dispatch_click(hwnd: HWND, click: Click, name: &'static str) {
+    let actions = tray_clicks::Actions::current();
+    let (outcome, middle_waits) = CLICKS.with(|c| {
+        let mut clicks = c.borrow_mut();
+        let outcome = clicks.click(click, actions, double_click_time(), Instant::now());
+        (outcome, clicks.middle_waiting())
+    });
+    tray_clicks::log("main", name, &outcome);
+    if click == Click::Middle && middle_waits {
+        start_middle_look(hwnd, TIMER_MIDDLE_LOOK, &MIDDLE_LOOK);
+    }
+    finish_click(hwnd, outcome);
+}
+
+/// The icon selected with the keyboard: runs at once, never waits for a second.
+fn on_key(hwnd: HWND) {
+    let action = tray_clicks::Actions::current().keyboard();
+    let outcome = CLICKS.with(|c| c.borrow_mut().key(action, double_click_time(), Instant::now()));
+    tray_clicks::log("main", "key", &outcome);
+    finish_click(hwnd, outcome);
+}
+
+/// The middle button and the pointer now, for a look for a middle
+/// double-click's second press (#1157). Also for the media icon.
+fn middle_mouse() -> tray_clicks::Mouse {
+    // SAFETY: plain queries; `at` is a live POINT on the stack.
+    unsafe {
+        let state = GetAsyncKeyState(i32::from(VK_MBUTTON.0));
+        let mut at = POINT::default();
+        let _ = GetCursorPos(&mut at);
+        tray_clicks::Mouse { down: state < 0, pressed: state & 1 != 0, at: (at.x, at.y) }
+    }
+}
+
+/// The system's double-click rectangle: how far apart two presses can be
+/// and still be a double-click.
+fn double_click_slop() -> (i32, i32) {
+    // SAFETY: GetSystemMetrics has no preconditions.
+    unsafe { (GetSystemMetrics(SM_CXDOUBLECLK), GetSystemMetrics(SM_CYDOUBLECLK)) }
+}
+
+/// Where a tray window keeps its look for a middle double-click's second press.
+pub(super) type MiddleLook = std::thread::LocalKey<Cell<Option<tray_clicks::SecondPress>>>;
+
+/// Starts looking at the middle button for a middle double-click's second
+/// press, which Windows 11's tray may not report (#1157), every
+/// [`MIDDLE_LOOK_MS`] on `hwnd`'s timer `timer` until the middle-click
+/// stops waiting. Also for the media icon.
+pub(super) fn start_middle_look(hwnd: HWND, timer: usize, look: &'static MiddleLook) {
+    look.with(|l| l.set(Some(tray_clicks::SecondPress::start(middle_mouse(), Instant::now()))));
+    // SAFETY: `hwnd` is one of our tray windows on this thread.
+    unsafe {
+        let _ = SetTimer(Some(hwnd), timer, MIDDLE_LOOK_MS, None);
+    }
+}
+
+/// One look at the middle button, on `timer`: true when the second press
+/// came. The look ends then, when the double-click time is up, or once the
+/// middle-click no longer `waiting` (the tray reported the second press
+/// itself, or the click ran).
+pub(super) fn middle_look_tick(hwnd: HWND, timer: usize, look: &'static MiddleLook, waiting: bool) -> bool {
+    let found = if waiting {
+        look.with(|l| {
+            let mut second = l.get()?;
+            let found = second.look(middle_mouse(), Instant::now(), double_click_time(), double_click_slop());
+            l.set(Some(second));
+            Some(found)
+        })
+    } else {
+        None
+    };
+    if found == Some(tray_clicks::Look::Waiting) {
+        return false;
+    }
+    look.with(|l| l.set(None));
+    // SAFETY: `hwnd` is one of our tray windows on this thread.
+    unsafe {
+        let _ = KillTimer(Some(hwnd), timer);
+    }
+    found == Some(tray_clicks::Look::Pressed)
+}
+
+fn run_click(hwnd: HWND, action: TrayClickAction) {
+    match action {
+        TrayClickAction::None => {}
+        TrayClickAction::Menu => {
+            let at = LAST_ANCHOR_PT.with(Cell::get).or_else(|| {
+                let mut cur = POINT::default();
+                // SAFETY: `cur` is a live POINT on the stack.
+                unsafe { GetCursorPos(&mut cur) }.ok().map(|()| cur)
+            });
+            if let Some(at) = at {
+                open_menu(hwnd, at);
+            }
+        }
+        TrayClickAction::CommandPalette => {
+            // As from the menu or the shortcut: the palette acts on the window that was in front.
+            record_foreground_window();
+            emit(TrayEvent::Click(TrayClickAction::CommandPalette));
+        }
+        action => emit(TrayEvent::Click(action)),
+    }
+}
+
+/// Closes the media flyout if it's open without focus (opened on hover or
+/// over a full-screen app), as a tray menu opens in its place. Also for the
+/// media icon's menu (#1067).
+pub(super) fn dismiss_unfocused_flyout() {
+    if WATCH_FLYOUT_OUTSIDE.with(Cell::get) {
+        WATCH_FLYOUT_OUTSIDE.with(|w| w.set(false));
+        maybe_unhook_mouse(HWND(TRAY_HWND.load(Ordering::Acquire) as *mut _));
+        emit(TrayEvent::FlyoutDismiss);
+    }
+}
+
+/// The icon's menu at `at`, closing an unactivated flyout first.
+fn open_menu(hwnd: HWND, at: POINT) {
+    dismiss_unfocused_flyout();
+    let _ = refresh_icon_rect(hwnd, Some(at));
+    show_menu(hwnd, at.x, at.y);
 }
 
 fn show_menu(hwnd: HWND, x: i32, y: i32) {
@@ -1034,12 +1390,17 @@ unsafe extern "system" fn foreground_event_proc(
     _dwms_event_time: u32,
 ) {
     record_foreground_window();
-    if WATCH_FLYOUT_OUTSIDE.with(Cell::get) {
-        let raw = TRAY_HWND.load(Ordering::Acquire);
-        if raw != 0 {
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    if raw == 0 {
+        return;
+    }
+    for (watching, msg) in
+        [(&WATCH_FLYOUT_OUTSIDE, WM_FLYOUT_DISMISS), (&WATCH_SHELF_OUTSIDE, WM_SHELF_DISMISS)]
+    {
+        if watching.with(Cell::get) {
             // SAFETY: Posts a dismiss notice to our tray window on the GUI thread.
             unsafe {
-                let _ = PostMessageW(Some(HWND(raw as *mut _)), WM_FLYOUT_DISMISS, WPARAM(0), LPARAM(0));
+                let _ = PostMessageW(Some(HWND(raw as *mut _)), msg, WPARAM(0), LPARAM(0));
             }
         }
     }
@@ -1058,18 +1419,25 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
                 LAST_ANCHOR_PT.with(|p| p.set(Some(pt)));
             }
             match event {
-                NIN_SELECT | NIN_KEYSELECT => {
+                NIN_SELECT => {
                     let _ = refresh_icon_rect(hwnd, Some(pt));
-                    emit(TrayEvent::LeftClick);
+                    on_click(hwnd, Click::Left);
+                }
+                NIN_KEYSELECT => {
+                    let _ = refresh_icon_rect(hwnd, Some(pt));
+                    on_key(hwnd);
                 }
                 WM_LBUTTONDBLCLK => {
-                    if crate::settings::tray_left_click() == crate::settings::TrayLeftAction::Open {
-                        emit(TrayEvent::Open);
-                    }
+                    let _ = refresh_icon_rect(hwnd, Some(pt));
+                    on_click(hwnd, Click::Double);
                 }
                 WM_MBUTTONUP => {
                     let _ = refresh_icon_rect(hwnd, Some(pt));
-                    emit(TrayEvent::MiddleClick);
+                    on_click(hwnd, Click::Middle);
+                }
+                WM_MBUTTONDBLCLK => {
+                    let _ = refresh_icon_rect(hwnd, Some(pt));
+                    on_click(hwnd, Click::MiddleDouble);
                 }
                 NIN_POPUPOPEN => {
                     if HOVER_FLYOUT.load(Ordering::Acquire) {
@@ -1098,15 +1466,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
                         }
                     }
                 }
-                WM_CONTEXTMENU => {
-                    if WATCH_FLYOUT_OUTSIDE.with(Cell::get) {
-                        WATCH_FLYOUT_OUTSIDE.with(|w| w.set(false));
-                        maybe_unhook_mouse(hwnd);
-                        emit(TrayEvent::FlyoutDismiss);
-                    }
-                    let _ = refresh_icon_rect(hwnd, Some(pt));
-                    show_menu(hwnd, x, y);
-                }
+                WM_CONTEXTMENU => open_menu(hwnd, pt),
                 _ => {}
             }
             LRESULT(0)
@@ -1154,7 +1514,30 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             }
             LRESULT(0)
         }
+        WM_SHELF_DISMISS => {
+            if WATCH_SHELF_OUTSIDE.with(Cell::get) {
+                WATCH_SHELF_OUTSIDE.with(|w| w.set(false));
+                maybe_unhook_mouse(hwnd);
+                emit(TrayEvent::ShelfDismiss);
+            }
+            LRESULT(0)
+        }
         WM_TIMER => {
+            if wparam.0 == TIMER_CLICK {
+                let actions = tray_clicks::Actions::current();
+                let outcome =
+                    CLICKS.with(|c| c.borrow_mut().timer(actions, double_click_time(), Instant::now()));
+                if !outcome.run.is_empty() {
+                    tray_clicks::log("main", "timer", &outcome);
+                }
+                finish_click(hwnd, outcome);
+            }
+            if wparam.0 == TIMER_MIDDLE_LOOK {
+                let waiting = CLICKS.with(|c| c.borrow().middle_waiting());
+                if middle_look_tick(hwnd, TIMER_MIDDLE_LOOK, &MIDDLE_LOOK, waiting) {
+                    dispatch_click(hwnd, Click::MiddleDouble, "second_press");
+                }
+            }
             if wparam.0 == TIMER_MOUSE_HOOK {
                 let mut cur = POINT::default();
                 // SAFETY: `cur` is a live stack POINT.
@@ -1175,6 +1558,10 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             unsafe { apply_hotkeys_on_window(hwnd) };
             LRESULT(0)
         }
+        WM_REFRESH_ICON => {
+            refresh_icon();
+            LRESULT(0)
+        }
         WM_HOTKEY => {
             record_foreground_window();
             match wparam.0 as i32 {
@@ -1187,6 +1574,12 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             }
             LRESULT(0)
         }
+        WM_WTSSESSION_CHANGE => {
+            if matches!(wparam.0 as u32, WTS_SESSION_LOCK | WTS_SESSION_UNLOCK) {
+                crate::notifications::session_lock_changed();
+            }
+            LRESULT(0)
+        }
         WM_POWERBROADCAST => {
             if wparam.0 == PBT_APMRESUMEAUTOMATIC {
                 emit(TrayEvent::Resumed);
@@ -1194,6 +1587,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             // Plugged in or out, or battery saver turned on or off.
             if wparam.0 == PBT_APMPOWERSTATUSCHANGE {
                 emit(TrayEvent::AppearanceChanged);
+                crate::pc_battery::wake();
             }
             LRESULT(1)
         }
@@ -1208,14 +1602,22 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             {
                 emit(TrayEvent::AppearanceChanged);
             }
-            // The taskbar may have gone light or dark.
-            if area.as_deref() == Some("ImmersiveColorSet") && ONE_COLOUR.load(Ordering::Acquire) {
-                refresh_icon();
-            }
+            // The taskbar may have gone light or dark, high contrast on or
+            // off, or the scale may have changed; nothing is redrawn if the
+            // icon would look the same.
+            refresh_icon();
             LRESULT(0)
         }
-        // Explorer restarted: the tray is new and our icon must be re-added.
+        // A scale or display change: the taskbar may want another size. This
+        // window is never shown, so it takes no suggested size.
+        WM_DPICHANGED | WM_DISPLAYCHANGE => {
+            refresh_icon();
+            LRESULT(0)
+        }
+        // Explorer restarted: the tray is new and our icon must be re-added,
+        // at the size the new taskbar asks for.
         m if m != 0 && m == TASKBAR_CREATED.with(Cell::get) => {
+            refresh_icon();
             add_icon(hwnd);
             LRESULT(0)
         }
@@ -1228,7 +1630,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
 /// Windows only draws them dark for an app that asks, through uxtheme's
 /// unnamed `SetPreferredAppMode` (ordinal 135 since Windows 10 1903, which
 /// File Explorer and Notepad use too); `FlushMenuThemes` (136) applies it.
-fn menus_follow_dark_mode() {
+pub(super) fn menus_follow_dark_mode() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
         // Ordinal 135 meant something else before build 18362.
@@ -1290,5 +1692,33 @@ mod tests {
         assert!(parse_hotkey("C").is_none());
         assert!(parse_hotkey("Ctrl+Alt").is_none());
         assert!(parse_hotkey("Ctrl+Alt+C+D").is_none());
+    }
+
+    #[test]
+    fn punctuation_keys_can_be_shortcuts() {
+        // Left Ctrl+` for the Shelf (#1281), and the other punctuation keys.
+        assert_eq!(parse_hotkey("Ctrl+`"), Some((MOD_CONTROL.0 | MOD_NOREPEAT.0, 0xC0)));
+        assert_eq!(parse_hotkey("Ctrl+Shift+`"), Some((MOD_CONTROL.0 | MOD_SHIFT.0 | MOD_NOREPEAT.0, 0xC0)));
+        assert_eq!(parse_hotkey("Ctrl+Alt+/"), Some((MOD_CONTROL.0 | MOD_ALT.0 | MOD_NOREPEAT.0, 0xBF)));
+        assert_eq!(parse_hotkey("Win+;"), Some((MOD_WIN.0 | MOD_NOREPEAT.0, 0xBA)));
+        assert_eq!(parse_hotkey("Ctrl+["), Some((MOD_CONTROL.0 | MOD_NOREPEAT.0, 0xDB)));
+        assert_eq!(parse_hotkey("Ctrl+\\"), Some((MOD_CONTROL.0 | MOD_NOREPEAT.0, 0xDC)));
+        assert_eq!(parse_hotkey("Ctrl+grave"), Some((MOD_CONTROL.0 | MOD_NOREPEAT.0, 0xC0)));
+        assert!(parse_hotkey("`").is_none(), "still needs a modifier");
+        assert!(parse_hotkey("Ctrl+`+C").is_none(), "one key only");
+        assert!(parse_hotkey("Ctrl++").is_none(), "+ splits the keys");
+        assert!(parse_hotkey("Ctrl+@").is_none());
+    }
+
+    #[test]
+    fn a_punctuation_key_follows_the_keyboard_layout_when_it_can() {
+        // The UK layout types ` with VK_OEM_8 and no modifier.
+        assert_eq!(vk_from_scan(0xC0, 0x00DF), 0xDF);
+        // The US layout: the same key.
+        assert_eq!(vk_from_scan(0xC0, 0x00C0), 0xC0);
+        // Not on this layout, or only with Shift or AltGr: the US key.
+        assert_eq!(vk_from_scan(0xC0, -1), 0xC0);
+        assert_eq!(vk_from_scan(0xBF, 0x0137), 0xBF, "Shift+7 types / on a German keyboard");
+        assert_eq!(vk_from_scan(0xDB, 0x0638), 0xDB, "AltGr+8");
     }
 }

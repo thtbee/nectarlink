@@ -15,7 +15,7 @@ use nectarlink_core::{
     ButtonAction, DeviceId, MouseButton, PointerAt, PointerEdge, PointerMove, PointerScreen,
 };
 
-use crate::win;
+use crate::platform;
 
 /// The other PC's mouse while it's here.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -43,7 +43,7 @@ fn fraction(x: f32, y: f32, width: i32, height: i32) -> (f32, f32) {
 
 /// The other PC's mouse comes in at `edge`, `y` of the way down.
 pub fn enter(from: &DeviceId, edge: PointerEdge, y: f32) -> Result<PointerScreen, String> {
-    let (width, height) = win::input::main_screen_size().ok_or("this PC can't place its cursor")?;
+    let (width, height) = platform::input::main_screen_size().ok_or("this PC can't place its cursor")?;
     if width <= 0 || height <= 0 {
         return Err("no screen".into());
     }
@@ -56,7 +56,7 @@ pub fn enter(from: &DeviceId, edge: PointerEdge, y: f32) -> Result<PointerScreen
     leave_now();
     *here() = Some(Here { from: *from, width, height, x, y, buttons: 0 });
     let (fx, fy) = fraction(x, y, width, height);
-    win::input::move_to_main(fx, fy);
+    platform::input::move_to_main(fx, fy);
     Ok(PointerScreen { width: width as u32, height: height as u32, scale: 1.0 })
 }
 
@@ -85,14 +85,14 @@ pub fn moved(from: &DeviceId, moved: PointerMove) {
     };
     // Moved first, so a press lands where the cursor is now.
     if let Some((fx, fy)) = place {
-        win::input::move_to_main(fx, fy);
+        platform::input::move_to_main(fx, fy);
     }
     for (button, action) in presses {
-        win::input::mouse_button(button, action);
+        platform::input::mouse_button(button, action);
     }
     if wheel != 0 {
         // A notch forward on the wheel scrolls up, which `scroll` takes as negative.
-        win::input::scroll(0.0, -f32::from(wheel));
+        platform::input::scroll(0.0, -f32::from(wheel));
     }
 }
 
@@ -111,7 +111,7 @@ pub fn leave(from: &DeviceId) {
 fn leave_now() {
     let held = here().take().map(|s| s.buttons).unwrap_or(0);
     if held != 0 {
-        win::input::release_held_buttons();
+        platform::input::release_held_buttons();
     }
 }
 

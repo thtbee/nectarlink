@@ -3,6 +3,8 @@
 //! phone acting as a touchpad, keyboard or presentation remote
 //! (`docs/protocol/remote.md`).
 
+#![allow(unsafe_code)]
+
 use std::{
     sync::Mutex,
     time::{Duration, Instant},
@@ -67,6 +69,19 @@ static AREA: Mutex<Option<RECT>> = Mutex::new(None);
 /// on the main screen with `None`.
 pub fn set_absolute_area(area: Option<RECT>) {
     *AREA.lock().unwrap_or_else(|e| e.into_inner()) = area;
+}
+
+/// The screen a phone viewing this PC shows, in pixels of the virtual
+/// desktop: the one [`set_absolute_area`] set, or the main one. Physical
+/// pixels, as screen captures have them, on a thread that sees them
+/// (`browser::use_physical_pixels`).
+pub fn shown_screen() -> RECT {
+    if let Some(area) = *AREA.lock().unwrap_or_else(|e| e.into_inner()) {
+        return area;
+    }
+    // SAFETY: plain system metrics.
+    let (width, height) = unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)) };
+    RECT { left: 0, top: 0, right: width, bottom: height }
 }
 
 /// `(x, y)` (`0.0..=1.0` of the shown screen) as `SendInput` absolute
@@ -259,6 +274,41 @@ pub fn mouse_button(button: MouseButton, action: ButtonAction) {
             send_inputs(&[mouse_input(0, 0, 0, down_flag), mouse_input(0, 0, 0, up_flag)]);
         }
     }
+}
+
+/// Whether the secure desktop was up at the last look from [`desktop_ready`].
+static DESKTOP: Mutex<crate::platform::secure_desktop::Watch> =
+    Mutex::new(crate::platform::secure_desktop::Watch::new());
+
+/// That look, reused for [`crate::win::secure_desktop::LOOK_FRESH_FOR`].
+static LAST_LOOK: crate::platform::secure_desktop::LastLook =
+    crate::platform::secure_desktop::LastLook::new();
+
+/// Whether the phone's input can reach the PC now: not while Windows shows
+/// its secure desktop (a UAC prompt, Ctrl+Alt+Del, the lock screen, #1110),
+/// which takes no input from this app. A button press or the app switcher's
+/// Alt sent before it came up never got its release there, so on the way
+/// back to the user's own desktop they're let go first, and the next tap
+/// lands as a tap. Asked before every remote input event, so a look stays
+/// good for a moment ([`LOOK_FRESH_FOR`](crate::win::secure_desktop::LOOK_FRESH_FOR)).
+pub fn desktop_ready() -> bool {
+    use crate::platform::secure_desktop::{Change, InputDesktop, LOOK_FRESH_FOR, LastLook, input_desktop};
+    if let Some(shown) = LAST_LOOK.fresh(LastLook::now(), LOOK_FRESH_FOR) {
+        return !shown;
+    }
+    // Held while looking and letting go, so a press that comes in right then
+    // waits and isn't let go too, and callers waiting on it share one look.
+    let mut desktop = DESKTOP.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(shown) = LAST_LOOK.fresh(LastLook::now(), LOOK_FRESH_FOR) {
+        return !shown;
+    }
+    let shown = input_desktop() == InputDesktop::Secure;
+    if desktop.observe(shown) == Some(Change::Gone) {
+        release_held_buttons();
+        close_switcher();
+    }
+    LAST_LOOK.record(LastLook::now(), shown);
+    !shown
 }
 
 /// Releases any mouse buttons still held down by remote input.
@@ -503,6 +553,7 @@ fn resolve_key(key: &str) -> Option<(VIRTUAL_KEY, bool, &'static [KeyMod])> {
         "redo" => (VK_Y, false, CTRL),
         "select_all" => (VK_A, false, CTRL),
         "task_view" => (VK_TAB, false, WIN),
+        "win" | "meta" => (VK_LWIN, true, NONE),
         "enter" => (VK_RETURN, false, NONE),
         "backspace" => (VK_BACK, false, NONE),
         "tab" => (VK_TAB, false, NONE),
@@ -696,7 +747,7 @@ pub fn gesture(gesture: nectarlink_core::TouchGesture) {
             }
             send_inputs(&inputs);
             if opening {
-                std::thread::spawn(|| {
+                let watching = nectarlink_core::threads::spawn("switcher-idle", || {
                     loop {
                         std::thread::sleep(Duration::from_millis(500));
                         let idle = SWITCHER
@@ -713,6 +764,10 @@ pub fn gesture(gesture: nectarlink_core::TouchGesture) {
                         }
                     }
                 });
+                if watching.is_none() {
+                    // Nothing would let go of Alt once the swipe goes quiet.
+                    close_switcher();
+                }
             }
         }
         G::SwitcherDone => close_switcher(),
@@ -727,6 +782,19 @@ pub fn close_switcher() {
 }
 
 /// Presses `key` with `mods` held, then lets go of all in reverse.
+/// Steps Windows' own Magnifier with its keys: Win+Plus starts it or zooms
+/// in, Win+Minus zooms out, Win+Esc closes it (`crate::magnifier`'s fallback).
+pub fn magnifier_keys(action: nectarlink_core::MagnifyAction) {
+    use nectarlink_core::MagnifyAction;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{VK_OEM_MINUS, VK_OEM_PLUS};
+    let key = match action {
+        MagnifyAction::In => VK_OEM_PLUS,
+        MagnifyAction::Out => VK_OEM_MINUS,
+        MagnifyAction::Off => VK_ESCAPE,
+    };
+    combo(&[VK_LWIN], key);
+}
+
 fn combo(mods: &[VIRTUAL_KEY], key: VIRTUAL_KEY) {
     let extended = |vk: VIRTUAL_KEY| vk == VK_LWIN || vk == VK_LEFT || vk == VK_RIGHT;
     let mut inputs = Vec::with_capacity(mods.len() * 2 + 2);
@@ -930,6 +998,9 @@ mod tests {
 
     #[test]
     fn resolves_named_keys_and_shortcuts() {
+        for key in ["win", "meta"] {
+            assert_eq!(resolve_key(key), Some((VK_LWIN, true, &[][..])));
+        }
         assert_eq!(resolve_key("enter"), Some((VK_RETURN, false, &[][..])));
         assert_eq!(resolve_key("up"), Some((VK_UP, true, &[][..])));
         assert_eq!(resolve_key("copy"), Some((VK_C, false, &[KeyMod::Ctrl][..])));
