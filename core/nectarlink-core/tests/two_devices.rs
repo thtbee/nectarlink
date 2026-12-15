@@ -13195,7 +13195,7 @@ async fn a_bluetooth_link_carries_light_messages_only() {
     let mut pc = device("Desktop BT", DeviceKind::Desktop).await;
     let mut phone = start_usb_device("Pixel BT", DeviceKind::Phone, None, &["storage.read"]).await;
     pair_qr(&mut pc, &mut phone).await;
-    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let phone_id = phone.node.device_id();
 
     let (TestDevice { node: pc_node, dir: pc_dir, .. }, TestDevice { node: phone_node, dir: phone_dir, .. }) =
         (pc, phone);
@@ -13208,8 +13208,11 @@ async fn a_bluetooth_link_carries_light_messages_only() {
         let db = rusqlite::Connection::open(dir.path().join("nectarlink.db")).unwrap();
         db.execute("UPDATE peers SET last_addrs = ''", []).unwrap();
     }
-    let mut pc = start_usb_device_in(pc_dir, "Desktop BT", DeviceKind::Desktop, None, &[]).await;
-    let phone = start_usb_device_in(phone_dir, "Pixel BT", DeviceKind::Phone, None, &["storage.read"]).await;
+    // Kept on the link: two nodes on one machine also reach each other
+    // directly, and QUIC would otherwise move the session there before the
+    // checks below run.
+    let mut pc = start_pinned_usb_device_in(pc_dir, "Desktop BT", DeviceKind::Desktop, &[]).await;
+    let phone = start_pinned_usb_device_in(phone_dir, "Pixel BT", DeviceKind::Phone, &["storage.read"]).await;
     assert!(
         pc.node.bluetooth_wanted().iter().any(|(id, name)| *id == phone_id && name == "Pixel BT"),
         "an offline paired phone is one Bluetooth would help"
@@ -13226,80 +13229,30 @@ async fn a_bluetooth_link_carries_light_messages_only() {
     let link: SocketAddr = ("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), port).into();
     let connected = with_timeout("connect over Bluetooth", pc.node.connect_bluetooth(link)).await;
     assert_eq!(connected.unwrap(), phone_id);
-    // What the link did, to tell on a failure whether it went elsewhere
-    // (another path between two nodes on one machine) or never came up.
-    let mut seen = Vec::new();
-    let mut direct = false;
-    let deadline = tokio::time::Instant::now() + WAIT;
-    loop {
-        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
-        match tokio::time::timeout(remaining, pc.events.recv()).await {
-            Ok(Ok(NodeEvent::LinkChanged { device, link })) if device == phone_id => {
-                if matches!(link, LinkState::Online { path: ConnectionPath::Bluetooth, .. }) {
-                    break;
-                }
-                // Over the link the two learn each other's direct addresses, and two
-                // nodes on one machine always reach each other directly: QUIC moves
-                // to that path, as it should when there is one. Then this run has
-                // nothing on Bluetooth to check.
-                if matches!(link, LinkState::Online { path: ConnectionPath::Lan, .. }) {
-                    direct = true;
-                    break;
-                }
-                seen.push(format!("{link:?}"));
-            }
-            Ok(Ok(_)) => {}
-            Ok(Err(tokio::sync::broadcast::error::RecvError::Lagged(n))) => seen.push(format!("lagged {n}")),
-            Ok(Err(e)) => panic!("event stream ended: {e}"),
-            Err(_) => panic!(
-                "timed out waiting for the phone online over Bluetooth; its link went: {seen:?}; now: {:?}",
-                pc.node
-                    .paired_devices()
-                    .ok()
-                    .and_then(|d| d.into_iter().find(|d| d.id == phone_id))
-                    .map(|d| d.link)
-            ),
+    let path = wait_for(&mut pc, "the phone online", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path, .. } } if *device == phone_id => {
+            Some(*path)
         }
-    }
+        _ => None,
+    })
+    .await;
+    assert_eq!(path, ConnectionPath::Bluetooth, "the session runs over the Bluetooth link");
     assert!(pc.node.bluetooth_wanted().is_empty(), "an online phone doesn't need a link");
     assert!(
         matches!(pc.node.connect_bluetooth(link).await, Err(Error::Denied)),
         "a second link to a connected phone is refused"
     );
-    if direct {
-        eprintln!(
-            "the session moved to a direct path between the two test nodes; nothing on Bluetooth to check"
-        );
-        with_timeout("ring over the direct path", pc.node.ring(phone_id, true)).await.expect("connected");
-        pc.node.shutdown().await;
-        phone.node.shutdown().await;
-        return;
-    }
-
-    // The session can still move to the direct path at any point below, and then
-    // a heavy message rightly goes through. A check only counts while the phone
-    // is still on Bluetooth.
-    let moved_direct = || {
-        pc.node
-            .paired_devices()
-            .ok()
-            .and_then(|d| d.into_iter().find(|d| d.id == phone_id))
-            .is_some_and(|d| matches!(d.link, LinkState::Online { path: ConnectionPath::Lan, .. }))
-    };
 
     with_timeout("ring over Bluetooth", pc.node.ring(phone_id, true)).await.expect("a ring is light");
-    let listed = with_timeout("list storage", phone.node.storage_list(pc_id, "")).await;
+    let listed = with_timeout("list storage", pc.node.storage_list(phone_id, "")).await;
     assert!(
-        matches!(listed, Err(Error::Unsupported)) || moved_direct(),
-        "listing storage isn't sent over Bluetooth"
+        matches!(listed, Err(Error::Unsupported)),
+        "listing storage isn't sent over Bluetooth: {listed:?}"
     );
     // The PC's sound neither as a datagram nor queued on the control stream.
     pc.node.set_device_toggle(phone_id, "media", true).unwrap();
     let sound = pc.node.send_pc_audio_pcm(&phone_id, 48_000, 2, vec![0; 480]).await;
-    assert!(
-        matches!(sound, Err(Error::Unsupported)) || moved_direct(),
-        "the PC's sound isn't sent over Bluetooth"
-    );
+    assert!(matches!(sound, Err(Error::Unsupported)), "the PC's sound isn't sent over Bluetooth: {sound:?}");
 
     pc.node.shutdown().await;
     phone.node.shutdown().await;
