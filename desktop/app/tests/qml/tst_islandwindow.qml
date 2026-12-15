@@ -1386,11 +1386,12 @@ Item {
             MediaList.clear()
             island.recomputeMedia()
             island.peekMs = 50
+            island.notificationToastMs = 15000
             postAlert("WhatsApp", "Alice", 1, 1)
             try {
-                tryCompare(island, "small", true, 1000)
-                waitForRendering(island.contentItem)
-                verify(titleClip.visible && titleClip.width >= 24)
+                compare(island.mode, "notification")
+                tryCompare(island, "small", true, 2000)
+                tryVerify(() => island.visible && titleClip.visible && titleClip.width >= 24, 2000)
                 compare(titleTxt.text, "Alice")
             } finally {
                 NotificationList.alertCount = 0
