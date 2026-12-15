@@ -1936,6 +1936,28 @@ object Elevated {
         return askCallAudio("CALL")?.let(::SocketCallAudioStream)
     }
 
+    /** Whether the helper that carries an app's voice chat is there to ask. */
+    val appCallAudioAvailable: Boolean get() = helper != null
+
+    /** The uids of the apps in a voice chat now ([VoiceChats]), or null if the helper can't say. Blocks briefly. */
+    fun voiceChatUids(): List<Int>? {
+        val (port, token) = helper ?: return null
+        return runCatching {
+            HelperProof.open(port, token, "VOICECHATS", PROOF_MS).use { socket ->
+                socket.soTimeout = CALL_AUDIO_ANSWER_MS
+                val answer = socket.getInputStream().bufferedReader().readLine().orEmpty()
+                if (answer != "OK" && !answer.startsWith("OK ")) return null
+                answer.removePrefix("OK").split(' ').mapNotNull { it.toIntOrNull() }
+            }
+        }.onFailure { Log.w(TAG, "can't ask the Elevated helper about voice chats", it) }.getOrNull()
+    }
+
+    /** Opens an app's voice chat ([AppCallAudio]) for the app running as [uid], through the helper. */
+    fun openAppCallAudio(uid: Int): ElevatedCallAudioStream? {
+        callAudioEnded.set(null)
+        return askCallAudio("CALLAPP $uid")?.let(::SocketCallAudioStream)
+    }
+
     /**
      * Whether this phone lets the helper reach a call's sound (Android 13+ and
      * the audio HAL's telephony Rx/Tx devices): checked each time the helper

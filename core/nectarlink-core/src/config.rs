@@ -968,6 +968,23 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device doesn't carry a call's sound".into())
     }
 
+    /// A paired PC asked which apps are in a voice chat on this phone now.
+    fn call_audio_apps(&self, _peer: &nectarlink_protocol::DeviceId) -> crate::CallAudioApps {
+        Default::default()
+    }
+
+    /// A paired PC asked for an app's voice chat: the app `package`, or the
+    /// app call `call_id`. As [`Platform::call_audio_requested`]; the error
+    /// says why, and the PC shows it.
+    fn call_audio_app_requested(
+        &self,
+        _peer: &nectarlink_protocol::DeviceId,
+        _package: Option<&str>,
+        _call_id: Option<&str>,
+    ) -> Result<(), String> {
+        Err("this device doesn't carry an app's voice chat".into())
+    }
+
     /// The other side stopped the call's sound (`call.audio.stop`).
     fn call_audio_stop_requested(&self, _peer: &nectarlink_protocol::DeviceId) {}
 

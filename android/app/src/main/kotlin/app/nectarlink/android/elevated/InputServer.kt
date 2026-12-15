@@ -1102,6 +1102,10 @@ object InputServer {
             if (first != null && first.startsWith("V ")) return appWindow(client, first, reader)
             if (first == "A") return streamDeviceAudio(client.getOutputStream(), injector)
             if (first == "CALL") return CallAudio.serve(client)
+            if (first != null && first.startsWith("CALLAPP ")) {
+                return AppCallAudio.serve(client, first.removePrefix("CALLAPP ").toIntOrNull())
+            }
+            if (first == "VOICECHATS") return VoiceChats.serve(client)
             if (first == "CALLCHECK") return CallAudio.check(client)
             if (first == "APPS" || (first != null && first.startsWith("APPS "))) {
                 val ownerId = first.removePrefix("APPS").trim().toIntOrNull()?.takeIf { it in 0..MAX_APP_USER } ?: 0

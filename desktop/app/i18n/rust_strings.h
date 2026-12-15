@@ -118,9 +118,11 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Calls", "The PC's speakers couldn't be started."), // desktop/app/src/call_audio_test.rs
     QT_TRANSLATE_NOOP("Calls", "The call's sound went back to the phone because the phone stopped sending it. Some phones don't let apps keep a call's sound."), // desktop/app/src/call_audio.rs
     QT_TRANSLATE_NOOP("Calls", "The phone couldn't hang up. End the call on the phone."), // desktop/app/src/calls.rs
+    QT_TRANSLATE_NOOP("Calls", "The phone couldn't move that app's sound here."), // desktop/app/src/call_audio.rs
     QT_TRANSLATE_NOOP("Calls", "The phone couldn't place that call."), // desktop/app/src/calls.rs
     QT_TRANSLATE_NOOP("Calls", "The phone doesn't place calls for this PC. Allow it in the NectarLink app on the phone."), // desktop/app/src/calls.rs
     QT_TRANSLATE_NOOP("Calls", "The phone isn't connected."), // desktop/app/src/calls.rs
+    QT_TRANSLATE_NOOP("Calls", "The voice chat's sound went back to the phone: the app left the chat, or the phone stopped sending it."), // desktop/app/src/call_audio.rs
     QT_TRANSLATE_NOOP("Calls", "This phone doesn't let NectarLink reach its calls' sound."), // desktop/app/src/call_audio.rs
     QT_TRANSLATE_NOOP("Calls", "Unknown caller"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("Calls", "Unmute"), // desktop/app/src/calls.rs

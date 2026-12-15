@@ -422,7 +422,7 @@ fn now_ms() -> i64 {
 
 /// The call in progress is over (or out of reach).
 fn finish(device: DeviceId) {
-    crate::call_audio::end(device);
+    crate::call_audio::call_over(device);
     notified(|n| n.remove(&device));
     if let Some(call) = in_progress(|c| c.remove(&device)) {
         toast::remove(TOAST_GROUP, &format!("{ACTIVE}{}", key(device, &call.id)));
@@ -616,7 +616,7 @@ static DIALED_HERE: Mutex<Option<(DeviceId, std::time::Instant)>> = Mutex::new(N
 const DIALED_HERE_FOR: std::time::Duration = std::time::Duration::from_secs(60);
 
 fn note_answered_here(device: DeviceId, call: &str, command: CallCommand) {
-    // An app call's sound can't move to the PC (#434): it stays on the phone.
+    // An app call's sound doesn't move here on its own: the user asks for it.
     if command == CallCommand::Answer && !is_app_call(call) {
         *ANSWERED_HERE.lock().unwrap_or_else(|e| e.into_inner()) = Some((device, call.to_owned()));
     }

@@ -35,9 +35,21 @@ impl Phase {
     }
 }
 
+/// Whose sound is on its way here, or here.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Source {
+    /// The phone call with this ID.
+    Call(String),
+    /// The app call with this ID.
+    AppCall(String),
+    /// A voice chat picked from the phone's list (`call.audio.apps`).
+    Chat { package: String, name: String },
+}
+
 #[derive(Default)]
 struct State {
     phase: Phase,
+    source: Option<Source>,
     /// The PC's microphone, going into the call.
     #[cfg(any(windows, target_os = "macos"))]
     recorder: Option<crate::platform::audio_in::Recorder>,
@@ -54,25 +66,127 @@ pub fn phase() -> Phase {
     state(|s| s.phase)
 }
 
-/// Whether this PC can take `device`'s call in progress.
-pub fn available(device: DeviceId) -> bool {
+/// Whether the phone says `feature` is there to use.
+fn offers(device: DeviceId, feature: &str) -> bool {
     cfg!(any(windows, target_os = "macos"))
-        && crate::calls::active(device).is_some()
         && core_host::host().hub.read(|s| {
-            s.matrices.get(&device).and_then(|m| m.state("calls.audio"))
+            s.matrices.get(&device).and_then(|m| m.state(feature))
                 == Some(nectarlink_core::FeatureState::Available)
         })
 }
 
+/// Whether this PC can take `device`'s call in progress.
+pub fn available(device: DeviceId) -> bool {
+    crate::calls::active(device).is_some_and(|call| {
+        offers(device, if call.app.is_some() { "calls.audio_app" } else { "calls.audio" })
+    })
+}
+
+/// Whether `device`'s call in progress (not a picked voice chat) is here.
+pub fn call_here(device: DeviceId) -> bool {
+    state(|s| s.phase.device() == Some(device) && !matches!(s.source, Some(Source::Chat { .. })))
+}
+
+/// The name of the voice chat picked from `device`'s list that's here or on
+/// its way, and whether it's still on its way.
+pub fn chat_here(device: DeviceId) -> Option<(String, bool)> {
+    state(|s| match &s.source {
+        Some(Source::Chat { name, .. }) if s.phase.device() == Some(device) => {
+            Some((name.clone(), matches!(s.phase, Phase::Starting(_))))
+        }
+        _ => None,
+    })
+}
+
+/// `device`'s call is over: its sound ends. A picked voice chat isn't a call
+/// and goes on.
+pub fn call_over(device: DeviceId) {
+    if chat_here(device).is_none() {
+        end(device);
+    }
+}
+
 /// Moves `device`'s call in progress here.
 pub fn start(device: DeviceId) {
-    let Some(node) = core_host::node() else { return };
     let Some(call) = crate::calls::active(device) else { return };
-    if !available(device) || phase() != Phase::Off {
+    if !available(device) {
+        return;
+    }
+    begin(device, if call.app.is_some() { Source::AppCall(call.id) } else { Source::Call(call.id) });
+}
+
+/// The phone's voice chats as last asked, for one phone at a time.
+static CHATS: Mutex<Option<(DeviceId, Chats)>> = Mutex::new(None);
+
+#[derive(Clone)]
+enum Chats {
+    Loading,
+    Ready(Vec<nectarlink_core::CallAudioApp>),
+    Failed,
+}
+
+fn set_chats(device: DeviceId, chats: Chats) {
+    *CHATS.lock().unwrap_or_else(|e| e.into_inner()) = Some((device, chats));
+    core_host::host().hub.changed(Changes::CALLS);
+}
+
+/// Asks `device` which apps are in a voice chat.
+pub fn find_chats(device: DeviceId) {
+    let Some(node) = core_host::node() else { return };
+    if !offers(device, "calls.audio_app") {
+        return;
+    }
+    set_chats(device, Chats::Loading);
+    core_host::spawn(async move {
+        match node.call_audio_apps(device).await {
+            Ok(found) => set_chats(device, Chats::Ready(found.apps)),
+            Err(e) => {
+                tracing::info!(error = %e, "can't list the phone's voice chats");
+                set_chats(device, Chats::Failed);
+            }
+        }
+    });
+}
+
+/// For the Calls page: the list's status (`off` when the phone can't, `idle`,
+/// `loading`, `ready` or `failed`) and the chats as JSON.
+pub fn chats_view(device: DeviceId) -> (&'static str, String) {
+    if !offers(device, "calls.audio_app") {
+        return ("off", "[]".into());
+    }
+    let chats = CHATS.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    match chats.filter(|(d, _)| *d == device).map(|(_, chats)| chats) {
+        None => ("idle", "[]".into()),
+        Some(Chats::Loading) => ("loading", "[]".into()),
+        Some(Chats::Failed) => ("failed", "[]".into()),
+        Some(Chats::Ready(apps)) => {
+            let list: Vec<_> =
+                apps.iter().map(|a| serde_json::json!({ "package": a.package, "name": a.name })).collect();
+            ("ready", serde_json::Value::Array(list).to_string())
+        }
+    }
+}
+
+/// Moves the listed voice chat of the app `package` here.
+pub fn start_chat(device: DeviceId, package: &str) {
+    if !offers(device, "calls.audio_app") {
+        return;
+    }
+    let chats = CHATS.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let Some((_, Chats::Ready(apps))) = chats.filter(|(d, _)| *d == device) else { return };
+    let Some(app) = apps.into_iter().find(|a| a.package == package) else { return };
+    begin(device, Source::Chat { package: app.package, name: app.name });
+}
+
+fn begin(device: DeviceId, source: Source) {
+    let Some(node) = core_host::node() else { return };
+    if phase() != Phase::Off {
         return;
     }
     // A call's sound comes first: the test in Settings ends.
     crate::call_audio_test::stop();
+    let app = !matches!(source, Source::Call(_));
+    state(|s| s.source = Some(source.clone()));
     set_phase(Phase::Starting(device));
     core_host::spawn(async move {
         // Ask for the microphone before the call's sound moves here: macOS asks the first time
@@ -83,10 +197,18 @@ pub fn start(device: DeviceId) {
             show_message(mic_message(&e));
             return;
         }
-        if let Err(e) = node.call_audio_start(device, call.id).await {
+        let asked = match source {
+            Source::Call(id) => node.call_audio_start(device, id).await,
+            Source::AppCall(id) => node.call_audio_app_start(device, None, Some(id)).await,
+            Source::Chat { package, .. } => node.call_audio_app_start(device, Some(package), None).await,
+        };
+        if let Err(e) = asked {
             tracing::info!(error = %e, "the phone didn't move the call's sound");
             end(device);
             show_message(match e {
+                nectarlink_core::Error::Unsupported if app => {
+                    tr!("Calls", "The phone couldn't move that app's sound here.")
+                }
                 nectarlink_core::Error::Unsupported => {
                     tr!("Calls", "This phone doesn't let NectarLink reach its calls' sound.")
                 }
@@ -339,6 +461,7 @@ pub fn end(device: DeviceId) -> bool {
             return false;
         }
         s.phase = Phase::Off;
+        s.source = None;
         #[cfg(any(windows, target_os = "macos"))]
         let recorder = s.recorder.take();
         #[cfg(not(any(windows, target_os = "macos")))]
@@ -357,8 +480,15 @@ pub fn end(device: DeviceId) -> bool {
 /// sound is back on the phone, and the person hears why instead of seeing it
 /// flip back with no word.
 pub fn lost(device: DeviceId) {
+    let app =
+        state(|s| s.phase.device() == Some(device) && !matches!(s.source, None | Some(Source::Call(_))));
     end(device);
-    if crate::calls::active(device).is_some() {
+    if app {
+        show_message(tr!(
+            "Calls",
+            "The voice chat's sound went back to the phone: the app left the chat, or the phone stopped sending it."
+        ));
+    } else if crate::calls::active(device).is_some() {
         show_message(tr!(
             "Calls",
             "The call's sound went back to the phone because the phone stopped sending it. Some phones don't let apps keep a call's sound."
