@@ -77,7 +77,6 @@ swift_build "${EXT_MACOS}/${EXT_ID}" 12.3 \
     -framework CoreVideo \
     -framework Foundation \
     -framework IOKit \
-    "${SCRIPT_DIR}/NectarLinkCamera/SharedFrameReader.swift" \
     "${SCRIPT_DIR}/NectarLinkCamera/CameraProvider.swift" \
     "${SCRIPT_DIR}/NectarLinkCamera/main.swift"
 

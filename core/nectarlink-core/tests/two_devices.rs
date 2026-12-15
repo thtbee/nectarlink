@@ -8003,6 +8003,7 @@ async fn webcam_round_trip(hevc: bool) {
         camera: nectarlink_core::WEBCAM_CAMERA_BACK.into(),
         fps: 30,
         max_height: 2160,
+        picture: None,
     };
     let sender = stream.clone();
     let sent = tokio::task::spawn_blocking(move || {
@@ -8476,6 +8477,7 @@ async fn timeline_records_files_clips_links_photos_recordings_and_sessions_witho
         camera: "back".into(),
         fps: 30,
         max_height: 1080,
+        picture: None,
     }
     .to_cbor();
     let _ = tokio::task::block_in_place(|| wstream.send(PacketKind::Config, 0, wcfg));

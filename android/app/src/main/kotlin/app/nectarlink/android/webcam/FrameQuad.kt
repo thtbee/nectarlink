@@ -18,6 +18,10 @@ internal class FrameQuad(
     private var swapsAxes = false
     private var mirrored = false
 
+    /** Where the picture lands in the destination, in pixels: left, top, width, height. */
+    @Volatile var picture: PictureBox = PictureBox(0, 0, dstWidth, dstHeight)
+        private set
+
     fun update(degrees: Int, sourceSwapsAxes: Boolean, mirror: Boolean): Boolean {
         val normalized = ((degrees % 360) + 360) % 360
         if (rotation == normalized && swapsAxes == sourceSwapsAxes && mirrored == mirror) return false
@@ -34,6 +38,7 @@ internal class FrameQuad(
         val scaleX = if (aspect > targetAspect) 1f else aspect / targetAspect
         val sx = scaleX * (if (mirror) -1f else 1f)
         val sy = if (aspect > targetAspect) targetAspect / aspect else 1f
+        picture = PictureBox.centered(dstWidth, dstHeight, scaleX, sy)
         val uvs = when (normalized) {
             90 -> UV_90
             180 -> UV_180
@@ -49,6 +54,21 @@ internal class FrameQuad(
         }
         buffer.position(0)
         return true
+    }
+
+    /** The picture's rectangle inside the frame; the rest of the frame is bars. */
+    data class PictureBox(val x: Int, val y: Int, val width: Int, val height: Int) {
+        /** Whether the picture fills the frame, with no bars to tell the PC about. */
+        fun fills(frameWidth: Int, frameHeight: Int) = x == 0 && y == 0 && width == frameWidth && height == frameHeight
+
+        companion object {
+            /** The box of a quad scaled to [scaleX] by [scaleY] of the frame and centred; even sizes, as video wants. */
+            fun centered(frameWidth: Int, frameHeight: Int, scaleX: Float, scaleY: Float): PictureBox {
+                val w = (Math.round(frameWidth * scaleX.coerceIn(0f, 1f)) and 1.inv()).coerceIn(2, frameWidth)
+                val h = (Math.round(frameHeight * scaleY.coerceIn(0f, 1f)) and 1.inv()).coerceIn(2, frameHeight)
+                return PictureBox(((frameWidth - w) / 2) and 1.inv(), ((frameHeight - h) / 2) and 1.inv(), w, h)
+            }
+        }
     }
 
     private companion object {

@@ -58,6 +58,12 @@ internal class GlSurfacePipe(
 
     private val stMatrix = FloatArray(16)
     private val quad = FrameQuad(srcWidth, srcHeight, dstWidth, dstHeight)
+
+    /**
+     * Where the camera's picture sits in the encoded frame; the rest is bars. It
+     * changes when the phone turns, so the stream's config is sent again.
+     */
+    val picture: FrameQuad.PictureBox get() = quad.picture
     private var lastTimestampNs = Long.MIN_VALUE
     @Volatile private var previewTarget: WebcamPreviewTarget? = null
     private var previewWindow = EGL14.EGL_NO_SURFACE

@@ -30,7 +30,7 @@ import androidx.lifecycle.LifecycleOwner
 import app.nectarlink.core.MirrorSendResult
 import app.nectarlink.core.MirrorStream
 import app.nectarlink.core.VideoPacketKind
-import app.nectarlink.core.webcamConfigCodec
+import app.nectarlink.core.webcamConfigPicture
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -505,8 +505,18 @@ internal class CameraEncoder(
 
         private fun drainLoop() {
             val maxHeight = if (supports4k) 2160u else 1080u
-            val cfgBytes = webcamConfigCodec(codecName, width.toUInt(), height.toUInt(), camera, fps.toUInt(), maxHeight)
-            if (stream.send(VideoPacketKind.CONFIG, 0u, cfgBytes) == MirrorSendResult.CLOSED) {
+            // The PC learns where the picture sits between the bars, and again when it moves.
+            var sentPicture = pipe.picture
+            fun sendConfig(box: FrameQuad.PictureBox): Boolean {
+                val bars = !box.fills(width, height)
+                val cfgBytes = webcamConfigPicture(
+                    codecName, width.toUInt(), height.toUInt(), camera, fps.toUInt(), maxHeight,
+                    if (bars) box.x.toUInt() else 0u, if (bars) box.y.toUInt() else 0u,
+                    if (bars) box.width.toUInt() else 0u, if (bars) box.height.toUInt() else 0u,
+                )
+                return stream.send(VideoPacketKind.CONFIG, 0u, cfgBytes) != MirrorSendResult.CLOSED
+            }
+            if (!sendConfig(sentPicture)) {
                 this@CameraEncoder.stop()
                 return
             }
@@ -514,6 +524,16 @@ internal class CameraEncoder(
             var parameters = ByteArray(0)
             try {
                 while (active.get() && running) {
+                    val box = pipe.picture
+                    if (box != sentPicture) {
+                        // The phone turned: the new config goes before the keyframe it needs.
+                        if (!sendConfig(box)) {
+                            this@CameraEncoder.stop()
+                            return
+                        }
+                        sentPicture = box
+                        keyframeWanted = true
+                    }
                     if (keyframeWanted) {
                         keyframeWanted = false
                         runCatching {

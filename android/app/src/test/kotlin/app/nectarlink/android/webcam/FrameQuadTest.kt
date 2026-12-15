@@ -2,6 +2,7 @@
 package app.nectarlink.android.webcam
 
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -43,6 +44,25 @@ class FrameQuadTest {
         assertTrue(quad.update(-90, false, true))
         assertFalse(quad.update(270, false, true))
         assertTrue(quad.update(270, true, true))
+    }
+
+    @Test
+    fun `reports where the picture sits between the bars`() {
+        // An upright portrait picture in a landscape frame: a narrow centred column.
+        val portrait = FrameQuad(1920, 1080, 1920, 1080)
+        portrait.update(90, false, false)
+        assertEquals(FrameQuad.PictureBox(656, 0, 608, 1080), portrait.picture)
+        assertFalse(portrait.picture.fills(1920, 1080))
+
+        // A wide source: bars above and below.
+        val wide = FrameQuad(3840, 1080, 1920, 1080)
+        wide.update(0, false, false)
+        assertEquals(FrameQuad.PictureBox(0, 270, 1920, 540), wide.picture)
+
+        // A source of the frame's own shape fills it, so there is nothing to tell the PC.
+        val same = FrameQuad(1920, 1080, 1920, 1080)
+        same.update(0, false, false)
+        assertTrue(same.picture.fills(1920, 1080))
     }
 
     @Test

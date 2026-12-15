@@ -25,7 +25,7 @@ use std::{
 
 use nectarlink_core::{
     DeviceId, Error, FeatureState, MIRROR_SCREEN, MirrorConfig, MirrorSink, MirrorStart, NodeEvent,
-    WebcamConfig, WebcamSink, WebcamStart,
+    WebcamConfig, WebcamPicture, WebcamSink, WebcamStart,
 };
 #[cfg(not(windows))]
 use nectarlink_vcam::DEFAULT_MAPPING_NAME;
@@ -1113,7 +1113,7 @@ fn publish_bgrx_frame_with(
     #[cfg(target_os = "macos")]
     state(|s| {
         if let Some(ref handle) = s.vcam_handle {
-            handle.write_frame(label, out_w, out_h, time_us, slice, false);
+            handle.write_frame(label, out_w, out_h, time_us, slice, false, None);
         }
     });
     if PREVIEW_ACTIVE.load(Ordering::Relaxed) {
@@ -1859,6 +1859,7 @@ impl MirrorSink for PhoneScreenSink {
             camera: "back".into(),
             fps: 30,
             max_height: 2160,
+            picture: None,
         };
         // Only while the webcam still wants this share: a format that comes
         // in after it stopped, or let a mirror window have it, starts nothing.
@@ -1973,6 +1974,8 @@ fn decode(device: DeviceId, source: Source, items: &Receiver<Item>, waiting: &At
     };
     let phone_name = phone_name_for(Some(device));
     let mut size = (0u32, 0u32);
+    // Where the phone put the picture inside its frame, when it fits it between bars.
+    let mut picture_box: Option<WebcamPicture> = None;
     let mut need_keyframe = true;
     let mut local_mapping = mapping();
     let mut last_mapping_check = Instant::now();
@@ -2005,6 +2008,7 @@ fn decode(device: DeviceId, source: Source, items: &Receiver<Item>, waiting: &At
                     decoder.flush();
                 }
                 size = (config.width, config.height);
+                picture_box = config.picture;
                 need_keyframe = true;
             }
             Item::Packet { keyframe, time_us, data } => {
@@ -2122,9 +2126,21 @@ fn decode(device: DeviceId, source: Source, items: &Receiver<Item>, waiting: &At
                     }
                     #[cfg(target_os = "macos")]
                     if !published {
+                        // The frame was mirrored whole, so the picture's box moved with it.
+                        let crop = picture_box
+                            .filter(|p| fits_vcam && p.fits(out_w, out_h))
+                            .map(|p| if flip { WebcamPicture { x: out_w - p.x - p.width, ..p } } else { p });
                         state(|s| {
                             if let Some(ref handle) = s.vcam_handle {
-                                handle.write_frame(&phone_name, out_w, out_h, time_us, out_slice, false);
+                                handle.write_frame(
+                                    &phone_name,
+                                    out_w,
+                                    out_h,
+                                    time_us,
+                                    out_slice,
+                                    false,
+                                    crop,
+                                );
                             }
                         });
                     }
