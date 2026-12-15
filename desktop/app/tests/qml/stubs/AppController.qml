@@ -385,5 +385,7 @@ QtObject {
     property string wakeAdapter: ""
     property string wakeState: "none"
     function watchHomeSummary(device) {}
+    function whatsNew() { return JSON.stringify({ version: "0.1.7", mode: "empty", newCount: 0, groups: [], url: "" }) }
+    function markWhatsNewSeen() {}
     function wifiNetworks() { return "[]" }
 }

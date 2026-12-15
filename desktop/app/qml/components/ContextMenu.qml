@@ -47,10 +47,12 @@ Item {
     z: 70
     visible: opened
 
-    // Not while its page is hidden (pages are kept alive).
+    readonly property QtObject topModal: ModalStack.top(menu.Window.window)
+
+    // Not while its page is hidden (pages are kept alive), or behind a modal overlay.
     Shortcut {
         sequence: "Esc"
-        enabled: menu.opened && menu.visible
+        enabled: menu.opened && menu.visible && (!menu.topModal || menu.topModal.inside(menu))
         onActivated: {
             menu.close()
             if (menu.returnFocus)
