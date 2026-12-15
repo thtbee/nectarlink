@@ -4145,7 +4145,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 camera,
             )
         } catch (e: NectarlinkException) {
-            if (window != null || camera) _pcMirrorCaptureFailed.value = id
+            // A webcam the PC hasn't allowed yet is waiting on its prompt, not failed:
+            // once allowed there, the stream arrives without asking again.
+            if (window != null || (camera && e !is NectarlinkException.Denied)) {
+                _pcMirrorCaptureFailed.value = id
+            }
             _messages.tryEmit(describe(e))
         }
     }

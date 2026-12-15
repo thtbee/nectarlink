@@ -463,7 +463,9 @@ mod imp {
 
     fn notify_stopped(peer: DeviceId) {
         if let Some(node) = core_host::node() {
+            // Stopping here ends a one-time allow, the webcam's as the screen's.
             node.set_pc_mirror_session_allowed(peer, false);
+            node.set_pc_camera_session_allowed(peer, false);
             core_host::spawn(async move {
                 node.mirror_stop(peer, nectarlink_core::MIRROR_SCREEN).await;
             });
