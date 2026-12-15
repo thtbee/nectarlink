@@ -1002,7 +1002,10 @@ private fun App(
             is ScreenRoute.Webcam -> {
                 val dev = state.device(route.pcId) ?: return@AnimatedContent
                 BackHandler { webcamPcId = null }
+                // As Remote: the screen keeps clear of the bars itself, so the PC's webcam
+                // in full screen can go under them.
                 Scaffold(
+                    contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
                     snackbarHost = { SnackbarHost(snackbar) },
                 ) { padding ->
                     WebcamScreen(

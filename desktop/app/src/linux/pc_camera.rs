@@ -159,10 +159,33 @@ fn frame_sizes(fd: libc::c_int, pixel_format: u32) -> Vec<(u32, u32)> {
         if e.kind == V4L2_FRMSIZE_TYPE_DISCRETE {
             sizes.push((e.size[0], e.size[1]));
         } else {
-            // Continuous or stepwise: its largest, and the rest scale down from it.
-            sizes.push((e.size[1].min(MAX_SIZE.0), e.size[4].min(MAX_SIZE.1)));
+            // Continuous or stepwise: min, max and step for width, then height.
+            let [min_w, max_w, step_w, min_h, max_h, step_h] = e.size;
+            sizes.extend(stepwise_sizes((min_w, max_w, step_w), (min_h, max_h, step_h)));
             break;
         }
+    }
+    sizes
+}
+
+/// Sizes a stepwise (or continuous) range really has, each `(min, max, step)`:
+/// the largest within 1080p, 720p and 480p, on the steps from the minimum, and the minimum.
+fn stepwise_sizes(width: (u32, u32, u32), height: (u32, u32, u32)) -> Vec<(u32, u32)> {
+    // The largest of `min + k * step` up to `cap` and `max`, if the range reaches it.
+    fn snap((min, max, step): (u32, u32, u32), cap: u32) -> Option<u32> {
+        let top = max.min(cap);
+        (min > 0 && top >= min).then(|| min + (top - min) / step.max(1) * step.max(1))
+    }
+    let mut sizes = Vec::new();
+    for (cap_w, cap_h) in [MAX_SIZE, (1280, 720), (640, 480)] {
+        if let (Some(w), Some(h)) = (snap(width, cap_w), snap(height, cap_h))
+            && !sizes.contains(&(w, h))
+        {
+            sizes.push((w, h));
+        }
+    }
+    if width.0 > 0 && height.0 > 0 && !sizes.contains(&(width.0, height.0)) {
+        sizes.push((width.0, height.0));
     }
     sizes
 }
@@ -299,6 +322,22 @@ impl CameraCapture {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stepwise_range_gives_sizes_on_its_steps() {
+        // 160x120 up to 4096x2160 in steps of 16x8: 1080p, 720p and 480p are on the steps.
+        let sizes = stepwise_sizes((160, 4096, 16), (120, 2160, 8));
+        assert_eq!(sizes, [(1920, 1080), (1280, 720), (640, 480), (160, 120)]);
+        // Steps that miss 1080p land below it, never above or off the grid.
+        let sizes = stepwise_sizes((100, 3000, 300), (100, 2000, 300));
+        assert_eq!(sizes[0], (1900, 1000));
+        assert!(sizes.iter().all(|&(w, h)| (w - 100) % 300 == 0 && (h - 100) % 300 == 0));
+        // A range that starts above 1080p has only its minimum.
+        assert_eq!(stepwise_sizes((2560, 3840, 1), (1440, 2160, 1)), [(2560, 1440)]);
+        // Continuous (step 1) up to 720p.
+        assert_eq!(stepwise_sizes((320, 1280, 1), (240, 720, 1)), [(1280, 720), (640, 480), (320, 240)]);
+        assert_eq!(best_size(&stepwise_sizes((320, 1280, 1), (240, 720, 1)), u32::MAX), Some((1280, 720)));
+    }
 
     #[test]
     fn picks_the_largest_size_within_1080p() {

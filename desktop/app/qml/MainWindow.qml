@@ -1243,9 +1243,14 @@ NativeWindow {
                 readonly property real room: actionsStart - titleEnd - 32
                 readonly property real offset: Math.max(titleEnd + 16,
                     Math.min((parent.width - width) / 2, actionsStart - width - 16))
-                readonly property string fullText: AppController.pcMirrorDeviceName.length > 0
-                    ? qsTr("Sharing screen with %1").arg(AppController.pcMirrorDeviceName)
-                    : qsTr("Sharing screen")
+                readonly property bool camera: AppController.pcMirrorCamera
+                readonly property string fullText: camera
+                    ? (AppController.pcMirrorDeviceName.length > 0
+                        ? qsTr("Sharing webcam with %1").arg(AppController.pcMirrorDeviceName)
+                        : qsTr("Sharing webcam"))
+                    : AppController.pcMirrorDeviceName.length > 0
+                        ? qsTr("Sharing screen with %1").arg(AppController.pcMirrorDeviceName)
+                        : qsTr("Sharing screen")
 
                 height: 34
                 width: Math.max(0, Math.min(14 + 10 + 8 + sharingLabel.implicitWidth + 12 + stopSharing.width + 4, room))
@@ -1322,7 +1327,9 @@ NativeWindow {
                     size: "sm"
                     variant: "tonal"
                     text: qsTr("Stop")
-                    Accessible.name: qsTr("Stop sharing this PC's screen")
+                    Accessible.name: sharingPill.camera
+                        ? qsTr("Stop sharing this PC's webcam")
+                        : qsTr("Stop sharing this PC's screen")
                     onClicked: AppController.stopPcMirror()
                     Component.onCompleted: window.addCaptionHole(stopSharing)
                 }

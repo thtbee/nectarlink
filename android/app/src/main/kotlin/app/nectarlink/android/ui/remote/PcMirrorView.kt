@@ -2846,7 +2846,8 @@ internal fun PcMirrorView(
                     }
                 }
 
-                if (inlineWindow && watch == null) {
+                // The webcam's own screen has its Full screen button, and its stream no quality choice.
+                if (inlineWindow && watch == null && !camera) {
                     Row(
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -2918,7 +2919,7 @@ internal fun PcMirrorView(
             ) {
                 FullScreenRail(
                     width = if (floating) COMPACT_APP_RAIL_WIDTH else appRailWidth,
-                    tiles = if (captureFailed) 1 else 3,
+                    tiles = if (captureFailed) 1 else if (camera) 2 else 3,
                     modifier = Modifier.palmGuard(pen) { currentPenTaken },
                 ) { height ->
                     if (!captureFailed) {
@@ -2940,9 +2941,11 @@ internal fun PcMirrorView(
                                 )
                             }
                         }
-                        RailButton(qualityButton, height, floating = floating) {
-                            bumpOverlay()
-                            onStreamQuality()
+                        if (!camera) {
+                            RailButton(qualityButton, height, floating = floating) {
+                                bumpOverlay()
+                                onStreamQuality()
+                            }
                         }
                     }
                     RailTile(

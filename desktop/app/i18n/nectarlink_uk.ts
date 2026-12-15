@@ -10862,6 +10862,21 @@ What it needs
         <translation>Файли</translation>
     </message>
     <message>
+        <location filename="../qml/MainWindow.qml" line="1249"/>
+        <source>Sharing webcam with %1</source>
+        <translation>Показ вебкамери для %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1250"/>
+        <source>Sharing webcam</source>
+        <translation>Показ вебкамери</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1331"/>
+        <source>Stop sharing this PC&apos;s webcam</source>
+        <translation>Припинити показ вебкамери цього ПК</translation>
+    </message>
+    <message>
         <location filename="../qml/MainWindow.qml" line="1341"/>
         <source>Commands</source>
         <translation>Команди</translation>

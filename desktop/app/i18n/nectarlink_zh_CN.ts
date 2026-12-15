@@ -10905,6 +10905,16 @@ What it needs
         <translation>功能指南</translation>
     </message>
     <message>
+        <location filename="../qml/MainWindow.qml" line="1249"/>
+        <source>Sharing webcam with %1</source>
+        <translation>正在与 %1 共享摄像头</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1250"/>
+        <source>Sharing webcam</source>
+        <translation>正在共享摄像头</translation>
+    </message>
+    <message>
         <location filename="../qml/MainWindow.qml" line="1247"/>
         <source>Sharing screen with %1</source>
         <translation>正在与 %1 共享屏幕</translation>
@@ -10918,6 +10928,11 @@ What it needs
         <location filename="../qml/MainWindow.qml" line="1324"/>
         <source>Stop</source>
         <translation>停止</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1331"/>
+        <source>Stop sharing this PC&apos;s webcam</source>
+        <translation>停止共享本机摄像头</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="1325"/>

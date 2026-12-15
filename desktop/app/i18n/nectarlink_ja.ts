@@ -10869,6 +10869,16 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>機能ガイド</translation>
     </message>
     <message>
+        <location filename="../qml/MainWindow.qml" line="1249"/>
+        <source>Sharing webcam with %1</source>
+        <translation>%1とウェブカメラを共有</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1250"/>
+        <source>Sharing webcam</source>
+        <translation>ウェブカメラ共有</translation>
+    </message>
+    <message>
         <location filename="../qml/MainWindow.qml" line="1247"/>
         <source>Sharing screen with %1</source>
         <translation>%1と画面を共有</translation>
@@ -10882,6 +10892,11 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/MainWindow.qml" line="1324"/>
         <source>Stop</source>
         <translation>停止</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1331"/>
+        <source>Stop sharing this PC&apos;s webcam</source>
+        <translation>このPCのウェブカメラ共有を停止する</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="1325"/>

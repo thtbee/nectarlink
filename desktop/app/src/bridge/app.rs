@@ -127,6 +127,7 @@ pub mod qobject {
         #[qproperty(QString, pc_audio_prompt_device_name)]
         #[qproperty(bool, pc_mirror_active)]
         #[qproperty(QString, pc_mirror_device_name)]
+        #[qproperty(bool, pc_mirror_camera)]
         /// Whether the presentation laser pointer overlay is showing, and its
         /// normalized position on the primary screen (`0.0..=1.0`).
         #[qproperty(bool, laser_active)]
@@ -869,6 +870,7 @@ pub struct AppControllerRust {
     pc_audio_prompt_device_name: QString,
     pc_mirror_active: bool,
     pc_mirror_device_name: QString,
+    pc_mirror_camera: bool,
     laser_active: bool,
     laser_x: f32,
     laser_y: f32,
@@ -2485,6 +2487,7 @@ impl qobject::AppController {
         self.as_mut().set_pc_audio_prompt_device_name(QString::from(&audio_prompt_name));
         self.as_mut().set_pc_mirror_active(pc_mirror_peer_name.is_some());
         self.as_mut().set_pc_mirror_device_name(QString::from(&pc_mirror_peer_name.unwrap_or_default()));
+        self.as_mut().set_pc_mirror_camera(crate::pc_mirror::is_camera_active());
         self.as_mut().apply_laser(laser);
         self.as_mut().set_wake_adapter(QString::from(&wake_adapter));
         self.as_mut().set_wake_state(QString::from(wake_state));
@@ -3232,7 +3235,7 @@ impl qobject::AppController {
             crate::remote::stop_all(id);
         }
         if name_str == "pc_mirror" && !on {
-            crate::pc_mirror::stop_for(&id);
+            crate::pc_mirror::stop_screen_for(&id);
         }
         if name_str == nectarlink_core::PC_CAMERA_TOGGLE && !on {
             crate::pc_mirror::stop_camera_for(&id);

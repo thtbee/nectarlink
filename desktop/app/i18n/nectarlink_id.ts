@@ -10801,6 +10801,16 @@ Kebutuhannya
         <translation>Panduan fitur</translation>
     </message>
     <message>
+        <location filename="../qml/MainWindow.qml" line="1249"/>
+        <source>Sharing webcam with %1</source>
+        <translation>Berbagi webcam dengan %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1250"/>
+        <source>Sharing webcam</source>
+        <translation>Berbagi webcam</translation>
+    </message>
+    <message>
         <location filename="../qml/MainWindow.qml" line="1247"/>
         <source>Sharing screen with %1</source>
         <translation>Berbagi layar dengan %1</translation>
@@ -10814,6 +10824,11 @@ Kebutuhannya
         <location filename="../qml/MainWindow.qml" line="1324"/>
         <source>Stop</source>
         <translation>Hentikan</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1331"/>
+        <source>Stop sharing this PC&apos;s webcam</source>
+        <translation>Berhenti membagikan webcam PC ini</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="1325"/>

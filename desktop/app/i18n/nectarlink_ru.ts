@@ -10896,6 +10896,16 @@ What it needs
         <translation>Обзор функций</translation>
     </message>
     <message>
+        <location filename="../qml/MainWindow.qml" line="1249"/>
+        <source>Sharing webcam with %1</source>
+        <translation>Веб-камера показывается на %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1250"/>
+        <source>Sharing webcam</source>
+        <translation>Веб-камера показывается</translation>
+    </message>
+    <message>
         <location filename="../qml/MainWindow.qml" line="1247"/>
         <source>Sharing screen with %1</source>
         <translation>Экран показывается на %1</translation>
@@ -10909,6 +10919,11 @@ What it needs
         <location filename="../qml/MainWindow.qml" line="1324"/>
         <source>Stop</source>
         <translation>Остановить</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1331"/>
+        <source>Stop sharing this PC&apos;s webcam</source>
+        <translation>Перестать показывать веб-камеру этого ПК</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="1325"/>

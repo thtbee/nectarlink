@@ -10054,6 +10054,16 @@ What it needs
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../../qml/MainWindow.qml" line="1249"/>
+        <source>Sharing webcam with %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/MainWindow.qml" line="1250"/>
+        <source>Sharing webcam</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../../qml/MainWindow.qml" line="1247"/>
         <source>Sharing screen with %1</source>
         <translation type="unfinished"></translation>
@@ -10066,6 +10076,11 @@ What it needs
     <message>
         <location filename="../../qml/MainWindow.qml" line="1324"/>
         <source>Stop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/MainWindow.qml" line="1331"/>
+        <source>Stop sharing this PC&apos;s webcam</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -10916,6 +10916,16 @@ Voraussetzungen
         <translation>Funktionsübersicht</translation>
     </message>
     <message>
+        <location filename="../qml/MainWindow.qml" line="1249"/>
+        <source>Sharing webcam with %1</source>
+        <translation>Webcam wird mit %1 geteilt</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1250"/>
+        <source>Sharing webcam</source>
+        <translation>Webcam wird geteilt</translation>
+    </message>
+    <message>
         <location filename="../qml/MainWindow.qml" line="1247"/>
         <source>Sharing screen with %1</source>
         <translation>Bildschirm wird mit %1 geteilt</translation>
@@ -10929,6 +10939,11 @@ Voraussetzungen
         <location filename="../qml/MainWindow.qml" line="1324"/>
         <source>Stop</source>
         <translation>Stoppen</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1331"/>
+        <source>Stop sharing this PC&apos;s webcam</source>
+        <translation>Webcam-Freigabe dieses PCs beenden</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="1325"/>

@@ -221,6 +221,11 @@ mod imp {
             .is_some_and(|toggles| toggles.iter().any(|(k, v)| *k == "remote_input" && *v))
     }
 
+    /// Whether what's shared with a phone now is this PC's webcam, not its screen.
+    pub fn is_camera_active() -> bool {
+        ACTIVE.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|s| s.camera)
+    }
+
     /// Whether this PC's screen is currently being shared with a phone.
     pub fn is_active() -> bool {
         active_peer().is_some()
@@ -284,7 +289,8 @@ mod imp {
     }
 
     fn apply_screen_quality(options: &mut MirrorStart, resolution: i32, fps: i32) {
-        if options.watch.is_some() || options.sound_only {
+        // The screen's quality: a player and the webcam keep what the phone asked for.
+        if options.watch.is_some() || options.sound_only || options.camera {
             return;
         }
         if fps != 0 {
@@ -302,6 +308,11 @@ mod imp {
 
     /// Starts or replaces the active PC-to-phone screen mirror stream for `peer`.
     pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
+        // Only Linux captures a webcam: anywhere else never the screen in its place.
+        #[cfg(not(target_os = "linux"))]
+        if options.camera {
+            return Err("this PC can't share its webcam".into());
+        }
         let (resolution, fps) = crate::settings::pc_screen_quality();
         apply_screen_quality(&mut options, resolution, fps);
         #[cfg(target_os = "linux")]
@@ -359,7 +370,7 @@ mod imp {
             #[cfg(windows)]
             let send_stop = true;
             if previous.peer != peer && send_stop {
-                notify_stopped(previous.peer);
+                notify_stopped(previous.peer, previous.camera);
             }
         }
         core_host::host().hub.changed(crate::state::Changes::REMOTE);
@@ -415,23 +426,35 @@ mod imp {
         }
     }
 
-    /// Stops `peer`'s view of this PC's webcam, leaving a screen share alone.
-    pub fn stop_camera_for(peer: &DeviceId) {
-        let stopped = {
-            let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-            if guard.as_ref().is_some_and(|s| &s.peer == peer && s.camera)
-                && let Some(s) = guard.take()
-            {
-                s.stop.store(true, Ordering::SeqCst);
-                true
-            } else {
-                false
-            }
-        };
-        if stopped {
-            notify_stopped(*peer);
+    /// Stops `peer`'s view of this PC's screen (or a player), leaving a webcam view alone.
+    pub fn stop_screen_for(peer: &DeviceId) {
+        if take_session(peer, |s| !s.camera) {
+            release_held_input();
+            crate::input_share::leave_remote();
             core_host::host().hub.changed(crate::state::Changes::REMOTE);
             core_host::refresh_capabilities();
+        }
+    }
+
+    /// Stops `peer`'s view of this PC's webcam, leaving a screen share alone.
+    pub fn stop_camera_for(peer: &DeviceId) {
+        if take_session(peer, |s| s.camera) {
+            notify_stopped(*peer, true);
+            core_host::host().hub.changed(crate::state::Changes::REMOTE);
+            core_host::refresh_capabilities();
+        }
+    }
+
+    /// Ends `peer`'s session if it's one `which` picks; whether it did.
+    fn take_session(peer: &DeviceId, which: impl Fn(&ActiveSession) -> bool) -> bool {
+        let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+        if guard.as_ref().is_some_and(|s| &s.peer == peer && which(s))
+            && let Some(s) = guard.take()
+        {
+            s.stop.store(true, Ordering::SeqCst);
+            true
+        } else {
+            false
         }
     }
 
@@ -441,15 +464,15 @@ mod imp {
             let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
             if let Some(s) = guard.take() {
                 s.stop.store(true, Ordering::SeqCst);
-                Some(s.peer)
+                Some((s.peer, s.camera))
             } else {
                 None
             }
         };
-        if let Some(peer) = stopped {
+        if let Some((peer, camera)) = stopped {
             release_held_input();
             crate::input_share::leave_remote();
-            notify_stopped(peer);
+            notify_stopped(peer, camera);
             core_host::host().hub.changed(crate::state::Changes::REMOTE);
             core_host::refresh_capabilities();
         }
@@ -461,11 +484,15 @@ mod imp {
         crate::pen_player::release();
     }
 
-    fn notify_stopped(peer: DeviceId) {
+    /// Tells `peer` its view ended here, and ends that view's one-time allow:
+    /// the webcam's with `camera`, else the screen's.
+    fn notify_stopped(peer: DeviceId, camera: bool) {
         if let Some(node) = core_host::node() {
-            // Stopping here ends a one-time allow, the webcam's as the screen's.
-            node.set_pc_mirror_session_allowed(peer, false);
-            node.set_pc_camera_session_allowed(peer, false);
+            if camera {
+                node.set_pc_camera_session_allowed(peer, false);
+            } else {
+                node.set_pc_mirror_session_allowed(peer, false);
+            }
             core_host::spawn(async move {
                 node.mirror_stop(peer, nectarlink_core::MIRROR_SCREEN).await;
             });
@@ -5152,6 +5179,10 @@ mod imp {
             let mut player = MirrorStart { watch: Some("chrome".into()), ..screen_request() };
             apply_screen_quality(&mut player, 1080, 60);
             assert_eq!((player.max_size, player.fps, player.bitrate), (1280, 30, 4_000_000));
+
+            let mut webcam = MirrorStart { camera: true, ..screen_request() };
+            apply_screen_quality(&mut webcam, 1080, 60);
+            assert_eq!((webcam.max_size, webcam.fps, webcam.bitrate), (1280, 30, 4_000_000));
         }
 
         #[test]
@@ -6680,6 +6711,10 @@ mod imp {
         false
     }
 
+    pub fn is_camera_active() -> bool {
+        false
+    }
+
     pub fn is_watching() -> bool {
         false
     }
@@ -6691,6 +6726,8 @@ mod imp {
     }
 
     pub fn stop_for(_peer: &DeviceId) {}
+
+    pub fn stop_screen_for(_peer: &DeviceId) {}
 
     pub fn stop_camera_for(_peer: &DeviceId) {}
 

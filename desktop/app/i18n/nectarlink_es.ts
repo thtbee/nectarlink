@@ -10885,6 +10885,16 @@ Qué necesitas
         <translation>Guía de funciones</translation>
     </message>
     <message>
+        <location filename="../qml/MainWindow.qml" line="1249"/>
+        <source>Sharing webcam with %1</source>
+        <translation>Compartiendo cámara web con %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1250"/>
+        <source>Sharing webcam</source>
+        <translation>Compartiendo cámara web</translation>
+    </message>
+    <message>
         <location filename="../qml/MainWindow.qml" line="1247"/>
         <source>Sharing screen with %1</source>
         <translation>Compartiendo pantalla con %1</translation>
@@ -10898,6 +10908,11 @@ Qué necesitas
         <location filename="../qml/MainWindow.qml" line="1324"/>
         <source>Stop</source>
         <translation>Detener</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1331"/>
+        <source>Stop sharing this PC&apos;s webcam</source>
+        <translation>Dejar de compartir la cámara web de este PC</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="1325"/>

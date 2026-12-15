@@ -10874,6 +10874,16 @@ Nó cần gì
         <translation>Hướng dẫn tính năng</translation>
     </message>
     <message>
+        <location filename="../qml/MainWindow.qml" line="1249"/>
+        <source>Sharing webcam with %1</source>
+        <translation>Đang chia sẻ webcam với %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1250"/>
+        <source>Sharing webcam</source>
+        <translation>Đang chia sẻ webcam</translation>
+    </message>
+    <message>
         <location filename="../qml/MainWindow.qml" line="1247"/>
         <source>Sharing screen with %1</source>
         <translation>Đang chia sẻ màn hình với %1</translation>
@@ -10887,6 +10897,11 @@ Nó cần gì
         <location filename="../qml/MainWindow.qml" line="1324"/>
         <source>Stop</source>
         <translation>Dừng</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1331"/>
+        <source>Stop sharing this PC&apos;s webcam</source>
+        <translation>Dừng chia sẻ webcam PC này</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="1325"/>

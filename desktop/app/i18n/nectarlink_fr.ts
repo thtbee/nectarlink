@@ -10602,6 +10602,16 @@ Ce qu&apos;il vous faut
         <translation>Guide des fonctions</translation>
     </message>
     <message>
+        <location filename="../qml/MainWindow.qml" line="1249"/>
+        <source>Sharing webcam with %1</source>
+        <translation>Partage de la webcam avec %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1250"/>
+        <source>Sharing webcam</source>
+        <translation>Partage de la webcam</translation>
+    </message>
+    <message>
         <location filename="../qml/MainWindow.qml" line="1247"/>
         <source>Sharing screen with %1</source>
         <translation>Partage d&apos;écran avec %1</translation>
@@ -10615,6 +10625,11 @@ Ce qu&apos;il vous faut
         <location filename="../qml/MainWindow.qml" line="1324"/>
         <source>Stop</source>
         <translation>Arrêter</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1331"/>
+        <source>Stop sharing this PC&apos;s webcam</source>
+        <translation>Arrêter le partage de la webcam de ce PC</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="1325"/>

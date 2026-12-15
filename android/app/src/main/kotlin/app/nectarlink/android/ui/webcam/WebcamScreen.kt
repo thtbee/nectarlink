@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -32,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -159,6 +161,8 @@ fun WebcamScreen(
         }
     }
     val pcCameraOn = showPcCamera && viewingPcCamera
+    // The screen keeps clear of the system bars; the PC's webcam in full screen goes under them.
+    val barsClear = modifier.windowInsetsPadding(ScaffoldDefaults.contentWindowInsets)
 
     // PC -> phone: one pane whose viewer stays in place in and out of full screen, so
     // resizing the picture never stops the stream (which would end a one-time allow).
@@ -173,20 +177,26 @@ fun WebcamScreen(
             onFullScreenChange = { pcCameraFullScreen = it },
             onBack = onBack,
             onPhoneToPc = { pcToPhone = false },
-            modifier = modifier,
+            modifier = if (pcCameraOn && pcCameraFullScreen) modifier else barsClear,
         )
         return
     }
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = barsClear.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item { WebcamHeader(device, onBack) }
 
         if (canViewPcCamera) {
-            item { DirectionSelector(pcToPhone = false, onChange = { pcToPhone = it }) }
+            item {
+                DirectionSelector(pcToPhone = false, onChange = { toPhone ->
+                    // One direction at a time: this phone's camera stops going to the PC.
+                    if (toPhone && isStreamingHere) WebcamService.stop(context)
+                    pcToPhone = toPhone
+                })
+            }
         }
 
         // Camera permission prompt card when CAMERA permission is not granted yet

@@ -955,6 +955,9 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             };
             let reply = if !options.is_valid() || (!desktop && (options.window.is_some() || options.camera)) {
                 Envelope::error(ErrorCode::BadMessage, "invalid mirroring options")
+            } else if options.camera && !shared.we_offer(needs) {
+                // A PC without a webcam to share says so, without asking its user first.
+                Envelope::error(ErrorCode::Unsupported, "this device doesn't share a webcam")
             } else if !allowed {
                 if desktop && options.app.is_none() && options.watch.is_none() {
                     shared.emit(NodeEvent::PcMirrorRequested { device: peer, options: options.clone() });
@@ -979,12 +982,21 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 refusal
             } else {
                 let requested_session = options.session;
+                let camera = options.camera;
                 match tokio::task::spawn_blocking(move || platform.mirror_requested(&peer, &options))
                     .await
                     .unwrap_or_else(|e| Err(e.to_string()))
                 {
                     Ok(()) => {
                         shared.record_outgoing_mirror_session(peer, requested_session);
+                        if desktop && requested_session == mirror::SCREEN {
+                            let mut views = shared.pc_camera_views.lock().unwrap_or_else(|e| e.into_inner());
+                            if camera {
+                                views.insert(peer);
+                            } else {
+                                views.remove(&peer);
+                            }
+                        }
                         Envelope::empty(types::OK)
                     }
                     Err(reason) => {
@@ -1021,8 +1033,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             shared.stop_showing(&peer, mirroring);
             shared.remove_outgoing_mirror_session(&peer, mirroring);
             if mirroring == mirror::SCREEN {
-                shared.pc_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(&peer);
-                shared.pc_camera_sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(&peer);
+                // A one-time allow ends with its own view: the webcam's or the screen's.
+                let camera = shared.pc_camera_views.lock().unwrap_or_else(|e| e.into_inner()).remove(&peer);
+                let allowed = if camera { &shared.pc_camera_sessions } else { &shared.pc_mirror_sessions };
+                allowed.lock().unwrap_or_else(|e| e.into_inner()).remove(&peer);
                 // Watching stopped: the phone may come back to it for a while
                 // (the screen rotated, the app went to the background).
                 crate::media::renew_watch(shared, &peer);

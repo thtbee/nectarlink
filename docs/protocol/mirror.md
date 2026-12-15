@@ -175,11 +175,14 @@ means 0, so PCs and phones that predate sessions work as before.
   `watch`, `display`, `window`, `audio`, `sound_only`, `stay_awake` or
   `screen_off`. Sent only to a PC that offers `mirror.camera`, which it
   does while it has a webcam and an encoder; any other answers
-  `UNSUPPORTED`, so a phone never gets the screen instead. It has its own
-  consent, apart from the screen's: the `pc_camera` toggle, or "Allow" for
-  this connection; otherwise the PC answers `DENIED` and asks its user, as
-  for the screen. `pc_camera` allows viewing only: it doesn't list screens
-  or windows, and input is refused. The PC picks its first webcam
+  `UNSUPPORTED` before checking consent, so it never asks its user and a
+  phone never gets the screen instead. It has its own consent, apart from
+  the screen's: the `pc_camera` toggle, or "Allow" for this connection;
+  otherwise the PC answers `DENIED` and asks its user, as for the screen.
+  `pc_camera` allows viewing only: it doesn't list screens or windows, and
+  input is refused. The two don't reach each other: turning `pc_mirror` off
+  leaves a webcam view running, and a view that stops ends only its own
+  one-time "Allow". The PC picks its first webcam
   that can stream, never NectarLink's own virtual one (the phone's camera
   on that PC), and the stream's config gives the picture's size. If the
   webcam can't start or stops (another app took it, or it was unplugged),

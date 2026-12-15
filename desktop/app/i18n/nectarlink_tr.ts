@@ -10901,6 +10901,16 @@ Neler gerekir
         <translation>Özellik rehberi</translation>
     </message>
     <message>
+        <location filename="../qml/MainWindow.qml" line="1249"/>
+        <source>Sharing webcam with %1</source>
+        <translation>Web kamerası %1 ile paylaşılıyor</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1250"/>
+        <source>Sharing webcam</source>
+        <translation>Web kamerası paylaşılıyor</translation>
+    </message>
+    <message>
         <location filename="../qml/MainWindow.qml" line="1247"/>
         <source>Sharing screen with %1</source>
         <translation>Ekran %1 ile paylaşılıyor</translation>
@@ -10914,6 +10924,11 @@ Neler gerekir
         <location filename="../qml/MainWindow.qml" line="1324"/>
         <source>Stop</source>
         <translation>Durdur</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1331"/>
+        <source>Stop sharing this PC&apos;s webcam</source>
+        <translation>Bu bilgisayarın web kamerasını paylaşmayı durdur</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="1325"/>
