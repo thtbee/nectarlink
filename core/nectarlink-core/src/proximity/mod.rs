@@ -936,17 +936,20 @@ async fn evaluate(shared: &Arc<Shared>, pc: DeviceId) {
         entry.evaluate(radio, now)
     };
     if let Some(session) = &session {
-        let was_held = session.notifications_held();
-        session.hold_for_proximity(outcome.hold);
-        if was_held && !session.notifications_held() {
-            // Back: one snapshot, which never alerts on the PC.
-            shared.send_notification_snapshot(session).await;
-        }
-        if let Some(message) = outcome.send
-            && shared.offers(&pc, CAP).unwrap_or(false)
-            && let Ok(env) = Envelope::new(wire::STATE, &message)
         {
-            let _ = session.send(env).await;
+            let _notify = session.notify_send.lock().await;
+            let was_held = session.notifications_held();
+            session.hold_for_proximity(outcome.hold);
+            if was_held && !session.notifications_held() {
+                // Back: one snapshot, which never alerts on the PC.
+                shared.send_notification_snapshot_locked(session).await;
+            }
+            if let Some(message) = outcome.send
+                && shared.offers(&pc, CAP).unwrap_or(false)
+                && let Ok(env) = Envelope::new(wire::STATE, &message)
+            {
+                let _ = session.send(env).await;
+            }
         }
         if outcome.stop {
             stop_trusted(shared, session).await;

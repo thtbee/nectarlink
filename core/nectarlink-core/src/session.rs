@@ -333,6 +333,10 @@ pub(crate) struct Session {
     bt_bridge_ports: Arc<Mutex<HashSet<u16>>>,
     /// This device's networks, to tell a USB network path ([`Session::path`]).
     local_nets: Arc<crate::usb_net::LocalNetworks>,
+    /// Serializes notification snapshots, posts, removals, and hold changes on
+    /// this session so `sent_icons`/`sent_pictures` and hold state match the
+    /// order frames hit the control stream.
+    pub(crate) notify_send: tokio::sync::Mutex<()>,
     /// Apps whose notification icon this peer already got.
     sent_icons: crate::notifications::SentIcons,
     /// Phone side: a fingerprint of the picture and avatars this peer last
@@ -429,6 +433,7 @@ impl Session {
             usb_peers: shared.usb_peers.clone(),
             bt_bridge_ports: shared.bt_bridge_ports.clone(),
             local_nets: shared.local_nets.clone(),
+            notify_send: Default::default(),
             sent_icons: Default::default(),
             sent_pictures: Default::default(),
             sent_art: Default::default(),
@@ -714,15 +719,15 @@ impl Session {
     /// (`notify.hold`), or by this phone while it's away from the PC. Each
     /// is released on its own; only when neither holds does anything go.
     pub(crate) fn notifications_held(&self) -> bool {
-        self.notifications_held.load(Ordering::Relaxed) || self.proximity_held.load(Ordering::Relaxed)
+        self.notifications_held.load(Ordering::Acquire) || self.proximity_held.load(Ordering::Acquire)
     }
 
     pub(crate) fn hold_for_proximity(&self, held: bool) {
-        self.proximity_held.store(held, Ordering::Relaxed);
+        self.proximity_held.store(held, Ordering::Release);
     }
 
     pub(crate) fn hold_notifications(&self, held: bool) {
-        self.notifications_held.store(held, Ordering::Relaxed);
+        self.notifications_held.store(held, Ordering::Release);
     }
 
     pub fn is_alive(&self) -> bool {
