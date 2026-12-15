@@ -95,7 +95,8 @@ pub struct FaultNote {
     cause: Option<String>,
     thread: Option<String>,
     /// Innermost first, each a module and offset (`Qt6Quick.dll+0x1a2b3c`),
-    /// `null+0x…` or `elsewhere`.
+    /// `null+0x…` or `elsewhere`, with an optional ` ×N` repeat count for
+    /// collapsed recursive runs.
     frames: Vec<String>,
 }
 
@@ -123,7 +124,7 @@ fn parse_note(text: &str) -> Option<FaultNote> {
             "cause" => note.cause = checked_cause(value),
             "thread" if thread_name_ok(value) => note.thread = Some(value.to_owned()),
             "frame" if note.frames.len() < MAX_FRAMES => {
-                note.frames.push(checked_place(value).unwrap_or_else(|| "<unknown>".to_owned()));
+                note.frames.push(checked_frame(value).unwrap_or_else(|| "<unknown>".to_owned()));
             }
             _ => {}
         }
@@ -131,6 +132,22 @@ fn parse_note(text: &str) -> Option<FaultNote> {
     note.at = at?;
     note.code = code?;
     Some(note)
+}
+
+/// A `frame` line's value: a [`checked_place`], optionally followed by a
+/// collapsed repeat count (` x11` or ` ×11`, count >= 2).
+fn checked_frame(value: &str) -> Option<String> {
+    if let Some((place, suffix)) = value.rsplit_once(' ')
+        && let Some(digits) = suffix.strip_prefix('x').or_else(|| suffix.strip_prefix('×'))
+        && !digits.is_empty()
+        && digits.len() <= 5
+        && digits.chars().all(|c| c.is_ascii_digit())
+        && let Ok(count) = digits.parse::<usize>()
+        && count >= 2
+    {
+        return checked_place(place).map(|p| format!("{p} ×{count}"));
+    }
+    checked_place(value)
 }
 
 /// A place as the note writes it, with a module name that isn't one (or
@@ -244,12 +261,13 @@ fn combine(event: Option<CrashRecord>, note: Option<FaultNote>, version: &str) -
     let Some(note) = note else { return event };
     let mut record = event.unwrap_or_else(|| {
         let top = note.frames.first().map_or("<unknown>", String::as_str);
-        let module = match top.rsplit_once("+0x") {
+        let top_place = top.split_once(' ').map_or(top, |(place, _)| place);
+        let module = match top_place.rsplit_once("+0x") {
             // Windows calls a place outside any module "unknown".
             Some(("null", _)) | None => "unknown",
             Some((module, _)) => module,
         };
-        native_record(module, top, &note.code, note.at, version)
+        native_record(module, top_place, &note.code, note.at, version)
     });
     if let Some(access) = &note.access {
         record.message = format!("{} ({access})", record.message);
@@ -613,5 +631,37 @@ mod tests {
                 Some(format!("{module}+0xa1b2c, nectarlink-desktop.exe+0x42").as_str())
             );
         }
+    }
+
+    #[test]
+    fn repeated_frames_parse_and_keep_clean_location_and_signature() {
+        let note = parse_note(
+            "nectarlink-native-crash 1\nat 1796981520\ncode c0000005\n\
+             frame Qt6Quick.dll+0x1a2b3c x11\nframe Qt6Quick.dll+0x44f0 ×3\n\
+             frame elsewhere x2\nframe null+0x0 x4\n\
+             frame Qt6Quick.dll+0x1 x1\nframe Qt6Quick.dll+0x1 x0\n\
+             frame Qt6Quick.dll+0x1 x999999\nframe 0x7ff6a1b2c3d4 x5\n\
+             frame nectarlink-desktop.exe+0x99\n",
+        )
+        .unwrap();
+        assert_eq!(
+            note.frames,
+            [
+                "Qt6Quick.dll+0x1a2b3c ×11",
+                "Qt6Quick.dll+0x44f0 ×3",
+                "elsewhere ×2",
+                "null+0x0 ×4",
+                "<unknown>",
+                "<unknown>",
+                "<unknown>",
+                "<unknown>",
+                "nectarlink-desktop.exe+0x99",
+            ]
+        );
+
+        let record = combine(None, Some(note), "0.1.8").unwrap();
+        assert_eq!(record.sig, crash::signature(&["native", "qt6quick.dll", "c0000005"]));
+        assert_eq!(record.location, "Qt6Quick.dll+0x1a2b3c");
+        assert!(record.frames.as_deref().unwrap().starts_with("Qt6Quick.dll+0x1a2b3c ×11, "));
     }
 }
