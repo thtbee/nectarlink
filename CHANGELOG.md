@@ -14,7 +14,8 @@ change things that need a step from you, and its notes say so.
   phone** in PC **Settings › Camera** keeps it allowed; it's a permission of its own, apart from
   sharing the screen. It's view only and without sound, and the camera is on only while the phone
   shows it. NectarLink's own virtual webcam (the phone's camera on the PC) is never the one shared.
-  Both apps need this version.
+  Both apps need this version. Thanks to [@lsgrrd](https://github.com/lsgrrd)
+  ([#1481](https://github.com/thtbee/nectarlink/pull/1481)).
 - **Start the webcam and switch its source from Home.** The **Phone as webcam** tile in the quick
   actions starts the source you chose last and says which one it is. Its corner button picks
   another and starts it: the phone's camera or screen, a window on this PC, or a video file. While
