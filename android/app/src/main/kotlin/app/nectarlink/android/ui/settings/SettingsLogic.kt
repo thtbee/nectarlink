@@ -166,6 +166,7 @@ internal fun sectionSummary(section: SettingsSection, s: SummaryInputs): List<Su
             when (s.resolution) {
                 480 -> R.string.pc_mirror_quality_480p
                 1080 -> R.string.pc_mirror_quality_1080p
+                1440 -> R.string.pc_mirror_quality_1440p
                 else -> R.string.pc_mirror_quality_720p
             },
         ),

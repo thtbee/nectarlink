@@ -218,7 +218,7 @@ Per paired device:
 | **Frame rate** | **60** | 30, 60, 90 or 120 frames a second, where the phone's screen refreshes that fast. |
 | **Enter sends messages**, **Right-click is a long press** | **Off** | How the keyboard and mouse act on the phone. Enter sends messages works wherever this PC types on the phone: mirroring and app windows, **Type on phone**, and the mouse over the screen edge. Right-click is a long press works in mirroring and app windows. |
 | **Toolbar in mirroring and app windows**, **Toolbar layout**, **Toolbar beside the picture** | On, **Top bar**, Off | Whether the window's toolbar shows, as a row, a side bar or compact, and whether it gets its own strip beside the picture. |
-| **Resolution**, **Frame rate** *(under This PC's screen on your phones)* | **Follow phone** | The quality of the next stream when a phone views this PC: 480p, 720p or 1080p, and 15, 30 or 60 frames a second. **Follow phone** uses what the phone asks for; anything else wins over the phone's choice. |
+| **Resolution**, **Frame rate** *(under This PC's screen on your phones)* | **Follow phone** | Choose 480p, 720p, 1080p or 1440p and 15, 30, 60 or 90 frames a second for the next stream. **Follow phone** uses the phone's choice for that setting. A fixed value overrides it. |
 
 ---
 
@@ -556,7 +556,7 @@ The power level as one thing, with a bar of three steps lit up to where the phon
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
-| **Your PC's screen on this phone › Resolution**, **Frame rate** | `720p`, `30 fps` | What a new stream of your PC's screen starts with (`480p`, `720p`, `1080p`; `15`, `30`, `60` fps). The quality button in **Control PC › Screen** changes it while you watch. |
+| **Your PC's screen on this phone › Resolution**, **Frame rate** | `720p`, `30 fps` | Choose `480p`, `720p`, `1080p` or `1440p` at `15`, `30` or `60` fps. On displays that support at least 90 Hz, you can also choose `90` fps. The quality button in **Control PC › Screen** changes it while you watch. |
 | **Your PC's screen on this phone › Touchpad speed** | `1.0×` | The pointer's speed when you use the phone as your PC's touchpad (`0.5×` to `2.5×`). |
 | **Your PC's screen on this phone › Stylus** *(phones and tablets with a stylus)* | | A page of its own: **Use as a pen** (**On**: the stylus is the PC's own pen on its screen, with pressure and tilt, on a Windows or Linux PC with NectarLink 0.1.7 or later; off, it's a finger), **Side button** (**Pen button**, the PC's own pen button, right click in most apps; or **Eraser**, which erases while you hold it), and **Pressure feel** (**Soft**, **Normal**, **Firm**: how hard you press for a full line, for apps with no pressure curve of their own, such as Photoshop and OneNote). On a phone with Samsung's Air command, turn off **Open Air command with Pen button** in S Pen settings, or Air command opens first. |
 | **This phone from your PC › Hide the phone's keyboard while typing from your PC** | **On** | Needs Assist. Keeps Android's keyboard out of the way while a PC types on the phone's screen, and brings it back once typing stops, mirroring ends, the connection drops, or after 30 seconds idle. |

@@ -435,6 +435,37 @@ Item {
             return null
         }
 
+        function test_pc_screen_quality_and_follow_phone() {
+            if (Qt.platform.os === "osx")
+                skip("PC screen sharing isn't available on macOS")
+            const oldResolution = Preferences.pcScreenResolution
+            const oldFps = Preferences.pcScreenFps
+            try {
+                addPhone()
+                const page = make()
+                waitForSections(page)
+                page.showSection("screen")
+                tryVerify(() => page.sectionItem("screen").visible)
+                waitForPolish(root.Window.window)
+                const resolution = choiceWith(page, "screen", ["0", "480", "720", "1080", "1440"])
+                const rate = choiceWith(page, "screen", ["0", "15", "30", "60", "90"])
+                verify(resolution !== null && rate !== null)
+                verify(optionFor(rate, "120") === null)
+                clickOption(resolution, "1440")
+                clickOption(rate, "90")
+                compare(Preferences.pcScreenResolution, 1440)
+                compare(Preferences.pcScreenFps, 90)
+                clickOption(resolution, "0")
+                compare(Preferences.pcScreenResolution, 0)
+                compare(Preferences.pcScreenFps, 90)
+                clickOption(rate, "0")
+                compare(Preferences.pcScreenFps, 0)
+            } finally {
+                Preferences.pcScreenResolution = oldResolution
+                Preferences.pcScreenFps = oldFps
+            }
+        }
+
         // Nightly 5: in a section built in the background a choice had no
         // pill, its selected label kept the pill's color, and picking took
         // two clicks. One click picks, and the pill follows.

@@ -15,8 +15,8 @@ import kotlinx.coroutines.flow.asStateFlow
 
 internal const val DEFAULT_SCREEN_RESOLUTION = 720
 internal const val DEFAULT_SCREEN_FRAME_RATE = 30
-internal val SCREEN_RESOLUTIONS = listOf(480, DEFAULT_SCREEN_RESOLUTION, 1080)
-internal val SCREEN_FRAME_RATES = listOf(15, DEFAULT_SCREEN_FRAME_RATE, 60)
+internal val SCREEN_RESOLUTIONS = listOf(480, DEFAULT_SCREEN_RESOLUTION, 1080, 1440)
+internal val SCREEN_FRAME_RATES = listOf(15, DEFAULT_SCREEN_FRAME_RATE, 60, 90)
 
 /** The app's preferences, saved on the phone and observable. */
 @androidx.compose.runtime.Stable

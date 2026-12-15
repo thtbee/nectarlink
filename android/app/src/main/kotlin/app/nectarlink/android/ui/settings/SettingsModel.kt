@@ -225,8 +225,8 @@ internal enum class SettingRow(
     LOCALSEND("files.localsend", sec(SettingsSection.FILES), R.string.settings_localsend_title, R.string.settings_localsend_subtitle),
 
     // Screen and control
-    RESOLUTION("screen.res", sec(SettingsSection.SCREEN), R.string.webcam_resolution_label, words = "480p 720p 1080p"),
-    FRAME_RATE("screen.fps", sec(SettingsSection.SCREEN), R.string.pc_mirror_frame_rate, words = "FPS"),
+    RESOLUTION("screen.res", sec(SettingsSection.SCREEN), R.string.webcam_resolution_label, words = "480p 720p 1080p 1440p"),
+    FRAME_RATE("screen.fps", sec(SettingsSection.SCREEN), R.string.pc_mirror_frame_rate, words = "FPS 15 30 60 90"),
     TOUCHPAD("screen.touch", sec(SettingsSection.SCREEN), R.string.settings_touchpad_sensitivity),
     STYLUS("screen.stylus", sec(SettingsSection.SCREEN), R.string.settings_stylus, R.string.settings_stylus_use_as_pen_hint, "S Pen", RowGate.STYLUS),
     HIDE_KEYBOARD("screen.kb", sec(SettingsSection.SCREEN), R.string.settings_hide_phone_keyboard, R.string.settings_hide_phone_keyboard_hint, "IME"),

@@ -3004,16 +3004,16 @@ Item {
 
                 Card {
                     width: parent.width
-                    // Its rows aren't on a Mac, where a phone can't view this PC's screen yet.
-                    visible: pcScreenResolutionRow.visible
+                    // Exclude the whole card from search on Mac. A row also inherits
+                    // visibility from the folded section, so it cannot drive its card.
+                    readonly property bool platformExcluded: page.onMac
+                    visible: !platformExcluded
                     Column {
                         width: parent.width
                         Txt { text: qsTr("This PC's screen on your phones"); role: "label"; muted: true; bottomPadding: 4 }
                         ListRow {
                             id: pcScreenResolutionRow
                             width: parent.width
-                            readonly property bool platformExcluded: page.onMac
-                            visible: !platformExcluded
                             iconPath: Icons.desktop
                             title: qsTr("Resolution")
                             description: qsTr("Use the phone's settings or set the quality here for the next stream.")
@@ -3023,17 +3023,17 @@ Item {
                                     { value: "0", label: qsTr("Follow phone") },
                                     { value: "480", label: "480p" },
                                     { value: "720", label: "720p" },
-                                    { value: "1080", label: "1080p" }
+                                    { value: "1080", label: "1080p" },
+                                    { value: "1440", label: "1440p" }
                                 ]
                                 value: String(Preferences.pcScreenResolution)
                                 onPicked: (value) => Preferences.pcScreenResolution = Number(value)
                             }
                         }
-                        Divider { width: parent.width; visible: pcScreenResolutionRow.visible }
+                        Divider { width: parent.width }
                         ListRow {
                             id: pcScreenFpsRow
                             width: parent.width
-                            visible: pcScreenResolutionRow.visible
                             iconPath: Icons.bolt
                             title: qsTr("Frame rate")
                             Segmented {
@@ -3042,7 +3042,8 @@ Item {
                                     { value: "0", label: qsTr("Follow phone") },
                                     { value: "15", label: "15" },
                                     { value: "30", label: "30" },
-                                    { value: "60", label: "60" }
+                                    { value: "60", label: "60" },
+                                    { value: "90", label: "90" }
                                 ]
                                 value: String(Preferences.pcScreenFps)
                                 onPicked: (value) => Preferences.pcScreenFps = Number(value)

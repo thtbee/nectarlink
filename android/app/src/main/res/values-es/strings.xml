@@ -526,6 +526,7 @@
     <string name="pc_mirror_backspace">Retroceso</string>
     <string name="pc_mirror_quality_720p">720p</string>
     <string name="pc_mirror_quality_1080p">1080p</string>
+    <string name="pc_mirror_quality_1440p">1440p</string>
     <string name="pc_mirror_quality_desc">Calidad de transmisión: %1$s</string>
     <string name="pc_mirror_sound_on_phone">Sonido en el teléfono</string>
     <string name="pc_mirror_sound_on_phone_desc">El sonido del PC se reproduce aquí, como con Reproducir en el teléfono. El PC se silencia si está configurado para ello.</string>

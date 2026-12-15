@@ -146,6 +146,7 @@ import app.nectarlink.android.core.Device
 import app.nectarlink.android.core.WakeState
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.rememberScreenFrameRates
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -228,7 +229,8 @@ fun RemoteScreen(
     val canChooseSource = !device.isAndroid && (device.has("mirror.displays") || canShareWindows)
     var showStreamQuality by rememberSaveable(device.id) { mutableStateOf(false) }
     var streamResolution by rememberSaveable(device.id, defaultResolution) { mutableIntStateOf(defaultResolution) }
-    var streamFrameRate by rememberSaveable(device.id, defaultFrameRate) { mutableIntStateOf(defaultFrameRate) }
+    var requestedFrameRate by rememberSaveable(device.id, defaultFrameRate) { mutableIntStateOf(defaultFrameRate) }
+    val streamFrameRate = rememberScreenFrameRates().effective(requestedFrameRate)
     var access by remember(device.id) { mutableStateOf(Core.RemoteAccess.Allowed) }
     // In landscape the touchpad takes the screen, with its buttons under it.
     var touchpadOnlyChosen by rememberSaveable { mutableStateOf(true) }
@@ -530,7 +532,7 @@ fun RemoteScreen(
                             onDismiss = { showStreamQuality = false },
                         ) { resolution, frameRate ->
                             streamResolution = resolution
-                            streamFrameRate = frameRate
+                            requestedFrameRate = frameRate
                             showStreamQuality = false
                         }
                     }

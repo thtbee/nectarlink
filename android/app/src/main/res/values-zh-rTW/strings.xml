@@ -505,6 +505,7 @@
     <string name="pc_mirror_backspace">退格</string>
     <string name="pc_mirror_quality_720p">720p</string>
     <string name="pc_mirror_quality_1080p">1080p</string>
+    <string name="pc_mirror_quality_1440p">1440p</string>
     <string name="pc_mirror_quality_desc">串流畫質：%1$s</string>
     <string name="pc_mirror_sound_on_phone">在手機上播放聲音</string>
     <string name="pc_mirror_sound_on_phone_desc">和「在手機上播放」一樣，電腦的聲音會在這裡播放。如果電腦上設定了靜音，電腦會靜音。</string>
