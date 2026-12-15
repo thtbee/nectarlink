@@ -40,6 +40,14 @@ Item {
         pinned: []
     }
 
+    RailDeviceStack {
+        id: railStack
+        width: Theme.railWidth
+        height: 200
+        pinnedIds: ["dev-a"]
+        currentIndex: 0
+    }
+
     Loader {
         id: palette
         anchors.fill: parent
@@ -57,6 +65,8 @@ Item {
             topSheet.close()
             whatsNew.close()
             deviceMenu.close()
+            const railMenu = findChild(root.Window.contentItem, "railMenu")
+            if (railMenu) railMenu.close()
             palette.active = false
             Agents.confirmation = ""
             Agents.answers = []
@@ -77,6 +87,8 @@ Item {
             topSheet.close()
             whatsNew.close()
             deviceMenu.close()
+            const railMenu = findChild(root.Window.contentItem, "railMenu")
+            if (railMenu) railMenu.close()
             pageMenu.close()
             Agents.confirmation = ""
             Agents.answers = []
@@ -195,6 +207,43 @@ Item {
             keyClick(Qt.Key_Escape)
             verify(!topSheet.opened)
             compare(root.pageEscapes, 0)
+        }
+
+        function test_rail_menu_takes_escape_over_page_and_closes_when_covered() {
+            waitForRendering(railStack)
+            const railMenu = findChild(root.Window.contentItem, "railMenu")
+            verify(railMenu !== null)
+
+            pageMenu.openAt(anchorButton, 10, 10, [{ key: "a", label: "Action", icon: Icons.copy }])
+            verify(pageMenu.opened)
+
+            railStack.openMenu(anchorButton, 10, 10, "dev-a", false)
+            verify(railMenu.opened)
+            verify(ModalStack.top(root.Window.window) !== null)
+
+            // Esc closes the rail ContextMenu first without ambiguity with pageMenu or the page.
+            keyClick(Qt.Key_Escape)
+            verify(!railMenu.opened)
+            verify(ModalStack.top(root.Window.window) === null)
+            verify(pageMenu.opened)
+            compare(root.pageEscapes, 0)
+
+            keyClick(Qt.Key_Escape)
+            verify(!pageMenu.opened)
+            compare(root.pageEscapes, 0)
+
+            keyClick(Qt.Key_Escape)
+            compare(root.pageEscapes, 1)
+
+            // Opening a Sheet over the rail menu closes the rail menu.
+            railStack.openMenu(anchorButton, 10, 10, "dev-a", false)
+            verify(railMenu.opened)
+            topSheet.open()
+            verify(!railMenu.opened, "railMenu closes when covered by a sheet")
+            verify(topSheet.topmost)
+            keyClick(Qt.Key_Escape)
+            verify(!topSheet.opened)
+            compare(root.pageEscapes, 1)
         }
     }
 }

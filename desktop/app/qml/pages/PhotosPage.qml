@@ -535,7 +535,7 @@ Item {
     }
     Shortcut {
         sequence: "Esc"
-        enabled: page.photosActive && !page.actionDialogOpen && !photoMenu.opened
+        enabled: page.photosActive && !page.actionDialogOpen
             && !ModalStack.top(page.Window.window)
             && (page.viewerIndex >= 0 || page.selectedCount > 0 || page.selectMode)
         onActivated: {
