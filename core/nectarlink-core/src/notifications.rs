@@ -630,20 +630,23 @@ impl Shared {
 
     pub(crate) async fn notification_removed(&self, key: String) {
         let Some(app) = self.notifications.remove(&key) else { return };
+        let env = Envelope::new(types::NOTIFY_REMOVED, &NotifyKey { key: key.clone() }).ok();
         for session in self.live_sessions() {
-            session.sent_pictures().remove(&key);
-        }
-        let Ok(env) = Envelope::new(types::NOTIFY_REMOVED, &NotifyKey { key }) else { return };
-        for session in self.notification_targets() {
-            // A key names its app, so a hidden app's removals stay here too (#701).
-            if self.hidden_by(&session.peer).contains(&app) {
-                continue;
-            }
+            // Forgetting the sent pictures and sending the removal happen under the
+            // same lock as a post, so a post of the same key can't land in between.
             let _guard = session.notify_send.lock().await;
-            if session.notifications_held() {
+            session.sent_pictures().remove(&key);
+            // A key names its app, so a hidden app's removals stay here too (#701).
+            if !self.shows_notifications(&session.peer)
+                || !self.notifications_allowed(&session.peer)
+                || session.notifications_held()
+                || self.hidden_by(&session.peer).contains(&app)
+            {
                 continue;
             }
-            let _ = session.send(env.clone()).await;
+            if let Some(env) = &env {
+                let _ = session.send(env.clone()).await;
+            }
         }
     }
 

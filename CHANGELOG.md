@@ -32,6 +32,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Phone notifications keep their icons, and stay on the phone once you walk away.** Right as a
+  phone connected or refreshed its notifications, a list without the apps' icons could reach the
+  PC after the one with them, and a notification could still slip through to the PC just after the
+  phone said you'd walked away. Each PC now gets notification updates in the order they happen.
 - **Phone screen mirroring no longer stays frozen after using the phone's own screen recorder.**
   On Android 13 and older where mirroring falls back to Android's screen capture, starting the
   phone's screen recorder paused or stopped NectarLink's virtual display while the encoder kept
