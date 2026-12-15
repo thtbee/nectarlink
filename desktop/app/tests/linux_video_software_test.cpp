@@ -14,8 +14,9 @@ static void write_line(const std::filesystem::path& path, const char* value)
 static void sleeping_gpus_go_last()
 {
     char pattern[] = "/tmp/nectarlink-sysfs-XXXXXX";
-    assert(mkdtemp(pattern));
-    const std::filesystem::path sys = pattern;
+    const char* dir = mkdtemp(pattern);
+    assert(dir);
+    const std::filesystem::path sys = dir;
     assert(!nvidia_asleep(sys));
     const auto gpu = sys / "bus" / "pci" / "devices" / "0000:01:00.0";
     const auto audio = sys / "bus" / "pci" / "devices" / "0000:01:00.1";
@@ -43,9 +44,16 @@ static void sleeping_gpus_go_last()
     {
         std::string device;
         bool deferred = false;
+        int backend = 0;
     };
-    std::vector<Candidate> candidates{{"", true}, {"/dev/dri/renderD129", false}};
-    expand_deferred(candidates, 0);
+    std::vector<Candidate> candidates{{"", true, 7}, {"/dev/dri/renderD129", false, 3}};
+    expand_deferred(candidates, 0, {"0", "1"});
+    assert(candidates.size() == 3);
+    assert(candidates[0].device == "0" && !candidates[0].deferred && candidates[0].backend == 7);
+    assert(candidates[1].device == "1" && !candidates[1].deferred && candidates[1].backend == 7);
+    assert(candidates[2].device == "/dev/dri/renderD129" && candidates[2].backend == 3);
+    candidates = {{"", true, 7}, {"/dev/dri/renderD129", false, 3}};
+    expand_deferred(candidates, 0, {});
     assert(candidates.size() == 1 && candidates[0].device == "/dev/dri/renderD129");
 }
 

@@ -241,21 +241,28 @@ std::vector<HardwareDevice> hardware_devices(AVHWDeviceType type, const std::fil
     return devices;
 }
 
-// Replaces the deferred candidate at `at` with one per CUDA device, now that it
-// is about to be tried.
+// Replaces the deferred candidate at `at` with one per device in `ids`.
 template<typename Candidate>
-void expand_deferred(std::vector<Candidate>& candidates, size_t at)
+void expand_deferred(std::vector<Candidate>& candidates, size_t at, std::vector<std::string> ids)
 {
     const Candidate deferred = candidates[at];
     candidates.erase(candidates.begin() + static_cast<std::ptrdiff_t>(at));
     std::vector<Candidate> devices;
-    for (auto& id : video_devices(AV_HWDEVICE_TYPE_CUDA)) {
+    for (auto& id : ids) {
         Candidate candidate = deferred;
         candidate.device = std::move(id);
         candidate.deferred = false;
         devices.push_back(std::move(candidate));
     }
     candidates.insert(candidates.begin() + static_cast<std::ptrdiff_t>(at), devices.begin(), devices.end());
+}
+
+// Replaces the deferred candidate at `at` with one per CUDA device, now that it
+// is about to be tried.
+template<typename Candidate>
+void expand_deferred(std::vector<Candidate>& candidates, size_t at)
+{
+    expand_deferred(candidates, at, video_devices(AV_HWDEVICE_TYPE_CUDA));
 }
 
 struct DeviceOptions
