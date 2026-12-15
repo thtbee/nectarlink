@@ -307,6 +307,9 @@ fun HomeScreen(
     bottomInset: androidx.compose.ui.unit.Dp = 0.dp,
     /** A snackbar is up where the clip notice floats: the notice waits for it to go. */
     snackbarShowing: Boolean = false,
+    /** Persisted device ID chosen on Home, if any (#1469). */
+    selectedDeviceId: String? = null,
+    onSelectDevice: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -333,13 +336,13 @@ fun HomeScreen(
     val deviceCards = remember(state.devices, state.connectedOrder) {
         homeDeviceCards(state.devices, state.connectedOrder)
     }
-    var selectedDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
     val activeDevice = remember(deviceCards, selectedDeviceId) {
-        deviceCards.firstOrNull { it.id == selectedDeviceId } ?: deviceCards.firstOrNull()
+        resolveHomeDevice(deviceCards, selectedDeviceId)
     }
-    LaunchedEffect(activeDevice?.id) {
-        if (selectedDeviceId != activeDevice?.id) {
-            selectedDeviceId = activeDevice?.id
+    LaunchedEffect(deviceCards, selectedDeviceId) {
+        val reconciled = reconcileSelectedHomeDeviceId(selectedDeviceId, deviceCards)
+        if (reconciled != null && reconciled != selectedDeviceId) {
+            onSelectDevice(reconciled)
         }
     }
     val activeKind = if (activeDevice?.isAndroid == true) HomeDeviceKind.PEER else HomeDeviceKind.PC
@@ -557,7 +560,7 @@ fun HomeScreen(
                     DeviceChips(
                         devices = deviceCards,
                         selectedId = activeDevice?.id,
-                        onSelect = { selectedDeviceId = it },
+                        onSelect = onSelectDevice,
                     )
                 }
             }

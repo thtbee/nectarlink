@@ -1194,6 +1194,7 @@ private fun App(
                     val startWithoutAsking by app.nectarlink.android.service.PcAutoStart.pcs(context).collectAsStateWithLifecycle()
                     val hiveInviteShown by preferences.hiveInviteShown.collectAsStateWithLifecycle()
                     val communityInviteShown by preferences.communityInviteShown.collectAsStateWithLifecycle()
+                    val selectedHomeDeviceId by preferences.selectedHomeDeviceId.collectAsStateWithLifecycle()
                     val saveableStateHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
 
                     // Only apply top scaffold padding here so LazyColumns in HomeScreen/SettingsScreen
@@ -1426,6 +1427,8 @@ private fun App(
                                         // The clip notice floats just above the dock, and not under a snackbar (#1197).
                                         bottomInset = padding.calculateBottomPadding(),
                                         snackbarShowing = snackbar.currentSnackbarData != null,
+                                        selectedDeviceId = selectedHomeDeviceId,
+                                        onSelectDevice = preferences::updateSelectedHomeDeviceId,
                                         modifier = Modifier.fillMaxSize(),
                                     )
                                 }

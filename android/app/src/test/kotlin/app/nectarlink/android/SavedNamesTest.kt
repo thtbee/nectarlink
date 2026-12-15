@@ -285,6 +285,7 @@ class SavedNamesTest {
             Triple("ui.Preferences", "SCREEN_FRAME_RATE", "pc_screen_frame_rate"),
             Triple("ui.Preferences", "SCREEN_RESOLUTION", "pc_screen_resolution"),
             Triple("ui.Preferences", "SEED", "seed"),
+            Triple("ui.Preferences", "SELECTED_HOME_DEVICE_ID", "selected_home_device_id"),
             Triple("ui.Preferences", "SHOW_NOW_PLAYING", "show_now_playing"),
             Triple("ui.Preferences", "SUGGEST_CLIPBOARD_ACTIONS", "suggest_clipboard_actions"),
             Triple("ui.Preferences", "THEME", "theme"),

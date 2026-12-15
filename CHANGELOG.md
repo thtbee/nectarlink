@@ -32,6 +32,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Home remembers which device you picked.** Switching from Home to Control PC, Deck, Desk,
+  Webcam or Chat, or reopening the app, jumped back to the first paired device instead of the one
+  you chose. Your choice is now saved on the phone and only falls back to the first device if the
+  one you picked is no longer paired. Thanks to the reporter of
+  [#1469](https://github.com/thtbee/nectarlink/issues/1469).
 - **The phone says when the PC is on its hotspot.** A PC on the phone's own hotspot showed as just
   **Connected** on the phone's Home and widget. It now shows **On your hotspot**, as the PC's Home
   shows **Hotspot**. Thanks to the person who asked in
