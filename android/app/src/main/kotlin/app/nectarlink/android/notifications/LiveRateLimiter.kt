@@ -83,18 +83,22 @@ internal class LiveRateLimiter(
         }
 
         existing.pending = notification
+        val tightened = window < existing.windowMs
         existing.windowMs = minOf(existing.windowMs, window)
-        if (existing.runnable == null) {
+        if (existing.runnable == null || tightened) {
+            existing.runnable?.let(unschedule)
             val delayMs = (existing.windowMs - (now - existing.lastSentAtMs)).coerceAtLeast(1L)
-            val task = Runnable { flush(key) }
+            lateinit var task: Runnable
+            task = Runnable { flush(key, task) }
             existing.runnable = task
             schedule(task, delayMs)
         }
     }
 
     @Synchronized
-    private fun flush(key: String) {
+    private fun flush(key: String, task: Runnable) {
         val entry = entries[key] ?: return
+        if (entry.runnable !== task) return
         entry.runnable = null
         val latest = entry.pending ?: return
         entry.pending = null
