@@ -31,13 +31,22 @@ static void sleeping_gpus_go_last()
     write_line(intel / "power" / "runtime_status", "active");
     assert(nvidia_asleep(sys));
     const auto cuda = hardware_devices(AV_HWDEVICE_TYPE_CUDA, sys);
-    assert(cuda.size() == 1 && cuda[0].asleep && cuda[0].id.empty());
+    assert(cuda.size() == 1 && cuda[0].asleep && cuda[0].deferred);
     write_line(gpu / "power" / "runtime_status", "active");
     assert(!nvidia_asleep(sys));
     write_line(sys / "class" / "drm" / "renderD129" / "device" / "power" / "runtime_status", "suspended");
     assert(runtime_suspended(sys / "class" / "drm" / "renderD129" / "device"));
     assert(!runtime_suspended(sys / "class" / "drm" / "renderD128" / "device"));
     std::filesystem::remove_all(sys);
+
+    struct Candidate
+    {
+        std::string device;
+        bool deferred = false;
+    };
+    std::vector<Candidate> candidates{{"", true}, {"/dev/dri/renderD129", false}};
+    expand_deferred(candidates, 0);
+    assert(candidates.size() == 1 && candidates[0].device == "/dev/dri/renderD129");
 }
 
 int main(int argc, char** argv)

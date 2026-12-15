@@ -14,6 +14,7 @@ extern "C" {
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdio>
 #include <cstring>
 #include <dlfcn.h>
@@ -220,14 +221,16 @@ struct HardwareDevice
 {
     std::string id;
     bool asleep;
+    bool deferred = false;
 };
 
 // The devices to try for a backend, each with whether its GPU is asleep. A
-// sleeping NVIDIA GPU is not enumerated, since that takes cuInit: it gets one
-// default device, tried only after everything awake has failed.
+// sleeping NVIDIA GPU is not enumerated yet, since that takes cuInit: it gets
+// one deferred entry, expanded by expand_deferred() once everything awake has
+// failed.
 std::vector<HardwareDevice> hardware_devices(AVHWDeviceType type, const std::filesystem::path& sys = "/sys")
 {
-    if (type == AV_HWDEVICE_TYPE_CUDA && nvidia_asleep(sys)) return {{std::string(), true}};
+    if (type == AV_HWDEVICE_TYPE_CUDA && nvidia_asleep(sys)) return {{std::string(), true, true}};
     std::vector<HardwareDevice> devices;
     for (auto& id : video_devices(type)) {
         const bool render_node = type != AV_HWDEVICE_TYPE_CUDA && !id.empty();
@@ -236,6 +239,23 @@ std::vector<HardwareDevice> hardware_devices(AVHWDeviceType type, const std::fil
         devices.push_back({std::move(id), asleep});
     }
     return devices;
+}
+
+// Replaces the deferred candidate at `at` with one per CUDA device, now that it
+// is about to be tried.
+template<typename Candidate>
+void expand_deferred(std::vector<Candidate>& candidates, size_t at)
+{
+    const Candidate deferred = candidates[at];
+    candidates.erase(candidates.begin() + static_cast<std::ptrdiff_t>(at));
+    std::vector<Candidate> devices;
+    for (auto& id : video_devices(AV_HWDEVICE_TYPE_CUDA)) {
+        Candidate candidate = deferred;
+        candidate.device = std::move(id);
+        candidate.deferred = false;
+        devices.push_back(std::move(candidate));
+    }
+    candidates.insert(candidates.begin() + static_cast<std::ptrdiff_t>(at), devices.begin(), devices.end());
 }
 
 struct DeviceOptions
@@ -401,6 +421,7 @@ struct EncoderCandidate
     const AVCodec* codec;
     std::string device;
     bool low_power;
+    bool deferred = false;
 };
 
 struct EncoderBackend
@@ -436,7 +457,7 @@ struct EncoderSelection
             if (!codec) continue;
             for (const auto& device : hardware_devices(backend.device_type)) {
                 auto& list = device.asleep ? asleep : candidates;
-                list.push_back({codec, device.id, false});
+                list.push_back({codec, device.id, false, device.deferred});
                 if (backend.device_type == AV_HWDEVICE_TYPE_VAAPI)
                     list.push_back({codec, device.id, true});
             }
@@ -450,6 +471,10 @@ struct EncoderSelection
         current.reset();
         std::string failures;
         while (next_candidate < candidates.size()) {
+            if (candidates[next_candidate].deferred) {
+                expand_deferred(candidates, next_candidate);
+                continue;
+            }
             const auto& candidate = candidates[next_candidate++];
             try {
                 auto encoder = std::make_unique<Encoder>();
@@ -568,6 +593,7 @@ struct DecoderCandidate
 {
     AVCodecHWConfig configuration;
     std::string device;
+    bool deferred = false;
 };
 
 struct DecoderSelection
@@ -589,7 +615,7 @@ struct DecoderSelection
                 && configuration->device_type != AV_HWDEVICE_TYPE_VAAPI
                 && configuration->device_type != AV_HWDEVICE_TYPE_QSV) continue;
             for (const auto& device : hardware_devices(configuration->device_type))
-                (device.asleep ? asleep : candidates).push_back({*configuration, device.id});
+                (device.asleep ? asleep : candidates).push_back({*configuration, device.id, device.deferred});
         }
         candidates.insert(candidates.end(), asleep.begin(), asleep.end());
         select_next(true);
@@ -600,6 +626,10 @@ struct DecoderSelection
         current.reset();
         std::string failures;
         while (next_candidate < candidates.size()) {
+            if (candidates[next_candidate].deferred) {
+                expand_deferred(candidates, next_candidate);
+                continue;
+            }
             const auto& candidate = candidates[next_candidate++];
             try {
                 auto decoder = std::make_unique<Decoder>();
