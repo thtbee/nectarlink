@@ -1466,11 +1466,21 @@ async fn read_to_file(
     token: u64,
     stop: &AtomicBool,
 ) -> Result<(), Failed> {
-    let result = write_file(node, device, remote, dest, token, stop).await;
-    if result.is_err() {
+    let mut created = false;
+    let result = write_file(node, device, remote, dest, token, stop, &mut created).await;
+    if result.is_err() && created {
         let _ = tokio::fs::remove_file(dest).await;
     }
     result
+}
+
+async fn open_exclusive_dest(dest: &Path, created: &mut bool) -> std::io::Result<tokio::fs::File> {
+    if let Some(parent) = dest.parent() {
+        tokio::fs::create_dir_all(parent).await?;
+    }
+    let file = tokio::fs::OpenOptions::new().write(true).create_new(true).open(dest).await?;
+    *created = true;
+    Ok(file)
 }
 
 async fn write_file(
@@ -1480,14 +1490,12 @@ async fn write_file(
     dest: &Path,
     token: u64,
     stop: &AtomicBool,
+    created: &mut bool,
 ) -> Result<(), Failed> {
     use tokio::io::AsyncWriteExt;
 
     let (meta, mut recv) = node.storage_read_stream(device, remote, 0, None).await?;
-    if let Some(parent) = dest.parent() {
-        tokio::fs::create_dir_all(parent).await?;
-    }
-    let mut file = tokio::fs::File::create(dest).await?;
+    let mut file = open_exclusive_dest(dest, created).await?;
     let mut written = 0u64;
     while let Some(chunk) = recv.read_chunk(STREAM_CHUNK).await.map_err(|e| Error::Network(e.to_string()))? {
         if stop.load(Ordering::Relaxed) {
@@ -1556,7 +1564,9 @@ pub fn open_file(path: String) {
     let Some((device, node, token, stop)) = begin(JobKind::Open, entry.name.clone()) else { return };
     set_totals(token, 1, entry.size);
     core_host::spawn(async move {
-        let dir = open_dir().join(token.to_string());
+        // Fresh random folder per open so a copy left behind by an earlier run or
+        // crash never collides with `create_new(true)`.
+        let dir = open_dir().join(drag_folder_name());
         let dest = dir.join(local_name(&entry.name));
         let result = read_to_file(&node, device, path.clone(), &dest, token, &stop).await;
         finish(token);
@@ -1780,13 +1790,16 @@ struct DownloadPlan {
 }
 
 /// A free name in `dir` for `name`, not one already planned.
-fn reserve(dir: &Path, name: &str, taken: &mut HashSet<PathBuf>) -> PathBuf {
+fn reserve(dir: &Path, name: &str, taken: &mut HashSet<(PathBuf, String)>) -> PathBuf {
     let free = free_name(&local_name(name), |n| {
-        let path = dir.join(n);
-        taken.contains(&path) || path.exists()
+        if taken.contains(&(dir.to_path_buf(), n.to_lowercase())) {
+            return true;
+        }
+        // `symlink_metadata` sees broken symlinks too, unlike `Path::exists`.
+        std::fs::symlink_metadata(dir.join(n)).is_ok()
     });
-    let path = dir.join(free);
-    taken.insert(path.clone());
+    let path = dir.join(&free);
+    taken.insert((dir.to_path_buf(), free.to_lowercase()));
     path
 }
 
@@ -2898,5 +2911,85 @@ mod tests {
         assert_eq!(DeleteReport::default().message(), None, "nothing done, nothing said");
         let report = DeleteReport { untrashable: vec!["a.pdf".into()], ..DeleteReport::default() };
         assert_eq!(report.message(), None, "what waits is asked about in the list");
+    }
+
+    #[test]
+    fn reserve_avoids_case_only_collisions_and_dangling_symlinks() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut taken = HashSet::new();
+
+        // Files and folders differing only in case get numbered names so saving on
+        // Windows or macOS never silently overwrites or merges them.
+        let first = reserve(dir.path(), "Notes.txt", &mut taken);
+        let second = reserve(dir.path(), "notes.txt", &mut taken);
+        assert_eq!(first, dir.path().join("Notes.txt"));
+        assert_eq!(second, dir.path().join("notes (2).txt"));
+
+        let folder_a = reserve(dir.path(), "Work", &mut taken);
+        let folder_b = reserve(dir.path(), "work", &mut taken);
+        assert_eq!(folder_a, dir.path().join("Work"));
+        assert_eq!(folder_b, dir.path().join("work (2)"));
+
+        // A dangling symlink (or broken NTFS junction on Windows) is treated as
+        // occupied rather than overwritten/followed.
+        let link = dir.path().join("report.txt");
+        let missing_target = dir.path().join("nonexistent-target.txt");
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&missing_target, &link).unwrap();
+            assert!(!link.exists());
+            let reserved = reserve(dir.path(), "report.txt", &mut taken);
+            assert_eq!(reserved, dir.path().join("report (2).txt"));
+        }
+        #[cfg(windows)]
+        {
+            let target_dir = dir.path().join("temp-junction-target");
+            std::fs::create_dir(&target_dir).unwrap();
+            let junction = dir.path().join("linked-folder");
+            let status = std::process::Command::new("cmd")
+                .args(["/C", "mklink", "/J"])
+                .arg(&junction)
+                .arg(&target_dir)
+                .status()
+                .unwrap();
+            assert!(status.success());
+            std::fs::remove_dir(&target_dir).unwrap();
+            assert!(!junction.exists(), "junction target is gone");
+            let reserved = reserve(dir.path(), "linked-folder", &mut taken);
+            assert_eq!(reserved, dir.path().join("linked-folder (2)"));
+            if std::os::windows::fs::symlink_file(&missing_target, &link).is_ok() {
+                let reserved = reserve(dir.path(), "report.txt", &mut taken);
+                assert_eq!(reserved, dir.path().join("report (2).txt"));
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn open_exclusive_dest_refuses_existing_file_and_dangling_symlink_without_touching_them() {
+        let dir = tempfile::tempdir().unwrap();
+        let existing = dir.path().join("keep.txt");
+        std::fs::write(&existing, b"original").unwrap();
+
+        let mut created = false;
+        let err = open_exclusive_dest(&existing, &mut created).await.unwrap_err();
+        assert_eq!(err.kind(), std::io::ErrorKind::AlreadyExists);
+        assert!(!created, "pre-existing file must not be marked created for error cleanup");
+        assert_eq!(std::fs::read(&existing).unwrap(), b"original");
+
+        let fresh = dir.path().join("sub").join("fresh.txt");
+        let _file = open_exclusive_dest(&fresh, &mut created).await.unwrap();
+        assert!(created);
+
+        #[cfg(unix)]
+        {
+            let outside = dir.path().join("outside-target.txt");
+            let dangling = dir.path().join("dangling.txt");
+            std::os::unix::fs::symlink(&outside, &dangling).unwrap();
+            let mut link_created = false;
+            let err = open_exclusive_dest(&dangling, &mut link_created).await.unwrap_err();
+            assert_eq!(err.kind(), std::io::ErrorKind::AlreadyExists);
+            assert!(!link_created);
+            assert!(!outside.exists(), "dangling symlink target must never be created");
+        }
     }
 }
