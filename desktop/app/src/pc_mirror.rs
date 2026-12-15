@@ -373,6 +373,11 @@ mod imp {
                 notify_stopped(previous.peer, previous.camera);
             }
         }
+        // The core learns which view this is also when this PC's Allow started
+        // it, so the phone's stop ends the right one-time allow.
+        if let Some(node) = core_host::node() {
+            node.set_pc_camera_view(peer, options.camera);
+        }
         core_host::host().hub.changed(crate::state::Changes::REMOTE);
         core_host::refresh_capabilities();
         // The pen tablet is made for this screen once the phone says it has a

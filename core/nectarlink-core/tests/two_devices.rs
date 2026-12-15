@@ -10865,7 +10865,24 @@ async fn a_phone_views_the_pcs_webcam_only_from_a_pc_that_offers_it() {
     let again = with_timeout("the webcam again", phone.node.mirror_start(pc_id, options.clone())).await;
     assert!(matches!(again, Err(Error::Denied)), "{again:?}");
     let screen = MirrorStart { camera: false, ..options.clone() };
-    with_timeout("the screen, still allowed once", phone.node.mirror_start(pc_id, screen)).await.unwrap();
+    with_timeout("the screen, still allowed once", phone.node.mirror_start(pc_id, screen.clone()))
+        .await
+        .unwrap();
+
+    // The PC's Allow starts the webcam itself (the phone doesn't ask again):
+    // the phone's stop still ends the webcam's one-time allow, not the screen's.
+    pc.node.set_pc_camera_session_allowed(phone_id, true);
+    pc.node.set_pc_camera_view(phone_id, true);
+    with_timeout("stop the webcam the PC allowed", phone.node.mirror_stop(pc_id, MIRROR_SCREEN)).await;
+    with_timeout("the PC stops again", async {
+        while pc.platform.mirror_asks.lock().unwrap().iter().filter(|a| *a == "stop 0").count() < 2 {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await;
+    let again = with_timeout("the webcam once more", phone.node.mirror_start(pc_id, options.clone())).await;
+    assert!(matches!(again, Err(Error::Denied)), "{again:?}");
+    with_timeout("the screen, allowed once still", phone.node.mirror_start(pc_id, screen)).await.unwrap();
 
     // A PC without a webcam to share says so before asking: no prompt, no screen instead.
     let mut old_pc = device_with("Laptop", DeviceKind::Desktop, &[MIRROR_CAPTURE]).await;

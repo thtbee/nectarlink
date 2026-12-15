@@ -3956,6 +3956,18 @@ impl Node {
         }
     }
 
+    /// Says whether `peer` views this PC's webcam (`camera`) or its screen,
+    /// for a view this PC started itself (its Allow on the consent prompt):
+    /// the phone's stop then ends that view's own one-time allow.
+    pub fn set_pc_camera_view(&self, peer: DeviceId, camera: bool) {
+        let mut views = lock(&self.shared.pc_camera_views);
+        if camera {
+            views.insert(peer);
+        } else {
+            views.remove(&peer);
+        }
+    }
+
     /// Brings both sides in line after the user allowed or stopped
     /// notifications for a device.
     fn notifications_toggled(&self, peer: DeviceId, enabled: bool) {
