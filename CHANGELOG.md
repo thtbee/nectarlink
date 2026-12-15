@@ -40,6 +40,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Folder sync updates files on the phone again.** On some phones a file the PC changed never
+  reached the phone, and sync kept retrying it with "can't put the copy in place". The phone now
+  replaces the file that's there
+  ([#1495](https://github.com/thtbee/nectarlink/issues/1495)).
 - **The phone app no longer closes over an unusual notification.** On some phones, Android 16 in
   particular, a notification missing a field closed NectarLink while it read it. Such a
   notification is now skipped and the rest still reach the PC
