@@ -65,10 +65,16 @@ object Crashes {
         save(
             crashes,
             record.copy(
-                location = if (method == null) record.location else cut("Platform.$method < ${record.location}"),
+                location = if (method == null) record.location else fatalLocation(method, record.location),
                 memory = memory,
             ),
         )
+    }
+
+    /** Formats [method] ahead of [location], prefixing `Platform.` for unqualified Platform methods. */
+    private fun fatalLocation(method: String, location: String): String {
+        val prefix = if ('.' in method) method else "Platform.$method"
+        return cut("$prefix < $location")
     }
 
     /** The breadcrumb [fatal] leaves: the `Platform` method and its error, kept without allocating. */
@@ -80,9 +86,9 @@ object Crashes {
 
     /**
      * Keeps a record of [error], a `VirtualMachineError` thrown in the
-     * core's call to `Platform.`[method] and about to be thrown on to the
-     * core, which can't say where it came from. [method] must be a constant.
-     * Never throws: the heap may be full.
+     * core's call to [method] (`Platform.` is prefixed when unqualified) and
+     * about to be thrown on to the core, which can't say where it came from.
+     * [method] must be a constant. Never throws: the heap may be full.
      */
     fun fatal(context: Context, method: String, error: VirtualMachineError) {
         // The breadcrumb first: two field writes, nothing allocated.
@@ -98,7 +104,7 @@ object Crashes {
             )
             save(
                 dir(context).resolve("crashes"),
-                record.copy(location = cut("Platform.$method < ${record.location}"), memory = memory),
+                record.copy(location = fatalLocation(method, record.location), memory = memory),
             )
             recordedFatal = error
         } catch (_: Throwable) {

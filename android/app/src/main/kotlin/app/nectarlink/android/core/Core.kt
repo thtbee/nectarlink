@@ -598,7 +598,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 usbPort = 53319u.toUShort(),
             )
             val started = try {
-                NectarlinkNode.start(options, GuardedPlatform(context, platform), KeystoreKeyProtector(), this@Core)
+                NectarlinkNode.start(options, GuardedPlatform(context, platform), KeystoreKeyProtector(context), this@Core)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -1098,10 +1098,19 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     val recordings = RecordingsStore(this.context)
 
     // An exception here would reach the core as a panic: caught and recorded instead.
+    // A VirtualMachineError (e.g. OutOfMemoryError) is recorded before rethrowing, as
+    // GuardedPlatform does (#1491).
     override fun onEvent(event: Event) {
         try {
             handle(event)
-        } catch (e: Exception) {
+        } catch (e: VirtualMachineError) {
+            try {
+                app.nectarlink.android.diag.Crashes.fatal(context, "Core.onEvent", e)
+            } catch (_: Throwable) {
+                // The heap may be full: the error itself matters more.
+            }
+            throw e
+        } catch (e: Throwable) {
             app.nectarlink.android.diag.Crashes.caught(context, "Core.onEvent", e)
         }
     }
