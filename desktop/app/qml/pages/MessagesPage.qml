@@ -601,6 +601,7 @@ Item {
     // Escape lets go of what a menu, a sheet or a selection has, then leaves the conversation.
     readonly property bool escapeFree: !menu.opened && !deleteSheet.opened && !msgImagePreviewSheet.opened
         && !phonePicker.opened && !page.attachMenuOpen && !threadSel.active && !msgSel.active
+        && !ModalStack.top(page.Window.window)
     Shortcut {
         sequence: "Esc"
         enabled: page.active && page.escapeFree && (!!page.openThread || page.composing)
@@ -609,7 +610,8 @@ Item {
     Shortcut {
         sequence: "Esc"
         enabled: page.active && !menu.opened && !deleteSheet.opened && !msgImagePreviewSheet.opened
-            && !phonePicker.opened && !page.attachMenuOpen && (threadSel.active || msgSel.active)
+            && !phonePicker.opened && !page.attachMenuOpen && !ModalStack.top(page.Window.window)
+            && (threadSel.active || msgSel.active)
         onActivated: {
             if (msgSel.active)
                 msgSel.clear()
@@ -2601,7 +2603,7 @@ Item {
 
         Shortcut {
             sequence: "Esc"
-            enabled: page.active && page.attachMenuOpen
+            enabled: page.active && page.attachMenuOpen && !ModalStack.top(page.Window.window)
             onActivated: page.attachMenuOpen = false
         }
         MouseArea {

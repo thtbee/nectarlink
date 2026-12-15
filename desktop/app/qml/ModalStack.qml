@@ -6,6 +6,7 @@ QtObject {
     property var layers: []
 
     function top(win) {
+        if (!win) return null
         for (let i = layers.length - 1; i >= 0; --i)
             if (layers[i] && layers[i].modalWindow === win)
                 return layers[i]

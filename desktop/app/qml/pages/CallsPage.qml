@@ -159,7 +159,7 @@ Item {
     }
     Shortcut {
         sequence: "Esc"
-        enabled: page.active && (page.selectedContact !== null || search.text.length > 0)
+        enabled: page.active && !ModalStack.top(page.Window.window) && (page.selectedContact !== null || search.text.length > 0)
         onActivated: {
             if (search.text.length > 0)
                 search.text = ""

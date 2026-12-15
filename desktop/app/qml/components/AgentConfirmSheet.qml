@@ -56,7 +56,7 @@ Sheet {
     Timer { id: armTimer; interval: 1000; onTriggered: sheet.armed = true }
     Shortcut {
         sequence: "Esc"
-        enabled: sheet.opened && sheet.request !== null
+        enabled: sheet.topmost && sheet.request !== null
         onActivated: Agents.answer(sheet.request.id, "deny")
     }
 

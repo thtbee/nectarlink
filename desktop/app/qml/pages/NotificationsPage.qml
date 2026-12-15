@@ -129,7 +129,8 @@ Item {
     }
     Shortcut {
         sequence: "Esc"
-        enabled: page.active && !appSheet.opened && !imagePreviewSheet.opened && (page.confirmClearAll || searchInput.text.length > 0)
+        enabled: page.active && !appSheet.opened && !imagePreviewSheet.opened
+            && !ModalStack.top(page.Window.window) && (page.confirmClearAll || searchInput.text.length > 0)
         onActivated: {
             if (page.confirmClearAll)
                 page.confirmClearAll = false

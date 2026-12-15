@@ -5,9 +5,13 @@ import app.nectarlink
 // The paired devices in a card by the navigation rail, to pick the one the
 // pages show, and to pin them to the rail (#873). A click anywhere else, or
 // Escape, closes it.
-Item {
+ModalLayer {
     id: menu
     property bool opened: false
+    modalActive: opened && visible
+    initialFocus: card
+    closesWhenCovered: true
+    onCoveredByModal: close()
     // The device shown (a row of DeviceList).
     property int current: 0
     // What's waiting on each device, by device ID.
@@ -41,7 +45,10 @@ Item {
         opened = true
         card.forceActiveFocus(Qt.PopupFocusReason)
     }
-    function close() { opened = false }
+    function close() {
+        opened = false
+        rowMenu.close()
+    }
     function isPinned(deviceId) { return pinned.indexOf(deviceId) >= 0 }
     function togglePin(deviceId) {
         Preferences.setRailPinned(deviceId, !isPinned(deviceId))
@@ -53,7 +60,7 @@ Item {
 
     Shortcut {
         sequence: "Esc"
-        enabled: menu.opened && !rowMenu.opened
+        enabled: menu.topmost && !rowMenu.opened
         onActivated: menu.close()
     }
 
@@ -324,6 +331,7 @@ Item {
     // A row's right-click menu: pin or unpin it.
     ContextMenu {
         id: rowMenu
+        objectName: "deviceRowMenu"
         property string deviceId: ""
         // The row to give keyboard focus back to, when the keyboard opened it.
         property Item returnTo: null

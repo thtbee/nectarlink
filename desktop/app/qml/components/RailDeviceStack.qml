@@ -312,17 +312,29 @@ Item {
         font: nameProbe.font
     }
 
-    // Over the whole window, as the pages' own menus are.
-    ContextMenu {
-        id: menu
-        objectName: "railMenu"
+    // Over the whole window, as the pages' own menus are, and tracked in
+    // ModalStack so page-level Escape shortcuts stand down while it's open.
+    ModalLayer {
+        id: menuLayer
         parent: stack.Window.contentItem ? stack.Window.contentItem : stack
-        onChosen: (key) => stack.act(key, stack.menuDeviceId)
-        onOpenedChanged: {
-            if (!opened && stack.menuByKeyboard) {
-                const id = stack.menuDeviceId
-                stack.menuByKeyboard = false
-                Qt.callLater(() => stack.focusDevice(id))
+        anchors.fill: parent
+        z: 70
+        visible: menu.opened
+        modalActive: menu.opened && visible
+        initialFocus: menu
+        closesWhenCovered: true
+        onCoveredByModal: menu.close()
+
+        ContextMenu {
+            id: menu
+            objectName: "railMenu"
+            onChosen: (key) => stack.act(key, stack.menuDeviceId)
+            onOpenedChanged: {
+                if (!opened && stack.menuByKeyboard) {
+                    const id = stack.menuDeviceId
+                    stack.menuByKeyboard = false
+                    Qt.callLater(() => stack.focusDevice(id))
+                }
             }
         }
     }

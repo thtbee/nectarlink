@@ -6,11 +6,15 @@ import app.nectarlink
 // one short line per change since the last look, grouped New, Changed and
 // Fixed, and a link to the full release notes. It never opens by itself: a
 // dot on the button says there's something new, and opening it clears that.
-Item {
+ModalLayer {
     id: panel
     anchors.fill: parent
     z: 120
     visible: opened || fade.running
+    modalActive: opened && visible
+    initialFocus: card
+    closesWhenCovered: true
+    onCoveredByModal: close()
 
     property Item anchorItem
     property bool opened: false
@@ -56,6 +60,8 @@ Item {
     function close(keyboard) {
         if (!opened)
             return
+        if (keyboard !== true)
+            previousFocus = null
         opened = false
         if (keyboard === true && anchorItem)
             anchorItem.forceActiveFocus(Qt.TabFocusReason)
@@ -65,7 +71,7 @@ Item {
 
     Shortcut {
         sequence: "Esc"
-        enabled: panel.opened
+        enabled: panel.topmost
         onActivated: panel.close(true)
     }
 
