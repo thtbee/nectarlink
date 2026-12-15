@@ -5986,7 +5986,7 @@ async fn linux_unlock_round_trip_binds_the_paired_devices_and_account() {
     };
     drop(cancelled);
     let retry_challenge = LinuxUnlockChallenge { nonce: [0x58; 32], ..challenge };
-    let retry = tokio::time::timeout(Duration::from_secs(1), async {
+    let retry = with_timeout("cancelled phone prompt releases the slot", async {
         loop {
             match pc.node.linux_unlock_sign(retry_challenge).await {
                 Err(Error::Denied) => tokio::time::sleep(Duration::from_millis(25)).await,
@@ -5996,7 +5996,7 @@ async fn linux_unlock_round_trip_binds_the_paired_devices_and_account() {
     })
     .await;
     let _ = resume.send(());
-    let retry = retry.expect("cancelled phone prompt should release the slot").unwrap();
+    let retry = retry.unwrap();
     key.verify(&retry_challenge.signing_bytes(), &retry).unwrap();
 
     let (started, wait_started) = tokio::sync::oneshot::channel();
@@ -9277,20 +9277,23 @@ async fn data_retention_counts_and_clear_all_local_data_preserves_pairing_and_se
     phone.node.shutdown().await;
 }
 
-fn free_tcp_port() -> u16 {
-    std::net::TcpListener::bind("127.0.0.1:0")
-        .expect("bind ephemeral port")
-        .local_addr()
-        .expect("local addr")
-        .port()
-}
-
-async fn start_localsend_in(dir: TempDir, name: &'static str, kind: DeviceKind, port: u16) -> TestDevice {
+async fn start_localsend_in(
+    dir: TempDir,
+    name: &'static str,
+    kind: DeviceKind,
+    port: Option<u16>,
+) -> TestDevice {
     init_logging();
     let mut config = NodeConfig::new(dir.path(), info(name, kind), "0.0.1-test");
     config.lan_discovery = false;
     config.away_mode = false;
-    config.localsend_port = port;
+    match port {
+        Some(port) => config.localsend_port = port,
+        None => {
+            config.localsend_port = 0;
+            config.localsend_ephemeral_port = true;
+        }
+    }
     config.key_protector = Some(Arc::new(PlainKeyProtector));
     config.capabilities = vec!["media.control".into()];
     let platform = Arc::new(RecordingPlatform::default());
@@ -9299,11 +9302,21 @@ async fn start_localsend_in(dir: TempDir, name: &'static str, kind: DeviceKind, 
     TestDevice { node, events, platform, dir, name }
 }
 
+async fn wait_localsend_receiving(dev: &TestDevice) -> u16 {
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !dev.node.localsend_receiving() && tokio::time::Instant::now() < deadline {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(dev.node.localsend_receiving(), "{}: LocalSend server did not start receiving", dev.name);
+    let port = dev.node.localsend_bound_port();
+    assert_ne!(port, 0, "{}: LocalSend bound port must be non-zero", dev.name);
+    port
+}
+
 #[tokio::test]
 async fn localsend_is_off_by_default_and_persists_setting() {
     let dir = tempfile::tempdir().unwrap();
-    let port1 = free_tcp_port();
-    let mut dev = start_localsend_in(dir, "PC", DeviceKind::Desktop, port1).await;
+    let mut dev = start_localsend_in(dir, "PC", DeviceKind::Desktop, None).await;
 
     assert!(!dev.node.localsend_enabled());
     assert!(!dev.node.localsend_receiving());
@@ -9316,28 +9329,14 @@ async fn localsend_is_off_by_default_and_persists_setting() {
     })
     .await;
     assert!(dev.node.localsend_enabled());
-    // Wait up to 2s for the background TCP listener to bind and set receiving=true.
-    for _ in 0..40 {
-        if dev.node.localsend_receiving() {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    assert!(dev.node.localsend_receiving());
+    let _ = wait_localsend_receiving(&dev).await;
 
     let dir = dev.dir;
     dev.node.shutdown().await;
 
-    let port2 = free_tcp_port();
-    let dev2 = start_localsend_in(dir, "PC", DeviceKind::Desktop, port2).await;
+    let dev2 = start_localsend_in(dir, "PC", DeviceKind::Desktop, None).await;
     assert!(dev2.node.localsend_enabled(), "enabled state must persist across restarts");
-    for _ in 0..40 {
-        if dev2.node.localsend_receiving() {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    assert!(dev2.node.localsend_receiving(), "server must start automatically when persisted enabled");
+    let _ = wait_localsend_receiving(&dev2).await;
     dev2.node.shutdown().await;
 }
 
@@ -9345,7 +9344,7 @@ async fn localsend_is_off_by_default_and_persists_setting() {
 #[tokio::test(flavor = "multi_thread")]
 async fn localsend_turns_on_from_a_thread_outside_the_runtime() {
     let dir = tempfile::tempdir().unwrap();
-    let mut dev = start_localsend_in(dir, "PC", DeviceKind::Desktop, free_tcp_port()).await;
+    let mut dev = start_localsend_in(dir, "PC", DeviceKind::Desktop, None).await;
     let node = dev.node.clone();
     std::thread::spawn(move || {
         node.set_localsend_enabled(true).unwrap();
@@ -9353,13 +9352,7 @@ async fn localsend_turns_on_from_a_thread_outside_the_runtime() {
     })
     .join()
     .expect("turning LocalSend on outside the runtime doesn't panic");
-    for _ in 0..40 {
-        if dev.node.localsend_receiving() {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    assert!(dev.node.localsend_receiving());
+    let _ = wait_localsend_receiving(&dev).await;
     dev.node.set_localsend_enabled(false).unwrap();
     wait_for(&mut dev, "localsend changed event", |e| match e {
         NodeEvent::LocalSendChanged => Some(()),
@@ -9375,7 +9368,7 @@ async fn localsend_coexists_when_port_is_already_bound() {
     let port = occupied.local_addr().unwrap().port();
 
     let dir = tempfile::tempdir().unwrap();
-    let dev = start_localsend_in(dir, "PC", DeviceKind::Desktop, port).await;
+    let dev = start_localsend_in(dir, "PC", DeviceKind::Desktop, Some(port)).await;
     dev.node.set_localsend_enabled(true).unwrap();
     tokio::time::sleep(Duration::from_millis(150)).await;
 
@@ -9393,19 +9386,11 @@ async fn localsend_coexists_when_port_is_already_bound() {
 /// as a LocalSend device nearby too, until it's unpaired.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_paired_device_is_left_out_of_localsend_nearby() {
-    let pc_port = free_tcp_port();
-    let phone_port = free_tcp_port();
-    let mut pc = start_localsend_in(tempfile::tempdir().unwrap(), "PC", DeviceKind::Desktop, pc_port).await;
-    let mut phone =
-        start_localsend_in(tempfile::tempdir().unwrap(), "Pixel", DeviceKind::Phone, phone_port).await;
+    let mut pc = start_localsend_in(tempfile::tempdir().unwrap(), "PC", DeviceKind::Desktop, None).await;
+    let mut phone = start_localsend_in(tempfile::tempdir().unwrap(), "Pixel", DeviceKind::Phone, None).await;
     pc.node.set_localsend_enabled(true).unwrap();
     phone.node.set_localsend_enabled(true).unwrap();
-    for _ in 0..40 {
-        if phone.node.localsend_receiving() {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
+    let phone_port = wait_localsend_receiving(&phone).await;
     pair_qr(&mut pc, &mut phone).await;
     let phone_id = phone.node.device_id();
 
@@ -9429,25 +9414,14 @@ async fn a_paired_device_is_left_out_of_localsend_nearby() {
 
 #[tokio::test]
 async fn localsend_discovers_peer_requires_accept_and_transfers_files_over_https() {
-    let sender_port = free_tcp_port();
-    let receiver_port = free_tcp_port();
     let mut sender =
-        start_localsend_in(tempfile::tempdir().unwrap(), "Phone Sender", DeviceKind::Phone, sender_port)
-            .await;
+        start_localsend_in(tempfile::tempdir().unwrap(), "Phone Sender", DeviceKind::Phone, None).await;
     let mut receiver =
-        start_localsend_in(tempfile::tempdir().unwrap(), "PC Receiver", DeviceKind::Desktop, receiver_port)
-            .await;
+        start_localsend_in(tempfile::tempdir().unwrap(), "PC Receiver", DeviceKind::Desktop, None).await;
 
     sender.node.set_localsend_enabled(true).unwrap();
     receiver.node.set_localsend_enabled(true).unwrap();
-    // Generous: on a busy runner the server can take a while to start.
-    for _ in 0..200 {
-        if receiver.node.localsend_receiving() {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    assert!(receiver.node.localsend_receiving());
+    let receiver_port = wait_localsend_receiving(&receiver).await;
 
     let peer = sender
         .node
@@ -9592,17 +9566,10 @@ fn part_files(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
 /// partly arrived, no staged parts, and no session (#72 audit).
 #[tokio::test]
 async fn localsend_refuses_duplicate_ids_and_records_a_cancelled_partial_delivery() {
-    let port = free_tcp_port();
     let mut receiver =
-        start_localsend_in(tempfile::tempdir().unwrap(), "PC Receiver", DeviceKind::Desktop, port).await;
+        start_localsend_in(tempfile::tempdir().unwrap(), "PC Receiver", DeviceKind::Desktop, None).await;
     receiver.node.set_localsend_enabled(true).unwrap();
-    for _ in 0..40 {
-        if receiver.node.localsend_receiving() {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    assert!(receiver.node.localsend_receiving());
+    let port = wait_localsend_receiving(&receiver).await;
 
     let (status, _) = localsend_request(
         port,
@@ -9678,17 +9645,10 @@ async fn localsend_refuses_duplicate_ids_and_records_a_cancelled_partial_deliver
 }
 
 async fn start_receiving_localsend() -> (TestDevice, u16) {
-    let port = free_tcp_port();
     let receiver =
-        start_localsend_in(tempfile::tempdir().unwrap(), "PC Receiver", DeviceKind::Desktop, port).await;
+        start_localsend_in(tempfile::tempdir().unwrap(), "PC Receiver", DeviceKind::Desktop, None).await;
     receiver.node.set_localsend_enabled(true).unwrap();
-    for _ in 0..40 {
-        if receiver.node.localsend_receiving() {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    assert!(receiver.node.localsend_receiving());
+    let port = wait_localsend_receiving(&receiver).await;
     (receiver, port)
 }
 
@@ -9764,23 +9724,14 @@ async fn localsend_limits_waiting_prompts_per_sender() {
 
 #[tokio::test]
 async fn localsend_declining_transfer_returns_denied_to_sender() {
-    let sender_port = free_tcp_port();
-    let receiver_port = free_tcp_port();
     let mut sender =
-        start_localsend_in(tempfile::tempdir().unwrap(), "Phone Sender", DeviceKind::Phone, sender_port)
-            .await;
+        start_localsend_in(tempfile::tempdir().unwrap(), "Phone Sender", DeviceKind::Phone, None).await;
     let mut receiver =
-        start_localsend_in(tempfile::tempdir().unwrap(), "PC Receiver", DeviceKind::Desktop, receiver_port)
-            .await;
+        start_localsend_in(tempfile::tempdir().unwrap(), "PC Receiver", DeviceKind::Desktop, None).await;
 
     sender.node.set_localsend_enabled(true).unwrap();
     receiver.node.set_localsend_enabled(true).unwrap();
-    for _ in 0..40 {
-        if receiver.node.localsend_receiving() {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
+    let receiver_port = wait_localsend_receiving(&receiver).await;
 
     let peer = sender.node.probe_localsend_peer("127.0.0.1", receiver_port).await.unwrap();
 
@@ -14327,7 +14278,12 @@ async fn the_same_state_sent_over_and_over_is_held_to_a_few_copies() {
     };
     // Up to four copies of the unchanged state, the change, and possibly the
     // phone's send of its current state as the new session starts, which can
-    // land after the change on a slow runner.
+    // land after the change on a slow runner (and still be in transit when
+    // `wait_for` returns on the changed state).
+    until("every phone.toggles sent reached the PC", || {
+        toggles_sent(&pc, phone_id) == toggles_sent(&phone, pc_id)
+    })
+    .await;
     let sent = toggles_sent(&phone, pc_id);
     assert!(sent <= 6, "40 unchanged copies and one change went as {sent} messages");
     assert_eq!(toggles_sent(&pc, phone_id), sent, "what went out is what came in");

@@ -60,6 +60,10 @@ pub struct NodeConfig {
     /// on one machine also have.
     #[cfg(feature = "test-support")]
     pub pin_first_path: bool,
+    /// Tests only (the `test-support` feature): bind LocalSend to port `0` so
+    /// the OS picks a free port atomically rather than mapping `0` to `53317`.
+    #[cfg(feature = "test-support")]
+    pub localsend_ephemeral_port: bool,
 }
 
 /// The congestion controller for connections.
@@ -158,6 +162,8 @@ impl NodeConfig {
             transport: TransportTuning::from_env(),
             #[cfg(feature = "test-support")]
             pin_first_path: false,
+            #[cfg(feature = "test-support")]
+            localsend_ephemeral_port: false,
         }
     }
 }

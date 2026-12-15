@@ -591,6 +591,13 @@ impl LocalSendState {
         *self.bound_port.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    #[cfg(feature = "test-support")]
+    pub fn with_ephemeral_port(mut self) -> Self {
+        self.configured_port = 0;
+        *self.bound_port.lock().unwrap_or_else(|e| e.into_inner()) = 0;
+        self
+    }
+
     pub fn set_enabled(&self, shared: &Arc<Shared>, enabled: bool) -> Result<()> {
         let stored = StoredLocalSendState {
             enabled,
@@ -684,7 +691,9 @@ impl LocalSendState {
         let port = self.configured_port;
         tokio::spawn(async move {
             if let Some(s) = weak.upgrade() {
-                let _ = probe_peer(&s, "127.0.0.1", port).await;
+                if port != 0 {
+                    let _ = probe_peer(&s, "127.0.0.1", port).await;
+                }
                 if port != LOCALSEND_DEFAULT_PORT {
                     let _ = probe_peer(&s, "127.0.0.1", LOCALSEND_DEFAULT_PORT).await;
                 }
@@ -793,7 +802,9 @@ impl LocalSendState {
 
             if let Some(s) = weak.upgrade() {
                 send_multicast_announcement(&s, &udp, bound_port, receiving).await;
-                let _ = probe_peer(&s, "127.0.0.1", configured_port).await;
+                if configured_port != 0 {
+                    let _ = probe_peer(&s, "127.0.0.1", configured_port).await;
+                }
                 if configured_port != LOCALSEND_DEFAULT_PORT {
                     let _ = probe_peer(&s, "127.0.0.1", LOCALSEND_DEFAULT_PORT).await;
                 }

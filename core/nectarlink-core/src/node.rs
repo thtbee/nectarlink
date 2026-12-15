@@ -2855,6 +2855,9 @@ impl Node {
         }
         let localsend =
             crate::localsend::LocalSendState::open(&config.data_dir, protector, config.localsend_port)?;
+        #[cfg(feature = "test-support")]
+        let localsend =
+            if config.localsend_ephemeral_port { localsend.with_ephemeral_port() } else { localsend };
 
         // A stable port lets paired devices reconnect to the addresses they
         // remember even where local discovery is blocked (guest Wi-Fi, some
@@ -4170,6 +4173,13 @@ impl Node {
     /// in another Android profile, on the same device: that one receives).
     pub fn localsend_receiving(&self) -> bool {
         self.shared.localsend.receiving()
+    }
+
+    /// Tests only (the `test-support` feature): the TCP port the LocalSend
+    /// server actually bound to (useful with `localsend_ephemeral_port`).
+    #[cfg(feature = "test-support")]
+    pub fn localsend_bound_port(&self) -> u16 {
+        self.shared.localsend.bound_port()
     }
 
     /// Returns the LocalSend peers currently discovered on the local network.
