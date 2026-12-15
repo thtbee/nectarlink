@@ -132,7 +132,8 @@ change things that need a step from you, and its notes say so.
   battery, which woke it, and NVIDIA's driver then kept it awake until the app quit. While the
   NVIDIA card sleeps, NectarLink now uses the graphics built into the processor first, and wakes the
   NVIDIA card only if those can't do the job. PCs whose NVIDIA card is awake work as before
-  ([#1493](https://github.com/thtbee/nectarlink/issues/1493)).
+  ([#1493](https://github.com/thtbee/nectarlink/issues/1493)). Thanks to
+  [@Konakonai](https://github.com/Konakonai) ([#1494](https://github.com/thtbee/nectarlink/pull/1494)).
 
 ## 0.1.7 (2026-12-14)
 
