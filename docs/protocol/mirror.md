@@ -33,6 +33,7 @@ windows of their own (§6).
 | `mirror.volume` | PC or phone | Plays the phone's sound at its own volume, and shares that volume both ways (`mirror.volume`) |
 | `mirror.displays` | PC | Lists its screens and shares the one a phone picks (`display`) |
 | `mirror.windows` | PC | Lists shareable app windows and streams the one a phone picks (`window`) |
+| `mirror.camera` | PC | Streams its webcam to a phone that asks (`camera`; Linux), offered while it has a webcam, before any phone may view it |
 | `mirror.capture.sound` | PC | Sends its sound with its screen to a phone that asks (`audio`) |
 | `mirror.pointer` | phone or PC | Takes a PC's mouse over the edge of its screen (§4.1): a phone with Elevated, a PC on Windows or Linux |
 | `mirror.pen` | PC | Takes the stylus of a phone viewing its screen as its pen tablet (§4.2): Windows, and Linux with uinput |
@@ -49,7 +50,7 @@ t = "mirror.start"     id = n   b = { max_size: uint, fps: uint, bitrate: uint, 
                                      ? session: uint, ? app: text, ? app_user: uint,
                                      ? stay_awake: bool, ? screen_off: bool, ? watch: text,
                                      ? sound_only: bool, ? display: uint, ? window: text,
-                                     ? no_prompt: bool, ? notification_key: text }
+                                     ? no_prompt: bool, ? notification_key: text, ? camera: bool }
 t = "mirror.stop"      id = n   b = { ? session: uint, ? reason: text }
 t = "mirror.power"              b = { ? stay_awake: bool, ? screen_off: bool }
 t = "mirror.rotate"             b = { ? landscape: bool }
@@ -169,6 +170,20 @@ means 0, so PCs and phones that predate sessions work as before.
   `mirror.start`'s `window` for a view-only session 0 stream. Closing the
   window ends the stream. Audio and input are available with entire-screen
   sharing, while a selected app window sends video only.
+- `camera` (phone → PC, `session` 0): Camera on phone. The PC's webcam
+  instead of its screen, view only and without sound: never with `app`,
+  `watch`, `display`, `window`, `audio`, `sound_only`, `stay_awake` or
+  `screen_off`. Sent only to a PC that offers `mirror.camera`, which it
+  does while it has a webcam and an encoder; any other answers
+  `UNSUPPORTED`, so a phone never gets the screen instead. It has its own
+  consent, apart from the screen's: the `pc_camera` toggle, or "Allow" for
+  this connection; otherwise the PC answers `DENIED` and asks its user, as
+  for the screen. `pc_camera` allows viewing only: it doesn't list screens
+  or windows, and input is refused. The PC picks its first webcam
+  that can stream, never NectarLink's own virtual one (the phone's camera
+  on that PC), and the stream's config gives the picture's size. If the
+  webcam can't start or stops (another app took it, or it was unplugged),
+  the PC sends `pc_capture_failed`. Input is ignored, as for a window.
 - `want_previews` requests PNG thumbnails up to 48 KiB each. Displays and
   windows can be listed without thumbnails when capture is unavailable.
 

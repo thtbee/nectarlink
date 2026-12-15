@@ -1007,6 +1007,7 @@ private fun App(
                 ) { padding ->
                     WebcamScreen(
                         device = dev,
+                        core = core,
                         autoStart = webcamAutoStart,
                         initialHeight = webcamInitialHeight,
                         initialCamera = webcamInitialCamera,

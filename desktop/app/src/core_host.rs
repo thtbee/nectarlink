@@ -339,6 +339,12 @@ pub fn compute_capabilities(
             caps.push(nectarlink_core::MIRROR_DISPLAYS.into());
         }
     }
+    // A phone may view this PC's webcam. Offered whether or not a phone may
+    // yet: it asks, and this PC asks its user (`pc_camera`).
+    #[cfg(any(windows, target_os = "linux"))]
+    if crate::pc_mirror::is_camera_available() {
+        caps.push(nectarlink_core::MIRROR_CAMERA.into());
+    }
     #[cfg(windows)]
     let input_available = true;
     #[cfg(target_os = "linux")]

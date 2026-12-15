@@ -10728,9 +10728,19 @@ What it needs
         <translation>허용</translation>
     </message>
     <message>
+        <location filename="../qml/MainWindow.qml" line="1697"/>
+        <source>Allow %1 to view this PC&apos;s webcam?</source>
+        <translation>%1에서 이 PC의 웹캠을 보도록 허용할까요?</translation>
+    </message>
+    <message>
         <location filename="../qml/MainWindow.qml" line="1696"/>
         <source>Allow %1 to view this PC&apos;s screen?</source>
         <translation>%1에서 이 PC의 화면을 보도록 허용할까요?</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1706"/>
+        <source>%1 wants to see the video from this PC&apos;s webcam. It can only watch: no sound, no control.</source>
+        <translation>%1에서 이 PC 웹캠의 영상을 보려고 합니다. 보기만 가능하며 소리와 제어는 없습니다.</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="1703"/>
@@ -19104,6 +19114,16 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="175"/>
         <source>Use it as this PC&apos;s camera, as NectarLink Webcam.</source>
         <translation>NectarLink Webcam이라는 이름으로 이 PC의 카메라로 사용합니다.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="177"/>
+        <source>Share PC webcam to phone</source>
+        <translation>PC 웹캠을 휴대폰과 공유</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="177"/>
+        <source>Allow this phone to view this PC&apos;s webcam.</source>
+        <translation>이 휴대폰에서 이 PC의 웹캠을 볼 수 있도록 허용합니다.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="179"/>

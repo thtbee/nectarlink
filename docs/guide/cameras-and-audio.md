@@ -11,6 +11,7 @@ NectarLink lets your PC use your phone's cameras and audio hardware in five ways
 | Feature | Requirements |
 | :--- | :--- |
 | **Phone as webcam** | `Standard` power level. Android **Camera** permission (`CAMERA`, requested when you start the webcam) for the phone's camera, or **Screen mirroring** on for **Phone screen**. **Webcam** switch on the phone's card in PC **Settings › Camera** (on by default). Local PC sources (**Video file**, **PC window**) work without a phone. To use the camera in other apps, click **Set up** next to **Virtual camera add-on** in PC **Settings › Camera** and approve the administrator prompt. |
+| **PC webcam on the phone** | A Linux PC with a webcam. The PC asks the first time a phone wants it; **Share PC webcam to phone** on the phone's card in PC **Settings › Camera** (off by default) allows it from then on. Both apps need NectarLink 0.1.8 or later. |
 | **Continuity Camera (Take photo / Scan document)** | `Standard` power level. Android **Camera** permission. **Webcam** toggle enabled. |
 | **Phone as speaker (Stream PC audio to phone)** | `Standard` power level. **Media controls** switch on the phone's card in PC **Settings › Sound and media** (on by default). |
 | **Phone as microphone** | `Standard` power level. Android **Microphone** permission (`RECORD_AUDIO`, requested the first time). **Phone as microphone** switch on the phone's card in PC **Settings › Sound and media** (on by default). On Windows, a virtual audio cable such as VB-CABLE, so other apps can pick it as a microphone. |
@@ -69,6 +70,12 @@ To see the camera bigger than the preview on Home, click **Open in a window** (t
 - Point at the window to show its buttons: switch between the front and back cameras, turn the picture a quarter (`Ctrl+R`; only the window turns, not what apps see), keep it on top (on by default), minimize it, and close it. On macOS there's no minimize button.
 - If the camera wasn't streaming, opening the window starts it, with the same request on the phone as **Start webcam**, and closing the window stops it. If it was already streaming, closing the window leaves it running. If the camera stops while the window is open, **Start camera** in the window starts it again.
 - The window opens where you left it, at the same size. While it's minimized, the PC doesn't draw it.
+
+#### The Other Way: Your PC's Webcam on Your Phone
+
+On a Linux PC with a webcam, the phone can watch it, for example to check on a room while you're away. On your phone, tap **Webcam** on the PC's card, then pick **PC → Phone** at the top and tap **View PC webcam**. The first time, the PC asks **Allow <phone> to view this PC's webcam?**: **Allow** lets it this once, **Allow for this device** turns on **Share PC webcam to phone** for that phone in PC **Settings › Camera**. This permission is separate from sharing the screen: a phone that may see the screen still asks for the webcam.
+
+It's view only and without sound. The PC turns its camera on only while the phone shows it, and off when you tap **Stop viewing** or leave the screen. **Full screen** shows it bigger. The PC uses its first webcam, never **NectarLink Webcam** (your phone's own camera on the PC). If another app is using the webcam, the phone says the PC couldn't share it. Turning off **Share PC webcam to phone** stops a view that's on.
 
 ### 2. Continuity Camera: Take a Photo or Scan a Document
 

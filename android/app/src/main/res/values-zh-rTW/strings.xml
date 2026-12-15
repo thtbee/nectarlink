@@ -657,6 +657,12 @@
     <string name="webcam_status_ready">已準備好傳輸到 %1$s</string>
     <string name="webcam_start">啟動攝影機</string>
     <string name="webcam_stop">停止攝影機</string>
+    <string name="webcam_direction_phone_to_pc">手機 → 電腦</string>
+    <string name="webcam_direction_pc_to_phone">電腦 → 手機</string>
+    <string name="webcam_pc_camera_ready">觀看 %1$s 的網路攝影機</string>
+    <string name="webcam_pc_camera_hint">第一次使用時，請在 %1$s 上允許。</string>
+    <string name="webcam_pc_camera_start">查看電腦網路攝影機</string>
+    <string name="webcam_pc_camera_stop">停止觀看</string>
     <string name="webcam_camera_back">後置</string>
     <string name="webcam_camera_front">前置</string>
     <string name="webcam_switch_to_front">切換到前置攝影機</string>
@@ -1944,6 +1950,7 @@
     <string name="settings_reset_home_all_snackbar">已在所有裝置上重設首頁</string>
     <string name="pc_mirror_choose_source">選擇分享內容</string>
     <string name="pc_mirror_entire_screen">整個螢幕</string>
+    <string name="pc_mirror_camera">電腦網路攝影機</string>
     <string name="pc_mirror_primary_screen">主螢幕</string>
     <string name="pc_mirror_displays_error">無法載入螢幕清單。</string>
     <string name="pc_mirror_windows_error">無法載入視窗清單。</string>

@@ -2,6 +2,7 @@
 package app.nectarlink.android.ui.webcam
 
 import android.Manifest
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -29,6 +30,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -38,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,19 +56,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
+import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.detached
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.remote.PcMirrorView
 import app.nectarlink.android.webcam.WebcamService
 
 @Composable
 fun WebcamScreen(
     device: Device,
+    core: Core,
     autoStart: Boolean = false,
     initialHeight: Int? = null,
     initialCamera: String? = null,
@@ -134,6 +143,35 @@ fun WebcamScreen(
 
     val isStreamingHere = session.active && session.pcId == device.id
 
+    // Which way the video goes: this phone's camera to the PC (as its webcam),
+    // or the PC's webcam to this phone (`mirror.camera`), when the PC has one.
+    val canViewPcCamera = !device.isAndroid && device.has("mirror.camera")
+    var pcToPhone by rememberSaveable(device.id) { mutableStateOf(false) }
+    val showPcCamera = canViewPcCamera && pcToPhone
+    var viewingPcCamera by rememberSaveable(device.id) { mutableStateOf(false) }
+    var pcCameraFullScreen by rememberSaveable(device.id) { mutableStateOf(false) }
+    LaunchedEffect(showPcCamera, device.online) {
+        if (!showPcCamera || !device.online) {
+            viewingPcCamera = false
+            pcCameraFullScreen = false
+        }
+    }
+    val pcCameraOn = showPcCamera && viewingPcCamera
+
+    if (pcCameraOn && pcCameraFullScreen) {
+        BackHandler { pcCameraFullScreen = false }
+        PcMirrorView(
+            pcId = device.id,
+            pcName = device.name,
+            core = core,
+            camera = true,
+            isFullScreen = true,
+            onFullScreenChange = { pcCameraFullScreen = it },
+            modifier = modifier.fillMaxSize(),
+        )
+        return
+    }
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
@@ -165,288 +203,434 @@ fun WebcamScreen(
             }
         }
 
-        // Camera permission prompt card when CAMERA permission is not granted yet
-        if (!hasCameraPermission) {
+        if (canViewPcCamera) {
+            item {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    listOf(
+                        R.string.webcam_direction_phone_to_pc,
+                        R.string.webcam_direction_pc_to_phone,
+                    ).forEachIndexed { i, label ->
+                        SegmentedButton(
+                            selected = pcToPhone == (i == 1),
+                            onClick = { pcToPhone = i == 1 },
+                            shape = SegmentedButtonDefaults.itemShape(i, 2),
+                            icon = {},
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+        }
+
+        if (showPcCamera) {
+            pcCameraItems(
+                device = device,
+                core = core,
+                viewing = viewingPcCamera,
+                onViewingChange = { viewingPcCamera = it },
+                onFullScreen = { pcCameraFullScreen = true },
+            )
+        } else {
+            // Camera permission prompt card when CAMERA permission is not granted yet
+            if (!hasCameraPermission) {
+                item {
+                    Surface(
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                            Text(
+                                stringResource(R.string.webcam_permission_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                stringResource(R.string.webcam_permission_text, device.name),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            Button(
+                                onClick = {
+                                    startAfterGrant = device.online
+                                    askCamera.launch(Manifest.permission.CAMERA)
+                                },
+                            ) {
+                                Text(stringResource(R.string.webcam_allow_camera))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Offline notice
+            if (!device.online) {
+                item {
+                    Surface(
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                            Text(
+                                stringResource(R.string.not_connected),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                stringResource(R.string.webcam_offline_hint, device.name),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Live 16:9 camera preview box
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f)
+                        .clip(MaterialTheme.shapes.extraLarge)
+                        .background(Color(0xFF101216)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (isStreamingHere && hasCameraPermission) {
+                        AndroidView(
+                            factory = { previewView.detached() },
+                            update = { it.setPreviewShape(previewShape, previewDensity, previewDirection) },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(24.dp),
+                        ) {
+                            Text(
+                                text = if (isStreamingHere && session.connecting) {
+                                    stringResource(R.string.webcam_status_connecting, device.name)
+                                } else {
+                                    stringResource(R.string.webcam_status_ready, device.name)
+                                },
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Color.White,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = stringResource(R.string.webcam_stream_spec, session.width, session.height, session.fps),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.72f),
+                            )
+                        }
+                    }
+
+                    // Overlay badge in top-left corner
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = Color.Black.copy(alpha = 0.58f),
+                        contentColor = Color.White,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(12.dp),
+                    ) {
+                        val camLabel = stringResource(
+                            if (session.camera == "front") R.string.webcam_camera_front else R.string.webcam_camera_back,
+                        )
+                        Text(
+                            text = if (isStreamingHere && !session.connecting) {
+                                stringResource(
+                                    R.string.webcam_status_streaming_camera,
+                                    session.width,
+                                    session.height,
+                                    device.name,
+                                    camLabel,
+                                )
+                            } else {
+                                stringResource(R.string.webcam_stream_camera_spec, session.width, session.height, camLabel)
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+            }
+
+            // Controls Card: Start/Stop, Front/Back switch, Torch (when camera has flash), Resolution, Zoom
             item {
                 Surface(
                     shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                        Text(
-                            stringResource(R.string.webcam_permission_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            stringResource(R.string.webcam_permission_text, device.name),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Button(
-                            onClick = {
-                                startAfterGrant = device.online
-                                askCamera.launch(Manifest.permission.CAMERA)
-                            },
-                        ) {
-                            Text(stringResource(R.string.webcam_allow_camera))
-                        }
-                    }
-                }
-            }
-        }
-
-        // Offline notice
-        if (!device.online) {
-            item {
-                Surface(
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                        Text(
-                            stringResource(R.string.not_connected),
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            stringResource(R.string.webcam_offline_hint, device.name),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-        }
-
-        // Live 16:9 camera preview box
-        item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(16f / 9f)
-                    .clip(MaterialTheme.shapes.extraLarge)
-                    .background(Color(0xFF101216)),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (isStreamingHere && hasCameraPermission) {
-                    AndroidView(
-                        factory = { previewView.detached() },
-                        update = { it.setPreviewShape(previewShape, previewDensity, previewDirection) },
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
                     Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(24.dp),
+                        modifier = Modifier.fillMaxWidth().padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        Text(
-                            text = if (isStreamingHere && session.connecting) {
-                                stringResource(R.string.webcam_status_connecting, device.name)
-                            } else {
-                                stringResource(R.string.webcam_status_ready, device.name)
-                            },
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color.White,
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = stringResource(R.string.webcam_stream_spec, session.width, session.height, session.fps),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.72f),
-                        )
-                    }
-                }
-
-                // Overlay badge in top-left corner
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = Color.Black.copy(alpha = 0.58f),
-                    contentColor = Color.White,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(12.dp),
-                ) {
-                    val camLabel = stringResource(
-                        if (session.camera == "front") R.string.webcam_camera_front else R.string.webcam_camera_back,
-                    )
-                    Text(
-                        text = if (isStreamingHere && !session.connecting) {
-                            stringResource(
-                                R.string.webcam_status_streaming_camera,
-                                session.width,
-                                session.height,
-                                device.name,
-                                camLabel,
-                            )
-                        } else {
-                            stringResource(R.string.webcam_stream_camera_spec, session.width, session.height, camLabel)
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    )
-                }
-            }
-        }
-
-        // Controls Card: Start/Stop, Front/Back switch, Torch (when camera has flash), Resolution, Zoom
-        item {
-            Surface(
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    // Start/Stop across the card, then the camera and torch side by side
-                    // at the same height (the camera alone when there's no flash).
-                    if (isStreamingHere) {
-                        Button(
-                            onClick = { WebcamService.stop(context) },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.error,
-                                contentColor = MaterialTheme.colorScheme.onError,
-                            ),
-                            modifier = Modifier.fillMaxWidth().height(ControlHeight),
-                        ) {
-                            Text(stringResource(R.string.webcam_stop))
-                        }
-                    } else {
-                        Button(
-                            enabled = device.online,
-                            onClick = {
-                                if (!hasCameraPermission) {
-                                    startAfterGrant = true
-                                    askCamera.launch(Manifest.permission.CAMERA)
-                                } else {
-                                    WebcamService.start(
-                                        context = context,
-                                        pcId = device.id,
-                                        height = session.height,
-                                        camera = session.camera,
-                                    )
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth().height(ControlHeight),
-                        ) {
-                            Text(stringResource(R.string.webcam_start))
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        FilledTonalButton(
-                            onClick = {
-                                val next = if (session.camera == "front") "back" else "front"
-                                WebcamService.setCamera(next, context)
-                            },
-                            modifier = Modifier.weight(1.3f).height(ControlHeight),
-                        ) {
-                            // Says what tapping does (#68), not which camera is on.
-                            Text(
-                                stringResource(
-                                    if (session.camera == "front") R.string.webcam_switch_to_back else R.string.webcam_switch_to_front,
+                        // Start/Stop across the card, then the camera and torch side by side
+                        // at the same height (the camera alone when there's no flash).
+                        if (isStreamingHere) {
+                            Button(
+                                onClick = { WebcamService.stop(context) },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.error,
+                                    contentColor = MaterialTheme.colorScheme.onError,
                                 ),
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                            )
+                                modifier = Modifier.fillMaxWidth().height(ControlHeight),
+                            ) {
+                                Text(stringResource(R.string.webcam_stop))
+                            }
+                        } else {
+                            Button(
+                                enabled = device.online,
+                                onClick = {
+                                    if (!hasCameraPermission) {
+                                        startAfterGrant = true
+                                        askCamera.launch(Manifest.permission.CAMERA)
+                                    } else {
+                                        WebcamService.start(
+                                            context = context,
+                                            pcId = device.id,
+                                            height = session.height,
+                                            camera = session.camera,
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth().height(ControlHeight),
+                            ) {
+                                Text(stringResource(R.string.webcam_start))
+                            }
                         }
 
-                        if (session.hasFlash) {
-                            OutlinedButton(
-                                enabled = isStreamingHere,
-                                onClick = { WebcamService.setTorch(!session.torchOn) },
-                                modifier = Modifier.weight(1f).height(ControlHeight),
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            FilledTonalButton(
+                                onClick = {
+                                    val next = if (session.camera == "front") "back" else "front"
+                                    WebcamService.setCamera(next, context)
+                                },
+                                modifier = Modifier.weight(1.3f).height(ControlHeight),
                             ) {
+                                // Says what tapping does (#68), not which camera is on.
                                 Text(
                                     stringResource(
-                                        if (session.torchOn) R.string.webcam_turn_torch_off else R.string.webcam_turn_torch_on,
+                                        if (session.camera == "front") R.string.webcam_switch_to_back else R.string.webcam_switch_to_front,
                                     ),
                                     textAlign = TextAlign.Center,
                                     maxLines = 2,
                                 )
                             }
+
+                            if (session.hasFlash) {
+                                OutlinedButton(
+                                    enabled = isStreamingHere,
+                                    onClick = { WebcamService.setTorch(!session.torchOn) },
+                                    modifier = Modifier.weight(1f).height(ControlHeight),
+                                ) {
+                                    Text(
+                                        stringResource(
+                                            if (session.torchOn) R.string.webcam_turn_torch_off else R.string.webcam_turn_torch_on,
+                                        ),
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2,
+                                    )
+                                }
+                            }
+                        }
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                        // Resolution picker: 720p, 1080p, and 4K (when supported)
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                stringResource(R.string.webcam_resolution_label),
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                val res720p = stringResource(R.string.webcam_res_720p)
+                                val res1080p = stringResource(R.string.webcam_res_1080p)
+                                val res4k = stringResource(R.string.webcam_res_4k)
+                                val resolutions = buildList {
+                                    add(720 to res720p)
+                                    add(1080 to res1080p)
+                                    if (session.supports4k) add(2160 to res4k)
+                                }
+                                for ((h, label) in resolutions) {
+                                    FilterChip(
+                                        selected = session.resolution == h,
+                                        onClick = { WebcamService.setResolutionHeight(h) },
+                                        label = { Text(label) },
+                                    )
+                                }
+                            }
+                        }
+
+                        // Zoom controls: presets + smooth high-contrast slider
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val zoomLabel = stringResource(
+                                R.string.webcam_zoom_label,
+                                session.zoomRatio,
+                            )
+                            Text(
+                                zoomLabel,
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(
+                                    selected = kotlin.math.abs(session.zoomRatio - 1f) < 0.08f,
+                                    onClick = { WebcamService.setZoomRatio(1f) },
+                                    label = { Text(stringResource(R.string.webcam_zoom_preset, 1)) },
+                                )
+                                FilterChip(
+                                    selected = kotlin.math.abs(session.zoomRatio - 2f) < 0.08f,
+                                    onClick = { WebcamService.setZoomRatio(2f.coerceAtMost(session.maxZoomRatio)) },
+                                    label = { Text(stringResource(R.string.webcam_zoom_preset, 2)) },
+                                )
+                                if (session.maxZoomRatio >= 4f) {
+                                    FilterChip(
+                                        selected = kotlin.math.abs(session.zoomRatio - 4f) < 0.08f,
+                                        onClick = { WebcamService.setZoomRatio(4f.coerceAtMost(session.maxZoomRatio)) },
+                                        label = { Text(stringResource(R.string.webcam_zoom_preset, 4)) },
+                                    )
+                                }
+                            }
+                            val minZ = session.minZoomRatio
+                            val maxZ = session.maxZoomRatio.coerceAtLeast(minZ + 0.1f)
+                            Slider(
+                                value = session.zoomRatio.coerceIn(minZ, maxZ),
+                                onValueChange = { WebcamService.setZoomRatio(it) },
+                                valueRange = minZ..maxZ,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = MaterialTheme.colorScheme.primary,
+                                    activeTrackColor = MaterialTheme.colorScheme.primary,
+                                    inactiveTrackColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    disabledThumbColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                    disabledActiveTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                                    disabledInactiveTrackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+                                ),
+                                modifier = Modifier.semantics { contentDescription = zoomLabel },
+                            )
                         }
                     }
+                }
+            }
+        }
+    }
+}
 
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-                    // Resolution picker: 720p, 1080p, and 4K (when supported)
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            stringResource(R.string.webcam_resolution_label),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            val res720p = stringResource(R.string.webcam_res_720p)
-                            val res1080p = stringResource(R.string.webcam_res_1080p)
-                            val res4k = stringResource(R.string.webcam_res_4k)
-                            val resolutions = buildList {
-                                add(720 to res720p)
-                                add(1080 to res1080p)
-                                if (session.supports4k) add(2160 to res4k)
-                            }
-                            for ((h, label) in resolutions) {
-                                FilterChip(
-                                    selected = session.resolution == h,
-                                    onClick = { WebcamService.setResolutionHeight(h) },
-                                    label = { Text(label) },
-                                )
-                            }
-                        }
+/** The PC's webcam on this phone: its video, then Start or Stop. */
+private fun androidx.compose.foundation.lazy.LazyListScope.pcCameraItems(
+    device: Device,
+    core: Core,
+    viewing: Boolean,
+    onViewingChange: (Boolean) -> Unit,
+    onFullScreen: () -> Unit,
+) {
+    if (!device.online) {
+        item {
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ) {
+                Text(
+                    stringResource(R.string.not_connected),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                )
+            }
+        }
+    }
+    item {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .clip(MaterialTheme.shapes.extraLarge)
+                .background(Color(0xFF101216)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (viewing) {
+                PcMirrorView(
+                    pcId = device.id,
+                    pcName = device.name,
+                    core = core,
+                    camera = true,
+                    onFullScreenChange = { if (it) onFullScreen() },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(24.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.webcam_pc_camera_ready, device.name),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        stringResource(R.string.webcam_pc_camera_hint, device.name),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.72f),
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = Color.Black.copy(alpha = 0.58f),
+                contentColor = Color.White,
+                modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
+            ) {
+                Text(
+                    stringResource(R.string.pc_mirror_camera),
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                )
+            }
+        }
+    }
+    item {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (viewing) {
+                    Button(
+                        onClick = { onViewingChange(false) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ),
+                        modifier = Modifier.fillMaxWidth().height(ControlHeight),
+                    ) {
+                        Text(stringResource(R.string.webcam_pc_camera_stop))
                     }
-
-                    // Zoom controls: presets + smooth high-contrast slider
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val zoomLabel = stringResource(
-                            R.string.webcam_zoom_label,
-                            session.zoomRatio,
-                        )
-                        Text(
-                            zoomLabel,
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(
-                                selected = kotlin.math.abs(session.zoomRatio - 1f) < 0.08f,
-                                onClick = { WebcamService.setZoomRatio(1f) },
-                                label = { Text(stringResource(R.string.webcam_zoom_preset, 1)) },
-                            )
-                            FilterChip(
-                                selected = kotlin.math.abs(session.zoomRatio - 2f) < 0.08f,
-                                onClick = { WebcamService.setZoomRatio(2f.coerceAtMost(session.maxZoomRatio)) },
-                                label = { Text(stringResource(R.string.webcam_zoom_preset, 2)) },
-                            )
-                            if (session.maxZoomRatio >= 4f) {
-                                FilterChip(
-                                    selected = kotlin.math.abs(session.zoomRatio - 4f) < 0.08f,
-                                    onClick = { WebcamService.setZoomRatio(4f.coerceAtMost(session.maxZoomRatio)) },
-                                    label = { Text(stringResource(R.string.webcam_zoom_preset, 4)) },
-                                )
-                            }
-                        }
-                        val minZ = session.minZoomRatio
-                        val maxZ = session.maxZoomRatio.coerceAtLeast(minZ + 0.1f)
-                        Slider(
-                            value = session.zoomRatio.coerceIn(minZ, maxZ),
-                            onValueChange = { WebcamService.setZoomRatio(it) },
-                            valueRange = minZ..maxZ,
-                            colors = SliderDefaults.colors(
-                                thumbColor = MaterialTheme.colorScheme.primary,
-                                activeTrackColor = MaterialTheme.colorScheme.primary,
-                                inactiveTrackColor = MaterialTheme.colorScheme.secondaryContainer,
-                                disabledThumbColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                disabledActiveTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
-                                disabledInactiveTrackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
-                            ),
-                            modifier = Modifier.semantics { contentDescription = zoomLabel },
-                        )
+                    FilledTonalButton(
+                        onClick = onFullScreen,
+                        modifier = Modifier.fillMaxWidth().height(ControlHeight),
+                    ) {
+                        Text(stringResource(R.string.pc_mirror_fullscreen))
+                    }
+                } else {
+                    Button(
+                        enabled = device.online,
+                        onClick = { onViewingChange(true) },
+                        modifier = Modifier.fillMaxWidth().height(ControlHeight),
+                    ) {
+                        Text(stringResource(R.string.webcam_pc_camera_start))
                     }
                 }
             }

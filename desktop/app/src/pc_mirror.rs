@@ -84,6 +84,8 @@ mod imp {
         /// Play on phone: the phone watches a player, and its input is ignored.
         watching: bool,
         window: Option<String>,
+        /// The PC's webcam instead of its screen: view only, as a window is.
+        camera: bool,
         video_ready: bool,
         /// The screen shown, when it isn't the main one (#442): taps land there.
         #[cfg(windows)]
@@ -252,6 +254,20 @@ mod imp {
         }
     }
 
+    /// Whether this PC can stream a webcam to a phone viewing it (`mirror.camera`):
+    /// Linux with a webcam and an H.264 encoder.
+    pub fn is_camera_available() -> bool {
+        #[cfg(windows)]
+        {
+            false
+        }
+        #[cfg(target_os = "linux")]
+        {
+            (openh264_enc_api().is_some() || crate::platform::video_probe::h264_encode())
+                && crate::platform::pc_camera::is_available()
+        }
+    }
+
     /// Whether a phone watches one of this PC's players (Play on phone).
     pub fn is_watching() -> bool {
         ACTIVE.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|s| s.watching)
@@ -289,7 +305,7 @@ mod imp {
         let (resolution, fps) = crate::settings::pc_screen_quality();
         apply_screen_quality(&mut options, resolution, fps);
         #[cfg(target_os = "linux")]
-        let use_portal = options.watch.is_none() && pipewire_screen();
+        let use_portal = options.watch.is_none() && !options.camera && pipewire_screen();
         let (previous, stop, force_keyframe) = {
             let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
             #[cfg(target_os = "linux")]
@@ -322,6 +338,7 @@ mod imp {
                 force_keyframe: Arc::clone(&force_keyframe),
                 watching: options.watch.is_some(),
                 window: options.window.clone(),
+                camera: options.camera,
                 video_ready: false,
                 #[cfg(windows)]
                 area: None,
@@ -349,7 +366,8 @@ mod imp {
         core_host::refresh_capabilities();
         // The pen tablet is made for this screen once the phone says it has a
         // stylus, ahead of the first stroke; `remote_input` may come on later.
-        let shows_whole_screen = options.watch.is_none() && options.window.is_none() && !options.sound_only;
+        let shows_whole_screen =
+            options.watch.is_none() && options.window.is_none() && !options.camera && !options.sound_only;
         if shows_whole_screen && crate::pen_player::is_available() {
             crate::pen_player::prepare();
         }
@@ -392,6 +410,26 @@ mod imp {
         if stopped {
             release_held_input();
             crate::input_share::leave_remote();
+            core_host::host().hub.changed(crate::state::Changes::REMOTE);
+            core_host::refresh_capabilities();
+        }
+    }
+
+    /// Stops `peer`'s view of this PC's webcam, leaving a screen share alone.
+    pub fn stop_camera_for(peer: &DeviceId) {
+        let stopped = {
+            let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+            if guard.as_ref().is_some_and(|s| &s.peer == peer && s.camera)
+                && let Some(s) = guard.take()
+            {
+                s.stop.store(true, Ordering::SeqCst);
+                true
+            } else {
+                false
+            }
+        };
+        if stopped {
+            notify_stopped(*peer);
             core_host::host().hub.changed(crate::state::Changes::REMOTE);
             core_host::refresh_capabilities();
         }
@@ -464,10 +502,9 @@ mod imp {
         let (input_portal, scoped_pointer);
         {
             let guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-            let Some(active) = guard
-                .as_ref()
-                .filter(|s| s.peer == *peer && !s.watching && s.window.is_none() && s.video_ready)
-            else {
+            let Some(active) = guard.as_ref().filter(|s| {
+                s.peer == *peer && !s.watching && s.window.is_none() && !s.camera && s.video_ready
+            }) else {
                 return;
             };
             #[cfg(target_os = "linux")]
@@ -556,9 +593,9 @@ mod imp {
     pub fn handle_pen(peer: &DeviceId, samples: &[nectarlink_core::PenSample]) {
         let viewing = {
             let guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-            let active = guard
-                .as_ref()
-                .filter(|s| s.peer == *peer && !s.watching && s.window.is_none() && s.video_ready);
+            let active = guard.as_ref().filter(|s| {
+                s.peer == *peer && !s.watching && s.window.is_none() && !s.camera && s.video_ready
+            });
             // The pen draws on the screen this session shows, whatever
             // another session set before it.
             #[cfg(windows)]
@@ -4121,6 +4158,16 @@ mod imp {
         } else {
             (None, None)
         };
+        // The PC's webcam instead of its screen, at its own shape.
+        #[cfg(target_os = "linux")]
+        let (mut camera, camera_dims) = if options.camera {
+            let found = platform::pc_camera::find()
+                .ok_or_else(|| anyhow::anyhow!("this PC has no webcam to share"))?;
+            let dims = target_dimensions(found.width, found.height, options.max_size);
+            (Some(platform::pc_camera::CameraCapture::start(&found, dims)?), Some(dims))
+        } else {
+            (None, None)
+        };
 
         if stop.load(Ordering::Acquire) {
             return Ok(());
@@ -4190,7 +4237,7 @@ mod imp {
         #[cfg(windows)]
         let mut stream_dims: Option<(u32, u32)> = None;
         #[cfg(target_os = "linux")]
-        let mut stream_dims = wayland_dims;
+        let mut stream_dims = wayland_dims.or(camera_dims);
         #[cfg(target_os = "linux")]
         let mut drawn_pointer = DrawnPointer::default();
         let mut encoder: Option<ScreenEncoder> = None;
@@ -4218,6 +4265,8 @@ mod imp {
         let _sound = with_sound.then(|| SoundToPhone::start(peer));
         if watched.is_some() {
             tracing::info!(peer = %peer.short(), fps, bitrate, "streaming a player to the phone");
+        } else if options.camera {
+            tracing::info!(peer = %peer.short(), fps, bitrate, "streaming this PC's webcam");
         } else {
             tracing::info!(peer = %peer.short(), fps, bitrate, with_sound, "sharing this PC's screen");
         }
@@ -4515,6 +4564,20 @@ mod imp {
                     }
                 }
             }
+            #[cfg(target_os = "linux")]
+            if let Some(camera) = camera.as_mut() {
+                match camera.capture(&mut bgra) {
+                    Ok(true) => {}
+                    Ok(false) => {
+                        std::thread::sleep(frame_interval);
+                        continue;
+                    }
+                    Err(error) => {
+                        capture_failed = Some(error);
+                        break;
+                    }
+                }
+            }
 
             // A keyframe on request comes from the running encoder. Rebuilding it (a new
             // stream config plus a full keyframe) is the fallback for encoders that can't.
@@ -4578,7 +4641,7 @@ mod imp {
                     Err(e) => {
                         tracing::warn!(error = %e, codec, "PC mirror encoder init failed");
                         #[cfg(target_os = "linux")]
-                        if wayland.is_some() {
+                        if wayland.is_some() || camera.is_some() {
                             capture_failed =
                                 Some(anyhow::anyhow!("couldn't initialize the video encoder: {e}"));
                         }
@@ -4730,7 +4793,7 @@ mod imp {
             let encode_attempt = if worker_encodes {
                 None
             } else {
-                let wayland_captured = wayland.is_some();
+                let wayland_captured = wayland.is_some() || camera.is_some();
                 let captured = wayland_captured
                     || match (place, window_capture.as_mut()) {
                         // Stopping cancels a slow `import` grab at once.
@@ -4937,7 +5000,10 @@ mod imp {
 
         #[cfg(target_os = "linux")]
         {
-            if wayland_dims.is_some() && sender.is_closed() && !stop.load(Ordering::Acquire) {
+            if (wayland_dims.is_some() || camera_dims.is_some())
+                && sender.is_closed()
+                && !stop.load(Ordering::Acquire)
+            {
                 capture_failed.get_or_insert_with(|| anyhow::anyhow!("the video stream disconnected"));
             }
             if let Some(error) = capture_failed {
@@ -5064,6 +5130,7 @@ mod imp {
                 window: None,
                 no_prompt: false,
                 notification_key: None,
+                camera: false,
             }
         }
 
@@ -6069,6 +6136,7 @@ mod imp {
                 force_keyframe: Arc::default(),
                 watching: false,
                 window: None,
+                camera: false,
                 video_ready: false,
                 input_portal: None,
                 wayland: Some(WaylandSelection::default()),
@@ -6621,6 +6689,8 @@ mod imp {
     }
 
     pub fn stop_for(_peer: &DeviceId) {}
+
+    pub fn stop_camera_for(_peer: &DeviceId) {}
 
     pub fn stop_all() {}
 

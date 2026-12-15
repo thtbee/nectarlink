@@ -670,6 +670,12 @@
 <string name="webcam_status_ready">Sẵn sàng phát trực tuyến tới %1$s</string>
 <string name="webcam_start">Bật webcam</string>
 <string name="webcam_stop">Tắt webcam</string>
+<string name="webcam_direction_phone_to_pc">Điện thoại → PC</string>
+<string name="webcam_direction_pc_to_phone">PC → Điện thoại</string>
+<string name="webcam_pc_camera_ready">Xem webcam của %1$s</string>
+<string name="webcam_pc_camera_hint">Lần đầu, hãy cho phép trên %1$s.</string>
+<string name="webcam_pc_camera_start">Xem webcam của PC</string>
+<string name="webcam_pc_camera_stop">Dừng xem</string>
 <string name="webcam_camera_back">Sau</string>
 <string name="webcam_camera_front">Trước</string>
 <string name="webcam_switch_to_front">Chuyển sang máy ảnh trước</string>
@@ -2011,6 +2017,7 @@
     <string name="settings_reset_home_all_snackbar">Đã đặt lại Trang chủ trên mọi thiết bị</string>
     <string name="pc_mirror_choose_source">Chọn nội dung chia sẻ</string>
     <string name="pc_mirror_entire_screen">Toàn bộ màn hình</string>
+    <string name="pc_mirror_camera">Webcam của máy tính</string>
     <string name="pc_mirror_primary_screen">Màn hình chính</string>
     <string name="pc_mirror_displays_error">Không tải được danh sách màn hình.</string>
     <string name="pc_mirror_windows_error">Không tải được danh sách cửa sổ.</string>

@@ -3509,6 +3509,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 window: None,
                 no_prompt: false,
                 notification_key: None,
+                camera: false,
             };
             node.mirror_start(id, options).await.context("the phone didn't ask its user")?;
             println!(
@@ -3723,6 +3724,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 window: None,
                 no_prompt: false,
                 notification_key: None,
+                camera: false,
             };
             node.mirror_start(id, options).await.context("the PC didn't stream it")?;
             println!("Watching {player}; recording for {seconds} s after the first frame.");

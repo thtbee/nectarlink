@@ -119,6 +119,8 @@ pub mod qobject {
         /// while `pc_mirror` is off ("" when none), plus active sharing indicator.
         #[qproperty(QString, pc_mirror_prompt_device_id)]
         #[qproperty(QString, pc_mirror_prompt_device_name)]
+        /// Whether that phone asks for this PC's webcam rather than its screen.
+        #[qproperty(bool, pc_mirror_prompt_camera)]
         /// Device ID and name of a phone asking to play this PC's sound on
         /// itself, not allowed here yet ("" when none).
         #[qproperty(QString, pc_audio_prompt_device_id)]
@@ -862,6 +864,7 @@ pub struct AppControllerRust {
     remote_prompt_device_name: QString,
     pc_mirror_prompt_device_id: QString,
     pc_mirror_prompt_device_name: QString,
+    pc_mirror_prompt_camera: bool,
     pc_audio_prompt_device_id: QString,
     pc_audio_prompt_device_name: QString,
     pc_mirror_active: bool,
@@ -2392,9 +2395,9 @@ impl qobject::AppController {
                 let name = s.name_of(&id).unwrap_or_else(|| id.short());
                 (id.to_string(), name)
             });
-            let pc_mirror_prompt = s.pc_mirror_prompt.as_ref().map(|(id, _)| {
+            let pc_mirror_prompt = s.pc_mirror_prompt.as_ref().map(|(id, options)| {
                 let name = s.name_of(id).unwrap_or_else(|| id.short());
-                (id.to_string(), name)
+                (id.to_string(), name, options.camera)
             });
             let pc_audio_prompt = s.pc_audio_prompt.map(|id| {
                 let name = s.name_of(&id).unwrap_or_else(|| id.short());
@@ -2472,9 +2475,11 @@ impl qobject::AppController {
         let (prompt_id, prompt_name) = remote_prompt.unwrap_or_default();
         self.as_mut().set_remote_prompt_device_id(QString::from(&prompt_id));
         self.as_mut().set_remote_prompt_device_name(QString::from(&prompt_name));
-        let (mirror_prompt_id, mirror_prompt_name) = pc_mirror_prompt.unwrap_or_default();
+        let (mirror_prompt_id, mirror_prompt_name, mirror_prompt_camera) =
+            pc_mirror_prompt.unwrap_or_default();
         self.as_mut().set_pc_mirror_prompt_device_id(QString::from(&mirror_prompt_id));
         self.as_mut().set_pc_mirror_prompt_device_name(QString::from(&mirror_prompt_name));
+        self.as_mut().set_pc_mirror_prompt_camera(mirror_prompt_camera);
         let (audio_prompt_id, audio_prompt_name) = pc_audio_prompt.unwrap_or_default();
         self.as_mut().set_pc_audio_prompt_device_id(QString::from(&audio_prompt_id));
         self.as_mut().set_pc_audio_prompt_device_name(QString::from(&audio_prompt_name));
@@ -2913,18 +2918,16 @@ impl qobject::AppController {
 
     pub fn allow_pc_mirror_once(self: Pin<&mut Self>, device: &QString) {
         let Some(id) = super::parse_device(device) else { return };
+        let options = take_pc_mirror_prompt(id);
+        // The webcam and the screen are allowed apart.
+        let camera = options.as_ref().is_some_and(|o| o.camera);
         if let Some(node) = core_host::node() {
-            node.set_pc_mirror_session_allowed(id, true);
-        }
-        let mut options = None;
-        core_host::host().hub.update(|s| {
-            if let Some((prompt_id, opts)) = s.pc_mirror_prompt.take()
-                && prompt_id == id
-            {
-                options = Some(opts);
+            if camera {
+                node.set_pc_camera_session_allowed(id, true);
+            } else {
+                node.set_pc_mirror_session_allowed(id, true);
             }
-            Changes::REMOTE
-        });
+        }
         if let Some(opts) = options {
             if let Err(reason) = crate::pc_mirror::start(id, opts) {
                 tracing::warn!(%reason, "can't share this PC's screen");
@@ -2936,19 +2939,18 @@ impl qobject::AppController {
 
     pub fn allow_pc_mirror_device(mut self: Pin<&mut Self>, device: &QString) {
         let Some(id) = super::parse_device(device) else { return };
-        self.as_mut().set_device_toggle(device, &QString::from("pc_mirror"), true);
+        let options = take_pc_mirror_prompt(id);
+        let camera = options.as_ref().is_some_and(|o| o.camera);
+        let toggle =
+            if camera { nectarlink_core::PC_CAMERA_TOGGLE } else { nectarlink_core::PC_MIRROR_TOGGLE };
+        self.as_mut().set_device_toggle(device, &QString::from(toggle), true);
         if let Some(node) = core_host::node() {
-            node.set_pc_mirror_session_allowed(id, true);
-        }
-        let mut options = None;
-        core_host::host().hub.update(|s| {
-            if let Some((prompt_id, opts)) = s.pc_mirror_prompt.take()
-                && prompt_id == id
-            {
-                options = Some(opts);
+            if camera {
+                node.set_pc_camera_session_allowed(id, true);
+            } else {
+                node.set_pc_mirror_session_allowed(id, true);
             }
-            Changes::REMOTE
-        });
+        }
         if let Some(opts) = options
             && let Err(reason) = crate::pc_mirror::start(id, opts)
         {
@@ -3232,6 +3234,9 @@ impl qobject::AppController {
         if name_str == "pc_mirror" && !on {
             crate::pc_mirror::stop_for(&id);
         }
+        if name_str == nectarlink_core::PC_CAMERA_TOGGLE && !on {
+            crate::pc_mirror::stop_camera_for(&id);
+        }
         let qt = self.qt_thread();
         crate::switch_worker::run(move || {
             if let Err(e) = node.set_device_toggle(id, &name_str, on) {
@@ -3278,9 +3283,10 @@ impl qobject::AppController {
             });
             core_host::refresh_capabilities();
         }
-        if name == "pc_mirror" {
+        if name == "pc_mirror" || name == nectarlink_core::PC_CAMERA_TOGGLE {
+            let camera = name == nectarlink_core::PC_CAMERA_TOGGLE;
             core_host::host().hub.update(|s| {
-                if s.pc_mirror_prompt.as_ref().is_some_and(|(d, _)| *d == id) {
+                if s.pc_mirror_prompt.as_ref().is_some_and(|(d, o)| *d == id && o.camera == camera) {
                     s.pc_mirror_prompt = None;
                     Changes::REMOTE
                 } else {
@@ -5844,6 +5850,22 @@ fn take_pc_audio_prompt(device: DeviceId) -> bool {
         }
     });
     was
+}
+
+/// Takes the open "view this PC" prompt if it's `id`'s, with what it asked for.
+fn take_pc_mirror_prompt(id: DeviceId) -> Option<nectarlink_core::MirrorStart> {
+    let mut options = None;
+    core_host::host().hub.update(|s| {
+        if let Some((prompt_id, opts)) = s.pc_mirror_prompt.take() {
+            if prompt_id == id {
+                options = Some(opts);
+            } else {
+                s.pc_mirror_prompt = Some((prompt_id, opts));
+            }
+        }
+        Changes::REMOTE
+    });
+    options
 }
 
 #[cfg(test)]

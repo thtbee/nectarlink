@@ -696,6 +696,12 @@
     <string name="webcam_status_ready">Ready to stream to %1$s</string>
     <string name="webcam_start">Start webcam</string>
     <string name="webcam_stop">Stop webcam</string>
+    <string name="webcam_direction_phone_to_pc">Phone → PC</string>
+    <string name="webcam_direction_pc_to_phone">PC → Phone</string>
+    <string name="webcam_pc_camera_ready">Watch %1$s’s webcam</string>
+    <string name="webcam_pc_camera_hint">The first time, allow it on %1$s.</string>
+    <string name="webcam_pc_camera_start">View PC webcam</string>
+    <string name="webcam_pc_camera_stop">Stop viewing</string>
     <string name="webcam_camera_back">Back</string>
     <string name="webcam_camera_front">Front</string>
     <string name="webcam_switch_to_front">Switch to front camera</string>
@@ -2103,6 +2109,7 @@
     <string name="settings_reset_home_all_snackbar">Home reset on all devices</string>
     <string name="pc_mirror_choose_source">Choose what to share</string>
     <string name="pc_mirror_entire_screen">Entire screen</string>
+    <string name="pc_mirror_camera">PC webcam</string>
     <string name="pc_mirror_primary_screen">Primary screen</string>
     <string name="pc_mirror_displays_error">Couldn\'t load screens.</string>
     <string name="pc_mirror_windows_error">Couldn\'t load windows.</string>

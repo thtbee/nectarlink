@@ -674,6 +674,12 @@
     <string name="webcam_status_ready">%1$s へのストリーミング準備完了</string>
     <string name="webcam_start">ウェブカメラを起動</string>
     <string name="webcam_stop">ウェブカメラを停止</string>
+    <string name="webcam_direction_phone_to_pc">スマホ → PC</string>
+    <string name="webcam_direction_pc_to_phone">PC → スマホ</string>
+    <string name="webcam_pc_camera_ready">%1$s のウェブカメラを見る</string>
+    <string name="webcam_pc_camera_hint">初回は %1$s で許可してください。</string>
+    <string name="webcam_pc_camera_start">PC のウェブカメラを見る</string>
+    <string name="webcam_pc_camera_stop">表示を停止</string>
     <string name="webcam_camera_back">背面</string>
     <string name="webcam_camera_front">前面</string>
     <string name="webcam_switch_to_front">前面カメラに切り替える</string>
@@ -2075,6 +2081,7 @@
     <string name="settings_reset_home_all_snackbar">すべてのデバイスでホームをリセットしました</string>
     <string name="pc_mirror_choose_source">共有する内容を選択</string>
     <string name="pc_mirror_entire_screen">画面全体</string>
+    <string name="pc_mirror_camera">PCのWebカメラ</string>
     <string name="pc_mirror_primary_screen">メイン画面</string>
     <string name="pc_mirror_displays_error">画面を読み込めませんでした。</string>
     <string name="pc_mirror_windows_error">ウィンドウを読み込めませんでした。</string>

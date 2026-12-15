@@ -352,6 +352,8 @@ pub(crate) struct Shared {
     pub(crate) outgoing_mirror_sessions: Mutex<std::collections::HashSet<(DeviceId, u32)>>,
     /// Peers granted one-time reverse-mirror consent for the current session.
     pub(crate) pc_mirror_sessions: Mutex<std::collections::HashSet<DeviceId>>,
+    /// Phones allowed to view this PC's webcam for this connection only.
+    pub(crate) pc_camera_sessions: Mutex<std::collections::HashSet<DeviceId>>,
     /// Play on phone offers this PC made, by phone: the player and when.
     pub(crate) watch_offers: Mutex<HashMap<DeviceId, crate::media::WatchOffer>>,
     /// Stop signals for phone webcam streams arriving here, by phone.
@@ -1944,6 +1946,7 @@ impl Shared {
         // The session was removed above, so `on_session_end` won't clear these:
         // a one-time "show my screen" must not outlive the pairing.
         lock(&self.pc_mirror_sessions).remove(peer);
+        lock(&self.pc_camera_sessions).remove(peer);
         lock(&self.watch_offers).remove(peer);
         self.stop_mic(peer);
         self.stop_showing_all(peer);
@@ -2154,6 +2157,7 @@ impl Shared {
             sessions.remove(&ended.peer);
             self.clear_remote_ring(ended.peer, None);
             lock(&self.pc_mirror_sessions).remove(&ended.peer);
+            lock(&self.pc_camera_sessions).remove(&ended.peer);
             lock(&self.watch_offers).remove(&ended.peer);
             lock(&self.pens).remove_peer(&ended.peer);
             lock(&self.storage).remove_peer(&ended.peer);
@@ -2965,6 +2969,7 @@ impl Node {
             mirror_stops: Mutex::new(HashMap::new()),
             outgoing_mirror_sessions: Mutex::new(std::collections::HashSet::new()),
             pc_mirror_sessions: Mutex::new(std::collections::HashSet::new()),
+            pc_camera_sessions: Mutex::new(std::collections::HashSet::new()),
             watch_offers: Mutex::new(HashMap::new()),
             webcam_stops: Mutex::new(HashMap::new()),
             mic_stops: Mutex::new(HashMap::new()),
@@ -3850,6 +3855,10 @@ impl Node {
         if toggle == crate::storage::REMOTE_FILES_TOGGLE && !enabled {
             self.shared.storage.lock().unwrap_or_else(|e| e.into_inner()).remove_remote_peer(&peer);
         }
+        // The app stops a webcam view that's on (it knows which share is the webcam).
+        if toggle == crate::mirror::PC_CAMERA_TOGGLE && !enabled {
+            lock(&self.shared.pc_camera_sessions).remove(&peer);
+        }
         if (toggle == crate::mirror::TOGGLE || toggle == crate::mirror::PC_MIRROR_TOGGLE) && !enabled {
             if toggle == crate::mirror::PC_MIRROR_TOGGLE {
                 lock(&self.shared.pc_mirror_sessions).remove(&peer);
@@ -3917,6 +3926,16 @@ impl Node {
     /// for the duration of its current session without persisting a toggle change.
     pub fn set_pc_mirror_session_allowed(&self, peer: DeviceId, allowed: bool) {
         let mut set = lock(&self.shared.pc_mirror_sessions);
+        if allowed {
+            set.insert(peer);
+        } else {
+            set.remove(&peer);
+        }
+    }
+
+    /// Lets `peer` view this PC's webcam until it disconnects ("Allow once").
+    pub fn set_pc_camera_session_allowed(&self, peer: DeviceId, allowed: bool) {
+        let mut set = lock(&self.shared.pc_camera_sessions);
         if allowed {
             set.insert(peer);
         } else {

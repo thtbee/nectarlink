@@ -692,6 +692,12 @@
     <string name="webcam_status_ready">Готово до трансляції на %1$s</string>
     <string name="webcam_start">Запустити вебкамеру</string>
     <string name="webcam_stop">Зупинити вебкамеру</string>
+    <string name="webcam_direction_phone_to_pc">Телефон → ПК</string>
+    <string name="webcam_direction_pc_to_phone">ПК → Телефон</string>
+    <string name="webcam_pc_camera_ready">Дивитися вебкамеру %1$s</string>
+    <string name="webcam_pc_camera_hint">Першого разу дозвольте це на %1$s.</string>
+    <string name="webcam_pc_camera_start">Дивитися вебкамеру ПК</string>
+    <string name="webcam_pc_camera_stop">Зупинити перегляд</string>
     <string name="webcam_camera_back">Задня</string>
     <string name="webcam_camera_front">Фронтальна</string>
     <string name="webcam_switch_to_front">Перемкнути на фронтальну камеру</string>
@@ -2100,6 +2106,7 @@
     <string name="settings_reset_home_all_snackbar">Головну скинуто на всіх пристроях</string>
     <string name="pc_mirror_choose_source">Виберіть, чим поділитися</string>
     <string name="pc_mirror_entire_screen">Увесь екран</string>
+    <string name="pc_mirror_camera">Вебкамера ПК</string>
     <string name="pc_mirror_primary_screen">Основний екран</string>
     <string name="pc_mirror_displays_error">Не вдалося завантажити екрани.</string>
     <string name="pc_mirror_windows_error">Не вдалося завантажити вікна.</string>

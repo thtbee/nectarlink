@@ -1687,20 +1687,24 @@ NativeWindow {
             Avatar {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 56; height: 56
-                iconPath: Icons.mirror
+                iconPath: AppController.pcMirrorPromptCamera ? Icons.video : Icons.mirror
                 emphasized: true
             }
             Txt {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: qsTr("Allow %1 to view this PC's screen?").arg(AppController.pcMirrorPromptDeviceName)
+                text: AppController.pcMirrorPromptCamera
+                    ? qsTr("Allow %1 to view this PC's webcam?").arg(AppController.pcMirrorPromptDeviceName)
+                    : qsTr("Allow %1 to view this PC's screen?").arg(AppController.pcMirrorPromptDeviceName)
                 role: "headline"
                 wrapMode: Text.WordWrap
             }
             Txt {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: qsTr("%1 wants to view this PC's screen. Control needs Remote mouse, keyboard & Deck in Settings.").arg(AppController.pcMirrorPromptDeviceName)
+                text: AppController.pcMirrorPromptCamera
+                    ? qsTr("%1 wants to see the video from this PC's webcam. It can only watch: no sound, no control.").arg(AppController.pcMirrorPromptDeviceName)
+                    : qsTr("%1 wants to view this PC's screen. Control needs Remote mouse, keyboard & Deck in Settings.").arg(AppController.pcMirrorPromptDeviceName)
                 role: "body"
                 muted: true
                 wrapMode: Text.WordWrap
