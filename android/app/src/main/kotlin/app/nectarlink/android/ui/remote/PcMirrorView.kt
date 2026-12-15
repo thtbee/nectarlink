@@ -2298,7 +2298,13 @@ internal fun PcMirrorView(
                                         elapsed <= tapTimeoutMs && touchStartedInVideo
                                     ) {
                                         // A quick tap with two fingers, not three, right-clicks where it lands.
-                                        if (press.live()) core.remoteButton(pcId, "right", "click")
+                                        if (press.live()) {
+                                            core.sendPcMirrorInput(
+                                                pcId,
+                                                MirrorInputEvent.Touch(TouchPhase.MOVE, lastX, lastY),
+                                            )
+                                            core.remoteButton(pcId, "right", "click")
+                                        }
                                         lastTapUpTimeMs = 0L
                                     } else if (maxPointers == 1 && elapsed <= tapTimeoutMs && totalMoved <= tapSlop * 1.5f) {
                                         val isDoubleTap =
