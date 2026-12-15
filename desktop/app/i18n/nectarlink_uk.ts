@@ -10862,6 +10862,21 @@ What it needs
         <translation>Файли</translation>
     </message>
     <message>
+        <location filename="../qml/MainWindow.qml" line="1249"/>
+        <source>Sharing webcam with %1</source>
+        <translation>Показ вебкамери для %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1250"/>
+        <source>Sharing webcam</source>
+        <translation>Показ вебкамери</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1331"/>
+        <source>Stop sharing this PC&apos;s webcam</source>
+        <translation>Припинити показ вебкамери цього ПК</translation>
+    </message>
+    <message>
         <location filename="../qml/MainWindow.qml" line="1341"/>
         <source>Commands</source>
         <translation>Команди</translation>
@@ -10941,9 +10956,19 @@ What it needs
         <translation>Дозволити</translation>
     </message>
     <message>
+        <location filename="../qml/MainWindow.qml" line="1697"/>
+        <source>Allow %1 to view this PC&apos;s webcam?</source>
+        <translation>Дозволити %1 дивитися вебкамеру цього ПК?</translation>
+    </message>
+    <message>
         <location filename="../qml/MainWindow.qml" line="1696"/>
         <source>Allow %1 to view this PC&apos;s screen?</source>
         <translation>Дозволити %1 бачити екран цього ПК?</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1706"/>
+        <source>%1 wants to see the video from this PC&apos;s webcam. It can only watch: no sound, no control.</source>
+        <translation>%1 хоче бачити відео з вебкамери цього ПК. Лише перегляд: без звуку й без керування.</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="1703"/>
@@ -19555,6 +19580,16 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="175"/>
         <source>Use it as this PC&apos;s camera, as NectarLink Webcam.</source>
         <translation>Використовуйте його як камеру цього ПК, як NectarLink Webcam.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="177"/>
+        <source>Share PC webcam to phone</source>
+        <translation>Показувати вебкамеру ПК на телефоні</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="177"/>
+        <source>Allow this phone to view this PC&apos;s webcam.</source>
+        <translation>Дозволити цьому телефону дивитися вебкамеру цього ПК.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="179"/>

@@ -1695,6 +1695,12 @@
     <string name="webcam_status_ready">Siap menyiarkan ke %1$s</string>
     <string name="webcam_start">Mulai webcam</string>
     <string name="webcam_stop">Hentikan webcam</string>
+    <string name="webcam_direction_phone_to_pc">Ponsel → PC</string>
+    <string name="webcam_direction_pc_to_phone">PC → Ponsel</string>
+    <string name="webcam_pc_camera_ready">Lihat webcam %1$s</string>
+    <string name="webcam_pc_camera_hint">Pertama kali, izinkan di %1$s.</string>
+    <string name="webcam_pc_camera_start">Lihat webcam PC</string>
+    <string name="webcam_pc_camera_stop">Berhenti melihat</string>
     <string name="webcam_camera_back">Belakang</string>
     <string name="webcam_camera_front">Depan</string>
     <string name="webcam_switch_to_front">Beralih ke kamera depan</string>
@@ -1997,6 +2003,7 @@
     <string name="pc_mirror_zoom">Perbesar</string>
     <string name="pc_mirror_choose_source">Pilih yang ingin dibagikan</string>
     <string name="pc_mirror_entire_screen">Seluruh layar</string>
+    <string name="pc_mirror_camera">Webcam PC</string>
     <string name="pc_mirror_primary_screen">Layar utama</string>
     <string name="pc_mirror_displays_error">Daftar layar tidak dapat dimuat.</string>
     <string name="pc_mirror_windows_error">Daftar aplikasi tidak dapat dimuat.</string>

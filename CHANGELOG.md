@@ -8,6 +8,13 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **See your PC's webcam on your phone.** On a Linux PC with a webcam, the phone's **Webcam**
+  screen now goes both ways: pick **PC → Phone** and tap **View PC webcam** to watch it over the
+  same encrypted connection, at home or away. The PC asks the first time, and **Share PC webcam to
+  phone** in PC **Settings › Camera** keeps it allowed; it's a permission of its own, apart from
+  sharing the screen. It's view only and without sound, and the camera is on only while the phone
+  shows it. NectarLink's own virtual webcam (the phone's camera on the PC) is never the one shared.
+  Both apps need this version.
 - **Start the webcam and switch its source from Home.** The **Phone as webcam** tile in the quick
   actions starts the source you chose last and says which one it is. Its corner button picks
   another and starts it: the phone's camera or screen, a window on this PC, or a video file. While

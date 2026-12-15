@@ -119,7 +119,8 @@ pub use localsend::{
 pub use media::{MediaAction, MediaError};
 pub use mic::{MicSink, TOGGLE as MIC_TOGGLE};
 pub use mirror::{
-    AppManageError, AppManageRefusal, MirrorEndReason, MirrorSend, MirrorSink, MirrorStream, PC_MIRROR_TOGGLE,
+    AppManageError, AppManageRefusal, MirrorEndReason, MirrorSend, MirrorSink, MirrorStream,
+    PC_CAMERA_TOGGLE, PC_MIRROR_TOGGLE,
 };
 pub use nectarlink_adb::{
     configured_server as configured_adb_server, locate_adb, server_answers as adb_server_answers,
@@ -160,10 +161,10 @@ pub use nectarlink_protocol::{
         mirror::{
             APP_LIST_ALL as MIRROR_APP_LIST_ALL, APP_MANAGE as MIRROR_APP_MANAGE,
             APP_PROFILES as MIRROR_APP_PROFILES, AUDIO as MIRROR_AUDIO, AUDIO_OPUS as MIRROR_AUDIO_OPUS,
-            AUDIO_PLAYBACK as MIRROR_AUDIO_PLAYBACK, AV1 as MIRROR_AV1, CAPTURE as MIRROR_CAPTURE,
-            CAPTURE_SOUND as MIRROR_CAPTURE_SOUND, DISPLAYS as MIRROR_DISPLAYS, H264 as MIRROR_H264,
-            H265 as MIRROR_H265, HEVC as MIRROR_HEVC, INPUT as MIRROR_INPUT, LISTEN as MIRROR_LISTEN,
-            LISTEN_ASK as MIRROR_LISTEN_ASK, MAX_APP_USER as MIRROR_MAX_APP_USER,
+            AUDIO_PLAYBACK as MIRROR_AUDIO_PLAYBACK, AV1 as MIRROR_AV1, CAMERA as MIRROR_CAMERA,
+            CAPTURE as MIRROR_CAPTURE, CAPTURE_SOUND as MIRROR_CAPTURE_SOUND, DISPLAYS as MIRROR_DISPLAYS,
+            H264 as MIRROR_H264, H265 as MIRROR_H265, HEVC as MIRROR_HEVC, INPUT as MIRROR_INPUT,
+            LISTEN as MIRROR_LISTEN, LISTEN_ASK as MIRROR_LISTEN_ASK, MAX_APP_USER as MIRROR_MAX_APP_USER,
             MAX_POINTER as MIRROR_MAX_POINTER, MAX_TEXT_BYTES as MIRROR_MAX_TEXT_BYTES,
             NOTICE_INPUT_BLOCKED as MIRROR_NOTICE_INPUT_BLOCKED,
             NOTICE_PC_CAPTURE_FAILED as MIRROR_NOTICE_PC_CAPTURE_FAILED,

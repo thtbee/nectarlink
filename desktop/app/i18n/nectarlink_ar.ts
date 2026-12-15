@@ -10670,6 +10670,16 @@ What it needs
         <translation>دليل الميزات</translation>
     </message>
     <message>
+        <location filename="../qml/MainWindow.qml" line="1249"/>
+        <source>Sharing webcam with %1</source>
+        <translation>مشاركة كاميرا الويب مع %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1250"/>
+        <source>Sharing webcam</source>
+        <translation>جارٍ مشاركة كاميرا الويب</translation>
+    </message>
+    <message>
         <location filename="../qml/MainWindow.qml" line="1247"/>
         <source>Sharing screen with %1</source>
         <translation>مشاركة الشاشة مع %1</translation>
@@ -10683,6 +10693,11 @@ What it needs
         <location filename="../qml/MainWindow.qml" line="1324"/>
         <source>Stop</source>
         <translation>إيقاف</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1331"/>
+        <source>Stop sharing this PC&apos;s webcam</source>
+        <translation>إيقاف مشاركة كاميرا الويب في هذا الكمبيوتر</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="1325"/>
@@ -10774,9 +10789,19 @@ What it needs
         <translation>السماح</translation>
     </message>
     <message>
+        <location filename="../qml/MainWindow.qml" line="1697"/>
+        <source>Allow %1 to view this PC&apos;s webcam?</source>
+        <translation>هل تسمح لـ %1 بعرض كاميرا الويب في هذا الكمبيوتر؟</translation>
+    </message>
+    <message>
         <location filename="../qml/MainWindow.qml" line="1696"/>
         <source>Allow %1 to view this PC&apos;s screen?</source>
         <translation>هل تسمح لـ %1 بعرض شاشة هذا الكمبيوتر؟</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1706"/>
+        <source>%1 wants to see the video from this PC&apos;s webcam. It can only watch: no sound, no control.</source>
+        <translation>يريد %1 مشاهدة فيديو كاميرا الويب في هذا الكمبيوتر. المشاهدة فقط: بلا صوت ولا تحكم.</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="1703"/>
@@ -19240,6 +19265,16 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="175"/>
         <source>Use it as this PC&apos;s camera, as NectarLink Webcam.</source>
         <translation>استخدمه كاميرا لهذا الكمبيوتر باسم NectarLink Webcam.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="177"/>
+        <source>Share PC webcam to phone</source>
+        <translation>مشاركة كاميرا الكمبيوتر مع الهاتف</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="177"/>
+        <source>Allow this phone to view this PC&apos;s webcam.</source>
+        <translation>السماح لهذا الهاتف بعرض كاميرا الويب في هذا الكمبيوتر.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="179"/>

@@ -658,6 +658,12 @@
     <string name="webcam_status_ready">已准备好传输到 %1$s</string>
     <string name="webcam_start">启动摄像头</string>
     <string name="webcam_stop">停止摄像头</string>
+    <string name="webcam_direction_phone_to_pc">手机 → 电脑</string>
+    <string name="webcam_direction_pc_to_phone">电脑 → 手机</string>
+    <string name="webcam_pc_camera_ready">观看 %1$s 的摄像头</string>
+    <string name="webcam_pc_camera_hint">首次使用时，请在 %1$s 上允许。</string>
+    <string name="webcam_pc_camera_start">查看电脑摄像头</string>
+    <string name="webcam_pc_camera_stop">停止观看</string>
     <string name="webcam_camera_back">后置</string>
     <string name="webcam_camera_front">前置</string>
     <string name="webcam_switch_to_front">切换到前置摄像头</string>
@@ -1945,6 +1951,7 @@
     <string name="settings_reset_home_all_snackbar">已在所有设备上重置主页</string>
     <string name="pc_mirror_choose_source">选择共享内容</string>
     <string name="pc_mirror_entire_screen">整个屏幕</string>
+    <string name="pc_mirror_camera">电脑摄像头</string>
     <string name="pc_mirror_primary_screen">主屏幕</string>
     <string name="pc_mirror_displays_error">无法加载屏幕列表。</string>
     <string name="pc_mirror_windows_error">无法加载窗口列表。</string>

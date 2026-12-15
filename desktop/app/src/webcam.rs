@@ -1043,6 +1043,7 @@ fn current_phone_screen_start() -> MirrorStart {
         window: None,
         no_prompt: false,
         notification_key: None,
+        camera: false,
     }
 }
 

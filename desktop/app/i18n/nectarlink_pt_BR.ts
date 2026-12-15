@@ -10897,6 +10897,16 @@ O que precisa
         <translation>Guia de recursos</translation>
     </message>
     <message>
+        <location filename="../qml/MainWindow.qml" line="1249"/>
+        <source>Sharing webcam with %1</source>
+        <translation>Compartilhando a webcam com %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1250"/>
+        <source>Sharing webcam</source>
+        <translation>Compartilhando a webcam</translation>
+    </message>
+    <message>
         <location filename="../qml/MainWindow.qml" line="1247"/>
         <source>Sharing screen with %1</source>
         <translation>Compartilhando a tela com %1</translation>
@@ -10910,6 +10920,11 @@ O que precisa
         <location filename="../qml/MainWindow.qml" line="1324"/>
         <source>Stop</source>
         <translation>Parar</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1331"/>
+        <source>Stop sharing this PC&apos;s webcam</source>
+        <translation>Parar de compartilhar a webcam deste PC</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="1325"/>
@@ -11001,9 +11016,19 @@ O que precisa
         <translation>Permitir</translation>
     </message>
     <message>
+        <location filename="../qml/MainWindow.qml" line="1697"/>
+        <source>Allow %1 to view this PC&apos;s webcam?</source>
+        <translation>Permitir que %1 veja a webcam deste PC?</translation>
+    </message>
+    <message>
         <location filename="../qml/MainWindow.qml" line="1696"/>
         <source>Allow %1 to view this PC&apos;s screen?</source>
         <translation>Permitir que %1 veja a tela deste PC?</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1706"/>
+        <source>%1 wants to see the video from this PC&apos;s webcam. It can only watch: no sound, no control.</source>
+        <translation>%1 quer ver o vídeo da webcam deste PC. Só pode assistir: sem som e sem controle.</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="1703"/>
@@ -20637,6 +20662,16 @@ O que precisa
         <location filename="../qml/pages/SettingsPage.qml" line="175"/>
         <source>Use it as this PC&apos;s camera, as NectarLink Webcam.</source>
         <translation>Use como câmera deste PC, como NectarLink Webcam.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="177"/>
+        <source>Share PC webcam to phone</source>
+        <translation>Compartilhar webcam do PC com o celular</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="177"/>
+        <source>Allow this phone to view this PC&apos;s webcam.</source>
+        <translation>Permite que este celular veja a webcam deste PC.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="179"/>

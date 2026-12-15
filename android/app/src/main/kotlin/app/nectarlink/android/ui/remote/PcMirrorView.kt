@@ -850,6 +850,9 @@ private fun RailTile(
     }
 }
 
+/** What [PcMirrorView] keys its view-only state by while it shows the PC's webcam. */
+private const val PC_CAMERA_SOURCE = "camera"
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PcMirrorView(
@@ -861,6 +864,7 @@ internal fun PcMirrorView(
     onFullScreenChange: (Boolean) -> Unit = {},
     watch: String? = null,
     window: String? = null,
+    camera: Boolean = false,
     selectedDisplay: Int? = null,
     onDisplayChange: (Int) -> Unit = {},
     onChooseSource: (() -> Unit)? = null,
@@ -879,7 +883,9 @@ internal fun PcMirrorView(
     } else {
         screenControls.normal.actions
     }
-    val controlsEnabled = watch == null && window == null
+    // The PC's webcam is view only, as an app window is: its place in what follows.
+    val viewOnly = window ?: PC_CAMERA_SOURCE.takeIf { camera }
+    val controlsEnabled = watch == null && viewOnly == null
     val showDeckControls = controlsEnabled && activeActions.any { it is ScreenAction.Deck }
     // Only what this view uses of the PC, so other state changes don't recompose it.
     val pcInfo by remember(core, pcId, showDeckControls) {
@@ -903,11 +909,11 @@ internal fun PcMirrorView(
 
     // Sound on phone: the PC's sound with its screen, from a PC that sends it.
     val pcSendsSound = pcInfo.sendsSound
-    val soundOffered = PcViewerSound.offered(watching = watch != null || window != null, pcSends = pcSendsSound)
+    val soundOffered = PcViewerSound.offered(watching = watch != null || viewOnly != null, pcSends = pcSendsSound)
     var soundOn by remember { mutableStateOf(PcViewerSound.isOn(context)) }
-    val withSound = PcViewerSound.asks(soundOn, watching = watch != null || window != null, pcSends = pcSendsSound)
+    val withSound = PcViewerSound.asks(soundOn, watching = watch != null || viewOnly != null, pcSends = pcSendsSound)
     val secureScreen = secureScreenState?.takeIf { it.pcId == pcId && controlsEnabled }
-    val inlineWindow = window != null && !isFullScreen
+    val inlineWindow = viewOnly != null && !isFullScreen
     var showKeyboardBar by rememberSaveable { mutableStateOf(false) }
     // Full screen only: Touch (direct taps) or Mouse (pointer ring dragged like a touchpad).
     // Pauses back to Touch when leaving full screen for portrait.
@@ -915,12 +921,12 @@ internal fun PcMirrorView(
     val mouseActive = isFullScreen && controlMode == PcControlMode.Mouse && controlsEnabled
     val mouseSensitivity = touchpadSensitivity ?: 1f
     var typed by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
-    LaunchedEffect(window, sourceSelectionTick) {
+    LaunchedEffect(viewOnly, sourceSelectionTick) {
         showKeyboardBar = false
         typed = TextFieldValue("")
     }
     // Pinch zoom belongs to the selected source.
-    var zoom by remember(pcId, window, sourceSelectionTick, inlineWindow) { mutableStateOf(PcZoom()) }
+    var zoom by remember(pcId, viewOnly, sourceSelectionTick, inlineWindow) { mutableStateOf(PcZoom()) }
     // The stylus as the PC's pen tablet, on a PC that takes it, unless this
     // phone's Settings make it a finger; fingers stay gestures.
     val stylusPrefs by remember(context) { PcPenPrefs.prefs(context) }.collectAsStateWithLifecycle()
@@ -966,7 +972,7 @@ internal fun PcMirrorView(
             penHovering = false
         }
     }
-    var appZoomEnabled by remember(pcId, window, sourceSelectionTick, isFullScreen) { mutableStateOf(false) }
+    var appZoomEnabled by remember(pcId, viewOnly, sourceSelectionTick, isFullScreen) { mutableStateOf(false) }
 
     var viewingSession by remember(core, pcId, watch) { mutableStateOf<Any?>(null) }
     var asked by remember(core, pcId, watch) { mutableStateOf(false) }
@@ -1282,7 +1288,7 @@ internal fun PcMirrorView(
     var appliedFullScreen by remember { mutableStateOf(false) }
 
     // Apply orientation and immersive system bars for full-screen vs portrait.
-    LaunchedEffect(isFullScreen, window, autoRotateEnabled, suppressAutoEnterInLandscape, view) {
+    LaunchedEffect(isFullScreen, viewOnly, autoRotateEnabled, suppressAutoEnterInLandscape, view) {
         val activity = context as? Activity ?: return@LaunchedEffect
         val activityWindow = activity.window ?: return@LaunchedEffect
         val controller = WindowCompat.getInsetsController(activityWindow, view)
@@ -1295,7 +1301,7 @@ internal fun PcMirrorView(
             controller.hide(WindowInsetsCompat.Type.systemBars())
         } else if (appliedFullScreen) {
             controller.show(WindowInsetsCompat.Type.systemBars())
-            activity.requestedOrientation = if (window == null && (!autoRotateEnabled || suppressAutoEnterInLandscape)) {
+            activity.requestedOrientation = if (viewOnly == null && (!autoRotateEnabled || suppressAutoEnterInLandscape)) {
                 ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
             } else {
                 initialRequestedOrientation
@@ -1401,6 +1407,7 @@ internal fun PcMirrorView(
             clearCachedVideo = true,
             sound = withSound,
             window = window,
+            camera = camera,
         ) ?: return@LaunchedEffect
         asked = true
         if (initialRequest) {
@@ -1739,7 +1746,7 @@ internal fun PcMirrorView(
         if (mouseActive) R.string.pc_mirror_viewport_desc_mouse else R.string.pc_mirror_viewport_desc,
         pcName,
     )
-    val appFullScreen = window != null && watch == null && isFullScreen
+    val appFullScreen = viewOnly != null && watch == null && isFullScreen
     val safeDrawing = WindowInsets.safeDrawing
     val layoutDirection = LocalLayoutDirection.current
     val rightInset = with(LocalDensity.current) { safeDrawing.getRight(this, layoutDirection).toDp() }
@@ -1982,8 +1989,8 @@ internal fun PcMirrorView(
                                     },
                                 )
                             }
-                            .pointerInput(pcId, attempt, window, watch, mouseActive, mouseSensitivity, appZoomEnabled) {
-                                if (window != null) {
+                            .pointerInput(pcId, attempt, viewOnly, watch, mouseActive, mouseSensitivity, appZoomEnabled) {
+                                if (viewOnly != null) {
                                     if (appZoomEnabled) {
                                         detectTransformGestures { centroid, pan, factor, _ ->
                                             if (currentCanZoom) {
@@ -2847,7 +2854,8 @@ internal fun PcMirrorView(
                     }
                 }
 
-                if (inlineWindow && watch == null) {
+                // The webcam's own screen has its Full screen button, and its stream no quality choice.
+                if (inlineWindow && watch == null && !camera) {
                     Row(
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -2919,7 +2927,7 @@ internal fun PcMirrorView(
             ) {
                 FullScreenRail(
                     width = if (floating) COMPACT_APP_RAIL_WIDTH else appRailWidth,
-                    tiles = if (captureFailed) 1 else 3,
+                    tiles = if (captureFailed) 1 else if (camera) 2 else 3,
                     modifier = Modifier.palmGuard(pen) { currentPenTaken },
                 ) { height ->
                     if (!captureFailed) {
@@ -2941,9 +2949,11 @@ internal fun PcMirrorView(
                                 )
                             }
                         }
-                        RailButton(qualityButton, height, floating = floating) {
-                            bumpOverlay()
-                            onStreamQuality()
+                        if (!camera) {
+                            RailButton(qualityButton, height, floating = floating) {
+                                bumpOverlay()
+                                onStreamQuality()
+                            }
                         }
                     }
                     RailTile(

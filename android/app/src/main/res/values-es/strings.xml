@@ -689,6 +689,12 @@
     <string name="webcam_status_ready">Listo para transmitir a %1$s</string>
     <string name="webcam_start">Iniciar cámara web</string>
     <string name="webcam_stop">Detener cámara web</string>
+    <string name="webcam_direction_phone_to_pc">Teléfono → PC</string>
+    <string name="webcam_direction_pc_to_phone">PC → Teléfono</string>
+    <string name="webcam_pc_camera_ready">Mira la cámara web de %1$s</string>
+    <string name="webcam_pc_camera_hint">La primera vez, acepta el permiso en %1$s.</string>
+    <string name="webcam_pc_camera_start">Ver cámara del PC</string>
+    <string name="webcam_pc_camera_stop">Dejar de ver</string>
     <string name="webcam_camera_back">Trasera</string>
     <string name="webcam_camera_front">Frontal</string>
     <string name="webcam_switch_to_front">Cambiar a cámara frontal</string>
@@ -2096,6 +2102,7 @@
     <string name="settings_reset_home_all_snackbar">Inicio restablecido en todos los dispositivos</string>
     <string name="pc_mirror_choose_source">Elegir qué compartir</string>
     <string name="pc_mirror_entire_screen">Pantalla completa</string>
+    <string name="pc_mirror_camera">Cámara del PC</string>
     <string name="pc_mirror_primary_screen">Pantalla principal</string>
     <string name="pc_mirror_displays_error">No se pudieron cargar las pantallas.</string>
     <string name="pc_mirror_windows_error">No se pudieron cargar las ventanas.</string>

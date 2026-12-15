@@ -671,6 +671,12 @@
     <string name="webcam_status_ready">Готово к трансляции на %1$s</string>
     <string name="webcam_start">Запустить веб-камеру</string>
     <string name="webcam_stop">Остановить веб-камеру</string>
+    <string name="webcam_direction_phone_to_pc">Телефон → ПК</string>
+    <string name="webcam_direction_pc_to_phone">ПК → Телефон</string>
+    <string name="webcam_pc_camera_ready">Смотреть веб-камеру %1$s</string>
+    <string name="webcam_pc_camera_hint">В первый раз разрешите это на %1$s.</string>
+    <string name="webcam_pc_camera_start">Смотреть веб-камеру ПК</string>
+    <string name="webcam_pc_camera_stop">Остановить просмотр</string>
     <string name="webcam_camera_back">Задняя</string>
     <string name="webcam_camera_front">Фронтальная</string>
     <string name="webcam_switch_to_front">Переключить на фронтальную камеру</string>
@@ -1959,6 +1965,7 @@
     <string name="settings_reset_home_all_snackbar">Главная сброшена на всех устройствах</string>
     <string name="pc_mirror_choose_source">Выберите, чем поделиться</string>
     <string name="pc_mirror_entire_screen">Весь экран</string>
+    <string name="pc_mirror_camera">Веб-камера ПК</string>
     <string name="pc_mirror_primary_screen">Основной экран</string>
     <string name="pc_mirror_displays_error">Не удалось загрузить экраны.</string>
     <string name="pc_mirror_windows_error">Не удалось загрузить окна.</string>

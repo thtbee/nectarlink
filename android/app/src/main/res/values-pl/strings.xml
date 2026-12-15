@@ -693,6 +693,12 @@
     <string name="webcam_status_ready">Gotowość do przesyłania obrazu do urządzenia %1$s</string>
     <string name="webcam_start">Uruchom kamerę telefonu</string>
     <string name="webcam_stop">Zatrzymaj kamerę telefonu</string>
+    <string name="webcam_direction_phone_to_pc">Telefon → PC</string>
+    <string name="webcam_direction_pc_to_phone">PC → Telefon</string>
+    <string name="webcam_pc_camera_ready">Zobacz kamerę internetową %1$s</string>
+    <string name="webcam_pc_camera_hint">Za pierwszym razem zezwól na %1$s.</string>
+    <string name="webcam_pc_camera_start">Pokaż kamerę PC</string>
+    <string name="webcam_pc_camera_stop">Zakończ podgląd</string>
     <string name="webcam_camera_back">Tylna</string>
     <string name="webcam_camera_front">Przednia</string>
     <string name="webcam_switch_to_front">Przełącz na przednią kamerę</string>
@@ -2100,6 +2106,7 @@
     <string name="settings_reset_home_all_snackbar">Zresetowano Ekran główny na wszystkich urządzeniach</string>
     <string name="pc_mirror_choose_source">Wybierz, co udostępnić</string>
     <string name="pc_mirror_entire_screen">Cały ekran</string>
+    <string name="pc_mirror_camera">Kamera komputera</string>
     <string name="pc_mirror_primary_screen">Ekran główny</string>
     <string name="pc_mirror_displays_error">Nie udało się wczytać ekranów.</string>
     <string name="pc_mirror_windows_error">Nie udało się wczytać okien.</string>

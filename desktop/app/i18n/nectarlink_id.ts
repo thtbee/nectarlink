@@ -10801,6 +10801,16 @@ Kebutuhannya
         <translation>Panduan fitur</translation>
     </message>
     <message>
+        <location filename="../qml/MainWindow.qml" line="1249"/>
+        <source>Sharing webcam with %1</source>
+        <translation>Berbagi webcam dengan %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1250"/>
+        <source>Sharing webcam</source>
+        <translation>Berbagi webcam</translation>
+    </message>
+    <message>
         <location filename="../qml/MainWindow.qml" line="1247"/>
         <source>Sharing screen with %1</source>
         <translation>Berbagi layar dengan %1</translation>
@@ -10814,6 +10824,11 @@ Kebutuhannya
         <location filename="../qml/MainWindow.qml" line="1324"/>
         <source>Stop</source>
         <translation>Hentikan</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1331"/>
+        <source>Stop sharing this PC&apos;s webcam</source>
+        <translation>Berhenti membagikan webcam PC ini</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="1325"/>
@@ -10905,9 +10920,19 @@ Kebutuhannya
         <translation>Izinkan</translation>
     </message>
     <message>
+        <location filename="../qml/MainWindow.qml" line="1697"/>
+        <source>Allow %1 to view this PC&apos;s webcam?</source>
+        <translation>Izinkan %1 melihat webcam PC ini?</translation>
+    </message>
+    <message>
         <location filename="../qml/MainWindow.qml" line="1696"/>
         <source>Allow %1 to view this PC&apos;s screen?</source>
         <translation>Izinkan %1 melihat layar PC ini?</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1706"/>
+        <source>%1 wants to see the video from this PC&apos;s webcam. It can only watch: no sound, no control.</source>
+        <translation>%1 ingin melihat video dari webcam PC ini. Hanya bisa menonton: tanpa suara, tanpa kontrol.</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="1703"/>
@@ -19478,6 +19503,16 @@ Kebutuhannya
         <location filename="../qml/pages/SettingsPage.qml" line="175"/>
         <source>Use it as this PC&apos;s camera, as NectarLink Webcam.</source>
         <translation>Gunakan sebagai kamera PC ini, sebagai NectarLink Webcam.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="177"/>
+        <source>Share PC webcam to phone</source>
+        <translation>Bagikan webcam PC ke ponsel</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="177"/>
+        <source>Allow this phone to view this PC&apos;s webcam.</source>
+        <translation>Izinkan ponsel ini melihat webcam PC ini.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="179"/>

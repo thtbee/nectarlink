@@ -681,6 +681,12 @@
     <string name="webcam_status_ready">Bereit zum Streamen an %1$s</string>
     <string name="webcam_start">Webcam starten</string>
     <string name="webcam_stop">Webcam beenden</string>
+    <string name="webcam_direction_phone_to_pc">Telefon → PC</string>
+    <string name="webcam_direction_pc_to_phone">PC → Telefon</string>
+    <string name="webcam_pc_camera_ready">Webcam von %1$s ansehen</string>
+    <string name="webcam_pc_camera_hint">Beim ersten Mal auf %1$s erlauben.</string>
+    <string name="webcam_pc_camera_start">PC-Webcam ansehen</string>
+    <string name="webcam_pc_camera_stop">Ansicht beenden</string>
     <string name="webcam_camera_back">Hinten</string>
     <string name="webcam_camera_front">Vorne</string>
     <string name="webcam_switch_to_front">Zur Frontkamera wechseln</string>
@@ -2086,6 +2092,7 @@
     <string name="settings_reset_home_all_snackbar">Startseite auf allen Geräten zurückgesetzt</string>
     <string name="pc_mirror_choose_source">Freigabe auswählen</string>
     <string name="pc_mirror_entire_screen">Gesamter Bildschirm</string>
+    <string name="pc_mirror_camera">Webcam des PCs</string>
     <string name="pc_mirror_primary_screen">Hauptbildschirm</string>
     <string name="pc_mirror_displays_error">Bildschirme konnten nicht geladen werden.</string>
     <string name="pc_mirror_windows_error">Fenster konnten nicht geladen werden.</string>

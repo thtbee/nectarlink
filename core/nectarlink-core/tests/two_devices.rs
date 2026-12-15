@@ -1164,6 +1164,7 @@ async fn the_phone_sound_sent_as_opus_plays_as_pcm() {
         window: None,
         no_prompt: false,
         notification_key: None,
+        camera: false,
     };
     let mut pc = device_with(
         "Desktop",
@@ -1238,6 +1239,7 @@ async fn opus_sound_to_a_pc_that_doesnt_offer_it_ends_as_bad_format() {
         window: None,
         no_prompt: false,
         notification_key: None,
+        camera: false,
     };
     let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_LISTEN]).await;
     let mut phone = device_with(
@@ -2394,6 +2396,7 @@ async fn a_video_stream_outlasts_its_reports() {
         window: None,
         no_prompt: false,
         notification_key: None,
+        camera: false,
     };
     with_timeout("start", pc.node.mirror_start(phone_id, options)).await.unwrap();
     let stream = Arc::new(with_timeout("open", phone.node.mirror_open(pc_id)).await.unwrap());
@@ -3888,6 +3891,7 @@ async fn the_phone_sound_plays_on_the_pc_without_its_screen() {
         window: None,
         no_prompt: false,
         notification_key: None,
+        camera: false,
     };
 
     // An older phone: no mirror.sound, so the request is refused, not
@@ -4007,6 +4011,7 @@ async fn the_phone_screen_streams_to_the_pc() {
         window: None,
         no_prompt: false,
         notification_key: None,
+        camera: false,
     };
     with_timeout("start", pc.node.mirror_start(phone_id, options)).await.unwrap();
     assert_eq!(*phone.platform.mirror_asks.lock().unwrap(), ["start 1920 with sound"]);
@@ -4454,6 +4459,7 @@ async fn phone_apps_open_in_windows_of_their_own() {
         window: None,
         no_prompt: false,
         notification_key: None,
+        camera: false,
     };
 
     // Not Elevated yet: no apps, no app windows.
@@ -10642,6 +10648,7 @@ async fn usb_transport_carries_features_when_wifi_unavailable() {
         window: None,
         no_prompt: false,
         notification_key: None,
+        camera: false,
     };
     with_timeout("start mirror over USB", pc.node.mirror_start(phone_id, options)).await.unwrap();
     let stream = Arc::new(with_timeout("open mirror over USB", phone.node.mirror_open(pc_id)).await.unwrap());
@@ -10705,6 +10712,7 @@ async fn a_phone_can_only_list_and_view_windows_from_a_pc_that_shares_its_screen
         notification_key: None,
         app_user: None,
         no_prompt: false,
+        camera: false,
     };
 
     let denied = with_timeout("list without consent", phone.node.mirror_windows(pc_id)).await;
@@ -10736,6 +10744,106 @@ async fn a_phone_can_only_list_and_view_windows_from_a_pc_that_shares_its_screen
             .await
             .is_err()
     );
+    assert!(old_pc.platform.mirror_asks.lock().unwrap().is_empty());
+}
+
+/// A phone views a PC's webcam instead of its screen: only from a PC that
+/// offers `mirror.camera` and shares its screen with that phone.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_views_the_pcs_webcam_only_from_a_pc_that_offers_it() {
+    use nectarlink_core::{
+        MIRROR_CAMERA, MIRROR_CAPTURE, MIRROR_SCREEN, MirrorStart, PC_CAMERA_TOGGLE, PC_MIRROR_TOGGLE,
+    };
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[MIRROR_CAPTURE, MIRROR_CAMERA]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_VIEW]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+    let phone_id = phone.node.device_id();
+    let options = MirrorStart {
+        max_size: 1280,
+        fps: 30,
+        bitrate: 4_000_000,
+        audio: false,
+        session: MIRROR_SCREEN,
+        app: None,
+        stay_awake: false,
+        screen_off: false,
+        watch: None,
+        sound_only: false,
+        display: None,
+        window: None,
+        notification_key: None,
+        app_user: None,
+        no_prompt: false,
+        camera: true,
+    };
+
+    let denied =
+        with_timeout("camera without consent", phone.node.mirror_start(pc_id, options.clone())).await;
+    assert!(matches!(denied, Err(Error::Denied)), "{denied:?}");
+
+    // Sharing the screen doesn't share the webcam: it has its own permission.
+    pc.node.set_device_toggle(phone_id, PC_MIRROR_TOGGLE, true).unwrap();
+    let denied =
+        with_timeout("camera with the screen allowed", phone.node.mirror_start(pc_id, options.clone())).await;
+    assert!(matches!(denied, Err(Error::Denied)), "{denied:?}");
+
+    pc.node.set_device_toggle(phone_id, PC_CAMERA_TOGGLE, true).unwrap();
+    assert!(phone.node.peer_offers(pc_id, MIRROR_CAMERA));
+    // The phone's app shows the webcam card from the capability matrix.
+    assert_eq!(phone.node.capabilities(pc_id).unwrap().state("mirror.camera"), Some(FeatureState::Available));
+    with_timeout("view the webcam", phone.node.mirror_start(pc_id, options.clone())).await.unwrap();
+    assert_eq!(*pc.platform.mirror_asks.lock().unwrap(), ["start 1280"]);
+
+    // The screen's permission turned off leaves the webcam view running.
+    pc.node.set_device_toggle(phone_id, PC_MIRROR_TOGGLE, false).unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(*pc.platform.mirror_asks.lock().unwrap(), ["start 1280"]);
+
+    // Each one-time allow ends with its own view: stopping the webcam keeps the screen's.
+    pc.node.set_device_toggle(phone_id, PC_CAMERA_TOGGLE, false).unwrap();
+    pc.node.set_pc_mirror_session_allowed(phone_id, true);
+    pc.node.set_pc_camera_session_allowed(phone_id, true);
+    with_timeout("view the webcam once", phone.node.mirror_start(pc_id, options.clone())).await.unwrap();
+    with_timeout("stop the webcam", phone.node.mirror_stop(pc_id, MIRROR_SCREEN)).await;
+    with_timeout("the PC stops", async {
+        while !pc.platform.mirror_asks.lock().unwrap().iter().any(|a| a == "stop 0") {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await;
+    let again = with_timeout("the webcam again", phone.node.mirror_start(pc_id, options.clone())).await;
+    assert!(matches!(again, Err(Error::Denied)), "{again:?}");
+    let screen = MirrorStart { camera: false, ..options.clone() };
+    with_timeout("the screen, still allowed once", phone.node.mirror_start(pc_id, screen.clone()))
+        .await
+        .unwrap();
+
+    // The PC's Allow starts the webcam itself (the phone doesn't ask again):
+    // the phone's stop still ends the webcam's one-time allow, not the screen's.
+    pc.node.set_pc_camera_session_allowed(phone_id, true);
+    pc.node.set_pc_camera_view(phone_id, true);
+    with_timeout("stop the webcam the PC allowed", phone.node.mirror_stop(pc_id, MIRROR_SCREEN)).await;
+    with_timeout("the PC stops again", async {
+        while pc.platform.mirror_asks.lock().unwrap().iter().filter(|a| *a == "stop 0").count() < 2 {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await;
+    let again = with_timeout("the webcam once more", phone.node.mirror_start(pc_id, options.clone())).await;
+    assert!(matches!(again, Err(Error::Denied)), "{again:?}");
+    with_timeout("the screen, allowed once still", phone.node.mirror_start(pc_id, screen)).await.unwrap();
+
+    // A PC without a webcam to share says so before asking: no prompt, no screen instead.
+    let mut old_pc = device_with("Laptop", DeviceKind::Desktop, &[MIRROR_CAPTURE]).await;
+    pair_qr(&mut old_pc, &mut phone).await;
+    assert_ne!(
+        phone.node.capabilities(old_pc.node.device_id()).unwrap().state("mirror.camera"),
+        Some(FeatureState::Available)
+    );
+    let refused = with_timeout("no camera", phone.node.mirror_start(old_pc.node.device_id(), options)).await;
+    assert!(matches!(refused, Err(Error::Unsupported)), "{refused:?}");
     assert!(old_pc.platform.mirror_asks.lock().unwrap().is_empty());
 }
 
@@ -10786,6 +10894,7 @@ async fn a_phone_picks_which_of_the_pcs_screens_it_views() {
         window: None,
         no_prompt: false,
         notification_key: None,
+        camera: false,
     };
     with_timeout("view the second screen", phone.node.mirror_start(pc_id, second)).await.unwrap();
     assert_eq!(*pc.platform.mirror_asks.lock().unwrap(), ["start 1280 on screen 1"]);
@@ -10822,6 +10931,7 @@ async fn a_phone_viewing_a_pc_asks_for_its_sound_only_where_it_is_sent() {
         window: None,
         no_prompt: false,
         notification_key: None,
+        camera: false,
     };
 
     let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_VIEW]).await;
@@ -10884,6 +10994,7 @@ async fn pc_mirror_stop_with_concurrent_requests(ordered: bool) {
         window: None,
         no_prompt: false,
         notification_key: None,
+        camera: false,
     };
     with_timeout("first screen start", phone.node.mirror_start(pc_id, options.clone())).await.unwrap();
     let (entered, waiting) = tokio::sync::oneshot::channel();
@@ -10952,6 +11063,7 @@ async fn reverse_mirror_requires_pc_consent_and_remote_input_toggle() {
         window: None,
         no_prompt: false,
         notification_key: None,
+        camera: false,
     };
 
     // (a) A paired phone calling `mirror_start` against a PC is denied by default
@@ -11859,6 +11971,7 @@ async fn play_on_phone_lets_the_phone_watch_only_what_the_pc_offered() {
         window: None,
         no_prompt: false,
         notification_key: None,
+        camera: false,
     };
 
     // Not offered: the phone can't watch, and the PC isn't asked to share its screen.
@@ -12707,6 +12820,7 @@ async fn one_time_screen_consent_ends_with_the_pairing() {
         window: None,
         no_prompt: false,
         notification_key: None,
+        camera: false,
     };
 
     // "Allow once" lets the phone view the PC's screen during this connection
@@ -13966,6 +14080,7 @@ async fn mirroring_needs_the_phone_near_and_stops_when_it_moves_away() {
         window: None,
         no_prompt: false,
         notification_key: None,
+        camera: false,
     };
 
     let control_room = ProximitySettings { control: true, ..Default::default() };

@@ -172,7 +172,9 @@ Item {
         ],
         camera: [
             { toggle: "webcam", feature: "camera.webcam", icon: StrokeIcons.video, kinds: ["phone", "tablet"],
-              title: qsTr("Webcam"), description: qsTr("Use it as this PC's camera, as NectarLink Webcam.") }
+              title: qsTr("Webcam"), description: qsTr("Use it as this PC's camera, as NectarLink Webcam.") },
+            { toggle: "pc_camera", platforms: ["linux"], icon: StrokeIcons.video, kinds: ["phone", "tablet"],
+              title: qsTr("Share PC webcam to phone"), description: qsTr("Allow this phone to view this PC's webcam.") }
         ],
         sound: [
             { toggle: "media", feature: "media.phone_control", icon: StrokeIcons.music, kinds: ["phone", "tablet"],

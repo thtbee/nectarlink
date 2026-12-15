@@ -41,6 +41,9 @@ use crate::{Error, Result, events::NodeEvent, node::Shared, session::Session};
 pub(crate) const TOGGLE: &str = "mirroring";
 /// The per-device toggle that allows PC-to-phone reverse mirroring (off by default).
 pub const PC_MIRROR_TOGGLE: &str = "pc_mirror";
+/// The per-device toggle that lets a phone view this PC's webcam (off by
+/// default), apart from its screen: it allows viewing only, no control.
+pub const PC_CAMERA_TOGGLE: &str = "pc_camera";
 
 fn is_local_desktop(shared: &Shared) -> bool {
     let local = shared.local.read().unwrap_or_else(|e| e.into_inner());
@@ -50,6 +53,13 @@ fn is_local_desktop(shared: &Shared) -> bool {
 pub(crate) fn pc_mirror_allowed(shared: &Shared, peer: &DeviceId) -> bool {
     shared.toggle_on(peer, PC_MIRROR_TOGGLE)
         || shared.pc_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner()).contains(peer)
+}
+
+/// Whether `peer` may view this PC's webcam: always, or allowed once for this
+/// connection.
+pub(crate) fn pc_camera_allowed(shared: &Shared, peer: &DeviceId) -> bool {
+    shared.toggle_on(peer, PC_CAMERA_TOGGLE)
+        || shared.pc_camera_sessions.lock().unwrap_or_else(|e| e.into_inner()).contains(peer)
 }
 /// Packets waiting to go out, at most. Beyond this the network is behind:
 /// sending more would only add delay.
@@ -165,6 +175,7 @@ fn is_screen_view(options: &MirrorStart) -> bool {
         && options.app.is_none()
         && options.watch.is_none()
         && !options.sound_only
+        && !options.camera
 }
 
 /// A phone's view of a PC's screen asks for the PC's sound only from a PC
@@ -218,6 +229,9 @@ pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorSta
         return Err(Error::Protocol("invalid mirroring options".into()));
     }
     if options.window.is_some() && !peer_offers(shared, &session.peer, mirror::WINDOWS) {
+        return Err(Error::Unsupported);
+    }
+    if options.camera && !peer_offers(shared, &session.peer, mirror::CAMERA) {
         return Err(Error::Unsupported);
     }
     if options.app_user.is_some() && !peer_offers(shared, &session.peer, mirror::APP_PROFILES) {
@@ -917,6 +931,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             let options = without_unoffered_notification(options, shared.we_offer(mirror::NOTIFICATION_LINK));
             let needs = if desktop && options.window.is_some() {
                 mirror::WINDOWS
+            } else if desktop && options.camera {
+                mirror::CAMERA
             } else if options.sound_only {
                 mirror::SOUND
             } else if options.app.is_some() {
@@ -932,11 +948,16 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 Some(_) => false,
                 // Sound on its own is the phone's (a PC shares its screen).
                 None if desktop && options.sound_only => false,
+                // The webcam has its own permission, apart from the screen.
+                None if desktop && options.camera => pc_camera_allowed(shared, &peer),
                 None if desktop => pc_mirror_allowed(shared, &peer),
                 None => shared.toggle_on(&peer, TOGGLE),
             };
-            let reply = if !options.is_valid() || (!desktop && options.window.is_some()) {
+            let reply = if !options.is_valid() || (!desktop && (options.window.is_some() || options.camera)) {
                 Envelope::error(ErrorCode::BadMessage, "invalid mirroring options")
+            } else if options.camera && !shared.we_offer(needs) {
+                // A PC without a webcam to share says so, without asking its user first.
+                Envelope::error(ErrorCode::Unsupported, "this device doesn't share a webcam")
             } else if !allowed {
                 if desktop && options.app.is_none() && options.watch.is_none() {
                     shared.emit(NodeEvent::PcMirrorRequested { device: peer, options: options.clone() });
@@ -961,12 +982,21 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 refusal
             } else {
                 let requested_session = options.session;
+                let camera = options.camera;
                 match tokio::task::spawn_blocking(move || platform.mirror_requested(&peer, &options))
                     .await
                     .unwrap_or_else(|e| Err(e.to_string()))
                 {
                     Ok(()) => {
                         shared.record_outgoing_mirror_session(peer, requested_session);
+                        if desktop && requested_session == mirror::SCREEN {
+                            let mut views = shared.pc_camera_views.lock().unwrap_or_else(|e| e.into_inner());
+                            if camera {
+                                views.insert(peer);
+                            } else {
+                                views.remove(&peer);
+                            }
+                        }
                         Envelope::empty(types::OK)
                     }
                     Err(reason) => {
@@ -1003,7 +1033,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             shared.stop_showing(&peer, mirroring);
             shared.remove_outgoing_mirror_session(&peer, mirroring);
             if mirroring == mirror::SCREEN {
-                shared.pc_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(&peer);
+                // A one-time allow ends with its own view: the webcam's or the screen's.
+                let camera = shared.pc_camera_views.lock().unwrap_or_else(|e| e.into_inner()).remove(&peer);
+                let allowed = if camera { &shared.pc_camera_sessions } else { &shared.pc_mirror_sessions };
+                allowed.lock().unwrap_or_else(|e| e.into_inner()).remove(&peer);
                 // Watching stopped: the phone may come back to it for a while
                 // (the screen rotated, the app went to the background).
                 crate::media::renew_watch(shared, &peer);
@@ -1721,7 +1754,9 @@ impl Pacer {
 /// sound stream to one that asked for the sound too.
 pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, audio: bool) -> Result<MirrorStream> {
     let allowed = if is_local_desktop(shared) {
-        pc_mirror_allowed(shared, &session.peer) || crate::media::watch_open(shared, &session.peer)
+        pc_mirror_allowed(shared, &session.peer)
+            || pc_camera_allowed(shared, &session.peer)
+            || crate::media::watch_open(shared, &session.peer)
     } else {
         shared.toggle_on(&session.peer, TOGGLE)
     };
@@ -2109,6 +2144,7 @@ mod tests {
             window: None,
             no_prompt: false,
             notification_key: None,
+            camera: false,
         }
     }
 

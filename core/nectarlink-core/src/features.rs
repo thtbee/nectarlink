@@ -397,6 +397,8 @@ pub const DEVICE_TOGGLES: &[(&str, bool)] = &[
     ("storage", false),
     // Viewing this PC's screen on a phone is opt-in.
     ("pc_mirror", false),
+    // Viewing this PC's webcam on a phone is opt-in, apart from its screen.
+    ("pc_camera", false),
     // Controlling this PC's mouse and keyboard is opt-in.
     ("remote_input", false),
     // Running custom Deck commands on this PC is opt-in.
@@ -1185,6 +1187,13 @@ pub const FEATURES: &[FeatureDef] = &[
         id: "mirror.windows",
         group: FeatureGroup::Mirroring,
         requires: &[desktop("mirror.windows", UPDATE), phone("mirror.view", UPDATE)],
+        partial: None,
+    },
+    // The PC's webcam in the PC-screen viewer, instead of its screen.
+    FeatureDef {
+        id: "mirror.camera",
+        group: FeatureGroup::Mirroring,
+        requires: &[desktop("mirror.camera", UPDATE), phone("mirror.view", UPDATE)],
         partial: None,
     },
     FeatureDef {

@@ -679,6 +679,12 @@
     <string name="webcam_status_ready">%1$s에 스트리밍할 준비 완료</string>
     <string name="webcam_start">웹캠 시작</string>
     <string name="webcam_stop">웹캠 중지</string>
+    <string name="webcam_direction_phone_to_pc">휴대폰 → PC</string>
+    <string name="webcam_direction_pc_to_phone">PC → 휴대폰</string>
+    <string name="webcam_pc_camera_ready">%1$s의 웹캠 보기</string>
+    <string name="webcam_pc_camera_hint">처음에는 %1$s에서 허용하세요.</string>
+    <string name="webcam_pc_camera_start">PC 웹캠 보기</string>
+    <string name="webcam_pc_camera_stop">보기 중지</string>
     <string name="webcam_camera_back">후면</string>
     <string name="webcam_camera_front">전면</string>
     <string name="webcam_switch_to_front">전면 카메라로 전환</string>
@@ -2076,6 +2082,7 @@
     <string name="settings_reset_home_all_snackbar">모든 기기의 홈 초기화됨</string>
     <string name="pc_mirror_choose_source">공유할 항목 선택</string>
     <string name="pc_mirror_entire_screen">전체 화면</string>
+    <string name="pc_mirror_camera">PC 웹캠</string>
     <string name="pc_mirror_primary_screen">기본 화면</string>
     <string name="pc_mirror_displays_error">화면을 불러올 수 없습니다.</string>
     <string name="pc_mirror_windows_error">창을 불러올 수 없습니다.</string>

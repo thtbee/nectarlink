@@ -4114,7 +4114,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     /**
      * Asks a paired PC to start streaming its desktop screen to this phone (`mirror.start`,
      * session 0), or with [watch], what that PC player plays, with its sound (Play on phone).
-     * With [sound] (Sound on phone), the PC's sound comes with its screen.
+     * With [sound] (Sound on phone), the PC's sound comes with its screen. With [camera], the
+     * PC's webcam instead of its screen (`mirror.camera`): view only, without sound.
      */
     fun startPcMirror(
         id: String,
@@ -4126,6 +4127,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         clearCachedVideo: Boolean = false,
         sound: Boolean = false,
         window: String? = null,
+        camera: Boolean = false,
     ): Job? = enqueuePcMirrorRequest { node ->
         _pcMirrorCaptureFailed.compareAndSet(id, null)
         if (_pcMirrorSecureScreen.value?.pcId == id) _pcMirrorSecureScreen.value = null
@@ -4137,12 +4139,17 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 fps.coerceIn(10, if (watch == null) 90 else 60).toUInt(),
                 bitrate.coerceIn(500_000, 20_000_000).toUInt(),
                 watch,
-                display?.takeIf { window == null }?.toUInt(),
-                sound && window == null,
-                window,
+                display?.takeIf { window == null && !camera }?.toUInt(),
+                sound && window == null && !camera,
+                window.takeIf { !camera },
+                camera,
             )
         } catch (e: NectarlinkException) {
-            if (window != null) _pcMirrorCaptureFailed.value = id
+            // A webcam the PC hasn't allowed yet is waiting on its prompt, not failed:
+            // once allowed there, the stream arrives without asking again.
+            if (window != null || (camera && e !is NectarlinkException.Denied)) {
+                _pcMirrorCaptureFailed.value = id
+            }
             _messages.tryEmit(describe(e))
         }
     }

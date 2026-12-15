@@ -681,6 +681,12 @@
     <string name="webcam_status_ready">%1$s cihazına aktarmaya hazır</string>
     <string name="webcam_start">Web kamerasını başlat</string>
     <string name="webcam_stop">Web kamerasını durdur</string>
+    <string name="webcam_direction_phone_to_pc">Telefon → PC</string>
+    <string name="webcam_direction_pc_to_phone">PC → Telefon</string>
+    <string name="webcam_pc_camera_ready">%1$s web kamerasını izle</string>
+    <string name="webcam_pc_camera_hint">İlk seferde %1$s üzerinde izin verin.</string>
+    <string name="webcam_pc_camera_start">PC web kamerasını izle</string>
+    <string name="webcam_pc_camera_stop">İzlemeyi durdur</string>
     <string name="webcam_camera_back">Arka</string>
     <string name="webcam_camera_front">Ön</string>
     <string name="webcam_switch_to_front">Ön kameraya geç</string>
@@ -2085,6 +2091,7 @@
     <string name="settings_reset_home_all_snackbar">Tüm cihazlarda Ana ekran sıfırlandı</string>
     <string name="pc_mirror_choose_source">Paylaşılacak içeriği seç</string>
     <string name="pc_mirror_entire_screen">Tüm ekran</string>
+    <string name="pc_mirror_camera">PC kamerası</string>
     <string name="pc_mirror_primary_screen">Ana ekran</string>
     <string name="pc_mirror_displays_error">Ekranlar yüklenemedi.</string>
     <string name="pc_mirror_windows_error">Pencereler yüklenemedi.</string>

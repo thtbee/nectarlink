@@ -682,6 +682,12 @@
     <string name="webcam_status_ready">جاهز للبث إلى %1$s</string>
     <string name="webcam_start">بدء كاميرا الويب</string>
     <string name="webcam_stop">إيقاف كاميرا الويب</string>
+    <string name="webcam_direction_phone_to_pc">الهاتف ← الكمبيوتر</string>
+    <string name="webcam_direction_pc_to_phone">الكمبيوتر ← الهاتف</string>
+    <string name="webcam_pc_camera_ready">شاهد كاميرا الويب في %1$s</string>
+    <string name="webcam_pc_camera_hint">في المرة الأولى، اسمح بذلك على %1$s.</string>
+    <string name="webcam_pc_camera_start">عرض كاميرا الكمبيوتر</string>
+    <string name="webcam_pc_camera_stop">إيقاف العرض</string>
     <string name="webcam_camera_back">خلفية</string>
     <string name="webcam_camera_front">أمامية</string>
     <string name="webcam_switch_to_front">التبديل إلى الكاميرا الأمامية</string>
@@ -1907,6 +1913,7 @@
     <string name="settings_reset_home_all_snackbar">تمت إعادة ضبط الرئيسية على كل الأجهزة</string>
     <string name="pc_mirror_choose_source">اختر ما تريد مشاركته</string>
     <string name="pc_mirror_entire_screen">الشاشة بأكملها</string>
+    <string name="pc_mirror_camera">كاميرا الكمبيوتر</string>
     <string name="pc_mirror_primary_screen">الشاشة الأساسية</string>
     <string name="pc_mirror_displays_error">تعذر تحميل الشاشات.</string>
     <string name="pc_mirror_windows_error">تعذر تحميل النوافذ.</string>
