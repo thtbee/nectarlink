@@ -26,6 +26,9 @@ change things that need a step from you, and its notes say so.
   Photos page to the desktop or any folder. NectarLink brings them over first, with a progress bar
   and **Stop**, and the drag goes on as soon as they're here. Thanks to the reporter of
   [#1389](https://github.com/thtbee/nectarlink/issues/1389).
+- **Share the PC's screen to the phone at 1440p and 90 fps.** The PC's screen on the phone now also
+  offers 1440p, and 90 fps on phones whose screen runs at 90 Hz or more. The defaults stay as they
+  were. Thanks to [@w-rakeeb](https://github.com/w-rakeeb) ([#1484](https://github.com/thtbee/nectarlink/pull/1484)).
 
 ### Fixed
 
@@ -70,6 +73,20 @@ change things that need a step from you, and its notes say so.
   NectarLink now makes one key for all of them, and replaces a stored key that doesn't match its
   certificate, which a phone that hit this may have. On such a phone, pair once more. Thanks to
   [@rootless-dev](https://github.com/rootless-dev) ([#1460](https://github.com/thtbee/nectarlink/pull/1460)).
+- **Esc closes only what's on top.** With a menu, sheet or panel open over a page that also
+  closes on Esc, pressing Esc could do nothing at all, because both wanted the key. Now the topmost
+  one takes it. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1474](https://github.com/thtbee/nectarlink/pull/1474)).
+- **The phone's webcam state stays right after you stop or switch it.** A late update from the
+  camera could mark a stopped webcam as running again, or give a restarted one the old size.
+  Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1475](https://github.com/thtbee/nectarlink/pull/1475)).
+- **Live notifications keep their pace.** A progress or media notification could send an update
+  early right after it was dismissed, and one that turned from quiet to live kept the slower pace.
+  Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1476](https://github.com/thtbee/nectarlink/pull/1476)).
+- **Saving files from the phone never overwrites or writes through a link.** Two phone files whose
+  names differ only in capitals, like `Notes.txt` and `notes.txt`, could overwrite each other on
+  Windows and Mac, and a link or junction in the folder could send a file somewhere else. Each now
+  gets its own name, and links are refused. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1477](https://github.com/thtbee/nectarlink/pull/1477)).
 
 ## 0.1.7 (2026-12-14)
 
