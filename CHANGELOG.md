@@ -40,6 +40,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Home shows how a device is connected right away.** When a connection moved between Wi-Fi, a
+  relay, USB tethering or Bluetooth, Home and the phone's widget kept showing the old way for
+  several seconds until the next connection check. They now update as soon as the connection moves.
 - **Phone notifications keep their icons, and stay on the phone once you walk away.** Right as a
   phone connected or refreshed its notifications, a list without the apps' icons could reach the
   PC after the one with them, and a notification could still slip through to the PC just after the

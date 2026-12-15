@@ -446,6 +446,10 @@ pub(crate) struct Shared {
     pub(crate) runtime: tokio::runtime::Handle,
     /// One Away mode change at a time.
     away_switch: tokio::sync::Mutex<()>,
+    /// Tests only (`test-support`): lets a test unpin a connection that started
+    /// pinned to its initial path.
+    #[cfg(feature = "test-support")]
+    pin_first_path: Option<Arc<std::sync::atomic::AtomicBool>>,
 }
 
 /// How long a receiver's resume that overtook its pause still counts: the
@@ -1283,12 +1287,6 @@ impl Shared {
         lock(&self.usb_bridge_ports).insert(port, peer);
     }
 
-    pub(crate) fn unregister_usb_bridge_port(&self, port: u16) {
-        lock(&self.usb_bridge_ports).remove(&port);
-        lock(&self.usb_pending).remove(&port);
-        lock(&self.usb_adb_ports).remove(&port);
-    }
-
     pub(crate) fn cancel_pending_usb_port(&self, port: u16) {
         if let Some(pending) = lock(&self.usb_pending).remove(&port) {
             pending.cancel.cancel();
@@ -1571,11 +1569,35 @@ impl Shared {
 
     pub(crate) async fn on_usb_tunnel_disconnected(&self, peer: DeviceId, bridge_addr: SocketAddr) {
         let bridge_port = bridge_addr.port();
+        // Keep `bridge_port` in `usb_bridge_ports` and `bt_bridge_ports` across
+        // `network_change().await` (and until any dead-tunnel session is closed),
+        // so path watchers classify the bridge address as USB or Bluetooth rather
+        // than LAN while it is still selected. The guard cleans up on early
+        // returns too.
+        struct ForgetBridgePort<'a> {
+            shared: &'a Shared,
+            peer: DeviceId,
+            port: u16,
+        }
+        impl Drop for ForgetBridgePort<'_> {
+            fn drop(&mut self) {
+                let mut bridges = lock(&self.shared.usb_bridge_ports);
+                if bridges.get(&self.port) == Some(&self.peer) {
+                    bridges.remove(&self.port);
+                    lock(&self.shared.bt_bridge_ports).remove(&self.port);
+                    // A check that finished while the port was still listed may
+                    // have marked it as adb's again.
+                    lock(&self.shared.usb_adb_ports).remove(&self.port);
+                }
+            }
+        }
+        let forget_port = ForgetBridgePort { shared: self, peer, port: bridge_port };
+
         // Asked before the tunnel is forgotten below: afterwards nothing says the
         // session ran over it, and a session still on the dead tunnel read as the LAN.
         let on_tunnel = self.session(&peer).filter(|s| s.uses_usb_bridge_port(bridge_port));
         lock(&self.usb_pending).remove(&bridge_port);
-        lock(&self.bt_bridge_ports).remove(&bridge_port);
+        lock(&self.usb_adb_ports).remove(&bridge_port);
         let removed = {
             let mut peers = lock(&self.usb_peers);
             if peers.get(&peer).is_some_and(|(addr, _)| *addr == bridge_addr) {
@@ -1608,13 +1630,20 @@ impl Shared {
             self.remember_addrs(&peer, &record.last_addrs);
         }
         self.endpoint.network_change().await;
-        if let Some(session) = self.session(&peer) {
+        let survived = if let Some(session) = self.session(&peer) {
             let rode_tunnel = on_tunnel.is_some_and(|s| Arc::ptr_eq(&s, &session));
             if rode_tunnel && !session.selected_path_avoids(bridge_addr) {
                 session.close(CLOSE_NORMAL, b"tunnel disconnected");
+                None
             } else {
-                self.publish_online(&session);
+                Some(session)
             }
+        } else {
+            None
+        };
+        drop(forget_port);
+        if let Some(session) = survived {
+            self.publish_online(&session);
         }
         self.wake_supervisor(&peer);
         self.refresh_capabilities(&peer);
@@ -2875,21 +2904,51 @@ impl Node {
         let saved = if config.port == 0 { Ports::load(&config.data_dir) } else { None };
         let wanted =
             if config.port != 0 { Some(Ports { v4: config.port, v6: Some(config.port) }) } else { saved };
+        #[cfg(feature = "test-support")]
+        let pin_first_path =
+            config.pin_first_path.then(|| Arc::new(std::sync::atomic::AtomicBool::new(true)));
         // Right after a restart the previous process may still be letting go
         // of the ports, so try them for a moment before taking others.
-        let mut bound = bind_endpoint(&config, secret.clone(), wanted, relay_map.clone(), proxy).await;
+        let mut bound = bind_endpoint(
+            &config,
+            secret.clone(),
+            wanted,
+            relay_map.clone(),
+            proxy,
+            #[cfg(feature = "test-support")]
+            pin_first_path.clone(),
+        )
+        .await;
         for _ in 0..PORT_RETRIES {
             if bound.is_ok() || wanted.is_none() {
                 break;
             }
             tokio::time::sleep(PORT_RETRY_DELAY).await;
-            bound = bind_endpoint(&config, secret.clone(), wanted, relay_map.clone(), proxy).await;
+            bound = bind_endpoint(
+                &config,
+                secret.clone(),
+                wanted,
+                relay_map.clone(),
+                proxy,
+                #[cfg(feature = "test-support")]
+                pin_first_path.clone(),
+            )
+            .await;
         }
         let endpoint = match bound {
             Ok(endpoint) => endpoint,
             Err(e) if config.port == 0 && wanted.is_some() => {
                 tracing::info!(error = %e, "saved ports unavailable; using others");
-                bind_endpoint(&config, secret.clone(), None, relay_map.clone(), proxy).await?
+                bind_endpoint(
+                    &config,
+                    secret.clone(),
+                    None,
+                    relay_map.clone(),
+                    proxy,
+                    #[cfg(feature = "test-support")]
+                    pin_first_path.clone(),
+                )
+                .await?
             }
             Err(e) => return Err(e),
         };
@@ -3022,6 +3081,8 @@ impl Node {
             transfers: Mutex::new(HashMap::new()),
             runtime: tokio::runtime::Handle::current(),
             away_switch: tokio::sync::Mutex::new(()),
+            #[cfg(feature = "test-support")]
+            pin_first_path,
         });
 
         // Old partial transfers go before anything here can receive: the sweep
@@ -3433,6 +3494,22 @@ impl Node {
     pub fn add_known_addrs(&self, peer: DeviceId, addrs: &[SocketAddr]) {
         self.shared.remember_addrs(&peer, addrs);
         self.shared.wake_supervisor(&peer);
+    }
+
+    /// Tests only (`test-support`): unpins connections that were kept on their
+    /// initial path and advertises this endpoint's bound loopback port as a
+    /// fresh direct address so iroh starts a new NAT-traversal round right away
+    /// (bypassing iroh's 5 s / 60 s re-holepunch intervals if the initial round
+    /// already closed the direct path while pinned).
+    #[cfg(feature = "test-support")]
+    pub async fn unpin_first_path(&self) {
+        if let Some(pinned) = &self.shared.pin_first_path {
+            pinned.store(false, std::sync::atomic::Ordering::Relaxed);
+            if let Some(port) = self.shared.bound_v4_port() {
+                self.shared.endpoint.add_external_addr(SocketAddr::from(([127, 0, 0, 1], port))).await;
+            }
+            self.shared.endpoint.network_change().await;
+        }
     }
 
     /// Tells the core the network may have changed (Wi-Fi switched, resumed
@@ -6985,6 +7062,7 @@ async fn bind_endpoint(
     ports: Option<Ports>,
     relay_map: RelayMap,
     proxy: Option<&url::Url>,
+    #[cfg(feature = "test-support")] pin_first_path: Option<Arc<std::sync::atomic::AtomicBool>>,
 ) -> Result<Endpoint> {
     let tuning = config.transport;
     let controller: std::sync::Arc<dyn iroh::endpoint::ControllerFactory + Send + Sync> = match tuning
@@ -7024,8 +7102,8 @@ async fn bind_endpoint(
         builder = builder.proxy_url(proxy.clone());
     }
     #[cfg(feature = "test-support")]
-    if config.pin_first_path {
-        builder = builder.path_selector(std::sync::Arc::new(crate::test_support::PinFirstPath));
+    if let Some(pinned) = pin_first_path {
+        builder = builder.path_selector(std::sync::Arc::new(crate::test_support::PinFirstPath::new(pinned)));
     }
     if !config.away_mode || ports.is_some() {
         builder = builder.clear_ip_transports();

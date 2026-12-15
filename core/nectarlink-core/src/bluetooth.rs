@@ -191,9 +191,7 @@ async fn serve_phone_link(node: Arc<Shared>, mut stream: TcpStream) {
         let default_target = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), iroh_port);
         relay_tcp_udp(stream, udp, default_target, tunnel_cancel).await;
     }
-    node.unregister_usb_bridge_port(bridge_port);
     node.on_usb_tunnel_disconnected(pc_id, bridge_addr).await;
-    node.bt_bridge_ports.lock().unwrap_or_else(|e| e.into_inner()).remove(&bridge_port);
     tracing::info!(peer = %pc_id.short(), "Bluetooth link down");
 }
 
@@ -227,9 +225,7 @@ pub(crate) async fn connect(shared: &Arc<Shared>, forwarded_tcp: SocketAddr) -> 
     let default_target = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), iroh_port);
     tokio::spawn(async move {
         relay_tcp_udp(stream, udp, default_target, relay_cancel).await;
-        node.unregister_usb_bridge_port(bridge_port);
         node.on_usb_tunnel_disconnected(phone_id, bridge_addr).await;
-        node.bt_bridge_ports.lock().unwrap_or_else(|e| e.into_inner()).remove(&bridge_port);
         tracing::info!(peer = %phone_id.short(), "Bluetooth link down");
     });
     // A Bluetooth link never counts as a cable, let alone one adb opened.

@@ -618,7 +618,6 @@ pub(crate) fn start_phone_listener(shared: &Arc<Shared>, preferred_port: u16) ->
                     .await,
                     Ok(Ok(()))
                 ) {
-                    node.unregister_usb_bridge_port(bridge_port);
                     node.on_usb_tunnel_disconnected(pc_id, bridge_addr).await;
                     return;
                 }
@@ -626,7 +625,6 @@ pub(crate) fn start_phone_listener(shared: &Arc<Shared>, preferred_port: u16) ->
                 let default_target = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), iroh_port);
                 relay_tcp_udp(stream, udp, default_target, tunnel_cancel).await;
 
-                node.unregister_usb_bridge_port(bridge_port);
                 node.on_usb_tunnel_disconnected(pc_id, bridge_addr).await;
             });
         }
@@ -672,7 +670,6 @@ pub(crate) async fn connect_usb_tunnel(
     let default_target = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), iroh_port);
     tokio::spawn(async move {
         relay_tcp_udp(stream, udp, default_target, relay_cancel).await;
-        node.unregister_usb_bridge_port(bridge_port);
         node.on_usb_tunnel_disconnected(phone_id, bridge_addr).await;
     });
 
@@ -1273,7 +1270,6 @@ async fn run_forwarded_session(
     relay_tcp_udp(stream, udp, default_target, tunnel_cancel).await;
 
     target.profiles.lock().unwrap_or_else(|e| e.into_inner()).paired.remove(&target.phone_port);
-    shared.unregister_usb_bridge_port(bridge_port);
     shared.on_usb_tunnel_disconnected(phone_id, bridge_addr).await;
     Tunnel::Ended
 }

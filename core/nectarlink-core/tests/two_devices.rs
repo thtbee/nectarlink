@@ -13324,6 +13324,140 @@ async fn a_bluetooth_link_carries_light_messages_only() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn link_state_follows_path_migration_without_waiting_for_heartbeat() {
+    use nectarlink_core::ConnectionPath;
+    // Start pinned on a Bluetooth link, then unpin so QUIC moves the live
+    // session onto the direct path between the two nodes. The cached link
+    // state and LinkChanged event must follow right away instead of waiting
+    // for the 7 s heartbeat.
+    let mut pc = device("Desktop Migrate", DeviceKind::Desktop).await;
+    let mut phone = start_usb_device("Pixel Migrate", DeviceKind::Phone, None, &[]).await;
+    pair_qr(&mut pc, &mut phone).await;
+
+    let (TestDevice { node: pc_node, dir: pc_dir, .. }, TestDevice { node: phone_node, dir: phone_dir, .. }) =
+        (pc, phone);
+    pc_node.shutdown().await;
+    phone_node.shutdown().await;
+    drop((pc_node, phone_node));
+    for dir in [&pc_dir, &phone_dir] {
+        let db = rusqlite::Connection::open(dir.path().join("nectarlink.db")).unwrap();
+        db.execute("UPDATE peers SET last_addrs = ''", []).unwrap();
+    }
+
+    let mut pc = start_pinned_usb_device_in(pc_dir, "Desktop Migrate", DeviceKind::Desktop, &[]).await;
+    let phone = start_pinned_usb_device_in(phone_dir, "Pixel Migrate", DeviceKind::Phone, &[]).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let (pc_addrs, phone_addrs) = tokio::join!(pc.node.direct_addrs(), phone.node.direct_addrs());
+
+    let port = phone.node.start_bluetooth_listener().expect("the Bluetooth listener is up");
+    let link = SlowLink::to(("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), port).into()).await;
+    let connected = with_timeout("connect over Bluetooth", pc.node.connect_bluetooth(link.addr)).await;
+    assert_eq!(connected.unwrap(), phone_id);
+    let path = wait_for(&mut pc, "the phone online over Bluetooth", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path, .. } } if *device == phone_id => {
+            Some(*path)
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(path, ConnectionPath::Bluetooth, "starts pinned on Bluetooth");
+    let connected_at = tokio::time::Instant::now();
+    let epoch = pc.node.session_epoch(&phone_id).expect("session epoch");
+    assert!(
+        pc.node.paired_devices().unwrap().into_iter().any(|d| {
+            d.id == phone_id && matches!(d.link, LinkState::Online { path: ConnectionPath::Bluetooth, .. })
+        }),
+        "paired_devices() starts on Bluetooth"
+    );
+    pc.node.set_device_toggle(phone_id, "media", true).unwrap();
+    let blocked = pc.node.send_pc_audio_pcm(&phone_id, 48_000, 2, vec![0; 480]).await;
+    assert!(matches!(blocked, Err(Error::Unsupported)), "heavy traffic gated on Bluetooth: {blocked:?}");
+
+    // Make the direct LAN addresses known, add latency to the Bluetooth pipe so
+    // QUIC sees a clear RTT difference, and unpin both sides concurrently.
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    pc.node.add_known_addrs(phone_id, &phone_addrs);
+    phone.node.add_known_addrs(pc_id, &pc_addrs);
+    link.set_delay(Duration::from_millis(80));
+    tokio::join!(pc.node.unpin_first_path(), phone.node.unpin_first_path());
+    with_timeout("nudge traffic after unpin", pc.node.ring(phone_id, true)).await.unwrap();
+
+    loop {
+        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+        if remaining.is_zero() {
+            panic!(
+                "timed out waiting for LinkChanged to Lan within 5 s; paired_devices link is {:?}, live path is {:?}",
+                pc.node
+                    .paired_devices()
+                    .ok()
+                    .and_then(|d| d.into_iter().find(|d| d.id == phone_id))
+                    .map(|d| d.link),
+                pc.node.link_test(phone_id, false).await.map(|t| t.path),
+            );
+        }
+        let step = remaining.min(Duration::from_millis(500));
+        match tokio::time::timeout(step, pc.events.recv()).await {
+            Ok(Ok(NodeEvent::LinkChanged { device, link })) if device == phone_id => match link {
+                LinkState::Online { path: ConnectionPath::Lan, .. } => break,
+                // An initial heartbeat RTT update before migration completes is fine.
+                LinkState::Online { path: ConnectionPath::Bluetooth, .. } => {}
+                other => panic!("unexpected link state during path migration: {other:?}"),
+            },
+            Ok(Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_))) => {}
+            Ok(Err(e)) => panic!("event stream ended: {e}"),
+            Err(_) => {
+                // Keep light traffic flowing so iroh updates path RTTs and
+                // re-evaluates path selection once the direct path is open.
+                let _ = tokio::time::timeout(Duration::from_millis(500), pc.node.ring(phone_id, true)).await;
+            }
+        }
+    }
+    let elapsed = connected_at.elapsed();
+    assert!(
+        elapsed < Duration::from_secs(6),
+        "LinkChanged to Lan took {elapsed:?}, expected well under the 7 s heartbeat"
+    );
+
+    assert_eq!(
+        pc.node.session_epoch(&phone_id),
+        Some(epoch),
+        "migrated in place on the same session without reconnecting"
+    );
+    assert!(
+        pc.node.paired_devices().unwrap().into_iter().any(|d| {
+            d.id == phone_id && matches!(d.link, LinkState::Online { path: ConnectionPath::Lan, .. })
+        }),
+        "paired_devices() updated to Lan"
+    );
+    let allowed = pc.node.send_pc_audio_pcm(&phone_id, 48_000, 2, vec![0; 480]).await;
+    assert!(allowed.is_ok(), "heavy traffic allowed after moving to Lan: {allowed:?}");
+
+    // Ending the session must not emit a trailing Online LinkChanged after Offline.
+    link.set_delay(Duration::ZERO);
+    phone.node.shutdown().await;
+    wait_for(&mut pc, "the phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    let quiet_until = tokio::time::Instant::now() + Duration::from_millis(300);
+    loop {
+        let remaining = quiet_until.saturating_duration_since(tokio::time::Instant::now());
+        match tokio::time::timeout(remaining, pc.events.recv()).await {
+            Ok(Ok(NodeEvent::LinkChanged { device, link: LinkState::Online { path, .. } }))
+                if device == phone_id =>
+            {
+                panic!("received LinkChanged Online ({path:?}) after the session ended")
+            }
+            Ok(Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_))) => {}
+            Ok(Err(_)) | Err(_) => break,
+        }
+    }
+
+    pc.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_bluetooth_link_isnt_wanted_while_only_the_cable_is() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
     let mut phone = device("Pixel", DeviceKind::Phone).await;
@@ -13554,6 +13688,84 @@ async fn a_cable_plugged_in_under_a_bluetooth_link_moves_the_session_onto_it() {
     })
     .await;
     assert_eq!(path, ConnectionPath::Usb, "the new session runs over the cable");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn unplugging_usb_while_on_lan_keeps_the_session_and_returns_to_lan() {
+    use nectarlink_core::ConnectionPath;
+    // A session already running over the LAN gets a USB tunnel plugged in and
+    // then unplugged: on_usb_tunnel_disconnected must keep the live session
+    // across network_change() and refresh the published path back to Lan.
+    let mut pc = start_usb_device("Desktop USB LAN", DeviceKind::Desktop, None, &[]).await;
+    let mut phone = start_usb_device("Pixel USB LAN", DeviceKind::Phone, Some(0), &[]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let pc_epoch = pc.node.session_epoch(&phone_id).expect("pc session");
+    let phone_epoch = phone.node.session_epoch(&pc_id).expect("phone session");
+
+    let nonce = usb_nonce();
+    assert_eq!(
+        phone.node.allow_usb_pairing(&pc_id.to_string(), &nonce),
+        Some(phone_id.to_string()),
+        "the probe names the phone"
+    );
+    let usb_port = phone.node.usb_port().expect("phone bound its USB listener");
+    let cable = CutLink::to(("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), usb_port).into()).await;
+    let connected =
+        with_timeout("connect USB tunnel", pc.node.connect_usb_tunnel(cable.addr, Some(&nonce))).await;
+    assert_eq!(connected.unwrap(), phone_id);
+
+    wait_for(&mut pc, "pc online over usb", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path: ConnectionPath::Usb, .. } }
+            if *device == phone_id =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    wait_for(&mut phone, "phone online over usb", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path: ConnectionPath::Usb, .. } }
+            if *device == pc_id =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(pc.node.session_epoch(&phone_id), Some(pc_epoch));
+    assert_eq!(phone.node.session_epoch(&pc_id), Some(phone_epoch));
+
+    cable.cut();
+    for (dev, peer, side) in [(&mut pc, phone_id, "pc"), (&mut phone, pc_id, "phone")] {
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+        loop {
+            let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+            match tokio::time::timeout(remaining, dev.events.recv()).await {
+                Ok(Ok(NodeEvent::LinkChanged { device, link })) if device == peer => match link {
+                    LinkState::Online { path: ConnectionPath::Lan, .. } => break,
+                    LinkState::Online { path: ConnectionPath::Usb, .. } => {}
+                    other => panic!("{side} dropped or hit unexpected link state on USB unplug: {other:?}"),
+                },
+                Ok(Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_))) => {}
+                Ok(Err(e)) => panic!("{side}: event stream ended: {e}"),
+                Err(_) => panic!("{side}: timed out waiting for LinkChanged back to Lan after USB unplug"),
+            }
+        }
+    }
+
+    assert_eq!(pc.node.session_epoch(&phone_id), Some(pc_epoch), "pc session survived USB unplug");
+    assert_eq!(phone.node.session_epoch(&pc_id), Some(phone_epoch), "phone session survived USB unplug");
+    assert!(
+        pc.node.paired_devices().unwrap().into_iter().any(|d| {
+            d.id == phone_id && matches!(d.link, LinkState::Online { path: ConnectionPath::Lan, .. })
+        }),
+        "pc paired_devices() returned to Lan"
+    );
+    with_timeout("ring after USB unplug", pc.node.ring(phone_id, true)).await.expect("session still works");
 
     pc.node.shutdown().await;
     phone.node.shutdown().await;

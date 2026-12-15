@@ -48,6 +48,9 @@ const EVIDENCE_WINDOW: Duration = Duration::from_secs(7);
 const _: () = assert!(EVIDENCE_WINDOW.as_millis() >= crate::node::KEEP_ALIVE_INTERVAL.as_millis() + 2000);
 const HEARTBEAT_TIMEOUT: Duration = Duration::from_millis(3000);
 const HEARTBEAT_RETRY_TIMEOUT: Duration = Duration::from_millis(1500);
+/// How long a newly selected path stays in place before `LinkChanged` is
+/// emitted, so brief flapping during a network switch doesn't spam the UI.
+const PATH_CHANGE_DEBOUNCE: Duration = Duration::from_millis(150);
 const OUTBOX_CAPACITY: usize = 256;
 
 /// QUIC close code used when a duplicate connection is dropped.
@@ -463,6 +466,7 @@ impl Session {
                     _ = reader(&s, recv, &weak) => {}
                     _ = report_traffic(&s) => {}
                     _ = heartbeat(&s, &weak) => {}
+                    _ = watch_paths(&s, &weak) => {}
                     _ = streams(&s, &weak) => {}
                     _ = datagrams(&s, &weak) => {}
                     _ = s.conn.closed() => {}
@@ -1610,6 +1614,67 @@ async fn probe(session: &Arc<Session>, shared: &Weak<Shared>, started: Instant) 
     }
 }
 
+/// Watches iroh's path changes and publishes the session's classified path as
+/// soon as it settles, instead of waiting for the next heartbeat.
+async fn watch_paths(session: &Arc<Session>, shared: &Weak<Shared>) {
+    use n0_future::StreamExt;
+
+    let mut snapshots = session.conn.paths_stream();
+    let mut pending: Option<ConnectionPath> = None;
+    let debounce = tokio::time::sleep(Duration::ZERO);
+    tokio::pin!(debounce);
+
+    loop {
+        tokio::select! {
+            snapshot = snapshots.next() => {
+                let Some(paths) = snapshot else {
+                    // The stream ends with the connection; stay parked so
+                    // `conn.closed()` and the other tasks end the session.
+                    return std::future::pending().await;
+                };
+                if paths.is_empty() {
+                    // No open paths (closing); wait rather than publishing a fallback.
+                    pending = None;
+                    continue;
+                }
+                let Some(shared_arc) = shared.upgrade() else {
+                    return std::future::pending().await;
+                };
+                let shown = shared_arc.link(&session.peer, None);
+                let path = session.path();
+                if path_changed(&shown, path) {
+                    if pending != Some(path) {
+                        pending = Some(path);
+                        debounce.as_mut().reset(tokio::time::Instant::now() + PATH_CHANGE_DEBOUNCE);
+                    }
+                } else {
+                    pending = None;
+                }
+            }
+            () = &mut debounce, if pending.is_some() => {
+                pending = None;
+                let Some(shared_arc) = shared.upgrade() else {
+                    return std::future::pending().await;
+                };
+                if !session.is_alive() {
+                    return std::future::pending().await;
+                }
+                if session.conn.paths().is_empty() {
+                    continue;
+                }
+                let shown = shared_arc.link(&session.peer, None);
+                let path = session.path();
+                if path_changed(&shown, path) {
+                    if let Some(rtt) = transport_rtt_ms(session) {
+                        session.rtt_ms.store(rtt, Ordering::Relaxed);
+                    }
+                    shared_arc.publish_online(session);
+                }
+            }
+        }
+    }
+}
+
 /// Keeps the round-trip time, and tells the app when it moved by 5 ms or
 /// more, or when the connection moved to another kind of path (Wi-Fi to USB
 /// tethering can keep much the same round trip).
@@ -1621,10 +1686,16 @@ fn set_rtt(session: &Arc<Session>, shared: &Weak<Shared>, rtt: u32) {
     }
 }
 
+/// Whether the session's classified `path` differs from the link last
+/// published, `shown`.
+fn path_changed(shown: &LinkState, path: ConnectionPath) -> bool {
+    !matches!(shown, LinkState::Online { path: shown, .. } if *shown == path)
+}
+
 /// Whether a session with round trip `rtt` (`previous` before) on `path`
 /// has anything to tell over the link last published, `shown`.
 fn link_news(previous: u32, rtt: u32, shown: &LinkState, path: ConnectionPath) -> bool {
-    previous.abs_diff(rtt) >= 5 || !matches!(shown, LinkState::Online { path: shown, .. } if *shown == path)
+    previous.abs_diff(rtt) >= 5 || path_changed(shown, path)
 }
 
 /// QUIC's smoothed round-trip time on the path in use, end to end over the
@@ -1650,7 +1721,7 @@ mod tests {
         Gateway, address_kind, asks_when_unsure, bad_message_reply, encode_outgoing_into, gateway_at,
         is_background_rpc, is_current_gateway, is_lan_ip, is_lan_peer_ip, is_on_own_link, is_peer_router,
         is_private_lan_ip, is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip, is_tunnel_path, link_news,
-        outgoing_frame, pcm_frame_ok, unsent_request_answer,
+        outgoing_frame, path_changed, pcm_frame_ok, unsent_request_answer,
     };
     use crate::events::{ConnectionPath, LinkState};
     use std::net::{IpAddr, Ipv6Addr, SocketAddr};
@@ -1738,6 +1809,16 @@ mod tests {
         assert!(link_news(12, 20, &wifi, ConnectionPath::Lan), "5 ms or more");
         assert!(link_news(12, 12, &wifi, ConnectionPath::UsbNetwork), "Wi-Fi to USB tethering");
         assert!(link_news(12, 12, &LinkState::Connecting, ConnectionPath::Lan));
+    }
+
+    #[test]
+    fn path_changed_detects_only_different_or_unpublished_paths() {
+        let bt = LinkState::Online { path: ConnectionPath::Bluetooth, rtt_ms: 40 };
+        assert!(!path_changed(&bt, ConnectionPath::Bluetooth));
+        assert!(path_changed(&bt, ConnectionPath::Lan));
+        assert!(path_changed(&bt, ConnectionPath::Relay));
+        assert!(path_changed(&LinkState::Connecting, ConnectionPath::Lan));
+        assert!(path_changed(&LinkState::Offline { last_seen: None }, ConnectionPath::Lan));
     }
 
     #[test]
