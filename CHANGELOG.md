@@ -32,6 +32,13 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Phone screen mirroring no longer stays frozen after using the phone's own screen recorder.**
+  On Android 13 and older where mirroring falls back to Android's screen capture, starting the
+  phone's screen recorder paused or stopped NectarLink's virtual display while the encoder kept
+  repeating the last frozen frame to the PC. NectarLink now watches the virtual display so the
+  mirror ends cleanly if Android stops capture, and restarts capture when the display resumes so
+  the picture comes back. Thanks to the reporter of
+  [#1435](https://github.com/thtbee/nectarlink/issues/1435).
 - **Screen mirroring no longer asks to continue when asking is off and Elevated is running.** With
   NectarLink open on screen, starting a mirror with sound on a phone where Elevated falls back to
   Android's waived screen capture still showed NectarLink's "Share screen and sound?" dialog every
