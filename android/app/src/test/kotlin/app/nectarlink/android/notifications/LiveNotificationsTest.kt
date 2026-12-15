@@ -228,6 +228,86 @@ class LiveNotificationsTest {
     }
 
     @Test
+    fun `stale dequeued flush runnable cannot deliver a newer pending update or orphan its timer`() {
+        var now = 10_000L
+        val scheduled = mutableListOf<Pair<Runnable, Long>>()
+        val delivered = mutableListOf<Notification>()
+
+        val limiter = LiveRateLimiter(
+            windowMs = 1_000L,
+            nowMs = { now },
+            schedule = { r, delayMs -> scheduled += r to delayMs },
+            unschedule = { r -> scheduled.removeAll { it.first === r } },
+            deliver = { delivered += it },
+        )
+
+        limiter.onPosted(liveNote(progress = 10u))
+        now = 10_200L
+        limiter.onPosted(liveNote(progress = 20u))
+        // Simulate Main Looper having already dequeued task1 right before cancel/re-post runs.
+        val task1 = scheduled.removeAt(0).first
+
+        now = 10_300L
+        limiter.cancel("0|com.ubercab|1")
+        limiter.onPosted(liveNote(progress = 30u))
+        now = 10_400L
+        limiter.onPosted(liveNote(progress = 40u))
+        assertEquals(2, delivered.size)
+        assertEquals(1, scheduled.size)
+        val task2 = scheduled.single().first
+
+        // Stale task1 enters flush() after monitor release: must be ignored.
+        task1.run()
+        assertEquals(2, delivered.size)
+        assertEquals(1, limiter.pendingCountForTest())
+
+        // Only task2 flushes the newer pending update.
+        now = 11_300L
+        scheduled.removeAt(0).first.run()
+        assertEquals(3, delivered.size)
+        assertEquals(40u, delivered.last().live?.progress)
+        assertEquals(0, limiter.pendingCountForTest())
+        assertTrue(task1 !== task2)
+    }
+
+    @Test
+    fun `switching from silent to live tightens an already scheduled flush delay`() {
+        var now = 40_000L
+        val scheduled = mutableListOf<Pair<Runnable, Long>>()
+        val delivered = mutableListOf<Notification>()
+
+        val limiter = LiveRateLimiter(
+            windowMs = 1_000L,
+            silentWindowMs = 2_000L,
+            nowMs = { now },
+            schedule = { r, delayMs -> scheduled += r to delayMs },
+            unschedule = { r -> scheduled.removeAll { it.first === r } },
+            deliver = { delivered += it },
+        )
+
+        val key = "0|com.cloud|9"
+        limiter.onPosted(plainNote("Step 1", silent = true, key = key))
+        now = 40_200L
+        limiter.onPosted(plainNote("Step 2", silent = true, key = key))
+        assertEquals(1, scheduled.size)
+        assertEquals(1_800L, scheduled.single().second)
+        val oldTask = scheduled.single().first
+
+        now = 40_300L
+        limiter.onPosted(liveNote(key = key, progress = 50u))
+        assertEquals(1, scheduled.size)
+        assertEquals(700L, scheduled.single().second)
+
+        // Old dequeued task cannot flush early; new task delivers the live update.
+        oldTask.run()
+        assertEquals(1, delivered.size)
+        now = 41_000L
+        scheduled.removeAt(0).first.run()
+        assertEquals(2, delivered.size)
+        assertEquals(50u, delivered.last().live?.progress)
+    }
+
+    @Test
     fun `buildLive extracts progress, segments, points, chip and chronometer`() {
         // Non-live notification returns null.
         assertNull(
