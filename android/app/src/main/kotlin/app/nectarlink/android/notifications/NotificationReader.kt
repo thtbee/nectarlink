@@ -14,6 +14,7 @@ import android.graphics.drawable.Icon
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.provider.Telephony
 import android.service.notification.NotificationListenerService.Ranking
@@ -55,10 +56,12 @@ internal class NotificationReader(private val context: Context) {
         update: Boolean,
         livePost: Boolean = false,
     ): Mirrored? {
-        val n = sbn.notification
+        val n = sbn.notification ?: return null
         val live = extractLive(n)
         if (!shouldMirror(sbn, live)) return null
-        val messaging = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
+        val messaging = runCatching {
+            NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
+        }.getOrNull()
         val content = content(n, messaging) ?: return null
         val rank = Ranking().takeIf { ranking?.getRanking(sbn.key, it) == true }
         val silent = (rank != null && rank.importance < NotificationManager.IMPORTANCE_DEFAULT) ||
@@ -91,14 +94,14 @@ internal class NotificationReader(private val context: Context) {
             own = sbn.packageName == context.packageName,
             flags = n.flags,
             category = n.category,
-            mediaSession = n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION),
+            mediaSession = (n.extras ?: Bundle.EMPTY).containsKey(Notification.EXTRA_MEDIA_SESSION),
             live = live != null,
             clearable = sbn.isClearable,
         )
     }
 
     private fun extractLive(n: Notification): NotificationLive? {
-        val extras = n.extras
+        val extras = n.extras ?: Bundle.EMPTY
         var progress = extras.getInt(Notification.EXTRA_PROGRESS, 0).coerceAtLeast(0)
         var progressMax = extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0).coerceAtLeast(0)
         var indeterminate = extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE, false)
@@ -110,38 +113,46 @@ internal class NotificationReader(private val context: Context) {
         var points: List<LivePoint> = emptyList()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
-            chip = n.shortCriticalText
-            promoted = (n.flags and Notification.FLAG_PROMOTED_ONGOING != 0) ||
-                extras.getBoolean("android.requestPromotedOngoing", false)
-            val style = runCatching {
-                Notification.Builder.recoverBuilder(context, n).style as? Notification.ProgressStyle
-            }.getOrNull()
-            if (style != null) {
-                indeterminate = style.isProgressIndeterminate
-                segments = style.progressSegments.mapNotNull { seg ->
-                    val len = seg.length.coerceAtLeast(0)
-                    if (len > 0) {
-                        LiveSegment(
-                            length = len.toUInt(),
-                            color = seg.color.takeIf { it != 0 }?.toUInt(),
+            try {
+                chip = n.shortCriticalText
+                promoted = (n.flags and Notification.FLAG_PROMOTED_ONGOING != 0) ||
+                    extras.getBoolean("android.requestPromotedOngoing", false)
+                val style = Notification.Builder.recoverBuilder(context, n).style as? Notification.ProgressStyle
+                if (style != null) {
+                    val styleIndeterminate = style.isProgressIndeterminate
+                    val styleSegments = style.progressSegments.orEmpty().filterNotNull().mapNotNull { seg ->
+                        val len = seg.length.coerceAtLeast(0)
+                        if (len > 0) {
+                            LiveSegment(
+                                length = len.toUInt(),
+                                color = seg.color.takeIf { it != 0 }?.toUInt(),
+                            )
+                        } else {
+                            null
+                        }
+                    }.take(MAX_SEGMENTS)
+                    val stylePoints = style.progressPoints.orEmpty().filterNotNull().mapNotNull { pt ->
+                        val pos = pt.position.coerceAtLeast(0)
+                        LivePoint(
+                            position = pos.toUInt(),
+                            color = pt.color.takeIf { it != 0 }?.toUInt(),
                         )
-                    } else {
-                        null
+                    }.take(MAX_POINTS)
+                    val segTotal = styleSegments.sumOf { it.length.toLong() }.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                    val styleMax = if (segTotal > 0) segTotal else style.progressMax.coerceAtLeast(0)
+                    val styleProgress = if (styleMax > 0) style.progress.coerceIn(0, styleMax) else progress
+                    indeterminate = styleIndeterminate
+                    segments = styleSegments
+                    points = stylePoints
+                    if (styleMax > 0) {
+                        progressMax = styleMax
+                        progress = styleProgress
                     }
-                }.take(MAX_SEGMENTS)
-                points = style.progressPoints.mapNotNull { pt ->
-                    val pos = pt.position.coerceAtLeast(0)
-                    LivePoint(
-                        position = pos.toUInt(),
-                        color = pt.color.takeIf { it != 0 }?.toUInt(),
-                    )
-                }.take(MAX_POINTS)
-                val segTotal = segments.sumOf { it.length.toLong() }.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-                val styleMax = if (segTotal > 0) segTotal else style.progressMax.coerceAtLeast(0)
-                if (styleMax > 0) {
-                    progressMax = styleMax
-                    progress = style.progress.coerceIn(0, styleMax)
                 }
+            } catch (e: VirtualMachineError) {
+                throw e
+            } catch (_: Throwable) {
+                // Vendor ROMs can return nulls from Java platform getters in ProgressStyle (#1488).
             }
         }
 
@@ -179,7 +190,7 @@ internal class NotificationReader(private val context: Context) {
 
     /** Title and text, from a conversation's last message when there is one. */
     private fun content(n: Notification, conversation: NotificationCompat.MessagingStyle?): Content? {
-        val extras = n.extras
+        val extras = n.extras ?: Bundle.EMPTY
         val last = conversation?.messages?.lastOrNull()
         if (conversation != null && last != null) {
             val sender = last.person?.name?.toString()
@@ -196,14 +207,15 @@ internal class NotificationReader(private val context: Context) {
 
     private fun Content.hasContent() = !title.isNullOrBlank() || !text.isNullOrBlank()
 
-    private fun android.os.Bundle.text(key: String): String? = getCharSequence(key)?.toString()?.trim()?.ifEmpty { null }
+    private fun Bundle.text(key: String): String? = getCharSequence(key)?.toString()?.trim()?.ifEmpty { null }
 
     /** Buttons, with their index (and kind when read/reply) as ID; reply actions take free text. */
     private fun actions(n: Notification): List<MirroredAction> =
         n.actions.orEmpty().mapIndexedNotNull { index, action ->
+            if (action == null) return@mapIndexedNotNull null
             val title = action.title?.toString()?.trim()
             if (title.isNullOrEmpty() || action.actionIntent == null) return@mapIndexedNotNull null
-            val reply = action.remoteInputs.orEmpty().any { it.allowFreeFormInput }
+            val reply = action.remoteInputs.orEmpty().filterNotNull().any { it.allowFreeFormInput }
             val semantic = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) action.semanticAction else 0
             MirroredAction(
                 id = NotificationActions.actionId(index, semantic, title, reply),
@@ -323,7 +335,7 @@ internal class NotificationReader(private val context: Context) {
         postingUid: Int,
         messaging: NotificationCompat.MessagingStyle?,
     ): Picture? {
-        val extras = n.extras
+        val extras = n.extras ?: Bundle.EMPTY
         val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             extras.getParcelable(Notification.EXTRA_PICTURE, Bitmap::class.java)
         } else {
@@ -500,8 +512,8 @@ internal class NotificationReader(private val context: Context) {
 
     /** Who's calling, for a call notification (#434): CallStyle's caller, else its title. */
     fun callerName(sbn: StatusBarNotification): String? {
-        val n = sbn.notification
-        return app.nectarlink.android.calls.AppCalls.callerName(n) ?: n.extras.text(Notification.EXTRA_TITLE)
+        val n = sbn.notification ?: return null
+        return app.nectarlink.android.calls.AppCalls.callerName(n) ?: (n.extras ?: Bundle.EMPTY).text(Notification.EXTRA_TITLE)
     }
 
     /** The caller's photo for a call notification (#434): CallStyle's caller, else the large icon. */

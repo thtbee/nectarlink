@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package app.nectarlink.android.notifications
+
+import android.app.Application
+import android.app.Notification
+import android.app.PendingIntent
+import android.app.RemoteInput
+import android.content.Intent
+import android.os.Bundle
+import android.os.Process
+import android.service.notification.StatusBarNotification
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
+@ConscryptMode(ConscryptMode.Mode.OFF)
+class NotificationReaderTest {
+
+    @Suppress("DEPRECATION")
+    private fun sbn(notification: Notification, pkg: String = "com.example.chat"): StatusBarNotification =
+        StatusBarNotification(
+            pkg,
+            pkg,
+            1,
+            null,
+            Process.myUid(),
+            0,
+            0,
+            notification,
+            Process.myUserHandle(),
+            1_700_000_000_000L,
+        )
+
+    @Test
+    fun `read handles null extras without throwing`() {
+        val context = RuntimeEnvironment.getApplication()
+        val reader = NotificationReader(context)
+        val notification = Notification().apply {
+            extras = null
+        }
+
+        assertNull(reader.read(sbn(notification), ranking = null, update = false))
+    }
+
+    @Test
+    fun `read skips null entries in actions and remoteInputs while keeping indices`() {
+        val context = RuntimeEnvironment.getApplication()
+        val reader = NotificationReader(context)
+        val intent = PendingIntent.getBroadcast(
+            context,
+            0,
+            Intent("app.nectarlink.test.ACTION"),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        val freeForm = RemoteInput.Builder("reply").setAllowFreeFormInput(true).build()
+        val replyAction = Notification.Action.Builder(null, "Reply", intent)
+            .addRemoteInput(freeForm)
+            .build()
+        // Simulate a vendor ROM returning a sparse RemoteInput array containing null.
+        val remoteInputsField = Notification.Action::class.java.getDeclaredField("mRemoteInputs")
+            .apply { isAccessible = true }
+        remoteInputsField.set(replyAction, arrayOf(null, freeForm))
+
+        val notification = Notification().apply {
+            extras = Bundle().apply {
+                putCharSequence(Notification.EXTRA_TITLE, "Alice")
+                putCharSequence(Notification.EXTRA_TEXT, "Hello")
+            }
+            actions = arrayOf(null, replyAction)
+        }
+
+        val mirrored = reader.read(sbn(notification), ranking = null, update = false)
+        assertNotNull(mirrored)
+        assertEquals("Alice", mirrored!!.title)
+        assertEquals("Hello", mirrored.text)
+        assertEquals(1, mirrored.actions.size)
+        assertEquals("1:reply", mirrored.actions[0].id)
+        assertEquals("Reply", mirrored.actions[0].title)
+        assertTrue(mirrored.actions[0].reply)
+    }
+
+    @Test
+    fun `read survives malformed MessagingStyle extras`() {
+        val context = RuntimeEnvironment.getApplication()
+        val reader = NotificationReader(context)
+        val notification = Notification().apply {
+            extras = Bundle().apply {
+                putString(Notification.EXTRA_TEMPLATE, "android.app.Notification\$MessagingStyle")
+                putCharSequence(Notification.EXTRA_TITLE, "Bob")
+                putCharSequence(Notification.EXTRA_TEXT, "Fallback text")
+                putString(Notification.EXTRA_MESSAGES, "not-a-parcelable-array")
+            }
+        }
+
+        val mirrored = reader.read(sbn(notification), ranking = null, update = false)
+        assertNotNull(mirrored)
+        assertEquals("Bob", mirrored!!.title)
+        assertEquals("Fallback text", mirrored.text)
+    }
+}
