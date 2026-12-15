@@ -32,6 +32,13 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Screen mirroring no longer asks to continue when asking is off and Elevated is running.** With
+  NectarLink open on screen, starting a mirror with sound on a phone where Elevated falls back to
+  Android's waived screen capture still showed NectarLink's "Share screen and sound?" dialog every
+  time. When asking is off and Android's own capture prompt is waived, NectarLink now starts
+  sharing straight away whether the app is open or in the background. Thanks to the reporters of
+  [#1453](https://github.com/thtbee/nectarlink/issues/1453) and
+  [#1478](https://github.com/thtbee/nectarlink/issues/1478).
 - **Home remembers which device you picked.** Switching from Home to Control PC, Deck, Desk,
   Webcam or Chat, or reopening the app, jumped back to the first paired device instead of the one
   you chose. Your choice is now saved on the phone and only falls back to the first device if the

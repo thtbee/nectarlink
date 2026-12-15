@@ -168,7 +168,7 @@ object MirrorRequests {
      * Whether Android shares the screen with NectarLink without its own prompt: the
      * `PROJECT_MEDIA` app-op Elevated allows (never in the Google Play build).
      */
-    private fun promptWaived(context: Context): Boolean {
+    internal fun promptWaived(context: Context): Boolean {
         val ops = context.getSystemService(AppOpsManager::class.java) ?: return false
         return runCatching {
             val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -212,13 +212,21 @@ object MirrorRequests {
     }
 
     /**
-     * The consent screen's first step. Opened by the helper ([byHelper]) with asking off,
-     * it shares at once, sound and all, as Elevated does itself. Otherwise the sound is
-     * explained first, and a request that opened by itself ([openedUnasked]) asks first
-     * only for a PC the user wants asked ([askOn], #1420): with asking off it shares.
+     * The consent screen's first step. With asking off ([askOn] false) and either the
+     * helper opening it ([byHelper]) or Android's prompt waived ([promptWaived]), it
+     * shares at once, sound and all, as Elevated does itself (#1435, #1478). Otherwise
+     * the sound is explained first, and a request that opened by itself ([openedUnasked])
+     * asks first only for a PC the user wants asked ([askOn], #1420): with asking off it
+     * shares.
      */
-    internal fun firstStep(audio: Boolean, openedUnasked: Boolean, byHelper: Boolean, askOn: Boolean): Step = when {
-        byHelper && !askOn -> Step.Share
+    internal fun firstStep(
+        audio: Boolean,
+        openedUnasked: Boolean,
+        byHelper: Boolean,
+        askOn: Boolean,
+        promptWaived: Boolean = false,
+    ): Step = when {
+        (byHelper || promptWaived) && !askOn -> Step.Share
         audio -> Step.ExplainSound
         (openedUnasked || byHelper) && askOn -> Step.Ask
         else -> Step.Share
@@ -278,6 +286,7 @@ class MirrorConsentActivity : ComponentActivity() {
             openedUnasked = intent.getBooleanExtra(MirrorRequests.OPENED_UNASKED, false),
             byHelper = byHelper,
             askOn = MirrorAsk.isOn(this, asked.pcId),
+            promptWaived = MirrorRequests.promptWaived(this),
         )
         val name = intent.getStringExtra("pcName") ?: getString(R.string.your_pc)
         when (step) {

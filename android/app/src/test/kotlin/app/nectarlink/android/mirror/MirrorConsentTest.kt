@@ -73,4 +73,31 @@ class MirrorConsentTest {
         assertEquals(Step.Share, MirrorRequests.firstStep(audio = false, openedUnasked = false, byHelper = false, askOn = true))
         assertEquals(Step.Share, MirrorRequests.firstStep(audio = false, openedUnasked = false, byHelper = false, askOn = false))
     }
+
+    @Test
+    fun waivedPromptWithAskingOffSkipsSoundExplanationEvenWhenAppIsOpen() {
+        // App in foreground opens MirrorConsentActivity directly (byHelper = false, openedUnasked = true, #1478 / #1453).
+        assertEquals(
+            Step.Share,
+            MirrorRequests.firstStep(audio = true, openedUnasked = true, byHelper = false, askOn = false, promptWaived = true),
+        )
+        assertEquals(
+            Step.Share,
+            MirrorRequests.firstStep(audio = true, openedUnasked = false, byHelper = false, askOn = false, promptWaived = true),
+        )
+        // Turning asking on still explains sound (or asks without sound), even when waived.
+        assertEquals(
+            Step.ExplainSound,
+            MirrorRequests.firstStep(audio = true, openedUnasked = true, byHelper = false, askOn = true, promptWaived = true),
+        )
+        assertEquals(
+            Step.Ask,
+            MirrorRequests.firstStep(audio = false, openedUnasked = true, byHelper = false, askOn = true, promptWaived = true),
+        )
+        // Without a waived prompt, Android consent still explains sound first.
+        assertEquals(
+            Step.ExplainSound,
+            MirrorRequests.firstStep(audio = true, openedUnasked = true, byHelper = false, askOn = false, promptWaived = false),
+        )
+    }
 }
