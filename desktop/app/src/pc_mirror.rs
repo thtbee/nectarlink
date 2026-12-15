@@ -8,6 +8,9 @@ mod imp {
 
     #![allow(unsafe_code)]
 
+    pub(crate) const MAX_PC_SCREEN_EDGE: u32 = 2560;
+    pub(crate) const MAX_PC_SCREEN_FPS: u32 = 90;
+
     #[cfg(windows)]
     use std::mem::{ManuallyDrop, size_of};
     use std::sync::{
@@ -274,14 +277,38 @@ mod imp {
         if fps != 0 {
             options.fps = fps as u32;
         }
+        let resolution = match (resolution, fps, options.max_size) {
+            (0, 0, _) => return,
+            (0, _, 854) => 480,
+            (0, _, 1280) => 720,
+            (0, _, 1920) => 1080,
+            (0, _, 2560) => 1440,
+            _ => resolution,
+        };
         let (max_size, bitrate) = match resolution {
             480 => (854, 2_000_000),
             720 => (1280, 4_000_000),
             1080 => (1920, 8_000_000),
+            1440 => (2560, 12_000_000),
             _ => return,
         };
         options.max_size = max_size;
-        options.bitrate = if options.fps > 30 { bitrate * 3 / 2 } else { bitrate };
+        options.bitrate = match options.fps {
+            0..=30 => bitrate,
+            31..=60 => bitrate * 3 / 2,
+            _ => (bitrate * 2).min(20_000_000),
+        };
+    }
+
+    // At 90 fps a small oversleep on every frame visibly lowers the rate.
+    // Keep the cadence through normal scheduler jitter, but never try to catch
+    // up after a stall or an early retry. Lower rates retain their old timing.
+    fn frame_deadline(now: Instant, previous: Instant, interval: Duration) -> Instant {
+        if interval < Duration::from_micros(16_666) && previous <= now && now - previous < interval / 4 {
+            previous + interval
+        } else {
+            now + interval
+        }
     }
 
     /// Starts or replaces the active PC-to-phone screen mirror stream for `peer`.
@@ -605,7 +632,7 @@ mod imp {
 
     /// Computes target encoder dimensions (multiples of 16) fitting within `max_size`.
     pub(crate) fn target_dimensions(src_w: u32, src_h: u32, max_size: u32) -> (u32, u32) {
-        let max_edge = max_size.clamp(320, 1920) as f64;
+        let max_edge = max_size.clamp(320, MAX_PC_SCREEN_EDGE) as f64;
         let sw = src_w.max(64) as f64;
         let sh = src_h.max(64) as f64;
         let longest = sw.max(sh);
@@ -4049,7 +4076,7 @@ mod imp {
         } else {
             None
         };
-        let fps = options.fps.clamp(10, 60);
+        let fps = options.fps.clamp(10, if options.watch.is_some() { 60 } else { MAX_PC_SCREEN_FPS });
         let max_bitrate = options.bitrate.clamp(500_000, 20_000_000);
         let mut codec = if node.mirror_codecs(peer).is_ok_and(|codecs| codecs.iter().any(|c| c == "h265")) {
             "h265".to_owned()
@@ -4273,8 +4300,9 @@ mod imp {
         let mut last_video = None;
         #[cfg(windows)]
         let mut window_has_video = false;
+        let mut deadline = Instant::now();
         while !stop.load(Ordering::Relaxed) && !sender.is_closed() {
-            let tick_start = Instant::now();
+            deadline = frame_deadline(Instant::now(), deadline, frame_interval);
             #[cfg(windows)]
             if chosen_window.is_some() && !window_has_video && started.elapsed() >= Duration::from_secs(12) {
                 sender.close();
@@ -4688,8 +4716,7 @@ mod imp {
                     continue;
                 }
                 if wait_for_frame {
-                    let elapsed = tick_start.elapsed();
-                    if let Some(rem) = frame_interval.checked_sub(elapsed) {
+                    if let Some(rem) = deadline.checked_duration_since(Instant::now()) {
                         std::thread::sleep(rem);
                     }
                     continue;
@@ -4929,8 +4956,7 @@ mod imp {
                 stats_since = Instant::now();
             }
 
-            let elapsed = tick_start.elapsed();
-            if let Some(rem) = frame_interval.checked_sub(elapsed) {
+            if let Some(rem) = deadline.checked_duration_since(Instant::now()) {
                 std::thread::sleep(rem);
             }
         }
@@ -5068,6 +5094,19 @@ mod imp {
         }
 
         #[test]
+        fn high_rate_deadline_keeps_small_delays_from_adding_up() {
+            let due = Instant::now();
+            let fast = Duration::from_micros(11_111);
+            let normal = Duration::from_micros(16_666);
+            let late = due + Duration::from_millis(1);
+            assert_eq!(frame_deadline(late, due, fast), due + fast);
+            assert_eq!(frame_deadline(late, due, normal), late + normal);
+            assert_eq!(frame_deadline(due, late, fast), due + fast);
+            let stalled = due + fast * 5;
+            assert_eq!(frame_deadline(stalled, due, fast), stalled + fast);
+        }
+
+        #[test]
         fn pc_screen_quality_follows_the_phone_until_set() {
             let mut screen = screen_request();
             apply_screen_quality(&mut screen, 0, 0);
@@ -5079,6 +5118,12 @@ mod imp {
             screen.window = Some("123:456:789".into());
             apply_screen_quality(&mut screen, 1080, 60);
             assert_eq!((screen.max_size, screen.fps, screen.bitrate), (1920, 60, 12_000_000));
+            apply_screen_quality(&mut screen, 0, 90);
+            assert_eq!((screen.max_size, screen.fps, screen.bitrate), (1920, 90, 16_000_000));
+            apply_screen_quality(&mut screen, 1440, 90);
+            assert_eq!((screen.max_size, screen.fps, screen.bitrate), (2560, 90, 20_000_000));
+            apply_screen_quality(&mut screen, 0, 30);
+            assert_eq!((screen.max_size, screen.fps, screen.bitrate), (2560, 30, 12_000_000));
 
             let mut player = MirrorStart { watch: Some("chrome".into()), ..screen_request() };
             apply_screen_quality(&mut player, 1080, 60);
@@ -6131,6 +6176,9 @@ mod imp {
         fn computes_target_dimensions_and_nv12() {
             assert_eq!(target_dimensions(1080, 1920, 1280), (720, 1280));
             assert_eq!(target_dimensions(2160, 3840, 1920), (1072, 1920));
+            assert_eq!(target_dimensions(3840, 2160, 2560), (2560, 1440));
+            assert_eq!(target_dimensions(2160, 3840, u32::MAX), (1440, 2560));
+            assert_eq!(target_dimensions(1280, 720, 2560), (1280, 720));
             let (w, h) = target_dimensions(1920, 1080, 1280);
             assert_eq!(w % 16, 0);
             assert_eq!(h % 16, 0);

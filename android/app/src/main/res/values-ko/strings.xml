@@ -518,6 +518,7 @@
     <string name="pc_mirror_backspace">Backspace</string>
     <string name="pc_mirror_quality_720p">720p</string>
     <string name="pc_mirror_quality_1080p">1080p</string>
+    <string name="pc_mirror_quality_1440p">1440p</string>
     <string name="pc_mirror_quality_desc">스트림 화질: %1$s</string>
     <string name="pc_mirror_sound_on_phone">휴대폰에서 소리 재생</string>
     <string name="pc_mirror_sound_on_phone_desc">휴대폰에서 재생과 마찬가지로 PC 소리가 여기서 재생됩니다. 휴대폰으로 보는 동안 음소거하도록 설정되어 있으면 PC는 음소거됩니다.</string>

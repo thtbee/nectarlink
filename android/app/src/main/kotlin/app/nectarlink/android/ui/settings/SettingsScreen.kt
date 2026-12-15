@@ -57,6 +57,7 @@ import app.nectarlink.android.core.Device
 import app.nectarlink.android.core.StoreCapabilities
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.ui.AppLanguage
+import app.nectarlink.android.ui.rememberScreenFrameRates
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.glassModalContainerColor
@@ -294,7 +295,7 @@ internal fun SettingsScreen(
             onTouchpadSensitivity = onTouchpadSensitivity,
             screenResolution = screenResolution,
             onScreenResolution = onScreenResolution,
-            screenFrameRate = screenFrameRate,
+            screenFrameRate = rememberScreenFrameRates().effective(screenFrameRate),
             onScreenFrameRate = onScreenFrameRate,
             onAccessChanged = onAccessChanged,
             updater = updater,

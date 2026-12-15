@@ -22,6 +22,7 @@ import android.view.TextureView
 import android.view.accessibility.AccessibilityManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -80,9 +81,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -169,14 +167,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
-import app.nectarlink.android.ui.SCREEN_FRAME_RATES
 import app.nectarlink.android.ui.SCREEN_RESOLUTIONS
+import app.nectarlink.android.ui.rememberScreenFrameRates
+import app.nectarlink.android.ui.settings.AdaptiveChoice
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.deck.deckTileIcon
@@ -1307,6 +1307,8 @@ internal fun PcMirrorView(
     // never clear it, so the phone stopped sleeping anywhere in the app afterwards.
     app.nectarlink.android.ui.KeepScreenOn(hasRenderedFrame || swipe.awaitingFrame)
 
+    PcScreenRefreshRate(frameRate, watch == null && hasRenderedFrame && !captureFailed)
+
     // Restore previous requestedOrientation and system bars when leaving PcMirrorView.
     DisposableEffect(view) {
         val activity = context as? Activity
@@ -1359,14 +1361,20 @@ internal fun PcMirrorView(
     val maxSize = when (resolution) {
         480 -> 854
         1080 -> 1920
+        1440 -> 2560
         else -> 1280
     }
     val baseBitrate = when (resolution) {
         480 -> 2_000_000
         1080 -> 8_000_000
+        1440 -> 12_000_000
         else -> 4_000_000
     }
-    val bitrate = if (frameRate > 30) baseBitrate * 3 / 2 else baseBitrate
+    val bitrate = when {
+        frameRate > 60 -> (baseBitrate * 2).coerceAtMost(20_000_000)
+        frameRate > 30 -> baseBitrate * 3 / 2
+        else -> baseBitrate
+    }
 
     LaunchedEffect(attempt, maxSize, frameRate, bitrate, streamGen, withSound) {
         if (!canView || viewingSession !== session) return@LaunchedEffect
@@ -3071,11 +3079,29 @@ private fun SoundOnPhoneRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit
     }
 }
 
+/** Ask for a faster display only while the PC stream is actually visible. */
+@Composable
+internal fun PcScreenRefreshRate(frameRate: Int, active: Boolean) {
+    if (!active || frameRate <= 60) return
+    val window = LocalActivity.current?.window ?: return
+    val requested = rememberScreenFrameRates().highRefreshRate ?: return
+    LifecycleStartEffect(window, requested) {
+        val previous = window.attributes.preferredRefreshRate
+        window.attributes = window.attributes.apply { preferredRefreshRate = requested }
+        onStopOrDispose {
+            if (window.attributes.preferredRefreshRate == requested) {
+                window.attributes = window.attributes.apply { preferredRefreshRate = previous }
+            }
+        }
+    }
+}
+
 @Composable
 private fun pcMirrorResolutionLabel(resolution: Int): String = stringResource(
     when (resolution) {
         480 -> R.string.pc_mirror_quality_480p
         1080 -> R.string.pc_mirror_quality_1080p
+        1440 -> R.string.pc_mirror_quality_1440p
         else -> R.string.pc_mirror_quality_720p
     },
 )
@@ -3092,14 +3118,17 @@ internal fun PcMirrorQualityPicker(
     onApply: (Int, Int) -> Unit,
 ) {
     var pendingResolution by rememberSaveable(resolution) { mutableIntStateOf(resolution) }
-    var pendingFrameRate by rememberSaveable(frameRate) { mutableIntStateOf(frameRate) }
+    var requestedFrameRate by rememberSaveable(frameRate) { mutableIntStateOf(frameRate) }
+    val pendingFrameRate = rememberScreenFrameRates().effective(requestedFrameRate)
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.padding(horizontal = 16.dp).width(420.dp),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         title = { Text(stringResource(R.string.pc_mirror_quality_desc, pcMirrorQualityLabel(pendingResolution, pendingFrameRate))) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PcMirrorResolutionChoices(pendingResolution) { pendingResolution = it }
-                PcMirrorFrameRateChoices(pendingFrameRate) { pendingFrameRate = it }
+                PcMirrorFrameRateChoices(pendingFrameRate) { requestedFrameRate = it }
             }
         },
         confirmButton = {
@@ -3121,7 +3150,7 @@ internal fun PcMirrorResolutionChoices(selected: Int, onSelect: (Int) -> Unit) {
 @Composable
 internal fun PcMirrorFrameRateChoices(selected: Int, onSelect: (Int) -> Unit) {
     StreamQualityChoices(
-        stringResource(R.string.pc_mirror_frame_rate), SCREEN_FRAME_RATES, selected, onSelect,
+        stringResource(R.string.pc_mirror_frame_rate), rememberScreenFrameRates().choices, selected, onSelect,
     ) { stringResource(R.string.pc_mirror_fps, it) }
 }
 
@@ -3134,17 +3163,12 @@ private fun StreamQualityChoices(
     label: @Composable (Int) -> String,
 ) {
     Text(title, style = MaterialTheme.typography.titleSmall)
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        choices.forEachIndexed { index, value ->
-            SegmentedButton(
-                selected = value == selected,
-                onClick = { onSelect(value) },
-                shape = SegmentedButtonDefaults.itemShape(index, choices.size),
-                modifier = Modifier.weight(1f),
-                icon = {},
-            ) { FitLabel(label(value)) }
-        }
-    }
+    AdaptiveChoice(
+        options = choices.map { it.toString() to label(it) },
+        selected = selected.toString(),
+        contentLabel = title,
+        onSelect = { onSelect(it.toInt()) },
+    )
 }
 
 @Composable

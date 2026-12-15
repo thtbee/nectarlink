@@ -4133,8 +4133,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         try {
             node.startPcMirror(
                 id,
-                maxSize.coerceIn(320, 1920).toUInt(),
-                fps.coerceIn(10, 60).toUInt(),
+                maxSize.coerceIn(320, if (watch == null) 2560 else 1920).toUInt(),
+                fps.coerceIn(10, if (watch == null) 90 else 60).toUInt(),
                 bitrate.coerceIn(500_000, 20_000_000).toUInt(),
                 watch,
                 display?.takeIf { window == null }?.toUInt(),

@@ -191,11 +191,11 @@ pub fn sane_mirror_fps(fps: u32) -> u32 {
 }
 
 pub fn sane_pc_screen_resolution(resolution: i32) -> i32 {
-    if matches!(resolution, 480 | 720 | 1080) { resolution } else { 0 }
+    if matches!(resolution, 480 | 720 | 1080 | 1440) { resolution } else { 0 }
 }
 
 pub fn sane_pc_screen_fps(fps: i32) -> i32 {
-    if matches!(fps, 15 | 30 | 60) { fps } else { 0 }
+    if matches!(fps, 15 | 30 | 60 | 90) { fps } else { 0 }
 }
 
 fn default_island_edge() -> String {
@@ -3074,6 +3074,12 @@ mod tests {
         fs::write(&path, r#"{ "pcScreenResolution": 1080, "pcScreenFps": 60 }"#).unwrap();
         let settings = Settings::load(dir.path());
         assert_eq!((settings.pc_screen_resolution, settings.pc_screen_fps), (1080, 60));
+        fs::write(&path, r#"{ "pcScreenResolution": 1440, "pcScreenFps": 120 }"#).unwrap();
+        let settings = Settings::load(dir.path());
+        assert_eq!((settings.pc_screen_resolution, settings.pc_screen_fps), (1440, 0));
+        fs::write(&path, r#"{ "pcScreenResolution": 1440, "pcScreenFps": 90 }"#).unwrap();
+        let settings = Settings::load(dir.path());
+        assert_eq!((settings.pc_screen_resolution, settings.pc_screen_fps), (1440, 90));
     }
 
     #[test]

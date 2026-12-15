@@ -45,8 +45,8 @@ import app.nectarlink.android.files.TransferNotifications
 import app.nectarlink.android.mirror.SoftKeyboardHider
 import app.nectarlink.android.notifications.BatteryLimits
 import app.nectarlink.android.photos.RecentPhotos
-import app.nectarlink.android.ui.SCREEN_FRAME_RATES
 import app.nectarlink.android.ui.SCREEN_RESOLUTIONS
+import app.nectarlink.android.ui.rememberScreenFrameRates
 import app.nectarlink.android.ui.remote.PcPenPrefs
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.launchDisclosed
@@ -342,11 +342,13 @@ private fun ScreenPage(env: SettingsEnv) {
         SegmentRow(
             key = SettingRow.RESOLUTION.key,
             title = stringResource(R.string.webcam_resolution_label),
+            wrap = true,
             options = SCREEN_RESOLUTIONS.map { value ->
                 value.toString() to stringResource(
                     when (value) {
                         480 -> R.string.pc_mirror_quality_480p
                         1080 -> R.string.pc_mirror_quality_1080p
+                        1440 -> R.string.pc_mirror_quality_1440p
                         else -> R.string.pc_mirror_quality_720p
                     },
                 )
@@ -357,7 +359,8 @@ private fun ScreenPage(env: SettingsEnv) {
         SegmentRow(
             key = SettingRow.FRAME_RATE.key,
             title = stringResource(R.string.pc_mirror_frame_rate),
-            options = SCREEN_FRAME_RATES.map { it.toString() to stringResource(R.string.pc_mirror_fps, it) },
+            wrap = true,
+            options = rememberScreenFrameRates().choices.map { it.toString() to stringResource(R.string.pc_mirror_fps, it) },
             selected = env.screenFrameRate.toString(),
             onSelect = { env.onScreenFrameRate(it.toInt()) },
         )

@@ -525,6 +525,7 @@
     <string name="pc_mirror_backspace">Backspace</string>
     <string name="pc_mirror_quality_720p">720p</string>
     <string name="pc_mirror_quality_1080p">1080p</string>
+    <string name="pc_mirror_quality_1440p">1440p</string>
     <string name="pc_mirror_quality_desc">جودة البث: %1$s</string>
     <string name="pc_mirror_sound_on_phone">الصوت على الهاتف</string>
     <string name="pc_mirror_sound_on_phone_desc">يُشغَّل صوت الكمبيوتر هنا، كما في التشغيل على الهاتف. ويكتم الكمبيوتر صوته إذا كان مضبوطًا على كتم الصوت أثناء مشاهدة هاتف له.</string>

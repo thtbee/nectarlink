@@ -484,6 +484,7 @@
     <string name="pc_mirror_backspace">Retour arrière</string>
     <string name="pc_mirror_quality_720p">720p</string>
     <string name="pc_mirror_quality_1080p">1080p</string>
+    <string name="pc_mirror_quality_1440p">1440p</string>
     <string name="pc_mirror_quality_desc">Qualité du flux : %1$s</string>
     <string name="pc_mirror_sound_on_phone">Son sur le téléphone</string>
     <string name="pc_mirror_sound_on_phone_desc">Le son du PC est lu ici, comme avec Lire sur le téléphone. Le PC coupe son propre son s\'il est réglé pour se taire quand un téléphone regarde.</string>
