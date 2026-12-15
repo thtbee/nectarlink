@@ -8,6 +8,9 @@ mod imp {
 
     #![allow(unsafe_code)]
 
+    pub(crate) const MAX_PC_SCREEN_EDGE: u32 = 2560;
+    pub(crate) const MAX_PC_SCREEN_FPS: u32 = 90;
+
     #[cfg(windows)]
     use std::mem::{ManuallyDrop, size_of};
     use std::sync::{
@@ -629,7 +632,7 @@ mod imp {
 
     /// Computes target encoder dimensions (multiples of 16) fitting within `max_size`.
     pub(crate) fn target_dimensions(src_w: u32, src_h: u32, max_size: u32) -> (u32, u32) {
-        let max_edge = max_size.clamp(320, 2560) as f64;
+        let max_edge = max_size.clamp(320, MAX_PC_SCREEN_EDGE) as f64;
         let sw = src_w.max(64) as f64;
         let sh = src_h.max(64) as f64;
         let longest = sw.max(sh);
@@ -4073,7 +4076,7 @@ mod imp {
         } else {
             None
         };
-        let fps = options.fps.clamp(10, if options.watch.is_some() { 60 } else { 90 });
+        let fps = options.fps.clamp(10, if options.watch.is_some() { 60 } else { MAX_PC_SCREEN_FPS });
         let max_bitrate = options.bitrate.clamp(500_000, 20_000_000);
         let mut codec = if node.mirror_codecs(peer).is_ok_and(|codecs| codecs.iter().any(|c| c == "h265")) {
             "h265".to_owned()
