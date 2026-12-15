@@ -35,6 +35,10 @@ class VirtualDisplayStateTest {
         assertFalse(state.onPaused(gen, 1_100L))
         assertFalse(state.onResumed(gen, 1_120L))
 
+        // An onPaused whose timestamp was sampled just before endSurfaceSwap (negative delta) is also ignored.
+        assertFalse(state.onPaused(gen, 1_015L))
+        assertFalse(state.onResumed(gen, 1_025L))
+
         // Past the grace window, a real external pause is detected normally.
         assertTrue(state.onPaused(gen, 1_300L))
         assertTrue(state.onResumed(gen, 2_000L))

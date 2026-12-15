@@ -28,6 +28,7 @@ internal class VirtualDisplayState(
     @Synchronized
     fun nextGeneration(): Int {
         paused = false
+        hasSwapEnded = false
         stallLogged = false
         return ++generation
     }
@@ -69,7 +70,7 @@ internal class VirtualDisplayState(
     @Synchronized
     fun onPaused(gen: Int, nowMs: Long): Boolean {
         if (gen != generation) return false
-        if (swapping || (hasSwapEnded && nowMs - swapEndedAtMs in 0 until swapGraceMs)) return false
+        if (swapping || (hasSwapEnded && nowMs - swapEndedAtMs < swapGraceMs)) return false
         paused = true
         stallLogged = false
         return true

@@ -22,6 +22,7 @@ import app.nectarlink.core.MirrorSendResult
 import app.nectarlink.core.MirrorStream
 import app.nectarlink.core.VideoPacketKind
 import app.nectarlink.core.mirrorConfigCodec
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.max
 import kotlin.math.min
 
@@ -52,8 +53,8 @@ internal class ScreenEncoder(
     @Volatile private var stoppedFor: MirrorEndReason? = null
     @Volatile private var keyframeWanted = false
     private val keyframeAsks = KeyframeAsks()
-    @Volatile private var resizeWanted = false
-    @Volatile private var recreateDisplayWanted = false
+    private val resizeWanted = AtomicBoolean(false)
+    private val recreateDisplayWanted = AtomicBoolean(false)
     private val displayState = VirtualDisplayState()
     @Volatile private var size: Size = screenSize()
 
@@ -66,7 +67,7 @@ internal class ScreenEncoder(
         override fun onDisplayChanged(displayId: Int) {
             if (displayId != Display.DEFAULT_DISPLAY) return
             val now = screenSize()
-            if (now.width != size.width || now.height != size.height) resizeWanted = true
+            if (now.width != size.width || now.height != size.height) resizeWanted.set(true)
         }
         override fun onDisplayAdded(displayId: Int) {}
         override fun onDisplayRemoved(displayId: Int) {}
@@ -100,13 +101,13 @@ internal class ScreenEncoder(
             if (!running) return
             if (displayState.onResumed(gen, SystemClock.elapsedRealtime())) {
                 Log.i(TAG, "virtual display resumed; restarting capture")
-                recreateDisplayWanted = true
-                resizeWanted = true
+                recreateDisplayWanted.set(true)
+                resizeWanted.set(true)
             }
         }
 
         override fun onStopped() {
-            if (!displayState.isCurrent(gen)) return
+            if (!running || !displayState.isCurrent(gen)) return
             Log.i(TAG, "virtual display stopped")
             stop(MirrorEndReason.CAPTURE_ENDED)
         }
@@ -118,9 +119,8 @@ internal class ScreenEncoder(
         try {
             while (running) {
                 size = screenSize()
-                val recreateDisplay = recreateDisplayWanted
-                recreateDisplayWanted = false
-                resizeWanted = false
+                resizeWanted.set(false)
+                val recreateDisplay = recreateDisplayWanted.getAndSet(false)
                 // Android 14+ forbids a second createVirtualDisplay on the same MediaProjection;
                 // on older Android (e.g. Android 13, #1435), recreating the VirtualDisplay on
                 // resume gives SurfaceFlinger a fresh display along with the new encoder surface.
@@ -150,12 +150,7 @@ internal class ScreenEncoder(
                             stop(MirrorEndReason.CAPTURE_ENDED)
                             break
                         }
-                        val now = SystemClock.elapsedRealtime()
-                        if (recreateDisplay) {
-                            displayState.endSurfaceSwap(now)
-                        } else {
-                            displayState.resetFrameClock(now)
-                        }
+                        displayState.resetFrameClock(SystemClock.elapsedRealtime())
                     } else {
                         current.resize(active.width, active.height, size.dpi)
                         current.surface = active.surface
@@ -183,7 +178,7 @@ internal class ScreenEncoder(
             running = false
             displayState.nextGeneration()
             main.post { displays.unregisterDisplayListener(rotation) }
-            display?.release()
+            runCatching { display?.release() }
             // A stream the PC's side closed first keeps the reason the core logged.
             stream.endBecause(if (failed) MirrorEndReason.CAPTURE_FAILED else stoppedFor ?: MirrorEndReason.STOPPED)
             onEnded()
@@ -196,7 +191,7 @@ internal class ScreenEncoder(
         // The parameter sets, sent again with each keyframe so the PC can
         // start from any of them.
         var parameters = ByteArray(0)
-        while (running && !resizeWanted) {
+        while (running && !resizeWanted.get()) {
             if (keyframeWanted && keyframeAsks.take(SystemClock.elapsedRealtime())) {
                 keyframeWanted = false
                 codec.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) })
