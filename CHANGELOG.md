@@ -40,6 +40,15 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The phone app no longer closes over an unusual notification.** On some phones, Android 16 in
+  particular, a notification missing a field closed NectarLink while it read it. Such a
+  notification is now skipped and the rest still reach the PC
+  ([#1488](https://github.com/thtbee/nectarlink/issues/1488)).
+- **Clicks on the PC's taskbar from the phone.** Controlling a Windows PC from the phone, clicks on
+  taskbar icons could do nothing while Start worked. A click now moves the pointer onto the icon
+  before pressing, a right-click holds the button for a moment as a real mouse does, and a
+  two-finger tap right-clicks where you tap
+  ([#1487](https://github.com/thtbee/nectarlink/issues/1487)).
 - **Home shows how a device is connected right away.** When a connection moved between Wi-Fi, a
   relay, USB tethering or Bluetooth, Home and the phone's widget kept showing the old way for
   several seconds until the next connection check. They now update as soon as the connection moves.
