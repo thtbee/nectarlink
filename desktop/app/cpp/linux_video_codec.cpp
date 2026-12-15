@@ -18,6 +18,7 @@ extern "C" {
 #include <cstring>
 #include <dlfcn.h>
 #include <filesystem>
+#include <fstream>
 #include <limits>
 #include <memory>
 #include <stdexcept>
@@ -181,6 +182,59 @@ std::vector<std::string> video_devices(AVHWDeviceType type)
         std::sort(devices.begin(), devices.end());
     }
     if (devices.empty()) devices.emplace_back();
+    return devices;
+}
+
+std::string first_line(const std::filesystem::path& path)
+{
+    std::ifstream file(path);
+    std::string line;
+    std::getline(file, line);
+    return line;
+}
+
+bool runtime_suspended(const std::filesystem::path& device)
+{
+    return first_line(device / "power" / "runtime_status") == "suspended";
+}
+
+// Whether every NVIDIA GPU is runtime-suspended (RTD3), as on a hybrid laptop
+// whose iGPU drives the screen. cuInit would wake it, and libcuda keeps
+// /dev/nvidia* open until the process ends, so it could not sleep again.
+bool nvidia_asleep(const std::filesystem::path& sys = "/sys")
+{
+    bool found = false;
+    std::error_code error;
+    std::filesystem::directory_iterator entries(sys / "bus" / "pci" / "devices", error), end;
+    for (; !error && entries != end; entries.increment(error)) {
+        const auto& device = entries->path();
+        if (first_line(device / "vendor") != "0x10de" || first_line(device / "class").rfind("0x03", 0) != 0)
+            continue;
+        if (!runtime_suspended(device)) return false;
+        found = true;
+    }
+    return found;
+}
+
+struct HardwareDevice
+{
+    std::string id;
+    bool asleep;
+};
+
+// The devices to try for a backend, each with whether its GPU is asleep. A
+// sleeping NVIDIA GPU is not enumerated, since that takes cuInit: it gets one
+// default device, tried only after everything awake has failed.
+std::vector<HardwareDevice> hardware_devices(AVHWDeviceType type, const std::filesystem::path& sys = "/sys")
+{
+    if (type == AV_HWDEVICE_TYPE_CUDA && nvidia_asleep(sys)) return {{std::string(), true}};
+    std::vector<HardwareDevice> devices;
+    for (auto& id : video_devices(type)) {
+        const bool render_node = type != AV_HWDEVICE_TYPE_CUDA && !id.empty();
+        const bool asleep = render_node
+            && runtime_suspended(sys / "class" / "drm" / std::filesystem::path(id).filename() / "device");
+        devices.push_back({std::move(id), asleep});
+    }
     return devices;
 }
 
@@ -376,15 +430,18 @@ struct EncoderSelection
     EncoderSelection(bool hevc, int width, int height, int fps, int bitrate)
         : width(width), height(height), fps(fps), bitrate(bitrate)
     {
+        std::vector<EncoderCandidate> asleep;
         for (const auto& backend : encoder_backends) {
             const AVCodec* codec = functions.find_encoder(hevc ? backend.hevc : backend.h264);
             if (!codec) continue;
-            for (const auto& device : video_devices(backend.device_type)) {
-                candidates.push_back({codec, device, false});
+            for (const auto& device : hardware_devices(backend.device_type)) {
+                auto& list = device.asleep ? asleep : candidates;
+                list.push_back({codec, device.id, false});
                 if (backend.device_type == AV_HWDEVICE_TYPE_VAAPI)
-                    candidates.push_back({codec, device, true});
+                    list.push_back({codec, device.id, true});
             }
         }
+        candidates.insert(candidates.end(), asleep.begin(), asleep.end());
         select_next();
     }
 
@@ -525,14 +582,16 @@ struct DecoderSelection
     explicit DecoderSelection(bool hevc) : codec(functions.find_decoder(hevc ? "hevc" : "h264"))
     {
         if (!codec) throw std::runtime_error("Video decoder is unavailable");
+        std::vector<DecoderCandidate> asleep;
         for (int i = 0; const auto* configuration = functions.hw_config(codec, i); ++i) {
             if (!(configuration->methods & AV_CODEC_HW_CONFIG_METHOD_HW_DEVICE_CTX)) continue;
             if (configuration->device_type != AV_HWDEVICE_TYPE_CUDA
                 && configuration->device_type != AV_HWDEVICE_TYPE_VAAPI
                 && configuration->device_type != AV_HWDEVICE_TYPE_QSV) continue;
-            for (const auto& device : video_devices(configuration->device_type))
-                candidates.push_back({*configuration, device});
+            for (const auto& device : hardware_devices(configuration->device_type))
+                (device.asleep ? asleep : candidates).push_back({*configuration, device.id});
         }
+        candidates.insert(candidates.end(), asleep.begin(), asleep.end());
         select_next(true);
     }
 

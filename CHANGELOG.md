@@ -116,6 +116,12 @@ change things that need a step from you, and its notes say so.
   several main-thread frames when the wait was inside Android rather than NectarLink
   ([#1482](https://github.com/thtbee/nectarlink/issues/1482),
   [#1483](https://github.com/thtbee/nectarlink/issues/1483)).
+- **On Linux laptops, the NVIDIA graphics card can stay asleep while you use the webcam, mirroring
+  or screen sharing.** NectarLink tried the NVIDIA card first even while it was asleep to save
+  battery, which woke it, and NVIDIA's driver then kept it awake until the app quit. While the
+  NVIDIA card sleeps, NectarLink now uses the graphics built into the processor first, and wakes the
+  NVIDIA card only if those can't do the job. PCs whose NVIDIA card is awake work as before
+  ([#1493](https://github.com/thtbee/nectarlink/issues/1493)).
 
 ## 0.1.7 (2026-12-14)
 
