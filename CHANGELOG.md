@@ -87,6 +87,12 @@ change things that need a step from you, and its notes say so.
   Windows and Mac, and a link or junction in the folder could send a file somewhere else. Each now
   gets its own name, and links are refused. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1477](https://github.com/thtbee/nectarlink/pull/1477)).
+- **Crash reports say more.** On Windows, a repeated function in a crash stack is now folded with
+  its repeat count so the callers that started it still fit in the report. On Android, "not
+  responding" reports now say why input timed out (such as when no window had focus) and include
+  several main-thread frames when the wait was inside Android rather than NectarLink
+  ([#1482](https://github.com/thtbee/nectarlink/issues/1482),
+  [#1483](https://github.com/thtbee/nectarlink/issues/1483)).
 
 ## 0.1.7 (2026-12-14)
 

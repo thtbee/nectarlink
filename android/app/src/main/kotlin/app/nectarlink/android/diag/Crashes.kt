@@ -385,7 +385,7 @@ object Crashes {
                         ApplicationExitInfo.REASON_ANR -> {
                             val dump = anrDump(exit)
                             dump?.let { AnrTrace.location(it.frames) }?.let { location = cut(it) }
-                            message = AnrTrace.message(AnrTrace.kind(exit.description ?: dump?.subject))
+                            message = AnrTrace.message(AnrTrace.kind(exit.description, dump?.subject))
                         }
                     }
                     recordCrash(outcome.kind, location, message, null, (exit.timestamp / 1000).toULong())
