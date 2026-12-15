@@ -100,4 +100,72 @@ class MirrorConsentTest {
             MirrorRequests.firstStep(audio = true, openedUnasked = true, byHelper = false, askOn = false, promptWaived = false),
         )
     }
+
+    @Test
+    fun playBuildAndMissingSoundAccessOnTappedNotificationKeepSoundExplanation() {
+        // Play build never skips the sound explanation even if promptWaived is passed.
+        assertEquals(
+            Step.ExplainSound,
+            MirrorRequests.firstStep(
+                audio = true,
+                openedUnasked = true,
+                byHelper = false,
+                askOn = false,
+                promptWaived = true,
+                canCaptureSound = true,
+                play = true,
+            ),
+        )
+        assertEquals(
+            Step.ExplainSound,
+            MirrorRequests.firstStep(
+                audio = true,
+                openedUnasked = false,
+                byHelper = false,
+                askOn = false,
+                promptWaived = true,
+                canCaptureSound = true,
+                play = true,
+            ),
+        )
+        // Tapped notification with missing sound access keeps ExplainSound before asking RECORD_AUDIO.
+        assertEquals(
+            Step.ExplainSound,
+            MirrorRequests.firstStep(
+                audio = true,
+                openedUnasked = false,
+                byHelper = false,
+                askOn = false,
+                promptWaived = true,
+                canCaptureSound = false,
+                play = false,
+            ),
+        )
+        // Unasked foreground open with waived prompt skips ExplainSound even without sound access (quiet share).
+        assertEquals(
+            Step.Share,
+            MirrorRequests.firstStep(
+                audio = true,
+                openedUnasked = true,
+                byHelper = false,
+                askOn = false,
+                promptWaived = true,
+                canCaptureSound = false,
+                play = false,
+            ),
+        )
+        // Tapped notification when sound access is already available skips ExplainSound under waived no-ask.
+        assertEquals(
+            Step.Share,
+            MirrorRequests.firstStep(
+                audio = true,
+                openedUnasked = false,
+                byHelper = false,
+                askOn = false,
+                promptWaived = true,
+                canCaptureSound = true,
+                play = false,
+            ),
+        )
+    }
 }

@@ -20,6 +20,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.finishOverlay
 import app.nectarlink.android.ui.systemDialog
@@ -169,6 +170,7 @@ object MirrorRequests {
      * `PROJECT_MEDIA` app-op Elevated allows (never in the Google Play build).
      */
     internal fun promptWaived(context: Context): Boolean {
+        if (BuildConfig.PLAY) return false
         val ops = context.getSystemService(AppOpsManager::class.java) ?: return false
         return runCatching {
             val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -212,10 +214,11 @@ object MirrorRequests {
     }
 
     /**
-     * The consent screen's first step. With asking off ([askOn] false) and either the
-     * helper opening it ([byHelper]) or Android's prompt waived ([promptWaived]), it
-     * shares at once, sound and all, as Elevated does itself (#1435, #1478). Otherwise
-     * the sound is explained first, and a request that opened by itself ([openedUnasked])
+     * The consent screen's first step. With asking off ([askOn] false) outside the Play
+     * build ([play] false), it shares at once when opened by the helper ([byHelper]) or
+     * when Android's prompt is waived ([promptWaived]) and either the screen opened by
+     * itself ([openedUnasked]) or sound can already be captured ([canCaptureSound], #1435,
+     * #1478). Otherwise the sound is explained first, and a request that opened by itself
      * asks first only for a PC the user wants asked ([askOn], #1420): with asking off it
      * shares.
      */
@@ -225,8 +228,10 @@ object MirrorRequests {
         byHelper: Boolean,
         askOn: Boolean,
         promptWaived: Boolean = false,
+        canCaptureSound: Boolean = true,
+        play: Boolean = false,
     ): Step = when {
-        (byHelper || promptWaived) && !askOn -> Step.Share
+        !play && !askOn && (byHelper || (promptWaived && (openedUnasked || canCaptureSound))) -> Step.Share
         audio -> Step.ExplainSound
         (openedUnasked || byHelper) && askOn -> Step.Ask
         else -> Step.Share
@@ -281,12 +286,16 @@ class MirrorConsentActivity : ComponentActivity() {
         prompting = savedInstanceState?.getBoolean("prompting") == true
         if (prompting) return
         val byHelper = intent.getBooleanExtra(MirrorRequests.OPENED_BY_HELPER, false)
+        val openedUnasked = intent.getBooleanExtra(MirrorRequests.OPENED_UNASKED, false)
+        val promptWaived = MirrorRequests.promptWaived(this)
         val step = MirrorRequests.firstStep(
             audio = asked.audio,
-            openedUnasked = intent.getBooleanExtra(MirrorRequests.OPENED_UNASKED, false),
+            openedUnasked = openedUnasked,
             byHelper = byHelper,
             askOn = MirrorAsk.isOn(this, asked.pcId),
-            promptWaived = MirrorRequests.promptWaived(this),
+            promptWaived = promptWaived,
+            canCaptureSound = SoundCapture.canCapture(this),
+            play = BuildConfig.PLAY,
         )
         val name = intent.getStringExtra("pcName") ?: getString(R.string.your_pc)
         when (step) {
@@ -305,7 +314,7 @@ class MirrorConsentActivity : ComponentActivity() {
                 .setNegativeButton(R.string.action_cancel) { _, _ -> finishOverlay() }
                 .setOnCancelListener { finishOverlay() }
                 .show()
-            MirrorRequests.Step.Share -> begin(asked, quiet = byHelper)
+            MirrorRequests.Step.Share -> begin(asked, quiet = byHelper || (openedUnasked && promptWaived))
         }
     }
 
@@ -321,13 +330,13 @@ class MirrorConsentActivity : ComponentActivity() {
 
     /**
      * Asks for the sound's permission if it's wanted and missing, then for the screen.
-     * [quiet] (opened by the helper, nobody asked to be asked) never asks for the
+     * [quiet] (opened by the helper or unasked with a waived prompt) never asks for the
      * permission: the screen goes alone, and the sound alone doesn't start.
      */
     private fun begin(asked: MirrorRequest, quiet: Boolean = false) {
         prompting = true
         val wantsSound = asked.audio && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
+            !SoundCapture.canCapture(this)
         when {
             !wantsSound -> askForScreen()
             !quiet -> sound.launch(Manifest.permission.RECORD_AUDIO)
