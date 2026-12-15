@@ -226,6 +226,7 @@ internal class CameraEncoder(
 
     fun setZoomRatio(ratio: Float) {
         main.post {
+            if (!running) return@post
             val cam = boundCamera ?: return@post
             val minZ = liveState.minZoomRatio
             val maxZ = liveState.maxZoomRatio
@@ -237,6 +238,7 @@ internal class CameraEncoder(
 
     fun setTorch(on: Boolean) {
         main.post {
+            if (!running) return@post
             val cam = boundCamera ?: return@post
             if (!cam.cameraInfo.hasFlashUnit()) return@post
             cam.cameraControl.enableTorch(on)
@@ -246,12 +248,14 @@ internal class CameraEncoder(
 
     fun setUiPreview(target: WebcamPreviewTarget?) {
         main.post {
+            if (!shouldApplyPreviewTarget(running, detaching = target == null)) return@post
             pendingUiPreview = target
             activeCodec?.pipe?.setPreviewTarget(target)
         }
     }
 
     private fun updateState(transform: (CameraLiveState) -> CameraLiveState) {
+        if (!running) return
         liveState = transform(liveState)
         onStateChanged(liveState)
     }
@@ -314,7 +318,8 @@ internal class CameraEncoder(
                 started.pipe.updateTransform(info.rotationDegrees, info.isMirroring)
             }
             main.post {
-                if (activeCodec === started) started.pipe.setPreviewTarget(pendingUiPreview)
+                if (!shouldApplyCodecSurface(running, activeCodec === started)) return@post
+                started.pipe.setPreviewTarget(pendingUiPreview)
                 updateState { it.copy(width = started.width, height = started.height, camera = facingForRequest) }
             }
             request.provideSurface(inputSurface, surfaceExecutor) {
@@ -725,5 +730,10 @@ internal class CameraEncoder(
                 }.getOrDefault(false)
             }
 
+        internal fun shouldApplyCodecSurface(running: Boolean, isCurrentCodec: Boolean): Boolean =
+            running && isCurrentCodec
+
+        internal fun shouldApplyPreviewTarget(running: Boolean, detaching: Boolean): Boolean =
+            running || detaching
     }
 }
