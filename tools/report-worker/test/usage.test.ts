@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { type GitHub } from "../src/github";
 import { type Env, handle, sweep } from "../src/index";
 import { hex, sha256, solve } from "../src/pow";
-import { installHash, parsePing } from "../src/usage";
+import { featureCounts, installHash, parsePing } from "../src/usage";
 
 const NOW = 1_795_000_000;
 const BITS = Number(env.POW_BITS);
@@ -59,7 +59,7 @@ async function stats(key: string | null, now = NOW): Promise<Response> {
 }
 
 beforeEach(async () => {
-  for (const t of ["usage", "feature_day", "pingers", "salts", "installs"]) await env.DB.prepare(`DELETE FROM ${t}`).run();
+  for (const t of ["usage", "feature_day", "feature_counts", "pingers", "salts", "installs"]) await env.DB.prepare(`DELETE FROM ${t}`).run();
 });
 
 describe("the daily count", () => {
@@ -72,10 +72,32 @@ describe("the daily count", () => {
       { platform: "android", count: 2 },
       { platform: "windows", count: 1 },
     ]);
-    const failed = await env.DB.prepare("SELECT count FROM feature_day WHERE platform = 'android' AND code = 'unreachable'").first();
-    expect(failed).toEqual({ count: 2 });
+    const counts = await env.DB.prepare("SELECT counts FROM feature_counts WHERE platform = 'android'").first<{ counts: string }>();
+    expect(JSON.parse(counts!.counts)).toEqual({ "connect/lan": 6, "connect/unreachable": 2, "mirror/ok": 4 });
     const dump = JSON.stringify((await env.DB.prepare("SELECT * FROM pingers").all()).results);
     expect(dump).not.toContain("198.51.100.7");
+  });
+
+  it("writes a report's feature counts as one row, and only a few rows in all", async () => {
+    expect(featureCounts({ connect: { lan: 3, unreachable: 0 }, mirror: { ok: 2 } })).toEqual({ "connect/lan": 3, "mirror/ok": 2 });
+    const many = { connect: { lan: 3, relay: 1, unreachable: 1 }, drop: { ok: 4 }, clipboard: { ok: 9 }, files: { ok: 2, failed: 1 } };
+    expect((await send(ping({ id: A, features: many }))).status).toBe(204);
+    const rows = async (t: string) => Number((await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${t}`).first<{ n: number }>())!.n);
+    // One row each in pingers, usage, installs and feature_counts; nothing in the old per-code table.
+    expect([await rows("pingers"), await rows("usage"), await rows("installs"), await rows("feature_counts"), await rows("feature_day")]).toEqual([1, 1, 1, 1, 0]);
+    const index = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'installs_by_day'").first();
+    expect(index).toBeNull();
+  });
+
+  it("adds counts kept before the change to the new ones on /stats", async () => {
+    const today = new Date(NOW * 1000).toISOString().slice(0, 10);
+    await env.DB.prepare("INSERT INTO feature_day (day, platform, feature, code, count) VALUES (?1, 'android', 'connect', 'unreachable', 5)")
+      .bind(today)
+      .run();
+    await send(ping());
+    await send(ping(), "203.0.113.10");
+    const html = await (await stats("test-stats-key")).text();
+    expect(html).toContain("<td>connect</td><td>unreachable</td><td>7</td>");
   });
 
   it("checks the proof and the schema", async () => {

@@ -132,19 +132,39 @@ export async function receivePing(request: Request, env: Env, now: number): Prom
       ),
     );
   }
-  for (const [feature, codes] of Object.entries(ping.features)) {
-    for (const [code, n] of Object.entries(codes)) {
-      if (n === 0) continue;
-      statements.push(
-        env.DB.prepare(
-          `INSERT INTO feature_day (day, platform, feature, code, count) VALUES (?1, ?2, ?3, ?4, ?5)
-           ON CONFLICT (day, platform, feature, code) DO UPDATE SET count = count + ?5`,
-        ).bind(day, ping.platform, feature, code, n),
-      );
-    }
+  // All of this report's feature counts in one write: D1's free plan counts
+  // every row written, and one row per feature and code made a report cost
+  // ten or more.
+  const counts = featureCounts(ping.features);
+  if (Object.keys(counts).length > 0) {
+    statements.push(
+      env.DB.prepare(
+        `INSERT INTO feature_counts (day, platform, counts) VALUES (?1, ?2, ?3)
+         ON CONFLICT (day, platform) DO UPDATE SET counts = (
+           SELECT json_group_object(key, total) FROM (
+             SELECT key, SUM(value) AS total FROM (
+               SELECT key, value FROM json_each(feature_counts.counts)
+               UNION ALL
+               SELECT key, value FROM json_each(excluded.counts)
+             ) GROUP BY key
+           )
+         )`,
+      ).bind(day, ping.platform, JSON.stringify(counts)),
+    );
   }
   await env.DB.batch(statements);
   return new Response(null, { status: 204 });
+}
+
+/** A report's feature counts as one flat object, "feature/code" to count, without zeros. */
+export function featureCounts(features: Ping["features"]): Record<string, number> {
+  const flat: Record<string, number> = {};
+  for (const [feature, codes] of Object.entries(features)) {
+    for (const [code, n] of Object.entries(codes)) {
+      if (n > 0) flat[`${feature}/${code}`] = n;
+    }
+  }
+  return flat;
 }
 
 export function sweepUsage(env: Env, now: number): D1PreparedStatement[] {
@@ -155,6 +175,7 @@ export function sweepUsage(env: Env, now: number): D1PreparedStatement[] {
     env.DB.prepare("DELETE FROM pingers WHERE day <> ?1").bind(today),
     env.DB.prepare("DELETE FROM usage WHERE day < ?1").bind(oldest),
     env.DB.prepare("DELETE FROM feature_day WHERE day < ?1").bind(oldest),
+    env.DB.prepare("DELETE FROM feature_counts WHERE day < ?1").bind(oldest),
     env.DB.prepare("DELETE FROM installs WHERE day < ?1").bind(oldestInstall),
   ];
 }
@@ -224,8 +245,15 @@ export async function statsPage(env: Env, now: number): Promise<Response> {
   }));
 
   const failing = await all(
-    `SELECT platform, feature, code, SUM(count) AS n FROM feature_day
-     WHERE day >= ?1 AND code NOT IN ('ok', 'lan', 'usb', 'relay', 'cancelled')
+    // Counts from before feature_counts are in feature_day; both are added up.
+    `SELECT platform, feature, code, SUM(count) AS n FROM (
+       SELECT platform, feature, code, count FROM feature_day WHERE day >= ?1
+       UNION ALL
+       SELECT f.platform, substr(j.key, 1, instr(j.key, '/') - 1) AS feature,
+              substr(j.key, instr(j.key, '/') + 1) AS code, j.value AS count
+       FROM feature_counts f, json_each(f.counts) j WHERE f.day >= ?1
+     )
+     WHERE code NOT IN ('ok', 'lan', 'usb', 'relay', 'cancelled')
      GROUP BY platform, feature, code ORDER BY n DESC LIMIT 30`,
     week,
   );
