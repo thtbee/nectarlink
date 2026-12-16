@@ -850,13 +850,8 @@ fn to_system_time(at: Instant) -> SystemTime {
 }
 
 /// This device's IPv4 addresses a client nearby can reach, best first, along
-/// with its active interface subnets for LAN admission checks.
-pub(crate) fn lan_bind_context() -> (Vec<Ipv4Addr>, Vec<netdev::ipnet::IpNet>) {
-    lan_bind_context_for_interface(None)
-}
-
-/// Same as [`lan_bind_context`], optionally restricted to a single interface
-/// name (honouring the user's pinned `network_interface` setting).
+/// with its active interface subnets for LAN admission checks, optionally
+/// restricted to one interface (the user's pinned `network_interface`).
 pub(crate) fn lan_bind_context_for_interface(
     interface: Option<&str>,
 ) -> (Vec<Ipv4Addr>, Vec<netdev::ipnet::IpNet>) {
