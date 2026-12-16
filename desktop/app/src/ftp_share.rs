@@ -221,7 +221,7 @@ pub fn add_folder(path: PathBuf) {
         return;
     }
     let data_dir = core_host::try_data_dir();
-    if is_blocked_folder(&path, data_dir.as_deref()) {
+    if is_blocked_folder(&path, data_dir) {
         tracing::warn!("refused to share NectarLink data directory over FTP");
         return;
     }
@@ -447,7 +447,7 @@ fn apply_folders(folders: Vec<FtpShareFolder>) {
 
 fn persist() {
     if let Some(dir) = core_host::try_data_dir() {
-        settings::persist_ftp_settings(&dir);
+        settings::persist_ftp_settings(dir);
     }
 }
 
