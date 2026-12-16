@@ -3485,13 +3485,24 @@ private fun copyFtpValue(
 ) {
     val cm = context.getSystemService(android.content.ClipboardManager::class.java) ?: return
     val clip = android.content.ClipData.newPlainText(label, value).apply {
-        if (sensitive && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+        if (sensitive) {
+            val key = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                android.content.ClipDescription.EXTRA_IS_SENSITIVE
+            } else {
+                "android.content.extra.IS_SENSITIVE"
+            }
             description.extras = android.os.PersistableBundle().apply {
-                putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true)
+                putBoolean(key, true)
             }
         }
     }
     cm.setPrimaryClip(clip)
+}
+
+private fun formatFtpCertFingerprint(raw: String): String {
+    val clean = raw.trim().uppercase(java.util.Locale.ROOT)
+    if (clean.isEmpty()) return ""
+    return clean.chunked(2).joinToString(":")
 }
 
 @Composable
@@ -3531,10 +3542,12 @@ private fun PcFtpDetailsCard(
                     val info = result.info
                     val safeIdx = hostIndex.coerceIn(0, (info.hosts.size - 1).coerceAtLeast(0))
                     val host = info.hosts.getOrElse(safeIdx) { "" }
-                    val url = info.urls.getOrElse(safeIdx) {
-                        val scheme = if (info.requireTls) "ftpes" else "ftp"
-                        "$scheme://${info.username}:${info.password}@$host:${info.port}"
-                    }
+                    // Reconstruct URL strictly from validated components so a peer
+                    // cannot sneak a mismatched scheme or host into the copied URL.
+                    val scheme = if (info.requireTls) "ftpes" else "ftp"
+                    val urlHost = if (host.contains(':')) "[$host]" else host
+                    val url = "$scheme://${info.username}:${info.password}@$urlHost:${info.port}"
+                    val formattedFp = formatFtpCertFingerprint(info.certFingerprint)
                     Text(
                         if (info.requireTls) {
                             stringResource(R.string.pc_ftp_protocol_ftps)
@@ -3552,12 +3565,26 @@ private fun PcFtpDetailsCard(
                     val portLabel = stringResource(R.string.pc_ftp_port)
                     val userLabel = stringResource(R.string.pc_ftp_username)
                     val passLabel = stringResource(R.string.pc_ftp_password)
+                    val fpLabel = stringResource(R.string.pc_ftp_cert_fingerprint)
                     val urlLabel = stringResource(R.string.pc_ftp_url)
 
                     FtpFieldRow(hostLabel, host, onCopy = { onCopy(hostLabel, host, false) })
                     FtpFieldRow(portLabel, info.port.toString(), onCopy = { onCopy(portLabel, info.port.toString(), false) })
                     FtpFieldRow(userLabel, info.username, onCopy = { onCopy(userLabel, info.username, false) })
                     FtpFieldRow(passLabel, info.password, onCopy = { onCopy(passLabel, info.password, true) })
+                    if (info.requireTls && formattedFp.isNotEmpty()) {
+                        FtpFieldRow(
+                            label = fpLabel,
+                            value = formattedFp,
+                            maxLines = 4,
+                            onCopy = { onCopy(fpLabel, formattedFp, false) },
+                        )
+                        Text(
+                            stringResource(R.string.pc_ftp_cert_verify_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
 
                     if (info.folders.isNotEmpty()) {
                         Text(
@@ -3600,6 +3627,7 @@ private fun PcFtpDetailsCard(
 private fun FtpFieldRow(
     label: String,
     value: String,
+    maxLines: Int = 1,
     onCopy: () -> Unit,
 ) {
     Row(
@@ -3616,7 +3644,7 @@ private fun FtpFieldRow(
             Text(
                 value,
                 style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
+                maxLines = maxLines,
                 overflow = TextOverflow.Ellipsis,
             )
         }

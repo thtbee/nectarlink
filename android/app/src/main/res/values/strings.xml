@@ -967,6 +967,8 @@
     <string name="pc_ftp_port">Port</string>
     <string name="pc_ftp_username">Username</string>
     <string name="pc_ftp_password">Password</string>
+    <string name="pc_ftp_cert_fingerprint">Certificate SHA-256</string>
+    <string name="pc_ftp_cert_verify_hint">Confirm this fingerprint matches when your file manager asks to trust the certificate.</string>
     <string name="pc_ftp_url">FTP link</string>
     <string name="pc_ftp_folders">Shared folders: %1$s</string>
     <string name="pc_ftp_copy_url">Copy FTP link</string>
