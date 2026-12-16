@@ -110,6 +110,8 @@ internal class PhonePlatform(
     private val onKeyboardFromPc: (String, Boolean) -> Unit = { _, _ -> },
     /** Notifies when a clip from a paired device was written to this phone's clipboard (#1315). */
     private val onClipboardSynced: () -> Unit = {},
+    /** Tells a PC that Elevated's input was already refused for an app window (#1509). */
+    private val onAppWindowInputBlocked: (String, UInt) -> Unit = { _, _ -> },
 ) : Platform {
     private val context = context.applicationContext
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -321,6 +323,7 @@ internal class PhonePlatform(
         InputService.forgetTyping()
         // Nor fingers it held down for a game (#739), should the link have dropped mid-press.
         if (session != SCREEN) {
+            Elevated.forgetBlockedWindow(pcId, session)
             appWindows.displayOf(pcId, session)?.let { Elevated.liftFingers(it) }
             return appWindows.close(pcId, session)
         }
@@ -404,7 +407,12 @@ internal class PhonePlatform(
             }
             input = enter
         }
-        if (session != SCREEN) return appWindows.input(pcId, session, input)
+        if (session != SCREEN) {
+            if (Elevated.shouldNotifyBlockedAppWindow(pcId, session)) {
+                onAppWindowInputBlocked(pcId, session)
+            }
+            return appWindows.input(pcId, session, input)
+        }
         if (input is MirrorInputEvent.Key) {
             when (input.key) {
                 "keyboard_on" -> {
@@ -420,11 +428,10 @@ internal class PhonePlatform(
         }
         if (input is MirrorInputEvent.Text && PcTyping.assistFirst(input.text, InputService.running)) {
             // A word from the PC's input method, an emoji, an accented letter: Assist writes it
-            // into the field. Where it can't, the helper pastes it, as with Assist off (#1249).
+            // into the field. Where it can't, the helper pastes it, as with Assist off (#1249), or
+            // Assist pastes it when the phone refuses the helper's input (#1509).
             val typed: MirrorInputEvent.Text = input
-            InputService.typeOr(typed.text) {
-                if (Elevated.handle(typed)) InputService.forgetTyping()
-            }
+            InputService.typeOr(typed.text) { Elevated.takesInput(InputService.running) && Elevated.handle(typed) }
             return
         }
         // A phone that refuses the helper's taps (Xiaomi without USB debugging (Security
@@ -711,7 +718,7 @@ internal class PhonePlatform(
         private const val UNINSTALL_WAITS = 72
 
         /** The phone's own screen's mirroring session. */
-        private const val SCREEN = 0u
+        internal const val SCREEN = 0u
 
         /** An Android package name, as the core checks it too. */
         private val PACKAGE = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$")

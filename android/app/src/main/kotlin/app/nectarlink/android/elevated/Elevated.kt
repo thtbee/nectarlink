@@ -1329,6 +1329,10 @@ object Elevated {
                         Log.i(TAG, "helper: ${line.removePrefix(CallAudio.SAYS)}")
                         return@forEach
                     }
+                    if (line.startsWith(InputServer.DIAG)) {
+                        Log.i(TAG, "helper: ${line.removePrefix(InputServer.DIAG)}")
+                        return@forEach
+                    }
                     if (line.startsWith(CallAudio.ENDED)) {
                         val why = line.removePrefix(CallAudio.ENDED)
                         callAudioEnded.set(why)
@@ -1651,6 +1655,21 @@ object Elevated {
      * while Assist is on to take it instead (#1288).
      */
     fun takesInput(assistRunning: Boolean): Boolean = inputRefusal.toHelper(assistRunning)
+
+    /** Whether a refusal should be reported to the PC for this mirroring (#1288, #1509). */
+    fun shouldNotifyInputBlocked(assistRunning: Boolean, appWindow: Boolean): Boolean =
+        inputRefusal.shouldNotifyPc(assistRunning, appWindow)
+
+    /** Notes that an app window was told the helper's input is refused; false if already told. */
+    fun markAppWindowInputBlockedNotified(pcId: String, session: UInt): Boolean =
+        inputRefusal.markAppWindowNotified(pcId, session)
+
+    /** True once per app window when input arrives after the helper was already refused (#1509). */
+    fun shouldNotifyBlockedAppWindow(pcId: String, session: UInt): Boolean =
+        inputRefusal.notifyBlockedAppWindow(pcId, session)
+
+    /** Drops refusal-notice tracking for a closed app window. */
+    fun forgetBlockedWindow(pcId: String, session: UInt) = inputRefusal.forgetWindow(pcId, session)
 
     // ---- Input ----
 

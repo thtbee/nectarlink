@@ -92,14 +92,26 @@ class AppDisplay(
             curW = first.width
             curH = first.height
             size = Triple(curW, curH, curDpi)
+            var appDisplayPublic = true
+            var appDisplayReqFlags = 0
             val made = if (fullScreen) {
                 createMirrorDisplay(curW, curH, curDpi, first.surface)
             } else {
-                createDisplay(curW, curH, curDpi, first.surface)
+                val created = createDisplay(curW, curH, curDpi, first.surface)
+                appDisplayPublic = created.public
+                appDisplayReqFlags = created.requestedFlags
+                created.display
             }
             display = made
             displayId = if (fullScreen) 0 else made.display.displayId
             if (!fullScreen) {
+                val actualFlags = runCatching { made.display.flags }.getOrDefault(-1)
+                val via = if (device != null) "vdm(device=${VirtualDevice.deviceIdOf(displayId) ?: -1})" else "plain"
+                InputServer.diag(
+                    "app display id=$displayId via=$via public=$appDisplayPublic " +
+                        "reqFlags=0x${appDisplayReqFlags.toString(16)} actualFlags=0x${actualFlags.toString(16)} " +
+                        "sdk=${Build.VERSION.SDK_INT}",
+                )
                 hideIme(displayId)
             }
             codecForKeyframes = first.codec
@@ -376,7 +388,13 @@ class AppDisplay(
         }
     }
 
-    private fun createDisplay(w: Int, h: Int, d: Int, surface: Surface): VirtualDisplay =
+    private data class CreatedDisplay(
+        val display: VirtualDisplay,
+        val public: Boolean,
+        val requestedFlags: Int,
+    )
+
+    private fun createDisplay(w: Int, h: Int, d: Int, surface: Surface): CreatedDisplay =
         try {
             createDisplay(w, h, d, surface, public = true)
         } catch (e: SecurityException) {
@@ -390,24 +408,21 @@ class AppDisplay(
             createDisplay(w, h, d, surface, public = false)
         }
 
-    private fun createDisplay(w: Int, h: Int, d: Int, surface: Surface, public: Boolean): VirtualDisplay {
-        var flags = OWN_CONTENT_ONLY or SUPPORTS_TOUCH or ROTATES_WITH_CONTENT or DESTROY_CONTENT_ON_REMOVAL
-        if (public) flags = flags or PUBLIC
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            flags = flags or TRUSTED or OWN_DISPLAY_GROUP or ALWAYS_UNLOCKED or TOUCH_FEEDBACK_DISABLED
-        }
+    private fun createDisplay(w: Int, h: Int, d: Int, surface: Surface, public: Boolean): CreatedDisplay {
+        val sdk = Build.VERSION.SDK_INT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            flags = flags or OWN_FOCUS or DEVICE_DISPLAY_GROUP
-            ownedDisplay(w, h, d, surface, flags)?.let { return it }
+            val vdmFlags = displayFlags(sdk, public, virtualDevice = true)
+            ownedDisplay(w, h, d, surface, vdmFlags)?.let { return CreatedDisplay(it, public, vdmFlags) }
         }
         wakePhone()
+        val plainFlags = displayFlags(sdk, public, virtualDevice = false)
         val constructor = DisplayManager::class.java.getDeclaredConstructor(Context::class.java)
         constructor.isAccessible = true
         val manager = constructor.newInstance(ShellContext.get())
         // Some of the flags are hidden ones (TRUSTED, OWN_FOCUS...), which
         // the shell may use.
         @SuppressLint("WrongConstant")
-        return manager.createVirtualDisplay("Nectarlink", w, h, d, surface, flags)
+        return CreatedDisplay(manager.createVirtualDisplay("Nectarlink", w, h, d, surface, plainFlags), public, plainFlags)
     }
 
     /**
@@ -418,7 +433,7 @@ class AppDisplay(
     private fun ownedDisplay(w: Int, h: Int, d: Int, surface: Surface, flags: Int): VirtualDisplay? {
         val owner = VirtualDevice.create() ?: return null
         return runCatching {
-            owner.createVirtualDisplay("Nectarlink", w, h, d, surface, flags and OWN_DISPLAY_GROUP.inv())
+            owner.createVirtualDisplay("Nectarlink", w, h, d, surface, flags)
         }.onSuccess { device = owner }.onFailure {
             System.err.println("no display on the virtual device: $it")
             owner.close()
@@ -670,17 +685,39 @@ class AppDisplay(
         private const val DISPLAY_IME_POLICY_HIDE = 2
 
         // DisplayManager.VIRTUAL_DISPLAY_FLAG_* (some hidden).
-        private const val PUBLIC = 1
-        private const val OWN_CONTENT_ONLY = 1 shl 3
-        private const val SUPPORTS_TOUCH = 1 shl 6
-        private const val ROTATES_WITH_CONTENT = 1 shl 7
-        private const val DESTROY_CONTENT_ON_REMOVAL = 1 shl 8
-        private const val TRUSTED = 1 shl 10
-        private const val OWN_DISPLAY_GROUP = 1 shl 11
-        private const val ALWAYS_UNLOCKED = 1 shl 12
-        private const val TOUCH_FEEDBACK_DISABLED = 1 shl 13
-        private const val OWN_FOCUS = 1 shl 14
-        private const val DEVICE_DISPLAY_GROUP = 1 shl 15
+        internal const val PUBLIC = 1
+        internal const val OWN_CONTENT_ONLY = 1 shl 3
+        internal const val SUPPORTS_TOUCH = 1 shl 6
+        internal const val ROTATES_WITH_CONTENT = 1 shl 7
+        internal const val DESTROY_CONTENT_ON_REMOVAL = 1 shl 8
+        internal const val TRUSTED = 1 shl 10
+        internal const val OWN_DISPLAY_GROUP = 1 shl 11
+        internal const val ALWAYS_UNLOCKED = 1 shl 12
+        internal const val TOUCH_FEEDBACK_DISABLED = 1 shl 13
+        internal const val OWN_FOCUS = 1 shl 14
+        internal const val DEVICE_DISPLAY_GROUP = 1 shl 15
+
+        /**
+         * Virtual display flags for an app window on Android [sdk].
+         *
+         * [DEVICE_DISPLAY_GROUP] is only valid for a display owned by a
+         * [VirtualDevice] ([virtualDevice] = true), which omits [OWN_DISPLAY_GROUP]
+         * so it stays in the device's own group; a plain [DisplayManager] display
+         * keeps [OWN_DISPLAY_GROUP] and leaves out [DEVICE_DISPLAY_GROUP].
+         */
+        internal fun displayFlags(sdk: Int, public: Boolean, virtualDevice: Boolean): Int {
+            var flags = OWN_CONTENT_ONLY or SUPPORTS_TOUCH or ROTATES_WITH_CONTENT or DESTROY_CONTENT_ON_REMOVAL
+            if (public) flags = flags or PUBLIC
+            if (sdk >= Build.VERSION_CODES.TIRAMISU) {
+                flags = flags or TRUSTED or ALWAYS_UNLOCKED or TOUCH_FEEDBACK_DISABLED
+                if (!virtualDevice) flags = flags or OWN_DISPLAY_GROUP
+            }
+            if (sdk >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                flags = flags or OWN_FOCUS
+                if (virtualDevice) flags = flags or DEVICE_DISPLAY_GROUP
+            }
+            return flags
+        }
 
         private const val FLAG_NEW_TASK = 0x10000000
         private const val FLAG_MULTIPLE_TASK = 0x08000000

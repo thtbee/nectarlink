@@ -194,6 +194,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         nameOf = { pc -> _state.value.nameOf(pc).orEmpty() },
         onKeyboardFromPc = { pc, on -> setKeyboardFromPc(pc, on) },
         onClipboardSynced = { startupClipboardGate.onLiveActivity(Elevated.helperGeneration) },
+        onAppWindowInputBlocked = { pc, session -> notifyInputBlocked(pc, session) },
     )
     private val storage = PhoneStorage(this.context) { path ->
         enqueueNotificationOp { it.storageChanged(path) }
@@ -2808,9 +2809,16 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** Elevated's taps are refused: tells the PC that sent the last ones what to turn on. */
     fun onElevatedInputBlocked() {
-        // Assist takes the PC's input from now on (#1288), so the PC isn't told the phone ignores it.
-        if (InputService.running) return
         val (pcId, session) = PhonePlatform.lastMirrorInput ?: return
+        val appWindow = session != PhonePlatform.SCREEN
+        // Assist takes the PC's input on the phone's own screen (#1288), not in app windows (#1509).
+        if (!Elevated.shouldNotifyInputBlocked(InputService.running, appWindow)) return
+        if (appWindow && !Elevated.markAppWindowInputBlockedNotified(pcId, session)) return
+        notifyInputBlocked(pcId, session)
+    }
+
+    /** Tells a PC that the phone refused Elevated's input for [session] (#1509). */
+    fun notifyInputBlocked(pcId: String, session: UInt) {
         scope.launch(Dispatchers.IO) {
             runCatching { node?.mirrorInputBlocked(pcId, session) }
         }

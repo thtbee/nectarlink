@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package app.nectarlink.android.elevated
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Test
+
+/** Virtual display flags for app windows across Android versions and display owners (#1509). */
+class AppDisplayFlagsTest {
+    @Test
+    fun virtualDeviceDisplayUsesDeviceDisplayGroupWithoutOwnDisplayGroup() {
+        val flags = AppDisplay.displayFlags(sdk = 37, public = true, virtualDevice = true)
+        assertNotEquals(0, flags and AppDisplay.PUBLIC)
+        assertNotEquals(0, flags and AppDisplay.SUPPORTS_TOUCH)
+        assertNotEquals(0, flags and AppDisplay.TRUSTED)
+        assertNotEquals(0, flags and AppDisplay.OWN_FOCUS)
+        assertNotEquals(0, flags and AppDisplay.DEVICE_DISPLAY_GROUP)
+        assertEquals(0, flags and AppDisplay.OWN_DISPLAY_GROUP)
+    }
+
+    @Test
+    fun plainDisplayUsesOwnDisplayGroupWithoutDeviceDisplayGroup() {
+        val flags = AppDisplay.displayFlags(sdk = 37, public = true, virtualDevice = false)
+        assertNotEquals(0, flags and AppDisplay.PUBLIC)
+        assertNotEquals(0, flags and AppDisplay.SUPPORTS_TOUCH)
+        assertNotEquals(0, flags and AppDisplay.TRUSTED)
+        assertNotEquals(0, flags and AppDisplay.OWN_FOCUS)
+        assertNotEquals(0, flags and AppDisplay.OWN_DISPLAY_GROUP)
+        assertEquals(0, flags and AppDisplay.DEVICE_DISPLAY_GROUP)
+    }
+
+    @Test
+    fun privateDisplayLeavesOutPublic() {
+        val flags = AppDisplay.displayFlags(sdk = 34, public = false, virtualDevice = false)
+        assertEquals(0, flags and AppDisplay.PUBLIC)
+        assertNotEquals(0, flags and AppDisplay.OWN_CONTENT_ONLY)
+        assertNotEquals(0, flags and AppDisplay.SUPPORTS_TOUCH)
+    }
+
+    @Test
+    fun preAndroid13LeavesOutHiddenTiramisuAndUFlags() {
+        val flags = AppDisplay.displayFlags(sdk = 31, public = true, virtualDevice = false)
+        assertNotEquals(0, flags and AppDisplay.SUPPORTS_TOUCH)
+        assertEquals(0, flags and AppDisplay.TRUSTED)
+        assertEquals(0, flags and AppDisplay.OWN_DISPLAY_GROUP)
+        assertEquals(0, flags and AppDisplay.OWN_FOCUS)
+        assertEquals(0, flags and AppDisplay.DEVICE_DISPLAY_GROUP)
+    }
+}

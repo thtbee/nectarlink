@@ -49,6 +49,13 @@ change things that need a step from you, and its notes say so.
   the screen during a call and stay there, in the way, with its buttons out of reach. It now goes
   back to its spot whenever something moves it, and its call buttons stay clickable when a call is
   answered with the pointer on it ([#1507](https://github.com/thtbee/nectarlink/issues/1507)).
+- **App windows say when the phone refuses their taps.** On Xiaomi, Redmi and POCO phones without
+  **USB debugging (Security settings)**, Assist took over the phone's own screen, but app windows
+  stayed unresponsive with nothing on the PC saying why. They now say what to turn on
+  ([#1509](https://github.com/thtbee/nectarlink/issues/1509)).
+- **Typing from the PC into a text box that won't take Assist's text pastes it instead** on phones
+  that refuse the Elevated helper's input, where it was lost before
+  ([#1509](https://github.com/thtbee/nectarlink/issues/1509)).
 - **The Wireless debugging pairing notification stays on its own.** On ColorOS and other phones
   that fold an app's notifications together, it went into a group with NectarLink's others, where
   **Enter code** couldn't be reached

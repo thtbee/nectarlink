@@ -85,6 +85,9 @@ object InputServer {
     internal const val PICKUP = "PICKUP"
     /** Told to the app: the screen, dark for the PC, was picked up (lit) or went to sleep (lights when it wakes). */
     internal const val LIT = "LIT"
+    /** Starts an info diagnostic line from the helper to the app's log (#1509). */
+    internal const val DIAG = "IL\t"
+    private const val MAX_DIAG_CHARS = 400
     private const val MAX_CLIENTS = 16
     /** How often a helper that [STAY]s checks its APK is still installed. */
     private const val APK_CHECK_MS = 30_000L
@@ -1073,6 +1076,14 @@ object InputServer {
         }
     }
 
+    /** Records a diagnostic line to both stderr and the app's info log (#1509). */
+    internal fun diag(message: String) {
+        val clean = message.replace('\n', ' ').replace('\r', ' ').trim().take(MAX_DIAG_CHARS)
+        if (clean.isEmpty()) return
+        System.err.println(clean)
+        tellApp(DIAG + clean)
+    }
+
     private fun reportInputBlocked() {
         if (blockedReported) return
         val out = controlOut ?: return
@@ -1143,7 +1154,10 @@ object InputServer {
                         break
                     }
                     if (input != "H") {
-                        runCatching { injector.handle(input) }.onFailure { System.err.println("input failed: $it") }
+                        runCatching { injector.handle(input) }.onFailure { e ->
+                            val cause = InputDiag.unwrapCause(e)
+                            System.err.println("input failed: $cause")
+                        }
                     }
                     line = runCatching { reader.nextLine(MAX_LINE_CHARS) }.getOrNull()
                 }
@@ -2643,6 +2657,10 @@ object InputServer {
         private val setDisplayId: Method? = runCatching {
             InputEvent::class.java.getMethod("setDisplayId", Int::class.javaPrimitiveType)
         }.getOrNull()
+        private val getDisplayId: Method? = runCatching { InputEvent::class.java.getMethod("getDisplayId") }.getOrNull()
+        private val inputDiag = InputDiag()
+        @Volatile private var missingSetDisplayIdLogged = false
+        @Volatile private var lastClipFailLogMs = 0L
 
         init {
             // Android 14 moved injection to InputManagerGlobal.
@@ -2720,11 +2738,20 @@ object InputServer {
                     parseSmsDeleteRequest(rest)?.let { deleteSms(it.seq, it.thread, it.target) }
                 }
                 "P" -> if (display < 0) askScreenPower(rest.trim() != "0")
-                "B" -> if (display < 0) {
-                    setClipboard(rest)
-                } else {
-                    // For an app window's paste: the clipboard of the device its display is on.
-                    VirtualDevice.deviceIdOf(display)?.let { setClipboard(rest, it) } ?: setClipboard(rest)
+                "B" -> {
+                    val took = if (display < 0) {
+                        setClipboard(rest)
+                    } else {
+                        // For an app window's paste: the clipboard of the device its display is on.
+                        VirtualDevice.deviceIdOf(display)?.let { setClipboard(rest, it) } ?: setClipboard(rest)
+                    }
+                    if (!took) {
+                        val now = SystemClock.uptimeMillis()
+                        if (now - lastClipFailLogMs >= InputDiag.REPEAT_FAILURE_MS) {
+                            lastClipFailLogMs = now
+                            diag("clipboard write for display ${if (display >= 0) display else 0} did not take")
+                        }
+                    }
                 }
                 // `BW <seq> <what B takes>`: the phone's clipboard, saying how it went (`SW <seq> ok|fail`),
                 // so the app writes it itself when this didn't take (#1049).
@@ -2749,6 +2776,16 @@ object InputServer {
             }
         }
 
+        private fun eventKind(event: InputEvent): String = when (event) {
+            is KeyEvent -> "key"
+            is MotionEvent -> when {
+                event.actionMasked == MotionEvent.ACTION_SCROLL -> "scroll"
+                event.isFromSource(InputDevice.SOURCE_JOYSTICK) -> "gamepad"
+                else -> "touch"
+            }
+            else -> "event"
+        }
+
         private fun send(event: InputEvent) {
             if (display > 0 && event is MotionEvent &&
                 WindowWake.startsInput(event.actionMasked, event.isFromSource(InputDevice.SOURCE_JOYSTICK))
@@ -2756,14 +2793,29 @@ object InputServer {
                 wakeBeforeInput(display)
                 undimBeforeInput(display)
             }
-            if (display >= 0) setDisplayId?.invoke(event, display)
+            val targetDisplay = if (display >= 0) display else 0
+            val kind = eventKind(event)
+            val now = SystemClock.uptimeMillis()
+            if (display >= 0) {
+                val setter = setDisplayId
+                if (setter != null) {
+                    setter.invoke(event, display)
+                } else if (!missingSetDisplayIdLogged) {
+                    missingSetDisplayIdLogged = true
+                    diag("InputEvent.setDisplayId unavailable on sdk=${android.os.Build.VERSION.SDK_INT}")
+                }
+            }
+            val eventDisplay = if (display >= 0) runCatching { getDisplayId?.invoke(event) as? Int }.getOrNull() else null
             // 0: asynchronous; the app doesn't wait for the target app.
             try {
-                inject.invoke(manager, event, 0)
+                val injected = (inject.invoke(manager, event, 0) as? Boolean) != false
+                inputDiag.recordResult(targetDisplay, kind, injected, setDisplayId != null, eventDisplay, now)?.let(::diag)
             } catch (e: java.lang.reflect.InvocationTargetException) {
+                val cause = InputDiag.unwrapCause(e)
                 // Xiaomi, Redmi and POCO refuse it until USB debugging
                 // (Security settings) is on: the app tells the PC what to do.
-                if (e.cause is SecurityException) reportInputBlocked()
+                if (cause is SecurityException) reportInputBlocked()
+                inputDiag.recordFailure(targetDisplay, kind, cause, now)?.let(::diag)
                 throw e
             }
         }

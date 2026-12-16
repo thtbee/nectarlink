@@ -28,9 +28,9 @@ class InputQueueTest {
         try {
             // A real context, so looking for the focused field finds none instead of crashing.
             instance.set(null, Robolectric.buildService(InputService::class.java).get())
-            InputService.typeOr("one") { actions.add("one") }
+            InputService.typeOr("one") { actions.add(it) }
             assertTrue(InputService.pressSend(null) { actions.add("enter") })
-            InputService.typeOr("two") { actions.add("two") }
+            InputService.typeOr("two") { actions.add(it) }
             assertTrue(actions.isEmpty())
             shadowOf(Looper.getMainLooper()).idle()
             assertEquals(listOf("one", "enter", "two"), actions)

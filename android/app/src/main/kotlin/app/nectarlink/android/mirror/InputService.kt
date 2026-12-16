@@ -4,6 +4,8 @@ package app.nectarlink.android.mirror
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.content.BroadcastReceiver
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -13,6 +15,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PersistableBundle
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
@@ -21,6 +24,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
+import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.TouchPhase
 import kotlin.math.abs
@@ -393,6 +397,43 @@ class InputService : AccessibilityService() {
 
     private data class Edit(val text: String, val cursor: Int)
 
+    /**
+     * Types [typed] into the focused field. Where no field takes it, [otherwise] hands it to the
+     * helper to paste; where the phone refuses the helper's input too (Xiaomi without USB
+     * debugging (Security settings)), Assist pastes it into the field itself (#1509).
+     */
+    private fun typeOrPaste(typed: String, otherwise: (String) -> Boolean) {
+        PcTyping.writeOr({ type(typed) }) {
+            Log.i(TAG, "no field took the text; handing it on")
+            if (otherwise(typed)) {
+                typing.clear()
+            } else {
+                focused()?.takeIf { isNodeEditable(it) && !it.isPassword }?.let { pasteWithAssist(it, typed) }
+            }
+        }
+    }
+
+    /** Puts [text] on the clipboard (marked as the phone's own copy) and pastes it into [node]. */
+    private fun pasteWithAssist(node: AccessibilityNodeInfo, text: String) {
+        if (text.isEmpty() || !setTypingClipboard(text)) return
+        val pasted = runCatching { node.performAction(AccessibilityNodeInfo.ACTION_PASTE) }.getOrDefault(false)
+        typing.clear()
+        Log.i(TAG, "Assist paste ${if (pasted) "taken" else "refused"}")
+    }
+
+    private fun setTypingClipboard(text: String): Boolean = runCatching {
+        val manager = getSystemService(ClipboardManager::class.java) ?: return false
+        // Not sent back to the PC it came from.
+        PhoneClipboard.recordLocalCopy(text, null)
+        val clip = ClipData.newPlainText("Nectarlink", text)
+        clip.description.extras = PersistableBundle().apply {
+            putBoolean("com.android.systemui.SUPPRESS_CLIPBOARD_OVERLAY", true)
+            putBoolean("android.content.extra.IS_REMOTE_DEVICE", true)
+        }
+        manager.setPrimaryClip(clip)
+        true
+    }.getOrDefault(false)
+
     /** What was just typed, while the field may still show its old text (main thread only). */
     private val typing = TypingCache()
 
@@ -608,14 +649,12 @@ class InputService : AccessibilityService() {
          * don't show to accessibility services, or don't take text from them (#1249). Queued
          * behind earlier input. Logs nothing of what's typed.
          */
-        fun typeOr(text: String, otherwise: () -> Unit) {
-            val service = instance ?: return otherwise()
-            service.main.post {
-                PcTyping.writeOr({ service.type(text) }) {
-                    Log.i(TAG, "no field took the text; handing it on")
-                    otherwise()
-                }
+        fun typeOr(text: String, otherwise: (String) -> Boolean) {
+            val service = instance ?: run {
+                otherwise(text)
+                return
             }
+            service.main.post { service.typeOrPaste(text, otherwise) }
         }
 
         /**
