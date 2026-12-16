@@ -577,8 +577,12 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             Ok(true)
         }
         types::STORAGE_FTP_INFO => {
-            // LAN FTP is only reachable on the local network; refuse over relay.
-            if session.path() == crate::ConnectionPath::Relay {
+            // LAN FTP is only reachable on the local network; refuse over relay,
+            // tailnet/CGNAT, or away-mode direct internet UDP.
+            if !crate::unlock::on_local_network(shared, session) {
+                session.wait_for_selected_path(Duration::from_secs(1)).await;
+            }
+            if !crate::unlock::on_local_network(shared, session) {
                 session
                     .send(
                         Envelope::error(

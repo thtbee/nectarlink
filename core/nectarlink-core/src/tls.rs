@@ -6,7 +6,12 @@
 //! and servers that don't have it yet: a NectarLink from before 0.1.7, other
 //! LocalSend apps, most relays.
 
-use std::sync::{Arc, LazyLock};
+use std::{
+    fmt,
+    net::Ipv4Addr,
+    sync::{Arc, LazyLock},
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 use ring::{
     rand::{SecureRandom, SystemRandom},
@@ -37,16 +42,39 @@ pub(crate) fn provider() -> Arc<CryptoProvider> {
     PROVIDER.clone()
 }
 
-/// An ephemeral in-memory self-signed ECDSA P-256 server certificate and key.
+/// A self-signed ECDSA P-256 server certificate and key configuration.
 pub(crate) struct SelfSignedServerTls {
     pub config: Arc<ServerConfig>,
     pub fingerprint: String,
 }
 
-/// Generates a fresh in-memory ECDSA P-256 self-signed X.509 v3 certificate
-/// with Common Name `common_name` and builds a `rustls::ServerConfig` using
-/// [`provider`]. Private key material never touches disk.
-pub(crate) fn generate_self_signed_server_tls(common_name: &str) -> Result<SelfSignedServerTls> {
+/// Raw DER certificate and PKCS#8 private key for persisting or rebuilding a
+/// self-signed server TLS config. `Debug` redacts the private key.
+#[derive(Clone)]
+pub(crate) struct SelfSignedCertMaterial {
+    pub cert_der: Vec<u8>,
+    pub key_pkcs8: Vec<u8>,
+    pub fingerprint: String,
+}
+
+impl fmt::Debug for SelfSignedCertMaterial {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SelfSignedCertMaterial")
+            .field("cert_bytes", &self.cert_der.len())
+            .field("fingerprint", &self.fingerprint)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Generates a fresh ECDSA P-256 self-signed X.509 v3 certificate with
+/// `BasicConstraints(CA:FALSE)`, `KeyUsage(digitalSignature)`,
+/// `ExtendedKeyUsage(serverAuth)`, and `SubjectAlternativeName` (including any
+/// `san_ips`). Validity runs from 5 minutes ago for 5 years so file managers
+/// can pin the install's certificate without frequent spurious trust warnings.
+pub(crate) fn generate_self_signed_cert_material(
+    common_name: &str,
+    san_ips: &[Ipv4Addr],
+) -> Result<SelfSignedCertMaterial> {
     let rng = SystemRandom::new();
     let pkcs8_doc = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, &rng)
         .map_err(|_| Error::Internal("can't generate ECDSA key".into()))?;
@@ -66,8 +94,19 @@ pub(crate) fn generate_self_signed_server_tls(common_name: &str) -> Result<SelfS
     // CN = common_name (2.5.4.3)
     let cn_attr = der_seq(&[der_tlv(0x06, &[0x55, 0x04, 0x03]), der_tlv(0x0C, common_name.as_bytes())]);
     let name = der_seq(&[der_tlv(0x31, &cn_attr)]);
-    // Validity: 2024-01-01 to 2036-01-01
-    let validity = der_seq(&[der_tlv(0x17, b"240101000000Z"), der_tlv(0x17, b"360101000000Z")]);
+
+    // Validity: now - 5 min to now + 5 years (fallback if system clock is invalid).
+    let now_secs = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let (not_before, not_after) = if now_secs >= 1_577_836_800 {
+        // >= 2020-01-01
+        let start = now_secs.saturating_sub(5 * 60);
+        let end = now_secs.saturating_add(5 * 365 * 86_400 + 86_400);
+        (der_time(start), der_time(end))
+    } else {
+        (der_tlv(0x17, b"240101000000Z"), der_tlv(0x17, b"360101000000Z"))
+    };
+    let validity = der_seq(&[not_before, not_after]);
+
     // SubjectPublicKeyInfo: id-ecPublicKey (1.2.840.10045.2.1) + prime256v1 (1.2.840.10045.3.1.7)
     let spki_alg = der_seq(&[
         der_tlv(0x06, &[0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x02, 0x01]),
@@ -75,25 +114,113 @@ pub(crate) fn generate_self_signed_server_tls(common_name: &str) -> Result<SelfS
     ]);
     let spki = der_seq(&[spki_alg, der_bit_string(key_pair.public_key().as_ref())]);
 
+    // X.509 v3 Extensions:
+    // 1. BasicConstraints (2.5.29.19), critical = TRUE, cA = FALSE (empty SEQUENCE)
+    let ext_basic_constraints =
+        der_seq(&[der_tlv(0x06, &[0x55, 0x1D, 0x13]), der_tlv(0x01, &[0xFF]), der_tlv(0x04, &der_seq(&[]))]);
+    // 2. KeyUsage (2.5.29.15), critical = TRUE, digitalSignature (bit 0 -> 0x80, 7 unused bits)
+    let ext_key_usage = der_seq(&[
+        der_tlv(0x06, &[0x55, 0x1D, 0x0F]),
+        der_tlv(0x01, &[0xFF]),
+        der_tlv(0x04, &der_tlv(0x03, &[0x07, 0x80])),
+    ]);
+    // 3. ExtendedKeyUsage (2.5.29.37), id-kp-serverAuth (1.3.6.1.5.5.7.3.1)
+    let eku_val = der_seq(&[der_tlv(0x06, &[0x2B, 0x06, 0x01, 0x05, 0x05, 0x07, 0x03, 0x01])]);
+    let ext_eku = der_seq(&[der_tlv(0x06, &[0x55, 0x1D, 0x25]), der_tlv(0x04, &eku_val)]);
+    // 4. SubjectAlternativeName (2.5.29.17): dNSName "nectarlink.local" + bound IPv4 SANs
+    let mut san_entries = Vec::with_capacity(1 + san_ips.len());
+    san_entries.push(der_tlv(0x82, b"nectarlink.local"));
+    let mut seen_ips = Vec::with_capacity(san_ips.len());
+    for &ip in san_ips {
+        if !seen_ips.contains(&ip) {
+            seen_ips.push(ip);
+            san_entries.push(der_tlv(0x87, &ip.octets()));
+        }
+    }
+    let ext_san = der_seq(&[der_tlv(0x06, &[0x55, 0x1D, 0x11]), der_tlv(0x04, &der_seq(&san_entries))]);
+    let extensions = der_tlv(0xA3, &der_seq(&[ext_basic_constraints, ext_key_usage, ext_eku, ext_san]));
+
     let version = der_tlv(0xA0, &der_tlv(0x02, &[0x02]));
-    let tbs =
-        der_seq(&[version, der_tlv(0x02, &serial), sig_alg.clone(), name.clone(), validity, name, spki]);
+    let tbs = der_seq(&[
+        version,
+        der_tlv(0x02, &serial),
+        sig_alg.clone(),
+        name.clone(),
+        validity,
+        name,
+        spki,
+        extensions,
+    ]);
 
     let signature =
         key_pair.sign(&rng, &tbs).map_err(|_| Error::Internal("can't sign certificate".into()))?;
     let cert_der = der_seq(&[tbs, sig_alg, der_bit_string(signature.as_ref())]);
     let fingerprint = data_encoding::HEXLOWER.encode(&Sha256::digest(&cert_der));
 
+    Ok(SelfSignedCertMaterial { cert_der, key_pkcs8, fingerprint })
+}
+
+/// Builds a `rustls::ServerConfig` from DER certificate + PKCS#8 key bytes
+/// using [`provider`], with TLS session tickets configured for FTPS data-channel
+/// session resumption.
+pub(crate) fn build_self_signed_server_tls(
+    cert_der: Vec<u8>,
+    key_pkcs8: Vec<u8>,
+) -> Result<SelfSignedServerTls> {
+    let fingerprint = data_encoding::HEXLOWER.encode(&Sha256::digest(&cert_der));
     let cert = CertificateDer::from(cert_der);
     let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key_pkcs8));
-    let config = ServerConfig::builder_with_provider(provider())
+    let mut config = ServerConfig::builder_with_provider(provider())
         .with_safe_default_protocol_versions()
         .map_err(|e| Error::Internal(e.to_string()))?
         .with_no_client_auth()
         .with_single_cert(vec![cert], key)
         .map_err(|e| Error::Internal(e.to_string()))?;
+    // Issue multiple TLS 1.3 tickets per handshake so sequential/parallel FTPS
+    // data channels can reliably resume the control connection's TLS session.
+    config.send_tls13_tickets = 4;
 
     Ok(SelfSignedServerTls { config: Arc::new(config), fingerprint })
+}
+
+/// Generates a fresh in-memory ECDSA P-256 self-signed X.509 v3 certificate
+/// with Common Name `common_name` and builds a `rustls::ServerConfig` using
+/// [`provider`]. Private key material never touches disk.
+#[allow(dead_code)]
+pub(crate) fn generate_self_signed_server_tls(common_name: &str) -> Result<SelfSignedServerTls> {
+    let mat = generate_self_signed_cert_material(common_name, &[])?;
+    build_self_signed_server_tls(mat.cert_der, mat.key_pkcs8)
+}
+
+/// Encodes a Unix timestamp (seconds) as DER UTCTime (1950..=2049) or
+/// GeneralizedTime (2050+).
+fn der_time(unix_secs: u64) -> Vec<u8> {
+    let days = (unix_secs / 86_400) as i64;
+    let rem = (unix_secs % 86_400) as u32;
+    let hour = rem / 3600;
+    let min = (rem % 3600) / 60;
+    let sec = rem % 60;
+
+    // Howard Hinnant's civil_from_days algorithm.
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u32;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = i64::from(yoe) + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = y + i64::from(month <= 2);
+
+    if (1950..=2049).contains(&year) {
+        let yy = (year % 100).unsigned_abs();
+        let text = format!("{yy:02}{month:02}{day:02}{hour:02}{min:02}{sec:02}Z");
+        der_tlv(0x17, text.as_bytes())
+    } else {
+        let text = format!("{year:04}{month:02}{day:02}{hour:02}{min:02}{sec:02}Z");
+        der_tlv(0x18, text.as_bytes())
+    }
 }
 
 fn der_tlv(tag: u8, body: &[u8]) -> Vec<u8> {
@@ -142,5 +269,35 @@ mod tests {
             groups,
             [NamedGroup::X25519MLKEM768, NamedGroup::X25519, NamedGroup::secp256r1, NamedGroup::secp384r1]
         );
+    }
+
+    #[test]
+    fn self_signed_cert_includes_x509_extensions_san_and_builds_server_config() {
+        let ip = Ipv4Addr::new(192, 168, 1, 42);
+        let mat = generate_self_signed_cert_material("NectarLink FTP", &[ip, ip]).unwrap();
+        assert_eq!(mat.fingerprint.len(), 64);
+        assert!(mat.fingerprint.bytes().all(|b| b.is_ascii_hexdigit()));
+        // BasicConstraints (2.5.29.19), KeyUsage (2.5.29.15), EKU serverAuth, SAN IP.
+        assert!(mat.cert_der.windows(3).any(|w| w == [0x55, 0x1D, 0x13]));
+        assert!(mat.cert_der.windows(3).any(|w| w == [0x55, 0x1D, 0x0F]));
+        assert!(mat.cert_der.windows(8).any(|w| w == [0x2B, 0x06, 0x01, 0x05, 0x05, 0x07, 0x03, 0x01]));
+        assert!(mat.cert_der.windows(6).any(|w| w == [0x87, 0x04, 192, 168, 1, 42]));
+
+        let built = build_self_signed_server_tls(mat.cert_der, mat.key_pkcs8).unwrap();
+        assert_eq!(built.fingerprint, mat.fingerprint);
+        assert!(built.config.send_tls13_tickets >= 2);
+    }
+
+    #[test]
+    fn der_time_encodes_utc_and_generalized_time() {
+        // 2024-01-01T00:00:00Z = 1704067200
+        let utc = der_time(1_704_067_200);
+        assert_eq!(utc[0], 0x17);
+        assert_eq!(&utc[2..], b"240101000000Z");
+
+        // 2050-01-01T00:00:00Z = 2524608000
+        let generalized = der_time(2_524_608_000);
+        assert_eq!(generalized[0], 0x18);
+        assert_eq!(&generalized[2..], b"20500101000000Z");
     }
 }

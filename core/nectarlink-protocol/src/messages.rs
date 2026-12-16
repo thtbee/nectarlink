@@ -6425,12 +6425,59 @@ impl std::fmt::Debug for StorageFtpInfo {
     }
 }
 
+fn is_valid_ftp_host(host: &str) -> bool {
+    let Ok(ip) = host.parse::<std::net::IpAddr>() else {
+        return false;
+    };
+    match ip {
+        std::net::IpAddr::V4(v4) => {
+            let [a, b, ..] = v4.octets();
+            let is_cgnat = a == 100 && (b & 0xC0) == 64;
+            !is_cgnat && (v4.is_private() || v4.is_link_local())
+        }
+        std::net::IpAddr::V6(v6) => {
+            let seg = v6.segments();
+            let is_tailnet = seg[0] == 0xfd7a && seg[1] == 0x115c && seg[2] == 0xa1e0;
+            !is_tailnet && !v6.is_loopback() && (v6.is_unicast_link_local() || v6.is_unique_local())
+        }
+    }
+}
+
+fn is_valid_ftp_url(url: &str, require_tls: bool, hosts: &[String], port: u16) -> bool {
+    if url.len() > 512 || url.chars().any(char::is_control) {
+        return false;
+    }
+    let expected_scheme = if require_tls { "ftpes://" } else { "ftp://" };
+    let Some(rest) = url.strip_prefix(expected_scheme) else {
+        return false;
+    };
+    let authority = rest.split('/').next().unwrap_or("");
+    let host_port = authority.rsplit_once('@').map_or(authority, |(_, hp)| hp);
+    let (host, port_str) = if let Some(after_open) = host_port.strip_prefix('[') {
+        let Some((h, p)) = after_open.split_once("]:") else {
+            return false;
+        };
+        (h, p)
+    } else {
+        let Some((h, p)) = host_port.rsplit_once(':') else {
+            return false;
+        };
+        (h, p)
+    };
+    port_str.parse::<u16>().ok() == Some(port) && hosts.iter().any(|h| h == host)
+}
+
 impl StorageFtpInfo {
     pub fn is_valid(&self) -> bool {
+        let valid_fp = self.cert_fingerprint.is_empty()
+            || (self.cert_fingerprint.len() == 64
+                && self.cert_fingerprint.bytes().all(|b| b.is_ascii_hexdigit()));
+        let valid_passive = (self.passive_start == 0 && self.passive_end == 0)
+            || (self.passive_start >= 1024 && self.passive_start <= self.passive_end);
         self.port > 0
             && !self.hosts.is_empty()
             && self.hosts.len() <= 16
-            && self.hosts.iter().all(|h| !h.is_empty() && h.len() <= 64 && !h.chars().any(char::is_control))
+            && self.hosts.iter().all(|h| is_valid_ftp_host(h))
             && !self.username.is_empty()
             && self.username.len() <= 64
             && !self.username.chars().any(char::is_control)
@@ -6438,10 +6485,9 @@ impl StorageFtpInfo {
             && self.password.len() <= 128
             && !self.password.chars().any(char::is_control)
             && self.urls.len() <= 16
-            && self.urls.iter().all(|u| u.len() <= 512 && !u.chars().any(char::is_control))
-            && self.cert_fingerprint.len() <= 128
-            && !self.cert_fingerprint.chars().any(char::is_control)
-            && (self.passive_end == 0 || self.passive_start <= self.passive_end)
+            && self.urls.iter().all(|u| is_valid_ftp_url(u, self.require_tls, &self.hosts, self.port))
+            && valid_fp
+            && valid_passive
             && self.folders.len() <= 64
             && self.folders.iter().all(|f| f.len() <= 255 && !f.chars().any(char::is_control))
     }
@@ -11060,7 +11106,7 @@ name"
             password: "SuperSecretPassword16".into(),
             urls: vec!["ftpes://nl_abc123:SuperSecretPassword16@192.168.1.15:2121".into()],
             require_tls: true,
-            cert_fingerprint: "abcdef0123456789".into(),
+            cert_fingerprint: "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789".into(),
             passive_start: 53330,
             passive_end: 53345,
             folders: vec!["Photos".into(), "Downloads".into()],
@@ -11087,10 +11133,55 @@ name"
         bad_fp.cert_fingerprint = "ab\ncd".into();
         assert!(!bad_fp.is_valid());
 
+        let mut short_fp = info.clone();
+        short_fp.cert_fingerprint = "abcdef0123456789".into();
+        assert!(!short_fp.is_valid());
+
+        let mut nonhex_fp = info.clone();
+        nonhex_fp.cert_fingerprint = "z".repeat(64);
+        assert!(!nonhex_fp.is_valid());
+
         let mut bad_passive = info.clone();
         bad_passive.passive_start = 53345;
         bad_passive.passive_end = 53330;
         assert!(!bad_passive.is_valid());
+
+        let mut half_passive = info.clone();
+        half_passive.passive_start = 53330;
+        half_passive.passive_end = 0;
+        assert!(!half_passive.is_valid());
+
+        let mut low_passive = info.clone();
+        low_passive.passive_start = 80;
+        low_passive.passive_end = 90;
+        assert!(!low_passive.is_valid());
+
+        let mut public_host = info.clone();
+        public_host.hosts = vec!["8.8.8.8".into()];
+        public_host.urls = vec!["ftpes://nl_abc123:SuperSecretPassword16@8.8.8.8:2121".into()];
+        assert!(!public_host.is_valid());
+
+        let mut cgnat_host = info.clone();
+        cgnat_host.hosts = vec!["100.64.10.2".into()];
+        cgnat_host.urls = vec!["ftpes://nl_abc123:SuperSecretPassword16@100.64.10.2:2121".into()];
+        assert!(!cgnat_host.is_valid());
+
+        let mut loopback_host = info.clone();
+        loopback_host.hosts = vec!["127.0.0.1".into()];
+        loopback_host.urls = vec!["ftpes://nl_abc123:SuperSecretPassword16@127.0.0.1:2121".into()];
+        assert!(!loopback_host.is_valid());
+
+        let mut bad_scheme = info.clone();
+        bad_scheme.urls = vec!["ftp://nl_abc123:SuperSecretPassword16@192.168.1.15:2121".into()];
+        assert!(!bad_scheme.is_valid());
+
+        let mut bad_url_host = info.clone();
+        bad_url_host.urls = vec!["ftpes://nl_abc123:SuperSecretPassword16@192.168.1.99:2121".into()];
+        assert!(!bad_url_host.is_valid());
+
+        let mut bad_url_port = info.clone();
+        bad_url_port.urls = vec!["ftpes://nl_abc123:SuperSecretPassword16@192.168.1.15:9999".into()];
+        assert!(!bad_url_port.is_valid());
 
         let reply = Envelope::new(types::STORAGE_FTP_INFO_REPLY, &info).unwrap().reply_to(Some(9));
         let back: StorageFtpInfo = Envelope::from_cbor(&reply.to_cbor())

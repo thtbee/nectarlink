@@ -34,14 +34,15 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Arc, Mutex,
-        atomic::{AtomicU16, AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
     },
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use nectarlink_protocol::messages::{is_valid_storage_name, is_valid_storage_path};
-use ring::constant_time::verify_slices_are_equal;
-use rustls::ServerConfig;
+use rustls::{HandshakeKind, ServerConfig};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use tokio::{
     fs::File,
     io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt},
@@ -52,10 +53,11 @@ use tokio_rustls::TlsAcceptor;
 use tokio_util::sync::CancellationToken;
 
 use crate::{
-    session::{address_kind, is_tailnet_ip},
-    tls::generate_self_signed_server_tls,
+    identity::KeyProtector,
+    session::{address_kind, is_on_own_link, is_tailnet_ip},
+    tls::{SelfSignedServerTls, build_self_signed_server_tls, generate_self_signed_cert_material},
     transfer::{SPACE_MARGIN, free_space, mark_from_elsewhere, storable_name},
-    web_share::{is_admitted_lan_peer, lan_bind_context},
+    web_share::lan_bind_context,
 };
 
 /// Default TCP control port for the LAN FTP/FTPS server.
@@ -65,18 +67,26 @@ pub const DEFAULT_PASSIVE_PORT_START: u16 = 53330;
 pub const DEFAULT_PASSIVE_PORT_END: u16 = 53345;
 /// Default per-connection control-channel idle timeout.
 pub const DEFAULT_IDLE_TIMEOUT: Duration = Duration::from_secs(5 * 60);
-/// Default server-wide idle timeout when no clients are connected.
+/// Default server-wide idle timeout when no authenticated clients are connected.
 pub const DEFAULT_SERVER_IDLE_TIMEOUT: Duration = Duration::from_secs(30 * 60);
 /// Default maximum single-file upload size (16 GiB).
 pub const DEFAULT_MAX_UPLOAD_BYTES: u64 = 16 * 1024 * 1024 * 1024;
+/// Default maximum total bytes uploaded in one FTP control session (32 GiB).
+pub const DEFAULT_MAX_SESSION_UPLOAD_BYTES: u64 = 32 * 1024 * 1024 * 1024;
+/// Default maximum total bytes uploaded across all sessions of one server run (64 GiB).
+pub const DEFAULT_MAX_TOTAL_UPLOAD_BYTES: u64 = 64 * 1024 * 1024 * 1024;
 
 /// Maximum concurrent control connections accepted across all interfaces.
 const MAX_CONNECTIONS: usize = 16;
 /// Maximum concurrent control connections from a single peer IP.
 const MAX_CONNECTIONS_PER_IP: usize = 8;
+/// Maximum concurrent unauthenticated connections across all peers.
+const MAX_PRE_AUTH_CONNECTIONS: usize = 4;
+/// Maximum concurrent unauthenticated connections from a single peer IP.
+const MAX_PRE_AUTH_PER_IP: usize = 2;
 /// Maximum FTP control command line length in bytes (prevents OOM).
 const MAX_CMD_LINE: usize = 4096;
-/// Shorter idle timeout before the client completes authentication.
+/// Total wall-clock deadline before a client must complete authentication.
 const PRE_AUTH_TIMEOUT: Duration = Duration::from_secs(30);
 /// Maximum commands accepted before a client authenticates.
 const MAX_PRE_AUTH_COMMANDS: usize = 32;
@@ -97,9 +107,7 @@ const TRANSFER_CHUNK: usize = 128 * 1024;
 /// Flush threshold while streaming directory listings on the data channel.
 const LIST_FLUSH_THRESHOLD: usize = 64 * 1024;
 /// How often free disk space is re-checked during an upload.
-const SPACE_CHECK_INTERVAL: u64 = 4 * 1024 * 1024;
-/// Maximum wrong-peer connection attempts rejected on a single passive listener.
-const MAX_WRONG_DATA_PEERS: usize = 4;
+const SPACE_CHECK_INTERVAL: u64 = 1024 * 1024;
 /// Failed login threshold before a peer IP is temporarily rate-limited.
 const MAX_AUTH_FAILURES: usize = 5;
 const AUTH_FAILURE_WINDOW: Duration = Duration::from_secs(60);
@@ -108,6 +116,39 @@ const MAX_TRACKED_AUTH_IPS: usize = 256;
 const MAX_LIST_ENTRIES: usize = 100_000;
 /// Maximum entries returned inline over the control channel for `STAT <path>`.
 const MAX_STAT_ENTRIES: usize = 512;
+/// Maximum directories scanned per writable share when sweeping orphan staging files at start.
+const MAX_SWEEP_DIRS: usize = 256;
+/// Maximum directory depth when sweeping orphan staging files at start.
+const MAX_SWEEP_DEPTH: usize = 4;
+
+/// Formats a 64-character lowercase hex SHA-256 certificate fingerprint as
+/// uppercase colon-separated pairs (`AA:BB:CC:...`) for user verification.
+pub fn format_cert_fingerprint(hex_fp: &str) -> String {
+    let upper = hex_fp.trim().to_ascii_uppercase();
+    if upper.is_empty() {
+        return String::new();
+    }
+    upper.as_bytes().chunks(2).filter_map(|c| std::str::from_utf8(c).ok()).collect::<Vec<_>>().join(":")
+}
+
+/// Encrypted on-disk store for this install's long-lived FTPS certificate and
+/// private key (rotated explicitly when the user clicks "New password").
+pub struct FtpTlsStore {
+    pub path: PathBuf,
+    pub protector: Arc<dyn KeyProtector>,
+}
+
+impl fmt::Debug for FtpTlsStore {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("FtpTlsStore").finish_non_exhaustive()
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+struct StoredFtpTls {
+    cert_der_hex: String,
+    key_pkcs8_hex: String,
+}
 
 /// Callback invoked whenever server status changes.
 pub type Notify = Arc<dyn Fn() + Send + Sync>;
@@ -149,6 +190,15 @@ pub struct FtpConfig {
     pub server_idle_timeout: Option<Duration>,
     /// Maximum upload size in bytes for a single file (`STOR`/`APPE`).
     pub max_upload_bytes: u64,
+    /// Maximum aggregate upload bytes allowed in a single FTP session.
+    pub max_session_upload_bytes: u64,
+    /// Maximum aggregate upload bytes allowed across the lifetime of one server run.
+    pub max_total_upload_bytes: u64,
+    /// Optional persistent encrypted store for the FTPS TLS certificate/key.
+    pub tls_store: Option<FtpTlsStore>,
+    /// Directories that must never be readable or writable over FTP even if
+    /// contained inside a shared parent directory (e.g. NectarLink's `data_dir`).
+    pub blocked_paths: Vec<PathBuf>,
     /// Explicit bind addresses (for tests). `None` discovers this host's LAN
     /// IPv4 interfaces automatically and never binds public or loopback IPs.
     pub bind_addresses: Option<Vec<Ipv4Addr>>,
@@ -167,6 +217,10 @@ impl Default for FtpConfig {
             idle_timeout: DEFAULT_IDLE_TIMEOUT,
             server_idle_timeout: Some(DEFAULT_SERVER_IDLE_TIMEOUT),
             max_upload_bytes: DEFAULT_MAX_UPLOAD_BYTES,
+            max_session_upload_bytes: DEFAULT_MAX_SESSION_UPLOAD_BYTES,
+            max_total_upload_bytes: DEFAULT_MAX_TOTAL_UPLOAD_BYTES,
+            tls_store: None,
+            blocked_paths: Vec::new(),
             bind_addresses: None,
         }
     }
@@ -183,6 +237,10 @@ impl fmt::Debug for FtpConfig {
             .field("idle_timeout", &self.idle_timeout)
             .field("server_idle_timeout", &self.server_idle_timeout)
             .field("max_upload_bytes", &self.max_upload_bytes)
+            .field("max_session_upload_bytes", &self.max_session_upload_bytes)
+            .field("max_total_upload_bytes", &self.max_total_upload_bytes)
+            .field("tls_store", &self.tls_store.is_some())
+            .field("blocked_paths", &self.blocked_paths.len())
             .finish()
     }
 }
@@ -267,11 +325,21 @@ struct DynamicState {
     password: String,
     require_tls: bool,
     only_paired_ips: bool,
+    tls_config: Arc<ServerConfig>,
+    cert_fingerprint: String,
     ended: Option<FtpEnded>,
-    /// Token cancelled when credentials rotate or TLS becomes required,
-    /// forcing existing sessions to reconnect with new credentials/TLS.
+    /// Token cancelled when credentials rotate, TLS/paired-IP policy tightens,
+    /// or a folder is removed or made read-only, forcing existing sessions to
+    /// disconnect immediately.
     session_epoch: CancellationToken,
     last_activity: Instant,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AuthOutcome {
+    Ok,
+    Failed,
+    Blocked,
 }
 
 struct AuthTracker {
@@ -299,14 +367,23 @@ impl AuthTracker {
 
     fn record_failure(&mut self, ip: IpAddr, now: Instant) -> bool {
         if !self.failures.contains_key(&ip) && self.failures.len() >= MAX_TRACKED_AUTH_IPS {
-            // Evict expired entries first, then one oldest entry.
+            // Evict expired entries first, then the least-recently-failed non-blocked entry.
             self.failures.retain(|_, q| {
                 q.back().is_some_and(|t| now.saturating_duration_since(*t) <= AUTH_FAILURE_WINDOW)
             });
-            if self.failures.len() >= MAX_TRACKED_AUTH_IPS
-                && let Some(evict) = self.failures.keys().next().copied()
-            {
-                self.failures.remove(&evict);
+            if self.failures.len() >= MAX_TRACKED_AUTH_IPS {
+                let oldest_non_blocked = self
+                    .failures
+                    .iter()
+                    .filter(|(_, q)| q.len() < MAX_AUTH_FAILURES)
+                    .min_by_key(|(_, q)| q.back().copied())
+                    .map(|(k, _)| *k);
+                if let Some(evict) = oldest_non_blocked {
+                    self.failures.remove(&evict);
+                } else {
+                    // Table is full of actively blocked IPs: throttle without dropping any lockout.
+                    return true;
+                }
             }
         }
         let q = self.failures.entry(ip).or_default();
@@ -322,31 +399,54 @@ impl AuthTracker {
     }
 }
 
+#[derive(Default)]
+struct PreAuthSlots {
+    total: usize,
+    per_ip: HashMap<IpAddr, usize>,
+}
+
 struct Inner {
     addresses: Vec<Ipv4Addr>,
     port: u16,
     passive_port_range: (u16, u16),
-    passive_cursor: AtomicU16,
-    own_nets: Vec<netdev::ipnet::IpNet>,
+    own_nets: Mutex<Vec<netdev::ipnet::IpNet>>,
     allow_loopback_for_tests: bool,
     allowed_ips: Option<AllowedIps>,
     idle_timeout: Duration,
     server_idle_timeout: Option<Duration>,
     max_upload_bytes: u64,
-    tls_config: Arc<ServerConfig>,
-    cert_fingerprint: String,
+    max_session_upload_bytes: u64,
+    max_total_upload_bytes: u64,
+    tls_store: Option<FtpTlsStore>,
+    blocked_dirs: Vec<PathBuf>,
     state: Mutex<DynamicState>,
     auth_tracker: Mutex<AuthTracker>,
     per_ip_conns: Mutex<HashMap<IpAddr, usize>>,
+    pre_auth_conns: Mutex<PreAuthSlots>,
     active_connections: AtomicUsize,
+    authenticated_connections: AtomicUsize,
+    active_uploads: AtomicUsize,
+    total_uploaded_bytes: AtomicU64,
     stop: CancellationToken,
     notify: Notify,
 }
 
-/// Filters candidate IPv4 bind addresses strictly to local/private/tailnet
-/// interfaces (and link-local only if no private/tailnet address exists).
-/// Public routable addresses, loopback, multicast, unspecified, and broadcast
-/// are always excluded.
+/// Constant-time equality over arbitrary byte slices using SHA-256 digests and
+/// `std::hint::black_box`, hiding both byte contents and length.
+fn ct_eq(a: &[u8], b: &[u8]) -> bool {
+    let da = Sha256::digest(a);
+    let db = Sha256::digest(b);
+    let mut diff = 0u8;
+    for (&x, &y) in da.iter().zip(db.iter()) {
+        diff |= std::hint::black_box(x ^ y);
+    }
+    std::hint::black_box(diff) == 0
+}
+
+/// Filters candidate IPv4 bind addresses strictly to local RFC1918 private
+/// interfaces (and link-local only if no private address exists).
+/// Carrier CGNAT / tailnet (`100.64.0.0/10`), public routable addresses,
+/// loopback, multicast, unspecified, and broadcast are always excluded.
 pub fn filter_lan_bind_addresses(candidates: &[Ipv4Addr]) -> Vec<Ipv4Addr> {
     let mut filtered: Vec<Ipv4Addr> = candidates
         .iter()
@@ -356,7 +456,8 @@ pub fn filter_lan_bind_addresses(candidates: &[Ipv4Addr]) -> Vec<Ipv4Addr> {
                 && !ip.is_unspecified()
                 && !ip.is_multicast()
                 && !ip.is_broadcast()
-                && (ip.is_private() || is_tailnet_ip(IpAddr::V4(*ip)) || ip.is_link_local())
+                && !is_tailnet_ip(IpAddr::V4(*ip))
+                && (ip.is_private() || ip.is_link_local())
         })
         .collect();
     let mut seen = Vec::with_capacity(filtered.len());
@@ -372,6 +473,76 @@ pub fn filter_lan_bind_addresses(candidates: &[Ipv4Addr]) -> Vec<Ipv4Addr> {
         filtered.retain(|ip| !ip.is_link_local());
     }
     filtered
+}
+
+/// Filters interface networks so `100.64.0.0/10` / tailnet ranges are never
+/// admitted as local LAN subnets for FTP.
+fn filter_ftp_own_nets(nets: Vec<netdev::ipnet::IpNet>) -> Vec<netdev::ipnet::IpNet> {
+    nets.into_iter().filter(|net| !is_tailnet_ip(net.addr())).collect()
+}
+
+/// Whether `peer` is on one of this host's own local LAN interface subnets.
+/// Rejects loopback, `100.64.0.0/10` (CGNAT/tailnet), public internet IPs,
+/// and routed RFC1918 networks outside this host's attached subnets.
+pub(crate) fn is_admitted_ftp_peer(peer: IpAddr, own_nets: &[netdev::ipnet::IpNet]) -> bool {
+    let peer = peer.to_canonical();
+    if peer.is_loopback() || is_tailnet_ip(peer) {
+        return false;
+    }
+    is_on_own_link(peer, own_nets)
+}
+
+fn save_tls_material(store: &FtpTlsStore, cert_der: &[u8], key_pkcs8: &[u8]) {
+    if let Some(parent) = store.path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let stored = StoredFtpTls {
+        cert_der_hex: data_encoding::HEXLOWER.encode(cert_der),
+        key_pkcs8_hex: data_encoding::HEXLOWER.encode(key_pkcs8),
+    };
+    let Ok(plain) = serde_json::to_vec(&stored) else {
+        return;
+    };
+    let Ok(sealed) = store.protector.protect(&plain) else {
+        tracing::warn!("can't protect FTPS TLS key for persistence");
+        return;
+    };
+    let tmp = store.path.with_extension("enc.tmp");
+    if std::fs::write(&tmp, &sealed).is_ok() && std::fs::rename(&tmp, &store.path).is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+}
+
+fn load_stored_tls(store: &FtpTlsStore) -> Option<SelfSignedServerTls> {
+    let sealed = std::fs::read(&store.path).ok()?;
+    let plain = store.protector.unprotect(&sealed).ok()?;
+    let stored: StoredFtpTls = serde_json::from_slice(&plain).ok()?;
+    if stored.cert_der_hex.is_empty() || stored.key_pkcs8_hex.is_empty() {
+        return None;
+    }
+    let cert_der = data_encoding::HEXLOWER.decode(stored.cert_der_hex.as_bytes()).ok()?;
+    let key_pkcs8 = data_encoding::HEXLOWER.decode(stored.key_pkcs8_hex.as_bytes()).ok()?;
+    if cert_der.is_empty() || key_pkcs8.is_empty() {
+        return None;
+    }
+    build_self_signed_server_tls(cert_der, key_pkcs8).ok()
+}
+
+fn load_or_create_tls(
+    store: Option<&FtpTlsStore>,
+    san_ips: &[Ipv4Addr],
+) -> Result<SelfSignedServerTls, FtpStartError> {
+    if let Some(store) = store
+        && let Some(loaded) = load_stored_tls(store)
+    {
+        return Ok(loaded);
+    }
+    let mat = generate_self_signed_cert_material("NectarLink FTP", san_ips)
+        .map_err(|e| FtpStartError::Tls(e.to_string()))?;
+    if let Some(store) = store {
+        save_tls_material(store, &mat.cert_der, &mat.key_pkcs8);
+    }
+    build_self_signed_server_tls(mat.cert_der, mat.key_pkcs8).map_err(|e| FtpStartError::Tls(e.to_string()))
 }
 
 /// Generates a random per-session FTP username (`nl_` + 6 lowercase alphanumeric chars).
@@ -406,7 +577,7 @@ pub fn sanitize_folders(folders: Vec<FtpFolder>) -> Vec<FtpFolder> {
         };
         let mut base = storable_name(&raw_name);
         base.retain(|c| c != '/' && c != '\\' && !c.is_control());
-        if base.is_empty() || base == "." || base == ".." {
+        if base.is_empty() || base == "." || base == ".." || is_reserved_internal_name(&base) {
             base = "Folder".into();
         }
         let mut name = base.clone();
@@ -439,7 +610,7 @@ impl FtpServer {
                     filtered
                 };
                 let (_, nets) = lan_bind_context();
-                (bound_candidates, nets, allow_lo)
+                (bound_candidates, filter_ftp_own_nets(nets), allow_lo)
             }
             None => {
                 let (all_addrs, nets) = lan_bind_context();
@@ -447,48 +618,72 @@ impl FtpServer {
                 if lan_addrs.is_empty() {
                     return Err(FtpStartError::NoNetwork);
                 }
-                (lan_addrs, nets, false)
+                (lan_addrs, filter_ftp_own_nets(nets), false)
             }
         };
-
-        let tls = generate_self_signed_server_tls("NectarLink FTP")
-            .map_err(|e| FtpStartError::Tls(e.to_string()))?;
 
         let (listeners, port) =
             bind_control_listeners(&addresses, config.port, config.fallback_ephemeral_port).await?;
         let bound_addresses: Vec<Ipv4Addr> = listeners.iter().map(|(ip, _)| *ip).collect();
         let passive_range = normalize_passive_range(config.passive_port_range);
 
+        let tls_store = config.tls_store;
+        let san_ips = bound_addresses.clone();
+        let tls = tokio::task::spawn_blocking(move || {
+            let res = load_or_create_tls(tls_store.as_ref(), &san_ips);
+            (res, tls_store)
+        })
+        .await
+        .map_err(|e| FtpStartError::Tls(e.to_string()))?;
+        let (tls, tls_store) = (tls.0?, tls.1);
+
         let username = generate_username();
         let password = generate_password();
         let folders = sanitize_folders(config.folders);
+        let raw_blocked = config.blocked_paths;
+        let sweep_folders = folders.clone();
+        let blocked_dirs = tokio::task::spawn_blocking(move || {
+            let blocked: Vec<PathBuf> =
+                raw_blocked.into_iter().filter_map(|p| std::fs::canonicalize(p).ok()).collect();
+            sweep_orphan_staging_files(&sweep_folders, &blocked);
+            blocked
+        })
+        .await
+        .unwrap_or_default();
 
         let inner = Arc::new(Inner {
             addresses: bound_addresses,
             port,
             passive_port_range: passive_range,
-            passive_cursor: AtomicU16::new(passive_range.0),
-            own_nets,
+            own_nets: Mutex::new(own_nets),
             allow_loopback_for_tests,
             allowed_ips: config.allowed_ips,
             idle_timeout: config.idle_timeout,
             server_idle_timeout: config.server_idle_timeout,
             max_upload_bytes: config.max_upload_bytes,
-            tls_config: tls.config,
-            cert_fingerprint: tls.fingerprint,
+            max_session_upload_bytes: config.max_session_upload_bytes,
+            max_total_upload_bytes: config.max_total_upload_bytes,
+            tls_store,
+            blocked_dirs,
             state: Mutex::new(DynamicState {
                 folders,
                 username,
                 password,
                 require_tls: config.require_tls,
                 only_paired_ips: config.only_paired_ips,
+                tls_config: tls.config,
+                cert_fingerprint: tls.fingerprint,
                 ended: None,
                 session_epoch: CancellationToken::new(),
                 last_activity: Instant::now(),
             }),
             auth_tracker: Mutex::new(AuthTracker::new()),
             per_ip_conns: Mutex::new(HashMap::new()),
+            pre_auth_conns: Mutex::new(PreAuthSlots::default()),
             active_connections: AtomicUsize::new(0),
+            authenticated_connections: AtomicUsize::new(0),
+            active_uploads: AtomicUsize::new(0),
+            total_uploaded_bytes: AtomicU64::new(0),
             stop: CancellationToken::new(),
             notify,
         });
@@ -533,33 +728,63 @@ impl FtpServer {
             urls,
             require_tls: state.require_tls,
             only_paired_ips: state.only_paired_ips,
-            cert_fingerprint: self.inner.cert_fingerprint.clone(),
-            active_connections: self.inner.active_connections.load(Ordering::Relaxed),
+            cert_fingerprint: state.cert_fingerprint.clone(),
+            active_connections: self.inner.authenticated_connections.load(Ordering::Relaxed),
             folders: state.folders.clone(),
         }
     }
 
     /// Replaces the shared folders list live without restarting the listener.
+    /// If any previously shared folder was removed, changed path, or downgraded
+    /// from writable to read-only, active sessions and in-flight transfers are
+    /// cancelled immediately.
     pub fn update_folders(&self, folders: Vec<FtpFolder>) {
-        {
+        let new_folders = sanitize_folders(folders);
+        let disconnect = {
             let mut state = self.inner.lock_state();
-            state.folders = sanitize_folders(folders);
+            let restricted = state.folders.iter().any(|old| {
+                !new_folders.iter().any(|new| {
+                    new.name == old.name && new.path == old.path && (!old.writable || new.writable)
+                })
+            });
+            state.folders = new_folders;
             state.last_activity = Instant::now();
+            if restricted {
+                Some(std::mem::replace(&mut state.session_epoch, CancellationToken::new()))
+            } else {
+                None
+            }
+        };
+        if let Some(tok) = disconnect {
+            tok.cancel();
         }
         (self.inner.notify)();
     }
 
-    /// Generates fresh per-session credentials and disconnects existing sessions.
+    /// Generates fresh per-session credentials and a fresh FTPS certificate
+    /// (persisting it if a TLS store is configured) and disconnects existing sessions.
     pub fn rotate_credentials(&self) {
+        let new_tls = generate_self_signed_cert_material("NectarLink FTP", &self.inner.addresses)
+            .ok()
+            .and_then(|mat| {
+                if let Some(store) = &self.inner.tls_store {
+                    save_tls_material(store, &mat.cert_der, &mat.key_pkcs8);
+                }
+                build_self_signed_server_tls(mat.cert_der, mat.key_pkcs8).ok()
+            });
         let old_epoch = {
             let mut state = self.inner.lock_state();
             state.username = generate_username();
             state.password = generate_password();
+            if let Some(tls) = new_tls {
+                state.tls_config = tls.config;
+                state.cert_fingerprint = tls.fingerprint;
+            }
             state.last_activity = Instant::now();
             std::mem::replace(&mut state.session_epoch, CancellationToken::new())
         };
         old_epoch.cancel();
-        tracing::info!("LAN FTP credentials rotated");
+        tracing::info!("LAN FTP credentials and certificate rotated");
         (self.inner.notify)();
     }
 
@@ -646,7 +871,8 @@ impl Inner {
         let lan_ok = if self.allow_loopback_for_tests && peer.is_loopback() {
             true
         } else {
-            is_admitted_lan_peer(peer, &self.own_nets)
+            let nets = self.own_nets.lock().unwrap_or_else(|e| e.into_inner());
+            is_admitted_ftp_peer(peer, &nets)
         };
         if !lan_ok {
             return false;
@@ -661,19 +887,54 @@ impl Inner {
         provider().into_iter().any(|ip| ip.to_canonical() == peer)
     }
 
+    fn is_auth_blocked(&self, ip: IpAddr) -> bool {
+        self.auth_tracker.lock().unwrap_or_else(|e| e.into_inner()).is_blocked(ip, Instant::now())
+    }
+
     fn verify_credentials(&self, user: &str, pass: &str) -> bool {
         let state = self.lock_state();
-        let user_ok = verify_slices_are_equal(user.as_bytes(), state.username.as_bytes()).is_ok();
-        let pass_ok = verify_slices_are_equal(pass.as_bytes(), state.password.as_bytes()).is_ok();
-        user_ok && pass_ok
+        let user_ok = ct_eq(user.as_bytes(), state.username.as_bytes());
+        let pass_ok = ct_eq(pass.as_bytes(), state.password.as_bytes());
+        user_ok & pass_ok
+    }
+
+    /// Atomically checks rate limits, verifies credentials, and updates failure
+    /// tracking so concurrent connections from one IP cannot race past
+    /// [`MAX_AUTH_FAILURES`].
+    fn authenticate_peer(&self, ip: IpAddr, user: &str, pass: &str, now: Instant) -> AuthOutcome {
+        let mut tracker = self.auth_tracker.lock().unwrap_or_else(|e| e.into_inner());
+        if tracker.is_blocked(ip, now) {
+            return AuthOutcome::Blocked;
+        }
+        if self.verify_credentials(user, pass) {
+            tracker.clear_ip(ip);
+            AuthOutcome::Ok
+        } else if tracker.record_failure(ip, now) {
+            AuthOutcome::Blocked
+        } else {
+            AuthOutcome::Failed
+        }
     }
 
     fn snapshot_folders(&self) -> Vec<FtpFolder> {
         self.lock_state().folders.clone()
     }
 
+    fn is_share_writable(&self, share_name: &str, canon_root: &Path) -> bool {
+        let state = self.lock_state();
+        state.folders.iter().any(|f| {
+            f.writable
+                && f.name == share_name
+                && std::fs::canonicalize(&f.path).ok().as_deref() == Some(canon_root)
+        })
+    }
+
     fn require_tls(&self) -> bool {
         self.lock_state().require_tls
+    }
+
+    fn tls_config(&self) -> Arc<ServerConfig> {
+        self.lock_state().tls_config.clone()
     }
 
     fn session_epoch(&self) -> CancellationToken {
@@ -700,8 +961,63 @@ impl Inner {
         }
     }
 
-    /// Binds a one-shot passive data listener on `local_ip` within the
-    /// configured passive port range.
+    fn acquire_pre_auth_slot(&self, ip: IpAddr) -> bool {
+        let mut slots = self.pre_auth_conns.lock().unwrap_or_else(|e| e.into_inner());
+        if slots.total >= MAX_PRE_AUTH_CONNECTIONS {
+            return false;
+        }
+        let ip_count = slots.per_ip.get(&ip).copied().unwrap_or(0);
+        if ip_count >= MAX_PRE_AUTH_PER_IP {
+            return false;
+        }
+        slots.total += 1;
+        *slots.per_ip.entry(ip).or_insert(0) += 1;
+        true
+    }
+
+    fn release_pre_auth_slot(&self, ip: IpAddr) {
+        let mut slots = self.pre_auth_conns.lock().unwrap_or_else(|e| e.into_inner());
+        slots.total = slots.total.saturating_sub(1);
+        if let Some(count) = slots.per_ip.get_mut(&ip) {
+            *count = count.saturating_sub(1);
+            if *count == 0 {
+                slots.per_ip.remove(&ip);
+            }
+        }
+    }
+
+    fn reserve_upload_bytes(&self, delta: u64) -> bool {
+        let mut cur = self.total_uploaded_bytes.load(Ordering::Relaxed);
+        loop {
+            let next = cur.saturating_add(delta);
+            if next > self.max_total_upload_bytes {
+                return false;
+            }
+            match self.total_uploaded_bytes.compare_exchange_weak(
+                cur,
+                next,
+                Ordering::AcqRel,
+                Ordering::Relaxed,
+            ) {
+                Ok(_) => return true,
+                Err(actual) => cur = actual,
+            }
+        }
+    }
+
+    fn release_upload_bytes(&self, amount: u64) {
+        let _ = self
+            .total_uploaded_bytes
+            .fetch_update(Ordering::AcqRel, Ordering::Relaxed, |cur| Some(cur.saturating_sub(amount)));
+    }
+
+    fn upload_space_margin(&self) -> u64 {
+        let concurrent = self.active_uploads.load(Ordering::Relaxed).max(1) as u64;
+        SPACE_MARGIN.saturating_add(concurrent.saturating_mul(SPACE_CHECK_INTERVAL))
+    }
+
+    /// Binds a one-shot passive data listener on `local_ip` using randomized
+    /// port selection within the configured passive port range.
     async fn bind_passive(&self, local_ip: Ipv4Addr) -> std::io::Result<(TcpListener, u16)> {
         let (start, end) = self.passive_port_range;
         if start == 0 && end == 0 {
@@ -709,18 +1025,29 @@ impl Inner {
             let port = listener.local_addr()?.port();
             return Ok((listener, port));
         }
-        let span = u32::from(end.saturating_sub(start)) + 1;
-        let base = self.passive_cursor.fetch_add(1, Ordering::Relaxed);
+        let span = usize::from(end.saturating_sub(start)) + 1;
         let mut last_err = None;
-        for offset in 0..span {
-            let port = start + ((u32::from(base.wrapping_sub(start)) + offset) % span) as u16;
-            match TcpListener::bind((local_ip, port)).await {
-                Ok(listener) => {
-                    self.passive_cursor
-                        .store(start + ((u32::from(port - start) + 1) % span) as u16, Ordering::Relaxed);
-                    return Ok((listener, port));
+        if span <= 256 {
+            let mut offsets: Vec<u16> = (0..span as u16).collect();
+            for i in (1..offsets.len()).rev() {
+                let j = rand::random_range(0..=i);
+                offsets.swap(i, j);
+            }
+            for off in offsets {
+                let port = start + off;
+                match TcpListener::bind((local_ip, port)).await {
+                    Ok(listener) => return Ok((listener, port)),
+                    Err(e) => last_err = Some(e),
                 }
-                Err(e) => last_err = Some(e),
+            }
+        } else {
+            let base = rand::random_range(0..span);
+            for step in 0..span {
+                let port = start + ((base + step) % span) as u16;
+                match TcpListener::bind((local_ip, port)).await {
+                    Ok(listener) => return Ok((listener, port)),
+                    Err(e) => last_err = Some(e),
+                }
             }
         }
         Err(last_err
@@ -790,12 +1117,22 @@ async fn server_idle_watchdog(inner: Arc<Inner>) {
         return;
     };
     let tick = (limit / 6).clamp(Duration::from_millis(50), Duration::from_secs(30));
+    let mut last_net_refresh = Instant::now();
     loop {
         tokio::select! {
             _ = inner.stop.cancelled() => return,
             _ = tokio::time::sleep(tick) => {}
         }
-        if inner.active_connections.load(Ordering::Relaxed) > 0 {
+        // Refresh local interface subnets periodically so network changes don't leave stale own_nets.
+        if !inner.allow_loopback_for_tests && last_net_refresh.elapsed() >= Duration::from_secs(30) {
+            last_net_refresh = Instant::now();
+            if let Ok((_, nets)) = tokio::task::spawn_blocking(lan_bind_context).await {
+                *inner.own_nets.lock().unwrap_or_else(|e| e.into_inner()) = filter_ftp_own_nets(nets);
+            }
+        }
+        // Only authenticated connections keep the server alive; unauthenticated
+        // probes/slowloris sockets must never defeat the idle auto-stop.
+        if inner.authenticated_connections.load(Ordering::Relaxed) > 0 {
             inner.touch_activity();
             continue;
         }
@@ -807,29 +1144,38 @@ async fn server_idle_watchdog(inner: Arc<Inner>) {
     }
 }
 
+struct ConnAuthState {
+    authenticated: AtomicBool,
+}
+
+impl ConnAuthState {
+    fn new() -> Self {
+        Self { authenticated: AtomicBool::new(false) }
+    }
+}
+
 struct ConnGuard {
     inner: Arc<Inner>,
     peer_ip: IpAddr,
+    auth: Arc<ConnAuthState>,
 }
 
 impl Drop for ConnGuard {
     fn drop(&mut self) {
         self.inner.release_ip_slot(self.peer_ip);
         self.inner.active_connections.fetch_sub(1, Ordering::Relaxed);
-        self.inner.touch_activity();
-        (self.inner.notify)();
+        if self.auth.authenticated.load(Ordering::Acquire) {
+            self.inner.authenticated_connections.fetch_sub(1, Ordering::Relaxed);
+            self.inner.touch_activity();
+            (self.inner.notify)();
+        } else {
+            self.inner.release_pre_auth_slot(self.peer_ip);
+        }
     }
 }
 
 async fn accept_loop(inner: Arc<Inner>, local_ip: Ipv4Addr, listener: TcpListener, slots: Arc<Semaphore>) {
     loop {
-        let permit = tokio::select! {
-            _ = inner.stop.cancelled() => return,
-            permit = slots.clone().acquire_owned() => match permit {
-                Ok(p) => p,
-                Err(_) => return,
-            },
-        };
         let accepted = tokio::select! {
             _ = inner.stop.cancelled() => return,
             res = listener.accept() => res,
@@ -847,16 +1193,31 @@ async fn accept_loop(inner: Arc<Inner>, local_ip: Ipv4Addr, listener: TcpListene
             drop(stream);
             continue;
         }
+        if inner.is_auth_blocked(peer_ip) {
+            tracing::info!(kind = address_kind(peer_ip), "rejected FTP connection from rate-limited peer");
+            drop(stream);
+            continue;
+        }
+        let Ok(permit) = slots.clone().try_acquire_owned() else {
+            tracing::info!(kind = address_kind(peer_ip), "rejected FTP connection: global limit reached");
+            drop(stream);
+            continue;
+        };
         if !inner.acquire_ip_slot(peer_ip) {
             tracing::info!(kind = address_kind(peer_ip), "rejected FTP connection: per-IP limit reached");
             drop(stream);
             continue;
         }
+        if !inner.acquire_pre_auth_slot(peer_ip) {
+            inner.release_ip_slot(peer_ip);
+            tracing::info!(kind = address_kind(peer_ip), "rejected FTP connection: pre-auth limit reached");
+            drop(stream);
+            continue;
+        }
         let _ = stream.set_nodelay(true);
         inner.active_connections.fetch_add(1, Ordering::Relaxed);
-        inner.touch_activity();
-        (inner.notify)();
-        let guard = ConnGuard { inner: inner.clone(), peer_ip };
+        let auth = Arc::new(ConnAuthState::new());
+        let guard = ConnGuard { inner: inner.clone(), peer_ip, auth: auth.clone() };
         let epoch = inner.session_epoch();
         let inner_conn = inner.clone();
         tokio::spawn(async move {
@@ -866,7 +1227,7 @@ async fn accept_loop(inner: Arc<Inner>, local_ip: Ipv4Addr, listener: TcpListene
             tokio::select! {
                 _ = inner_conn.stop.cancelled() => {}
                 _ = epoch.cancelled() => {}
-                _ = handle_connection(inner_conn.clone(), stream, local_ip, peer_ip) => {}
+                _ = handle_connection(inner_conn.clone(), stream, local_ip, peer_ip, auth) => {}
             }
             tracing::info!(kind = address_kind(peer_ip), "FTP client disconnected");
         });
@@ -878,6 +1239,7 @@ async fn accept_loop(inner: Arc<Inner>, local_ip: Ipv4Addr, listener: TcpListene
 enum ControlStream {
     Plain(TcpStream),
     Tls(Box<tokio_rustls::server::TlsStream<TcpStream>>),
+    Closed,
 }
 
 impl ControlStream {
@@ -889,6 +1251,7 @@ impl ControlStream {
         match self {
             Self::Plain(s) => s.read(buf).await,
             Self::Tls(s) => s.read(buf).await,
+            Self::Closed => Err(std::io::Error::from(ErrorKind::BrokenPipe)),
         }
     }
 
@@ -902,6 +1265,7 @@ impl ControlStream {
                 s.write_all(data).await?;
                 s.flush().await
             }
+            Self::Closed => Err(std::io::Error::from(ErrorKind::BrokenPipe)),
         }
     }
 
@@ -909,6 +1273,7 @@ impl ControlStream {
         let _ = match self {
             Self::Plain(s) => s.shutdown().await,
             Self::Tls(s) => s.shutdown().await,
+            Self::Closed => Ok(()),
         };
     }
 }
@@ -960,11 +1325,12 @@ impl LineReader {
         !self.buf.is_empty()
     }
 
-    /// Reads one CRLF/LF-terminated FTP command line up to [`MAX_CMD_LINE`].
+    /// Reads one CRLF/LF-terminated FTP command line up to [`MAX_CMD_LINE`]
+    /// before the absolute `deadline`.
     async fn read_line(
         &mut self,
         stream: &mut ControlStream,
-        timeout: Duration,
+        deadline: Instant,
     ) -> Result<Option<String>, LineError> {
         loop {
             if let Some(pos) = self.buf.iter().position(|&b| b == b'\n') {
@@ -981,9 +1347,12 @@ impl LineReader {
             if self.buf.len() >= MAX_CMD_LINE {
                 return Err(LineError::TooLong);
             }
+            let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
+                return Err(LineError::Timeout);
+            };
             let mut chunk = [0u8; 1024];
             let max_read = (MAX_CMD_LINE - self.buf.len()).min(chunk.len());
-            let n = tokio::time::timeout(timeout, stream.read_buf_chunk(&mut chunk[..max_read]))
+            let n = tokio::time::timeout(remaining, stream.read_buf_chunk(&mut chunk[..max_read]))
                 .await
                 .map_err(|_| LineError::Timeout)?
                 .map_err(|_| LineError::Io)?;
@@ -1024,9 +1393,13 @@ struct SessionState {
     cwd: String,
     pbsz_set: bool,
     data_tls: bool,
+    /// Per-control-connection random token embedded in TLS resumption tickets
+    /// so FTPS data channels must resume this exact control connection's TLS session.
+    control_tls_token: Option<[u8; 16]>,
     rest_offset: u64,
     rename_from: Option<String>,
     passive: Option<TcpListener>,
+    uploaded_bytes: u64,
 }
 
 impl SessionState {
@@ -1039,16 +1412,32 @@ impl SessionState {
             cwd: "/".to_owned(),
             pbsz_set: false,
             data_tls: false,
+            control_tls_token: None,
             rest_offset: 0,
             rename_from: None,
             passive: None,
+            uploaded_bytes: 0,
         }
     }
 
-    async fn open_data_channel(&mut self, inner: &Inner) -> Result<DataStream, (u16, &'static str)> {
+    /// Validates that data-channel preconditions (`PROT P` when TLS is required,
+    /// and a bound `PASV`/`EPSV` listener) are satisfied before performing
+    /// filesystem work or sending `150`.
+    fn check_data_ready(&self, inner: &Inner) -> Result<(), (u16, &'static str)> {
         if inner.require_tls() && !self.data_tls {
             return Err((522, "Data connection must use TLS (send PBSZ 0 and PROT P)"));
         }
+        if self.data_tls && self.control_tls_token.is_none() {
+            return Err((522, "Control channel must use TLS before protected data transfer"));
+        }
+        if self.passive.is_none() {
+            return Err((425, "Use PASV or EPSV first"));
+        }
+        Ok(())
+    }
+
+    async fn open_data_channel(&mut self, inner: &Inner) -> Result<DataStream, (u16, &'static str)> {
+        self.check_data_ready(inner)?;
         let Some(listener) = self.passive.take() else {
             return Err((425, "Use PASV or EPSV first"));
         };
@@ -1069,23 +1458,48 @@ impl SessionState {
                 let _ = stream.set_nodelay(true);
                 break stream;
             }
-            wrong_peers += 1;
-            tracing::warn!(
-                kind = address_kind(addr.ip()),
-                "rejected passive data connection from mismatched peer"
-            );
+            wrong_peers = wrong_peers.saturating_add(1);
+            if wrong_peers <= 4 {
+                tracing::warn!(
+                    kind = address_kind(addr.ip()),
+                    "dropped passive data connection from mismatched peer"
+                );
+            }
             drop(stream);
-            if wrong_peers >= MAX_WRONG_DATA_PEERS {
-                return Err((425, "Data connection rejected"));
+            // Brief backoff if an unauthorized LAN host floods probes, without
+            // aborting the legitimate client's passive listener.
+            if wrong_peers >= 8 {
+                let pause = Duration::from_millis(25).min(deadline.saturating_duration_since(Instant::now()));
+                if !pause.is_zero() {
+                    tokio::time::sleep(pause).await;
+                }
             }
         };
         drop(listener);
         if self.data_tls {
-            let acceptor = TlsAcceptor::from(inner.tls_config.clone());
-            let tls = tokio::time::timeout(TLS_HANDSHAKE_TIMEOUT, acceptor.accept(tcp))
-                .await
-                .map_err(|_| (425, "Data TLS handshake timed out"))?
-                .map_err(|_| (425, "Data TLS handshake failed"))?;
+            let Some(expected_token) = self.control_tls_token else {
+                return Err((425, "Control channel TLS session required"));
+            };
+            let acceptor = TlsAcceptor::from(inner.tls_config());
+            let tls = tokio::time::timeout(
+                TLS_HANDSHAKE_TIMEOUT,
+                acceptor.accept_with(tcp, |conn| conn.set_resumption_data(&expected_token)),
+            )
+            .await
+            .map_err(|_| (425, "Data TLS handshake timed out"))?
+            .map_err(|_| (425, "Data TLS handshake failed"))?;
+            let (_, server_conn) = tls.get_ref();
+            let resumed = server_conn.handshake_kind() == Some(HandshakeKind::Resumed);
+            let token_ok =
+                server_conn.received_resumption_data().is_some_and(|data| ct_eq(data, &expected_token));
+            if !(resumed && token_ok) {
+                tracing::warn!(
+                    kind = address_kind(self.peer_ip),
+                    resumed,
+                    "rejected FTPS data connection without control TLS session reuse"
+                );
+                return Err((425, "TLS session reuse required for data connection"));
+            }
             Ok(DataStream::Tls(Box::new(tls)))
         } else {
             Ok(DataStream::Plain(tcp))
@@ -1093,10 +1507,17 @@ impl SessionState {
     }
 }
 
-async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr, peer_ip: IpAddr) {
+async fn handle_connection(
+    inner: Arc<Inner>,
+    tcp: TcpStream,
+    local_ip: Ipv4Addr,
+    peer_ip: IpAddr,
+    conn_auth: Arc<ConnAuthState>,
+) {
     let mut stream = ControlStream::Plain(tcp);
     let mut reader = LineReader::new();
     let mut sess = SessionState::new(local_ip, peer_ip);
+    let pre_auth_deadline = Instant::now() + PRE_AUTH_TIMEOUT.min(inner.idle_timeout);
     let mut pre_auth_cmds = 0usize;
     let mut total_cmds = 0usize;
     let mut consecutive_errors = 0usize;
@@ -1106,9 +1527,9 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
     }
 
     loop {
-        let read_timeout =
-            if sess.authenticated { inner.idle_timeout } else { PRE_AUTH_TIMEOUT.min(inner.idle_timeout) };
-        let line = match reader.read_line(&mut stream, read_timeout).await {
+        let deadline =
+            if sess.authenticated { Instant::now() + inner.idle_timeout } else { pre_auth_deadline };
+        let line = match reader.read_line(&mut stream, deadline).await {
             Ok(Some(line)) => line,
             Ok(None) => break,
             Err(LineError::Timeout) => {
@@ -1247,12 +1668,23 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                 if send_reply(&mut stream, 234, "Proceed with negotiation").await.is_err() {
                     break;
                 }
-                let tcp = match stream {
-                    ControlStream::Plain(s) => s,
-                    ControlStream::Tls(_) => break,
+                let prev_stream = std::mem::replace(&mut stream, ControlStream::Closed);
+                let ControlStream::Plain(tcp) = prev_stream else {
+                    break;
                 };
-                let acceptor = TlsAcceptor::from(inner.tls_config.clone());
-                match tokio::time::timeout(TLS_HANDSHAKE_TIMEOUT, acceptor.accept(tcp)).await {
+                let token: [u8; 16] = rand::random();
+                let acceptor = TlsAcceptor::from(inner.tls_config());
+                let handshake_timeout = if sess.authenticated {
+                    TLS_HANDSHAKE_TIMEOUT
+                } else {
+                    TLS_HANDSHAKE_TIMEOUT.min(pre_auth_deadline.saturating_duration_since(Instant::now()))
+                };
+                match tokio::time::timeout(
+                    handshake_timeout,
+                    acceptor.accept_with(tcp, |conn| conn.set_resumption_data(&token)),
+                )
+                .await
+                {
                     Ok(Ok(tls_stream)) => {
                         stream = ControlStream::Tls(Box::new(tls_stream));
                         // Reset pre-TLS state after upgrading.
@@ -1260,6 +1692,7 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                         sess.authenticated = false;
                         sess.pbsz_set = false;
                         sess.data_tls = false;
+                        sess.control_tls_token = Some(token);
                         sess.passive = None;
                         tracing::info!(kind = address_kind(peer_ip), "FTP control channel upgraded to TLS");
                     }
@@ -1338,6 +1771,12 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                     }
                     continue;
                 }
+                if sess.authenticated {
+                    if send_reply(&mut stream, 530, "Already logged in").await.is_err() {
+                        break;
+                    }
+                    continue;
+                }
                 if arg.is_empty() {
                     if send_reply(&mut stream, 501, "Username required").await.is_err() {
                         break;
@@ -1345,7 +1784,6 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                     continue;
                 }
                 sess.pending_user = Some(arg.to_owned());
-                sess.authenticated = false;
                 sess.passive = None;
                 sess.rename_from = None;
                 sess.rest_offset = 0;
@@ -1362,6 +1800,12 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                     }
                     continue;
                 }
+                if sess.authenticated {
+                    if send_reply(&mut stream, 230, "Already logged in").await.is_err() {
+                        break;
+                    }
+                    continue;
+                }
                 let Some(user) = sess.pending_user.take() else {
                     if send_reply(&mut stream, 503, "Send USER first").await.is_err() {
                         break;
@@ -1369,41 +1813,38 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                     continue;
                 };
                 let now = Instant::now();
-                let blocked =
-                    inner.auth_tracker.lock().unwrap_or_else(|e| e.into_inner()).is_blocked(peer_ip, now);
-                if blocked {
-                    let _ = send_reply(&mut stream, 421, "Too many failed login attempts").await;
-                    tracing::warn!(kind = address_kind(peer_ip), "FTP login rate-limited");
-                    break;
-                }
-                if inner.verify_credentials(&user, arg) {
-                    sess.authenticated = true;
-                    consecutive_errors = 0;
-                    inner.touch_activity();
-                    inner.auth_tracker.lock().unwrap_or_else(|e| e.into_inner()).clear_ip(peer_ip);
-                    tracing::info!(
-                        kind = address_kind(peer_ip),
-                        tls = stream.is_tls(),
-                        "FTP client authenticated"
-                    );
-                    if send_reply(&mut stream, 230, "Login successful").await.is_err() {
-                        break;
+                match inner.authenticate_peer(peer_ip, &user, arg, now) {
+                    AuthOutcome::Ok => {
+                        sess.authenticated = true;
+                        consecutive_errors = 0;
+                        if !conn_auth.authenticated.swap(true, Ordering::AcqRel) {
+                            inner.release_pre_auth_slot(peer_ip);
+                            inner.authenticated_connections.fetch_add(1, Ordering::Relaxed);
+                            inner.touch_activity();
+                            (inner.notify)();
+                        }
+                        tracing::info!(
+                            kind = address_kind(peer_ip),
+                            tls = stream.is_tls(),
+                            "FTP client authenticated"
+                        );
+                        if send_reply(&mut stream, 230, "Login successful").await.is_err() {
+                            break;
+                        }
                     }
-                } else {
-                    let now_blocked = inner
-                        .auth_tracker
-                        .lock()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .record_failure(peer_ip, now);
-                    tracing::warn!(kind = address_kind(peer_ip), "FTP authentication failed");
-                    // Brief pause slows brute-force attempts without blocking other tasks.
-                    tokio::time::sleep(Duration::from_millis(250)).await;
-                    if now_blocked {
+                    AuthOutcome::Blocked => {
+                        tracing::warn!(kind = address_kind(peer_ip), "FTP login rate-limited");
+                        tokio::time::sleep(Duration::from_millis(250)).await;
                         let _ = send_reply(&mut stream, 421, "Too many failed login attempts").await;
                         break;
                     }
-                    if send_reply(&mut stream, 530, "Login incorrect").await.is_err() {
-                        break;
+                    AuthOutcome::Failed => {
+                        tracing::warn!(kind = address_kind(peer_ip), "FTP authentication failed");
+                        // Brief pause slows brute-force attempts without blocking other tasks.
+                        tokio::time::sleep(Duration::from_millis(250)).await;
+                        if send_reply(&mut stream, 530, "Login incorrect").await.is_err() {
+                            break;
+                        }
                     }
                 }
             }
@@ -1478,11 +1919,14 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                     continue;
                 }
                 let folders = inner.snapshot_folders();
+                let blocked = inner.blocked_dirs.clone();
                 match resolve_virtual_path(&sess.cwd, arg) {
                     Ok(vpath) => {
-                        let check = tokio::task::spawn_blocking(move || check_existing_dir(&folders, &vpath))
-                            .await
-                            .unwrap_or(Err(FsError::Io));
+                        let check = tokio::task::spawn_blocking(move || {
+                            check_existing_dir(&folders, &vpath, &blocked)
+                        })
+                        .await
+                        .unwrap_or(Err(FsError::Io));
                         match check {
                             Ok(norm) => {
                                 sess.cwd = norm;
@@ -1537,9 +1981,10 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
             },
             "SIZE" => {
                 let folders = inner.snapshot_folders();
+                let blocked = inner.blocked_dirs.clone();
                 match resolve_virtual_path(&sess.cwd, arg) {
                     Ok(vpath) => {
-                        let res = tokio::task::spawn_blocking(move || stat_entry(&folders, &vpath))
+                        let res = tokio::task::spawn_blocking(move || stat_entry(&folders, &vpath, &blocked))
                             .await
                             .unwrap_or(Err(FsError::Io));
                         match res {
@@ -1569,9 +2014,10 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
             }
             "MDTM" => {
                 let folders = inner.snapshot_folders();
+                let blocked = inner.blocked_dirs.clone();
                 match resolve_virtual_path(&sess.cwd, arg) {
                     Ok(vpath) => {
-                        let res = tokio::task::spawn_blocking(move || stat_entry(&folders, &vpath))
+                        let res = tokio::task::spawn_blocking(move || stat_entry(&folders, &vpath, &blocked))
                             .await
                             .unwrap_or(Err(FsError::Io));
                         match res {
@@ -1599,11 +2045,12 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
             }
             "MLST" => {
                 let folders = inner.snapshot_folders();
+                let blocked = inner.blocked_dirs.clone();
                 let target = if arg.is_empty() { sess.cwd.clone() } else { arg.to_owned() };
                 match resolve_virtual_path(&sess.cwd, &target) {
                     Ok(vpath) => {
                         let vpath_reply = vpath.clone();
-                        let res = tokio::task::spawn_blocking(move || stat_entry(&folders, &vpath))
+                        let res = tokio::task::spawn_blocking(move || stat_entry(&folders, &vpath, &blocked))
                             .await
                             .unwrap_or(Err(FsError::Io));
                         match res {
@@ -1637,11 +2084,14 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                 } else {
                     let clean_arg = strip_list_flags(arg);
                     let folders = inner.snapshot_folders();
+                    let blocked = inner.blocked_dirs.clone();
                     match resolve_virtual_path(&sess.cwd, clean_arg) {
                         Ok(vpath) => {
-                            let res = tokio::task::spawn_blocking(move || list_entries(&folders, &vpath))
-                                .await
-                                .unwrap_or(Err(FsError::Io));
+                            let res = tokio::task::spawn_blocking(move || {
+                                list_entries(&folders, &vpath, MAX_STAT_ENTRIES + 1, &blocked)
+                            })
+                            .await
+                            .unwrap_or(Err(FsError::Io));
                             match res {
                                 Ok(entries) => {
                                     if entries.len() > MAX_STAT_ENTRIES {
@@ -1697,10 +2147,19 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                         continue;
                     }
                 };
+                if let Err((code, msg)) = sess.check_data_ready(&inner) {
+                    if send_reply(&mut stream, code, msg).await.is_err() {
+                        break;
+                    }
+                    continue;
+                }
                 let folders = inner.snapshot_folders();
-                let listed = tokio::task::spawn_blocking(move || list_entries(&folders, &vpath))
-                    .await
-                    .unwrap_or(Err(FsError::Io));
+                let blocked = inner.blocked_dirs.clone();
+                let listed = tokio::task::spawn_blocking(move || {
+                    list_entries(&folders, &vpath, MAX_LIST_ENTRIES, &blocked)
+                })
+                .await
+                .unwrap_or(Err(FsError::Io));
                 let entries = match listed {
                     Ok(entries) => entries,
                     Err(e) => {
@@ -1758,11 +2217,14 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                     }
                 };
                 let folders = inner.snapshot_folders();
-                let resolved = tokio::task::spawn_blocking(move || resolve_existing_file(&folders, &vpath))
-                    .await
-                    .unwrap_or(Err(FsError::Io));
-                let file_path = match resolved {
-                    Ok(p) => p,
+                let blocked = inner.blocked_dirs.clone();
+                let opened = tokio::task::spawn_blocking(move || {
+                    open_existing_file_checked(&folders, &vpath, &blocked)
+                })
+                .await
+                .unwrap_or(Err(FsError::Io));
+                let std_file = match opened {
+                    Ok(f) => f,
                     Err(e) => {
                         if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
                             break;
@@ -1770,15 +2232,13 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                         continue;
                     }
                 };
-                let mut file = match File::open(&file_path).await {
-                    Ok(f) => f,
-                    Err(_) => {
-                        if send_reply(&mut stream, 550, "Cannot open file").await.is_err() {
-                            break;
-                        }
-                        continue;
+                if let Err((code, msg)) = sess.check_data_ready(&inner) {
+                    if send_reply(&mut stream, code, msg).await.is_err() {
+                        break;
                     }
-                };
+                    continue;
+                }
+                let mut file = File::from_std(std_file);
                 if offset > 0 && file.seek(SeekFrom::Start(offset)).await.is_err() {
                     if send_reply(&mut stream, 550, "Cannot seek to offset").await.is_err() {
                         break;
@@ -1824,9 +2284,11 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                     }
                 };
                 let folders = inner.snapshot_folders();
-                let target = tokio::task::spawn_blocking(move || resolve_write_target(&folders, &vpath))
-                    .await
-                    .unwrap_or(Err(FsError::Io));
+                let blocked = inner.blocked_dirs.clone();
+                let target =
+                    tokio::task::spawn_blocking(move || resolve_write_target(&folders, &vpath, &blocked))
+                        .await
+                        .unwrap_or(Err(FsError::Io));
                 let target = match target {
                     Ok(t) => t,
                     Err(e) => {
@@ -1836,6 +2298,12 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                         continue;
                     }
                 };
+                if let Err((code, msg)) = sess.check_data_ready(&inner) {
+                    if send_reply(&mut stream, code, msg).await.is_err() {
+                        break;
+                    }
+                    continue;
+                }
                 if send_reply(&mut stream, 150, "Opening data connection").await.is_err() {
                     break;
                 }
@@ -1848,7 +2316,7 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                         continue;
                     }
                 };
-                match receive_upload_staged(&target, &mut data, &inner).await {
+                match receive_upload_staged(&target, &mut data, &inner, &mut sess.uploaded_bytes).await {
                     Ok(()) => {
                         if send_reply(&mut stream, 226, "Transfer complete").await.is_err() {
                             break;
@@ -1862,7 +2330,13 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                 }
             }
             "APPE" => {
-                sess.rest_offset = 0;
+                let offset = std::mem::take(&mut sess.rest_offset);
+                if offset > 0 {
+                    if send_reply(&mut stream, 504, "Restart offset not supported for APPE").await.is_err() {
+                        break;
+                    }
+                    continue;
+                }
                 let vpath = match resolve_virtual_path(&sess.cwd, arg) {
                     Ok(v) => v,
                     Err(e) => {
@@ -1873,9 +2347,11 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                     }
                 };
                 let folders = inner.snapshot_folders();
-                let target = tokio::task::spawn_blocking(move || resolve_write_target(&folders, &vpath))
-                    .await
-                    .unwrap_or(Err(FsError::Io));
+                let blocked = inner.blocked_dirs.clone();
+                let target =
+                    tokio::task::spawn_blocking(move || resolve_write_target(&folders, &vpath, &blocked))
+                        .await
+                        .unwrap_or(Err(FsError::Io));
                 let target = match target {
                     Ok(t) => t,
                     Err(e) => {
@@ -1885,6 +2361,12 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                         continue;
                     }
                 };
+                if let Err((code, msg)) = sess.check_data_ready(&inner) {
+                    if send_reply(&mut stream, code, msg).await.is_err() {
+                        break;
+                    }
+                    continue;
+                }
                 if send_reply(&mut stream, 150, "Opening data connection").await.is_err() {
                     break;
                 }
@@ -1897,7 +2379,7 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                         continue;
                     }
                 };
-                match append_upload(&target, &mut data, &inner).await {
+                match append_upload(&target, &mut data, &inner, &mut sess.uploaded_bytes).await {
                     Ok(()) => {
                         if send_reply(&mut stream, 226, "Transfer complete").await.is_err() {
                             break;
@@ -1921,7 +2403,8 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                     }
                 };
                 let folders = inner.snapshot_folders();
-                let res = tokio::task::spawn_blocking(move || delete_file(&folders, &vpath))
+                let blocked = inner.blocked_dirs.clone();
+                let res = tokio::task::spawn_blocking(move || delete_file(&folders, &vpath, &blocked))
                     .await
                     .unwrap_or(Err(FsError::Io));
                 match res {
@@ -1948,8 +2431,9 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                     }
                 };
                 let folders = inner.snapshot_folders();
+                let blocked = inner.blocked_dirs.clone();
                 let vpath_reply = vpath.clone();
-                let res = tokio::task::spawn_blocking(move || make_dir(&folders, &vpath))
+                let res = tokio::task::spawn_blocking(move || make_dir(&folders, &vpath, &blocked))
                     .await
                     .unwrap_or(Err(FsError::Io));
                 match res {
@@ -1977,7 +2461,8 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                     }
                 };
                 let folders = inner.snapshot_folders();
-                let res = tokio::task::spawn_blocking(move || remove_dir(&folders, &vpath))
+                let blocked = inner.blocked_dirs.clone();
+                let res = tokio::task::spawn_blocking(move || remove_dir(&folders, &vpath, &blocked))
                     .await
                     .unwrap_or(Err(FsError::Io));
                 match res {
@@ -2004,10 +2489,13 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                     }
                 };
                 let folders = inner.snapshot_folders();
+                let blocked = inner.blocked_dirs.clone();
                 let vpath_check = vpath.clone();
-                let res = tokio::task::spawn_blocking(move || verify_rename_source(&folders, &vpath_check))
-                    .await
-                    .unwrap_or(Err(FsError::Io));
+                let res = tokio::task::spawn_blocking(move || {
+                    verify_rename_source(&folders, &vpath_check, &blocked)
+                })
+                .await
+                .unwrap_or(Err(FsError::Io));
                 match res {
                     Ok(()) => {
                         sess.rename_from = Some(vpath);
@@ -2039,9 +2527,12 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                     }
                 };
                 let folders = inner.snapshot_folders();
-                let res = tokio::task::spawn_blocking(move || rename_entry(&folders, &from_vpath, &to_vpath))
-                    .await
-                    .unwrap_or(Err(FsError::Io));
+                let blocked = inner.blocked_dirs.clone();
+                let res = tokio::task::spawn_blocking(move || {
+                    rename_entry(&folders, &from_vpath, &to_vpath, &blocked)
+                })
+                .await
+                .unwrap_or(Err(FsError::Io));
                 match res {
                     Ok(()) => {
                         if send_reply(&mut stream, 250, "Rename successful").await.is_err() {
@@ -2123,8 +2614,11 @@ async fn stream_file_to_data(file: &mut File, data: &mut DataStream, inner: &Inn
 }
 
 struct WriteTarget {
+    share_name: String,
     canon_root: PathBuf,
+    canon_parent_rel: String,
     parent: PathBuf,
+    file_name: String,
     dest: PathBuf,
 }
 
@@ -2141,24 +2635,78 @@ impl Drop for TempCleanup {
     }
 }
 
+struct ActiveUploadGuard<'a> {
+    inner: &'a Inner,
+}
+
+impl Drop for ActiveUploadGuard<'_> {
+    fn drop(&mut self) {
+        self.inner.active_uploads.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
+struct UploadBudgetGuard<'a> {
+    inner: &'a Inner,
+    reserved: u64,
+    committed: bool,
+}
+
+impl UploadBudgetGuard<'_> {
+    fn reserve(&mut self, delta: u64) -> bool {
+        if !self.inner.reserve_upload_bytes(delta) {
+            return false;
+        }
+        self.reserved = self.reserved.saturating_add(delta);
+        true
+    }
+
+    fn commit(mut self) {
+        self.committed = true;
+    }
+}
+
+impl Drop for UploadBudgetGuard<'_> {
+    fn drop(&mut self) {
+        if !self.committed && self.reserved > 0 {
+            self.inner.release_upload_bytes(self.reserved);
+        }
+    }
+}
+
 async fn receive_upload_staged(
     target: &WriteTarget,
     data: &mut DataStream,
     inner: &Inner,
+    session_uploaded: &mut u64,
 ) -> Result<(), FsError> {
-    if !has_disk_room(&target.parent).await {
+    inner.active_uploads.fetch_add(1, Ordering::Relaxed);
+    let _active_guard = ActiveUploadGuard { inner };
+    let mut budget = UploadBudgetGuard { inner, reserved: 0, committed: false };
+
+    if !has_disk_room(&target.parent, inner.upload_space_margin()).await {
         return Err(FsError::NoSpace);
     }
     let temp_name = format!(".nectarlink-ftp-part-{:016x}", rand::random::<u64>());
-    let temp_path = target.parent.join(temp_name);
+    let temp_path = target.parent.join(&temp_name);
     let mut cleanup = TempCleanup { path: temp_path.clone(), keep: false };
 
-    let mut file = tokio::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&temp_path)
-        .await
-        .map_err(|_| FsError::Io)?;
+    let canon_root_open = target.canon_root.clone();
+    let parent_rel_open = target.canon_parent_rel.clone();
+    let temp_path_open = temp_path.clone();
+    let temp_name_open = temp_name.clone();
+    let blocked_open = inner.blocked_dirs.clone();
+    let std_file = tokio::task::spawn_blocking(move || {
+        open_staging_file_checked(
+            &canon_root_open,
+            &parent_rel_open,
+            &temp_path_open,
+            &temp_name_open,
+            &blocked_open,
+        )
+    })
+    .await
+    .map_err(|_| FsError::Io)??;
+    let mut file = File::from_std(std_file);
 
     let mut buf = vec![0u8; TRANSFER_CHUNK];
     let mut total_written = 0u64;
@@ -2170,14 +2718,24 @@ async fn receive_upload_staged(
             _ => return Err(FsError::Aborted),
         };
         inner.touch_activity();
-        total_written = total_written.saturating_add(n as u64);
+        let n_u64 = n as u64;
+        total_written = total_written.saturating_add(n_u64);
         if total_written > inner.max_upload_bytes {
             return Err(FsError::TooLarge);
         }
-        since_space_check = since_space_check.saturating_add(n as u64);
+        let next_session = session_uploaded.saturating_add(n_u64);
+        if next_session > inner.max_session_upload_bytes {
+            return Err(FsError::TooLarge);
+        }
+        if !budget.reserve(n_u64) {
+            return Err(FsError::TooLarge);
+        }
+        *session_uploaded = next_session;
+
+        since_space_check = since_space_check.saturating_add(n_u64);
         if since_space_check >= SPACE_CHECK_INTERVAL {
             since_space_check = 0;
-            if !has_disk_room(&target.parent).await {
+            if !has_disk_room(&target.parent, inner.upload_space_margin()).await {
                 return Err(FsError::NoSpace);
             }
         }
@@ -2187,65 +2745,72 @@ async fn receive_upload_staged(
     file.sync_all().await.map_err(|_| FsError::Io)?;
     drop(file);
 
-    // Re-verify containment and that the destination is not a symlink/junction right before committing.
+    // Re-verify share writability and disk room right before committing.
+    if !inner.is_share_writable(&target.share_name, &target.canon_root) {
+        return Err(FsError::ReadOnly);
+    }
+    if !has_disk_room(&target.parent, inner.upload_space_margin()).await {
+        return Err(FsError::NoSpace);
+    }
+
+    // Mark from elsewhere BEFORE rename (NTFS preserves ADS and macOS preserves
+    // quarantine xattr across same-volume rename), then commit atomically under
+    // the verified parent directory.
     let canon_root = target.canon_root.clone();
+    let parent_rel = target.canon_parent_rel.clone();
     let parent = target.parent.clone();
     let dest = target.dest.clone();
+    let dest_name = target.file_name.clone();
     let temp_commit = temp_path.clone();
+    let blocked = inner.blocked_dirs.clone();
     tokio::task::spawn_blocking(move || -> Result<(), FsError> {
-        let canon_parent = std::fs::canonicalize(&parent).map_err(|_| FsError::Denied)?;
-        if !canon_parent.starts_with(&canon_root) {
-            return Err(FsError::Denied);
-        }
-        if let Ok(meta) = std::fs::symlink_metadata(&dest)
-            && (is_symlink_or_reparse(&meta) || meta.is_dir())
-        {
-            return Err(FsError::Denied);
-        }
-        std::fs::rename(&temp_commit, &dest).map_err(|_| FsError::Io)?;
-        mark_from_elsewhere(&dest);
-        Ok(())
+        mark_from_elsewhere(&temp_commit);
+        commit_staging_file_checked(
+            &canon_root,
+            &parent_rel,
+            &parent,
+            &temp_commit,
+            &temp_name,
+            &dest,
+            &dest_name,
+            &blocked,
+        )
     })
     .await
     .map_err(|_| FsError::Io)??;
 
     cleanup.keep = true;
+    budget.commit();
     Ok(())
 }
 
-async fn append_upload(target: &WriteTarget, data: &mut DataStream, inner: &Inner) -> Result<(), FsError> {
-    if !has_disk_room(&target.parent).await {
+async fn append_upload(
+    target: &WriteTarget,
+    data: &mut DataStream,
+    inner: &Inner,
+    session_uploaded: &mut u64,
+) -> Result<(), FsError> {
+    inner.active_uploads.fetch_add(1, Ordering::Relaxed);
+    let _active_guard = ActiveUploadGuard { inner };
+
+    if !inner.is_share_writable(&target.share_name, &target.canon_root) {
+        return Err(FsError::ReadOnly);
+    }
+    if !has_disk_room(&target.parent, inner.upload_space_margin()).await {
         return Err(FsError::NoSpace);
     }
-    // Never follow a symlink/junction at destination, and open atomically with
-    // O_NOFOLLOW on Unix.
-    let dest_check = target.dest.clone();
+
     let canon_root = target.canon_root.clone();
+    let parent_rel = target.canon_parent_rel.clone();
     let parent = target.parent.clone();
-    let (std_file, initial_len) =
-        tokio::task::spawn_blocking(move || -> Result<(std::fs::File, u64), FsError> {
-            let canon_parent = std::fs::canonicalize(&parent).map_err(|_| FsError::Denied)?;
-            if !canon_parent.starts_with(&canon_root) {
-                return Err(FsError::Denied);
-            }
-            if let Ok(meta) = std::fs::symlink_metadata(&dest_check)
-                && (is_symlink_or_reparse(&meta) || meta.is_dir())
-            {
-                return Err(FsError::Denied);
-            }
-            let mut opts = std::fs::OpenOptions::new();
-            opts.create(true).append(true);
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::OpenOptionsExt;
-                opts.custom_flags(libc::O_NOFOLLOW);
-            }
-            let file = opts.open(&dest_check).map_err(|_| FsError::Io)?;
-            let len = file.metadata().map(|m| m.len()).unwrap_or(0);
-            Ok((file, len))
-        })
-        .await
-        .map_err(|_| FsError::Io)??;
+    let dest_check = target.dest.clone();
+    let file_name = target.file_name.clone();
+    let blocked = inner.blocked_dirs.clone();
+    let (std_file, initial_len) = tokio::task::spawn_blocking(move || {
+        open_append_file_checked(&canon_root, &parent_rel, &parent, &dest_check, &file_name, &blocked)
+    })
+    .await
+    .map_err(|_| FsError::Io)??;
 
     if initial_len > inner.max_upload_bytes {
         return Err(FsError::TooLarge);
@@ -2263,14 +2828,27 @@ async fn append_upload(target: &WriteTarget, data: &mut DataStream, inner: &Inne
             _ => return Err(FsError::Aborted),
         };
         inner.touch_activity();
-        total_size = total_size.saturating_add(n as u64);
+        if !inner.is_share_writable(&target.share_name, &target.canon_root) {
+            return Err(FsError::ReadOnly);
+        }
+        let n_u64 = n as u64;
+        total_size = total_size.saturating_add(n_u64);
         if total_size > inner.max_upload_bytes {
             return Err(FsError::TooLarge);
         }
-        since_space_check = since_space_check.saturating_add(n as u64);
+        let next_session = session_uploaded.saturating_add(n_u64);
+        if next_session > inner.max_session_upload_bytes {
+            return Err(FsError::TooLarge);
+        }
+        if !inner.reserve_upload_bytes(n_u64) {
+            return Err(FsError::TooLarge);
+        }
+        *session_uploaded = next_session;
+
+        since_space_check = since_space_check.saturating_add(n_u64);
         if since_space_check >= SPACE_CHECK_INTERVAL {
             since_space_check = 0;
-            if !has_disk_room(&target.parent).await {
+            if !has_disk_room(&target.parent, inner.upload_space_margin()).await {
                 return Err(FsError::NoSpace);
             }
         }
@@ -2278,13 +2856,26 @@ async fn append_upload(target: &WriteTarget, data: &mut DataStream, inner: &Inne
     }
     file.flush().await.map_err(|_| FsError::Io)?;
     let dest_mark = target.dest.clone();
-    let _ = tokio::task::spawn_blocking(move || mark_from_elsewhere(&dest_mark)).await;
+    let canon_root_mark = target.canon_root.clone();
+    let blocked_mark = inner.blocked_dirs.clone();
+    let _ = tokio::task::spawn_blocking(move || {
+        if let Ok(meta) = std::fs::symlink_metadata(&dest_mark)
+            && !is_symlink_or_reparse(&meta)
+            && meta.is_file()
+            && let Ok(canon) = std::fs::canonicalize(&dest_mark)
+            && canon.starts_with(&canon_root_mark)
+            && !is_blocked_path(&canon, &blocked_mark)
+        {
+            mark_from_elsewhere(&dest_mark);
+        }
+    })
+    .await;
     Ok(())
 }
 
-async fn has_disk_room(dir: &Path) -> bool {
+async fn has_disk_room(dir: &Path, min_free: u64) -> bool {
     let dir = dir.to_path_buf();
-    tokio::task::spawn_blocking(move || free_space(&dir).is_none_or(|avail| avail >= SPACE_MARGIN))
+    tokio::task::spawn_blocking(move || free_space(&dir).is_none_or(|avail| avail >= min_free))
         .await
         .unwrap_or(true)
 }
@@ -2353,11 +2944,91 @@ fn is_symlink_or_reparse(meta: &std::fs::Metadata) -> bool {
     false
 }
 
+/// Returns `true` for NectarLink's internal/staging name prefix (ASCII
+/// case-insensitive, blocking `.NECTARLINK*` on Windows/macOS).
+fn is_reserved_internal_name(name: &str) -> bool {
+    const PREFIX: &str = ".nectarlink";
+    name.len() >= PREFIX.len() && name[..PREFIX.len()].eq_ignore_ascii_case(PREFIX)
+}
+
+/// Returns `true` for orphaned `.nectarlink-ftp-part-<16 hex>` staging files.
+fn is_ftp_staging_file(name: &str) -> bool {
+    const PREFIX: &str = ".nectarlink-ftp-part-";
+    name.len() == PREFIX.len() + 16
+        && name[..PREFIX.len()].eq_ignore_ascii_case(PREFIX)
+        && name[PREFIX.len()..].bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+fn is_blocked_path(canon: &Path, blocked_dirs: &[PathBuf]) -> bool {
+    blocked_dirs.iter().any(|b| canon.starts_with(b))
+}
+
+/// Checks whether any canonical relative component under `canon_root` is a
+/// reserved `.nectarlink*` internal name (defeating Windows 8.3 short-name
+/// aliases such as `NECTAR~1`).
+fn path_has_reserved_component(canon: &Path, canon_root: &Path) -> bool {
+    let Ok(rel) = canon.strip_prefix(canon_root) else {
+        return true;
+    };
+    rel.components().any(|c| is_reserved_internal_name(&c.as_os_str().to_string_lossy()))
+}
+
+/// Sweeps orphaned `.nectarlink-ftp-part-*` staging files left behind by an
+/// earlier crash inside writable shared folders (bounded depth/dirs so large
+/// trees never stall startup).
+fn sweep_orphan_staging_files(folders: &[FtpFolder], blocked_dirs: &[PathBuf]) {
+    for folder in folders {
+        if !folder.writable {
+            continue;
+        }
+        let Ok(canon_root) = std::fs::canonicalize(&folder.path) else {
+            continue;
+        };
+        if is_blocked_path(&canon_root, blocked_dirs) {
+            continue;
+        }
+        let mut queue: VecDeque<(PathBuf, usize)> = VecDeque::new();
+        queue.push_back((canon_root.clone(), 0));
+        let mut visited = 0usize;
+        while let Some((dir, depth)) = queue.pop_front() {
+            if visited >= MAX_SWEEP_DIRS {
+                break;
+            }
+            visited += 1;
+            let Ok(entries) = std::fs::read_dir(&dir) else {
+                continue;
+            };
+            for entry in entries.flatten() {
+                let Ok(name) = entry.file_name().into_string() else {
+                    continue;
+                };
+                let path = entry.path();
+                let Ok(meta) = std::fs::symlink_metadata(&path) else {
+                    continue;
+                };
+                if is_symlink_or_reparse(&meta) {
+                    continue;
+                }
+                if meta.is_file() && is_ftp_staging_file(&name) {
+                    let _ = std::fs::remove_file(&path);
+                } else if meta.is_dir()
+                    && depth < MAX_SWEEP_DEPTH
+                    && !is_blocked_path(&path, blocked_dirs)
+                    && !is_reserved_internal_name(&name)
+                {
+                    queue.push_back((path, depth + 1));
+                }
+            }
+        }
+    }
+}
+
 /// Checks if a single path segment is safe to store on Windows and POSIX:
 /// rejects control characters, backslashes, colons (drive prefixes / ADS),
-/// reserved Windows device names, and trailing dots/spaces.
+/// reserved Windows device names, NectarLink internal names, and trailing
+/// dots/spaces.
 fn is_safe_segment(seg: &str) -> bool {
-    if !is_valid_storage_name(seg) {
+    if !is_valid_storage_name(seg) || is_reserved_internal_name(seg) {
         return false;
     }
     if seg.contains('\\')
@@ -2370,10 +3041,12 @@ fn is_safe_segment(seg: &str) -> bool {
         return false;
     }
     let stem = seg.split('.').next().unwrap_or("").trim_end().to_ascii_uppercase();
-    let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
-        || (stem.len() == 4
-            && (stem.starts_with("COM") || stem.starts_with("LPT"))
-            && stem.as_bytes()[3].is_ascii_digit());
+    let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$" | "CLOCK$")
+        || stem.strip_prefix("COM").or_else(|| stem.strip_prefix("LPT")).is_some_and(|rest| {
+            let mut chars = rest.chars();
+            matches!(chars.next(), Some('0'..='9' | '\u{00B9}' | '\u{00B2}' | '\u{00B3}'))
+                && chars.next().is_none()
+        });
     !reserved
 }
 
@@ -2404,7 +3077,7 @@ fn parent_virtual_path(cwd: &str) -> String {
 
 /// Resolves an FTP path argument relative to `cwd` into a normalized virtual
 /// path starting with `/`. Rejects `..` traversal, backslashes, colons,
-/// control characters, and Windows reserved names.
+/// control characters, reserved internal names, and Windows reserved names.
 fn resolve_virtual_path(cwd: &str, raw: &str) -> Result<String, FsError> {
     if raw.contains('\\') || raw.contains(':') || raw.chars().any(char::is_control) {
         return Err(FsError::InvalidPath);
@@ -2460,26 +3133,56 @@ fn lookup_virtual<'a>(folders: &'a [FtpFolder], vpath: &'a str) -> Result<Virtua
     Ok(VirtualLookup::Share { folder, rel: rest })
 }
 
+fn canonical_rel_string(canon: &Path, canon_root: &Path) -> Result<String, FsError> {
+    let rel = canon.strip_prefix(canon_root).map_err(|_| FsError::Denied)?;
+    let mut parts = Vec::new();
+    for comp in rel.components() {
+        let std::path::Component::Normal(os) = comp else {
+            return Err(FsError::Denied);
+        };
+        let s = os.to_str().ok_or(FsError::Denied)?;
+        parts.push(s);
+    }
+    Ok(parts.join("/"))
+}
+
 /// Resolves an existing path inside `root`, walking every segment and verifying
-/// that no symlink or Windows NTFS junction/reparse point escapes `canon_root`.
-fn resolve_existing_in_root(root: &Path, rel: &str) -> Result<(PathBuf, PathBuf), FsError> {
+/// that no symlink or Windows NTFS junction/reparse point escapes `canon_root`,
+/// touches any blocked directory, or aliases a reserved internal name.
+fn resolve_existing_in_root(
+    root: &Path,
+    rel: &str,
+    blocked_dirs: &[PathBuf],
+) -> Result<(PathBuf, PathBuf), FsError> {
     let canon_root = std::fs::canonicalize(root).map_err(|_| FsError::NotFound)?;
+    if is_blocked_path(&canon_root, blocked_dirs) {
+        return Err(FsError::Denied);
+    }
     if rel.is_empty() {
         return Ok((canon_root.clone(), canon_root));
     }
     let mut cur = canon_root.clone();
     for seg in rel.split('/') {
+        if is_reserved_internal_name(seg) {
+            return Err(FsError::Denied);
+        }
         cur.push(seg);
         let meta = std::fs::symlink_metadata(&cur).map_err(|_| FsError::NotFound)?;
         if is_symlink_or_reparse(&meta) {
             let target = std::fs::canonicalize(&cur).map_err(|_| FsError::Denied)?;
-            if !target.starts_with(&canon_root) {
+            if !target.starts_with(&canon_root)
+                || is_blocked_path(&target, blocked_dirs)
+                || path_has_reserved_component(&target, &canon_root)
+            {
                 return Err(FsError::Denied);
             }
         }
     }
     let canon = std::fs::canonicalize(&cur).map_err(|_| FsError::NotFound)?;
-    if !canon.starts_with(&canon_root) {
+    if !canon.starts_with(&canon_root)
+        || is_blocked_path(&canon, blocked_dirs)
+        || path_has_reserved_component(&canon, &canon_root)
+    {
         return Err(FsError::Denied);
     }
     Ok((canon_root, canon))
@@ -2490,7 +3193,8 @@ fn resolve_existing_in_root(root: &Path, rel: &str) -> Result<(PathBuf, PathBuf)
 fn resolve_entry_no_follow_leaf(
     root: &Path,
     rel: &str,
-) -> Result<(PathBuf, PathBuf, std::fs::Metadata), FsError> {
+    blocked_dirs: &[PathBuf],
+) -> Result<(PathBuf, PathBuf, String, PathBuf, String, std::fs::Metadata), FsError> {
     if rel.is_empty() {
         return Err(FsError::Denied);
     }
@@ -2498,20 +3202,529 @@ fn resolve_entry_no_follow_leaf(
         Some((p, l)) => (p, l),
         None => ("", rel),
     };
-    let (canon_root, parent) = resolve_existing_in_root(root, parent_rel)?;
+    if is_reserved_internal_name(leaf) {
+        return Err(FsError::Denied);
+    }
+    let (canon_root, parent) = resolve_existing_in_root(root, parent_rel, blocked_dirs)?;
+    let canon_parent_rel = canonical_rel_string(&parent, &canon_root)?;
     let entry = parent.join(leaf);
     let meta = std::fs::symlink_metadata(&entry).map_err(|_| FsError::NotFound)?;
     if entry == canon_root {
         return Err(FsError::Denied);
     }
-    Ok((canon_root, entry, meta))
+    if !is_symlink_or_reparse(&meta)
+        && let Ok(canon_entry) = std::fs::canonicalize(&entry)
+        && (!canon_entry.starts_with(&canon_root)
+            || is_blocked_path(&canon_entry, blocked_dirs)
+            || path_has_reserved_component(&canon_entry, &canon_root))
+    {
+        return Err(FsError::Denied);
+    }
+    Ok((canon_root, parent, canon_parent_rel, entry, leaf.to_owned(), meta))
 }
 
-fn check_existing_dir(folders: &[FtpFolder], vpath: &str) -> Result<String, FsError> {
+// ---- Platform handle-based / no-follow filesystem operations (F4 & F10) ----
+
+#[cfg(unix)]
+#[allow(unsafe_code)]
+mod unix_fs {
+    use std::{
+        ffi::CString,
+        io::ErrorKind,
+        os::{
+            fd::{AsRawFd, FromRawFd, OwnedFd, RawFd},
+            unix::{ffi::OsStrExt, fs::MetadataExt},
+        },
+        path::Path,
+    };
+
+    use super::FsError;
+
+    fn map_io_err(err: std::io::Error) -> FsError {
+        match err.kind() {
+            ErrorKind::NotFound => FsError::NotFound,
+            ErrorKind::AlreadyExists => FsError::AlreadyExists,
+            ErrorKind::PermissionDenied => FsError::Denied,
+            _ => match err.raw_os_error() {
+                Some(libc::ELOOP | libc::ENOTDIR | libc::EISDIR | libc::EXDEV) => FsError::Denied,
+                _ => FsError::Io,
+            },
+        }
+    }
+
+    fn c_segment(seg: &str) -> Result<CString, FsError> {
+        if seg.is_empty() || seg == "." || seg == ".." || seg.contains('/') {
+            return Err(FsError::Denied);
+        }
+        CString::new(seg.as_bytes()).map_err(|_| FsError::InvalidPath)
+    }
+
+    /// Opens `canon_root` and walks `rel_dir` segment-by-segment using
+    /// `openat(..., O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)` so an intermediate
+    /// symlink swap cannot redirect subsequent operations outside `canon_root`.
+    pub(super) fn open_dir_chain(canon_root: &Path, rel_dir: &str) -> Result<OwnedFd, FsError> {
+        let c_root = CString::new(canon_root.as_os_str().as_bytes()).map_err(|_| FsError::InvalidPath)?;
+        // SAFETY: `c_root` is NUL-terminated.
+        let root_fd =
+            unsafe { libc::open(c_root.as_ptr(), libc::O_RDONLY | libc::O_DIRECTORY | libc::O_CLOEXEC) };
+        if root_fd < 0 {
+            return Err(map_io_err(std::io::Error::last_os_error()));
+        }
+        // SAFETY: `root_fd` is a newly opened valid file descriptor.
+        let mut cur = unsafe { OwnedFd::from_raw_fd(root_fd) };
+        if rel_dir.is_empty() {
+            return Ok(cur);
+        }
+        for seg in rel_dir.split('/') {
+            let c_seg = c_segment(seg)?;
+            // SAFETY: `cur` is a live directory fd and `c_seg` is NUL-terminated.
+            let next_fd = unsafe {
+                libc::openat(
+                    cur.as_raw_fd(),
+                    c_seg.as_ptr(),
+                    libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                )
+            };
+            if next_fd < 0 {
+                return Err(map_io_err(std::io::Error::last_os_error()));
+            }
+            // SAFETY: `next_fd` is a newly opened valid file descriptor.
+            cur = unsafe { OwnedFd::from_raw_fd(next_fd) };
+        }
+        Ok(cur)
+    }
+
+    fn fstatat_nofollow(dir_fd: RawFd, name: &str) -> Result<libc::stat, FsError> {
+        let c_name = c_segment(name)?;
+        // SAFETY: `libc::stat` is plain C data; zeroed is valid before `fstatat` populates it.
+        let mut st: libc::stat = unsafe { std::mem::zeroed() };
+        // SAFETY: `dir_fd` is a valid directory fd, `c_name` is NUL-terminated, `st` is writable.
+        let rc = unsafe { libc::fstatat(dir_fd, c_name.as_ptr(), &mut st, libc::AT_SYMLINK_NOFOLLOW) };
+        if rc != 0 {
+            return Err(map_io_err(std::io::Error::last_os_error()));
+        }
+        Ok(st)
+    }
+
+    pub(super) fn open_read_file(
+        canon_root: &Path,
+        rel_dir: &str,
+        leaf: &str,
+    ) -> Result<std::fs::File, FsError> {
+        let dir = open_dir_chain(canon_root, rel_dir)?;
+        let c_leaf = c_segment(leaf)?;
+        // Open with O_NOFOLLOW | O_NONBLOCK so neither a symlink nor a FIFO can escape or hang.
+        // SAFETY: `dir` is a valid directory fd and `c_leaf` is NUL-terminated.
+        let fd = unsafe {
+            libc::openat(
+                dir.as_raw_fd(),
+                c_leaf.as_ptr(),
+                libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_NONBLOCK | libc::O_CLOEXEC,
+            )
+        };
+        if fd < 0 {
+            return Err(map_io_err(std::io::Error::last_os_error()));
+        }
+        // SAFETY: `fd` is a newly opened valid file descriptor.
+        let file = std::fs::File::from(unsafe { OwnedFd::from_raw_fd(fd) });
+        let meta = file.metadata().map_err(|_| FsError::Denied)?;
+        if !meta.file_type().is_file() {
+            return Err(FsError::NotFound);
+        }
+        Ok(file)
+    }
+
+    pub(super) fn open_staging_file(
+        canon_root: &Path,
+        rel_dir: &str,
+        temp_name: &str,
+    ) -> Result<std::fs::File, FsError> {
+        let dir = open_dir_chain(canon_root, rel_dir)?;
+        let c_name = c_segment(temp_name)?;
+        // SAFETY: `dir` is a valid directory fd, `c_name` is NUL-terminated, mode promoted to c_uint.
+        let fd = unsafe {
+            libc::openat(
+                dir.as_raw_fd(),
+                c_name.as_ptr(),
+                libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                0o600 as libc::c_uint,
+            )
+        };
+        if fd < 0 {
+            return Err(map_io_err(std::io::Error::last_os_error()));
+        }
+        // SAFETY: `fd` is a newly opened valid file descriptor.
+        Ok(std::fs::File::from(unsafe { OwnedFd::from_raw_fd(fd) }))
+    }
+
+    pub(super) fn commit_staging_file(
+        canon_root: &Path,
+        rel_dir: &str,
+        temp_name: &str,
+        dest_name: &str,
+    ) -> Result<(), FsError> {
+        let dir = open_dir_chain(canon_root, rel_dir)?;
+        if let Ok(st) = fstatat_nofollow(dir.as_raw_fd(), dest_name) {
+            let ftype = st.st_mode & libc::S_IFMT;
+            if ftype == libc::S_IFLNK || ftype == libc::S_IFDIR {
+                return Err(FsError::Denied);
+            }
+        }
+        let c_temp = c_segment(temp_name)?;
+        let c_dest = c_segment(dest_name)?;
+        // SAFETY: `dir` is a valid directory fd and both names are NUL-terminated.
+        let rc =
+            unsafe { libc::renameat(dir.as_raw_fd(), c_temp.as_ptr(), dir.as_raw_fd(), c_dest.as_ptr()) };
+        if rc != 0 {
+            return Err(map_io_err(std::io::Error::last_os_error()));
+        }
+        Ok(())
+    }
+
+    pub(super) fn open_append_file(
+        canon_root: &Path,
+        rel_dir: &str,
+        leaf: &str,
+    ) -> Result<(std::fs::File, u64), FsError> {
+        let dir = open_dir_chain(canon_root, rel_dir)?;
+        let c_leaf = c_segment(leaf)?;
+        // SAFETY: `dir` is a valid directory fd, `c_leaf` is NUL-terminated, mode promoted to c_uint.
+        let fd = unsafe {
+            libc::openat(
+                dir.as_raw_fd(),
+                c_leaf.as_ptr(),
+                libc::O_WRONLY | libc::O_CREAT | libc::O_APPEND | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                0o600 as libc::c_uint,
+            )
+        };
+        if fd < 0 {
+            return Err(map_io_err(std::io::Error::last_os_error()));
+        }
+        // SAFETY: `fd` is a newly opened valid file descriptor.
+        let file = std::fs::File::from(unsafe { OwnedFd::from_raw_fd(fd) });
+        let meta = file.metadata().map_err(|_| FsError::Denied)?;
+        // Refuse non-regular files and hardlinks (`nlink > 1`) so APPE cannot
+        // modify files linked outside the shared folder in-place.
+        if !meta.file_type().is_file() || meta.nlink() > 1 {
+            return Err(FsError::Denied);
+        }
+        Ok((file, meta.len()))
+    }
+
+    pub(super) fn make_dir(canon_root: &Path, rel_dir: &str, name: &str) -> Result<(), FsError> {
+        let dir = open_dir_chain(canon_root, rel_dir)?;
+        let c_name = c_segment(name)?;
+        // SAFETY: `dir` is a valid directory fd and `c_name` is NUL-terminated.
+        let rc = unsafe { libc::mkdirat(dir.as_raw_fd(), c_name.as_ptr(), 0o755 as libc::mode_t) };
+        if rc != 0 {
+            return Err(map_io_err(std::io::Error::last_os_error()));
+        }
+        Ok(())
+    }
+
+    pub(super) fn delete_file(canon_root: &Path, rel_dir: &str, leaf: &str) -> Result<(), FsError> {
+        let dir = open_dir_chain(canon_root, rel_dir)?;
+        let st = fstatat_nofollow(dir.as_raw_fd(), leaf)?;
+        let ftype = st.st_mode & libc::S_IFMT;
+        if ftype == libc::S_IFLNK || ftype == libc::S_IFDIR {
+            return Err(FsError::Denied);
+        }
+        let c_leaf = c_segment(leaf)?;
+        // SAFETY: `dir` is a valid directory fd and `c_leaf` is NUL-terminated.
+        let rc = unsafe { libc::unlinkat(dir.as_raw_fd(), c_leaf.as_ptr(), 0) };
+        if rc != 0 {
+            return Err(map_io_err(std::io::Error::last_os_error()));
+        }
+        Ok(())
+    }
+
+    pub(super) fn remove_dir(canon_root: &Path, rel_dir: &str, leaf: &str) -> Result<(), FsError> {
+        let dir = open_dir_chain(canon_root, rel_dir)?;
+        let st = fstatat_nofollow(dir.as_raw_fd(), leaf)?;
+        let ftype = st.st_mode & libc::S_IFMT;
+        if ftype != libc::S_IFDIR {
+            return Err(FsError::Denied);
+        }
+        let c_leaf = c_segment(leaf)?;
+        // SAFETY: `dir` is a valid directory fd and `c_leaf` is NUL-terminated.
+        let rc = unsafe { libc::unlinkat(dir.as_raw_fd(), c_leaf.as_ptr(), libc::AT_REMOVEDIR) };
+        if rc != 0 {
+            return Err(FsError::Denied);
+        }
+        Ok(())
+    }
+
+    pub(super) fn rename_entry(
+        canon_root: &Path,
+        src_rel_dir: &str,
+        src_leaf: &str,
+        dst_rel_dir: &str,
+        dst_leaf: &str,
+    ) -> Result<(), FsError> {
+        let src_dir = open_dir_chain(canon_root, src_rel_dir)?;
+        let src_st = fstatat_nofollow(src_dir.as_raw_fd(), src_leaf)?;
+        if (src_st.st_mode & libc::S_IFMT) == libc::S_IFLNK {
+            return Err(FsError::Denied);
+        }
+        let dst_dir = open_dir_chain(canon_root, dst_rel_dir)?;
+        if let Ok(dst_st) = fstatat_nofollow(dst_dir.as_raw_fd(), dst_leaf)
+            && (dst_st.st_mode & libc::S_IFMT) == libc::S_IFLNK
+        {
+            return Err(FsError::Denied);
+        }
+        let c_src = c_segment(src_leaf)?;
+        let c_dst = c_segment(dst_leaf)?;
+        // SAFETY: both directory fds are valid and both names are NUL-terminated.
+        let rc = unsafe {
+            libc::renameat(src_dir.as_raw_fd(), c_src.as_ptr(), dst_dir.as_raw_fd(), c_dst.as_ptr())
+        };
+        if rc != 0 {
+            return Err(map_io_err(std::io::Error::last_os_error()));
+        }
+        Ok(())
+    }
+}
+
+#[cfg(windows)]
+#[allow(unsafe_code)]
+fn verify_windows_file_handle(
+    file: &std::fs::File,
+    canon_root: &Path,
+    check_no_hardlinks: bool,
+    check_reserved_name: bool,
+    blocked_dirs: &[PathBuf],
+) -> Result<u64, FsError> {
+    use std::os::windows::{ffi::OsStringExt, io::AsRawHandle};
+    use windows::Win32::{
+        Foundation::HANDLE,
+        Storage::FileSystem::{
+            BY_HANDLE_FILE_INFORMATION, FILE_NAME_NORMALIZED, GetFileInformationByHandle,
+            GetFinalPathNameByHandleW, VOLUME_NAME_DOS,
+        },
+    };
+    const FILE_ATTRIBUTE_DIRECTORY: u32 = 0x0010;
+    const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
+
+    let handle = HANDLE(file.as_raw_handle());
+    let mut info = BY_HANDLE_FILE_INFORMATION::default();
+    // SAFETY: `handle` is live for the duration of this borrow and `info` is writable.
+    unsafe { GetFileInformationByHandle(handle, &mut info) }.map_err(|_| FsError::Denied)?;
+    if (info.dwFileAttributes & (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY)) != 0 {
+        return Err(FsError::Denied);
+    }
+    if check_no_hardlinks && info.nNumberOfLinks > 1 {
+        return Err(FsError::Denied);
+    }
+
+    let flags = FILE_NAME_NORMALIZED | VOLUME_NAME_DOS;
+    let mut buf = vec![0u16; 512];
+    let len = loop {
+        // SAFETY: `handle` is live and `buf` is a writable UTF-16 buffer.
+        let n = unsafe { GetFinalPathNameByHandleW(handle, &mut buf, flags) } as usize;
+        if n == 0 {
+            return Err(FsError::Denied);
+        }
+        if n < buf.len() {
+            break n;
+        }
+        if n > 32_768 {
+            return Err(FsError::Denied);
+        }
+        buf.resize(n + 1, 0);
+    };
+    let final_path = PathBuf::from(std::ffi::OsString::from_wide(&buf[..len]));
+    if !final_path.starts_with(canon_root) || is_blocked_path(&final_path, blocked_dirs) {
+        return Err(FsError::Denied);
+    }
+    if check_reserved_name && path_has_reserved_component(&final_path, canon_root) {
+        return Err(FsError::Denied);
+    }
+    let size = (u64::from(info.nFileSizeHigh) << 32) | u64::from(info.nFileSizeLow);
+    Ok(size)
+}
+
+fn open_existing_file_checked(
+    folders: &[FtpFolder],
+    vpath: &str,
+    blocked_dirs: &[PathBuf],
+) -> Result<std::fs::File, FsError> {
+    let VirtualLookup::Share { folder, rel } = lookup_virtual(folders, vpath)? else {
+        return Err(FsError::Denied);
+    };
+    if rel.is_empty() {
+        return Err(FsError::Denied);
+    }
+    let (canon_root, resolved) = resolve_existing_in_root(&folder.path, rel, blocked_dirs)?;
+    #[cfg(unix)]
+    {
+        let canon_rel = canonical_rel_string(&resolved, &canon_root)?;
+        let (parent_rel, leaf) = match canon_rel.rsplit_once('/') {
+            Some((p, l)) => (p, l),
+            None => ("", canon_rel.as_str()),
+        };
+        unix_fs::open_read_file(&canon_root, parent_rel, leaf)
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+        let file = std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
+            .open(&resolved)
+            .map_err(|_| FsError::NotFound)?;
+        verify_windows_file_handle(&file, &canon_root, false, true, blocked_dirs)?;
+        Ok(file)
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        let meta = std::fs::metadata(&resolved).map_err(|_| FsError::NotFound)?;
+        if !meta.is_file() {
+            return Err(FsError::NotFound);
+        }
+        std::fs::File::open(&resolved).map_err(|_| FsError::NotFound)
+    }
+}
+
+fn open_staging_file_checked(
+    canon_root: &Path,
+    canon_parent_rel: &str,
+    temp_path: &Path,
+    temp_name: &str,
+    blocked_dirs: &[PathBuf],
+) -> Result<std::fs::File, FsError> {
+    #[cfg(unix)]
+    {
+        let _ = (temp_path, blocked_dirs);
+        unix_fs::open_staging_file(canon_root, canon_parent_rel, temp_name)
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+        let _ = (canon_parent_rel, temp_name);
+        let file = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create_new(true)
+            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
+            .open(temp_path)
+            .map_err(|_| FsError::Io)?;
+        verify_windows_file_handle(&file, canon_root, false, false, blocked_dirs)?;
+        Ok(file)
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        let _ = (canon_root, canon_parent_rel, temp_name, blocked_dirs);
+        std::fs::OpenOptions::new().write(true).create_new(true).open(temp_path).map_err(|_| FsError::Io)
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn commit_staging_file_checked(
+    canon_root: &Path,
+    canon_parent_rel: &str,
+    parent: &Path,
+    temp_commit: &Path,
+    temp_name: &str,
+    dest: &Path,
+    dest_name: &str,
+    blocked_dirs: &[PathBuf],
+) -> Result<(), FsError> {
+    #[cfg(unix)]
+    {
+        let _ = (parent, temp_commit, dest, blocked_dirs);
+        unix_fs::commit_staging_file(canon_root, canon_parent_rel, temp_name, dest_name)
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = (canon_parent_rel, temp_name, dest_name);
+        let canon_parent = std::fs::canonicalize(parent).map_err(|_| FsError::Denied)?;
+        if !canon_parent.starts_with(canon_root)
+            || is_blocked_path(&canon_parent, blocked_dirs)
+            || path_has_reserved_component(&canon_parent, canon_root)
+        {
+            return Err(FsError::Denied);
+        }
+        if let Ok(meta) = std::fs::symlink_metadata(dest) {
+            if is_symlink_or_reparse(&meta) || meta.is_dir() {
+                return Err(FsError::Denied);
+            }
+            if let Ok(canon_dest) = std::fs::canonicalize(dest)
+                && (!canon_dest.starts_with(canon_root)
+                    || is_blocked_path(&canon_dest, blocked_dirs)
+                    || path_has_reserved_component(&canon_dest, canon_root))
+            {
+                return Err(FsError::Denied);
+            }
+        }
+        std::fs::rename(temp_commit, dest).map_err(|_| FsError::Io)
+    }
+}
+
+fn open_append_file_checked(
+    canon_root: &Path,
+    canon_parent_rel: &str,
+    parent: &Path,
+    dest: &Path,
+    file_name: &str,
+    blocked_dirs: &[PathBuf],
+) -> Result<(std::fs::File, u64), FsError> {
+    #[cfg(unix)]
+    {
+        let _ = (parent, dest, blocked_dirs);
+        unix_fs::open_append_file(canon_root, canon_parent_rel, file_name)
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+        let _ = (canon_parent_rel, file_name);
+        let canon_parent = std::fs::canonicalize(parent).map_err(|_| FsError::Denied)?;
+        if !canon_parent.starts_with(canon_root)
+            || is_blocked_path(&canon_parent, blocked_dirs)
+            || path_has_reserved_component(&canon_parent, canon_root)
+        {
+            return Err(FsError::Denied);
+        }
+        if let Ok(meta) = std::fs::symlink_metadata(dest)
+            && (is_symlink_or_reparse(&meta) || meta.is_dir())
+        {
+            return Err(FsError::Denied);
+        }
+        let file = std::fs::OpenOptions::new()
+            .read(true)
+            .create(true)
+            .append(true)
+            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
+            .open(dest)
+            .map_err(|_| FsError::Io)?;
+        let len = verify_windows_file_handle(&file, canon_root, true, true, blocked_dirs)?;
+        Ok((file, len))
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        let _ = (canon_parent_rel, file_name);
+        let canon_parent = std::fs::canonicalize(parent).map_err(|_| FsError::Denied)?;
+        if !canon_parent.starts_with(canon_root) || is_blocked_path(&canon_parent, blocked_dirs) {
+            return Err(FsError::Denied);
+        }
+        let file =
+            std::fs::OpenOptions::new().create(true).append(true).open(dest).map_err(|_| FsError::Io)?;
+        let len = file.metadata().map(|m| m.len()).unwrap_or(0);
+        Ok((file, len))
+    }
+}
+
+fn check_existing_dir(
+    folders: &[FtpFolder],
+    vpath: &str,
+    blocked_dirs: &[PathBuf],
+) -> Result<String, FsError> {
     match lookup_virtual(folders, vpath)? {
         VirtualLookup::Root => Ok("/".to_owned()),
         VirtualLookup::Share { folder, rel } => {
-            let (_, resolved) = resolve_existing_in_root(&folder.path, rel)?;
+            let (_, resolved) = resolve_existing_in_root(&folder.path, rel, blocked_dirs)?;
             let meta = std::fs::metadata(&resolved).map_err(|_| FsError::NotFound)?;
             if !meta.is_dir() {
                 return Err(FsError::NotFound);
@@ -2521,24 +3734,11 @@ fn check_existing_dir(folders: &[FtpFolder], vpath: &str) -> Result<String, FsEr
     }
 }
 
-fn resolve_existing_file(folders: &[FtpFolder], vpath: &str) -> Result<PathBuf, FsError> {
-    match lookup_virtual(folders, vpath)? {
-        VirtualLookup::Root => Err(FsError::Denied),
-        VirtualLookup::Share { folder, rel } => {
-            if rel.is_empty() {
-                return Err(FsError::Denied);
-            }
-            let (_, resolved) = resolve_existing_in_root(&folder.path, rel)?;
-            let meta = std::fs::metadata(&resolved).map_err(|_| FsError::NotFound)?;
-            if !meta.is_file() {
-                return Err(FsError::NotFound);
-            }
-            Ok(resolved)
-        }
-    }
-}
-
-fn resolve_write_target(folders: &[FtpFolder], vpath: &str) -> Result<WriteTarget, FsError> {
+fn resolve_write_target(
+    folders: &[FtpFolder],
+    vpath: &str,
+    blocked_dirs: &[PathBuf],
+) -> Result<WriteTarget, FsError> {
     let VirtualLookup::Share { folder, rel } = lookup_virtual(folders, vpath)? else {
         return Err(FsError::ReadOnly);
     };
@@ -2552,38 +3752,63 @@ fn resolve_write_target(folders: &[FtpFolder], vpath: &str) -> Result<WriteTarge
         Some((p, n)) => (p, n),
         None => ("", rel),
     };
-    if name.starts_with(".nectarlink") {
+    if is_reserved_internal_name(name) {
         return Err(FsError::Denied);
     }
-    let (canon_root, parent) = resolve_existing_in_root(&folder.path, parent_rel)?;
+    let (canon_root, parent) = resolve_existing_in_root(&folder.path, parent_rel, blocked_dirs)?;
     let parent_meta = std::fs::metadata(&parent).map_err(|_| FsError::NotFound)?;
     if !parent_meta.is_dir() {
         return Err(FsError::NotFound);
     }
+    let canon_parent_rel = canonical_rel_string(&parent, &canon_root)?;
     let dest = parent.join(name);
-    if let Ok(existing) = std::fs::symlink_metadata(&dest)
-        && (is_symlink_or_reparse(&existing) || existing.is_dir())
-    {
-        return Err(FsError::Denied);
+    if let Ok(existing) = std::fs::symlink_metadata(&dest) {
+        if is_symlink_or_reparse(&existing) || existing.is_dir() {
+            return Err(FsError::Denied);
+        }
+        if let Ok(canon_dest) = std::fs::canonicalize(&dest)
+            && (!canon_dest.starts_with(&canon_root)
+                || is_blocked_path(&canon_dest, blocked_dirs)
+                || path_has_reserved_component(&canon_dest, &canon_root))
+        {
+            return Err(FsError::Denied);
+        }
     }
-    Ok(WriteTarget { canon_root, parent, dest })
+    Ok(WriteTarget {
+        share_name: folder.name.clone(),
+        canon_root,
+        canon_parent_rel,
+        parent,
+        file_name: name.to_owned(),
+        dest,
+    })
 }
 
-fn delete_file(folders: &[FtpFolder], vpath: &str) -> Result<(), FsError> {
+fn delete_file(folders: &[FtpFolder], vpath: &str, blocked_dirs: &[PathBuf]) -> Result<(), FsError> {
     let VirtualLookup::Share { folder, rel } = lookup_virtual(folders, vpath)? else {
         return Err(FsError::ReadOnly);
     };
     if !folder.writable {
         return Err(FsError::ReadOnly);
     }
-    let (_, entry, meta) = resolve_entry_no_follow_leaf(&folder.path, rel)?;
+    let (canon_root, _parent, canon_parent_rel, entry, leaf, meta) =
+        resolve_entry_no_follow_leaf(&folder.path, rel, blocked_dirs)?;
     if is_symlink_or_reparse(&meta) || meta.is_dir() {
         return Err(FsError::Denied);
     }
-    std::fs::remove_file(&entry).map_err(|_| FsError::Io)
+    #[cfg(unix)]
+    {
+        let _ = entry;
+        unix_fs::delete_file(&canon_root, &canon_parent_rel, &leaf)
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = (canon_root, canon_parent_rel, leaf);
+        std::fs::remove_file(&entry).map_err(|_| FsError::Io)
+    }
 }
 
-fn make_dir(folders: &[FtpFolder], vpath: &str) -> Result<(), FsError> {
+fn make_dir(folders: &[FtpFolder], vpath: &str, blocked_dirs: &[PathBuf]) -> Result<(), FsError> {
     let VirtualLookup::Share { folder, rel } = lookup_virtual(folders, vpath)? else {
         return Err(FsError::ReadOnly);
     };
@@ -2597,49 +3822,79 @@ fn make_dir(folders: &[FtpFolder], vpath: &str) -> Result<(), FsError> {
         Some((p, n)) => (p, n),
         None => ("", rel),
     };
-    let (canon_root, parent) = resolve_existing_in_root(&folder.path, parent_rel)?;
-    let dest = parent.join(name);
-    if std::fs::symlink_metadata(&dest).is_ok() {
-        return Err(FsError::AlreadyExists);
-    }
-    std::fs::create_dir(&dest).map_err(|_| FsError::Io)?;
-    let canon = std::fs::canonicalize(&dest).map_err(|_| FsError::Denied)?;
-    if !canon.starts_with(&canon_root) {
-        let _ = std::fs::remove_dir(&dest);
+    if is_reserved_internal_name(name) {
         return Err(FsError::Denied);
     }
-    Ok(())
+    let (canon_root, parent) = resolve_existing_in_root(&folder.path, parent_rel, blocked_dirs)?;
+    let canon_parent_rel = canonical_rel_string(&parent, &canon_root)?;
+    #[cfg(unix)]
+    {
+        unix_fs::make_dir(&canon_root, &canon_parent_rel, name)
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = canon_parent_rel;
+        let dest = parent.join(name);
+        if std::fs::symlink_metadata(&dest).is_ok() {
+            return Err(FsError::AlreadyExists);
+        }
+        std::fs::create_dir(&dest).map_err(|_| FsError::Io)?;
+        let canon = std::fs::canonicalize(&dest).map_err(|_| FsError::Denied)?;
+        if !canon.starts_with(&canon_root)
+            || is_blocked_path(&canon, blocked_dirs)
+            || path_has_reserved_component(&canon, &canon_root)
+        {
+            let _ = std::fs::remove_dir(&dest);
+            return Err(FsError::Denied);
+        }
+        Ok(())
+    }
 }
 
-fn remove_dir(folders: &[FtpFolder], vpath: &str) -> Result<(), FsError> {
+fn remove_dir(folders: &[FtpFolder], vpath: &str, blocked_dirs: &[PathBuf]) -> Result<(), FsError> {
     let VirtualLookup::Share { folder, rel } = lookup_virtual(folders, vpath)? else {
         return Err(FsError::ReadOnly);
     };
     if !folder.writable {
         return Err(FsError::ReadOnly);
     }
-    let (_, entry, meta) = resolve_entry_no_follow_leaf(&folder.path, rel)?;
+    let (canon_root, _parent, canon_parent_rel, entry, leaf, meta) =
+        resolve_entry_no_follow_leaf(&folder.path, rel, blocked_dirs)?;
     if is_symlink_or_reparse(&meta) || !meta.is_dir() {
         return Err(FsError::Denied);
     }
-    std::fs::remove_dir(&entry).map_err(|_| FsError::Denied)
+    #[cfg(unix)]
+    {
+        let _ = entry;
+        unix_fs::remove_dir(&canon_root, &canon_parent_rel, &leaf)
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = (canon_root, canon_parent_rel, leaf);
+        std::fs::remove_dir(&entry).map_err(|_| FsError::Denied)
+    }
 }
 
-fn verify_rename_source(folders: &[FtpFolder], vpath: &str) -> Result<(), FsError> {
+fn verify_rename_source(folders: &[FtpFolder], vpath: &str, blocked_dirs: &[PathBuf]) -> Result<(), FsError> {
     let VirtualLookup::Share { folder, rel } = lookup_virtual(folders, vpath)? else {
         return Err(FsError::ReadOnly);
     };
     if !folder.writable {
         return Err(FsError::ReadOnly);
     }
-    let (_, _, meta) = resolve_entry_no_follow_leaf(&folder.path, rel)?;
+    let (_, _, _, _, _, meta) = resolve_entry_no_follow_leaf(&folder.path, rel, blocked_dirs)?;
     if is_symlink_or_reparse(&meta) {
         return Err(FsError::Denied);
     }
     Ok(())
 }
 
-fn rename_entry(folders: &[FtpFolder], from_vpath: &str, to_vpath: &str) -> Result<(), FsError> {
+fn rename_entry(
+    folders: &[FtpFolder],
+    from_vpath: &str,
+    to_vpath: &str,
+    blocked_dirs: &[PathBuf],
+) -> Result<(), FsError> {
     let VirtualLookup::Share { folder: from_folder, rel: from_rel } = lookup_virtual(folders, from_vpath)?
     else {
         return Err(FsError::ReadOnly);
@@ -2655,25 +3910,46 @@ fn rename_entry(folders: &[FtpFolder], from_vpath: &str, to_vpath: &str) -> Resu
     if from_folder.name != to_folder.name || from_rel.is_empty() || to_rel.is_empty() {
         return Err(FsError::Denied);
     }
-    let (canon_root, src, src_meta) = resolve_entry_no_follow_leaf(&from_folder.path, from_rel)?;
+    let (canon_root, _src_parent, src_parent_rel, src, src_leaf, src_meta) =
+        resolve_entry_no_follow_leaf(&from_folder.path, from_rel, blocked_dirs)?;
     if is_symlink_or_reparse(&src_meta) {
         return Err(FsError::Denied);
     }
-    let (dst_parent_rel, dst_name) = match to_rel.rsplit_once('/') {
+    let (dst_parent_rel_raw, dst_name) = match to_rel.rsplit_once('/') {
         Some((p, n)) => (p, n),
         None => ("", to_rel),
     };
-    let (_, dst_parent) = resolve_existing_in_root(&to_folder.path, dst_parent_rel)?;
+    if is_reserved_internal_name(dst_name) {
+        return Err(FsError::Denied);
+    }
+    let (_, dst_parent) = resolve_existing_in_root(&to_folder.path, dst_parent_rel_raw, blocked_dirs)?;
     if !dst_parent.starts_with(&canon_root) {
         return Err(FsError::Denied);
     }
-    let dst = dst_parent.join(dst_name);
-    if let Ok(existing) = std::fs::symlink_metadata(&dst)
-        && is_symlink_or_reparse(&existing)
+    let dst_parent_rel = canonical_rel_string(&dst_parent, &canon_root)?;
+    #[cfg(unix)]
     {
-        return Err(FsError::Denied);
+        let _ = src;
+        unix_fs::rename_entry(&canon_root, &src_parent_rel, &src_leaf, &dst_parent_rel, dst_name)
     }
-    std::fs::rename(&src, &dst).map_err(|_| FsError::Io)
+    #[cfg(not(unix))]
+    {
+        let _ = (src_parent_rel, src_leaf, dst_parent_rel);
+        let dst = dst_parent.join(dst_name);
+        if let Ok(existing) = std::fs::symlink_metadata(&dst) {
+            if is_symlink_or_reparse(&existing) {
+                return Err(FsError::Denied);
+            }
+            if let Ok(canon_dst) = std::fs::canonicalize(&dst)
+                && (!canon_dst.starts_with(&canon_root)
+                    || is_blocked_path(&canon_dst, blocked_dirs)
+                    || path_has_reserved_component(&canon_dst, &canon_root))
+            {
+                return Err(FsError::Denied);
+            }
+        }
+        std::fs::rename(&src, &dst).map_err(|_| FsError::Io)
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -2685,7 +3961,7 @@ struct ListEntry {
     writable: bool,
 }
 
-fn stat_entry(folders: &[FtpFolder], vpath: &str) -> Result<ListEntry, FsError> {
+fn stat_entry(folders: &[FtpFolder], vpath: &str, blocked_dirs: &[PathBuf]) -> Result<ListEntry, FsError> {
     match lookup_virtual(folders, vpath)? {
         VirtualLookup::Root => Ok(ListEntry {
             name: "/".to_owned(),
@@ -2695,7 +3971,7 @@ fn stat_entry(folders: &[FtpFolder], vpath: &str) -> Result<ListEntry, FsError> 
             writable: false,
         }),
         VirtualLookup::Share { folder, rel } => {
-            let (_, resolved) = resolve_existing_in_root(&folder.path, rel)?;
+            let (_, resolved) = resolve_existing_in_root(&folder.path, rel, blocked_dirs)?;
             let md = std::fs::metadata(&resolved).map_err(|_| FsError::NotFound)?;
             let name = if rel.is_empty() {
                 folder.name.clone()
@@ -2713,12 +3989,22 @@ fn stat_entry(folders: &[FtpFolder], vpath: &str) -> Result<ListEntry, FsError> 
     }
 }
 
-fn list_entries(folders: &[FtpFolder], vpath: &str) -> Result<Vec<ListEntry>, FsError> {
+fn list_entries(
+    folders: &[FtpFolder],
+    vpath: &str,
+    max_entries: usize,
+    blocked_dirs: &[PathBuf],
+) -> Result<Vec<ListEntry>, FsError> {
     match lookup_virtual(folders, vpath)? {
         VirtualLookup::Root => {
             let mut out = Vec::with_capacity(folders.len());
             for folder in folders {
-                if let Ok(md) = std::fs::metadata(&folder.path)
+                if out.len() >= max_entries {
+                    break;
+                }
+                if let Ok(canon) = std::fs::canonicalize(&folder.path)
+                    && !is_blocked_path(&canon, blocked_dirs)
+                    && let Ok(md) = std::fs::metadata(&canon)
                     && md.is_dir()
                 {
                     out.push(ListEntry {
@@ -2733,7 +4019,7 @@ fn list_entries(folders: &[FtpFolder], vpath: &str) -> Result<Vec<ListEntry>, Fs
             Ok(out)
         }
         VirtualLookup::Share { folder, rel } => {
-            let (canon_root, resolved) = resolve_existing_in_root(&folder.path, rel)?;
+            let (canon_root, resolved) = resolve_existing_in_root(&folder.path, rel, blocked_dirs)?;
             let md = std::fs::metadata(&resolved).map_err(|_| FsError::NotFound)?;
             if md.is_file() {
                 let name = rel.rsplit('/').next().unwrap_or(rel).to_owned();
@@ -2746,15 +4032,15 @@ fn list_entries(folders: &[FtpFolder], vpath: &str) -> Result<Vec<ListEntry>, Fs
                 }]);
             }
             let read_dir = std::fs::read_dir(&resolved).map_err(|_| FsError::Denied)?;
-            let mut out = Vec::new();
+            let mut keyed: Vec<(ListEntry, String)> = Vec::new();
             for item in read_dir.flatten() {
-                if out.len() >= MAX_LIST_ENTRIES {
+                if keyed.len() >= max_entries {
                     break;
                 }
                 let Ok(name) = item.file_name().into_string() else {
                     continue;
                 };
-                if !is_safe_segment(&name) || name.starts_with(".nectarlink") {
+                if !is_safe_segment(&name) || is_reserved_internal_name(&name) {
                     continue;
                 }
                 let item_path = item.path();
@@ -2765,7 +4051,10 @@ fn list_entries(folders: &[FtpFolder], vpath: &str) -> Result<Vec<ListEntry>, Fs
                     let Ok(canon) = std::fs::canonicalize(&item_path) else {
                         continue;
                     };
-                    if !canon.starts_with(&canon_root) {
+                    if !canon.starts_with(&canon_root)
+                        || is_blocked_path(&canon, blocked_dirs)
+                        || path_has_reserved_component(&canon, &canon_root)
+                    {
                         continue;
                     }
                     let Ok(target_md) = std::fs::metadata(&canon) else {
@@ -2773,26 +4062,33 @@ fn list_entries(folders: &[FtpFolder], vpath: &str) -> Result<Vec<ListEntry>, Fs
                     };
                     target_md
                 } else {
+                    if !blocked_dirs.is_empty()
+                        && let Ok(canon) = std::fs::canonicalize(&item_path)
+                        && is_blocked_path(&canon, blocked_dirs)
+                    {
+                        continue;
+                    }
                     lmeta
                 };
                 if !entry_md.is_dir() && !entry_md.is_file() {
                     continue;
                 }
-                out.push(ListEntry {
-                    name,
-                    is_dir: entry_md.is_dir(),
-                    size: if entry_md.is_dir() { 0 } else { entry_md.len() },
-                    modified: entry_md.modified().unwrap_or(UNIX_EPOCH),
-                    writable: folder.writable,
-                });
+                let sort_key = name.to_lowercase();
+                keyed.push((
+                    ListEntry {
+                        name,
+                        is_dir: entry_md.is_dir(),
+                        size: if entry_md.is_dir() { 0 } else { entry_md.len() },
+                        modified: entry_md.modified().unwrap_or(UNIX_EPOCH),
+                        writable: folder.writable,
+                    },
+                    sort_key,
+                ));
             }
-            out.sort_by(|a, b| {
-                b.is_dir
-                    .cmp(&a.is_dir)
-                    .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
-                    .then_with(|| a.name.cmp(&b.name))
+            keyed.sort_by(|a, b| {
+                b.0.is_dir.cmp(&a.0.is_dir).then_with(|| a.1.cmp(&b.1)).then_with(|| a.0.name.cmp(&b.0.name))
             });
-            Ok(out)
+            Ok(keyed.into_iter().map(|(e, _)| e).collect())
         }
     }
 }
@@ -2985,12 +4281,16 @@ mod tests {
             idle_timeout: Duration::from_secs(10),
             server_idle_timeout: None,
             max_upload_bytes: DEFAULT_MAX_UPLOAD_BYTES,
+            max_session_upload_bytes: DEFAULT_MAX_SESSION_UPLOAD_BYTES,
+            max_total_upload_bytes: DEFAULT_MAX_TOTAL_UPLOAD_BYTES,
+            tls_store: None,
+            blocked_paths: Vec::new(),
             bind_addresses: Some(vec![Ipv4Addr::LOCALHOST]),
         }
     }
 
     #[test]
-    fn lan_bind_filter_excludes_public_loopback_and_multicast_interfaces() {
+    fn lan_bind_filter_excludes_public_loopback_cgnat_and_multicast_interfaces() {
         let addrs = vec![
             Ipv4Addr::new(127, 0, 0, 1),
             Ipv4Addr::new(8, 8, 8, 8),
@@ -2998,25 +4298,32 @@ mod tests {
             Ipv4Addr::new(192, 168, 1, 20),
             Ipv4Addr::new(10, 0, 0, 5),
             Ipv4Addr::new(100, 64, 10, 2),
+            Ipv4Addr::new(100, 127, 255, 1),
             Ipv4Addr::new(169, 254, 1, 2),
             Ipv4Addr::new(224, 0, 0, 167),
             Ipv4Addr::new(0, 0, 0, 0),
             Ipv4Addr::new(255, 255, 255, 255),
         ];
         let filtered = filter_lan_bind_addresses(&addrs);
-        assert_eq!(
-            filtered,
-            vec![Ipv4Addr::new(192, 168, 1, 20), Ipv4Addr::new(10, 0, 0, 5), Ipv4Addr::new(100, 64, 10, 2)]
-        );
+        assert_eq!(filtered, vec![Ipv4Addr::new(192, 168, 1, 20), Ipv4Addr::new(10, 0, 0, 5)]);
 
-        // Link-local is kept only when no private/tailnet address exists.
+        // Link-local is kept only when no private address exists (CGNAT still excluded).
         assert_eq!(
-            filter_lan_bind_addresses(&[Ipv4Addr::new(203, 0, 113, 5), Ipv4Addr::new(169, 254, 4, 5)]),
+            filter_lan_bind_addresses(&[
+                Ipv4Addr::new(203, 0, 113, 5),
+                Ipv4Addr::new(100, 64, 10, 2),
+                Ipv4Addr::new(169, 254, 4, 5),
+            ]),
             vec![Ipv4Addr::new(169, 254, 4, 5)]
         );
-        // Only public/loopback -> empty (refuses to start).
+        // Only public/loopback/CGNAT -> empty (refuses to start).
         assert!(
-            filter_lan_bind_addresses(&[Ipv4Addr::new(127, 0, 0, 1), Ipv4Addr::new(1, 1, 1, 1)]).is_empty()
+            filter_lan_bind_addresses(&[
+                Ipv4Addr::new(127, 0, 0, 1),
+                Ipv4Addr::new(1, 1, 1, 1),
+                Ipv4Addr::new(100, 64, 1, 1),
+            ])
+            .is_empty()
         );
     }
 
@@ -3370,6 +4677,10 @@ mod tests {
             idle_timeout: Duration::from_secs(5),
             server_idle_timeout: Some(Duration::from_millis(250)),
             max_upload_bytes: DEFAULT_MAX_UPLOAD_BYTES,
+            max_session_upload_bytes: DEFAULT_MAX_SESSION_UPLOAD_BYTES,
+            max_total_upload_bytes: DEFAULT_MAX_TOTAL_UPLOAD_BYTES,
+            tls_store: None,
+            blocked_paths: Vec::new(),
             bind_addresses: Some(vec![Ipv4Addr::LOCALHOST]),
         };
 
@@ -3431,6 +4742,14 @@ mod tests {
                 assert!(r.starts_with("421 "), "final attempt: expected 421 lockout, got {r}");
             }
         }
+        // F8: Already-blocked IP must be rejected at TCP accept before 220 greeting.
+        let mut blocked_tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut buf = [0u8; 32];
+        let n = tokio::time::timeout(Duration::from_secs(2), blocked_tcp.read(&mut buf))
+            .await
+            .expect("blocked peer socket should close immediately")
+            .unwrap_or(0);
+        assert_eq!(n, 0, "rate-limited peer must be rejected at accept");
         server.stop();
     }
 
@@ -3490,6 +4809,7 @@ mod tests {
             ctrl.get_mut().flush().await.unwrap();
             let reply = read_reply(&mut ctrl).await;
             assert!(reply.starts_with("501 "), "expected 501 for NUL byte, got {reply}");
+            let _ = send_cmd(&mut ctrl, "QUIT").await;
         }
 
         // 3. Pipelined bytes after AUTH TLS -> 500 (CVE-2011-0411 defense).
@@ -3541,10 +4861,8 @@ mod tests {
         let rw = dir.path().join("Writable");
         std::fs::create_dir_all(&rw).unwrap();
 
-        let mut cfg = test_config(
-            vec![FtpFolder { name: "Writable".into(), path: rw.clone(), writable: true }],
-            false,
-        );
+        let mut cfg =
+            test_config(vec![FtpFolder { name: "Writable".into(), path: rw.clone(), writable: true }], false);
         cfg.max_upload_bytes = 1024;
         let server = FtpServer::start(cfg, Arc::new(|| {})).await.unwrap();
         let status = server.status();
@@ -3616,6 +4934,480 @@ mod tests {
         assert!(read_reply(&mut ctrl2).await.starts_with("220 "));
         assert!(send_cmd(&mut ctrl2, &format!("USER {old_user}")).await.starts_with("331 "));
         assert!(send_cmd(&mut ctrl2, &format!("PASS {old_pass}")).await.starts_with("530 "));
+
+        server.stop();
+    }
+
+    #[tokio::test]
+    async fn ftps_data_channel_requires_control_tls_session_reuse() {
+        let dir = tempfile::tempdir().unwrap();
+        let ro = dir.path().join("Docs");
+        std::fs::create_dir_all(&ro).unwrap();
+        std::fs::write(ro.join("secret.txt"), b"must-resume-tls").unwrap();
+
+        let server = FtpServer::start(
+            test_config(vec![FtpFolder { name: "Docs".into(), path: ro, writable: false }], true),
+            Arc::new(|| {}),
+        )
+        .await
+        .unwrap();
+        let status = server.status();
+
+        let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut plain = BufReader::new(tcp);
+        assert!(read_reply(&mut plain).await.starts_with("220 "));
+        assert!(send_cmd(&mut plain, "AUTH TLS").await.starts_with("234 "));
+
+        let ctrl_connector = test_tls_connector();
+        let tls = ctrl_connector
+            .connect(ServerName::try_from("localhost").unwrap(), plain.into_inner())
+            .await
+            .expect("control TLS");
+        let mut ctrl = BufReader::new(tls);
+        assert!(send_cmd(&mut ctrl, &format!("USER {}", status.username)).await.starts_with("331 "));
+        assert!(send_cmd(&mut ctrl, &format!("PASS {}", status.password)).await.starts_with("230 "));
+        assert!(send_cmd(&mut ctrl, "PBSZ 0").await.starts_with("200 "));
+        assert!(send_cmd(&mut ctrl, "PROT P").await.starts_with("200 "));
+
+        // A second independent TLS client (no control session ticket) from the
+        // same IP must be rejected with 425 when racing the passive data port.
+        let epsv = send_cmd(&mut ctrl, "EPSV").await;
+        let data_port = parse_epsv_port(&epsv);
+        ctrl.get_mut().write_all(b"RETR /Docs/secret.txt\r\n").await.unwrap();
+        ctrl.get_mut().flush().await.unwrap();
+        assert!(read_reply(&mut ctrl).await.starts_with("150 "));
+
+        let rogue_connector = test_tls_connector();
+        let rogue_tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, data_port)).await.unwrap();
+        let _ = rogue_connector.connect(ServerName::try_from("localhost").unwrap(), rogue_tcp).await;
+        let reply = read_reply(&mut ctrl).await;
+        assert!(reply.starts_with("425 "), "expected 425 without TLS session reuse, got {reply}");
+
+        // Resuming the control TLS session with the same connector succeeds.
+        let epsv = send_cmd(&mut ctrl, "EPSV").await;
+        let data_port = parse_epsv_port(&epsv);
+        ctrl.get_mut().write_all(b"RETR /Docs/secret.txt\r\n").await.unwrap();
+        ctrl.get_mut().flush().await.unwrap();
+        assert!(read_reply(&mut ctrl).await.starts_with("150 "));
+        let data_tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, data_port)).await.unwrap();
+        let mut data_tls = ctrl_connector
+            .connect(ServerName::try_from("localhost").unwrap(), data_tcp)
+            .await
+            .expect("resumed data TLS");
+        let mut content = Vec::new();
+        data_tls.read_to_end(&mut content).await.unwrap();
+        assert_eq!(content, b"must-resume-tls");
+        assert!(read_reply(&mut ctrl).await.starts_with("226 "));
+
+        server.stop();
+    }
+
+    #[tokio::test]
+    async fn tls_certificate_persists_per_install_and_rotates_on_new_password() {
+        let dir = tempfile::tempdir().unwrap();
+        let shared = dir.path().join("Shared");
+        std::fs::create_dir_all(&shared).unwrap();
+        let cert_path = dir.path().join("ftp-tls.enc");
+
+        let make_cfg = || {
+            let mut cfg = test_config(
+                vec![FtpFolder { name: "Shared".into(), path: shared.clone(), writable: false }],
+                true,
+            );
+            cfg.tls_store = Some(FtpTlsStore {
+                path: cert_path.clone(),
+                protector: Arc::new(crate::identity::PlainKeyProtector),
+            });
+            cfg
+        };
+
+        let s1 = FtpServer::start(make_cfg(), Arc::new(|| {})).await.unwrap();
+        let fp1 = s1.status().cert_fingerprint;
+        assert_eq!(fp1.len(), 64);
+        assert_eq!(format_cert_fingerprint(&fp1).split(':').count(), 32);
+        s1.stop();
+
+        // Restarting reuses the persisted install certificate.
+        let s2 = FtpServer::start(make_cfg(), Arc::new(|| {})).await.unwrap();
+        assert_eq!(s2.status().cert_fingerprint, fp1, "cert fingerprint must stay stable across restarts");
+
+        // Rotating credentials ("New password") rotates and persists a new cert too.
+        s2.rotate_credentials();
+        let fp2 = s2.status().cert_fingerprint;
+        assert_eq!(fp2.len(), 64);
+        assert_ne!(fp2, fp1, "New password must rotate the FTPS certificate");
+        s2.stop();
+
+        let s3 = FtpServer::start(make_cfg(), Arc::new(|| {})).await.unwrap();
+        assert_eq!(s3.status().cert_fingerprint, fp2, "rotated cert must persist");
+        s3.stop();
+    }
+
+    #[tokio::test]
+    async fn folder_removal_and_read_only_downgrade_disconnect_active_sessions() {
+        let dir = tempfile::tempdir().unwrap();
+        let rw = dir.path().join("Writable");
+        std::fs::create_dir_all(&rw).unwrap();
+
+        let server = FtpServer::start(
+            test_config(vec![FtpFolder { name: "Writable".into(), path: rw.clone(), writable: true }], false),
+            Arc::new(|| {}),
+        )
+        .await
+        .unwrap();
+        let status = server.status();
+
+        let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut ctrl = BufReader::new(tcp);
+        assert!(read_reply(&mut ctrl).await.starts_with("220 "));
+        assert!(send_cmd(&mut ctrl, &format!("USER {}", status.username)).await.starts_with("331 "));
+        assert!(send_cmd(&mut ctrl, &format!("PASS {}", status.password)).await.starts_with("230 "));
+
+        // Downgrading writable -> read-only cancels existing sessions immediately.
+        server.update_folders(vec![FtpFolder { name: "Writable".into(), path: rw.clone(), writable: false }]);
+        let mut line = String::new();
+        let _ = ctrl.get_mut().write_all(b"NOOP\r\n").await;
+        let _ = ctrl.get_mut().flush().await;
+        let n = tokio::time::timeout(Duration::from_secs(2), ctrl.read_line(&mut line))
+            .await
+            .expect("session should disconnect promptly")
+            .unwrap_or(0);
+        assert_eq!(n, 0, "downgraded session must be disconnected, got `{line}`");
+
+        // Reconnect and verify writes are now refused, then remove folder and confirm disconnect.
+        let tcp2 = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut ctrl2 = BufReader::new(tcp2);
+        assert!(read_reply(&mut ctrl2).await.starts_with("220 "));
+        assert!(send_cmd(&mut ctrl2, &format!("USER {}", status.username)).await.starts_with("331 "));
+        assert!(send_cmd(&mut ctrl2, &format!("PASS {}", status.password)).await.starts_with("230 "));
+        assert!(send_cmd(&mut ctrl2, "MKD /Writable/nope").await.starts_with("550 "));
+
+        server.update_folders(Vec::new());
+        let mut line2 = String::new();
+        let _ = ctrl2.get_mut().write_all(b"NOOP\r\n").await;
+        let _ = ctrl2.get_mut().flush().await;
+        let n2 = tokio::time::timeout(Duration::from_secs(2), ctrl2.read_line(&mut line2))
+            .await
+            .expect("session should disconnect on folder removal")
+            .unwrap_or(0);
+        assert_eq!(n2, 0, "folder removal must disconnect active sessions");
+
+        server.stop();
+    }
+
+    #[tokio::test]
+    async fn appe_rejects_hardlinked_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let rw = dir.path().join("Writable");
+        let outside = dir.path().join("outside.txt");
+        std::fs::create_dir_all(&rw).unwrap();
+        std::fs::write(&outside, b"untouched").unwrap();
+        if std::fs::hard_link(&outside, rw.join("linked.txt")).is_err() {
+            // Skip on filesystems that disallow hard links.
+            return;
+        }
+
+        let server = FtpServer::start(
+            test_config(vec![FtpFolder { name: "Writable".into(), path: rw.clone(), writable: true }], false),
+            Arc::new(|| {}),
+        )
+        .await
+        .unwrap();
+        let status = server.status();
+
+        let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut ctrl = BufReader::new(tcp);
+        assert!(read_reply(&mut ctrl).await.starts_with("220 "));
+        assert!(send_cmd(&mut ctrl, &format!("USER {}", status.username)).await.starts_with("331 "));
+        assert!(send_cmd(&mut ctrl, &format!("PASS {}", status.password)).await.starts_with("230 "));
+
+        let epsv = send_cmd(&mut ctrl, "EPSV").await;
+        let data_port = parse_epsv_port(&epsv);
+        ctrl.get_mut().write_all(b"APPE /Writable/linked.txt\r\n").await.unwrap();
+        ctrl.get_mut().flush().await.unwrap();
+        assert!(read_reply(&mut ctrl).await.starts_with("150 "));
+        let mut data = TcpStream::connect((Ipv4Addr::LOCALHOST, data_port)).await.unwrap();
+        let _ = data.write_all(b"-tampered").await;
+        let _ = data.shutdown().await;
+        drop(data);
+        let reply = read_reply(&mut ctrl).await;
+        assert!(reply.starts_with("550 "), "APPE on hardlink must fail with 550, got {reply}");
+        assert_eq!(std::fs::read(&outside).unwrap(), b"untouched");
+
+        server.stop();
+    }
+
+    #[test]
+    fn admitted_ftp_peer_rejects_cgnat_and_off_subnet_hosts() {
+        let lan_net = netdev::ipnet::IpNet::V4(
+            netdev::ipnet::Ipv4Net::new(Ipv4Addr::new(192, 168, 1, 10), 24).unwrap(),
+        );
+        let cgnat_net =
+            netdev::ipnet::IpNet::V4(netdev::ipnet::Ipv4Net::new(Ipv4Addr::new(100, 64, 10, 2), 16).unwrap());
+        let nets = filter_ftp_own_nets(vec![lan_net, cgnat_net]);
+        assert!(is_admitted_ftp_peer(IpAddr::V4(Ipv4Addr::new(192, 168, 1, 55)), &nets));
+        assert!(!is_admitted_ftp_peer(IpAddr::V4(Ipv4Addr::new(192, 168, 2, 55)), &nets));
+        assert!(!is_admitted_ftp_peer(IpAddr::V4(Ipv4Addr::new(10, 0, 0, 5)), &nets));
+        assert!(!is_admitted_ftp_peer(IpAddr::V4(Ipv4Addr::new(100, 64, 10, 9)), &nets));
+        assert!(!is_admitted_ftp_peer(IpAddr::V4(Ipv4Addr::new(100, 64, 10, 9)), &[cgnat_net]));
+        assert!(!is_admitted_ftp_peer(IpAddr::V4(Ipv4Addr::LOCALHOST), &nets));
+        assert!(!is_admitted_ftp_peer(IpAddr::V4(Ipv4Addr::new(8, 8, 8, 8)), &nets));
+    }
+
+    #[tokio::test]
+    async fn pre_auth_cap_and_unauthenticated_slowloris_do_not_defeat_idle_timeout() {
+        let dir = tempfile::tempdir().unwrap();
+        let shared = dir.path().join("Shared");
+        std::fs::create_dir_all(&shared).unwrap();
+
+        let mut cfg =
+            test_config(vec![FtpFolder { name: "Shared".into(), path: shared, writable: false }], false);
+        cfg.server_idle_timeout = Some(Duration::from_millis(250));
+        cfg.idle_timeout = Duration::from_secs(5);
+        let server = FtpServer::start(cfg, Arc::new(|| {})).await.unwrap();
+        let status = server.status();
+
+        // Open MAX_PRE_AUTH_PER_IP unauthenticated sockets.
+        let mut held = Vec::new();
+        for _ in 0..MAX_PRE_AUTH_PER_IP {
+            let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+            let mut r = BufReader::new(tcp);
+            assert!(read_reply(&mut r).await.starts_with("220 "));
+            held.push(r);
+        }
+        // Next unauthenticated socket from same IP is rejected immediately.
+        let mut extra = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut buf = [0u8; 32];
+        let n = tokio::time::timeout(Duration::from_secs(2), extra.read(&mut buf))
+            .await
+            .expect("extra pre-auth socket must close")
+            .unwrap_or(0);
+        assert_eq!(n, 0, "pre-auth per-IP cap must reject excess unauthenticated sockets");
+
+        // Even while unauthenticated sockets stay open, server idle timeout still fires.
+        let mut stopped = false;
+        for _ in 0..30 {
+            if !server.status().running {
+                stopped = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        assert!(stopped, "unauthenticated sockets must not keep server idle watchdog alive");
+        assert_eq!(server.status().ended, Some(FtpEnded::IdleTimeout));
+        drop(held);
+    }
+
+    #[tokio::test]
+    async fn slowloris_trickle_hits_absolute_pre_auth_deadline() {
+        let dir = tempfile::tempdir().unwrap();
+        let shared = dir.path().join("Shared");
+        std::fs::create_dir_all(&shared).unwrap();
+
+        let mut cfg =
+            test_config(vec![FtpFolder { name: "Shared".into(), path: shared, writable: false }], false);
+        cfg.idle_timeout = Duration::from_millis(300);
+        let server = FtpServer::start(cfg, Arc::new(|| {})).await.unwrap();
+        let status = server.status();
+
+        let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut ctrl = BufReader::new(tcp);
+        assert!(read_reply(&mut ctrl).await.starts_with("220 "));
+        ctrl.get_mut().write_all(b"NO").await.unwrap();
+        ctrl.get_mut().flush().await.unwrap();
+        tokio::time::sleep(Duration::from_millis(160)).await;
+        let _ = ctrl.get_mut().write_all(b"OP").await;
+        let _ = ctrl.get_mut().flush().await;
+        let reply = tokio::time::timeout(Duration::from_secs(2), read_reply(&mut ctrl))
+            .await
+            .expect("slowloris must time out");
+        assert!(reply.starts_with("421 "), "expected 421 timeout, got `{reply}`");
+        server.stop();
+    }
+
+    #[test]
+    fn auth_tracker_evicts_oldest_non_blocked_and_preserves_active_lockouts() {
+        let mut tracker = AuthTracker::new();
+        let t0 = Instant::now();
+        let attacker = IpAddr::V4(Ipv4Addr::new(192, 168, 1, 1));
+        for _ in 0..MAX_AUTH_FAILURES {
+            tracker.record_failure(attacker, t0);
+        }
+        assert!(tracker.is_blocked(attacker, t0));
+
+        // Fill remaining slots with 1-failure non-blocked entries.
+        let oldest_non_blocked = IpAddr::V4(Ipv4Addr::new(192, 168, 2, 1));
+        tracker.record_failure(oldest_non_blocked, t0 + Duration::from_millis(1));
+        for i in 2..MAX_TRACKED_AUTH_IPS {
+            let ip = IpAddr::V4(Ipv4Addr::new(192, 168, 2 + (i / 250) as u8, (i % 250) as u8));
+            tracker.record_failure(ip, t0 + Duration::from_millis(i as u64));
+        }
+
+        // Adding another IP evicts `oldest_non_blocked`, NOT `attacker`.
+        let newcomer = IpAddr::V4(Ipv4Addr::new(192, 168, 99, 1));
+        tracker.record_failure(newcomer, t0 + Duration::from_millis(500));
+        assert!(tracker.is_blocked(attacker, t0 + Duration::from_millis(500)));
+        assert!(!tracker.failures.contains_key(&oldest_non_blocked));
+
+        // If every slot is actively blocked, a newcomer is throttled without evicting any lockout.
+        let mut full_blocked = AuthTracker::new();
+        for i in 0..MAX_TRACKED_AUTH_IPS {
+            let ip = IpAddr::V4(Ipv4Addr::new(10, 0, (i / 250) as u8, (i % 250) as u8 + 1));
+            for _ in 0..MAX_AUTH_FAILURES {
+                full_blocked.record_failure(ip, t0);
+            }
+        }
+        let extra = IpAddr::V4(Ipv4Addr::new(10, 99, 99, 99));
+        assert!(full_blocked.record_failure(extra, t0));
+        assert!(full_blocked.is_blocked(IpAddr::V4(Ipv4Addr::new(10, 0, 0, 1)), t0));
+    }
+
+    #[tokio::test]
+    async fn staging_guard_blocks_case_variants_on_all_verbs_and_sweeps_orphans_at_start() {
+        let dir = tempfile::tempdir().unwrap();
+        let rw = dir.path().join("Writable");
+        std::fs::create_dir_all(&rw).unwrap();
+        let orphan = rw.join(".nectarlink-ftp-part-0123456789abcdef");
+        let keep = rw.join("keep.txt");
+        std::fs::write(&orphan, b"stale").unwrap();
+        std::fs::write(&keep, b"good").unwrap();
+
+        let server = FtpServer::start(
+            test_config(vec![FtpFolder { name: "Writable".into(), path: rw.clone(), writable: true }], false),
+            Arc::new(|| {}),
+        )
+        .await
+        .unwrap();
+        assert!(!orphan.exists(), "orphan staging file must be swept on start");
+        assert!(keep.exists(), "user files must never be swept");
+
+        let status = server.status();
+        let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut ctrl = BufReader::new(tcp);
+        assert!(read_reply(&mut ctrl).await.starts_with("220 "));
+        assert!(send_cmd(&mut ctrl, &format!("USER {}", status.username)).await.starts_with("331 "));
+        assert!(send_cmd(&mut ctrl, &format!("PASS {}", status.password)).await.starts_with("230 "));
+
+        for cmd in [
+            "MKD /Writable/.NECTARLINK",
+            "STOR /Writable/.NeCtArLiNk-foo",
+            "RETR /Writable/.NECTARLINK-ftp-part-0123456789abcdef",
+            "DELE /Writable/.NECTARLINK-x",
+            "STOR /Writable/CONIN$",
+            "STOR /Writable/CONOUT$",
+            "STOR /Writable/CLOCK$",
+            "STOR /Writable/COM\u{00B9}",
+            "STOR /Writable/LPT\u{00B2}.txt",
+        ] {
+            let reply = send_cmd(&mut ctrl, cmd).await;
+            assert!(reply.starts_with("550 "), "expected 550 for `{cmd}`, got `{reply}`");
+        }
+        assert!(send_cmd(&mut ctrl, "RNFR /Writable/keep.txt").await.starts_with("350 "));
+        assert!(send_cmd(&mut ctrl, "RNTO /Writable/.NECTARLINK-hidden").await.starts_with("550 "));
+
+        server.stop();
+    }
+
+    #[tokio::test]
+    async fn upload_caps_ready_before_150_rest_appe_and_blocked_data_dir() {
+        let dir = tempfile::tempdir().unwrap();
+        let rw = dir.path().join("Writable");
+        let data_dir = rw.join("nectarlink_data");
+        let many = rw.join("many");
+        std::fs::create_dir_all(&data_dir).unwrap();
+        std::fs::create_dir_all(&many).unwrap();
+        std::fs::write(data_dir.join("identity.key"), b"private-key").unwrap();
+        std::fs::write(rw.join("existing.txt"), b"hello").unwrap();
+        for i in 0..=MAX_STAT_ENTRIES {
+            std::fs::write(many.join(format!("f{i:04}.txt")), b"x").unwrap();
+        }
+
+        let mut cfg =
+            test_config(vec![FtpFolder { name: "Writable".into(), path: rw.clone(), writable: true }], false);
+        cfg.max_upload_bytes = 600;
+        cfg.max_session_upload_bytes = 900;
+        cfg.max_total_upload_bytes = 1200;
+        cfg.blocked_paths = vec![data_dir.clone()];
+        let server = FtpServer::start(cfg, Arc::new(|| {})).await.unwrap();
+        let status = server.status();
+
+        let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut ctrl = BufReader::new(tcp);
+        assert!(read_reply(&mut ctrl).await.starts_with("220 "));
+        assert!(send_cmd(&mut ctrl, &format!("USER {}", status.username)).await.starts_with("331 "));
+        assert!(send_cmd(&mut ctrl, &format!("PASS {}", status.password)).await.starts_with("230 "));
+
+        // F11: without PASV/EPSV, commands must return 425 immediately (never 150 first).
+        assert!(send_cmd(&mut ctrl, "LIST /Writable").await.starts_with("425 "));
+        assert!(send_cmd(&mut ctrl, "RETR /Writable/existing.txt").await.starts_with("425 "));
+        assert!(send_cmd(&mut ctrl, "STOR /Writable/a.bin").await.starts_with("425 "));
+        assert!(send_cmd(&mut ctrl, "APPE /Writable/existing.txt").await.starts_with("425 "));
+
+        // F14: REST > 0 + APPE must return 504.
+        assert!(send_cmd(&mut ctrl, "REST 5").await.starts_with("350 "));
+        assert!(send_cmd(&mut ctrl, "APPE /Writable/existing.txt").await.starts_with("504 "));
+
+        // F11: STAT on a directory exceeding MAX_STAT_ENTRIES returns 550.
+        assert!(send_cmd(&mut ctrl, "STAT /Writable/many").await.starts_with("550 "));
+
+        // F13: blocked_paths (NectarLink data_dir) is inaccessible and hidden.
+        assert!(send_cmd(&mut ctrl, "CWD /Writable/nectarlink_data").await.starts_with("550 "));
+        assert!(send_cmd(&mut ctrl, "RETR /Writable/nectarlink_data/identity.key").await.starts_with("550 "));
+        assert!(send_cmd(&mut ctrl, "STOR /Writable/nectarlink_data/pwn.txt").await.starts_with("550 "));
+
+        // F11: per-session upload cap (900 bytes): 500 succeeds, second 500 fails with 552.
+        let epsv = send_cmd(&mut ctrl, "EPSV").await;
+        let data_port = parse_epsv_port(&epsv);
+        ctrl.get_mut().write_all(b"STOR /Writable/p1.bin\r\n").await.unwrap();
+        ctrl.get_mut().flush().await.unwrap();
+        assert!(read_reply(&mut ctrl).await.starts_with("150 "));
+        let mut data = TcpStream::connect((Ipv4Addr::LOCALHOST, data_port)).await.unwrap();
+        data.write_all(&[b'a'; 500]).await.unwrap();
+        data.shutdown().await.unwrap();
+        drop(data);
+        assert!(read_reply(&mut ctrl).await.starts_with("226 "));
+
+        let epsv = send_cmd(&mut ctrl, "EPSV").await;
+        let data_port = parse_epsv_port(&epsv);
+        ctrl.get_mut().write_all(b"STOR /Writable/p2.bin\r\n").await.unwrap();
+        ctrl.get_mut().flush().await.unwrap();
+        assert!(read_reply(&mut ctrl).await.starts_with("150 "));
+        let mut data = TcpStream::connect((Ipv4Addr::LOCALHOST, data_port)).await.unwrap();
+        let _ = data.write_all(&[b'b'; 500]).await;
+        let _ = data.shutdown().await;
+        drop(data);
+        assert!(read_reply(&mut ctrl).await.starts_with("552 "));
+        assert!(!rw.join("p2.bin").exists());
+
+        // Second session hits server-wide max_total_upload_bytes (1200): 500 ok (total 1000), 300 fails (552).
+        let tcp2 = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut ctrl2 = BufReader::new(tcp2);
+        assert!(read_reply(&mut ctrl2).await.starts_with("220 "));
+        assert!(send_cmd(&mut ctrl2, &format!("USER {}", status.username)).await.starts_with("331 "));
+        assert!(send_cmd(&mut ctrl2, &format!("PASS {}", status.password)).await.starts_with("230 "));
+
+        let epsv = send_cmd(&mut ctrl2, "EPSV").await;
+        let data_port = parse_epsv_port(&epsv);
+        ctrl2.get_mut().write_all(b"STOR /Writable/p3.bin\r\n").await.unwrap();
+        ctrl2.get_mut().flush().await.unwrap();
+        assert!(read_reply(&mut ctrl2).await.starts_with("150 "));
+        let mut data = TcpStream::connect((Ipv4Addr::LOCALHOST, data_port)).await.unwrap();
+        data.write_all(&[b'c'; 500]).await.unwrap();
+        data.shutdown().await.unwrap();
+        drop(data);
+        assert!(read_reply(&mut ctrl2).await.starts_with("226 "));
+
+        let epsv = send_cmd(&mut ctrl2, "EPSV").await;
+        let data_port = parse_epsv_port(&epsv);
+        ctrl2.get_mut().write_all(b"STOR /Writable/p4.bin\r\n").await.unwrap();
+        ctrl2.get_mut().flush().await.unwrap();
+        assert!(read_reply(&mut ctrl2).await.starts_with("150 "));
+        let mut data = TcpStream::connect((Ipv4Addr::LOCALHOST, data_port)).await.unwrap();
+        let _ = data.write_all(&[b'd'; 300]).await;
+        let _ = data.shutdown().await;
+        drop(data);
+        assert!(read_reply(&mut ctrl2).await.starts_with("552 "));
+        assert!(!rw.join("p4.bin").exists());
 
         server.stop();
     }

@@ -6400,13 +6400,19 @@ impl Node {
 
     /// Returns the current non-loopback LAN IP addresses of all online paired
     /// devices (used to restrict LAN FTP connections to paired phones).
+    /// Excludes `100.64.0.0/10` (CGNAT/tailnet) so carrier CGNAT peers are never
+    /// treated as local LAN peers.
     pub fn paired_lan_ips(&self) -> Vec<std::net::IpAddr> {
         let sessions: Vec<Arc<Session>> = lock(&self.shared.sessions).values().cloned().collect();
         let mut ips = Vec::new();
         for session in sessions {
             for addr in session.remote_ip_addrs() {
                 let ip = addr.ip().to_canonical();
-                if !ip.is_loopback() && self.shared.is_lan_peer_ip(&session.peer, ip) && !ips.contains(&ip) {
+                if !ip.is_loopback()
+                    && !crate::session::is_tailnet_ip(ip)
+                    && self.shared.is_lan_peer_ip(&session.peer, ip)
+                    && !ips.contains(&ip)
+                {
                     ips.push(ip);
                 }
             }
