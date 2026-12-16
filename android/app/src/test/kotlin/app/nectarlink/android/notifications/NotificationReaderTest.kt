@@ -106,4 +106,46 @@ class NotificationReaderTest {
         assertEquals("Bob", mirrored!!.title)
         assertEquals("Fallback text", mirrored.text)
     }
+
+    @Test
+    fun `NotificationActions targetFrom skips null entries in actions and remoteInputs`() {
+        val context = RuntimeEnvironment.getApplication()
+        val intent = PendingIntent.getBroadcast(
+            context,
+            0,
+            Intent("app.nectarlink.test.ACTION"),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        val archiveAction = Notification.Action.Builder(null, "Archive", intent).build()
+        val freeForm = RemoteInput.Builder("reply").setAllowFreeFormInput(true).build()
+        val replyAction = Notification.Action.Builder(null, "Reply", intent)
+            .addRemoteInput(freeForm)
+            .build()
+        val remoteInputsField = Notification.Action::class.java.getDeclaredField("mRemoteInputs")
+            .apply { isAccessible = true }
+        remoteInputsField.set(replyAction, arrayOf(null, freeForm))
+
+        val notification = Notification().apply {
+            actions = arrayOf(null, archiveAction, replyAction)
+        }
+
+        val target = NotificationActions.targetFrom(context, sbn(notification))
+        assertNotNull(target)
+        assertEquals(listOf(1, 2), target!!.actions.map { it.index })
+        assertNull(NotificationActions.resolve(target.actions, "0", null))
+        assertEquals("Archive", NotificationActions.resolve(target.actions, "1", null)?.title)
+        assertEquals("Reply", NotificationActions.resolve(target.actions, "2:reply", "Hello")?.title)
+    }
+
+    @Test
+    fun `callerName and callerPhoto handle null extras without throwing`() {
+        val context = RuntimeEnvironment.getApplication()
+        val reader = NotificationReader(context)
+        val notification = Notification().apply {
+            extras = null
+        }
+
+        assertNull(reader.callerName(sbn(notification)))
+        assertNull(reader.callerPhoto(sbn(notification)))
+    }
 }

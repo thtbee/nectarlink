@@ -513,13 +513,16 @@ internal class NotificationReader(private val context: Context) {
     /** Who's calling, for a call notification (#434): CallStyle's caller, else its title. */
     fun callerName(sbn: StatusBarNotification): String? {
         val n = sbn.notification ?: return null
-        return app.nectarlink.android.calls.AppCalls.callerName(n) ?: (n.extras ?: Bundle.EMPTY).text(Notification.EXTRA_TITLE)
+        val extras = n.extras
+        return (if (extras != null) app.nectarlink.android.calls.AppCalls.callerName(n) else null)
+            ?: (extras ?: Bundle.EMPTY).text(Notification.EXTRA_TITLE)
     }
 
     /** The caller's photo for a call notification (#434): CallStyle's caller, else the large icon. */
     fun callerPhoto(sbn: StatusBarNotification): ByteArray? {
-        val n = sbn.notification
-        val icon = app.nectarlink.android.calls.AppCalls.callerIcon(n) ?: n.getLargeIcon()
+        val n = sbn.notification ?: return null
+        val icon = (if (n.extras != null) app.nectarlink.android.calls.AppCalls.callerIcon(n) else null)
+            ?: n.getLargeIcon()
         return avatarFromIcon(icon, postingUid(sbn))
     }
 
