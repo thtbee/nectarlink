@@ -28,17 +28,33 @@ Window {
         | (hasActivity && !yielding && !briefHidden ? 0 : Qt.WindowTransparentForInput)
     color: "transparent"
 
-    readonly property int availW: Screen.desktopAvailableWidth > 0 ? Screen.desktopAvailableWidth : 1920
-    readonly property int availH: Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight : 1080
+    readonly property bool anchoredPosition: !inMenuBar && !onWayland
+    readonly property var primaryScreen: Qt.application.screens.length > 0 ? Qt.application.screens[0] : null
+    readonly property int availW: primaryScreen && primaryScreen.desktopAvailableWidth > 0
+        ? primaryScreen.desktopAvailableWidth
+        : (Screen.desktopAvailableWidth > 0 ? Screen.desktopAvailableWidth : 1920)
+    readonly property int availH: primaryScreen && primaryScreen.desktopAvailableHeight > 0
+        ? primaryScreen.desktopAvailableHeight
+        : (Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight : 1080)
 
     // The work area (the screen minus the taskbar, wherever the taskbar is). Qt only knows
-    // its size, so the OS reports the position; refreshed when the work area changes.
+    // its size, so the OS reports the position; refreshed when the work area, scale or screens change.
     property var workArea: AppController.workArea()
-    readonly property int workAreaKey: Screen.desktopAvailableWidth * 100000 + Screen.desktopAvailableHeight
-    onWorkAreaKeyChanged: workArea = AppController.workArea()
-    readonly property real dpr: Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1
-    readonly property real areaX: workArea && workArea.width ? workArea.x / dpr : Screen.virtualX
-    readonly property real areaY: workArea && workArea.height ? workArea.y / dpr : Screen.virtualY
+    readonly property int workAreaKey: availW * 100000 + availH
+    function refreshWorkArea() {
+        workArea = AppController.workArea()
+    }
+    onWorkAreaKeyChanged: refreshWorkArea()
+    // workArea comes from the primary monitor (SPI_GETWORKAREA on Windows), so divide by
+    // the primary screen's DPR rather than whichever screen Qt momentarily reports (#1507).
+    readonly property real dpr: primaryScreen && primaryScreen.devicePixelRatio > 0
+        ? primaryScreen.devicePixelRatio
+        : (Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1)
+    onDprChanged: refreshWorkArea()
+    readonly property real fallbackX: primaryScreen ? primaryScreen.virtualX : Screen.virtualX
+    readonly property real fallbackY: primaryScreen ? primaryScreen.virtualY : Screen.virtualY
+    readonly property real areaX: workArea && workArea.width ? workArea.x / dpr : fallbackX
+    readonly property real areaY: workArea && workArea.height ? workArea.y / dpr : fallbackY
     readonly property real areaW: workArea && workArea.width ? workArea.width / dpr : availW
     readonly property real areaH: workArea && workArea.height ? workArea.height / dpr : availH
 
@@ -666,13 +682,27 @@ Window {
     }
     onInMenuBarChanged: closePanel()
     onRingingChanged: {
-        if (!inMenuBar)
+        if (inMenuBar) {
+            if (!ringing) {
+                panelForRing = false
+            } else if (AppController.menuBarItemShown()) {
+                placePanel()
+                panelForRing = true
+            }
             return
-        if (!ringing) {
-            panelForRing = false
-        } else if (AppController.menuBarItemShown()) {
-            placePanel()
-            panelForRing = true
+        }
+        // Answered while the pointer is on the call pill over a window: claim it so
+        // controls stay clickable until the pointer leaves instead of going click-through
+        // under the cursor (#1507).
+        if (!ringing && stepAside && cover === 1
+            && (pillHover.hovered || pointerIn(toWindow(pillInputRect(position, baseSize.width, baseSize.height, true, atBottom)), 12))) {
+            awayMs = 0
+            restedMs = 0
+            claimed = true
+        }
+        if (islandReady && visible && anchoredPosition) {
+            driftRetries = 0
+            Qt.callLater(restorePosition)
         }
     }
     Connections {
@@ -760,17 +790,62 @@ Window {
         if (!visible) {
             keepTimer.stop()
             keptForMinutes = false
+            dropInAnim.stop()
+            dropSlide.y = 0
         }
         if (visible) {
+            if (anchoredPosition) {
+                driftRetries = 0
+                refreshWorkArea()
+                restorePosition()
+                Qt.callLater(restorePosition)
+            }
             Qt.callLater(() => AppController.styleShelfWindow())
             if (!Theme.reduceMotion) {
                 dropInAnim.restart()
                 transitionSettle.restart()
+            } else {
+                dropSlide.y = 0
+            }
+        }
+    }
+    onFlagsChanged: {
+        if (islandReady && visible && anchoredPosition) {
+            driftRetries = 0
+            Qt.callLater(() => {
+                if (islandWin.visible && islandWin.anchoredPosition) {
+                    islandWin.restorePosition()
+                    AppController.styleShelfWindow()
+                }
+            })
+        }
+    }
+    onScreenChanged: {
+        if (!islandReady)
+            return
+        refreshWorkArea()
+        if (anchoredPosition) {
+            driftRetries = 0
+            Qt.callLater(restorePosition)
+        }
+    }
+    Connections {
+        target: Qt.application
+        function onScreensChanged() {
+            if (!islandWin.islandReady)
+                return
+            islandWin.refreshWorkArea()
+            if (islandWin.anchoredPosition) {
+                islandWin.driftRetries = 0
+                Qt.callLater(islandWin.restorePosition)
             }
         }
     }
 
     Component.onCompleted: {
+        islandReady = true
+        if (anchoredPosition && !onPrimaryScreen())
+            screen = primaryScreen
         AppController.styleShelfWindow()
         lastNotificationAlertRevision = NotificationList.alertRevision
         AppController.setIslandTakesAlerts(takesAlerts)
@@ -778,6 +853,10 @@ Window {
         Qt.callLater(() => {
             recomputeMedia()
             recomputeTransfer()
+            if (islandWin.anchoredPosition) {
+                islandWin.refreshWorkArea()
+                islandWin.restorePosition()
+            }
             AppController.styleShelfWindow()
         })
     }
@@ -905,7 +984,14 @@ Window {
         interval: islandWin.peekMs
         onTriggered: islandWin.peeking = false
     }
-    onModeChanged: if (mode !== "idle" && mode !== "ready") peek()
+    onModeChanged: {
+        if (mode !== "idle" && mode !== "ready")
+            peek()
+        if (islandReady && visible && anchoredPosition) {
+            driftRetries = 0
+            Qt.callLater(restorePosition)
+        }
+    }
     onMediaTitleChanged: if (mode === "media" && mediaTitle.length > 0) peek()
     onTransferJustFinishedChanged: if (transferJustFinished) peek()
     onNotificationToastActiveChanged: {
@@ -917,7 +1003,9 @@ Window {
         }
     }
 
-    readonly property bool expanded: pillHover.hovered || ringing || inMenuBar
+    // A click-through yielding pill cannot take hover events; gate pillHover.hovered
+    // so toggling WindowTransparentForInput while hovered never leaves it stuck open (#1507).
+    readonly property bool expanded: (pillHover.hovered && !yielding) || ringing || inMenuBar
     readonly property size closedPill: Qt.size(340, 40)
     readonly property size openPill: Qt.size(380, 88)
     // Small while it makes way: what's on, without the words and buttons.
@@ -943,13 +1031,60 @@ Window {
         const y1 = Math.min(height, Math.ceil((r.y + r.height) * islandScale))
         return Qt.rect(x0, y0, x1 - x0, y1 - y0)
     }
+    property bool islandReady: false
+    property int positionRevision: 0
+    property bool correctingPosition: false
+    property int driftRetries: 0
+    readonly property int targetX: Math.round(inMenuBar ? panelAt.x
+        : position === "left" ? areaX + 6
+        : (position === "right" ? areaX + areaW - width - 6 : areaX + Math.round((areaW - width) / 2)))
+    readonly property int targetY: Math.round(inMenuBar ? panelAt.y
+        : atBottom ? areaY + areaH - height - 8 : areaY + 8)
+
+    function onPrimaryScreen() {
+        return !primaryScreen || !screen || screen.name === primaryScreen.name
+    }
+
+    // Re-assert the anchored spot if the OS or Qt moves the native window without
+    // changing any QML binding input (#1507). Bumping positionRevision re-evaluates
+    // the x/y bindings without breaking them or triggering the slide Behavior.
+    function restorePosition() {
+        if (!anchoredPosition || slideXAnim.running || correctingPosition)
+            return
+        if (!onPrimaryScreen()) {
+            screen = primaryScreen
+            refreshWorkArea()
+        }
+        if (x === targetX && y === targetY) {
+            driftRetries = 0
+            return
+        }
+        if (driftRetries >= 4)
+            return
+        driftRetries++
+        correctingPosition = true
+        try {
+            positionRevision++
+        } finally {
+            correctingPosition = false
+        }
+    }
+
+    onTargetXChanged: driftRetries = 0
+    onTargetYChanged: driftRetries = 0
+    onXChanged: {
+        if (islandReady && anchoredPosition && !slideXAnim.running && !correctingPosition && x !== targetX)
+            Qt.callLater(restorePosition)
+    }
+    onYChanged: {
+        if (islandReady && anchoredPosition && !correctingPosition && y !== targetY)
+            Qt.callLater(restorePosition)
+    }
+
     width: Math.round(baseSize.width * islandScale)
     height: Math.round(baseSize.height * islandScale)
-    x: inMenuBar ? panelAt.x
-        : position === "left" ? areaX + 6
-        : (position === "right" ? areaX + areaW - width - 6 : areaX + Math.round((areaW - width) / 2))
-    y: inMenuBar ? panelAt.y
-        : atBottom ? Math.round(areaY + areaH - height - 8) : Math.round(areaY + 8)
+    x: positionRevision >= 0 ? targetX : targetX
+    y: positionRevision >= 0 ? targetY : targetY
     onPositionChanged: {
         if (layerShellActive)
             AppController.styleShelfWindow()
@@ -969,8 +1104,13 @@ Window {
     }
     Behavior on x {
         enabled: !Theme.reduceMotion && islandWin.visible && islandWin.hasActivity && !islandWin.onWayland
-            && !islandWin.inMenuBar
-        NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+            && !islandWin.inMenuBar && !islandWin.correctingPosition
+        NumberAnimation {
+            id: slideXAnim
+            duration: 280
+            easing.type: Easing.OutCubic
+            onRunningChanged: if (!running && islandWin.anchoredPosition) Qt.callLater(islandWin.restorePosition)
+        }
     }
 
     // The window has room for the open pill. Only the pill takes the pointer;

@@ -432,7 +432,9 @@ pub fn apply_no_activate_style_by_title(title: &str) {
     unsafe {
         let ex = GetWindowLongW(cur, GWL_EXSTYLE) as u32;
         let wanted = ex | WS_EX_NOACTIVATE.0 | WS_EX_TOOLWINDOW.0 | WS_EX_TOPMOST.0;
-        let _ = SetWindowLongW(cur, GWL_EXSTYLE, wanted as i32);
+        if wanted != ex {
+            let _ = SetWindowLongW(cur, GWL_EXSTYLE, wanted as i32);
+        }
         let _ = SetWindowPos(cur, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
 }

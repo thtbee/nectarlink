@@ -40,6 +40,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Nectar Island stays in its place during calls.** On Windows it could move to the left side of
+  the screen during a call and stay there, in the way, with its buttons out of reach. It now goes
+  back to its spot whenever something moves it, and its call buttons stay clickable when a call is
+  answered with the pointer on it ([#1507](https://github.com/thtbee/nectarlink/issues/1507)).
 - **The Wireless debugging pairing notification stays on its own.** On ColorOS and other phones
   that fold an app's notifications together, it went into a group with NectarLink's others, where
   **Enter code** couldn't be reached
