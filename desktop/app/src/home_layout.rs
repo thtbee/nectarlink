@@ -268,7 +268,6 @@ impl Catalog {
             spec("localSend", &[Size::M], false, true, &[]),
             spec("call", &[Size::M], true, false, &[]),
             spec("webcam", SM, true, false, &[]),
-            spec("sendQueue", SM, true, false, &[]),
             spec("transfers", SM, true, false, &[]),
         ];
 
@@ -291,7 +290,6 @@ impl Catalog {
             cards: vec![
                 live("call"),
                 live("webcam"),
-                live("sendQueue"),
                 live("transfers"),
                 Card::new("device", 0, Size::M),
                 with_items(Card::new("phoneControls", 1, Size::M), PHONE_CONTROLS),
@@ -1266,7 +1264,7 @@ mod tests {
     use serde_json::json;
 
     /// The cards that show only while something is going on, in the default's order.
-    const LIVE: [&str; 4] = ["call", "webcam", "sendQueue", "transfers"];
+    const LIVE: [&str; 3] = ["call", "webcam", "transfers"];
 
     /// The cases the Android app runs too.
     const CASES: &str = include_str!("../../../docs/design/home-layout-cases.json");
@@ -1507,7 +1505,6 @@ mod tests {
             [
                 "call",
                 "webcam",
-                "sendQueue",
                 "transfers",
                 "device",
                 "phoneControls",
@@ -2139,7 +2136,7 @@ mod tests {
     #[test]
     fn the_catalog_json_names_every_card_and_the_default() {
         let parsed: Value = serde_json::from_str(&catalog_json(&Catalog::phone())).unwrap();
-        assert_eq!(parsed["cards"].as_array().unwrap().len(), 13);
+        assert_eq!(parsed["cards"].as_array().unwrap().len(), 12);
         assert_eq!(parsed["cards"][0]["id"], "device");
         assert_eq!(parsed["default"]["cards"][0]["id"], "call");
         assert_eq!(parsed["maxLanes"], 3);
@@ -2190,9 +2187,9 @@ mod tests {
         // Every column again: wide for an older build.
         let back = moved.apply(&place("transfers", 0, 0, 12), &catalog).unwrap();
         assert!(back.card("transfers").unwrap().wide);
-        // Their sizes: the transfers, the queue and the webcam have Small;
+        // Their sizes: transfers and the webcam have Small;
         // the call has one size.
-        for id in ["webcam", "sendQueue", "transfers"] {
+        for id in ["webcam", "transfers"] {
             let small = start.apply(&Op::SetSize { card: id.into(), size: Size::S }, &catalog).unwrap();
             assert_eq!(small.card(id).unwrap().size, Size::S, "{id}");
             assert_eq!(start.apply(&Op::SetSize { card: id.into(), size: Size::L }, &catalog), None, "{id}");
@@ -2226,7 +2223,6 @@ mod tests {
             [
                 "call 0 12",
                 "webcam 0 12",
-                "sendQueue 0 12",
                 "transfers 0 12",
                 "device 0 7",
                 "phoneControls 0 5",
@@ -2261,7 +2257,7 @@ mod tests {
         ] });
         let layout = HomeLayout::from_value(&lanes, &catalog).unwrap();
         let ids: Vec<&str> = layout.cards.iter().map(|c| c.id.as_str()).collect();
-        assert_eq!(ids[..LIVE.len() + 1], ["call", "webcam", "sendQueue", "transfers", "notifications"]);
+        assert_eq!(ids[..LIVE.len() + 1], ["call", "webcam", "transfers", "notifications"]);
         for id in LIVE {
             assert_eq!((layout.card(id).unwrap().x, layout.card(id).unwrap().w), (0, GRID_COLUMNS), "{id}");
         }
@@ -2274,10 +2270,9 @@ mod tests {
         let catalog = Catalog::phone();
         let mut layout = catalog.default.clone();
         for op in [
-            place("transfers", 12, 7, 5),
+            place("transfers", 11, 7, 5),
             Op::SetSize { card: "transfers".into(), size: Size::S },
             place("call", 4, 0, 7),
-            place("sendQueue", 8, 0, 7),
             Op::SetSize { card: "webcam".into(), size: Size::S },
         ] {
             layout = layout.apply(&op, &catalog).unwrap_or_else(|| panic!("{op:?} changes the layout"));
@@ -2288,5 +2283,17 @@ mod tests {
         seen.cards.iter_mut().for_each(|c| c.fresh = true);
         assert!(seen.clear_fresh());
         assert_eq!(seen, layout);
+    }
+
+    #[test]
+    fn legacy_saved_layout_drops_removed_send_queue_card() {
+        let catalog = Catalog::phone();
+        let saved = json!({ "v": 1, "columns": 2, "grid": 12, "cards": [
+            { "id": "sendQueue", "lane": 0, "size": "m", "x": 0, "w": 12 },
+            { "id": "device", "lane": 0, "size": "m", "x": 0, "w": 7 }
+        ] });
+        let layout = HomeLayout::from_value(&saved, &catalog).unwrap();
+        assert!(layout.card("sendQueue").is_none());
+        assert!(layout.card("device").is_some());
     }
 }

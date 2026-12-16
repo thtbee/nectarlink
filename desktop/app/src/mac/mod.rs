@@ -229,6 +229,12 @@ unsafe extern "C" {
     /// `mac_window.mm`: makes the window titled `title` an overlay (above
     /// others, on every Space, kept when the app isn't active).
     pub(crate) fn nl_mac_style_overlay_window(title: *const std::ffi::c_char, non_activating: bool);
+    /// `mac_window.mm`: frontmost external application's PID, or 0 if ours.
+    pub(crate) fn nl_mac_frontmost_external_pid() -> i32;
+    /// `mac_window.mm`: whether the external application with `pid` is still running.
+    pub(crate) fn nl_mac_pid_alive(pid: i32) -> bool;
+    /// `mac_window.mm`: activates the external application with `pid`.
+    pub(crate) fn nl_mac_activate_pid(pid: i32) -> bool;
     /// `mac_status_item.mm`: what the menu bar item shows while something is
     /// live (`glyph` is a `menu_bar_island::Glyph`), and its tooltip.
     pub(crate) fn nl_mac_status_item_set_live(

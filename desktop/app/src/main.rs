@@ -76,6 +76,7 @@ mod notifications;
 mod obs;
 mod otp;
 mod palette;
+mod paste;
 mod pc_audio_stream;
 mod pc_battery;
 mod pc_mirror;

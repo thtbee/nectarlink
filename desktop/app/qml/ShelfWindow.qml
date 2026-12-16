@@ -44,8 +44,8 @@ Window {
     // trigger. Once it takes focus (a click in the search box), it closes like
     // a Shelf opened any other way, so typing doesn't depend on the pointer.
     readonly property bool edgeCanDismiss: edgeOpened && !wasActive && !keepOpen && !nativeDragActive
-        && !deviceMenu.opened && !clipMenu.opened && !clearMenu.opened && !clearSheet.opened
-        && !editSheet.opened && !headerMove.active && !resizeGrip.pressed
+        && !deviceMenu.opened && !clipMenu.opened && !sendClipMenu.opened && !clearMenu.opened
+        && !clearSheet.opened && !editSheet.opened && !headerMove.active && !resizeGrip.pressed
     property bool trackingGeometry: false
     property bool geometryDirty: false
     readonly property var controls: JSON.parse(Preferences.shelfControls || "{}")
@@ -54,6 +54,7 @@ Window {
     readonly property bool autoClosePending: autoCloseTimer.running
     readonly property bool showClipDevice: controls.showClipDevice !== false
     readonly property bool pinnedCollapsed: Boolean(controls.pinnedCollapsed)
+    readonly property bool pasteOnDoubleClick: controls.pasteOnDoubleClick !== false
     onPinnedCollapsedChanged: {
         if (pinnedCollapsed) {
             historyList.draggingId = ""
@@ -191,10 +192,29 @@ Window {
             dismiss()
     }
 
+    function pasteHistoryClip(id) {
+        cancelAutoClose()
+        const clipId = id ? String(id) : ""
+        if (!pasteOnDoubleClick) {
+            if (clipId.length > 0)
+                copyHistoryClip(clipId)
+            else
+                AppController.activateShelfItem("clip", "copy", "")
+            return
+        }
+        const outcome = AppController.pasteClipboardHistory(clipId)
+        if (outcome === "pasted" && !keepOpen)
+            dismiss()
+        else if (outcome === "copied" && controls.closeOnCopy && !keepOpen)
+            dismiss()
+    }
+
     property bool keepOpen: false
     property bool wasActive: false
     property bool closing: false
     property bool nativeDragActive: false
+    property var draggingClip: null
+    property bool deviceDropHover: false
     property bool nativeFocusGrabSupported: false
     // A press outside it is still held: it may be a file on its way in.
     property bool heldAway: false
@@ -328,7 +348,7 @@ Window {
     // While the press is held, and while a drag is still over it (the drop
     // lands just after the button comes up), nothing changes.
     function checkHeldAway() {
-        if (!heldAway || AppController.shelfPointerHeld() || shelfDropArea.containsDrag)
+        if (!heldAway || AppController.shelfPointerHeld() || shelfDropArea.containsDrag || deviceDropHover)
             return
         heldAway = false
         if (active || keepOpen)
@@ -340,6 +360,10 @@ Window {
     }
 
     function acceptDrop(urls, text) {
+        acceptDropToDevices(urls, text, null)
+    }
+
+    function acceptDropToDevices(urls, text, deviceIds) {
         if (heldAway)
             droppedWhileHeld = true
         else if (autoClosePending) {
@@ -348,7 +372,7 @@ Window {
                 keptByDrop = true
         }
         if (urls.length > 0 || text.trim().length > 0)
-            queueSendToPhone(urls, text, "")
+            queueSendToPhone(urls, text, "", "", deviceIds)
     }
 
     function dismiss() {
@@ -359,6 +383,13 @@ Window {
         saveGeometry()
         commitPendingSend()
         AppController.closeShelf()
+    }
+
+    function startClipDrag(clip) {
+        if (!clip || closing || nativeDragActive)
+            return
+        draggingClip = clip
+        nativeDrag("clip", clip.id || "", clip.text || "")
     }
 
     function nativeDrag(kind, id, text) {
@@ -375,12 +406,14 @@ Window {
     function runNativeDrag(kind, id, text) {
         if (closing) {
             nativeDragActive = false
+            draggingClip = null
             return
         }
         try {
             AppController.startShelfDrag(kind, id, text)
         } finally {
             nativeDragActive = false
+            draggingClip = null
         }
     }
 
@@ -425,8 +458,11 @@ Window {
     /// An image clip waiting out the undo; it's sent from clipboard history.
     property string pendingClipId: ""
     property string pendingDeviceId: ""
+    property var pendingDeviceIds: []
     property string sendDeviceName: ""
     property bool sentToOnlineDevice: false
+    property bool sentToMultipleDevices: false
+    property bool sentAnyOfflineDevice: false
     property real undoProgress: 0.0
     property double undoStartedAt: 0
 
@@ -434,13 +470,59 @@ Window {
         ? shelfData.deviceName
         : qsTr("phone")
 
-    function queueSendToPhone(urls, text, label, clipId) {
+    // Paired devices sorted online first, for per-device drop zones (#1297).
+    readonly property var sortedDevices: {
+        const list = (shelfData.devices || []).slice()
+        list.sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0))
+        return list
+    }
+    // Paired devices that can take clips, online first (#1297).
+    readonly property var clipSendDevices: sortedDevices.filter(d => d.canClip !== false)
+    // Drop zones shown while dragging a clip or external item into the Shelf (#1297).
+    readonly property var dropTargetDevices: draggingClip !== null ? clipSendDevices : sortedDevices
+    readonly property bool showDeviceDropZones: (draggingClip !== null || shelfDropArea.containsDrag || deviceDropHover)
+        && dropTargetDevices.length > 0 && !undoPending
+
+    function sendMenuEntries() {
+        const entries = clipSendDevices.map((d) => ({
+            key: d.id,
+            label: d.name,
+            icon: d.isPc ? Icons.laptop : Icons.phone,
+            hint: d.online ? "" : qsTr("Offline")
+        }))
+        if (entries.length > 1) {
+            entries.push({ separator: true })
+            entries.push({ key: "__all__", label: qsTr("All devices"), icon: Icons.send })
+        }
+        return entries
+    }
+
+    function sendClipToTarget(clip, targetKey) {
+        if (!clip)
+            return
+        const ids = targetKey === "__all__"
+            ? clipSendDevices.map(d => d.id)
+            : (targetKey ? [String(targetKey)] : [])
+        if (ids.length === 0)
+            return
+        queueSendToPhone([], clip.id ? "" : clip.text, clip.kind === "image"
+            ? qsTr("the copied image") : qsTr("the copied text"), clip.id || "", ids)
+    }
+
+    function queueSendToPhone(urls, text, label, clipId, targetDevices) {
         const cleanUrls = urls ? urls : []
         const cleanText = text ? String(text) : ""
         const cleanClip = clipId ? String(clipId) : ""
         if (cleanUrls.length === 0 && cleanText.trim().length === 0 && cleanClip.length === 0)
             return
-        if (!shelfData.hasDevice) {
+        let ids = []
+        if (Array.isArray(targetDevices) && targetDevices.length > 0)
+            ids = targetDevices.map(id => String(id)).filter(Boolean)
+        else if (typeof targetDevices === "string" && targetDevices.length > 0)
+            ids = [targetDevices]
+        else if (shelfData.deviceId)
+            ids = [String(shelfData.deviceId)]
+        if (ids.length === 0 && !shelfData.hasDevice) {
             // Nothing to send to: the app says no phone is paired yet.
             AppController.dropToShelf("", cleanUrls, cleanText)
             return
@@ -452,8 +534,14 @@ Window {
         pendingText = cleanText
         pendingLabel = label ? String(label) : ""
         pendingClipId = cleanClip
-        pendingDeviceId = shelfData.deviceId || ""
-        sendDeviceName = targetPhoneName
+        pendingDeviceIds = ids
+        pendingDeviceId = ids.length > 0 ? ids[0] : ""
+        if (ids.length > 1) {
+            sendDeviceName = qsTr("all devices")
+        } else {
+            const dev = (shelfData.devices || []).find(d => d.id === pendingDeviceId)
+            sendDeviceName = dev && dev.name ? dev.name : targetPhoneName
+        }
         undoCancelled = false
         justDropped = false
         undoPending = true
@@ -476,23 +564,29 @@ Window {
         const urls = pendingUrls
         const text = pendingText
         const clipId = pendingClipId
-        const deviceId = pendingDeviceId
-        const destination = (shelfData.devices || []).find(device => device.id === deviceId)
-        sentToOnlineDevice = Boolean(destination && destination.online)
+        const ids = pendingDeviceIds.length > 0 ? pendingDeviceIds : (pendingDeviceId ? [pendingDeviceId] : [])
+        const allDevices = shelfData.devices || []
+        const destinations = ids.map(id => allDevices.find(device => device.id === id)).filter(Boolean)
+        sentToMultipleDevices = destinations.length > 1
+        sentToOnlineDevice = destinations.length > 0 && destinations.every(device => Boolean(device.online))
+        sentAnyOfflineDevice = destinations.some(device => !device.online)
         undoPending = false
         pendingUrls = []
         pendingText = ""
         pendingLabel = ""
         pendingClipId = ""
         pendingDeviceId = ""
+        pendingDeviceIds = []
         undoProgress = 0.0
         if (clipId.length > 0) {
-            AppController.sendClipboardHistory(deviceId, clipId)
-            justDropped = Boolean(destination)
+            for (let i = 0; i < ids.length; i++)
+                AppController.sendClipboardHistory(ids[i], clipId)
+            justDropped = destinations.length > 0
             dropConfirmTimer.restart()
         } else if (urls.length > 0 || text.trim().length > 0) {
-            AppController.dropToShelf(deviceId, urls, text)
-            justDropped = Boolean(destination)
+            for (let i = 0; i < ids.length; i++)
+                AppController.dropToShelf(ids[i], urls, text)
+            justDropped = destinations.length > 0
             dropConfirmTimer.restart()
         }
     }
@@ -509,6 +603,7 @@ Window {
         pendingLabel = ""
         pendingClipId = ""
         pendingDeviceId = ""
+        pendingDeviceIds = []
         undoProgress = 0.0
         justDropped = false
         undoCancelled = true
@@ -607,6 +702,11 @@ Window {
             cancelAutoClose()
             if (nativeFocusGrabSupported)
                 AppController.styleShelfWindow()
+        } else if (wasActive && keepOpen && visible) {
+            Qt.callLater(() => {
+                if (shelfWin.visible && !shelfWin.active)
+                    AppController.noteShelfTarget()
+            })
         } else if (wasActive && !keepOpen && !nativeDragActive && !nativeFocusGrabSupported) {
             Qt.callLater(() => {
                 if (visible && !active)
@@ -629,7 +729,7 @@ Window {
 
     Shortcut {
         sequences: [StandardKey.Find]
-        enabled: !deviceMenu.opened && !clipMenu.opened && !editSheet.opened && !clearSheet.opened && !clearMenu.opened
+        enabled: !deviceMenu.opened && !clipMenu.opened && !sendClipMenu.opened && !editSheet.opened && !clearSheet.opened && !clearMenu.opened
         onActivated: {
             search.forceActiveFocus()
             search.selectAll()
@@ -639,7 +739,7 @@ Window {
     Shortcut {
         objectName: "shelfCancelShortcut"
         sequences: [StandardKey.Cancel]
-        enabled: !deviceMenu.opened && !clipMenu.opened && !editSheet.opened && !clearSheet.opened && !clearMenu.opened
+        enabled: !deviceMenu.opened && !clipMenu.opened && !sendClipMenu.opened && !editSheet.opened && !clearSheet.opened && !clearMenu.opened
         onActivated: shelfWin.dismiss()
     }
 
@@ -653,7 +753,7 @@ Window {
                 || shelfWin.nativeDragActive || shelfWin.heldAway)
                 return
             // Keep the countdown pending so a drop can still cancel it.
-            if (shelfDropArea.containsDrag)
+            if (shelfDropArea.containsDrag || shelfWin.deviceDropHover)
                 restart()
             else
                 shelfWin.dismiss()
@@ -1013,8 +1113,8 @@ Window {
                 Flickable {
                     id: contentFlick
                     width: parent.width
-                    height: Math.max(0, parent.height - 72 - filters.height - clearRecent.height - dropBanner.height - incognitoNotice.height
-                        - mainColumn.spacing * (3 + (clearRecent.visible ? 1 : 0) + (dropBanner.visible ? 1 : 0) + (incognitoNotice.visible ? 1 : 0)))
+                    height: Math.max(0, parent.height - 72 - filters.height - clearRecent.height - dropBanner.height - deviceDropZones.height - incognitoNotice.height
+                        - mainColumn.spacing * (3 + (clearRecent.visible ? 1 : 0) + (dropBanner.visible ? 1 : 0) + (deviceDropZones.visible ? 1 : 0) + (incognitoNotice.visible ? 1 : 0)))
                     contentWidth: width
                     contentHeight: cardsColumn.implicitHeight
                     clip: true
@@ -1492,10 +1592,7 @@ Window {
                                                 onDoubleTapped: {
                                                     if (!historyRow.clip)
                                                         return
-                                                    if (historyRow.clip.id)
-                                                        shelfWin.copyHistoryClip(historyRow.clip.id)
-                                                    else
-                                                        AppController.activateShelfItem("clip", "copy", "")
+                                                    shelfWin.pasteHistoryClip(historyRow.clip.id || "")
                                                 }
                                             }
                                             DragHandler {
@@ -1504,7 +1601,7 @@ Window {
                                                 enabled: Boolean(historyRow.clip)
                                                 onActiveChanged: {
                                                     if (active && historyRow.clip)
-                                                        shelfWin.nativeDrag("clip", historyRow.clip.id, historyRow.clip.text)
+                                                        shelfWin.startClipDrag(historyRow.clip)
                                                 }
                                             }
                                             HoverHandler {
@@ -1537,10 +1634,28 @@ Window {
                                                 }
                                             }
                                             IconButton {
+                                                id: sendButton
+                                                objectName: historyRow.clip
+                                                    ? ("shelfClipSend_" + (historyRow.clip.id || "live"))
+                                                    : ""
+                                                compact: true
+                                                iconPath: Icons.send
+                                                visible: Boolean(historyRow.clip && shelfWin.clipSendDevices.length > 0)
+                                                label: qsTr("Send clip")
+                                                Accessible.name: historyRow.accessibleClipName ? label + ", " + historyRow.accessibleClipName : label
+                                                onClicked: {
+                                                    if (!historyRow.clip)
+                                                        return
+                                                    shelfWin.selectedClip = historyRow.clip
+                                                    sendClipMenu.openAt(sendButton, 0, sendButton.height,
+                                                        shelfWin.sendMenuEntries(), Theme.focusVisible(sendButton))
+                                                }
+                                            }
+                                            IconButton {
                                                 id: moreButton
                                                 compact: true
                                                 iconPath: Icons.more
-                                                visible: Boolean(historyRow.clip && (historyRow.clip.id || shelfWin.shelfData.hasDevice))
+                                                visible: Boolean(historyRow.clip && historyRow.clip.id)
                                                 label: qsTr("Clip actions")
                                                 Accessible.name: historyRow.accessibleClipName ? label + ", " + historyRow.accessibleClipName : label
                                                 onClicked: {
@@ -1549,12 +1664,9 @@ Window {
                                                     const clip = historyRow.clip
                                                     shelfWin.selectedClip = clip
                                                     const pinIndex = shelfWin.visiblePinnedClips.findIndex(entry => entry.id === clip.id)
-                                                    const choices = [
-                                                        { key: "send", label: qsTr("Send to %1").arg(shelfWin.targetPhoneName),
-                                                            icon: Icons.send, enabled: Boolean(shelfWin.shelfData.hasDevice) }
-                                                    ]
+                                                    const choices = []
                                                     if (clip.id)
-                                                        choices.unshift({ key: "pin", label: clip.pinned ? qsTranslate("HomePage", "Unpin")
+                                                        choices.push({ key: "pin", label: clip.pinned ? qsTranslate("HomePage", "Unpin")
                                                             : qsTranslate("HomePage", "Pin"), icon: Icons.pin })
                                                     if (clip.id && clip.kind === "text")
                                                         choices.push({ key: "edit", label: qsTr("Edit clip"), icon: Icons.edit })
@@ -2052,13 +2164,152 @@ Window {
                     ], Theme.focusVisible(clearRecent))
                 }
 
+                // ---- Per-Device Drop Zones while dragging (#1297) ----
+                Item {
+                    id: deviceDropZones
+                    objectName: "shelfDeviceDropZones"
+                    width: parent.width
+                    visible: shelfWin.showDeviceDropZones
+                    height: visible ? dropZoneFlow.implicitHeight : 0
+
+                    readonly property var zones: {
+                        const list = shelfWin.dropTargetDevices.map((d) => ({
+                            key: d.id,
+                            name: d.name,
+                            isPc: Boolean(d.isPc),
+                            online: Boolean(d.online),
+                            all: false
+                        }))
+                        if (list.length > 1) {
+                            list.push({
+                                key: "__all__",
+                                name: qsTr("All devices"),
+                                isPc: false,
+                                online: list.every(d => d.online),
+                                all: true
+                            })
+                        }
+                        return list
+                    }
+
+                    function handleZoneDrop(zoneKey, drop) {
+                        if (shelfWin.draggingClip) {
+                            shelfWin.sendClipToTarget(shelfWin.draggingClip, zoneKey)
+                            if (drop)
+                                drop.acceptProposedAction()
+                            return
+                        }
+                        const urls = []
+                        if (drop && drop.urls) {
+                            for (let i = 0; i < drop.urls.length; i++)
+                                urls.push(drop.urls[i].toString())
+                        }
+                        const text = drop && drop.text ? String(drop.text) : ""
+                        const ids = zoneKey === "__all__"
+                            ? shelfWin.dropTargetDevices.map(d => d.id)
+                            : [zoneKey]
+                        shelfWin.acceptDropToDevices(urls, text, ids)
+                        if (drop)
+                            drop.acceptProposedAction()
+                    }
+
+                    Flow {
+                        id: dropZoneFlow
+                        width: parent.width
+                        spacing: 6
+
+                        Repeater {
+                            model: deviceDropZones.zones
+                            delegate: Rectangle {
+                                id: zoneCard
+                                required property var modelData
+                                objectName: modelData.all ? "shelfDropZone_all" : ("shelfDropZone_" + modelData.key)
+                                readonly property int cols: deviceDropZones.zones.length === 1 ? 1 : 2
+                                width: Math.floor((dropZoneFlow.width - dropZoneFlow.spacing * (cols - 1)) / cols)
+                                height: 48
+                                radius: Theme.radiusMd
+                                color: zoneDrop.containsDrag ? Theme.primaryContainer : Theme.surfaceContainerHigh
+                                border.width: zoneDrop.containsDrag ? 2 : 1
+                                border.color: zoneDrop.containsDrag ? Theme.primary : Theme.outlineVariant
+
+                                Behavior on color {
+                                    enabled: !Theme.reduceMotion
+                                    ColorAnimation { duration: Theme.fadeFast }
+                                }
+
+                                DropArea {
+                                    id: zoneDrop
+                                    anchors.fill: parent
+                                    enabled: deviceDropZones.visible
+                                    onEntered: shelfWin.deviceDropHover = true
+                                    onExited: {
+                                        let any = false
+                                        for (let i = 0; i < dropZoneFlow.children.length; i++) {
+                                            const c = dropZoneFlow.children[i]
+                                            if (c && c.zoneContainsDrag) { any = true; break }
+                                        }
+                                        shelfWin.deviceDropHover = any
+                                    }
+                                    onDropped: (drop) => {
+                                        shelfWin.deviceDropHover = false
+                                        deviceDropZones.handleZoneDrop(zoneCard.modelData.key, drop)
+                                    }
+                                }
+                                readonly property bool zoneContainsDrag: zoneDrop.containsDrag
+
+                                Row {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    spacing: 8
+
+                                    Icon {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        size: 16
+                                        name: zoneCard.modelData.all ? Icons.send
+                                            : (zoneCard.modelData.isPc ? Icons.laptop : Icons.phone)
+                                        color: zoneDrop.containsDrag ? Theme.primaryContainerContent : Theme.primary
+                                    }
+
+                                    Column {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: Math.max(0, parent.width - 24)
+                                        spacing: 1
+
+                                        Txt {
+                                            width: parent.width
+                                            role: "bodySmall"
+                                            weight: 600
+                                            elide: Text.ElideRight
+                                            color: zoneDrop.containsDrag ? Theme.primaryContainerContent : Theme.surfaceContent
+                                            text: zoneCard.modelData.name
+                                        }
+
+                                        Txt {
+                                            width: parent.width
+                                            role: "caption"
+                                            size: 10
+                                            muted: !zoneDrop.containsDrag
+                                            elide: Text.ElideRight
+                                            color: zoneDrop.containsDrag ? Theme.primaryContainerContent : Theme.surfaceContentVariant
+                                            text: zoneCard.modelData.all
+                                                ? qsTr("%1 devices").arg(shelfWin.dropTargetDevices.length)
+                                                : (zoneCard.modelData.online ? qsTr("Online") : qsTr("Offline"))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // ---- Drop Zone / Undo Banner ----
                 Rectangle {
                     id: dropBanner
                     width: parent.width
                     height: visible ? 48 : 0
-                    visible: shelfDropArea.containsDrag || shelfWin.undoPending
-                        || shelfWin.justDropped || shelfWin.undoCancelled
+                    visible: !deviceDropZones.visible && (shelfDropArea.containsDrag || shelfWin.undoPending
+                        || shelfWin.justDropped || shelfWin.undoCancelled)
                     radius: Theme.radiusMd
                     clip: true
                     color: shelfDropArea.containsDrag || shelfWin.undoPending
@@ -2103,9 +2354,13 @@ Window {
                             text: shelfDropArea.containsDrag
                                 ? qsTr("Release to send to %1").arg(shelfWin.targetPhoneName)
                                 : (shelfWin.justDropped
-                                    ? (shelfWin.sentToOnlineDevice
-                                        ? qsTr("Sent to %1").arg(shelfWin.sendDeviceName)
-                                        : qsTr("Queued for %1").arg(shelfWin.sendDeviceName))
+                                    ? (shelfWin.sentToMultipleDevices
+                                        ? (shelfWin.sentAnyOfflineDevice
+                                            ? qsTr("Sent; offline devices queued")
+                                            : qsTr("Sent to all devices"))
+                                        : (shelfWin.sentToOnlineDevice
+                                            ? qsTr("Sent to %1").arg(shelfWin.sendDeviceName)
+                                            : qsTr("Queued for %1").arg(shelfWin.sendDeviceName)))
                                     : (shelfWin.undoCancelled
                                         ? qsTr("Send cancelled")
                                         : qsTr("Drop or flick items here to send")))
@@ -2222,6 +2477,12 @@ Window {
             ContextMenu { id: deviceMenu }
 
             ContextMenu {
+                id: sendClipMenu
+                objectName: "shelfSendClipMenu"
+                onChosen: (key) => shelfWin.sendClipToTarget(shelfWin.selectedClip, key)
+            }
+
+            ContextMenu {
                 id: clearMenu
                 objectName: "shelfClearMenu"
                 onChosen: (key) => {
@@ -2243,10 +2504,6 @@ Window {
                     switch (key) {
                     case "pin":
                         AppController.pinClipboardHistory(clip.id, !clip.pinned)
-                        break
-                    case "send":
-                        shelfWin.queueSendToPhone([], clip.id ? "" : clip.text, clip.kind === "image"
-                            ? qsTr("the copied image") : qsTr("the copied text"), clip.id)
                         break
                     case "edit":
                         shelfWin.promote()

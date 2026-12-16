@@ -2530,6 +2530,28 @@ Item {
 
                         ListRow {
                             width: parent.width
+                            stackBelow: true
+                            iconPath: StrokeIcons.history
+                            title: qsTr("Keep trying to send to offline devices for")
+                            description: qsTr("How long copied items wait for an offline device before they are dropped.")
+                            Segmented {
+                                objectName: "offlineClipboardRetry"
+                                options: [
+                                    { value: "never", label: qsTr("Never") },
+                                    { value: "1h", label: qsTr("1 hour") },
+                                    { value: "1d", label: qsTr("1 day") },
+                                    { value: "1w", label: qsTr("1 week") },
+                                    { value: "until_sent", label: qsTr("Until sent") }
+                                ]
+                                value: Preferences.offlineClipboardRetry
+                                onPicked: (choice) => Preferences.offlineClipboardRetry = choice
+                            }
+                        }
+
+                        Divider { width: parent.width }
+
+                        ListRow {
+                            width: parent.width
                             iconPath: StrokeIcons.clipboard
                             title: qsTr("Clipboard follows control")
                             description: qsTr("Send your clipboard to the phone when you start controlling it, or when the mouse moves into its window.")
@@ -2721,6 +2743,19 @@ Item {
                     Column {
                         width: parent.width
                         Txt { text: qsTr("Shelf"); role: "label"; muted: true; bottomPadding: 4 }
+                        ListRow {
+                            width: parent.width
+                            iconPath: StrokeIcons.clipboard
+                            title: qsTr("Paste clip on double-click")
+                            description: qsTr("Double-clicking a clip in the Shelf copies and pastes it into the active window, then restores the previous clipboard. Turn off to only copy.")
+                            Toggle {
+                                objectName: "shelfPasteOnDoubleClick"
+                                label: qsTr("Paste clip on double-click")
+                                checked: shelfControls.controls.pasteOnDoubleClick !== false
+                                onToggled: (on) => shelfControls.setOption("pasteOnDoubleClick", on)
+                            }
+                        }
+                        Divider { width: parent.width }
                         ListRow {
                             width: parent.width
                             iconPath: StrokeIcons.clipboard

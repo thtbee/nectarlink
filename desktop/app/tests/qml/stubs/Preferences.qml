@@ -134,7 +134,6 @@ QtObject {
             // loads that as, with them at the top.
             { id: "call", sizes: ["m"], wide: true, hideable: false, autoHide: false, items: [] },
             { id: "webcam", sizes: ["s", "m"], wide: true, hideable: false, autoHide: false, items: [] },
-            { id: "sendQueue", sizes: ["s", "m"], wide: true, hideable: false, autoHide: false, items: [] },
             { id: "transfers", sizes: ["s", "m"], wide: true, hideable: false, autoHide: false, items: [] }
         ],
         default: {
@@ -446,6 +445,7 @@ QtObject {
     property bool clipboardAutoCopyReceivedFiles: false
     property bool clipboardHistory: false
     property bool clipboardMoveToTop: true
+    property string offlineClipboardRetry: "1d"
     property string continuityPhotoHotkey: ""
     property string continuityScanHotkey: ""
     property bool dailyCount: false
@@ -531,7 +531,7 @@ QtObject {
     function setNickname(deviceId, nickname) {}
     property bool sharePcStorage: false
     property string shelfHotkey: ""
-    property string shelfControls: '{"closeOnCopy":false,"autoCloseSeconds":0,"showClipDevice":true,"pinnedCollapsed":false,"edgeEnabled":false,"edgeLeft":false,"edgeOffset":50,"edgeHeight":25,"edgeThickness":4,"edgeIndicator":"off"}'
+    property string shelfControls: '{"closeOnCopy":false,"pasteOnDoubleClick":true,"autoCloseSeconds":0,"showClipDevice":true,"pinnedCollapsed":false,"edgeEnabled":false,"edgeLeft":false,"edgeOffset":50,"edgeHeight":25,"edgeThickness":4,"edgeIndicator":"off"}'
     property string shelfGeometry: "null"
     function saveShelfControls(controls) { shelfControls = controls }
     function saveShelfGeometry(x, y, width, height) {

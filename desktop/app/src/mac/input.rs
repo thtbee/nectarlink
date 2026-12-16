@@ -28,6 +28,68 @@ pub fn close_switcher() {}
 #[link(name = "CoreGraphics", kind = "framework")]
 unsafe extern "C" {
     safe fn CGEventSourceSecondsSinceLastEventType(state_id: i32, event_type: u32) -> f64;
+    fn CGEventCreateKeyboardEvent(
+        source: *const std::ffi::c_void,
+        virtual_key: u16,
+        key_down: bool,
+    ) -> *mut std::ffi::c_void;
+    fn CGEventSetFlags(event: *mut std::ffi::c_void, flags: u64);
+    fn CGEventPost(tap: u32, event: *mut std::ffi::c_void);
+}
+
+#[allow(unsafe_code)]
+#[link(name = "ApplicationServices", kind = "framework")]
+unsafe extern "C" {
+    /// Read-only Accessibility trust check; never opens a permission prompt.
+    fn AXIsProcessTrusted() -> u8;
+}
+
+#[allow(unsafe_code)]
+#[link(name = "CoreFoundation", kind = "framework")]
+unsafe extern "C" {
+    fn CFRelease(value: *const std::ffi::c_void);
+}
+
+/// Whether macOS Accessibility permission is already granted (without
+/// triggering an OS permission dialog).
+#[allow(unsafe_code)]
+pub fn accessibility_granted() -> bool {
+    // SAFETY: read-only system query with no preconditions.
+    unsafe { AXIsProcessTrusted() != 0 }
+}
+
+/// Synthesizes `Cmd+V` into the frontmost macOS app when Accessibility
+/// permission is already granted (#1414).
+#[allow(unsafe_code)]
+pub fn send_cmd_v() -> bool {
+    const VK_ANSI_V: u16 = 9;
+    const FLAG_COMMAND: u64 = 1 << 20;
+    const HID_EVENT_TAP: u32 = 0;
+
+    if !accessibility_granted() {
+        return false;
+    }
+    // SAFETY: CoreGraphics event creation, posting, and release with null-checked pointers.
+    unsafe {
+        let down = CGEventCreateKeyboardEvent(std::ptr::null(), VK_ANSI_V, true);
+        let up = CGEventCreateKeyboardEvent(std::ptr::null(), VK_ANSI_V, false);
+        if down.is_null() || up.is_null() {
+            if !down.is_null() {
+                CFRelease(down.cast());
+            }
+            if !up.is_null() {
+                CFRelease(up.cast());
+            }
+            return false;
+        }
+        CGEventSetFlags(down, FLAG_COMMAND);
+        CGEventSetFlags(up, FLAG_COMMAND);
+        CGEventPost(HID_EVENT_TAP, down);
+        CGEventPost(HID_EVENT_TAP, up);
+        CFRelease(down.cast());
+        CFRelease(up.cast());
+        true
+    }
 }
 
 /// Whether the session received keyboard, mouse or trackpad input recently.

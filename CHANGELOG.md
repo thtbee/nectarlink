@@ -86,6 +86,28 @@ change things that need a step from you, and its notes say so.
   the same rules without requiring a phone update, and a file that becomes ignored stays untouched
   on both devices instead of being deleted. Thanks to [@Ocyss](https://github.com/Ocyss) for the
   idea ([#1489](https://github.com/thtbee/nectarlink/issues/1489)).
+- **Pending sends move to the top-right sync icon, with an offline retry limit.** The **Waiting to
+  send** banner on Home is gone so the page layout stays put. Items waiting for offline devices now
+  show as a count badge on the sync icon in the top-right corner; clicking it opens a panel listing
+  pending items per device with cancel, retry and manual sync. A new **Keep trying to send to
+  offline devices for** option in **Settings › Clipboard** (**Never**, **1 hour**, **1 day**, **1
+  week** or **Until sent**, defaulting to **1 day**) drops expired clips automatically. Thanks to
+  [@jed84](https://github.com/jed84) for the idea
+  ([#1300](https://github.com/thtbee/nectarlink/issues/1300)).
+- **Send a Shelf clip to any device from a pinned Send button or per-device drop zones.** Each clip
+  in the Shelf now has a **Send** button next to **Copy** that opens a device menu listing every
+  paired device that takes clips, with online devices first, offline devices marked and queued, and
+  an **All devices** option when more than one is paired. Dragging a clip (or dropping items into
+  the Shelf) shows one drop zone per device at the bottom instead of only the device chosen at the
+  top left. Thanks to [@jed84](https://github.com/jed84) for the idea
+  ([#1297](https://github.com/thtbee/nectarlink/issues/1297)).
+- **Double-click a Shelf clip to paste it straight into the active window.** Double-clicking a clip
+  in the Shelf now copies it, pastes it into the window and field you were working in (using
+  `Shift+Insert` in terminals on Windows and Linux X11), and restores your previous text clipboard
+  afterwards if nothing else changed it. On Wayland, or on macOS without Accessibility permission
+  already granted, it falls back to copying only. Turn off **Paste clip on double-click** in
+  **Settings › Clipboard › Shelf** to copy only. Thanks to [@jed84](https://github.com/jed84) for
+  the idea ([#1414](https://github.com/thtbee/nectarlink/issues/1414)).
 - **See your PC's webcam on your phone.** On a Linux PC with a webcam, the phone's **Webcam**
   screen now goes both ways: pick **PC → Phone** and tap **View PC webcam** to watch it over the
   same encrypted connection, at home or away. The PC asks the first time, and **Share PC webcam to

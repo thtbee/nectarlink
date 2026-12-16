@@ -125,6 +125,29 @@ pub fn write_secret(text: &str) -> Result<Option<u64>, String> {
     Ok(u64::try_from(write_text(text, true)?).ok())
 }
 
+/// Snapshots plain text currently on the pasteboard before a Shelf paste so it
+/// can be restored afterwards (#1414). Skips private content.
+pub fn snapshot_for_restore() -> Option<crate::paste::RestorableClip> {
+    match read() {
+        Clip::Text { text, html, rtf } => Some(crate::paste::RestorableClip { text, html, rtf }),
+        _ => None,
+    }
+}
+
+/// Current NSPasteboard changeCount, for checking whether anything else copied
+/// since a Shelf paste.
+pub fn sequence_number() -> Option<u64> {
+    u64::try_from(crate::bridge::native::ffi::mac_clipboard_change_count()).ok()
+}
+
+/// Restores `previous` onto the pasteboard only if `changeCount` still equals `mark`.
+pub fn restore_if_unchanged(previous: &crate::paste::RestorableClip, mark: u64) -> bool {
+    if u64::try_from(crate::bridge::native::ffi::mac_clipboard_change_count()) != Ok(mark) {
+        return false;
+    }
+    write_text(&previous.text, false).is_ok()
+}
+
 /// Empties the clipboard if it's still our copy of `text` that `mark`
 /// ([`write_secret`]) stands for: nothing was copied since, by anyone, not
 /// even the same text again.

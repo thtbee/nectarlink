@@ -85,6 +85,7 @@ NativeWindow {
     onPageChanged: {
         if (AppController.currentPage !== page) AppController.currentPage = page
         whatsNewLoader.hide()
+        pendingQueueLoader.hide()
         AppController.setCallsOpen(page === "calls")
     }
     Connections {
@@ -523,6 +524,7 @@ NativeWindow {
                     window.contentItem.forceActiveFocus()
             } else {
                 whatsNewLoader.hide()
+                pendingQueueLoader.hide()
             }
         }
         function onActiveFocusItemChanged() {
@@ -1129,17 +1131,31 @@ NativeWindow {
                     Component.onCompleted: window.addCaptionHole(customizeTopBtn)
                 }
                 // Reconnects and syncs with the phones (the title bar lets
-                // clicks through here).
+                // clicks through here). Shows a count badge when items wait for
+                // offline devices; clicking opens the pending sends panel (#1300).
                 IconButton {
                     id: refresh
+                    objectName: "syncButton"
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: window.page === "home" && AppController.hasDevices
+                    visible: AppController.hasDevices
+                        && (window.page === "home" || TransferList.waitingCount > 0 || TransferList.hasFailedOrExpiredQueue)
                     iconPath: Icons.refresh
                     spins: true
-                    label: qsTr("Refresh")
+                    badgeCount: TransferList.waitingCount
+                    dot: TransferList.waitingCount === 0 && TransferList.hasFailedOrExpiredQueue
+                    tonal: pendingQueueLoader.item ? pendingQueueLoader.item.opened : false
+                    label: TransferList.waitingCount > 0
+                        ? qsTr("Pending sends (%1)").arg(TransferList.waitingCount)
+                        : qsTr("Refresh")
                     onClicked: {
-                        AppController.syncNow()
-                        if (!Theme.reduceMotion) spin.restart()
+                        const hasPending = TransferList.waitingCount > 0 || TransferList.hasFailedOrExpiredQueue
+                        const panelOpen = pendingQueueLoader.item && pendingQueueLoader.item.opened
+                        if (hasPending || panelOpen) {
+                            pendingQueueLoader.toggle()
+                        } else {
+                            AppController.syncNow()
+                            if (!Theme.reduceMotion) spin.restart()
+                        }
                     }
                     NumberAnimation {
                         id: spin
@@ -1588,6 +1604,28 @@ NativeWindow {
         window: window
         anchors.top: parent.top
         anchors.right: parent.right
+    }
+
+    // Pending offline sends (#1300): a small panel under the top bar's sync icon.
+    Loader {
+        id: pendingQueueLoader
+        anchors.fill: parent
+        z: 120
+        active: false
+        source: active ? "qrc:/qt/qml/app/nectarlink/qml/components/PendingQueuePanel.qml" : ""
+        onLoaded: {
+            item.anchorItem = refresh
+            item.syncRequested.connect(() => {
+                if (!Theme.reduceMotion) spin.restart()
+            })
+            item.open()
+        }
+        function toggle() {
+            if (!active) active = true
+            else if (item && item.opened) item.close()
+            else if (item) item.open()
+        }
+        function hide() { if (item) item.close() }
     }
 
     // What's new (#461): a panel under the top bar's sparkle button. It

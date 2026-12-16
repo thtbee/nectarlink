@@ -358,6 +358,59 @@ pub fn write_secret(text: &str) -> Result<Option<u64>, String> {
     Ok(Some(u64::from(unsafe { GetClipboardSequenceNumber() })))
 }
 
+/// Snapshots plain/rich text currently on the clipboard before a Shelf paste so
+/// it can be restored afterwards (#1414). Skips files, images, and content
+/// marked private or from an excluded app.
+pub fn snapshot_for_restore() -> Option<crate::paste::RestorableClip> {
+    // SAFETY: format availability check needs no open clipboard.
+    if unsafe { IsClipboardFormatAvailable(CF_HDROP) }.is_ok() {
+        return None;
+    }
+    match read() {
+        Clip::Text { text, html, rtf } => Some(crate::paste::RestorableClip { text, html, rtf }),
+        _ => None,
+    }
+}
+
+/// Current Windows clipboard sequence number, incremented on every copy.
+pub fn sequence_number() -> Option<u64> {
+    // SAFETY: no preconditions.
+    Some(u64::from(unsafe { GetClipboardSequenceNumber() }))
+}
+
+/// Restores `previous` onto the clipboard only if its sequence number is still
+/// `mark` (nothing else copied since our Shelf paste). Holds the clipboard open
+/// across the check and write so no copy can land in between.
+pub fn restore_if_unchanged(previous: &crate::paste::RestorableClip, mark: u64) -> bool {
+    let Some(owner) = window() else { return false };
+    let Some(_open) = Opened::open(Some(owner)) else { return false };
+    // SAFETY: the clipboard is open on this thread until `_open` drops.
+    if u64::from(unsafe { GetClipboardSequenceNumber() }) != mark {
+        return false;
+    }
+    let wide: Vec<u16> = previous.text.encode_utf16().chain(Some(0)).collect();
+    let text_bytes: Vec<u8> = wide.iter().flat_map(|u| u.to_le_bytes()).collect();
+    // SAFETY: the clipboard is open on this thread.
+    if unsafe { EmptyClipboard() }.is_err() {
+        return false;
+    }
+    if set_block(CF_UNICODETEXT, &text_bytes).is_err() {
+        return false;
+    }
+    if let Some(ref h) = previous.html {
+        let _ = set_block(format("HTML Format"), &encode_cf_html(h));
+    }
+    if let Some(ref r) = previous.rtf {
+        let _ = set_block(format("Rich Text Format"), &encode_cf_rtf(r));
+    }
+    *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) =
+        fingerprint(&Clip::Text { text: previous.text.clone(), html: None, rtf: None });
+    // SAFETY: no preconditions.
+    let next_seq = unsafe { GetClipboardSequenceNumber() };
+    *LAST_SEQUENCE.lock().unwrap_or_else(|e| e.into_inner()) = Some(next_seq);
+    true
+}
+
 /// Empties the clipboard if it still holds the copy of `text` that `mark`
 /// ([`write_secret`]) stands for: nothing was copied since, by anyone, not
 /// even the same text again. The clipboard stays open from the check to the

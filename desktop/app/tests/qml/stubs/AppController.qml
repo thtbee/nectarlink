@@ -150,6 +150,8 @@ QtObject {
     function searchCommandPalette(query) {}
     property string copied: ""
     function copyText(text) { copied = text }
+    property int syncNowCalls: 0
+    function syncNow() { syncNowCalls++ }
     function checkForUpdates() {}
     // How many times the Connection Doctor was opened.
     property int doctorRuns: 0
@@ -306,10 +308,16 @@ QtObject {
     function clearReceivedFileHistory() {}
     property string clipboardHistory: "[]"
     property bool shelfCopySucceeds: true
+    property string shelfPasteOutcome: "pasted"
     function copyClipboardHistory(id) {
         recordShelfCall("copyClip", [id])
         return shelfCopySucceeds
     }
+    function pasteClipboardHistory(id) {
+        recordShelfCall("pasteClip", [id])
+        return shelfPasteOutcome
+    }
+    function noteShelfTarget() { recordShelfCall("noteShelfTarget", []) }
     property int currentDevice: 0
     property string dataRetentionSummary: "{}"
     function deleteClipboardHistory(id) {}
