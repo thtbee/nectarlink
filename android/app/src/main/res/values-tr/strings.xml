@@ -203,6 +203,8 @@
     <string name="clip_private">Kopyaladığınız içerik, uygulaması tarafından gizli olarak işaretlendiği için gönderilmedi.</string>
     <string name="clip_empty">Panoda metin veya görüntü yok.</string>
     <string name="clip_image_too_large">Bu görüntü gönderilemeyecek kadar büyük.</string>
+    <string name="clip_auto_image_too_large_title">Kopyalanan görüntü gönderilmedi</string>
+    <string name="clip_auto_image_too_large">%1$d MB üzerindeki görüntüler otomatik gönderilmez.</string>
     <string name="clip_image_unreadable">Bu görüntü okunamıyor.</string>
     <string name="clip_image_unsupported">Görüntü göndermek için %1$s cihazındaki NectarLink\'i güncelleyin.</string>
     <string name="clip_nothing_shared">Gönderilecek metin yok.</string>

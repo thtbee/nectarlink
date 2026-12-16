@@ -203,6 +203,8 @@
     <string name="clip_private">Der kopierte Inhalt wurde von der App als vertraulich markiert und daher nicht gesendet.</string>
     <string name="clip_empty">Die Zwischenablage enthält weder Text noch Bild.</string>
     <string name="clip_image_too_large">Dieses Bild ist zu groß zum Senden.</string>
+    <string name="clip_auto_image_too_large_title">Kopiertes Bild nicht gesendet</string>
+    <string name="clip_auto_image_too_large">Bilder über %1$d MB werden nicht automatisch gesendet.</string>
     <string name="clip_image_unreadable">Dieses Bild kann nicht gelesen werden.</string>
     <string name="clip_image_unsupported">Aktualisiere NectarLink auf %1$s, um Bilder dorthin zu senden.</string>
     <string name="clip_nothing_shared">Es gibt keinen Text zum Senden.</string>

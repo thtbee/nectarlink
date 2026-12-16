@@ -205,6 +205,8 @@
     <string name="clip_private">Застосунок позначив скопійоване як приватне, тому його не надіслано.</string>
     <string name="clip_empty">У буфері обміну немає тексту чи зображення.</string>
     <string name="clip_image_too_large">Це зображення завелике для надсилання.</string>
+    <string name="clip_auto_image_too_large_title">Скопійоване зображення не надіслано</string>
+    <string name="clip_auto_image_too_large">Зображення понад %1$d МБ не надсилаються автоматично.</string>
     <string name="clip_image_unreadable">Не вдається прочитати це зображення.</string>
     <string name="clip_image_unsupported">Оновіть NectarLink на %1$s, щоб надсилати туди зображення.</string>
     <string name="clip_nothing_shared">Немає тексту для надсилання.</string>

@@ -196,6 +196,8 @@
     <string name="clip_private">Ce que vous avez copié est marqué comme privé par son appli et n\'a pas été envoyé.</string>
     <string name="clip_empty">Il n\'y a aucun texte ni image dans le presse-papiers.</string>
     <string name="clip_image_too_large">Cette image est trop volumineuse pour être envoyée.</string>
+    <string name="clip_auto_image_too_large_title">Image copiée non envoyée</string>
+    <string name="clip_auto_image_too_large">Les images de plus de %1$d Mo ne sont pas envoyées automatiquement.</string>
     <string name="clip_image_unreadable">Impossible de lire cette image.</string>
     <string name="clip_image_unsupported">Mettez à jour NectarLink sur %1$s pour lui envoyer des images.</string>
     <string name="clip_nothing_shared">Il n\'y a aucun texte à envoyer.</string>

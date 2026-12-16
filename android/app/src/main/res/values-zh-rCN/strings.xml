@@ -197,6 +197,8 @@
     <string name="clip_private">你复制的内容被其应用标记为私密，因此未发送。</string>
     <string name="clip_empty">剪贴板中没有文本或图片。</string>
     <string name="clip_image_too_large">图片太大，无法发送。</string>
+    <string name="clip_auto_image_too_large_title">未发送复制的图片</string>
+    <string name="clip_auto_image_too_large">超过 %1$d MB 的图片不会自动发送。</string>
     <string name="clip_image_unreadable">无法读取该图片。</string>
     <string name="clip_image_unsupported">请更新 %1$s 上的NectarLink以发送图片。</string>
     <string name="clip_nothing_shared">没有可发送的文本。</string>

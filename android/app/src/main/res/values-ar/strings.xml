@@ -203,6 +203,8 @@
     <string name="clip_private">وضع التطبيق علامة \"خاص\" على ما نسخته، لذا لم يُرسَل.</string>
     <string name="clip_empty">لا يوجد نص أو صورة في الحافظة.</string>
     <string name="clip_image_too_large">هذه الصورة كبيرة جدًا ولا يمكن إرسالها.</string>
+    <string name="clip_auto_image_too_large_title">لم تُرسل الصورة المنسوخة</string>
+    <string name="clip_auto_image_too_large">لا تُرسل الصور التي يتجاوز حجمها %1$d ميغابايت تلقائيًا.</string>
     <string name="clip_image_unreadable">لا يمكن قراءة تلك الصورة.</string>
     <string name="clip_image_unsupported">حدّث NectarLink على %1$s لإرسال الصور إليه.</string>
     <string name="clip_nothing_shared">لا يوجد نص لإرساله.</string>

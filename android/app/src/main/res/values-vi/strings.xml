@@ -200,6 +200,8 @@
 <string name="clip_private">Nội dung bạn sao chép được đánh dấu là riêng tư bởi ứng dụng của nó, nên không được gửi.</string>
 <string name="clip_empty">Không có văn bản hoặc hình ảnh nào trên bảng nhớ tạm.</string>
 <string name="clip_image_too_large">Hình ảnh đó quá lớn để gửi.</string>
+<string name="clip_auto_image_too_large_title">Không gửi được hình ảnh đã sao chép</string>
+<string name="clip_auto_image_too_large">Hình ảnh lớn hơn %1$d MB không được tự động gửi.</string>
 <string name="clip_image_unreadable">Không đọc được hình ảnh đó.</string>
 <string name="clip_image_unsupported">Cập nhật NectarLink trên %1$s để gửi hình ảnh.</string>
 <string name="clip_nothing_shared">Không có văn bản nào để gửi.</string>

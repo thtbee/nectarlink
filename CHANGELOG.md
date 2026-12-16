@@ -57,6 +57,12 @@ change things that need a step from you, and its notes say so.
   back from **Show Nectar Island** in the tray menu; a new incoming call always shows again. Thanks
   to [@jed84](https://github.com/jed84) for the idea
   ([#1507](https://github.com/thtbee/nectarlink/issues/1507)).
+- **Images you copy on your phone sync to your PC automatically.** With Elevated running and
+  clipboard sharing on, copying a picture in any Android app sends it straight to your connected
+  PCs' clipboards, the same way copied text already does. Images over 20 MB are skipped with a
+  notice, and screenshots sent by **Copy screenshots to PC** aren't sent twice. Thanks to
+  [@vchina0909-max](https://github.com/vchina0909-max) for the idea
+  ([#1499](https://github.com/thtbee/nectarlink/issues/1499)).
 - **See your PC's webcam on your phone.** On a Linux PC with a webcam, the phone's **Webcam**
   screen now goes both ways: pick **PC → Phone** and tap **View PC webcam** to watch it over the
   same encrypted connection, at home or away. The PC asks the first time, and **Share PC webcam to

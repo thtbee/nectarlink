@@ -10,6 +10,7 @@ import android.util.Log
 import android.net.Uri
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.audio.PcSpeakerPlayer
+import app.nectarlink.android.clipboard.AutoClipboardImage
 import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.clipboard.StartupClipboardSync
 import app.nectarlink.android.links.LinkNotifications
@@ -2868,8 +2869,155 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
-    private val screenshotSendLock = Mutex()
+    private val autoImageSendLock = Mutex()
+    private val autoClipboardImageTracker = AutoClipboardImage.Tracker()
     private val newestScreenshotAtMs = AtomicLong()
+
+    /**
+     * Automatically sends an image copied on the phone while Elevated is running (#1499).
+     * Shares [autoImageSendLock] and [autoClipboardImageTracker] with [onScreenshot] so a
+     * screenshot synced automatically isn't sent twice, skips PC echoes, enforces the 20 MiB
+     * background cap with a notice, and respects per-device clipboard sharing and proximity.
+     */
+    fun onElevatedClipboardImageChanged(event: Elevated.ClipboardImageEvent) {
+        scope.launch(Dispatchers.IO) {
+            autoImageSendLock.withLock {
+                startJob?.join()
+                val currentNode = node ?: return@withLock
+                val targets = autoClipboardTargets()
+                val nowElapsed = android.os.SystemClock.elapsedRealtime()
+                when (event) {
+                    is Elevated.ClipboardImageEvent.TooLarge -> {
+                        val parsedUri = runCatching { Uri.parse(event.uri) }.getOrNull()
+                        val decision = autoClipboardImageTracker.preflight(
+                            source = AutoClipboardImage.Source.CLIPBOARD,
+                            uri = event.uri,
+                            targetIds = targets.map { it.id },
+                            sizeBytes = AutoClipboardImage.MAX_BYTES + 1L,
+                            timestampMs = event.timestampMs,
+                            sensitive = false,
+                            own = false,
+                            recentUriEcho = parsedUri != null && PhoneClipboard.isRecentUriEcho(parsedUri),
+                            nowElapsedMs = nowElapsed,
+                        )
+                        if (decision is AutoClipboardImage.Decision.NotifyTooLarge && decision.showNotice) {
+                            autoClipboardImageTracker.recordTooLargeNotice(event.uri, event.timestampMs, nowElapsed)
+                            notifyAutoClipboardImageTooLarge()
+                        }
+                    }
+                    is Elevated.ClipboardImageEvent.Ready -> {
+                        val parsedUri = runCatching { Uri.parse(event.uri) }.getOrNull()
+                        val preflight = autoClipboardImageTracker.preflight(
+                            source = AutoClipboardImage.Source.CLIPBOARD,
+                            uri = event.uri,
+                            targetIds = targets.map { it.id },
+                            sizeBytes = event.size,
+                            timestampMs = event.timestampMs,
+                            sensitive = false,
+                            own = false,
+                            recentUriEcho = parsedUri != null && PhoneClipboard.isRecentUriEcho(parsedUri),
+                            nowElapsedMs = nowElapsed,
+                        )
+                        val candidateTargetIds = when (preflight) {
+                            is AutoClipboardImage.Decision.Proceed -> preflight.targetIds
+                            is AutoClipboardImage.Decision.NotifyTooLarge -> {
+                                if (preflight.showNotice) {
+                                    autoClipboardImageTracker.recordTooLargeNotice(event.uri, event.timestampMs, nowElapsed)
+                                    notifyAutoClipboardImageTooLarge()
+                                }
+                                return@withLock
+                            }
+                            is AutoClipboardImage.Decision.Skip -> return@withLock
+                        }
+                        val rawBytes = Elevated.fetchClipboardImage(event.seq) ?: return@withLock
+                        val image = when (
+                            val prepared = PhoneClipboard.prepareImageBytes(
+                                rawBytes,
+                                AutoClipboardImage.MAX_BYTES,
+                            )
+                        ) {
+                            is PhoneClipboard.ImageResult.Ready -> prepared.image
+                            PhoneClipboard.ImageResult.TooLarge -> {
+                                val tooLargeNow = android.os.SystemClock.elapsedRealtime()
+                                val notice = autoClipboardImageTracker.preflight(
+                                    source = AutoClipboardImage.Source.CLIPBOARD,
+                                    uri = event.uri,
+                                    targetIds = candidateTargetIds,
+                                    sizeBytes = AutoClipboardImage.MAX_BYTES + 1L,
+                                    timestampMs = event.timestampMs,
+                                    sensitive = false,
+                                    own = false,
+                                    recentUriEcho = false,
+                                    nowElapsedMs = tooLargeNow,
+                                )
+                                if (notice is AutoClipboardImage.Decision.NotifyTooLarge && notice.showNotice) {
+                                    autoClipboardImageTracker.recordTooLargeNotice(event.uri, event.timestampMs, tooLargeNow)
+                                    notifyAutoClipboardImageTooLarge()
+                                }
+                                return@withLock
+                            }
+                            PhoneClipboard.ImageResult.Unreadable -> return@withLock
+                        }
+                        val contentHash = AutoClipboardImage.imageHash(image.bytes)
+                        val liveTargetIds = autoClipboardTargets()
+                            .map { it.id }
+                            .filter { it in candidateTargetIds }
+                        val afterElapsed = android.os.SystemClock.elapsedRealtime()
+                        val postDecision = autoClipboardImageTracker.decideAfterRead(
+                            source = AutoClipboardImage.Source.CLIPBOARD,
+                            uri = event.uri,
+                            contentHash = contentHash,
+                            sizeBytes = image.bytes.size.toLong(),
+                            targetIds = liveTargetIds,
+                            timestampMs = event.timestampMs,
+                            recentImageHashEcho = PhoneClipboard.isRecentImageHashEcho(contentHash),
+                            nowElapsedMs = afterElapsed,
+                        )
+                        val sendTargetIds = when (postDecision) {
+                            is AutoClipboardImage.Decision.Proceed -> postDecision.targetIds
+                            is AutoClipboardImage.Decision.NotifyTooLarge -> {
+                                if (postDecision.showNotice) {
+                                    autoClipboardImageTracker.recordTooLargeNotice(event.uri, event.timestampMs, afterElapsed)
+                                    notifyAutoClipboardImageTooLarge()
+                                }
+                                return@withLock
+                            }
+                            is AutoClipboardImage.Decision.Skip -> return@withLock
+                        }
+                        startupClipboardGate.onLiveActivity(Elevated.helperGeneration)
+                        val sentIds = mutableSetOf<String>()
+                        for (pcId in sendTargetIds) {
+                            val startedAtMs = System.currentTimeMillis()
+                            runCatching { currentNode.sendClipboardImageLive(pcId, image.mime, image.bytes) }
+                                .onSuccess {
+                                    noteClipSent(pcId, startedAtMs)
+                                    sentIds += pcId
+                                }
+                                .onFailure { Log.d(TAG, "auto clipboard image not sent: ${it.javaClass.name}") }
+                        }
+                        if (sentIds.isNotEmpty()) {
+                            autoClipboardImageTracker.recordSent(
+                                uri = event.uri,
+                                contentHash = contentHash,
+                                targetIds = sentIds,
+                                source = AutoClipboardImage.Source.CLIPBOARD,
+                                timestampMs = event.timestampMs,
+                                nowElapsedMs = android.os.SystemClock.elapsedRealtime(),
+                            )
+                            PhoneClipboard.recordSyncedNonText(context, maxOf(System.currentTimeMillis(), event.timestampMs))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun notifyAutoClipboardImageTooLarge() {
+        val message = context.getString(R.string.clip_auto_image_too_large, AutoClipboardImage.MAX_MIB)
+        if (!LinkNotifications.showClipImageTooLarge(context, AutoClipboardImage.MAX_MIB)) {
+            _messages.tryEmit(message)
+        }
+    }
 
     private fun onScreenshot(uri: Uri, takenAtMs: Long) {
         if (takenAtMs < PhoneClipboard.screenshotSyncSince(context) || !RecentPhotos.hasImageAccess(context)) return
@@ -2880,23 +3028,60 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             takenAtMs >= PhoneClipboard.screenshotSyncSince(context) && RecentPhotos.hasImageAccess(context)
         // A slow older transfer must complete before a newer one writes the clipboard.
         runScope?.launch(Dispatchers.IO) {
-            screenshotSendLock.withLock {
+            autoImageSendLock.withLock {
                 val currentNode = node ?: return@withLock
                 if (!stillAllowed()) return@withLock
+                val uriString = uri.toString()
+                val preflight = autoClipboardImageTracker.preflight(
+                    source = AutoClipboardImage.Source.SCREENSHOT,
+                    uri = uriString,
+                    targetIds = targets.toList(),
+                    sizeBytes = null,
+                    timestampMs = takenAtMs,
+                    sensitive = false,
+                    own = false,
+                    recentUriEcho = PhoneClipboard.isRecentUriEcho(uri),
+                    nowElapsedMs = android.os.SystemClock.elapsedRealtime(),
+                )
+                val preflightTargets = (preflight as? AutoClipboardImage.Decision.Proceed)?.targetIds?.toSet()
+                    ?: return@withLock
                 val image = (PhoneClipboard.readImage(context, uri) as? PhoneClipboard.ImageResult.Ready)?.image ?: return@withLock
-                var sentAny = false
-                for (pc in autoClipboardTargets()) {
+                val contentHash = AutoClipboardImage.imageHash(image.bytes)
+                val liveTargets = autoClipboardTargets()
+                    .filter { !it.isAndroid && it.id in preflightTargets }
+                    .map { it.id }
+                val postDecision = autoClipboardImageTracker.decideAfterRead(
+                    source = AutoClipboardImage.Source.SCREENSHOT,
+                    uri = uriString,
+                    contentHash = contentHash,
+                    sizeBytes = image.bytes.size.toLong(),
+                    targetIds = liveTargets,
+                    timestampMs = takenAtMs,
+                    recentImageHashEcho = PhoneClipboard.isRecentImageHashEcho(contentHash),
+                    nowElapsedMs = android.os.SystemClock.elapsedRealtime(),
+                    maxBytes = Long.MAX_VALUE,
+                )
+                val sendTargetIds = (postDecision as? AutoClipboardImage.Decision.Proceed)?.targetIds
+                    ?: return@withLock
+                val sentIds = mutableSetOf<String>()
+                for (pcId in sendTargetIds) {
                     if (!stillAllowed()) break
-                    if (pc.id in targets) {
-                        val startedAtMs = System.currentTimeMillis()
-                        runCatching { currentNode.sendClipboardImageLive(pc.id, image.mime, image.bytes) }
-                            .onSuccess {
-                                noteClipSent(pc.id, startedAtMs)
-                                sentAny = true
-                            }
-                    }
+                    val startedAtMs = System.currentTimeMillis()
+                    runCatching { currentNode.sendClipboardImageLive(pcId, image.mime, image.bytes) }
+                        .onSuccess {
+                            noteClipSent(pcId, startedAtMs)
+                            sentIds += pcId
+                        }
                 }
-                if (sentAny) {
+                if (sentIds.isNotEmpty()) {
+                    autoClipboardImageTracker.recordSent(
+                        uri = uriString,
+                        contentHash = contentHash,
+                        targetIds = sentIds,
+                        source = AutoClipboardImage.Source.SCREENSHOT,
+                        timestampMs = takenAtMs,
+                        nowElapsedMs = android.os.SystemClock.elapsedRealtime(),
+                    )
                     PhoneClipboard.recordSyncedNonText(context)
                     startupClipboardGate.onLiveActivity(Elevated.helperGeneration)
                 }

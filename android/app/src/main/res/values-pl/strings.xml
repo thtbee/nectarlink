@@ -205,6 +205,8 @@
     <string name="clip_private">Aplikacja oznaczyła skopiowaną treść jako prywatną, więc nie została wysłana.</string>
     <string name="clip_empty">W schowku nie ma tekstu ani obrazu.</string>
     <string name="clip_image_too_large">Ten obraz jest zbyt duży, aby go wysłać.</string>
+    <string name="clip_auto_image_too_large_title">Nie wysłano skopiowanego obrazu</string>
+    <string name="clip_auto_image_too_large">Obrazy większe niż %1$d MB nie są wysyłane automatycznie.</string>
     <string name="clip_image_unreadable">Nie można odczytać tego obrazu.</string>
     <string name="clip_image_unsupported">Zaktualizuj NectarLink na urządzeniu %1$s, aby wysyłać do niego obrazy.</string>
     <string name="clip_nothing_shared">Brak tekstu do wysłania.</string>

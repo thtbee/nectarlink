@@ -199,6 +199,8 @@
     <string name="clip_private">Скопированное помечено приложением как личное, поэтому оно не отправлено.</string>
     <string name="clip_empty">В буфере обмена нет текста или изображения.</string>
     <string name="clip_image_too_large">Это изображение слишком большое для отправки.</string>
+    <string name="clip_auto_image_too_large_title">Скопированное изображение не отправлено</string>
+    <string name="clip_auto_image_too_large">Изображения больше %1$d МБ не отправляются автоматически.</string>
     <string name="clip_image_unreadable">Не удаётся прочитать это изображение.</string>
     <string name="clip_image_unsupported">Обновите NectarLink на %1$s, чтобы отправлять туда изображения.</string>
     <string name="clip_nothing_shared">Нет текста для отправки.</string>

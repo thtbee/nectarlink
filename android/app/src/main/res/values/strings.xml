@@ -214,6 +214,8 @@
     <string name="clip_private">What you copied is marked private by its app, so it wasn’t sent.</string>
     <string name="clip_empty">There’s no text or image on the clipboard.</string>
     <string name="clip_image_too_large">That image is too large to send.</string>
+    <string name="clip_auto_image_too_large_title">Copied image not sent</string>
+    <string name="clip_auto_image_too_large">Images over %1$d MB aren’t sent automatically.</string>
     <string name="clip_image_unreadable">That image can’t be read.</string>
     <string name="clip_image_unsupported">Update NectarLink on %1$s to send it images.</string>
     <string name="clip_nothing_shared">There’s no text to send.</string>

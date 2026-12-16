@@ -74,6 +74,18 @@ object InputServer {
     internal const val QUIT = "QUIT"
     /** Control line `WD 1` / `WD 0`: arms or disarms the app watchdog ([AppWatchdog], #1165). */
     internal const val WATCHDOG = "WD"
+    /** Command on a dedicated loopback connection to fetch a pending clipboard image (#1499). */
+    internal const val CLIP_IMAGE_CMD = "CLIPIMG"
+    /** Control-line prefix when a copied image is ready to fetch (#1499). */
+    internal const val CLIP_IMAGE_PREFIX = "CLIPIMG\t"
+    /** Control-line prefix when a copied image exceeds [MAX_AUTO_CLIP_IMAGE_BYTES] (#1499). */
+    internal const val CLIP_IMAGE_LARGE_PREFIX = "CLIPIMG_LARGE\t"
+    /** Maximum raw image size read automatically from the clipboard (20 MiB, #1499). */
+    internal const val MAX_AUTO_CLIP_IMAGE_BYTES = app.nectarlink.android.clipboard.AutoClipboardImage.MAX_BYTES
+    private const val CONTENT_READ_TIMEOUT_MS = 15_000L
+    private const val CONTENT_GETTYPE_TIMEOUT_MS = 3_000L
+    private const val CONTENT_STDERR_MAX_CHARS = 2 * 1024
+    private const val PENDING_CLIP_IMAGE_TTL_MS = 30_000L
     /**
      * Picking the phone up lights its screen while it's dark for the PC
      * (#1424): never in the [play] build, where the phone's input devices
@@ -458,6 +470,107 @@ object InputServer {
         return "CR\t$seq\tclip\t$b64Text\t$b64Html\t${if (sensitive) "1" else "0"}\t${if (own) "1" else "0"}\t$safeTs"
     }
 
+    /** Formats a control line announcing a copied image ready to fetch via `CLIPIMG <seq>` (#1499). */
+    internal fun formatClipboardImageNotice(
+        imgSeq: Long,
+        mime: String,
+        size: Long,
+        uri: String,
+        timestampMs: Long,
+    ): String {
+        val cleanMime = mime.trim().lowercase().replace('\t', ' ').replace('\n', ' ').replace('\r', ' ')
+        val b64Uri = java.util.Base64.getEncoder().encodeToString(uri.toByteArray(Charsets.UTF_8))
+        return "$CLIP_IMAGE_PREFIX$imgSeq\t$cleanMime\t$size\t$b64Uri\t${timestampMs.coerceAtLeast(0L)}"
+    }
+
+    /** Formats a control line announcing a copied image skipped for exceeding [MAX_AUTO_CLIP_IMAGE_BYTES] (#1499). */
+    internal fun formatClipboardImageTooLarge(uri: String, timestampMs: Long): String {
+        val b64Uri = java.util.Base64.getEncoder().encodeToString(uri.toByteArray(Charsets.UTF_8))
+        return "$CLIP_IMAGE_LARGE_PREFIX$b64Uri\t${timestampMs.coerceAtLeast(0L)}"
+    }
+
+    /**
+     * Whether a clipboard URI may be passed to `content read` / `content gettype` as the shell.
+     * Rejects non-content schemes, blocked system providers, NectarLink's own FileProvider,
+     * leading dashes, and control characters.
+     */
+    internal fun isSafeShellContentUri(
+        uriString: String?,
+        scheme: String?,
+        authority: String?,
+        appPackage: String = PKG,
+    ): Boolean {
+        if (uriString.isNullOrBlank()) return false
+        if (uriString.startsWith("-")) return false
+        if (uriString.any { it.code < 0x20 || it.code == 0x7F }) return false
+        if (!app.nectarlink.android.files.OutgoingFiles.isAllowedShareUri(scheme, authority, appPackage)) return false
+        val cleanAuth = app.nectarlink.android.files.OutgoingFiles.stripAuthorityUserInfo(authority) ?: return false
+        if (cleanAuth == "${appPackage.lowercase()}.files") return false
+        return true
+    }
+
+    /** Parses the MIME type printed by `content gettype --uri <uri>` (`Result: image/png`). */
+    internal fun parseContentGetType(output: String): String? {
+        val match = Regex("""(?m)^\s*Result:\s*(\S+)""").find(output) ?: return null
+        val mime = match.groupValues[1].trim()
+        if (mime.isEmpty() || mime.equals("null", ignoreCase = true)) return null
+        return mime.lowercase()
+    }
+
+    /**
+     * Decides whether a clipboard URI item is an image clip and returns its image MIME type
+     * (or null when it isn't an image). Avoids calling [queryMime] when [descMimeTypes] already
+     * proves a specific image or non-image type.
+     */
+    internal fun resolveImageClipMime(
+        descMimeTypes: List<String>,
+        queryMime: () -> String?,
+    ): String? {
+        val normalized = descMimeTypes.map { it.trim().lowercase() }.filter { it.isNotEmpty() }
+        val descImage = normalized.firstOrNull { it.startsWith("image/") }
+        if (descImage != null) {
+            if (descImage != "image/*") return descImage
+            val probed = queryMime()?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+            return when {
+                probed == null -> "image/*"
+                probed.startsWith("image/") -> probed
+                else -> null
+            }
+        }
+        val canProbe = normalized.isEmpty() || normalized.any { it == "*/*" || it == "application/octet-stream" }
+        if (!canProbe) return null
+        val probed = queryMime()?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
+        return probed.takeIf { it.startsWith("image/") }
+    }
+
+    /** Bounded stream read result for `content read`. */
+    internal sealed interface ReadBytesResult {
+        class Ok(val bytes: ByteArray) : ReadBytesResult
+        data object TooLarge : ReadBytesResult
+        data object Empty : ReadBytesResult
+    }
+
+    /**
+     * Reads [input] up to [maxBytes], returning [ReadBytesResult.TooLarge] as soon as one byte
+     * past [maxBytes] arrives (so callers can stop reading immediately without buffering huge files).
+     */
+    internal fun readStreamCapped(input: java.io.InputStream, maxBytes: Long): ReadBytesResult {
+        if (maxBytes <= 0L) return ReadBytesResult.TooLarge
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(64 * 1024)
+        var total = 0L
+        while (true) {
+            val remainingPlusOne = (maxBytes - total + 1L).coerceAtMost(buf.size.toLong()).toInt()
+            val n = input.read(buf, 0, remainingPlusOne)
+            if (n < 0) break
+            if (n == 0) continue
+            total += n
+            if (total > maxBytes) return ReadBytesResult.TooLarge
+            out.write(buf, 0, n)
+        }
+        return if (out.size() == 0) ReadBytesResult.Empty else ReadBytesResult.Ok(out.toByteArray())
+    }
+
     /**
      * Whether a clipboard write took, from what reads back after it: [readBack] null when the
      * clipboard can't be read (the write was taken then, as setPrimaryClip didn't refuse it),
@@ -699,7 +812,10 @@ object InputServer {
         val proxy = clipListenerProxy ?: return@synchronized
         val method = if (on) add else remove ?: return@synchronized
         runCatching { method.invoke(clipboard, *buildClipboardArgs(method.parameterTypes, proxy, null)) }
-            .onSuccess { clipWatching = on }
+            .onSuccess {
+                clipWatching = on
+                if (!on) clearPendingClipImage()
+            }
             .onFailure { System.err.println("can't ${if (on) "start" else "stop"} watching the clipboard: $it") }
     }
 
@@ -864,9 +980,16 @@ object InputServer {
             runCatching {
                 val clip = get.invoke(clipboard, *buildClipboardArgs(get.parameterTypes, null, null, deviceId))
                     as? android.content.ClipData ?: return@runCatching
-                val copy = phoneCopyOf(clip) ?: return@runCatching
-                val (service, set) = clipService ?: return@runCatching
-                set.invoke(service, *buildClipboardArgs(set.parameterTypes, null, copy))
+                val copy = phoneCopyOf(clip)
+                if (copy != null) {
+                    val (service, set) = clipService ?: return@runCatching
+                    set.invoke(service, *buildClipboardArgs(set.parameterTypes, null, copy))
+                } else if (clipWatching && !isOwnClip(clip.description)) {
+                    // App window copied an image URI: the shell can't re-post another app's
+                    // content URI on the phone clipboard, so send it straight to the app (#1499).
+                    val out = controlOut ?: return@runCatching
+                    handlePrimaryImageClip(clip, out)
+                }
             }.onFailure { System.err.println("can't pass on an app window's copy: $it") }
         }
     }
@@ -930,6 +1053,159 @@ object InputServer {
     @Volatile private var lastSentClipKey: String? = null
     private val clipExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
         Thread(r, "nectarlink-clip-watcher").apply { isDaemon = true }
+    }
+
+    private class PendingClipImage(val seq: Long, val bytes: ByteArray, val createdAtMs: Long)
+    private val pendingClipImageLock = Any()
+    private var pendingClipImage: PendingClipImage? = null
+    private val clipImageSeq = java.util.concurrent.atomic.AtomicLong(0L)
+
+    private fun storePendingClipImage(bytes: ByteArray): Long = synchronized(pendingClipImageLock) {
+        val seq = clipImageSeq.incrementAndGet()
+        pendingClipImage = PendingClipImage(seq, bytes, SystemClock.uptimeMillis())
+        seq
+    }
+
+    private fun clearPendingClipImage() = synchronized(pendingClipImageLock) {
+        pendingClipImage = null
+    }
+
+    /** Sends the pending copied image for [reqSeq] as a 4-byte big-endian length + raw bytes (#1499). */
+    private fun servePendingClipImage(out: java.io.OutputStream, reqSeq: Long?) {
+        val bytes = synchronized(pendingClipImageLock) {
+            val current = pendingClipImage
+            if (current == null || reqSeq == null || current.seq != reqSeq) {
+                null
+            } else {
+                pendingClipImage = null
+                val age = SystemClock.uptimeMillis() - current.createdAtMs
+                if (age in 0..PENDING_CLIP_IMAGE_TTL_MS) current.bytes else null
+            }
+        }
+        val dataOut = java.io.DataOutputStream(out)
+        if (bytes == null) {
+            dataOut.writeInt(0)
+            dataOut.flush()
+            return
+        }
+        dataOut.writeInt(bytes.size)
+        dataOut.write(bytes)
+        dataOut.flush()
+    }
+
+    /** Queries the content provider's MIME type via `content gettype --uri <uri>` as shell. */
+    private fun queryContentType(uriString: String): String? = runCatching {
+        val proc = ProcessBuilder("content", "gettype", "--uri", uriString)
+            .redirectErrorStream(true)
+            .start()
+        var output = ""
+        val reader = thread(isDaemon = true, name = "clip-gettype") {
+            output = runCatching {
+                proc.inputStream.bufferedReader().use { r ->
+                    val buf = CharArray(512)
+                    val sb = StringBuilder()
+                    while (true) {
+                        val n = r.read(buf)
+                        if (n < 0) break
+                        if (sb.length < CONTENT_STDERR_MAX_CHARS) {
+                            sb.append(buf, 0, minOf(n, CONTENT_STDERR_MAX_CHARS - sb.length))
+                        }
+                    }
+                    sb.toString()
+                }
+            }.getOrDefault("")
+        }
+        if (!proc.waitFor(CONTENT_GETTYPE_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+            proc.destroyForcibly()
+            return@runCatching null
+        }
+        reader.join(500)
+        if (proc.exitValue() != 0) null else parseContentGetType(output)
+    }.getOrNull()
+
+    /**
+     * Reads [uriString] as the shell user via `content read --uri <uri>`, leveraging the
+     * UID 2000 URI read grant that Android's ClipboardService gave on `getPrimaryClip` (#1499).
+     */
+    private fun readContentUriBytes(uriString: String, maxBytes: Long): ReadBytesResult? = runCatching {
+        val proc = ProcessBuilder("content", "read", "--uri", uriString).start()
+        var readResult: ReadBytesResult? = null
+        val stdoutThread = thread(isDaemon = true, name = "clip-img-read") {
+            readResult = runCatching {
+                proc.inputStream.use { readStreamCapped(it, maxBytes) }
+            }.getOrNull()
+            if (readResult === ReadBytesResult.TooLarge) {
+                proc.destroyForcibly()
+            }
+        }
+        val stderrThread = thread(isDaemon = true, name = "clip-img-err") {
+            runCatching {
+                proc.errorStream.use { err ->
+                    val sink = ByteArray(1024)
+                    while (err.read(sink) >= 0) {
+                        // Drain stderr so the child process never blocks on a full pipe.
+                    }
+                }
+            }
+        }
+        val finished = proc.waitFor(CONTENT_READ_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
+        if (!finished) {
+            proc.destroyForcibly()
+            stdoutThread.join(500)
+            stderrThread.join(500)
+            if (readResult === ReadBytesResult.TooLarge) return@runCatching ReadBytesResult.TooLarge
+            System.err.println("copied image read timed out")
+            return@runCatching null
+        }
+        stdoutThread.join(1_000)
+        stderrThread.join(500)
+        val result = readResult
+        if (result === ReadBytesResult.TooLarge) return@runCatching ReadBytesResult.TooLarge
+        val exit = proc.exitValue()
+        if (exit != 0 || result !is ReadBytesResult.Ok) {
+            System.err.println("can't read copied image via content read (exit=$exit)")
+            return@runCatching null
+        }
+        result
+    }.getOrNull()
+
+    private fun handlePrimaryImageClip(clip: android.content.ClipData, out: java.io.Writer) {
+        val desc = clip.description
+        if (desc?.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) return
+        val descMimes = if (desc != null) {
+            (0 until desc.mimeTypeCount).mapNotNull { desc.getMimeType(it) }
+        } else {
+            emptyList()
+        }
+        val timestampMs = runCatching { desc?.timestamp ?: 0L }.getOrDefault(0L).coerceAtLeast(0L)
+        for (i in 0 until clip.itemCount) {
+            val uri = clip.getItemAt(i).uri ?: continue
+            val uriString = uri.toString()
+            if (!isSafeShellContentUri(uriString, uri.scheme, uri.authority, PKG)) continue
+            val mime = resolveImageClipMime(descMimes) { queryContentType(uriString) } ?: continue
+            val dedupKey = "img\u0000$uriString\u0000$timestampMs"
+            if (dedupKey == lastSentClipKey) return
+            when (val read = readContentUriBytes(uriString, MAX_AUTO_CLIP_IMAGE_BYTES)) {
+                ReadBytesResult.TooLarge -> {
+                    lastSentClipKey = dedupKey
+                    synchronized(out) {
+                        out.write(formatClipboardImageTooLarge(uriString, timestampMs) + "\n")
+                        out.flush()
+                    }
+                }
+                is ReadBytesResult.Ok -> {
+                    lastSentClipKey = dedupKey
+                    val seq = storePendingClipImage(read.bytes)
+                    val notice = formatClipboardImageNotice(seq, mime, read.bytes.size.toLong(), uriString, timestampMs)
+                    synchronized(out) {
+                        out.write(notice + "\n")
+                        out.flush()
+                    }
+                }
+                ReadBytesResult.Empty, null -> Unit
+            }
+            return
+        }
     }
 
     private class PrimaryClipSnapshot(
@@ -1007,7 +1283,11 @@ object InputServer {
                     lastSentClipKey = null
                     return@runCatching
                 }
-                val snap = extractPrimaryClip(clip) ?: return@runCatching
+                val snap = extractPrimaryClip(clip)
+                if (snap == null) {
+                    handlePrimaryImageClip(clip, out)
+                    return@runCatching
+                }
                 val normalized = snap.text.replace("\r\n", "\n").replace('\r', '\n')
                 val dedupKey = "$normalized\u0000${snap.html.orEmpty()}"
                 if (dedupKey == lastSentClipKey) return@runCatching
@@ -1040,6 +1320,7 @@ object InputServer {
         runCatching { PointerFlow.stop() }
         runCatching { UhidBridge.closeAll() }
         watchClipboard(false)
+        clearPendingClipImage()
     }
 
     private fun ownApkFile(): File? =
@@ -1180,6 +1461,7 @@ object InputServer {
 
     private fun shutdown() {
         cancelWatchdog()
+        clearPendingClipImage()
         runCatching { serverSocket?.close() }
         runCatching { PointerFlow.stop() }
         runCatching { UhidBridge.closeAll() }
@@ -1258,6 +1540,12 @@ object InputServer {
                     write("$answer\n".toByteArray(Charsets.UTF_8))
                     flush()
                 }
+                return
+            }
+            // Dedicated binary transfer for a copied image (#1499), keeping the control line fast.
+            if (first != null && first.startsWith("$CLIP_IMAGE_CMD ")) {
+                val reqSeq = digitsToLong(first.removePrefix("$CLIP_IMAGE_CMD ").trim())
+                servePendingClipImage(client.getOutputStream(), reqSeq)
                 return
             }
             val writer = java.io.OutputStreamWriter(client.getOutputStream(), Charsets.UTF_8)

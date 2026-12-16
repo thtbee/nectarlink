@@ -206,6 +206,8 @@
     <string name="clip_private">Lo que copiaste está marcado como privado por su aplicación, por lo que no se envió.</string>
     <string name="clip_empty">No hay texto ni imagen en el portapapeles.</string>
     <string name="clip_image_too_large">Esa imagen es demasiado grande para enviarla.</string>
+    <string name="clip_auto_image_too_large_title">Imagen copiada no enviada</string>
+    <string name="clip_auto_image_too_large">Las imágenes de más de %1$d MB no se envían automáticamente.</string>
     <string name="clip_image_unreadable">Esa imagen no se puede leer.</string>
     <string name="clip_image_unsupported">Actualiza NectarLink en %1$s para enviarle imágenes.</string>
     <string name="clip_nothing_shared">No hay texto para enviar.</string>

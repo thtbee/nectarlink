@@ -1431,6 +1431,12 @@ object Elevated {
                         inputRefusal.blocked()
                         onInputBlocked()
                     }
+                    if (line.startsWith(InputServer.CLIP_IMAGE_PREFIX) ||
+                        line.startsWith(InputServer.CLIP_IMAGE_LARGE_PREFIX)
+                    ) {
+                        parseClipboardImageEvent(line)?.let(onClipboardImageChanged)
+                        return@forEach
+                    }
                     if (line.startsWith("CLIP\t")) {
                         val parts = line.split('\t')
                         val b64Text = parts.getOrNull(1).orEmpty()
@@ -1696,6 +1702,8 @@ object Elevated {
     /** Told when the shell helper observes a primary clipboard change in the background: `(text, html, timestampMs)`. */
     @Volatile var onClipboardChanged: (String, String?, Long) -> Unit = { _, _, _ -> }
     @Volatile var onSensitiveCopied: (String, Long) -> Unit = { _, _ -> }
+    /** Told when the shell helper observes a copied image in the background (#1499). */
+    @Volatile var onClipboardImageChanged: (ClipboardImageEvent) -> Unit = {}
 
     /** The phone refuses the helper's taps and keys (Xiaomi, until USB debugging (Security settings) is on). */
     @Volatile var onInputBlocked: () -> Unit = {}
@@ -2124,6 +2132,71 @@ object Elevated {
 
         data object Empty : ClipboardRead
         data object Unavailable : ClipboardRead
+    }
+
+    /** Event emitted by [InputServer] when a non-sensitive image is copied on the phone (#1499). */
+    sealed interface ClipboardImageEvent {
+        data class Ready(
+            val seq: Long,
+            val mime: String,
+            val size: Long,
+            val uri: String,
+            val timestampMs: Long,
+        ) : ClipboardImageEvent
+
+        data class TooLarge(
+            val uri: String,
+            val timestampMs: Long,
+        ) : ClipboardImageEvent
+    }
+
+    /** Parses a `CLIPIMG\t...` or `CLIPIMG_LARGE\t...` line from [InputServer], or null when malformed. */
+    internal fun parseClipboardImageEvent(line: String): ClipboardImageEvent? {
+        val parts = line.split('\t')
+        val decoder = java.util.Base64.getDecoder()
+        return when (parts.getOrNull(0)) {
+            "CLIPIMG" -> {
+                if (parts.size < 6) return null
+                val seq = parts[1].toLongOrNull()?.takeIf { it > 0L } ?: return null
+                val mime = parts[2].trim().lowercase().takeIf { it.startsWith("image/") } ?: return null
+                val size = parts[3].toLongOrNull()?.takeIf { it in 1L..InputServer.MAX_AUTO_CLIP_IMAGE_BYTES } ?: return null
+                val uri = runCatching { String(decoder.decode(parts[4]), Charsets.UTF_8) }
+                    .getOrNull()?.takeIf(String::isNotBlank) ?: return null
+                val timestampMs = parts[5].toLongOrNull()?.coerceAtLeast(0L) ?: 0L
+                ClipboardImageEvent.Ready(seq, mime, size, uri, timestampMs)
+            }
+            "CLIPIMG_LARGE" -> {
+                if (parts.size < 3) return null
+                val uri = runCatching { String(decoder.decode(parts[1]), Charsets.UTF_8) }
+                    .getOrNull()?.takeIf(String::isNotBlank) ?: return null
+                val timestampMs = parts[2].toLongOrNull()?.coerceAtLeast(0L) ?: 0L
+                ClipboardImageEvent.TooLarge(uri, timestampMs)
+            }
+            else -> null
+        }
+    }
+
+    /**
+     * Fetches the raw bytes of a pending copied image announced via [ClipboardImageEvent.Ready]
+     * over a dedicated loopback connection so large images never stall the control socket (#1499).
+     * Returns null on the main thread, when unavailable, or if the image expired/exceeds [maxBytes].
+     */
+    fun fetchClipboardImage(
+        seq: Long,
+        maxBytes: Int = InputServer.MAX_AUTO_CLIP_IMAGE_BYTES.toInt(),
+    ): ByteArray? {
+        if (seq <= 0L || maxBytes <= 0) return null
+        if (Looper.myLooper() == Looper.getMainLooper()) return null
+        val (port, token) = helper ?: return null
+        return runCatching {
+            HelperProof.open(port, token, "${InputServer.CLIP_IMAGE_CMD} $seq", PROOF_MS).use { stream ->
+                stream.soTimeout = CLIPBOARD_IMAGE_FETCH_MS
+                val dataIn = java.io.DataInputStream(stream.inputStream)
+                val len = dataIn.readInt()
+                if (len <= 0 || len > maxBytes) return@use null
+                ByteArray(len).also { dataIn.readFully(it) }
+            }
+        }.onFailure { Log.d(TAG, "can't fetch copied image from helper: ${it.javaClass.name}") }.getOrNull()
     }
 
     /** Parses a `CR\t<seq>\t...` reply from [InputServer], or null when malformed. */
@@ -2649,6 +2722,8 @@ object Elevated {
     private const val CLIPBOARD_WRITE_MS = 2_000L
     /** Reading the clipboard is one call; a helper that takes longer is stuck or gone. */
     private const val CLIPBOARD_READ_MS = 2_000L
+    /** Fetching a copied image over loopback from the helper (#1499). */
+    private const val CLIPBOARD_IMAGE_FETCH_MS = 10_000
 
     private val keys = mapOf(
         "back" to KeyEvent.KEYCODE_BACK,

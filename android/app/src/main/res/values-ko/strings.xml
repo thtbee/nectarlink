@@ -206,6 +206,8 @@
     <string name="clip_private">복사한 내용이 해당 앱에서 비공개로 지정되어 보내지 않았습니다.</string>
     <string name="clip_empty">클립보드에 텍스트나 이미지가 없습니다.</string>
     <string name="clip_image_too_large">이미지가 너무 커서 보낼 수 없습니다.</string>
+    <string name="clip_auto_image_too_large_title">복사한 이미지를 보내지 못했습니다</string>
+    <string name="clip_auto_image_too_large">%1$d MB를 넘는 이미지는 자동으로 전송되지 않습니다.</string>
     <string name="clip_image_unreadable">이미지를 읽을 수 없습니다.</string>
     <string name="clip_image_unsupported">이미지를 보내려면 %1$s의 NectarLink를 업데이트하세요.</string>
     <string name="clip_nothing_shared">보낼 텍스트가 없습니다.</string>

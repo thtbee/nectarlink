@@ -202,6 +202,8 @@
     <string name="clip_private">コピーしたものはアプリ側で非公開に設定されているため、送信されませんでした。</string>
     <string name="clip_empty">クリップボードにテキストや画像はありません。</string>
     <string name="clip_image_too_large">その画像は大きすぎて送信できません。</string>
+    <string name="clip_auto_image_too_large_title">コピーした画像を送信しませんでした</string>
+    <string name="clip_auto_image_too_large">%1$d MB を超える画像は自動送信されません。</string>
     <string name="clip_image_unreadable">その画像は読み取れません。</string>
     <string name="clip_image_unsupported">画像を送信するには、%1$s で NectarLink を更新してください。</string>
     <string name="clip_nothing_shared">送信するテキストはありません。</string>

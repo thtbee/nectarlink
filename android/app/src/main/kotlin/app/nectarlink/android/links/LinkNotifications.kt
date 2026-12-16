@@ -32,6 +32,8 @@ object LinkNotifications {
     private const val TAG = "link"
     private const val CLIP_TAG = "clip_suggestion"
     private const val CLIP_NOTIFICATION_ID = 0x434C4950 // "CLIP"
+    private const val CLIP_LARGE_TAG = "clip_image_too_large"
+    private const val CLIP_LARGE_NOTIFICATION_ID = 0x434C4951
 
     fun createChannel(context: Context) {
         context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
@@ -213,6 +215,35 @@ object LinkNotifications {
 
     fun dismissClipSuggestion(context: Context) {
         runCatching { NotificationManagerCompat.from(context).cancel(CLIP_TAG, CLIP_NOTIFICATION_ID) }
+    }
+
+    /**
+     * Shows a silent background notification when a copied image is skipped for exceeding
+     * the automatic background sync cap (#1499). Returns false when the app is in front
+     * (caller shows an in-app snackbar instead) or notification permission isn't granted.
+     */
+    fun showClipImageTooLarge(context: Context, maxMiB: Int): Boolean {
+        if (appInForeground()) return false
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return false
+        }
+        val title = context.getString(R.string.clip_auto_image_too_large_title)
+        val body = context.getString(R.string.clip_auto_image_too_large, maxMiB)
+        val notification = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setSilent(true)
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .build()
+        return runCatching {
+            NotificationManagerCompat.from(context).notify(CLIP_LARGE_TAG, CLIP_LARGE_NOTIFICATION_ID, notification)
+        }.isSuccess
     }
 }
 

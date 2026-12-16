@@ -1566,6 +1566,8 @@
     <string name="clip_private">Teks yang Anda salin ditandai privat oleh aplikasinya, sehingga tidak dikirim.</string>
     <string name="clip_empty">Tidak ada teks atau gambar di clipboard.</string>
     <string name="clip_image_too_large">Gambar tersebut terlalu besar untuk dikirim.</string>
+    <string name="clip_auto_image_too_large_title">Gambar yang disalin tidak dikirim</string>
+    <string name="clip_auto_image_too_large">Gambar lebih dari %1$d MB tidak dikirim secara otomatis.</string>
     <string name="clip_image_unreadable">Gambar tersebut tidak dapat dibaca.</string>
     <string name="clip_image_unsupported">Perbarui NectarLink di %1$s untuk mengirim gambar ke sana.</string>
     <string name="clip_nothing_shared">Tidak ada teks untuk dikirim.</string>

@@ -197,6 +197,8 @@
     <string name="clip_private">你複製的內容被其應用程式標記為私密，因此未傳送。</string>
     <string name="clip_empty">剪貼簿中沒有文字或圖片。</string>
     <string name="clip_image_too_large">圖片太大，無法傳送。</string>
+    <string name="clip_auto_image_too_large_title">未傳送複製的圖片</string>
+    <string name="clip_auto_image_too_large">超過 %1$d MB 的圖片不會自動傳送。</string>
     <string name="clip_image_unreadable">無法讀取該圖片。</string>
     <string name="clip_image_unsupported">請更新 %1$s 上的 NectarLink 以傳送圖片。</string>
     <string name="clip_nothing_shared">沒有可傳送的文字。</string>
