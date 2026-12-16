@@ -772,6 +772,13 @@ void prepare_qt_without_log()
     // `git show 34985f5bc:spikes/s1-qt-rust/README.md`).
     QQuickWindow::setDefaultAlphaBuffer(true);
     qputenv("QT_QPA_DISABLE_REDIRECTION_SURFACE", "1");
+    // Alpha-buffered windows composite over DWM's Mica, Mica Alt and Acrylic
+    // backdrops. On Windows below 150% scale Qt's distance-field text defaults
+    // to LCD subpixel antialiasing (dual-source RGB blending), which corrupts
+    // alpha and leaves yellow/cyan colour fringes over translucent surfaces.
+    // Keep distance-field text greyscale unless overridden.
+    if (!qEnvironmentVariableIsSet("QSG_DISTANCEFIELD_ANTIALIASING"))
+        qputenv("QSG_DISTANCEFIELD_ANTIALIASING", "gray");
     // One thread renders every window, which keeps the tray's memory low.
     // A value set by the user wins, so another loop can be measured
     // without a build (docs/technical/measuring-smoothness.md).

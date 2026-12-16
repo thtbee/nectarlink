@@ -34,6 +34,17 @@ TestCase {
         Txt { id: plainBody; role: "body"; text: "Plain" }
     }
 
+    // Like MainWindow while a Fluent/Glass DWM backdrop is active: switches to
+    // greyscale QtRendering while the backdrop is visible and follows Settings
+    // again when the backdrop is off.
+    Window {
+        id: backdropWindow
+        property bool micaVisible: false
+        readonly property int textRenderType: micaVisible && (Theme.fluent || Theme.glass)
+            ? Text.QtRendering : Theme.textRenderType
+        Txt { id: backdropBody; role: "caption"; text: "Xiaomi 15" }
+    }
+
     function cleanup() {
         Preferences.uiLanguage = "en"
         Preferences.theme = "bloom"
@@ -197,5 +208,28 @@ TestCase {
     function test_a_window_can_draw_its_text_its_own_way() {
         Preferences.textRendering = "sharp"
         compare(fixedBody.renderType, Text.CurveRendering)
+    }
+
+    function test_translucent_fluent_and_glass_backdrops_use_qt_rendering() {
+        const mac = Qt.platform.os === "osx"
+        Preferences.theme = "fluent"
+        Preferences.textRendering = "auto"
+        Preferences.defaultNativeText = true
+        backdropWindow.micaVisible = false
+        compare(backdropBody.renderType, mac ? Text.QtRendering : Text.NativeRendering,
+                "opaque Fluent (Backdrop Off) keeps native text")
+        backdropWindow.micaVisible = true
+        compare(backdropBody.renderType, Text.QtRendering,
+                "Fluent with Mica/Mica Alt/Acrylic avoids ClearType on translucent pixels")
+        Preferences.textRendering = "sharp"
+        compare(backdropBody.renderType, Text.QtRendering,
+                "even Sharp avoids ClearType colour fringes over Fluent's backdrop")
+        Preferences.theme = "glass"
+        compare(backdropBody.renderType, Text.QtRendering,
+                "Glass over Acrylic avoids ClearType colour fringes")
+        Preferences.theme = "bloom"
+        compare(backdropBody.renderType, mac ? Text.QtRendering : Text.NativeRendering,
+                "Bloom keeps its own text rendering choice")
+        backdropWindow.micaVisible = false
     }
 }
