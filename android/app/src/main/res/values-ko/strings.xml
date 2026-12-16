@@ -106,6 +106,8 @@
     <string name="elevated_not_set_up">PC에서 실시간 터치와 모든 키를 사용하고, 통화 중 음소거, 대기, 키패드를 쓸 수 있습니다.</string>
     <string name="elevated_turn_on_wireless">무선 디버깅 자동으로 켜기</string>
     <string name="elevated_turn_on_wireless_hint">Elevated에 필요하므로 무선 디버깅이 꺼져 있으면 다시 켭니다. 단, 이전에 작동했던 네트워크에서만 켭니다. 개발자 옵션에서 직접 켜려면 이 설정을 끄세요.</string>
+    <string name="elevated_watchdog_title">휴대전화가 NectarLink를 닫으면 다시 시작</string>
+    <string name="elevated_watchdog_hint">Elevated가 실행 중일 때 백그라운드에서 휴대전화가 NectarLink를 닫으면 다시 시작합니다. NectarLink를 종료하거나 강제 중지하면 꺼진 상태를 유지합니다.</string>
     <string name="elevated_waiting">무선 디버깅을 기다리는 중입니다. 개발자 옵션에서 켜세요.</string>
     <string name="elevated_starting">시작 중…</string>
     <string name="elevated_running">켜짐: PC의 마우스와 키보드가 실제 터치스크린과 키보드처럼 작동합니다.</string>

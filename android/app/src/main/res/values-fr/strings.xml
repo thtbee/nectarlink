@@ -99,6 +99,8 @@
     <string name="elevated_not_set_up">Tactile en temps réel, toutes les touches, et micro coupé, mise en attente et clavier sur les appels depuis votre PC.</string>
     <string name="elevated_turn_on_wireless">Activer le débogage sans fil automatiquement</string>
     <string name="elevated_turn_on_wireless_hint">Elevated en a besoin et le réactive lorsqu\'il est désactivé, mais uniquement sur les réseaux où il a déjà fonctionné. Désactivez cette option pour l\'activer vous-même dans les Options pour les développeurs.</string>
+    <string name="elevated_watchdog_title">Relancer NectarLink si le téléphone le ferme</string>
+    <string name="elevated_watchdog_hint">Tant qu\'Elevated fonctionne, relance NectarLink si le téléphone le ferme en arrière-plan. Quitter ou forcer l\'arrêt de NectarLink le laisse fermé.</string>
     <string name="elevated_waiting">En attente du débogage sans fil. Activez-le dans les Options pour les développeurs.</string>
     <string name="elevated_starting">Démarrage…</string>
     <string name="elevated_running">Activé : la souris et le clavier de votre PC fonctionnent comme un vrai écran tactile et un vrai clavier.</string>

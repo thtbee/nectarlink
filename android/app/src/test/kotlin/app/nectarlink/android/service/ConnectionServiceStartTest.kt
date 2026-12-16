@@ -130,6 +130,12 @@ class ConnectionServiceStartTest {
                 foregroundExtra = false,
             ),
         )
+        assertTrue(
+            ConnectionService.intentRequiresForeground(
+                action = ConnectionService.ACTION_WATCHDOG_WAKE,
+                foregroundExtra = false,
+            ),
+        )
         assertTrue(ConnectionService.intentRequiresForeground(action = null, foregroundExtra = true))
         assertFalse(ConnectionService.intentRequiresForeground(action = null, foregroundExtra = false))
     }

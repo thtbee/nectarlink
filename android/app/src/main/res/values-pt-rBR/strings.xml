@@ -102,6 +102,8 @@
     <string name="elevated_not_set_up">Toque em tempo real, todas as teclas e, nas chamadas, silenciar, colocar em espera e teclado numérico pelo PC.</string>
     <string name="elevated_turn_on_wireless">Ativar a depuração por Wi-Fi sozinho</string>
     <string name="elevated_turn_on_wireless_hint">O Elevated precisa dela, então a ativa de novo quando a encontra desligada, mas só em redes onde já funcionou antes. Desative isto para ativá-la você mesmo nas Opções do desenvolvedor.</string>
+    <string name="elevated_watchdog_title">Trazer o NectarLink de volta se o telefone fechá-lo</string>
+    <string name="elevated_watchdog_hint">Enquanto o Elevated estiver em execução, inicia o NectarLink novamente se o telefone o fechar em segundo plano. Sair ou forçar a parada mantém o NectarLink desligado.</string>
     <string name="elevated_waiting">Aguardando a depuração por Wi-Fi. Ative nas Opções do desenvolvedor.</string>
     <string name="elevated_starting">Iniciando…</string>
     <string name="elevated_running">Ativado: o mouse e o teclado do PC funcionam como uma tela touch e um teclado de verdade.</string>

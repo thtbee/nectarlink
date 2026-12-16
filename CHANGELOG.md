@@ -18,6 +18,15 @@ change things that need a step from you, and its notes say so.
   Screen and control**. Works with existing PCs that support Gamepad. Thanks to
   [@ehsanishappytoflow-web](https://github.com/ehsanishappytoflow-web) for the idea
   ([#1308](https://github.com/thtbee/nectarlink/issues/1308)).
+- **Bring NectarLink back if your phone closes it in the background.** On phones that still kill
+  NectarLink in the background (such as OnePlus and ColorOS), the Elevated helper now watches for
+  NectarLink closing unexpectedly and starts its connection service again, waiting longer between
+  tries (5 seconds, 30 seconds, 2 minutes, then every 10 minutes, up to 10 tries). It stays off
+  when you quit NectarLink, force-stop it in Android Settings, turn off **Run in the background**,
+  or use **USB only**. Turn it on or off in **Settings › Power and permissions › Elevated › Bring
+  NectarLink back if the phone closes it** (on by default once Elevated is set up). Thanks to
+  [@yibanm](https://github.com/yibanm) for the idea
+  ([#1165](https://github.com/thtbee/nectarlink/issues/1165)).
 - **See your PC's webcam on your phone.** On a Linux PC with a webcam, the phone's **Webcam**
   screen now goes both ways: pick **PC → Phone** and tap **View PC webcam** to watch it over the
   same encrypted connection, at home or away. The PC asks the first time, and **Share PC webcam to

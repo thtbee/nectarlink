@@ -4,9 +4,11 @@ package app.nectarlink.android.service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.ui.Preferences
+import app.nectarlink.core.countHealth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -27,10 +29,20 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 class UsbWakeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != ConnectionService.ACTION_USB_WAKE) return
+        val isUsbWake = intent.action == ConnectionService.ACTION_USB_WAKE
+        val isWatchdogWake = intent.action == ConnectionService.ACTION_WATCHDOG_WAKE
+        if (!isUsbWake && !isWatchdogWake) return
         // Not started for a phone set to run only while it's open.
-        val wake = Preferences.isUsbOnlyEnabled(context) || Preferences.isBackgroundServiceEnabled(context)
+        val wake = if (isWatchdogWake) {
+            Preferences.canReconnectInBackground(context)
+        } else {
+            Preferences.isUsbOnlyEnabled(context) || Preferences.isBackgroundServiceEnabled(context)
+        }
         if (!wake) return
+        if (isWatchdogWake) {
+            Log.i("Nectarlink", "restarted by Elevated watchdog (broadcast fallback)")
+            runCatching { countHealth("watchdog", "ok") }
+        }
         val app = context.applicationContext as NectarlinkApplication
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {

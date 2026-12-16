@@ -1466,6 +1466,8 @@
     <string name="elevated_not_set_up">Sentuhan real-time, semua tombol, serta bisukan, tahan, dan papan tombol panggilan dari PC Anda.</string>
     <string name="elevated_turn_on_wireless">Aktifkan Wireless debugging secara otomatis</string>
     <string name="elevated_turn_on_wireless_hint">Elevated memerlukannya, jadi fitur ini mengaktifkannya kembali saat ditemukan nonaktif, tetapi hanya di jaringan tempat fitur ini pernah berhasil. Matikan opsi ini untuk mengaktifkannya sendiri di Opsi pengembang.</string>
+    <string name="elevated_watchdog_title">Hidupkan kembali NectarLink jika ditutup ponsel</string>
+    <string name="elevated_watchdog_hint">Saat Elevated berjalan, mulai ulang NectarLink jika ponsel menutupnya di latar belakang. Keluar atau berhenti paksa tetap mematikannya.</string>
     <string name="elevated_waiting">Menunggu Wireless debugging. Aktifkan di Opsi pengembang.</string>
     <string name="elevated_starting">Memulai…</string>
     <string name="elevated_running">Aktif: mouse dan keyboard PC berfungsi layaknya layar sentuh dan keyboard asli.</string>

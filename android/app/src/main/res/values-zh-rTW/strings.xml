@@ -96,6 +96,8 @@
     <string name="elevated_not_set_up">讓電腦可以使用即時觸控、所有按鍵，以及通話中的靜音、保留通話和撥號盤。</string>
     <string name="elevated_turn_on_wireless">自動開啟無線除錯</string>
     <string name="elevated_turn_on_wireless_hint">Elevated 需要它，所以發現它關閉時會重新開啟，但僅限於以前成功使用過的網路。關閉此項後，請自行在開發者選項中開啟。</string>
+    <string name="elevated_watchdog_title">手機關閉 NectarLink 時自動重新啟動</string>
+    <string name="elevated_watchdog_hint">Elevated 執行期間，如果手機在背景關閉了 NectarLink，會自動將其重新啟動。手動結束或強制停止 NectarLink 時會保持關閉。</string>
     <string name="elevated_waiting">正在等待無線除錯，請在開發者選項中開啟。</string>
     <string name="elevated_starting">正在啟動…</string>
     <string name="elevated_running">已開啟：電腦的滑鼠和鍵盤就像真實的觸控式螢幕和鍵盤一樣工作。</string>

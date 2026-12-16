@@ -33,6 +33,8 @@ import app.nectarlink.android.banking.bankingPollWaitMs
 import app.nectarlink.android.banking.bankingReadyTimeoutMs
 import app.nectarlink.android.clipboard.SendActivity
 import app.nectarlink.android.core.CoreState
+import app.nectarlink.android.elevated.AppWatchdog
+import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.ui.MainActivity
 import app.nectarlink.android.ui.Preferences
 import app.nectarlink.android.ui.RingActivity
@@ -252,6 +254,17 @@ class ConnectionService : LifecycleService() {
                 stopAndRestore(startId)
                 return START_NOT_STICKY
             }
+            (application as NectarlinkApplication).core.start()
+        }
+        if (intent?.action == ACTION_WATCHDOG_WAKE) {
+            // Started by the Elevated helper after the phone closed NectarLink (#1165).
+            if (!Preferences.canReconnectInBackground(this)) {
+                Elevated.disarmWatchdog()
+                stopAndRestore(startId)
+                return START_NOT_STICKY
+            }
+            Log.i(TAG, "restarted by Elevated watchdog")
+            runCatching { countHealth("watchdog", "ok") }
             (application as NectarlinkApplication).core.start()
         }
         if (intent?.action == ACTION_STOP_RINGING) {
@@ -539,6 +552,8 @@ class ConnectionService : LifecycleService() {
         private const val ACTION_STOP_RINGING = "app.nectarlink.action.STOP_RINGING"
         /** Sent by a PC's adb, see usb.rs. Both components ask for DUMP, which a user can grant any app, so it only wakes. */
         internal const val ACTION_USB_WAKE = "app.nectarlink.action.USB_WAKE"
+        /** Sent by the Elevated shell helper when the phone closes NectarLink in the background (#1165). */
+        internal const val ACTION_WATCHDOG_WAKE = AppWatchdog.ACTION_WAKE
         private const val USB_IDLE_GRACE_MS = 5_000L
         /** How long a PC that dropped has to come back before the notification says it's gone. */
         internal const val DROP_GRACE_MS = 8_000L
@@ -562,7 +577,7 @@ class ConnectionService : LifecycleService() {
         }
 
         internal fun intentRequiresForeground(action: String?, foregroundExtra: Boolean): Boolean =
-            foregroundExtra || action == ACTION_USB_WAKE
+            foregroundExtra || action == ACTION_USB_WAKE || action == ACTION_WATCHDOG_WAKE
 
         internal fun shouldPromoteBeforeStop(requiresForeground: Boolean, foregroundStarted: Boolean): Boolean =
             requiresForeground && !foregroundStarted

@@ -45,6 +45,12 @@ Several Android manufacturers add their own proprietary background task killers 
 | **Huawei / Honor (EMUI)** | Open **Phone Manager (or System Optimizer) › App launch**, turn **Off** **Manage automatically** for NectarLink, and keep all three toggles (**Auto-launch**, **Secondary launch**, and **Run in background**) turned **On**. |
 | **Infinix / Tecno / itel (XOS / HiOS / itel OS)** | 1. Open **Android Settings › Apps › NectarLink › Battery** and select **Unrestricted**.<br>2. Open **Android Settings › Battery › Power Consumption Ranking › NectarLink**, and under **Power Consumption Behavior Control** choose **No Restrictions** instead of **Intelligent Management**.<br>3. Turn on **Auto-start** in **Phone Master** if your phone has it (adding a NectarLink widget to your Home screen also keeps it from being frozen). |
 
+### Step 3: Automatic Recovery With `Elevated`
+
+If your phone still closes NectarLink in the background after the battery settings above (common on ColorOS, OxygenOS, and HyperOS), `Elevated` can bring it back for you. While `Elevated` is set up and running (through Wireless debugging, Shizuku, or root) and **Run in the background** is on, its shell helper watches for NectarLink's connection service closing unexpectedly and starts it again, waiting longer each time (5 seconds, 30 seconds, 2 minutes, then every 10 minutes) and stopping after 10 tries in a row so it never drains your battery.
+
+You can turn this off in **NectarLink › Settings › Power and permissions › Elevated › Bring NectarLink back if the phone closes it** (on by default once `Elevated` is set up). Quitting NectarLink, turning off **Run in the background**, or using **Force stop** in Android Settings leaves NectarLink closed. Without `Elevated`, NectarLink relies on Android's battery settings above.
+
 ## 3. Android Sideloading: Play Protect Blocks and Android 13+ "Restricted Settings"
 
 ### Google Play Protect Blocks the APK Without an "Install anyway" Button

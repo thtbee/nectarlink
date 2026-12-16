@@ -99,6 +99,8 @@
     <string name="elevated_not_set_up">لمس فوري، وجميع المفاتيح، وكتم الصوت والانتظار ولوحة الطلب في المكالمات من الكمبيوتر.</string>
     <string name="elevated_turn_on_wireless">تشغيل تصحيح الأخطاء اللاسلكي تلقائيًا</string>
     <string name="elevated_turn_on_wireless_hint">تحتاج إليه ميزة Elevated، لذا تعيد تشغيله عندما تجده متوقفًا، ولكن فقط على الشبكات التي نجحت فيها من قبل. أوقف هذا الخيار لتشغيله بنفسك من خيارات المطوّرين.</string>
+    <string name="elevated_watchdog_title">إعادة تشغيل NectarLink إذا أغلقه الهاتف</string>
+    <string name="elevated_watchdog_hint">أثناء عمل Elevated، يعيد تشغيل NectarLink إذا أغلقه الهاتف في الخلفية. إنهاء NectarLink أو إيقافه إجباريًا يبقيه متوقفًا.</string>
     <string name="elevated_waiting">في انتظار تصحيح الأخطاء اللاسلكي. شغّله من خيارات المطوّرين.</string>
     <string name="elevated_starting">جارٍ البدء…</string>
     <string name="elevated_running">مفعّل: يعمل الماوس ولوحة المفاتيح في الكمبيوتر كشاشة لمس ولوحة مفاتيح حقيقيتين.</string>

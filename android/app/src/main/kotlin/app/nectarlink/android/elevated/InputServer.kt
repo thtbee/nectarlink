@@ -72,6 +72,8 @@ object InputServer {
     internal const val STAY = "stay"
     /** The line on the app's connection that ends the helper, also one that [STAY]s. */
     internal const val QUIT = "QUIT"
+    /** Control line `WD 1` / `WD 0`: arms or disarms the app watchdog ([AppWatchdog], #1165). */
+    internal const val WATCHDOG = "WD"
     /**
      * Picking the phone up lights its screen while it's dark for the PC
      * (#1424): never in the [play] build, where the phone's input devices
@@ -95,6 +97,8 @@ object InputServer {
     private const val MANAGE_TIMEOUT_MS = 15_000L
     /** What the helper reads of a `MANAGE` command's output, at most. */
     private const val MANAGE_OUTPUT_CHARS = 8 * 1024
+    /** What the helper reads of `dumpsys package` output when checking for force-stop. */
+    private const val WATCHDOG_DUMP_CHARS = 256 * 1024
     /** The answers to a `MANAGE` line: done and checked; refused (no command for it); tried and didn't work. */
     internal const val MANAGE_DONE = "OK"
     internal const val MANAGE_REFUSED = "NO"
@@ -120,6 +124,11 @@ object InputServer {
      */
     @Volatile private var staysForApp = false
     @Volatile private var controlOut: java.io.Writer? = null
+    private val watchdogLock = Any()
+    private var watchdogArmed = false
+    private val watchdogTracker = AppWatchdog.Tracker()
+    private var watchdogThread: Thread? = null
+    private var watchdogGeneration = 0L
     @Volatile private var displayTurnedOff = false
     /** How the phone's screen went dark, while it is ([ScreenDark]); it comes back on the same way. */
     @Volatile private var darkWay: ScreenDark.Way? = null
@@ -321,7 +330,7 @@ object InputServer {
     }
 
     /** Runs [command] (arguments, no shell) and gives its exit code and output, or null if it didn't end in time. */
-    private fun runForResult(command: List<String>): Pair<Int, String>? = runCatching {
+    private fun runForResult(command: List<String>, maxChars: Int = MANAGE_OUTPUT_CHARS): Pair<Int, String>? = runCatching {
         val proc = ProcessBuilder(command).redirectErrorStream(true).start()
         var output = ""
         val reader = thread(isDaemon = true, name = "manage-output") {
@@ -333,7 +342,7 @@ object InputServer {
                     while (true) {
                         val n = r.read(buf)
                         if (n < 0) break
-                        if (text.length < MANAGE_OUTPUT_CHARS) text.append(buf, 0, minOf(n, MANAGE_OUTPUT_CHARS - text.length))
+                        if (text.length < maxChars) text.append(buf, 0, minOf(n, maxChars - text.length))
                     }
                     text.toString()
                 }
@@ -1033,12 +1042,15 @@ object InputServer {
         watchClipboard(false)
     }
 
+    private fun ownApkFile(): File? =
+        System.getenv("CLASSPATH")?.takeIf { it.isNotEmpty() }?.let(::File)
+
     /**
      * A helper that [STAY]s ends once the APK it runs from is gone: NectarLink
      * was uninstalled or updated, and nothing will connect to it again.
      */
     private fun stopWithOwnApk() {
-        val apk = System.getenv("CLASSPATH")?.takeIf { it.isNotEmpty() }?.let(::File) ?: return
+        val apk = ownApkFile() ?: return
         thread(isDaemon = true, name = "own-apk") {
             while (true) {
                 Thread.sleep(APK_CHECK_MS)
@@ -1051,7 +1063,123 @@ object InputServer {
         }
     }
 
+    private fun setWatchdogArmed(on: Boolean) {
+        synchronized(watchdogLock) {
+            watchdogArmed = on
+            if (!on) {
+                watchdogGeneration++
+                watchdogThread?.interrupt()
+                watchdogThread = null
+                watchdogTracker.reset()
+            }
+        }
+    }
+
+    private fun onAppConnectedForWatchdog() {
+        synchronized(watchdogLock) {
+            watchdogGeneration++
+            watchdogThread?.interrupt()
+            watchdogThread = null
+            watchdogTracker.onAppConnected(SystemClock.uptimeMillis())
+        }
+    }
+
+    private fun cancelWatchdog() {
+        synchronized(watchdogLock) {
+            watchdogGeneration++
+            watchdogThread?.interrupt()
+            watchdogThread = null
+            watchdogTracker.reset()
+        }
+    }
+
+    private fun onAppDisconnectedForWatchdog() {
+        val (gen, firstDelay) = synchronized(watchdogLock) {
+            val delay = watchdogTracker.onAppDisconnected(
+                nowMs = SystemClock.uptimeMillis(),
+                armed = watchdogArmed,
+                quit = false,
+            ) ?: return
+            watchdogGeneration++
+            watchdogThread?.interrupt()
+            watchdogGeneration to delay
+        }
+        val worker = thread(isDaemon = true, name = "app-watchdog") {
+            runWatchdogLoop(gen, firstDelay)
+        }
+        synchronized(watchdogLock) {
+            if (watchdogGeneration == gen) watchdogThread = worker else worker.interrupt()
+        }
+    }
+
+    private fun runWatchdogLoop(gen: Long, firstDelayMs: Long) {
+        var delayMs: Long? = firstDelayMs
+        while (delayMs != null) {
+            try {
+                Thread.sleep(delayMs)
+            } catch (_: InterruptedException) {
+                return
+            }
+            synchronized(watchdogLock) {
+                if (watchdogGeneration != gen || !watchdogArmed || controlOut != null) return
+            }
+            val apkExists = ownApkFile()?.exists() != false
+            val pidofRes = if (apkExists) runForResult(AppWatchdog.pidofCommand(PKG)) else null
+            val processRunning = pidofRes != null && AppWatchdog.isProcessRunning(pidofRes.first, pidofRes.second)
+            val forceStopped = if (apkExists && !processRunning) {
+                val pkgRes = runForResult(AppWatchdog.dumpsysPackageCommand(PKG), maxChars = WATCHDOG_DUMP_CHARS)
+                pkgRes != null && AppWatchdog.isPackageForceStopped(pkgRes.second)
+            } else {
+                false
+            }
+            val serviceRunning = if (apkExists && processRunning) {
+                val svcRes = runForResult(AppWatchdog.dumpsysServiceCommand(PKG), maxChars = WATCHDOG_DUMP_CHARS)
+                svcRes != null && AppWatchdog.isConnectionServiceRunning(svcRes.second, PKG)
+            } else {
+                false
+            }
+            val (decision, nextDelay) = synchronized(watchdogLock) {
+                if (watchdogGeneration != gen) return
+                val decided = watchdogTracker.decide(
+                    armed = watchdogArmed,
+                    appConnected = controlOut != null,
+                    apkExists = apkExists,
+                    forceStopped = forceStopped,
+                    processRunning = processRunning,
+                    serviceRunning = serviceRunning,
+                )
+                val next = if (decided == AppWatchdog.Decision.STOP) null else watchdogTracker.nextDelayMs()
+                decided to next
+            }
+            when (decision) {
+                AppWatchdog.Decision.STOP -> {
+                    if (forceStopped) System.err.println("watchdog: $PKG was force-stopped; leaving it off")
+                    return
+                }
+                AppWatchdog.Decision.WAIT_ALIVE -> {
+                    System.err.println("watchdog: $PKG and ConnectionService are running; waiting for reconnect")
+                }
+                AppWatchdog.Decision.RESTART -> {
+                    val started = restartAppForWatchdog()
+                    System.err.println("watchdog: restarted $PKG (${if (started) "ok" else "failed"})")
+                }
+            }
+            delayMs = nextDelay
+        }
+    }
+
+    private fun restartAppForWatchdog(): Boolean {
+        val svc = runForResult(AppWatchdog.startServiceCommand(PKG))
+        if (svc != null && AppWatchdog.serviceStartSucceeded(svc.first, svc.second)) {
+            return true
+        }
+        System.err.println("watchdog: start-foreground-service failed (${svc?.second?.trim().orEmpty()}); trying broadcast")
+        val bc = runForResult(AppWatchdog.fallbackBroadcastCommand(PKG))
+        return bc != null && AppWatchdog.broadcastSucceeded(bc.first, bc.second)
+    }
+
     private fun shutdown() {
+        cancelWatchdog()
         runCatching { serverSocket?.close() }
         runCatching { PointerFlow.stop() }
         runCatching { UhidBridge.closeAll() }
@@ -1134,6 +1262,7 @@ object InputServer {
             }
             val writer = java.io.OutputStreamWriter(client.getOutputStream(), Charsets.UTF_8)
             controlOut = writer
+            onAppConnectedForWatchdog()
             blockedReported = false
             // Picking the phone up lights its screen (#1424): the app tells PCs.
             if (!app.nectarlink.android.BuildConfig.PLAY && pickupReadable) {
@@ -1167,7 +1296,12 @@ object InputServer {
                 if (controlOut === writer) {
                     controlOut = null
                     if (displayTurnedOff || screenOffAsked) runCatching { askScreenPower(true) }
-                    if (staysForApp && !quit) letGoOfApp() else shutdown()
+                    if (staysForApp && !quit) {
+                        letGoOfApp()
+                        onAppDisconnectedForWatchdog()
+                    } else {
+                        shutdown()
+                    }
                 }
             }
         }
@@ -2764,6 +2898,7 @@ object InputServer {
                 "PING" -> if (display < 0) rest.trim().toLongOrNull()?.let { reply("SW $it ok") }
                 "X" -> if (display < 0) clearClipboard(rest)
                 "W" -> if (display < 0) watchClipboard(rest.trim() != "0")
+                WATCHDOG -> if (display < 0) setWatchdogArmed(rest.trim() != "0")
             }
         }
 

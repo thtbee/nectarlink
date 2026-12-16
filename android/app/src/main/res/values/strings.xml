@@ -109,6 +109,8 @@
     <string name="elevated_not_set_up">Real-time touch, every key, and mute, hold and keypad on calls from your PC.</string>
     <string name="elevated_turn_on_wireless">Turn on Wireless debugging by itself</string>
     <string name="elevated_turn_on_wireless_hint">Elevated needs it, so it turns it back on when it finds it off, but only on networks where it has worked before. Turn this off to switch it on yourself in Developer options.</string>
+    <string name="elevated_watchdog_title">Bring NectarLink back if the phone closes it</string>
+    <string name="elevated_watchdog_hint">While Elevated is running, starts NectarLink again if the phone closes it in the background. Quitting or force-stopping NectarLink keeps it off.</string>
     <string name="elevated_waiting">Waiting for Wireless debugging. Turn it on in Developer options.</string>
     <string name="elevated_starting">Starting…</string>
     <string name="elevated_running">On: your PC\'s mouse and keyboard work like a real touchscreen and keyboard.</string>

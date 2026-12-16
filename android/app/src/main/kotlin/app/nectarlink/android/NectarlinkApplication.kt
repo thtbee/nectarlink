@@ -46,6 +46,7 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
     private val prefListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == Preferences.BACKGROUND_SERVICE_ENABLED) {
+                Elevated.syncWatchdog()
                 if (Preferences.isBackgroundServiceEnabled(this)) {
                     pendingStopJob?.cancel()
                     pendingStopJob = null
@@ -54,6 +55,8 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
                         scheduleStop()
                     }
                 }
+            } else if (key == Preferences.USB_ONLY) {
+                Elevated.syncWatchdog()
             }
         }
 
@@ -138,6 +141,7 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
 
     fun quitApp(): Job {
         Preferences.setAppQuit(this, true)
+        Elevated.disarmWatchdog()
         app.nectarlink.android.mirror.SoftKeyboardHider.onReset()
         pendingStopJob?.cancel()
         pendingStopJob = null

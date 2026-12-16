@@ -150,21 +150,35 @@ internal fun PowerPageContent(env: SettingsEnv) {
         }
     }
 
-    // Elevated: whether it may turn Wireless debugging back on by itself.
-    val viaWireless = Elevated.isSetUp() && !Elevated.usesShizuku() && !Elevated.rootActive &&
-        elevatedState != Elevated.State.Starting && !state.hideElevated
-    if (viaWireless) {
+    // Elevated: turning Wireless debugging back on, and bringing NectarLink back if the phone closes it (#1165).
+    val showElevatedOptions = Elevated.isSetUp() && !state.hideElevated
+    val viaWireless = showElevatedOptions && !Elevated.usesShizuku() && !Elevated.rootActive &&
+        elevatedState != Elevated.State.Starting
+    if (showElevatedOptions) {
         GroupLabel(stringResource(R.string.elevated_title))
         SettingsCardColumn {
-            var turnsOn by remember { mutableStateOf(Elevated.turnsOnWirelessDebugging()) }
+            if (viaWireless) {
+                var turnsOn by remember { mutableStateOf(Elevated.turnsOnWirelessDebugging()) }
+                SwitchRow(
+                    key = SettingRow.AUTO_WIRELESS.key,
+                    title = stringResource(R.string.elevated_turn_on_wireless),
+                    hint = stringResource(R.string.elevated_turn_on_wireless_hint),
+                    checked = turnsOn,
+                    onCheckedChange = { on ->
+                        turnsOn = on
+                        Elevated.setTurnsOnWirelessDebugging(on)
+                    },
+                )
+            }
+            var watchdog by remember { mutableStateOf(Elevated.watchdogEnabled()) }
             SwitchRow(
-                key = SettingRow.AUTO_WIRELESS.key,
-                title = stringResource(R.string.elevated_turn_on_wireless),
-                hint = stringResource(R.string.elevated_turn_on_wireless_hint),
-                checked = turnsOn,
+                key = SettingRow.WATCHDOG.key,
+                title = stringResource(R.string.elevated_watchdog_title),
+                hint = stringResource(R.string.elevated_watchdog_hint),
+                checked = watchdog,
                 onCheckedChange = { on ->
-                    turnsOn = on
-                    Elevated.setTurnsOnWirelessDebugging(on)
+                    watchdog = on
+                    Elevated.setWatchdogEnabled(on)
                 },
             )
         }

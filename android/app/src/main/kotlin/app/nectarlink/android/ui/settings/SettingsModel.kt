@@ -197,6 +197,7 @@ internal enum class SettingRow(
     ON_DEMAND("power.onDemand", sec(SettingsSection.POWER), R.string.settings_assist_on_demand, R.string.settings_assist_on_demand_hint, gate = RowGate.BANKING_PAUSE),
     BANKING("power.banking", sec(SettingsSection.POWER), R.string.banking_title, R.string.banking_row_hint, "UPI", RowGate.BANKING_PAUSE),
     AUTO_WIRELESS("power.autoWd", sec(SettingsSection.POWER), R.string.elevated_turn_on_wireless, R.string.elevated_turn_on_wireless_hint, "ADB", RowGate.ELEVATED_SETUP),
+    WATCHDOG("power.watchdog", sec(SettingsSection.POWER), R.string.elevated_watchdog_title, R.string.elevated_watchdog_hint, "watchdog background kill", RowGate.ELEVATED_SETUP),
     PERM_OVERLAY("perm.overlay", sec(SettingsSection.POWER), R.string.settings_perm_overlay, R.string.unlock_prompt_directly_hint, gate = RowGate.NOT_PLAY),
     PERM_APPS("perm.apps", sec(SettingsSection.POWER), R.string.disclosure_apps_title, gate = RowGate.PLAY),
 
