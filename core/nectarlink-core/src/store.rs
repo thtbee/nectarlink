@@ -35,6 +35,67 @@ pub const MAX_QUEUE_ACTIVE_BYTES: u64 = 10 * 1024 * 1024 * 1024;
 /// Maximum size in bytes of a single queued clipboard image (`payload_blob`) (50 MiB).
 pub const MAX_QUEUE_CLIPBOARD_IMAGE_BYTES: usize = 50 * 1024 * 1024;
 
+/// How long clipboard items keep trying to send to offline devices (#1300).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OfflineClipboardExpiry {
+    /// Do not queue clipboard items for offline devices.
+    Never,
+    /// Keep trying for this many milliseconds, then drop expired items.
+    ExpireAfterMs(i64),
+    /// Keep trying until the device reconnects and receives the item.
+    UntilSent,
+}
+
+impl OfflineClipboardExpiry {
+    /// Default retention matching the original 24-hour clipboard queue TTL.
+    pub const DEFAULT_MS: i64 = 24 * 60 * 60 * 1000;
+
+    #[must_use]
+    pub const fn to_atomic(self) -> i64 {
+        match self {
+            OfflineClipboardExpiry::Never => -1,
+            OfflineClipboardExpiry::UntilSent => 0,
+            OfflineClipboardExpiry::ExpireAfterMs(ms) if ms > 0 => ms,
+            OfflineClipboardExpiry::ExpireAfterMs(_) => Self::DEFAULT_MS,
+        }
+    }
+
+    #[must_use]
+    pub const fn from_atomic(raw: i64) -> Self {
+        if raw < 0 {
+            OfflineClipboardExpiry::Never
+        } else if raw == 0 {
+            OfflineClipboardExpiry::UntilSent
+        } else {
+            OfflineClipboardExpiry::ExpireAfterMs(raw)
+        }
+    }
+
+    /// Computes the `expires_at` timestamp (`0` = never expires) for an item
+    /// created at `created_at_ms`, or `None` when offline queueing is off.
+    #[must_use]
+    pub const fn expires_at(self, created_at_ms: i64) -> Option<i64> {
+        match self {
+            OfflineClipboardExpiry::Never => None,
+            OfflineClipboardExpiry::UntilSent => Some(0),
+            OfflineClipboardExpiry::ExpireAfterMs(ms) => Some(created_at_ms.saturating_add(ms)),
+        }
+    }
+
+    /// Whether a stored `expires_at` timestamp has passed at `now_ms`.
+    /// `0` means "until sent" and never expires.
+    #[must_use]
+    pub const fn is_expired(expires_at: i64, now_ms: i64) -> bool {
+        expires_at > 0 && expires_at <= now_ms
+    }
+}
+
+impl Default for OfflineClipboardExpiry {
+    fn default() -> Self {
+        OfflineClipboardExpiry::ExpireAfterMs(Self::DEFAULT_MS)
+    }
+}
+
 /// Returns a file's modification time in Unix milliseconds (or `0` if unavailable).
 #[must_use]
 pub fn file_mtime_ms(meta: &std::fs::Metadata) -> i64 {
@@ -2284,6 +2345,20 @@ impl Store {
         payload_blob: Option<&[u8]>,
         now_ms: i64,
     ) -> Result<QueueItem> {
+        self.enqueue_send_item_with_expiry(id, peer, payload, payload_blob, now_ms, None)
+    }
+
+    /// Like [`Self::enqueue_send_item`], optionally overriding `expires_at`
+    /// (`Some(0)` means never expire until sent, #1300).
+    pub fn enqueue_send_item_with_expiry(
+        &self,
+        id: &str,
+        peer: &DeviceId,
+        payload: &QueuePayload,
+        payload_blob: Option<&[u8]>,
+        now_ms: i64,
+        custom_expires_at: Option<i64>,
+    ) -> Result<QueueItem> {
         let kind = payload.kind();
         if kind == QueueKind::ClipboardImage {
             let blob_len = payload_blob.map_or(0, <[u8]>::len);
@@ -2296,7 +2371,7 @@ impl Store {
             }
         }
         let ttl_ms = kind.ttl_ms();
-        let expires_at = now_ms.saturating_add(ttl_ms);
+        let expires_at = custom_expires_at.unwrap_or_else(|| now_ms.saturating_add(ttl_ms));
         let (title, detail) = payload.title_and_detail();
         let (bytes_total, files_total) = payload.totals(payload_blob);
         let staged_bytes = payload.staged_bytes(payload_blob);
@@ -2476,7 +2551,7 @@ impl Store {
         // clearing finished items removes them.
         let expired: Vec<String> = self.with(|c| {
             let mut stmt = c.prepare_cached(
-                "SELECT id, kind FROM send_queue WHERE status = 'waiting' AND expires_at <= ?1",
+                "SELECT id, kind FROM send_queue WHERE status = 'waiting' AND expires_at > 0 AND expires_at <= ?1",
             )?;
             let stale: Vec<(String, String)> = stmt
                 .query_map([now_ms], |r| Ok((r.get(0)?, r.get(1)?)))?
@@ -2510,6 +2585,51 @@ impl Store {
             Ok(out)
         })?;
         Ok(expired.len())
+    }
+
+    /// Reapplies `policy` to waiting clipboard items in `send_queue` (#1300):
+    /// drops them when `Never` or past the new deadline, clears expiry when
+    /// `UntilSent`, or updates `expires_at` relative to each item's `created_at`.
+    pub fn apply_clipboard_queue_expiry(&self, policy: OfflineClipboardExpiry, now_ms: i64) -> Result<usize> {
+        self.with(|c| {
+            let tx = c.unchecked_transaction()?;
+            let changed = match policy {
+                OfflineClipboardExpiry::Never => tx.execute(
+                    "DELETE FROM send_queue WHERE status = 'waiting' AND kind IN ('clipboard', 'clipboard_image')",
+                    [],
+                )?,
+                OfflineClipboardExpiry::UntilSent => tx.execute(
+                    "UPDATE send_queue SET expires_at = 0
+                     WHERE status = 'waiting' AND kind IN ('clipboard', 'clipboard_image') AND expires_at != 0",
+                    [],
+                )?,
+                OfflineClipboardExpiry::ExpireAfterMs(ttl_ms) => {
+                    let mut stmt = tx.prepare_cached(
+                        "SELECT id, created_at FROM send_queue
+                         WHERE status = 'waiting' AND kind IN ('clipboard', 'clipboard_image')",
+                    )?;
+                    let rows: Vec<(String, i64)> = stmt
+                        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+                        .collect::<rusqlite::Result<Vec<_>>>()?;
+                    drop(stmt);
+                    let mut count = 0usize;
+                    for (id, created_at) in rows {
+                        let next_exp = created_at.saturating_add(ttl_ms);
+                        if OfflineClipboardExpiry::is_expired(next_exp, now_ms) {
+                            count += tx.execute("DELETE FROM send_queue WHERE id = ?1", [&id])?;
+                        } else {
+                            count += tx.execute(
+                                "UPDATE send_queue SET expires_at = ?2 WHERE id = ?1 AND expires_at != ?2",
+                                params![id, next_exp],
+                            )?;
+                        }
+                    }
+                    count
+                }
+            };
+            tx.commit()?;
+            Ok(changed)
+        })
     }
 
     /// Lists items in `send_queue` (for `peer` when `Some`, or all peers when `None`),
@@ -2644,9 +2764,11 @@ impl Store {
     ) -> Result<Option<i64>> {
         self.with(|c| {
             let min_expire: Option<i64> = c
-                .query_row("SELECT MIN(expires_at) FROM send_queue WHERE status = 'waiting'", [], |r| {
-                    r.get(0)
-                })
+                .query_row(
+                    "SELECT MIN(expires_at) FROM send_queue WHERE status = 'waiting' AND expires_at > 0",
+                    [],
+                    |r| r.get(0),
+                )
                 .optional()?
                 .flatten();
             let min_retry: Option<i64> = if online_peers.is_empty() {
@@ -6195,5 +6317,63 @@ mod tests {
 
         // Nothing that is a conversation: nothing written, nothing to report.
         assert_eq!(batched.upsert_chat_notifications_batch(&peer, &[(plain, None)], true).unwrap(), None);
+    }
+
+    #[test]
+    fn offline_clipboard_expiry_reapplies_and_drops_expired_items() {
+        let store = Store::in_memory().unwrap();
+        let peer = DeviceId([0x77; 32]);
+        let payload = QueuePayload::Clipboard {
+            text: "hello offline".into(),
+            html: None,
+            rtf: None,
+            skip_history: false,
+            no_history: false,
+        };
+        let t0 = 1_700_000_000_000i64;
+        let hour = 3_600_000i64;
+
+        // UntilSent (expires_at = 0) never expires and never wakes the expiry timer.
+        store
+            .enqueue_send_item_with_expiry(
+                "clip-forever",
+                &peer,
+                &payload,
+                None,
+                t0,
+                OfflineClipboardExpiry::UntilSent.expires_at(t0),
+            )
+            .unwrap();
+        assert_eq!(store.next_queue_wake_ms(&[], &std::collections::HashSet::new()).unwrap(), None);
+        assert_eq!(store.expire_stale_queue_items(t0 + 365 * 24 * hour).unwrap(), 0);
+        assert_eq!(store.list_send_queue(Some(&peer)).unwrap().len(), 1);
+
+        // Tightening to 1 hour when 2 hours have passed drops it immediately.
+        let changed = store
+            .apply_clipboard_queue_expiry(OfflineClipboardExpiry::ExpireAfterMs(hour), t0 + 2 * hour)
+            .unwrap();
+        assert_eq!(changed, 1);
+        assert!(store.list_send_queue(Some(&peer)).unwrap().is_empty());
+
+        // Enqueueing with 1 hour TTL keeps it before the deadline and drops it at/after.
+        store
+            .enqueue_send_item_with_expiry(
+                "clip-1h",
+                &peer,
+                &payload,
+                None,
+                t0,
+                OfflineClipboardExpiry::ExpireAfterMs(hour).expires_at(t0),
+            )
+            .unwrap();
+        assert_eq!(store.expire_stale_queue_items(t0 + hour - 1).unwrap(), 0);
+        assert_eq!(store.list_send_queue(Some(&peer)).unwrap().len(), 1);
+        assert_eq!(store.expire_stale_queue_items(t0 + hour).unwrap(), 1);
+        assert!(store.list_send_queue(Some(&peer)).unwrap().is_empty());
+
+        // Never removes any waiting clipboard items immediately.
+        store.enqueue_send_item("clip-never", &peer, &payload, None, t0).unwrap();
+        assert_eq!(store.apply_clipboard_queue_expiry(OfflineClipboardExpiry::Never, t0).unwrap(), 1);
+        assert!(store.list_send_queue(Some(&peer)).unwrap().is_empty());
     }
 }

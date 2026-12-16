@@ -1133,8 +1133,8 @@
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="497"/>
-        <location filename="../qml/ShelfWindow.qml" line="249"/>
-        <location filename="../qml/ShelfWindow.qml" line="1720"/>
+        <location filename="../qml/ShelfWindow.qml" line="269"/>
+        <location filename="../qml/ShelfWindow.qml" line="1832"/>
         <source>Recent</source>
         <translation>最近</translation>
     </message>
@@ -8192,187 +8192,184 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>ウェブカメラ</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="185"/>
         <source>Waiting to send</source>
-        <translation>送信待ち</translation>
+        <translation type="vanished">送信待ち</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="186"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="185"/>
         <source>Transfers</source>
         <translation>転送</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="192"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="191"/>
         <source>Your phone, its battery and connection.</source>
         <translation>スマートフォンとそのバッテリー、接続状態。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="193"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="192"/>
         <source>What plays on the phone or this PC, with controls.</source>
         <translation>スマートフォンまたはこのPCで再生中のメディアと、その操作ボタン。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="194"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="193"/>
         <source>Mirror, send files, clipboard, find phone, camera and webcam.</source>
         <translation>ミラーリング、ファイル送信、クリップボード、スマートフォンを探す、カメラ、ウェブカメラ。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="195"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="194"/>
         <source>Do Not Disturb, Wi‑Fi, Bluetooth, sound and more.</source>
         <translation>サイレント モード、Wi-Fi、Bluetooth、サウンドなど。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="196"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="195"/>
         <source>Type into the phone&apos;s text boxes from this keyboard.</source>
         <translation>このキーボードからスマートフォンのテキストボックスに入力します。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="197"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="196"/>
         <source>The phone&apos;s latest notifications.</source>
         <translation>スマートフォンの最新の通知。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="198"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="197"/>
         <source>Notes and files between this PC and the phone.</source>
         <translation>このPCとスマートフォンの間でやり取りするメモとファイル。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="199"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="198"/>
         <source>What moved between your devices lately.</source>
         <translation>最近デバイス間でやり取りしたもの。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="200"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="199"/>
         <source>Devices running LocalSend on your Wi‑Fi. Shows while one is near.</source>
         <translation>Wi-Fi上でLocalSendを実行しているデバイス。近くにあるときに表示されます。</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/HomeLayoutController.qml" line="206"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="205"/>
         <source>%n column(s)</source>
         <translation>
             <numerusform>%n 列</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="209"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="208"/>
         <source>Small</source>
         <translation>小</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="209"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="208"/>
         <source>Large</source>
         <translation>大</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="209"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="208"/>
         <source>Medium</source>
         <translation>中</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="215"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="223"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="227"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="214"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="222"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="226"/>
         <source>one row</source>
         <translation>1 行</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="215"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="214"/>
         <source>with signal and battery</source>
         <translation>電波とバッテリーも表示</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="215"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="214"/>
         <source>picture and details</source>
         <translation>画像と詳細</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="217"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="216"/>
         <source>mini player</source>
         <translation>ミニプレーヤー</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="217"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="216"/>
         <source>large artwork</source>
         <translation>大きなアートワーク</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="217"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="216"/>
         <source>artwork and controls</source>
         <translation>アートワークと操作ボタン</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="233"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="232"/>
         <source>controls only</source>
         <translation>操作ボタンのみ</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="233"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="232"/>
         <source>with the picture</source>
         <translation>映像つき</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="235"/>
         <source>the next %1</source>
-        <translation>次の %1 件</translation>
+        <translation type="vanished">次の %1 件</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="235"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="237"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="234"/>
         <source>all of them</source>
         <translation>すべて</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="237"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="234"/>
         <source>the latest %1</source>
         <translation>最新の %1 件</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="454"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="451"/>
         <source>Customizing Home. Drag a card or its edges, or Tab to a card and use the arrow keys.</source>
         <translation>ホームをカスタマイズ中です。カードまたはその端をドラッグするか、Tab キーでカードを選んで矢印キーを使います。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="479"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="476"/>
         <source>%1, picked up. %2. Arrows move, Shift+arrows resize, Space drops, Escape cancels.</source>
         <translation>%1 を持ち上げました。%2。矢印キーで移動、Shift+矢印キーでサイズ変更、Space キーで配置、Escape キーでキャンセルします。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="535"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="532"/>
         <source>Move left</source>
         <translation>左へ移動</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="535"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="532"/>
         <source>Alt+Left</source>
         <translation>Alt+Left</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="536"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="533"/>
         <source>Move right</source>
         <translation>右へ移動</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="536"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="533"/>
         <source>Alt+Right</source>
         <translation>Alt+Right</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="538"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="535"/>
         <source>Wider</source>
         <translation>幅を広げる</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="538"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="535"/>
         <source>Shift+Right</source>
         <translation>Shift+Right</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="540"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="537"/>
         <source>Narrower</source>
         <translation>幅を狭める</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="540"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="537"/>
         <source>Shift+Left</source>
         <translation>Shift+Left</translation>
     </message>
@@ -8381,27 +8378,27 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">アイコンボタン</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="219"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="218"/>
         <source>tiles with extra actions</source>
         <translation>タイルと追加の操作</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="219"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="218"/>
         <source>tiles</source>
         <translation>タイル</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="219"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="218"/>
         <source>icons with names</source>
         <translation>名前付きアイコン</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="221"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="220"/>
         <source>toggles only</source>
         <translation>トグルのみ</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="221"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="220"/>
         <source>with sound and display</source>
         <translation>サウンドと画面も表示</translation>
     </message>
@@ -8410,137 +8407,137 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">トグルとスイッチ</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="223"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="222"/>
         <source>with what you sent</source>
         <translation>送信した内容も表示</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/HomeLayoutController.qml" line="225"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="224"/>
         <source>%n notification(s)</source>
         <translation>
             <numerusform>通知 %n 件</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="227"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="226"/>
         <source>3 latest notes</source>
         <translation>最新のメモ 3 件</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="227"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="226"/>
         <source>latest note</source>
         <translation>最新のメモ</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/HomeLayoutController.qml" line="229"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="228"/>
         <source>%n item(s)</source>
         <translation>
             <numerusform>%n 件</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="231"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="230"/>
         <source>nearby devices</source>
         <translation>近くのデバイス</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="253"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="250"/>
         <source>Mirror screen</source>
         <translation>画面をミラーリング</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="254"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="251"/>
         <source>Send files</source>
         <translation>ファイルを送信</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="255"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="252"/>
         <source>Send clipboard</source>
         <translation>クリップボードを送信</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="256"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="253"/>
         <source>Find phone</source>
         <translation>スマートフォンを探す</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="257"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="254"/>
         <source>Continuity Camera</source>
         <translation>連係カメラ</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="258"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="255"/>
         <source>Phone as webcam</source>
         <translation>スマートフォンをウェブカメラとして使用</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="259"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="256"/>
         <source>Open an app</source>
         <translation>アプリを開く</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="260"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="257"/>
         <source>Send a folder</source>
         <translation>フォルダーを送信</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="261"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="258"/>
         <source>Do Not Disturb</source>
         <translation>サイレント モード</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="262"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="259"/>
         <source>Flashlight</source>
         <translation>ライト</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="263"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="260"/>
         <source>Wi‑Fi</source>
         <translation>Wi-Fi</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="264"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="261"/>
         <source>Bluetooth</source>
         <translation>Bluetooth</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="265"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="262"/>
         <source>Location</source>
         <translation>位置情報</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="266"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="263"/>
         <source>Instant Hotspot</source>
         <translation>インスタントテザリング</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="267"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="264"/>
         <source>Phone as speaker</source>
         <translation>スマートフォンをスピーカーとして使用</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="268"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="265"/>
         <source>Play on phone</source>
         <translation>スマートフォンで再生</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="269"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="266"/>
         <source>Phone sound on this PC</source>
         <translation>このPCでのスマートフォンのサウンド</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="377"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="374"/>
         <source>%1 moved: %2</source>
         <translation>%1 を移動しました: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="392"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="397"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="389"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="394"/>
         <source>%1: %2, %3</source>
         <translation>%1: %2、%3</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="386"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="383"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
@@ -8565,49 +8562,49 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>列 %1～%2、%4 件中 %3 番目</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="221"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="220"/>
         <source>toggles and phone sound volume</source>
         <translation>トグルとスマートフォンの音量</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="402"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="403"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="399"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="400"/>
         <source>%1 hidden</source>
         <translation>%1 を非表示にしました</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="410"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="407"/>
         <source>%1 added: %2</source>
         <translation>%1 を追加しました: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="417"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="414"/>
         <source>Hides when nothing plays</source>
         <translation>何も再生していないときは非表示にします</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="417"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="414"/>
         <source>Shows when nothing plays</source>
         <translation>何も再生していないときも表示します</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="424"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="425"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="421"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="422"/>
         <source>Home reset</source>
         <translation>ホームをリセットしました</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="430"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="427"/>
         <source>Undone</source>
         <translation>元に戻しました</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="434"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="431"/>
         <source>Redone</source>
         <translation>やり直しました</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="444"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="441"/>
         <source>Every phone uses this Home</source>
         <translation>すべてのスマートフォンでこのホームを使用します</translation>
     </message>
@@ -8616,7 +8613,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">ホームをカスタマイズ中です。Tab キーでカードを選び、Space キーで持ち上げます。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="462"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="459"/>
         <source>Home layout saved</source>
         <translation>ホームのレイアウトを保存しました</translation>
     </message>
@@ -8625,32 +8622,32 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">%1 を持ち上げました。%2。矢印キーで移動、Space キーで配置、Escape キーでキャンセルします。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="509"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="506"/>
         <source>%1 dropped: %2</source>
         <translation>%1 を配置しました: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="518"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="515"/>
         <source>Move cancelled</source>
         <translation>移動をキャンセルしました</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="532"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="529"/>
         <source>Move up</source>
         <translation>上へ移動</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="532"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="529"/>
         <source>Alt+Up</source>
         <translation>Alt+Up</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="533"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="530"/>
         <source>Move down</source>
         <translation>下へ移動</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="533"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="530"/>
         <source>Alt+Down</source>
         <translation>Alt+Down</translation>
     </message>
@@ -8659,8 +8656,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">列 %1 へ移動</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="206"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="548"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="205"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="545"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
@@ -8669,27 +8666,27 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">ワイド (すべての列にまたがる)</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="552"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="549"/>
         <source>Hide when nothing plays</source>
         <translation>何も再生していないときは非表示</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="551"/>
         <source>Choose what it shows…</source>
         <translation>表示する項目を選択…</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
         <source>Hide from Home</source>
         <translation>ホームから非表示</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
         <source>Del</source>
         <translation>Del</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="559"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="556"/>
         <source>Customize Home…</source>
         <translation>ホームをカスタマイズ…</translation>
     </message>
@@ -8697,165 +8694,159 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>HomePage</name>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="141"/>
         <source>%1 B</source>
-        <translation>%1 B</translation>
+        <translation type="vanished">%1 B</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="142"/>
         <source>%1 KB</source>
-        <translation>%1 KB</translation>
+        <translation type="vanished">%1 KB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="142"/>
         <source>%1 MB</source>
-        <translation>%1 MB</translation>
+        <translation type="vanished">%1 MB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="142"/>
         <source>%1 GB</source>
-        <translation>%1 GB</translation>
+        <translation type="vanished">%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="142"/>
         <source>%1 TB</source>
-        <translation>%1 TB</translation>
+        <translation type="vanished">%1 TB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="155"/>
+        <location filename="../qml/pages/HomePage.qml" line="90"/>
         <source>Send files via LocalSend</source>
         <translation>LocalSendでファイルを送信する</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="199"/>
+        <location filename="../qml/pages/HomePage.qml" line="134"/>
         <source>never</source>
         <translation>なし</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="201"/>
+        <location filename="../qml/pages/HomePage.qml" line="136"/>
         <source>just now</source>
         <translation>たった今</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="202"/>
+        <location filename="../qml/pages/HomePage.qml" line="137"/>
         <source>%n min ago</source>
         <translation>
             <numerusform>%n分前</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="204"/>
+        <location filename="../qml/pages/HomePage.qml" line="139"/>
         <source>%n h ago</source>
         <translation>
             <numerusform>%n時間前</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="212"/>
+        <location filename="../qml/pages/HomePage.qml" line="147"/>
         <source>~%1 min to full</source>
         <translation>満充電まで約%1分</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="215"/>
+        <location filename="../qml/pages/HomePage.qml" line="150"/>
         <source>~%1h %2m to full</source>
         <translation>満充電まで約%1h %2m</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="215"/>
+        <location filename="../qml/pages/HomePage.qml" line="150"/>
         <source>~%1h to full</source>
         <translation>満充電まで約%1h</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="253"/>
+        <location filename="../qml/pages/HomePage.qml" line="188"/>
         <source>New: Features guide</source>
         <translation>新着：機能ガイド</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="260"/>
+        <location filename="../qml/pages/HomePage.qml" line="195"/>
         <source>See what each feature needs and where to find it.</source>
         <translation>各機能で何が必要か、どこにあるかを確認しましょう。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="272"/>
-        <location filename="../qml/pages/HomePage.qml" line="1340"/>
+        <location filename="../qml/pages/HomePage.qml" line="207"/>
         <source>Dismiss</source>
         <translation>閉じる</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="279"/>
+        <location filename="../qml/pages/HomePage.qml" line="214"/>
         <source>Open features guide</source>
         <translation>機能ガイドを開く</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="353"/>
+        <location filename="../qml/pages/HomePage.qml" line="288"/>
         <source>Try Hive, the new theme</source>
         <translation>新しいテーマ「Hive」をお試しください</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="360"/>
+        <location filename="../qml/pages/HomePage.qml" line="295"/>
         <source>Honey on charcoal or warm wax, with a living honeycomb behind the app. Change it any time in Settings › Appearance.</source>
         <translation>チャコールまたはウォームワックスに蜂蜜をあしらい、アプリの背景には動く蜂の巣を配置しています。「設定」＞「外観」からいつでも変更可能です。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="372"/>
+        <location filename="../qml/pages/HomePage.qml" line="307"/>
         <source>Not now</source>
         <translation>今はしない</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="379"/>
+        <location filename="../qml/pages/HomePage.qml" line="314"/>
         <source>Try Hive</source>
         <translation>Hiveを試す</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="407"/>
+        <location filename="../qml/pages/HomePage.qml" line="342"/>
         <source>No phone paired yet</source>
         <translation>まだペアリング済みのスマートフォンはありません</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="414"/>
+        <location filename="../qml/pages/HomePage.qml" line="349"/>
         <source>Pair your Android phone over Wi-Fi or USB.</source>
         <translation>AndroidスマートフォンをWi-FiまたはUSBでペアリングします。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="427"/>
+        <location filename="../qml/pages/HomePage.qml" line="362"/>
         <source>Features guide</source>
         <translation>機能ガイド</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="434"/>
+        <location filename="../qml/pages/HomePage.qml" line="369"/>
         <source>Setup walkthrough</source>
         <translation>セットアップ手順</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="440"/>
+        <location filename="../qml/pages/HomePage.qml" line="375"/>
         <source>Pair a phone</source>
         <translation>スマートフォンをペアリングする</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="572"/>
-        <location filename="../qml/pages/HomePage.qml" line="3687"/>
+        <location filename="../qml/pages/HomePage.qml" line="507"/>
+        <location filename="../qml/pages/HomePage.qml" line="3435"/>
         <source>Transfers</source>
         <translation>転送</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="581"/>
-        <location filename="../qml/pages/HomePage.qml" line="1374"/>
-        <location filename="../qml/pages/HomePage.qml" line="3704"/>
+        <location filename="../qml/pages/HomePage.qml" line="516"/>
+        <location filename="../qml/pages/HomePage.qml" line="1122"/>
+        <location filename="../qml/pages/HomePage.qml" line="3452"/>
         <source>Clear finished</source>
         <translation>完了済みをクリア</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="647"/>
+        <location filename="../qml/pages/HomePage.qml" line="582"/>
         <source>Drop to send to %1</source>
         <translation>ドロップして %1 に送信</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="654"/>
+        <location filename="../qml/pages/HomePage.qml" line="589"/>
         <source>Hold Shift while dropping a document to open it on arrival</source>
         <translation>Shiftキーを押しながらドキュメントをドロップすると、到着時に開きます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="773"/>
+        <location filename="../qml/pages/HomePage.qml" line="708"/>
         <source>%1% · %2</source>
         <translation>%1% · %2</translation>
     </message>
@@ -8868,95 +8859,95 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">低下</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1555"/>
+        <location filename="../qml/pages/HomePage.qml" line="1303"/>
         <source>Android %1</source>
         <translation>Android %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="750"/>
-        <location filename="../qml/pages/HomePage.qml" line="3580"/>
+        <location filename="../qml/pages/HomePage.qml" line="685"/>
+        <location filename="../qml/pages/HomePage.qml" line="3328"/>
         <source>Away · %1 ms</source>
         <translation>外出先 · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="750"/>
-        <location filename="../qml/pages/HomePage.qml" line="3580"/>
+        <location filename="../qml/pages/HomePage.qml" line="685"/>
+        <location filename="../qml/pages/HomePage.qml" line="3328"/>
         <source>Away</source>
         <translation>外出先</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="755"/>
+        <location filename="../qml/pages/HomePage.qml" line="690"/>
         <source>USB · %1 ms</source>
         <translation>USB · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="755"/>
+        <location filename="../qml/pages/HomePage.qml" line="690"/>
         <source>USB</source>
         <translation>USB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="757"/>
-        <location filename="../qml/pages/HomePage.qml" line="762"/>
+        <location filename="../qml/pages/HomePage.qml" line="692"/>
+        <location filename="../qml/pages/HomePage.qml" line="697"/>
         <source>Wi‑Fi · %1 ms</source>
         <translation>Wi-Fi · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="757"/>
-        <location filename="../qml/pages/HomePage.qml" line="762"/>
-        <location filename="../qml/pages/HomePage.qml" line="1774"/>
-        <location filename="../qml/pages/HomePage.qml" line="1780"/>
+        <location filename="../qml/pages/HomePage.qml" line="692"/>
+        <location filename="../qml/pages/HomePage.qml" line="697"/>
+        <location filename="../qml/pages/HomePage.qml" line="1522"/>
+        <location filename="../qml/pages/HomePage.qml" line="1528"/>
         <source>Wi‑Fi</source>
         <translation>Wi-Fi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1627"/>
+        <location filename="../qml/pages/HomePage.qml" line="1375"/>
         <source>Cellular</source>
         <translation>モバイル通信</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="761"/>
+        <location filename="../qml/pages/HomePage.qml" line="696"/>
         <source> · %1 ms</source>
         <translation>· %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="763"/>
-        <location filename="../qml/pages/HomePage.qml" line="3582"/>
+        <location filename="../qml/pages/HomePage.qml" line="698"/>
+        <location filename="../qml/pages/HomePage.qml" line="3330"/>
         <source>Not reconnecting</source>
         <translation>再接続しない</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="764"/>
-        <location filename="../qml/pages/HomePage.qml" line="3583"/>
+        <location filename="../qml/pages/HomePage.qml" line="699"/>
+        <location filename="../qml/pages/HomePage.qml" line="3331"/>
         <source>Offline · %1</source>
         <translation>オフライン · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="765"/>
-        <location filename="../qml/pages/HomePage.qml" line="3584"/>
+        <location filename="../qml/pages/HomePage.qml" line="700"/>
+        <location filename="../qml/pages/HomePage.qml" line="3332"/>
         <source>Offline</source>
         <translation>オフライン</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1456"/>
-        <location filename="../qml/pages/HomePage.qml" line="1608"/>
+        <location filename="../qml/pages/HomePage.qml" line="1204"/>
+        <location filename="../qml/pages/HomePage.qml" line="1356"/>
         <source>Troubleshoot</source>
         <translation>トラブルシューティング</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1448"/>
-        <location filename="../qml/pages/HomePage.qml" line="1600"/>
+        <location filename="../qml/pages/HomePage.qml" line="1196"/>
+        <location filename="../qml/pages/HomePage.qml" line="1348"/>
         <source>Stop reconnecting</source>
         <translation>再接続を停止する</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1448"/>
-        <location filename="../qml/pages/HomePage.qml" line="1577"/>
+        <location filename="../qml/pages/HomePage.qml" line="1196"/>
+        <location filename="../qml/pages/HomePage.qml" line="1325"/>
         <source>Disconnect</source>
         <translation>切断</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1456"/>
-        <location filename="../qml/pages/HomePage.qml" line="1608"/>
+        <location filename="../qml/pages/HomePage.qml" line="1204"/>
+        <location filename="../qml/pages/HomePage.qml" line="1356"/>
         <source>Reconnect</source>
         <translation>再接続</translation>
     </message>
@@ -8971,178 +8962,165 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>再生なし</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2091"/>
+        <location filename="../qml/pages/HomePage.qml" line="1839"/>
         <source>Mirror screen</source>
         <translation>画面をミラーリング</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2097"/>
-        <location filename="../qml/pages/HomePage.qml" line="2172"/>
+        <location filename="../qml/pages/HomePage.qml" line="1845"/>
+        <location filename="../qml/pages/HomePage.qml" line="1920"/>
         <source>Open an app</source>
         <translation>アプリを開く</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2092"/>
-        <location filename="../qml/pages/HomePage.qml" line="3606"/>
-        <location filename="../qml/pages/HomePage.qml" line="4167"/>
+        <location filename="../qml/pages/HomePage.qml" line="1840"/>
+        <location filename="../qml/pages/HomePage.qml" line="3354"/>
+        <location filename="../qml/pages/HomePage.qml" line="3915"/>
         <source>Send files</source>
         <translation>ファイルを送信</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2098"/>
-        <location filename="../qml/pages/HomePage.qml" line="2173"/>
-        <location filename="../qml/pages/HomePage.qml" line="3612"/>
+        <location filename="../qml/pages/HomePage.qml" line="1846"/>
+        <location filename="../qml/pages/HomePage.qml" line="1921"/>
+        <location filename="../qml/pages/HomePage.qml" line="3360"/>
         <source>Send a folder</source>
         <translation>フォルダーを送信</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2093"/>
-        <location filename="../qml/pages/HomePage.qml" line="3618"/>
+        <location filename="../qml/pages/HomePage.qml" line="1841"/>
+        <location filename="../qml/pages/HomePage.qml" line="3366"/>
         <source>Send clipboard</source>
         <translation>クリップボードを送信</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2174"/>
-        <location filename="../qml/pages/HomePage.qml" line="3250"/>
+        <location filename="../qml/pages/HomePage.qml" line="1922"/>
+        <location filename="../qml/pages/HomePage.qml" line="2998"/>
         <source>Clipboard history</source>
         <translation>クリップボード履歴</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2094"/>
-        <location filename="../qml/pages/HomePage.qml" line="3637"/>
+        <location filename="../qml/pages/HomePage.qml" line="1842"/>
+        <location filename="../qml/pages/HomePage.qml" line="3385"/>
         <source>Stop ringing</source>
         <translation>鳴り止ませる</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2094"/>
+        <location filename="../qml/pages/HomePage.qml" line="1842"/>
         <source>Find phone</source>
         <translation>スマートフォンを探す</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="797"/>
-        <location filename="../qml/pages/HomePage.qml" line="3661"/>
+        <location filename="../qml/pages/HomePage.qml" line="732"/>
+        <location filename="../qml/pages/HomePage.qml" line="3409"/>
         <source>Send to %1</source>
         <translation>%1 に送信</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="811"/>
+        <location filename="../qml/pages/HomePage.qml" line="746"/>
         <source>Hand off &amp; open on %1</source>
         <translation>%1 に引き継いで開く</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="827"/>
-        <location filename="../qml/pages/HomePage.qml" line="3667"/>
+        <location filename="../qml/pages/HomePage.qml" line="762"/>
+        <location filename="../qml/pages/HomePage.qml" line="3415"/>
         <source>Send a folder to %1</source>
         <translation>%1 にフォルダーを送信</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1177"/>
         <source>Waiting to send · %1</source>
-        <translation>送信待ち · %1</translation>
+        <translation type="vanished">送信待ち · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1178"/>
         <source>Waiting to send</source>
-        <translation>送信待ち</translation>
+        <translation type="vanished">送信待ち</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1185"/>
         <source>Clear</source>
-        <translation>クリア</translation>
+        <translation type="vanished">クリア</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1193"/>
         <source>Cancel all</source>
-        <translation>すべてキャンセル</translation>
+        <translation type="vanished">すべてキャンセル</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1301"/>
         <source>Sending to %1 · %2%</source>
-        <translation>%1 へ送信中 · %2%</translation>
+        <translation type="vanished">%1 へ送信中 · %2%</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1303"/>
         <source>Sending to %1…</source>
-        <translation>%1へ送信中…</translation>
+        <translation type="vanished">%1へ送信中…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1308"/>
         <source>Failed · %1</source>
-        <translation>失敗 · %1</translation>
+        <translation type="vanished">失敗 · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1309"/>
         <source>Failed</source>
-        <translation>失敗</translation>
+        <translation type="vanished">失敗</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1313"/>
         <source>Expired</source>
-        <translation>期限切れ</translation>
+        <translation type="vanished">期限切れ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1322"/>
         <source>Waiting for %1 · %2</source>
-        <translation>%1 を待機中 · %2</translation>
+        <translation type="vanished">%1 を待機中 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1323"/>
         <source>Waiting for %1</source>
-        <translation>%1 を待機中</translation>
+        <translation type="vanished">%1 を待機中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1335"/>
         <source>Retry</source>
-        <translation>再試行</translation>
+        <translation type="vanished">再試行</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1340"/>
-        <location filename="../qml/pages/HomePage.qml" line="1985"/>
-        <location filename="../qml/pages/HomePage.qml" line="2175"/>
-        <location filename="../qml/pages/HomePage.qml" line="3089"/>
-        <location filename="../qml/ShelfWindow.qml" line="2312"/>
-        <location filename="../qml/ShelfWindow.qml" line="2354"/>
+        <location filename="../qml/pages/HomePage.qml" line="1733"/>
+        <location filename="../qml/pages/HomePage.qml" line="1923"/>
+        <location filename="../qml/pages/HomePage.qml" line="2837"/>
+        <location filename="../qml/ShelfWindow.qml" line="2569"/>
+        <location filename="../qml/ShelfWindow.qml" line="2611"/>
         <source>Cancel</source>
         <translation>キャンセル</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1366"/>
-        <location filename="../qml/pages/HomePage.qml" line="3696"/>
+        <location filename="../qml/pages/HomePage.qml" line="1114"/>
+        <location filename="../qml/pages/HomePage.qml" line="3444"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2538"/>
+        <location filename="../qml/pages/HomePage.qml" line="2286"/>
         <source>Notifications · %1</source>
         <translation>通知 · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2538"/>
+        <location filename="../qml/pages/HomePage.qml" line="2286"/>
         <source>Notifications</source>
         <translation>通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2545"/>
+        <location filename="../qml/pages/HomePage.qml" line="2293"/>
         <source>Resume pop-ups</source>
         <translation>ポップアップを再開</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2545"/>
+        <location filename="../qml/pages/HomePage.qml" line="2293"/>
         <source>Pause pop-ups</source>
         <translation>ポップアップを一時停止</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2553"/>
+        <location filename="../qml/pages/HomePage.qml" line="2301"/>
         <source>History</source>
         <translation>履歴</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2554"/>
+        <location filename="../qml/pages/HomePage.qml" line="2302"/>
         <source>Notification history (last 24 hours)</source>
         <translation>通知履歴（過去24時間）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2567"/>
+        <location filename="../qml/pages/HomePage.qml" line="2315"/>
         <source>Clear all</source>
         <translation>すべてクリア</translation>
     </message>
@@ -9152,63 +9130,63 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>元に戻す</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2684"/>
+        <location filename="../qml/pages/HomePage.qml" line="2432"/>
         <source>No notifications</source>
         <translation>通知なし</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2686"/>
+        <location filename="../qml/pages/HomePage.qml" line="2434"/>
         <source>Notifications unavailable</source>
         <translation>通知を利用できません</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2687"/>
+        <location filename="../qml/pages/HomePage.qml" line="2435"/>
         <source>Connect %1 to view notifications</source>
         <translation>%1 に接続して通知を表示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2715"/>
+        <location filename="../qml/pages/HomePage.qml" line="2463"/>
         <source>Desktop notifications are off. Turn them on in your system&apos;s notification settings.</source>
         <translation>デスクトップ通知はオフになっています。システムの通知設定でオンにしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2714"/>
+        <location filename="../qml/pages/HomePage.qml" line="2462"/>
         <source>Windows notifications are off.</source>
         <translation>Windowsの通知はオフになっています。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2722"/>
+        <location filename="../qml/pages/HomePage.qml" line="2470"/>
         <source>Turn on</source>
         <translation>オンにする</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1070"/>
+        <location filename="../qml/pages/HomePage.qml" line="1005"/>
         <source>Webcam</source>
         <translation>ウェブカメラ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1081"/>
+        <location filename="../qml/pages/HomePage.qml" line="1016"/>
         <source>Streaming from %1</source>
         <translation>%1からストリーミング中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1105"/>
-        <location filename="../qml/pages/HomePage.qml" line="2351"/>
+        <location filename="../qml/pages/HomePage.qml" line="1040"/>
+        <location filename="../qml/pages/HomePage.qml" line="2099"/>
         <source>Stop</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1141"/>
+        <location filename="../qml/pages/HomePage.qml" line="1076"/>
         <source>Back</source>
         <translation>背面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1142"/>
+        <location filename="../qml/pages/HomePage.qml" line="1077"/>
         <source>Front</source>
         <translation>前面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1160"/>
+        <location filename="../qml/pages/HomePage.qml" line="1095"/>
         <source>Mirror</source>
         <translation>ミラー</translation>
     </message>
@@ -9217,59 +9195,59 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">スマートフォンの操作</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1701"/>
+        <location filename="../qml/pages/HomePage.qml" line="1449"/>
         <source>Less</source>
         <translation>折りたたむ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1701"/>
+        <location filename="../qml/pages/HomePage.qml" line="1449"/>
         <source>Sound &amp; display</source>
         <translation>サウンドとディスプレイ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1774"/>
+        <location filename="../qml/pages/HomePage.qml" line="1522"/>
         <source>DND</source>
         <translation>サイレント</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1780"/>
+        <location filename="../qml/pages/HomePage.qml" line="1528"/>
         <source>Do Not Disturb</source>
         <translation>サイレント モード</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1774"/>
+        <location filename="../qml/pages/HomePage.qml" line="1522"/>
         <source>Torch</source>
         <translation>ライト</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1780"/>
+        <location filename="../qml/pages/HomePage.qml" line="1528"/>
         <source>Flashlight</source>
         <translation>ライト</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1775"/>
+        <location filename="../qml/pages/HomePage.qml" line="1523"/>
         <source>BT</source>
         <translation>BT</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1775"/>
-        <location filename="../qml/pages/HomePage.qml" line="1781"/>
+        <location filename="../qml/pages/HomePage.qml" line="1523"/>
+        <location filename="../qml/pages/HomePage.qml" line="1529"/>
         <source>Location</source>
         <translation>位置情報</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1781"/>
+        <location filename="../qml/pages/HomePage.qml" line="1529"/>
         <source>Bluetooth</source>
         <translation>Bluetooth</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="761"/>
-        <location filename="../qml/pages/HomePage.qml" line="1775"/>
+        <location filename="../qml/pages/HomePage.qml" line="696"/>
+        <location filename="../qml/pages/HomePage.qml" line="1523"/>
         <source>Hotspot</source>
         <translation>テザリング</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1781"/>
+        <location filename="../qml/pages/HomePage.qml" line="1529"/>
         <source>Instant Hotspot</source>
         <translation>インスタントテザリング</translation>
     </message>
@@ -9310,121 +9288,121 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">%1 で許可する</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1925"/>
-        <location filename="../qml/pages/HomePage.qml" line="1940"/>
+        <location filename="../qml/pages/HomePage.qml" line="1673"/>
+        <location filename="../qml/pages/HomePage.qml" line="1688"/>
         <source>Phone sound volume</source>
         <translation>スマートフォンの音量</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1976"/>
+        <location filename="../qml/pages/HomePage.qml" line="1724"/>
         <source>Turning off Wi‑Fi may disconnect %1.</source>
         <translation>Wi-Fiをオフにすると、%1の接続が切断される場合があります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1991"/>
+        <location filename="../qml/pages/HomePage.qml" line="1739"/>
         <source>Turn off</source>
         <translation>オフにする</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2016"/>
+        <location filename="../qml/pages/HomePage.qml" line="1764"/>
         <source>Ring</source>
         <translation>着信音</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2017"/>
+        <location filename="../qml/pages/HomePage.qml" line="1765"/>
         <source>Vibrate</source>
         <translation>バイブレーション</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2018"/>
+        <location filename="../qml/pages/HomePage.qml" line="1766"/>
         <source>Silent</source>
         <translation>サイレント</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2035"/>
+        <location filename="../qml/pages/HomePage.qml" line="1783"/>
         <source>Volume</source>
         <translation>音量</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2046"/>
+        <location filename="../qml/pages/HomePage.qml" line="1794"/>
         <source>Brightness</source>
         <translation>明るさ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2095"/>
+        <location filename="../qml/pages/HomePage.qml" line="1843"/>
         <source>Continuity Camera</source>
         <translation>連係カメラ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2175"/>
+        <location filename="../qml/pages/HomePage.qml" line="1923"/>
         <source>Scan document</source>
         <translation>ドキュメントをスキャン</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2096"/>
+        <location filename="../qml/pages/HomePage.qml" line="1844"/>
         <source>Phone as webcam</source>
         <translation>ウェブカメラとして使用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2132"/>
+        <location filename="../qml/pages/HomePage.qml" line="1880"/>
         <source>Streaming</source>
         <translation>ストリーミング</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2407"/>
+        <location filename="../qml/pages/HomePage.qml" line="2155"/>
         <source>Type on phone</source>
         <translation>スマートフォンで入力</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2376"/>
+        <location filename="../qml/pages/HomePage.qml" line="2124"/>
         <source>Sent: %1</source>
         <translation>送信済み: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1831"/>
-        <location filename="../qml/pages/HomePage.qml" line="2378"/>
-        <location filename="../qml/pages/HomePage.qml" line="3850"/>
+        <location filename="../qml/pages/HomePage.qml" line="1579"/>
+        <location filename="../qml/pages/HomePage.qml" line="2126"/>
+        <location filename="../qml/pages/HomePage.qml" line="3598"/>
         <source>When connected</source>
         <translation>接続時</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2351"/>
+        <location filename="../qml/pages/HomePage.qml" line="2099"/>
         <source>Start</source>
         <translation>開始</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2422"/>
-        <location filename="../qml/pages/HomePage.qml" line="2517"/>
+        <location filename="../qml/pages/HomePage.qml" line="2170"/>
+        <location filename="../qml/pages/HomePage.qml" line="2265"/>
         <source>Clipboard</source>
         <translation>クリップボード</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2497"/>
+        <location filename="../qml/pages/HomePage.qml" line="2245"/>
         <source>Type here: keys go to %1</source>
         <translation>ここに入力：キーは %1 に送信されます</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2498"/>
+        <location filename="../qml/pages/HomePage.qml" line="2246"/>
         <source>Click to focus keyboard</source>
         <translation>クリックしてキーボードにフォーカス</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2505"/>
+        <location filename="../qml/pages/HomePage.qml" line="2253"/>
         <source>Ctrl+V pastes · Esc stops</source>
         <translation>Ctrl+Vで貼り付け · Escで停止</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2514"/>
+        <location filename="../qml/pages/HomePage.qml" line="2262"/>
         <source>Paste</source>
         <translation>貼り付け</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2866"/>
+        <location filename="../qml/pages/HomePage.qml" line="2614"/>
         <source>View all</source>
         <translation>すべて表示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2880"/>
+        <location filename="../qml/pages/HomePage.qml" line="2628"/>
         <source>No recent activity</source>
         <translation>最近のアクティビティはありません</translation>
     </message>
@@ -9433,28 +9411,28 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">チャット</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2761"/>
+        <location filename="../qml/pages/HomePage.qml" line="2509"/>
         <source>Open</source>
         <translation>開く</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2762"/>
+        <location filename="../qml/pages/HomePage.qml" line="2510"/>
         <source>Chat with %1</source>
         <translation>%1 とのチャット</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2826"/>
+        <location filename="../qml/pages/HomePage.qml" line="2574"/>
         <source>Write a note to %1</source>
         <translation>%1 にメモを書く</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2837"/>
+        <location filename="../qml/pages/HomePage.qml" line="2585"/>
         <source>From %1 · %2</source>
         <translation>%1から · %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2824"/>
-        <location filename="../qml/pages/HomePage.qml" line="2838"/>
+        <location filename="../qml/pages/HomePage.qml" line="2572"/>
+        <location filename="../qml/pages/HomePage.qml" line="2586"/>
         <source>You · %1</source>
         <translation>あなた · %1</translation>
     </message>
@@ -9495,7 +9473,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">フィードやデスクトップのポップアップに表示されます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3654"/>
+        <location filename="../qml/pages/HomePage.qml" line="3402"/>
         <source>Sync clipboard is off in Settings, so copies only go over with Send clipboard.</source>
         <translation>設定で「クリップボードを同期」がオフになっているため、コピー内容は「クリップボードを送信」を使ったときのみ送信されます。</translation>
     </message>
@@ -9504,168 +9482,165 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">フィードやWindowsのポップアップに表示されます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3226"/>
-        <location filename="../qml/pages/HomePage.qml" line="3493"/>
+        <location filename="../qml/pages/HomePage.qml" line="2974"/>
+        <location filename="../qml/pages/HomePage.qml" line="3241"/>
         <source>Done</source>
         <translation>完了</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3094"/>
-        <location filename="../qml/ShelfWindow.qml" line="2314"/>
+        <location filename="../qml/pages/HomePage.qml" line="2842"/>
+        <location filename="../qml/ShelfWindow.qml" line="2571"/>
         <source>Save</source>
         <translation>保存</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="753"/>
+        <location filename="../qml/pages/HomePage.qml" line="688"/>
         <source>USB network · %1 ms</source>
         <translation>USB ネットワーク · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="753"/>
+        <location filename="../qml/pages/HomePage.qml" line="688"/>
         <source>USB network</source>
         <translation>USB ネットワーク</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1007"/>
+        <location filename="../qml/pages/HomePage.qml" line="942"/>
         <source>Shows during a call</source>
         <translation>通話中に表示されます</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1025"/>
+        <location filename="../qml/pages/HomePage.qml" line="960"/>
         <source>Shows while the phone is this PC&apos;s webcam</source>
         <translation>スマートフォンをこのPCのウェブカメラとして使っているときに表示されます</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="908"/>
-        <location filename="../qml/pages/HomePage.qml" line="1095"/>
+        <location filename="../qml/pages/HomePage.qml" line="843"/>
+        <location filename="../qml/pages/HomePage.qml" line="1030"/>
         <source>Open in a window</source>
         <translation>ウィンドウで開く</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1173"/>
         <source>Shows while something waits to send</source>
-        <translation>送信待ちのものがあるときに表示されます</translation>
+        <translation type="vanished">送信待ちのものがあるときに表示されます</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1319"/>
         <source>Waits for Wi‑Fi or a cable · %1</source>
-        <translation>Wi-Fi かケーブルを待機中 · %1</translation>
+        <translation type="vanished">Wi-Fi かケーブルを待機中 · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1320"/>
         <source>Waits for Wi‑Fi or a cable</source>
-        <translation>Wi-Fi かケーブルを待機中</translation>
+        <translation type="vanished">Wi-Fi かケーブルを待機中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1360"/>
+        <location filename="../qml/pages/HomePage.qml" line="1108"/>
         <source>Shows while files are on their way</source>
         <translation>ファイルを転送しているときに表示されます</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1570"/>
+        <location filename="../qml/pages/HomePage.qml" line="1318"/>
         <source>Connected through the phone&apos;s USB tethering</source>
         <translation>スマートフォンの USB テザリング経由で接続中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1624"/>
+        <location filename="../qml/pages/HomePage.qml" line="1372"/>
         <source>Battery</source>
         <translation>バッテリー</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1626"/>
+        <location filename="../qml/pages/HomePage.qml" line="1374"/>
         <source>Mobile signal</source>
         <translation>モバイル通信の電波</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1627"/>
+        <location filename="../qml/pages/HomePage.qml" line="1375"/>
         <source>%1 · %2 of 4 bars</source>
         <translation>%1 · 4 本中 %2 本</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1629"/>
+        <location filename="../qml/pages/HomePage.qml" line="1377"/>
         <source>Wi‑Fi signal</source>
         <translation>Wi-Fiの電波</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1629"/>
+        <location filename="../qml/pages/HomePage.qml" line="1377"/>
         <source>%1 of 4 bars</source>
         <translation>4 本中 %1 本</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1631"/>
+        <location filename="../qml/pages/HomePage.qml" line="1379"/>
         <source>Paired</source>
         <translation>ペアリング済み</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2062"/>
+        <location filename="../qml/pages/HomePage.qml" line="1810"/>
         <source>Shows when something plays</source>
         <translation>何かを再生しているときに表示されます</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2291"/>
+        <location filename="../qml/pages/HomePage.qml" line="2039"/>
         <source>Shows while a LocalSend device is near</source>
         <translation>LocalSend デバイスが近くにあるときに表示されます</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2379"/>
+        <location filename="../qml/pages/HomePage.qml" line="2127"/>
         <source>Keys you type here go to %1</source>
         <translation>ここで入力したキーは %1 に送信されます</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2823"/>
+        <location filename="../qml/pages/HomePage.qml" line="2571"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2993"/>
+        <location filename="../qml/pages/HomePage.qml" line="2741"/>
         <source>Nothing on Home yet</source>
         <translation>ホームにはまだ何もありません</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3001"/>
+        <location filename="../qml/pages/HomePage.qml" line="2749"/>
         <source>Add cards, or reset to the default layout.</source>
         <translation>カードを追加するか、デフォルトのレイアウトにリセットしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3009"/>
+        <location filename="../qml/pages/HomePage.qml" line="2757"/>
         <source>Reset</source>
         <translation>リセット</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3014"/>
+        <location filename="../qml/pages/HomePage.qml" line="2762"/>
         <source>Add cards</source>
         <translation>カードを追加</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3115"/>
+        <location filename="../qml/pages/HomePage.qml" line="2863"/>
         <source>Notification history</source>
         <translation>通知履歴</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3123"/>
-        <location filename="../qml/pages/HomePage.qml" line="3261"/>
+        <location filename="../qml/pages/HomePage.qml" line="2871"/>
+        <location filename="../qml/pages/HomePage.qml" line="3009"/>
         <source>Clear history</source>
         <translation>履歴をクリア</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3133"/>
+        <location filename="../qml/pages/HomePage.qml" line="2881"/>
         <source>Dismissed notifications from the last 24 hours.</source>
         <translation>過去24時間に消去した通知。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3134"/>
+        <location filename="../qml/pages/HomePage.qml" line="2882"/>
         <source>No recent notifications.</source>
         <translation>最近の通知はありません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3178"/>
-        <location filename="../qml/pages/HomePage.qml" line="3185"/>
+        <location filename="../qml/pages/HomePage.qml" line="2926"/>
+        <location filename="../qml/pages/HomePage.qml" line="2933"/>
         <source>Search notification history</source>
         <translation>通知履歴を検索</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3222"/>
-        <location filename="../qml/pages/HomePage.qml" line="3489"/>
+        <location filename="../qml/pages/HomePage.qml" line="2970"/>
+        <location filename="../qml/pages/HomePage.qml" line="3237"/>
         <source>Nothing matches “%1”.</source>
         <translation>「%1」に一致するものはありません。</translation>
     </message>
@@ -9674,170 +9649,170 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">直近50件の共有クリップ。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3272"/>
-        <location filename="../qml/ShelfWindow.qml" line="1751"/>
+        <location filename="../qml/pages/HomePage.qml" line="3020"/>
+        <location filename="../qml/ShelfWindow.qml" line="1863"/>
         <source>No shared clips yet.</source>
         <translation>共有クリップはまだありません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3314"/>
-        <location filename="../qml/pages/HomePage.qml" line="3321"/>
+        <location filename="../qml/pages/HomePage.qml" line="3062"/>
+        <location filename="../qml/pages/HomePage.qml" line="3069"/>
         <source>Search clipboard history</source>
         <translation>クリップボード履歴を検索</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3344"/>
-        <location filename="../qml/ShelfWindow.qml" line="228"/>
+        <location filename="../qml/pages/HomePage.qml" line="3092"/>
+        <location filename="../qml/ShelfWindow.qml" line="248"/>
         <source>From %1</source>
         <translation>%1から</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3344"/>
-        <location filename="../qml/ShelfWindow.qml" line="229"/>
+        <location filename="../qml/pages/HomePage.qml" line="3092"/>
+        <location filename="../qml/ShelfWindow.qml" line="249"/>
         <source>From phone</source>
         <translation>スマートフォンから</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3345"/>
-        <location filename="../qml/ShelfWindow.qml" line="230"/>
+        <location filename="../qml/pages/HomePage.qml" line="3093"/>
+        <location filename="../qml/ShelfWindow.qml" line="250"/>
         <source>Sent to %1</source>
         <translation>%1 に送信済み</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3345"/>
-        <location filename="../qml/ShelfWindow.qml" line="231"/>
+        <location filename="../qml/pages/HomePage.qml" line="3093"/>
+        <location filename="../qml/ShelfWindow.qml" line="251"/>
         <source>From this PC</source>
         <translation>このPCから</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3351"/>
-        <location filename="../qml/ShelfWindow.qml" line="275"/>
-        <location filename="../qml/ShelfWindow.qml" line="1470"/>
+        <location filename="../qml/pages/HomePage.qml" line="3099"/>
+        <location filename="../qml/ShelfWindow.qml" line="295"/>
+        <location filename="../qml/ShelfWindow.qml" line="1570"/>
         <source>Image</source>
         <translation>画像</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3402"/>
-        <location filename="../qml/ShelfWindow.qml" line="242"/>
-        <location filename="../qml/ShelfWindow.qml" line="1595"/>
-        <location filename="../qml/ShelfWindow.qml" line="1644"/>
+        <location filename="../qml/pages/HomePage.qml" line="3150"/>
+        <location filename="../qml/ShelfWindow.qml" line="262"/>
+        <location filename="../qml/ShelfWindow.qml" line="1707"/>
+        <location filename="../qml/ShelfWindow.qml" line="1756"/>
         <source>Pinned</source>
         <translation>ピン留め済み</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3447"/>
+        <location filename="../qml/pages/HomePage.qml" line="3195"/>
         <source>Open on phone</source>
         <translation>スマートフォンで開く</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3456"/>
+        <location filename="../qml/pages/HomePage.qml" line="3204"/>
         <source>Send to phone</source>
         <translation>スマートフォンに送信</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3464"/>
+        <location filename="../qml/pages/HomePage.qml" line="3212"/>
         <source>Copy</source>
         <translation>コピー</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3470"/>
-        <location filename="../qml/ShelfWindow.qml" line="1557"/>
+        <location filename="../qml/pages/HomePage.qml" line="3218"/>
+        <location filename="../qml/ShelfWindow.qml" line="1669"/>
         <source>Unpin</source>
         <translation>ピン留め解除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3470"/>
-        <location filename="../qml/ShelfWindow.qml" line="1558"/>
+        <location filename="../qml/pages/HomePage.qml" line="3218"/>
+        <location filename="../qml/ShelfWindow.qml" line="1670"/>
         <source>Pin</source>
         <translation>ピン留め</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3475"/>
-        <location filename="../qml/ShelfWindow.qml" line="1568"/>
+        <location filename="../qml/pages/HomePage.qml" line="3223"/>
+        <location filename="../qml/ShelfWindow.qml" line="1680"/>
         <source>Delete</source>
         <translation>削除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3581"/>
+        <location filename="../qml/pages/HomePage.qml" line="3329"/>
         <source>Connected · %1 ms</source>
         <translation>接続済み · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3581"/>
+        <location filename="../qml/pages/HomePage.qml" line="3329"/>
         <source>Connected</source>
         <translation>接続済み</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="773"/>
-        <location filename="../qml/pages/HomePage.qml" line="3586"/>
+        <location filename="../qml/pages/HomePage.qml" line="708"/>
+        <location filename="../qml/pages/HomePage.qml" line="3334"/>
         <source>%1% · charging</source>
         <translation>%1% · 充電中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="771"/>
-        <location filename="../qml/pages/HomePage.qml" line="1933"/>
-        <location filename="../qml/pages/HomePage.qml" line="1941"/>
-        <location filename="../qml/pages/HomePage.qml" line="3587"/>
-        <location filename="../qml/pages/HomePage.qml" line="3929"/>
-        <location filename="../qml/pages/HomePage.qml" line="3940"/>
+        <location filename="../qml/pages/HomePage.qml" line="706"/>
+        <location filename="../qml/pages/HomePage.qml" line="1681"/>
+        <location filename="../qml/pages/HomePage.qml" line="1689"/>
+        <location filename="../qml/pages/HomePage.qml" line="3335"/>
+        <location filename="../qml/pages/HomePage.qml" line="3677"/>
+        <location filename="../qml/pages/HomePage.qml" line="3688"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3628"/>
+        <location filename="../qml/pages/HomePage.qml" line="3376"/>
         <source>Open a link</source>
         <translation>リンクを開く</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3637"/>
+        <location filename="../qml/pages/HomePage.qml" line="3385"/>
         <source>Ring PC</source>
         <translation>PCを鳴らす</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3653"/>
+        <location filename="../qml/pages/HomePage.qml" line="3401"/>
         <source>What you copy here also goes to %1, and what you copy there comes here.</source>
         <translation>ここでコピーした内容は %1 にも送られ、相手側でコピーした内容もここに届きます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2293"/>
-        <location filename="../qml/pages/HomePage.qml" line="4081"/>
+        <location filename="../qml/pages/HomePage.qml" line="2041"/>
+        <location filename="../qml/pages/HomePage.qml" line="3829"/>
         <source>LocalSend nearby · %1</source>
         <translation>近くのLocalSend · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2294"/>
-        <location filename="../qml/pages/HomePage.qml" line="4082"/>
+        <location filename="../qml/pages/HomePage.qml" line="2042"/>
+        <location filename="../qml/pages/HomePage.qml" line="3830"/>
         <source>LocalSend nearby</source>
         <translation>近くのLocalSend</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2300"/>
-        <location filename="../qml/pages/HomePage.qml" line="4091"/>
+        <location filename="../qml/pages/HomePage.qml" line="2048"/>
+        <location filename="../qml/pages/HomePage.qml" line="3839"/>
         <source>Refresh</source>
         <translation>更新</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3271"/>
+        <location filename="../qml/pages/HomePage.qml" line="3019"/>
         <source>Recent shared clips.</source>
         <translation>最近の共有クリップ。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3750"/>
+        <location filename="../qml/pages/HomePage.qml" line="3498"/>
         <source>+%1 more</source>
         <translation>他 %1 件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="4109"/>
+        <location filename="../qml/pages/HomePage.qml" line="3857"/>
         <source>Listening for LocalSend devices on your Wi‑Fi network.</source>
         <translation>Wi-Fiネットワーク上のLocalSendデバイスを検出しています。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="4110"/>
+        <location filename="../qml/pages/HomePage.qml" line="3858"/>
         <source>LocalSend port 53317 is busy on this PC (another LocalSend app may be running).</source>
         <translation>このPCではLocalSendポート53317が使用中です（別のLocalSendアプリが動作している可能性があります）。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="4149"/>
+        <location filename="../qml/pages/HomePage.qml" line="3897"/>
         <source>Nearby device</source>
         <translation>近くのデバイス</translation>
     </message>
@@ -9854,141 +9829,141 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">外部で開く</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1543"/>
+        <location filename="../qml/pages/HomePage.qml" line="1291"/>
         <source>Set nickname</source>
         <translation>ニックネームを設定</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1543"/>
+        <location filename="../qml/pages/HomePage.qml" line="1291"/>
         <source>Change nickname</source>
         <translation>ニックネーム変更</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2377"/>
+        <location filename="../qml/pages/HomePage.qml" line="2125"/>
         <source>Tap a text box on the phone, then type</source>
         <translation>スマートフォンのテキストボックスをタップし、入力してください</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3051"/>
-        <location filename="../qml/pages/HomePage.qml" line="3081"/>
+        <location filename="../qml/pages/HomePage.qml" line="2799"/>
+        <location filename="../qml/pages/HomePage.qml" line="2829"/>
         <source>Phone nickname</source>
         <translation>スマートフォンのニックネーム</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3059"/>
+        <location filename="../qml/pages/HomePage.qml" line="2807"/>
         <source>Set a custom name for this phone on your PC. Leave blank to use &quot;%1&quot;.</source>
         <translation>PC上でこのスマートフォンにカスタム名を設定します。空欄のままにすると「%1」が使用されます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="751"/>
+        <location filename="../qml/pages/HomePage.qml" line="686"/>
         <source>Bluetooth: notifications, texts and calls</source>
         <translation>Bluetooth: 通知、メッセージ、通話</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2672"/>
+        <location filename="../qml/pages/HomePage.qml" line="2420"/>
         <source>See all</source>
         <translation>すべて表示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2673"/>
+        <location filename="../qml/pages/HomePage.qml" line="2421"/>
         <source>See all notifications</source>
         <translation>すべての通知を表示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2605"/>
+        <location filename="../qml/pages/HomePage.qml" line="2353"/>
         <source>Notifications held while %1 is away</source>
         <translation>%1 が離れている間、通知を保留中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2614"/>
+        <location filename="../qml/pages/HomePage.qml" line="2362"/>
         <source>Can&apos;t tell: Bluetooth is off on %1</source>
         <translation>判定できません: %1 の Bluetooth がオフです</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2615"/>
+        <location filename="../qml/pages/HomePage.qml" line="2363"/>
         <source>Can&apos;t tell: %1 isn&apos;t allowed to find nearby devices</source>
         <translation>判定できません: %1 に付近のデバイスを探す権限がありません</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2616"/>
+        <location filename="../qml/pages/HomePage.qml" line="2364"/>
         <source>Can&apos;t tell: this PC isn&apos;t sending its Bluetooth signal</source>
         <translation>判定できません: このPCが Bluetooth 信号を送っていません</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2617"/>
+        <location filename="../qml/pages/HomePage.qml" line="2365"/>
         <source>Can&apos;t tell if %1 is near</source>
         <translation>%1 が近くにあるか判定できません</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="849"/>
-        <location filename="../qml/pages/HomePage.qml" line="897"/>
+        <location filename="../qml/pages/HomePage.qml" line="784"/>
+        <location filename="../qml/pages/HomePage.qml" line="832"/>
         <source>Phone screen</source>
         <translation>スマートフォンの画面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="850"/>
+        <location filename="../qml/pages/HomePage.qml" line="785"/>
         <source>Window: %1</source>
         <translation>ウィンドウ: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="851"/>
+        <location filename="../qml/pages/HomePage.qml" line="786"/>
         <source>A window on this PC</source>
         <translation>このPCのウィンドウ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="852"/>
+        <location filename="../qml/pages/HomePage.qml" line="787"/>
         <source>Video: %1</source>
         <translation>動画: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="853"/>
+        <location filename="../qml/pages/HomePage.qml" line="788"/>
         <source>A video file</source>
         <translation>動画ファイル</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="854"/>
-        <location filename="../qml/pages/HomePage.qml" line="894"/>
+        <location filename="../qml/pages/HomePage.qml" line="789"/>
+        <location filename="../qml/pages/HomePage.qml" line="829"/>
         <source>Phone camera</source>
         <translation>スマートフォンのカメラ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="899"/>
+        <location filename="../qml/pages/HomePage.qml" line="834"/>
         <source>A window on this PC…</source>
         <translation>このPCのウィンドウ…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="904"/>
+        <location filename="../qml/pages/HomePage.qml" line="839"/>
         <source>Choose a video file…</source>
         <translation>動画ファイルを選択…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="909"/>
+        <location filename="../qml/pages/HomePage.qml" line="844"/>
         <source>Webcam settings</source>
         <translation>ウェブカメラの設定</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="916"/>
+        <location filename="../qml/pages/HomePage.qml" line="851"/>
         <source>No open windows found</source>
         <translation>開いているウィンドウが見つかりません</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="959"/>
+        <location filename="../qml/pages/HomePage.qml" line="894"/>
         <source>Choose a video file</source>
         <translation>動画ファイルを選択</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="962"/>
+        <location filename="../qml/pages/HomePage.qml" line="897"/>
         <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</source>
         <translation>動画 (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="963"/>
+        <location filename="../qml/pages/HomePage.qml" line="898"/>
         <source>All files (*)</source>
         <translation>すべてのファイル (*)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1134"/>
-        <location filename="../qml/pages/HomePage.qml" line="2176"/>
+        <location filename="../qml/pages/HomePage.qml" line="1069"/>
+        <location filename="../qml/pages/HomePage.qml" line="1924"/>
         <source>Webcam source</source>
         <translation>ウェブカメラのソース</translation>
     </message>
@@ -10014,7 +9989,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>IconButton</name>
     <message>
-        <location filename="../qml/components/IconButton.qml" line="47"/>
+        <location filename="../qml/components/IconButton.qml" line="49"/>
+        <source>%1 pending</source>
+        <translation>%1件待機中</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IconButton.qml" line="50"/>
         <source>New changes</source>
         <translation>新しい変更</translation>
     </message>
@@ -10928,37 +10908,37 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <name>MainWindow</name>
     <message>
         <location filename="../qml/components/NavRail.qml" line="153"/>
-        <location filename="../qml/MainWindow.qml" line="954"/>
+        <location filename="../qml/MainWindow.qml" line="956"/>
         <source>Home</source>
         <translation>ホーム</translation>
     </message>
     <message>
         <location filename="../qml/components/NavRail.qml" line="182"/>
-        <location filename="../qml/MainWindow.qml" line="958"/>
+        <location filename="../qml/MainWindow.qml" line="960"/>
         <source>Messages</source>
         <translation>メッセージ</translation>
     </message>
     <message>
         <location filename="../qml/components/NavRail.qml" line="197"/>
-        <location filename="../qml/MainWindow.qml" line="959"/>
+        <location filename="../qml/MainWindow.qml" line="961"/>
         <source>Calls</source>
         <translation>通話</translation>
     </message>
     <message>
         <location filename="../qml/components/NavRail.qml" line="212"/>
-        <location filename="../qml/MainWindow.qml" line="961"/>
+        <location filename="../qml/MainWindow.qml" line="963"/>
         <source>Photos</source>
         <translation>写真</translation>
     </message>
     <message>
         <location filename="../qml/components/NavRail.qml" line="226"/>
-        <location filename="../qml/MainWindow.qml" line="962"/>
+        <location filename="../qml/MainWindow.qml" line="964"/>
         <source>Apps</source>
         <translation>アプリ</translation>
     </message>
     <message>
         <location filename="../qml/components/NavRail.qml" line="240"/>
-        <location filename="../qml/MainWindow.qml" line="963"/>
+        <location filename="../qml/MainWindow.qml" line="965"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
@@ -10969,7 +10949,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/NavRail.qml" line="268"/>
-        <location filename="../qml/MainWindow.qml" line="965"/>
+        <location filename="../qml/MainWindow.qml" line="967"/>
         <source>Settings</source>
         <translation>設定</translation>
     </message>
@@ -10979,183 +10959,188 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>新しいデバイスをペアリングする</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="945"/>
+        <location filename="../qml/MainWindow.qml" line="947"/>
         <source>Back to Home</source>
         <translation>ホームに戻る</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="956"/>
-        <location filename="../qml/MainWindow.qml" line="1096"/>
+        <location filename="../qml/MainWindow.qml" line="958"/>
+        <location filename="../qml/MainWindow.qml" line="1098"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="961"/>
+        <location filename="../qml/MainWindow.qml" line="963"/>
         <source>Files</source>
         <translation>ファイル</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="964"/>
+        <location filename="../qml/MainWindow.qml" line="966"/>
         <source>Features guide</source>
         <translation>機能ガイド</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="985"/>
+        <location filename="../qml/MainWindow.qml" line="987"/>
         <source>Sharing webcam with %1</source>
         <translation>%1とウェブカメラを共有</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="986"/>
+        <location filename="../qml/MainWindow.qml" line="988"/>
         <source>Sharing webcam</source>
         <translation>ウェブカメラ共有</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="988"/>
+        <location filename="../qml/MainWindow.qml" line="990"/>
         <source>Sharing screen with %1</source>
         <translation>%1と画面を共有</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="989"/>
+        <location filename="../qml/MainWindow.qml" line="991"/>
         <source>Sharing screen</source>
         <translation>画面共有</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1065"/>
+        <location filename="../qml/MainWindow.qml" line="1067"/>
         <source>Stop</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1067"/>
+        <location filename="../qml/MainWindow.qml" line="1069"/>
         <source>Stop sharing this PC&apos;s webcam</source>
         <translation>このPCのウェブカメラ共有を停止する</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1068"/>
+        <location filename="../qml/MainWindow.qml" line="1070"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>このPCの画面共有を停止する</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1084"/>
+        <location filename="../qml/MainWindow.qml" line="1086"/>
         <source>Commands</source>
         <translation>コマンド</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1086"/>
+        <location filename="../qml/MainWindow.qml" line="1088"/>
         <source>Command palette (%1)</source>
         <translation>コマンドパレット (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1087"/>
+        <location filename="../qml/MainWindow.qml" line="1089"/>
         <source>Command palette (Ctrl+K)</source>
         <translation>コマンドパレット (Ctrl+K)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1098"/>
+        <location filename="../qml/MainWindow.qml" line="1100"/>
         <source>Files, clips, links, photos, recordings and sessions</source>
         <translation>ファイル、クリップ、リンク、写真、録音、セッション</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1111"/>
+        <location filename="../qml/MainWindow.qml" line="1113"/>
         <source>Clear chat</source>
         <translation>チャットを消去</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1125"/>
+        <location filename="../qml/MainWindow.qml" line="1127"/>
         <source>Customize</source>
         <translation>カスタマイズ</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1126"/>
+        <location filename="../qml/MainWindow.qml" line="1128"/>
         <source>Customize Home (Ctrl+E)</source>
         <translation>ホームをカスタマイズ (Ctrl+E)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1138"/>
+        <location filename="../qml/MainWindow.qml" line="1147"/>
+        <source>Pending sends (%1)</source>
+        <translation>送信待ち (%1)</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1148"/>
         <source>Refresh</source>
         <translation>更新</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1159"/>
+        <location filename="../qml/MainWindow.qml" line="1175"/>
         <source>What&apos;s new</source>
         <translation>新機能</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="957"/>
+        <location filename="../qml/MainWindow.qml" line="959"/>
         <source>Chat with %1</source>
         <translation>%1 とのチャット</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1359"/>
+        <location filename="../qml/MainWindow.qml" line="1375"/>
         <source>%1 is ringing this PC</source>
         <translation>%1 がこの PC を鳴らしています</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1365"/>
+        <location filename="../qml/MainWindow.qml" line="1381"/>
         <source>Stop ringing</source>
         <translation>鳴り止ませる</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1391"/>
+        <location filename="../qml/MainWindow.qml" line="1407"/>
         <source>Allow %1 to control this PC?</source>
         <translation>%1 にこの PC の操作を許可しますか？</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1398"/>
+        <location filename="../qml/MainWindow.qml" line="1414"/>
         <source>%1 wants to use this PC&apos;s mouse and keyboard. You can change this in Settings.</source>
         <translation>%1 はこの PC のマウスとキーボードを使用しようとしています。設定で変更できます。</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1408"/>
-        <location filename="../qml/MainWindow.qml" line="1460"/>
-        <location filename="../qml/MainWindow.qml" line="1513"/>
+        <location filename="../qml/MainWindow.qml" line="1424"/>
+        <location filename="../qml/MainWindow.qml" line="1476"/>
+        <location filename="../qml/MainWindow.qml" line="1529"/>
         <source>Not now</source>
         <translation>今はしない</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1412"/>
-        <location filename="../qml/MainWindow.qml" line="1465"/>
-        <location filename="../qml/MainWindow.qml" line="1518"/>
+        <location filename="../qml/MainWindow.qml" line="1428"/>
+        <location filename="../qml/MainWindow.qml" line="1481"/>
+        <location filename="../qml/MainWindow.qml" line="1534"/>
         <source>Allow</source>
         <translation>許可</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1440"/>
+        <location filename="../qml/MainWindow.qml" line="1456"/>
         <source>Allow %1 to view this PC&apos;s webcam?</source>
         <translation>%1 にこの PC のウェブカメラの表示を許可しますか？</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1441"/>
+        <location filename="../qml/MainWindow.qml" line="1457"/>
         <source>Allow %1 to view this PC&apos;s screen?</source>
         <translation>%1 にこの PC の画面を表示してもよろしいですか？</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1449"/>
+        <location filename="../qml/MainWindow.qml" line="1465"/>
         <source>%1 wants to see the video from this PC&apos;s webcam. It can only watch: no sound, no control.</source>
         <translation>%1 がこの PC のウェブカメラの映像を見ようとしています。表示のみで、音声も操作もありません。</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1450"/>
+        <location filename="../qml/MainWindow.qml" line="1466"/>
         <source>%1 wants to view this PC&apos;s screen. Control needs Remote mouse, keyboard &amp; Deck in Settings.</source>
         <translation>%1 がこの PC の画面を表示しようとしています。操作も許可するには、「設定」で「リモートマウス、キーボード＆Deck」を有効にする必要があります。</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1469"/>
-        <location filename="../qml/MainWindow.qml" line="1522"/>
+        <location filename="../qml/MainWindow.qml" line="1485"/>
+        <location filename="../qml/MainWindow.qml" line="1538"/>
         <source>Allow for this device</source>
         <translation>このデバイスに対して許可</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1551"/>
+        <location filename="../qml/MainWindow.qml" line="1567"/>
         <source>Photo ready on clipboard</source>
         <translation>クリップボードに写真の準備完了</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1568"/>
+        <location filename="../qml/MainWindow.qml" line="1584"/>
         <source>Keep on clipboard</source>
         <translation>クリップボードに保持</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1572"/>
+        <location filename="../qml/MainWindow.qml" line="1588"/>
         <source>Paste into active window</source>
         <translation>アクティブなウィンドウに貼り付け</translation>
     </message>
@@ -11172,17 +11157,17 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>デバイス: %1。デバイスを切り替え</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1496"/>
+        <location filename="../qml/MainWindow.qml" line="1512"/>
         <source>Play this PC&apos;s sound on %1?</source>
         <translation>このPCの音を%1で再生しますか？</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1503"/>
+        <location filename="../qml/MainWindow.qml" line="1519"/>
         <source>%1 asked to play everything this PC plays, calls included, on itself.</source>
         <translation>%1が、通話を含めこのPCで再生されるすべての音を自分で再生しようとしています。</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="955"/>
+        <location filename="../qml/MainWindow.qml" line="957"/>
         <source>Notifications</source>
         <translation>通知</translation>
     </message>
@@ -13988,6 +13973,131 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
 </context>
 <context>
+    <name>PendingQueuePanel</name>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="28"/>
+        <source>%1 B</source>
+        <translation>%1 B</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="29"/>
+        <source>%1 KB</source>
+        <translation>%1 KB</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="29"/>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="29"/>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="29"/>
+        <source>%1 TB</source>
+        <translation>%1 TB</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="52"/>
+        <source>Sending · %1%</source>
+        <translation>送信中 · %1%</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="54"/>
+        <source>Sending…</source>
+        <translation>送信中…</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="58"/>
+        <source>Failed · %1</source>
+        <translation>失敗 · %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="58"/>
+        <source>Failed</source>
+        <translation>失敗</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="62"/>
+        <source>Expired</source>
+        <translation>期限切れ</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="66"/>
+        <source>Waits for Wi-Fi or a cable · %1</source>
+        <translation>Wi-Fiまたはケーブル接続待ち · %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="67"/>
+        <source>Waits for Wi-Fi or a cable</source>
+        <translation>Wi-Fiまたはケーブル接続待ち</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="72"/>
+        <source>Queued %1</source>
+        <translation>%1 に待機登録</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="74"/>
+        <source>Waiting to send</source>
+        <translation>送信待ち</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="98"/>
+        <source>Device</source>
+        <translation>デバイス</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="203"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="224"/>
+        <source>Pending sends</source>
+        <translation>送信待ち</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="249"/>
+        <source>Sync now</source>
+        <translation>今すぐ同期</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="261"/>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="314"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="441"/>
+        <source>Cancel all</source>
+        <translation>すべてキャンセル</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="385"/>
+        <source>Retry</source>
+        <translation>再試行</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="393"/>
+        <source>Dismiss</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="393"/>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="406"/>
+        <source>Nothing waiting to send.</source>
+        <translation>送信待ちの項目はありません。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="433"/>
+        <source>Clear</source>
+        <translation>クリア</translation>
+    </message>
+</context>
+<context>
     <name>PermissionsSection</name>
     <message>
         <location filename="../qml/components/PermissionsSection.qml" line="51"/>
@@ -16788,13 +16898,13 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <name>RailDeviceStack</name>
     <message>
         <location filename="../qml/components/RailDeviceStack.qml" line="180"/>
-        <location filename="../qml/ShelfWindow.qml" line="1562"/>
+        <location filename="../qml/ShelfWindow.qml" line="1674"/>
         <source>Move up</source>
         <translation>上へ移動</translation>
     </message>
     <message>
         <location filename="../qml/components/RailDeviceStack.qml" line="182"/>
-        <location filename="../qml/ShelfWindow.qml" line="1563"/>
+        <location filename="../qml/ShelfWindow.qml" line="1675"/>
         <source>Move down</source>
         <translation>下へ移動</translation>
     </message>
@@ -17659,85 +17769,85 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7664"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7699"/>
         <source>Copy</source>
         <translation>コピー</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6284"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6287"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6319"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6322"/>
         <source>Detailed log</source>
         <translation>詳細ログ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7618"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7653"/>
         <source>Live</source>
         <translation>ライブ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7578"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7613"/>
         <source>Log</source>
         <translation>ログ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6285"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6320"/>
         <source>Logs more about the USB cable, the connection and calls&apos; sound, to find what went wrong. Names, numbers and messages are never logged.</source>
         <translation>問題の原因を探すため、USB ケーブル、接続、通話の音声についてより詳しく記録します。名前、番号、メッセージは記録されません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7643"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7678"/>
         <source>Nothing logged that matches.</source>
         <translation>一致するログはありません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7611"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7646"/>
         <source>Only lines with…</source>
         <translation>含む行のみ…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7658"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7693"/>
         <source>Open folder</source>
         <translation>フォルダーを開く</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7603"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7638"/>
         <source>Show only lines with</source>
         <translation>次を含む行だけを表示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6297"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6332"/>
         <source>The end of this app&apos;s log, as it goes. Pick a word to show only the lines with it, such as usb.</source>
         <translation>このアプリのログの末尾をリアルタイムで表示します。単語を入れると、その単語を含む行だけを表示します（例: usb）。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6296"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6331"/>
         <source>View the log</source>
         <translation>ログを表示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6301"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6336"/>
         <source>View</source>
         <translation>表示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5684"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5687"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5719"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5722"/>
         <source>Hide from screen sharing</source>
         <translation>画面共有で非表示にする</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5685"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5720"/>
         <source>Keep NectarLink windows, mirrored screens, and popups out of screen shares and screenshots.</source>
         <translation>NectarLink のウィンドウ、ミラーリング画面、ポップアップを画面共有やスクリーンショットに映さないようにします。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6031"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6034"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6066"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6069"/>
         <source>Clear photo thumbnails when disconnected</source>
         <translation>切断時に写真のサムネイルを消去する</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6032"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6067"/>
         <source>Remove cached photo thumbnails from this PC as soon as a phone disconnects.</source>
         <translation>スマートフォンが切断されるとすぐに、このPC上のキャッシュ済み写真のサムネイルを削除します。</translation>
     </message>
@@ -17923,7 +18033,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="72"/>
         <location filename="../qml/pages/SettingsPage.qml" line="122"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4908"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4943"/>
         <source>Calls</source>
         <translation>通話</translation>
     </message>
@@ -18067,171 +18177,171 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>新しいデバイスをペアリングする</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4035"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4119"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4070"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4154"/>
         <source>Theme</source>
         <translation>テーマ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4038"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4073"/>
         <source>Hive</source>
         <translation>Hive</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4039"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4074"/>
         <source>Bloom</source>
         <translation>Bloom</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4040"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4075"/>
         <source>Glass</source>
         <translation>Glass</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4041"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4076"/>
         <source>Graphite</source>
         <translation>Graphite</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4053"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4088"/>
         <source>Mode</source>
         <translation>モード</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4056"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4120"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4652"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4091"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4155"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4687"/>
         <source>System</source>
         <translation>システム</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4057"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4092"/>
         <source>Light</source>
         <translation>ライト</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4058"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5073"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4093"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5108"/>
         <source>Dark</source>
         <translation>ダーク</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4145"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4180"/>
         <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Sharp in Fluent and for Chinese and Japanese on Windows below 150% scale.</source>
         <translation>シャープは文字を画面のピクセルに合わせます。スムーズは文字の形をそのまま保ちます。自動では、Fluent と、Windows で拡大率 150% 未満の中国語と日本語にシャープを使います。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4166"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4745"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4201"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4780"/>
         <source>Color</source>
         <translation>色</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4191"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4226"/>
         <source>Wallpaper</source>
         <translation>壁紙</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4267"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4302"/>
         <source>AMOLED</source>
         <translation>AMOLED</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4276"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4490"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4494"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4311"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4525"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4529"/>
         <source>Pure black (AMOLED)</source>
         <translation>純黒（AMOLED）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4303"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4334"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4338"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4369"/>
         <source>Media artwork</source>
         <translation>メディアのアートワーク</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4442"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4451"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4477"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4486"/>
         <source>Animated comb</source>
         <translation>蜂の巣のアニメーション</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4446"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4481"/>
         <source>Still while animations are off in system settings.</source>
         <translation>システム設定でアニメーションがオフの間は静止します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4445"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4480"/>
         <source>Still while animations are off in Windows.</source>
         <translation>Windowsでアニメーションがオフの間は静止します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4448"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4483"/>
         <source>Still while energy saver is on.</source>
         <translation>省エネ機能がオンの間は静止します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4449"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4484"/>
         <source>The honeycomb breathes and pulses.</source>
         <translation>蜂の巣が呼吸し、脈動します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4491"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4526"/>
         <source>Pitch-black #000000 surfaces.</source>
         <translation>真っ黒（#000000）のダーク表示。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4527"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4534"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4562"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4569"/>
         <source>Mica backdrop</source>
         <translation>Micaの背景</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4529"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4564"/>
         <source>Tint window with desktop wallpaper.</source>
         <translation>デスクトップの壁紙でウィンドウを着色。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4530"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4565"/>
         <source>Only on Windows 11.</source>
         <translation>Windows 11のみ。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4644"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7346"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4679"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7381"/>
         <source>Language</source>
         <translation>言語</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4647"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4682"/>
         <source>NectarLink follows the system unless you pick one.</source>
         <translation>NectarLinkは、別途設定しない限りシステムに従います。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4646"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4681"/>
         <source>NectarLink follows Windows unless you pick one.</source>
         <translation>NectarLinkは、別途選択しない限りWindowsに準じます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4122"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4655"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4157"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4690"/>
         <source>More</source>
         <translation>その他</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4686"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4690"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4721"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4725"/>
         <source>Start with Windows</source>
         <translation>Windowsと同時に起動</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4686"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4690"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4721"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4725"/>
         <source>Start at login</source>
         <translation>ログイン時に開始</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4687"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4722"/>
         <source>Launch in the tray when you sign in.</source>
         <translation>サインイン時にトレイで起動します。</translation>
     </message>
@@ -18245,13 +18355,13 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="367"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4828"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4833"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4863"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4868"/>
         <source>Nectar Island</source>
         <translation>Nectar Island</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4831"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4866"/>
         <source>Top-screen pill for calls, transfers &amp; media.</source>
         <translation>通話、転送、メディア用の画面上部ピル。</translation>
     </message>
@@ -18267,49 +18377,49 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">スマートフォンのバッテリー残量が少なくなったときや満充電になったときに通知します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4897"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4932"/>
         <source>Island triggers</source>
         <translation>Nectar Island のトリガー</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4900"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4935"/>
         <source>Choose when the top pill appears.</source>
         <translation>上部のピルが表示されるタイミングを選択してください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4909"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4944"/>
         <source>Transfers</source>
         <translation>転送</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4910"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4945"/>
         <source>Media</source>
         <translation>メディア</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4911"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4946"/>
         <source>Alerts</source>
         <translation>アラート</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2528"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2531"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2550"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2553"/>
         <source>Clipboard follows control</source>
         <translation>クリップボードは操作に追従します</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2529"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2551"/>
         <source>Send your clipboard to the phone when you start controlling it, or when the mouse moves into its window.</source>
         <translation>操作を開始したときや、マウスがウィンドウ内に入ったときに、クリップボードの内容をスマートフォンに送信します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2552"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2555"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2574"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2577"/>
         <source>Copy one-time codes</source>
         <translation>ワンタイムコードをコピー</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2553"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2575"/>
         <source>Auto-copy verification codes from texts.</source>
         <translation>テキストから認証コードを自動コピー。</translation>
     </message>
@@ -18325,13 +18435,13 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>受信ファイルをどこでもCtrl+Vで貼り付けられます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2540"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2543"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2562"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2565"/>
         <source>Suggest clipboard actions</source>
         <translation>クリップボード操作の提案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2541"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2563"/>
         <source>Open links, maps, numbers &amp; emails from phone clips.</source>
         <translation>スマートフォンのクリップからリンク、マップ、電話番号、メールを開く。</translation>
     </message>
@@ -18360,7 +18470,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1226"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7790"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7825"/>
         <source>Unpair</source>
         <translation>ペアリング解除</translation>
     </message>
@@ -18391,26 +18501,26 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2094"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5883"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6385"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6485"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6498"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6511"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6547"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6561"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6575"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5918"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6420"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6520"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6533"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6546"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6582"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6596"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6610"/>
         <source>Open</source>
         <translation>開く</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="367"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3638"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3641"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3673"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3676"/>
         <source>Stream PC audio to phone</source>
         <translation>PCの音声をスマートフォンにストリーミングする</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3639"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3674"/>
         <source>Listen to PC audio through your phone.</source>
         <translation>PCの音声をスマートフォンで聴く。</translation>
     </message>
@@ -18432,7 +18542,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="183"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3690"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3725"/>
         <source>Phone as microphone</source>
         <translation>スマートフォンをマイクとして使用</translation>
     </message>
@@ -18457,7 +18567,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">Claude Code、Codex、Cursor など</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6583"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6618"/>
         <source>Support NectarLink</source>
         <translation>NectarLinkを支援</translation>
     </message>
@@ -18485,12 +18595,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>モバイルデータ通信経由で、このスマートフォンが共有PCファイルを閲覧・ダウンロードできるようにします。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4042"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4077"/>
         <source>Fluent</source>
         <translation>Fluent</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4069"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4104"/>
         <source>App size</source>
         <translation>アプリのサイズ</translation>
     </message>
@@ -18499,8 +18609,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">テキストやその他の表示をすべて大きくします。NectarLinkを再起動すると適用されます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2934"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2937"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2969"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2972"/>
         <source>Enter sends messages</source>
         <translation>Enterでメッセージを送信します</translation>
     </message>
@@ -18509,13 +18619,13 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">ミラーリングおよびアプリウィンドウでは、Enterキーでアプリの送信、Ctrl+Enterで改行が行われます。スマートフォンで Assist が必要です。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2948"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2951"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2983"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2986"/>
         <source>Right-click is a long press</source>
         <translation>右クリックは長押しです</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2949"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2984"/>
         <source>In mirroring and app windows, right-click holds a finger down, for menus and selecting. Esc is Back. Shift+click is a long press either way.</source>
         <translation>ミラーリングやアプリのウィンドウでは、右クリックで長押しとなり、メニュー表示や選択ができます。Escキーで戻れます。Shift＋クリックも、どちらの場合も長押しになります。</translation>
     </message>
@@ -18540,169 +18650,169 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>macOSではまだ利用できません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6627"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6630"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6662"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6665"/>
         <source>Keep phone screen off</source>
         <translation>スマートフォンの画面をオフにする</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6628"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6663"/>
         <source>Mirroring and app windows start with this phone&apos;s screen off. Needs Elevated.</source>
         <translation>ミラーリングとアプリウィンドウは、このスマートフォンの画面がオフの状態で起動します。Elevated が必要です。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6692"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6727"/>
         <source>Beside this PC</source>
         <translation>このPCの横に配置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6696"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6731"/>
         <source>Move the mouse past that edge of the screen to use it on this phone, and type there. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.</source>
         <translation>設定した画面端を越えてマウスを移動すると、このスマートフォン上でカーソル操作や文字入力ができます。戻すにはマウスを元の画面に戻すか、Ctrl+Alt+Esc を押します。Elevated が必要です。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2830"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4429"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4783"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5912"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6699"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2865"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4464"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4818"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5947"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6734"/>
         <source>Off</source>
         <translation>オフ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2787"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5038"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6700"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2822"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5073"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6735"/>
         <source>Left</source>
         <translation>左</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2788"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5040"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6701"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2823"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5075"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6736"/>
         <source>Right</source>
         <translation>右</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2889"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2924"/>
         <source>Mirror quality</source>
         <translation>ミラーリング画質</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2891"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2926"/>
         <source>The phone&apos;s full resolution. Uses more of its battery, and needs good Wi-Fi or USB and a GPU on this PC.</source>
         <translation>スマートフォンのフル解像度。バッテリー消費が多く、良好なWi-Fi環境、またはUSB接続とこのPCのGPUが必要です。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2893"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2928"/>
         <source>A softer picture that holds up better on weak Wi-Fi.</source>
         <translation>電波の弱いWi-Fi環境でも安定する、より滑らかな映像。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2896"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2918"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2931"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2953"/>
         <source>For the phone&apos;s screen and app windows, from the next time you open them.</source>
         <translation>スマートフォンの画面やアプリウィンドウには、次回開いたときから適用されます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2899"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2934"/>
         <source>Balanced</source>
         <translation>バランス</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2900"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2935"/>
         <source>Sharper</source>
         <translation>より鮮明に</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2901"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2936"/>
         <source>Smoother</source>
         <translation>よりスムーズに</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3694"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3729"/>
         <source>Live from %1, playing into %2.</source>
         <translation>%1からライブ配信中、%2で再生しています。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3697"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3732"/>
         <source>Tap Start on %1.</source>
         <translation>%1の「開始」をタップしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3699"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3734"/>
         <source>Plays into %1, so apps can pick its other end as a microphone.</source>
         <translation>%1に出力されるため、アプリがそのもう一方の端をマイクとして利用できます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3700"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3735"/>
         <source>Plays into %1. To use it as a microphone in other apps, install a virtual audio cable such as VB-CABLE.</source>
         <translation>%1で再生します。他のアプリでマイクとして使用するには、VB-CABLEなどの仮想オーディオケーブルをインストールしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3706"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3741"/>
         <source>Output</source>
         <translation>出力</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3716"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6472"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3751"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6507"/>
         <source>Start</source>
         <translation>開始</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3716"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3758"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3751"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3793"/>
         <source>Stop</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3725"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3733"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3760"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3768"/>
         <source>Microphone volume</source>
         <translation>マイク音量</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2811"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3726"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3734"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6745"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2846"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3761"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3769"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6780"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="368"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3134"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3169"/>
         <source>Virtual camera add-on</source>
         <translation>仮想カメラアドオン</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3138"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3173"/>
         <source>Registered for Zoom, Teams &amp; Meet.</source>
         <translation>Zoom、Teams、Meetに登録済み。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3145"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3180"/>
         <source>One-time setup (admin required) for Zoom, Teams &amp; Meet.</source>
         <translation>Zoom、Teams、Meet用の初回設定（管理者権限が必要）。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3164"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3997"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3199"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4032"/>
         <source>Ready</source>
         <translation>準備完了</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2410"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3181"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5621"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3216"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5656"/>
         <source>Remove</source>
         <translation>削除</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="210"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3112"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3181"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3147"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3216"/>
         <source>Set up</source>
         <translation>セットアップ</translation>
     </message>
@@ -18712,7 +18822,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>デバイスを使うアシスタント</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6536"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6571"/>
         <source>Community</source>
         <translation>コミュニティ</translation>
     </message>
@@ -18722,7 +18832,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="370"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6467"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6502"/>
         <source>Report a problem</source>
         <translation>問題を報告</translation>
     </message>
@@ -18753,27 +18863,27 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>「%1」に一致する設定はありません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4737"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4772"/>
         <source>Tray icon</source>
         <translation>トレイアイコン</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4739"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4774"/>
         <source>One color turns white or black to match the taskbar.</source>
         <translation>単色はタスクバーに合わせて白か黒になります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4742"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4777"/>
         <source>One color takes the panel&apos;s colors where the desktop recolors tray icons, as KDE Plasma does.</source>
         <translation>単色にすると、KDE Plasma のようにトレイアイコンの色を変えるデスクトップでは、パネルの色に合わせます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4746"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4781"/>
         <source>One color</source>
         <translation>単色</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5034"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5069"/>
         <source>Island position</source>
         <translation>Nectar Island の位置</translation>
     </message>
@@ -18782,45 +18892,45 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">画面上部のどこにピルを置くか。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2800"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5039"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2835"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5074"/>
         <source>Center</source>
         <translation>中央</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5069"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5104"/>
         <source>Island look</source>
         <translation>Nectar Island の外観</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5055"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5058"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5090"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5093"/>
         <source>Keep out of the way</source>
         <translation>邪魔にならないようにする</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5056"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5091"/>
         <source>With a window under it, the pill gets small and clicks go through to the window. Rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls.</source>
         <translation>下にウィンドウがあるとピルが小さくなり、クリックはそのウィンドウに届きます。ポインターをピルの上で少し止めると元に戻ります。全画面アプリの前では非表示になります（通話を除く）。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5070"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5105"/>
         <source>Always dark, or light and dark with the app.</source>
         <translation>常にダーク、またはアプリに合わせてライトとダーク。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5074"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5109"/>
         <source>Like the app</source>
         <translation>アプリと同じ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5126"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5129"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5161"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5164"/>
         <source>This PC&apos;s players too</source>
         <translation>このPCのプレーヤーも</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5127"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5162"/>
         <source>Also show music and videos playing on this PC. With more than one, a button switches between them.</source>
         <translation>このPCで再生中の音楽や動画も表示します。複数ある場合はボタンで切り替えられます。</translation>
     </message>
@@ -18835,24 +18945,24 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>スマートフォンがこのレベルまで下がったら一度通知します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2962"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2965"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2997"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3000"/>
         <source>Toolbar in mirroring and app windows</source>
         <translation>ミラーリングやアプリのウィンドウのツールバー</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2995"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2999"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3030"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3034"/>
         <source>Toolbar beside the picture</source>
         <translation>ツールバーを画面の外に置く</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2997"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3032"/>
         <source>Gives the toolbar a strip of the window beside the phone&apos;s picture, so it never covers the app. The window grows to make room for it.</source>
         <translation>ツールバーをスマホの画面の横にある専用の帯に置き、アプリに重ならないようにします。ウィンドウはその分だけ大きくなります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2963"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2998"/>
         <source>Shows when the pointer is near the top of the window. Off, Ctrl+Shift+T in a window shows it again.</source>
         <translation>ポインターをウィンドウ上部に近づけると表示されます。オフのときは、ウィンドウでCtrl＋Shift＋Tを押すと再表示されます。</translation>
     </message>
@@ -18938,120 +19048,120 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>更新</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2895"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2930"/>
         <source>Starts at Balanced and lowers the picture while this PC can&apos;t keep up, then goes back up once it can.</source>
         <translation>バランスで始まり、この PC が追いつけない間は画質を下げ、追いつけるようになると戻します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2902"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2937"/>
         <source>Adaptive</source>
         <translation>自動調整</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2912"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3040"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2947"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3075"/>
         <source>Frame rate</source>
         <translation>フレームレート</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2915"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2950"/>
         <source>Smoother motion where the phone&apos;s screen refreshes that fast. Uses more battery, Wi-Fi and PC.</source>
         <translation>スマートフォンの画面がその速さで更新される場合、動きがより滑らかになります。バッテリー、Wi-Fi、PC の負荷が増えます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2917"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2952"/>
         <source>Half the frames: easier on the phone&apos;s battery and weak Wi-Fi.</source>
         <translation>フレーム数が半分: スマートフォンのバッテリーや弱い Wi-Fi に優しい設定です。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3670"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3705"/>
         <source>Phone sound buffer</source>
         <translation>スマートフォンのサウンドのバッファー</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3671"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3706"/>
         <source>If phone sound on this PC skips on a busy Wi-Fi, a bigger buffer smooths it out, with a little more delay.</source>
         <translation>Wi-Fiが混んでいてこのPCでスマートフォンの音が途切れる場合、バッファーを大きくすると、少し遅れが増える代わりに滑らかになります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3674"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3709"/>
         <source>Low</source>
         <translation>低</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3675"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3710"/>
         <source>Medium</source>
         <translation>中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3676"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3711"/>
         <source>High</source>
         <translation>高</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3216"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3251"/>
         <source>Phone</source>
         <translation>スマートフォン</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="79"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3198"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3239"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3233"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3274"/>
         <source>Camera</source>
         <translation>カメラ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3242"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3277"/>
         <source>Back</source>
         <translation>背面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3243"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3278"/>
         <source>Front</source>
         <translation>前面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3360"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3362"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3395"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3397"/>
         <source>Mirror image</source>
         <translation>鏡像</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3020"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3371"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3055"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3406"/>
         <source>Resolution</source>
         <translation>解像度</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3389"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3392"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3424"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3427"/>
         <source>Torch on with the back camera</source>
         <translation>背面カメラ使用時にライトをオンにする</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3390"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3425"/>
         <source>Turns the phone&apos;s torch on when the webcam starts with the back camera.</source>
         <translation>背面カメラでウェブカメラを開始すると、スマートフォンのライトを自動的にオンにします。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3419"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3423"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3426"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3454"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3458"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3461"/>
         <source>Preview · %1</source>
         <translation>プレビュー · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3427"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3462"/>
         <source>Pair a phone to use its camera as a webcam</source>
         <translation>スマートフォンをペアリングして、カメラをウェブカメラとして使用する</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3439"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3474"/>
         <source>Stop webcam</source>
         <translation>ウェブカメラを停止</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3440"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3475"/>
         <source>Start webcam</source>
         <translation>ウェブカメラを起動</translation>
     </message>
@@ -19226,11 +19336,11 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2331"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5209"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5286"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5362"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5439"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5507"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5244"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5321"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5397"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5474"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5542"/>
         <source>Reset</source>
         <translation>リセット</translation>
     </message>
@@ -19338,68 +19448,68 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="370"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5200"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5235"/>
         <source>Command palette</source>
         <translation>コマンドパレット</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5201"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5236"/>
         <source>Open from any app.</source>
         <translation>任意のアプリから開けます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5248"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5283"/>
         <source>Command palette shortcut</source>
         <translation>コマンドパレットのショートカット</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="370"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5277"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5312"/>
         <source>File shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5278"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5313"/>
         <source>Toggle screen-edge shelf.</source>
         <translation>画面端の Shelf を切り替えます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5325"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5360"/>
         <source>Shelf shortcut</source>
         <translation>Shelf のショートカット</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5353"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5388"/>
         <source>Take photo</source>
         <translation>写真を撮る</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5354"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5389"/>
         <source>Capture &amp; paste photo.</source>
         <translation>写真を撮影して貼り付けます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5401"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5436"/>
         <source>Take photo shortcut</source>
         <translation>写真撮影ショートカット</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5430"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5465"/>
         <source>Scan document</source>
         <translation>ドキュメントをスキャン</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5431"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5466"/>
         <source>Scan &amp; paste document.</source>
         <translation>ドキュメントをスキャンして貼り付けます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5478"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5513"/>
         <source>Scan document shortcut</source>
         <translation>ドキュメントスキャンのショートカット</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5569"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5604"/>
         <source>Trigger-action rules</source>
         <translation>トリガー・アクションルール</translation>
     </message>
@@ -19408,75 +19518,75 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">スマートフォンの接続、切断、または着信時にアクションを実行します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5577"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5612"/>
         <source>Lock PC on disconnect</source>
         <translation>切断時にPCをロック</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5592"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5627"/>
         <source>Pause media on ring</source>
         <translation>着信時にメディアを一時停止</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3831"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3866"/>
         <source>OBS Studio</source>
         <translation>OBS Studio</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3832"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3867"/>
         <source>For Deck tiles that run obs: commands. Turn on OBS&apos;s WebSocket server in Tools › WebSocket Server Settings.</source>
         <translation>obs: コマンドを実行するDeck タイル用。「ツール」＞「WebSocketサーバー設定」でOBSのWebSocketサーバーを有効にしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3840"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3875"/>
         <source>Port</source>
         <translation>ポート</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3865"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3900"/>
         <source>OBS WebSocket port</source>
         <translation>OBS WebSocketポート</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3872"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3907"/>
         <source>Password</source>
         <translation>パスワード</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3897"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3932"/>
         <source>OBS WebSocket password</source>
         <translation>OBS WebSocketパスワード</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3904"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3939"/>
         <source>Saved</source>
         <translation>保存済み</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3904"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3939"/>
         <source>None</source>
         <translation>なし</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3913"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7178"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3948"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7213"/>
         <source>Save</source>
         <translation>保存</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3924"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3959"/>
         <source>Test connection</source>
         <translation>接続テスト</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3931"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3966"/>
         <source>Remove password</source>
         <translation>パスワードを削除</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="371"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2586"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2591"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2608"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2613"/>
         <source>Sync copied passwords</source>
         <translation>コピーしたパスワードを同期する</translation>
     </message>
@@ -19489,9 +19599,9 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">1日1回、アプリのバージョン、プラットフォームと機種、各機能が成功・失敗した回数を送ります。IDや個人的な情報は含みません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2631"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5728"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5760"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2653"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5763"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5795"/>
         <source>Clipboard history</source>
         <translation>クリップボード履歴</translation>
     </message>
@@ -19500,19 +19610,19 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">%1 件のクリップ · %2 · 7日間保持</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3268"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5749"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5807"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5870"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5949"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5981"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6018"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7841"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3303"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5784"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5842"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5905"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5984"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6016"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6053"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7876"/>
         <source>Clear</source>
         <translation>クリア</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5751"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5786"/>
         <source>Clear clipboard history?</source>
         <translation>クリップボードの履歴をクリアしますか？</translation>
     </message>
@@ -19521,8 +19631,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">このPCに保存されているクリップを削除します。現在クリップボードにあるものはそのまま残ります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5793"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5815"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5828"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5850"/>
         <source>Notification history</source>
         <translation>通知履歴</translation>
     </message>
@@ -19531,168 +19641,168 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">%1 件の通知 · %2 · 24時間保持</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5809"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5844"/>
         <source>Clear notification history?</source>
         <translation>通知履歴をクリアしますか？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5810"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5845"/>
         <source>Deletes the notifications kept after they went away. Ones still showing stay.</source>
         <translation>消えた後も残っている通知を削除します。まだ表示されているものは残ります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5856"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5891"/>
         <source>Cross-device timeline</source>
         <translation>デバイス間 Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5860"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5895"/>
         <source>1 item stored (max 5,000).</source>
         <translation>1件保存済み（最大5,000件）。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5861"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5896"/>
         <source>%1 items stored (max 5,000).</source>
         <translation>%1件保存済み（最大5,000件）。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5872"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5907"/>
         <source>Clear the Timeline?</source>
         <translation>Timeline をクリアしますか？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5873"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5908"/>
         <source>Deletes the Timeline&apos;s entries on this PC. Files stay where they were saved.</source>
         <translation>このPC上の Timeline のエントリを削除します。ファイルは保存されたままになります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5889"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5924"/>
         <source>30d</source>
         <translation>30日</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5890"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5925"/>
         <source>90d</source>
         <translation>90日</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5891"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5926"/>
         <source>1y</source>
         <translation>1年</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5892"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5927"/>
         <source>All</source>
         <translation>すべて</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5926"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5961"/>
         <source>Cached messages</source>
         <translation>キャッシュ済みメッセージ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5934"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5969"/>
         <source>1 chat</source>
         <translation>チャット 1件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5934"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5969"/>
         <source>%1 chats</source>
         <translation>%1 件のチャット</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5935"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5970"/>
         <source>1 message</source>
         <translation>1件のメッセージ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5935"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5970"/>
         <source>%1 messages</source>
         <translation>%1 件のメッセージ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5936"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5971"/>
         <source>%1 · %2 · %3 · kept 90 days</source>
         <translation>%1 · %2 · %3 · 90日間保持</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5971"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6006"/>
         <source>Photo thumbnails</source>
         <translation>写真のサムネイル</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5975"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6010"/>
         <source>%1 cached · %2 · kept 30 days</source>
         <translation>%1 キャッシュ済み · %2 · 30日間保持</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6009"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6044"/>
         <source>Transfer history</source>
         <translation>転送履歴</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6012"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6047"/>
         <source>%1 records · kept with timeline</source>
         <translation>%1件のレコード · Timeline に保存済み</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6020"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6055"/>
         <source>Clear transfer history?</source>
         <translation>転送履歴をクリアしますか？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6021"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6056"/>
         <source>Deletes the list of past transfers. The files stay where they were saved.</source>
         <translation>過去の転送リストを削除します。ファイルは保存されていた場所にそのまま残ります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6045"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6080"/>
         <source>Clear all local history &amp; caches</source>
         <translation>ローカルの履歴とキャッシュをすべて消去</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6046"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6081"/>
         <source>Wipes local history and caches; keeps paired devices and settings.</source>
         <translation>ローカルの履歴とキャッシュを消去し、ペアリング済みデバイスと設定を保持します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6051"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6086"/>
         <source>Clear everything…</source>
         <translation>すべてクリア…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6081"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6116"/>
         <source>Connection Doctor</source>
         <translation>接続診断</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6082"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6117"/>
         <source>Diagnose and fix firewall, network, or VPN issues.</source>
         <translation>ファイアウォール、ネットワーク、またはVPNの問題を診断し、解決します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6086"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6121"/>
         <source>Check</source>
         <translation>確認</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6094"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6129"/>
         <source>Connect over mobile data</source>
         <translation>モバイルデータ通信で接続</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6095"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6130"/>
         <source>Stay connected over LTE/5G or relay when away from Wi-Fi.</source>
         <translation>Wi-Fi環境外でも、LTE/5Gやリレーで接続を維持できます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6106"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6114"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6141"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6149"/>
         <source>Use USB debugging</source>
         <translation>USB デバッグを使用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6109"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6144"/>
         <source>Applies when NectarLink restarts.</source>
         <translation>NectarLink の再起動後に適用されます。</translation>
     </message>
@@ -19705,155 +19815,157 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">オフ: NectarLink はケーブルでつないだスマートフォンに USB デバッグを求めません。Wi-Fi は通常どおり使えます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6187"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7211"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6222"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7246"/>
         <source>Network interface</source>
         <translation>ネットワークインターフェース</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6188"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6223"/>
         <source>Local connections switch after a restart. Relays switch right away if the app started with an interface selected.</source>
         <translation>ローカル接続は再起動後に切り替わります。リレーは、インターフェースを選択してアプリを起動した場合はすぐに切り替わります。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1483"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6192"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7218"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6227"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7253"/>
         <source>System default</source>
         <translation>システムデフォルト</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7217"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7252"/>
         <source>%1 · Direct (without a VPN)</source>
         <translation>%1 · 直接（VPNなし）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7241"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7276"/>
         <source>Could not use this network interface.</source>
         <translation>このネットワークインターフェースは使用できませんでした。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6205"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6240"/>
         <source>Iroh relay servers</source>
         <translation>Irohリレーサーバー</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5797"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5832"/>
         <source>%1 alerts · %2</source>
         <translation>%1 件の通知 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5832"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5867"/>
         <source>Keep notification history for</source>
         <translation>通知履歴の保持期間</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5834"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5869"/>
         <source>Notifications that went away stay in the feed&apos;s history this long.</source>
         <translation>消えた通知はこの期間、履歴に残ります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2689"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5837"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5913"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2536"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2711"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5872"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5948"/>
         <source>1 day</source>
         <translation>1 日</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5838"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5873"/>
         <source>3 days</source>
         <translation>3 日</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2690"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5839"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5914"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2537"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2712"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5874"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5949"/>
         <source>1 week</source>
         <translation>1 週間</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2691"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5840"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5915"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2713"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5875"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5950"/>
         <source>30 days</source>
         <translation>30 日</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6206"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6241"/>
         <source>View active routes, check latency and manage relay servers.</source>
         <translation>アクティブなルートの表示、レイテンシの確認、およびリレーサーバーの管理が可能です。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6210"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6245"/>
         <source>Manage</source>
         <translation>管理</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="369"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3977"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4012"/>
         <source>Wake from your phone</source>
         <translation>スマートフォンでスリープを解除する</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3982"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4017"/>
         <source>No active network adapter found.</source>
         <translation>有効なネットワーク アダプターが見つかりませんでした。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3984"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4019"/>
         <source>%1 · Wake on Magic Packet ready.</source>
         <translation>%1 · マジック パケットによるウェイクアップの準備完了。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3985"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4020"/>
         <source>%1 · Enable Wake on Magic Packet in Device Manager.</source>
         <translation>%1 · デバイス マネージャーでマジック パケットによるウェイクアップを有効にします。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3999"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4034"/>
         <source>Off in Windows</source>
         <translation>Windowsでオフ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3999"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4034"/>
         <source>Off in the adapter&apos;s settings</source>
         <translation>アダプターの設定でオフ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4000"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4035"/>
         <source>Check settings</source>
         <translation>設定を確認</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4001"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4036"/>
         <source>No adapter</source>
         <translation>アダプターなし</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5700"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5704"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5735"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5739"/>
         <source>Send a daily count</source>
         <translation>1日1回のカウントを送信</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6218"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6260"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6253"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6295"/>
         <source>Local automation API</source>
         <translation>ローカル自動化API</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6220"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6255"/>
         <source>Listening on 127.0.0.1:%1 · Token in %2</source>
         <translation>127.0.0.1:%1 で待機中 · トークンは %2 に格納されています</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6221"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6256"/>
         <source>Local HTTP/SSE server (127.0.0.1:%1) for scripts and tools.</source>
         <translation>スクリプトやツール用のローカルHTTP/SSEサーバー (127.0.0.1:%1)。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6271"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6275"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6306"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6310"/>
         <source>Notifications and messages</source>
         <translation>通知とメッセージ</translation>
     </message>
@@ -19862,56 +19974,56 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">API を使うツールが、スマートフォンの通知と会話も読めるようになります。非表示にしたアプリは非表示のままです。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6331"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6519"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6366"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6554"/>
         <source>NectarLink %1</source>
         <translation>NectarLink %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6520"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6555"/>
         <source>This PC: %1</source>
         <translation>このPC: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6350"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6385"/>
         <source>Update download</source>
         <translation>アップデートのダウンロード</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6371"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6406"/>
         <source>Update to %1</source>
         <translation>%1に更新</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6372"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6396"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6401"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6407"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6431"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6436"/>
         <source>Check for updates</source>
         <translation>アップデートを確認</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6525"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6560"/>
         <source>Open logs</source>
         <translation>ログを開く</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6382"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6417"/>
         <source>What&apos;s new</source>
         <translation>新機能</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6383"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6418"/>
         <source>What changed since your last update.</source>
         <translation>前回のアップデート以降の変更点。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6415"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6450"/>
         <source>It&apos;s the same for everyone who uses NectarLink on this PC.</source>
         <translation>このPCでNectarLinkを使うすべての人に共通です。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6432"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6435"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6467"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6470"/>
         <source>Install updates automatically</source>
         <translation>アップデートを自動的にインストールする</translation>
     </message>
@@ -19925,82 +20037,82 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">確認、チャンネル、新機能</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6335"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6370"/>
         <source>This copy doesn&apos;t update itself: it runs from its folder, or it&apos;s the Mac app, which doesn&apos;t yet.</source>
         <translation>このコピーは自動で更新されません。フォルダーから直接実行しているか、まだ対応していない Mac 版です。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6337"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6372"/>
         <source>Last checked %1</source>
         <translation>最終確認: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6338"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6373"/>
         <source>Not checked yet.</source>
         <translation>まだ確認していません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6433"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6468"/>
         <source>When nobody is using the PC and nothing is in progress.</source>
         <translation>PCを使用しておらず、処理が実行されていないときに適用されます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6493"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6528"/>
         <source>Setup walkthrough</source>
         <translation>セットアップ手順</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6494"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6529"/>
         <source>Re-open the setup guide.</source>
         <translation>セットアップガイドを再表示します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6506"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6541"/>
         <source>Features guide</source>
         <translation>機能ガイド</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6507"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6542"/>
         <source>What each feature needs and where to find it.</source>
         <translation>各機能に必要なものと、その場所。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6541"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6576"/>
         <source>Discord</source>
         <translation>Discord</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6542"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6577"/>
         <source>Our server. Ask questions, share ideas and try new builds with others.</source>
         <translation>私たちのサーバーです。質問やアイデアの共有、新しいビルドのお試しをみんなで。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6557"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6592"/>
         <source>Follow me. I post what&apos;s coming to NectarLink and other things I make.</source>
         <translation>フォローしてください。NectarLink の次の機能や、ほかに作っているものを投稿しています。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6570"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6605"/>
         <source>GitHub</source>
         <translation>GitHub</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6571"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6606"/>
         <source>Source code, issues and releases.</source>
         <translation>ソースコード、Issue、リリース。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6584"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6619"/>
         <source>NectarLink is free and open source. If it makes your days a little easier, you can help keep it going. Thank you!</source>
         <translation>NectarLinkは無料かつオープンソースです。もし日々の生活が少しでも便利になったなら、ぜひ活動の継続にご協力ください。ありがとうございます！</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6589"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6624"/>
         <source>Support</source>
         <translation>サポート</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6468"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6503"/>
         <source>Tell us what went wrong. You see the whole report before it goes anywhere.</source>
         <translation>何がうまくいかなかったか教えてください。送る前にレポート全体を確認できます。</translation>
     </message>
@@ -20009,185 +20121,185 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">フォルダーを同期する</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7013"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7048"/>
         <source>The phone asks once to let this PC in. NectarLink there also needs All files access, or this folder under Selected folders only.</source>
         <translation>スマートフォンから、このPCを許可するよう一度だけ求められます。NectarLink側でも、「すべてのファイルへのアクセス」権、または「選択したフォルダーのみ」のこのフォルダーへのアクセス権が必要です。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7016"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7051"/>
         <source>Folder on the phone</source>
         <translation>スマートフォン上のフォルダー</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7050"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7085"/>
         <source>Another folder on the phone</source>
         <translation>スマートフォンの別のフォルダ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7063"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7098"/>
         <source>Another folder, like WhatsApp/Media</source>
         <translation>別のフォルダ（例：WhatsApp/Media）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7073"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7108"/>
         <source>Hide the phone&apos;s folders</source>
         <translation>スマートフォンのフォルダーを隠す</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7073"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7108"/>
         <source>Browse the phone&apos;s folders</source>
         <translation>スマートフォンのフォルダーを参照</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7087"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7122"/>
         <source>Folder on this PC</source>
         <translation>このPC上のフォルダー</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7094"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7129"/>
         <source>A folder of its own for each, in Pictures, Music, Videos or Documents</source>
         <translation>それぞれ「ピクチャ」「ミュージック」「ビデオ」「ドキュメント」内に専用フォルダ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7104"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7139"/>
         <source>Choose…</source>
         <translation>選択…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7111"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7114"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7146"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7149"/>
         <source>Keep each folder&apos;s name</source>
         <translation>各フォルダ名を保持</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7112"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7147"/>
         <source>Each phone folder goes into a folder of its own name in the one you chose, instead of straight into it.</source>
         <translation>スマートフォンの各フォルダは、選んだフォルダの直下ではなく、同じ名前のフォルダに入ります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7140"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7175"/>
         <source>Phone to PC</source>
         <translation>スマートフォンからPCへ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7141"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7176"/>
         <source>PC to phone</source>
         <translation>PCからスマートフォンへ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7142"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7177"/>
         <source>Both ways</source>
         <translation>双方向</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7153"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7188"/>
         <source>New and changed files on the PC are copied to the phone. Nothing on the phone comes to the PC, and nothing is deleted.</source>
         <translation>PC上の新規ファイルや変更されたファイルは、スマートフォンにコピーされます。スマートフォン上のデータがPCに反映されることはなく、削除もされません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7155"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7190"/>
         <source>Changes on either side are copied to the other. When a file changed on both, both versions are kept.</source>
         <translation>双方の変更内容はもう一方にコピーされます。両方でファイルが変更された場合は、どちらのバージョンも保持されます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7156"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7191"/>
         <source>New and changed files on the phone are copied to the PC. Nothing on the PC goes to the phone.</source>
         <translation>スマートフォン上の新規・変更ファイルはPCにコピーされます。PC上のデータがスマートフォンに転送されることはありません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7162"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7167"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7197"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7202"/>
         <source>Also remove from the PC</source>
         <translation>PCからも削除する</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7162"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7167"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7197"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7202"/>
         <source>Also remove deleted files</source>
         <translation>削除済みファイルも削除する</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7164"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7199"/>
         <source>A synced file you delete on one side leaves the other. On the PC it goes to the Recycle Bin. On the phone, photos and videos go to its trash where Android has one, and other files are gone for good.</source>
         <translation>同期済みのファイルを片方で削除すると、もう一方にも反映されます。PCではごみ箱に移動します。スマートフォンでは、写真や動画はAndroidのゴミ箱に移動し、その他のファイルは完全に削除されます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7165"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7200"/>
         <source>A synced file you delete on the phone goes to the PC&apos;s Recycle Bin.</source>
         <translation>スマートフォンで削除した同期済みファイルは、PCのごみ箱に移動します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7179"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7214"/>
         <source>Add %1 folders</source>
         <translation>%1 個のフォルダを追加</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7180"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7215"/>
         <source>Add</source>
         <translation>追加</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7278"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7313"/>
         <source>Phone&apos;s hotspot network</source>
         <translation>スマートフォンのテザリングネットワーク</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7286"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7321"/>
         <source>Wi-Fi networks this PC has joined before. Your system keeps their passwords; NectarLink never sees them.</source>
         <translation>このPCが過去に接続したWi-Fiネットワークです。パスワードはシステムに保存されており、NectarLinkが参照することはありません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7287"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7322"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from your system Wi-Fi list first.</source>
         <translation>このPCにはまだWi-Fiネットワークが保存されていません。まず、システムのWi-Fi一覧からスマートフォンのテザリングに一度接続してください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7289"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7324"/>
         <source>Wi-Fi networks this PC has joined before. Windows keeps their passwords; NectarLink never sees them.</source>
         <translation>このPCが過去に接続したことのあるWi-Fiネットワーク。パスワードはWindowsが保持しており、NectarLinkは一切参照しません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7290"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7325"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from Windows&apos; Wi-Fi list first.</source>
         <translation>このPCにはまだWi-Fiネットワークが保存されていません。まずWindowsのWi-Fi一覧から、スマートフォンのテザリングに一度接続してください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7323"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7358"/>
         <source>Don&apos;t join</source>
         <translation>接続しない</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7243"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7332"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7363"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7541"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7667"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7707"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7730"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7761"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7278"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7367"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7398"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7576"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7702"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7742"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7765"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7796"/>
         <source>Close</source>
         <translation>閉じる</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7744"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7779"/>
         <source>Play the phone&apos;s microphone into</source>
         <translation>スマートフォンのマイクの出力先</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7777"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7812"/>
         <source>Unpair %1?</source>
         <translation>%1 のペアリングを解除しますか？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7783"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7818"/>
         <source>Both devices forget each other. You can pair them again any time.</source>
         <translation>両方のデバイスから互いのペアリング情報が削除されます。いつでも再度ペアリングできます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7176"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7788"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7838"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7877"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7211"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7823"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7873"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7912"/>
         <source>Cancel</source>
         <translation>キャンセル</translation>
     </message>
@@ -20208,101 +20320,101 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>フォルダーを追加</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2589"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2611"/>
         <source>Also sends what password managers mark private. It leaves the phone&apos;s clipboard after a minute where Android allows it, and is never kept in history.</source>
         <translation>また、パスワードマネージャーが非公開としてマークしているものも送信します。Androidで許可されている場合は1分後にスマートフォンのクリップボードから消去され、履歴に残ることはありません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4830"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4865"/>
         <source>Live calls, transfers and media in the menu bar, or as a floating pill.</source>
         <translation>進行中の通話、転送、メディアをメニューバーに、またはフローティングピルとして表示します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4855"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4890"/>
         <source>Island style</source>
         <translation>Island のスタイル</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4856"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4891"/>
         <source>On the menu bar icon, like the Mac&apos;s own Live Activities, or as a pill floating below the menu bar.</source>
         <translation>Mac のライブアクティビティのようにメニューバーのアイコンに、またはメニューバーの下に浮かぶピルとして表示します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4860"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4895"/>
         <source>In the menu bar</source>
         <translation>メニューバー</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4861"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4896"/>
         <source>Floating</source>
         <translation>フローティング</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4899"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4934"/>
         <source>Choose what shows in the menu bar. Notifications stay banners.</source>
         <translation>メニューバーに表示する内容を選びます。通知はバナーのままです。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5010"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5045"/>
         <source>Island edge</source>
         <translation>Nectar Island の端</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5013"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5048"/>
         <source>Top of the screen, or the bottom just above the taskbar.</source>
         <translation>画面の上か、タスクバーのすぐ上の画面下に置きます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5015"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5050"/>
         <source>Top of the screen, or the bottom just above the Dock.</source>
         <translation>画面の上か、Dock のすぐ上の画面下に置きます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5016"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5051"/>
         <source>Top of the screen, or the bottom just above the panel.</source>
         <translation>画面の上か、パネルのすぐ上の画面下に置きます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2799"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5019"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6727"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2834"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5054"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6762"/>
         <source>Top</source>
         <translation>上</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2801"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5020"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6729"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2836"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5055"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6764"/>
         <source>Bottom</source>
         <translation>下</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5035"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5070"/>
         <source>Where the pill sits along that edge.</source>
         <translation>その端のどこにピルを置くか。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5086"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5121"/>
         <source>Island size</source>
         <translation>Island のサイズ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5088"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5123"/>
         <source>How big the Island is, on top of App size.</source>
         <translation>アプリのサイズに加えて、Island の大きさを決めます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5091"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5126"/>
         <source>Small</source>
         <translation>小</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5092"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5127"/>
         <source>Normal</source>
         <translation>標準</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6273"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6308"/>
         <source>Tools using the API can also read your phones&apos; notifications, conversations, call history and photos. Apps you hide stay hidden.</source>
         <translation>API を使うツールが、スマートフォンの通知、会話、通話履歴、写真も読めるようになります。非表示にしたアプリは非表示のままです。</translation>
     </message>
@@ -20311,32 +20423,32 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">数時間おきに新しいビルドがないか確認し、スマートフォンに通知します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6399"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6434"/>
         <source>Looks for a new release twice a day, and tells your phone.</source>
         <translation>1日2回、新しいリリースがないか確認し、スマートフォンに通知します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6410"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6445"/>
         <source>Update channel</source>
         <translation>更新チャネル</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6412"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6447"/>
         <source>The newest build from every couple of hours, with the latest fixes and features, and sometimes new bugs. Back on Stable, this PC keeps its build until the next release is newer.</source>
         <translation>2時間おきに更新される最新ビルドで、最新の修正や機能が追加されますが、時には新たなバグが含まれることもあります。「Stable」に戻した場合、このPCは次のリリースがより新しくなるまで、そのビルドを維持します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6413"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6448"/>
         <source>Releases, tested and less often.</source>
         <translation>リリース版。テスト済みで、更新頻度は低めです。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6419"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6454"/>
         <source>Stable</source>
         <translation>Stable</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6420"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6455"/>
         <source>Nightly</source>
         <translation>Nightly</translation>
     </message>
@@ -20346,73 +20458,73 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>送信しました。%1 で完了してください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6854"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6889"/>
         <source>Try Settings on one page?</source>
         <translation>設定を 1 ページで試しますか?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6863"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6898"/>
         <source>Every section on one page, each opening where it is. You can switch back any time in Appearance.</source>
         <translation>すべてのセクションが 1 ページに並び、それぞれその場で開きます。外観 からいつでも戻せます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6870"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6905"/>
         <source>Not now</source>
         <translation>今はしない</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6877"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6912"/>
         <source>Try</source>
         <translation>試す</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7004"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7039"/>
         <source>Edit synced folder</source>
         <translation>同期フォルダを編集</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7004"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7039"/>
         <source>Sync folders</source>
         <translation>フォルダを同期</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7445"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7461"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7480"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7496"/>
         <source>Search fonts</source>
         <translation>フォントを検索</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7530"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7565"/>
         <source>No fonts match.</source>
         <translation>一致するフォントはありません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7537"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7572"/>
         <source>Only fonts with the letters for %1 are listed.</source>
         <translation>%1 の文字を含むフォントだけを表示しています。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7683"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7718"/>
         <source>Talk on calls through</source>
         <translation>通話に使用するマイク</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7702"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7737"/>
         <source>No microphone found on this PC.</source>
         <translation>このPCにマイクが見つかりませんでした。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7863"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7898"/>
         <source>Clear all local history &amp; caches?</source>
         <translation>ローカルの履歴とキャッシュをすべて消去しますか？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7872"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7907"/>
         <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
         <translation>このPC上のクリップボード履歴、Timeline、通知履歴、キャッシュ済みメッセージ、写真のサムネイル、および転送履歴を削除します。ペアリング済みデバイス、設定、ダウンロード済みファイルは保持されます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7880"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7915"/>
         <source>Clear everything</source>
         <translation>すべてクリア</translation>
     </message>
@@ -20434,28 +20546,28 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">80%（バッテリー保護）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6480"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6515"/>
         <source>Your reports</source>
         <translation>送信したレポート</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6481"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6516"/>
         <source>The reports you sent, the answers to them, and a place to reply without a GitHub account.</source>
         <translation>送信したレポートとその返信。GitHub アカウントがなくてもここから返信できます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6695"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6730"/>
         <source>Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard &amp; Deck for this PC there.</source>
         <translation>画面のその端の先へマウスを動かすと、その PC でマウスを使い、このキーボードで入力できます。戻すにはマウスを戻すか Ctrl+Alt+Esc を押します。初回はその PC で確認されます。その PC でこの PC のリモートマウス、キーボード＆Deck をオンにしても使えます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6132"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6162"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6167"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6197"/>
         <source>Bluetooth when there&apos;s no network</source>
         <translation>ネットワークがないときは Bluetooth</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6134"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6169"/>
         <source>A phone paired with this PC in Bluetooth settings stays connected without Wi-Fi or data, for notifications, texts, calls and the clipboard. Turn it on in the phone&apos;s Settings too.</source>
         <translation>Bluetooth 設定でこの PC とペアリングしたスマートフォンは、Wi-Fi やモバイルデータがなくても通知、メッセージ、通話、クリップボードのために接続されたままになります。スマートフォンの設定でもオンにしてください。</translation>
     </message>
@@ -20471,27 +20583,27 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>スマートフォンや他の PC でのこの PC の表示名です。空欄にするとコンピューター名 %1 を使います。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3528"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3563"/>
         <source>Now playing time</source>
         <translation>再生中の時間表示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3530"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3565"/>
         <source>What the time on the right of Now playing on Home shows. Clicking it there switches too.</source>
         <translation>ホームの「再生中」の右側に表示する時間です。そこをクリックしても切り替わります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3533"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3568"/>
         <source>Remaining</source>
         <translation>残り</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3534"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3569"/>
         <source>Total</source>
         <translation>全体</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3535"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3570"/>
         <source>Both</source>
         <translation>両方</translation>
     </message>
@@ -21103,347 +21215,379 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>15 分</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2588"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2529"/>
+        <source>Keep trying to send to offline devices for</source>
+        <translation>オフラインのデバイスへの送信を再試行する期間</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2530"/>
+        <source>How long copied items wait for an offline device before they are dropped.</source>
+        <translation>コピーした項目がオフラインのデバイス向けに待機し、破棄されるまでの時間です。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2534"/>
+        <source>Never</source>
+        <translation>しない</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2538"/>
+        <source>Until sent</source>
+        <translation>送信されるまで</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2610"/>
         <source>Lets you send what password managers mark private. On Linux, you need to send it yourself each time.</source>
         <translation>パスワードマネージャーが非公開としたものも送れます。Linux では毎回自分で送る必要があります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2606"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2610"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2628"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2632"/>
         <source>Make copied photos smaller for apps that only take PNG</source>
         <translation>PNG しか受け付けないアプリ向けに、コピーした写真を小さくする</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2607"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2629"/>
         <source>Shrinks the PNG copy of large photos to at most 2048 px on the longest side. Apps that take JPEG still get the original photo.</source>
         <translation>大きな写真の PNG コピーを、長辺が最大 2048 px になるよう縮小します。JPEG を受け付けるアプリには元の写真がそのまま渡されます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2636"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2640"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2658"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2662"/>
         <source>Incognito mode</source>
         <translation>シークレットモード</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2637"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2659"/>
         <source>Pause saving new clips to history on this PC. Clips still sync.</source>
         <translation>この PC で新しいクリップを履歴に保存しないようにします。同期は続きます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2652"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2656"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2674"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2678"/>
         <source>Move a copied item to the top</source>
         <translation>コピーした項目を先頭に移動</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2653"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2675"/>
         <source>Copying something already in history moves it to the top of recent clips. Pinned clips stay where they are.</source>
         <translation>履歴にあるものをもう一度コピーすると、最近のクリップの先頭に移動します。ピン留めしたクリップはそのままです。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2667"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2689"/>
         <source>Maximum saved clips</source>
         <translation>保存するクリップの上限</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2668"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2690"/>
         <source>The oldest clips go first. Pinned clips don&apos;t count.</source>
         <translation>古いクリップから削除されます。ピン留めしたクリップは数えません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2682"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2704"/>
         <source>Keep clipboard history for</source>
         <translation>クリップボード履歴の保持期間</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2683"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2705"/>
         <source>How long unpinned clips stay.</source>
         <translation>ピン留めしていないクリップを残す期間です。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2688"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2535"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2710"/>
         <source>1 hour</source>
         <translation>1 時間</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2692"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2714"/>
         <source>Forever</source>
         <translation>無期限</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2717"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2739"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2721"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2724"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2743"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2747"/>
+        <source>Paste clip on double-click</source>
+        <translation>ダブルクリックでクリップを貼り付ける</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2744"/>
+        <source>Double-clicking a clip in the Shelf copies and pastes it into the active window, then restores the previous clipboard. Turn off to only copy.</source>
+        <translation>Shelfのクリップをダブルクリックすると、コピーしてアクティブなウィンドウに貼り付け、その後で元のクリップボードを復元します。オフにするとコピーのみ行います。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2756"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2759"/>
         <source>Close Shelf after copying</source>
         <translation>コピー後に Shelf を閉じる</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2722"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2757"/>
         <source>A pinned Shelf stays open.</source>
         <translation>ピン留めした Shelf は開いたままです。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2734"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2769"/>
         <source>Close Shelf after leaving it</source>
         <translation>離れたあとに Shelf を閉じる</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2735"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2770"/>
         <source>How long an unpinned Shelf waits before closing when you click away. Coming back cancels the countdown.</source>
         <translation>ピン留めされていない Shelf が、ほかの場所をクリックしてから閉じるまでの時間です。戻るとカウントダウンは取り消されます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2739"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2774"/>
         <source>Immediately</source>
         <translation>すぐに</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2740"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2775"/>
         <source>5 seconds</source>
         <translation>5 秒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2741"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2776"/>
         <source>15 seconds</source>
         <translation>15 秒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2742"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2777"/>
         <source>30 seconds</source>
         <translation>30 秒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2743"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2778"/>
         <source>1 minute</source>
         <translation>1 分</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2744"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2779"/>
         <source>5 minutes</source>
         <translation>5 分</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2745"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2780"/>
         <source>15 minutes</source>
         <translation>15 分</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2755"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2759"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2790"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2794"/>
         <source>Show which device each clip came from</source>
         <translation>各クリップのコピー元デバイスを表示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2756"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2791"/>
         <source>Lists the device name under each clip in the Shelf.</source>
         <translation>Shelf の各クリップの下にデバイス名を表示します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2770"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2773"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2805"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2808"/>
         <source>Open Shelf at screen edge</source>
         <translation>画面の端で Shelf を開く</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2771"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2806"/>
         <source>Opens when the pointer reaches the edge of the main screen. It waits while a full-screen app or game is in front.</source>
         <translation>ポインターがメイン画面の端に届くと開きます。全画面のアプリやゲームが前面にある間は待機します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2784"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2819"/>
         <source>Screen edge</source>
         <translation>画面の端</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2796"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2831"/>
         <source>Trigger position</source>
         <translation>反応エリアの位置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2809"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2844"/>
         <source>Trigger height</source>
         <translation>反応エリアの高さ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2818"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2853"/>
         <source>Trigger thickness</source>
         <translation>反応エリアの幅</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2820"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2855"/>
         <source>%1 px</source>
         <translation>%1 px</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2827"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2862"/>
         <source>Edge indicator</source>
         <translation>端の目印</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2831"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2866"/>
         <source>Neutral</source>
         <translation>ニュートラル</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2832"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2867"/>
         <source>Accent</source>
         <translation>アクセント</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2935"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2970"/>
         <source>When you type on the phone from this PC, Enter presses the app&apos;s Send and Shift+Enter or Ctrl+Enter makes a new line. Needs Assist on the phone.</source>
         <translation>この PC からスマートフォンに入力するとき、Enterキーでアプリの送信、Shift+Enter または Ctrl+Enter で改行が行われます。スマートフォンで Assist が必要です。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3142"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3177"/>
         <source>Needs NectarLink signed with an Apple Developer ID, which this preview isn&apos;t yet. macOS only adds a camera from a signed app.</source>
         <translation>Apple Developer ID で署名された NectarLink が必要ですが、このプレビュー版はまだ署名されていません。macOS は署名済みのアプリからしかカメラを追加しません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3144"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3179"/>
         <source>One-time setup for Zoom, Teams &amp; Meet. macOS asks you to approve it.</source>
         <translation>Zoom、Teams、Meet 用の一度だけのセットアップです。macOS で許可を求められます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3172"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3207"/>
         <source>Open System Settings</source>
         <translation>システム設定を開く</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3193"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3228"/>
         <source>Source</source>
         <translation>ソース</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3194"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3229"/>
         <source>What streams to the virtual camera.</source>
         <translation>仮想カメラにストリーミングする内容です。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3199"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3234"/>
         <source>Phone screen</source>
         <translation>スマートフォンの画面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3200"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3256"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3235"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3291"/>
         <source>Video file</source>
         <translation>動画ファイル</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3201"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3236"/>
         <source>PC window</source>
         <translation>PC のウィンドウ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3259"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3294"/>
         <source>No video chosen</source>
         <translation>動画が選択されていません</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3277"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3312"/>
         <source>Change</source>
         <translation>変更</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3277"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3312"/>
         <source>Choose video</source>
         <translation>動画を選択</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3291"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3326"/>
         <source>Window</source>
         <translation>ウィンドウ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3294"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3329"/>
         <source>Choose an open window to stream.</source>
         <translation>ストリーミングする開いているウィンドウを選択してください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3329"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3364"/>
         <source>Refresh</source>
         <translation>更新</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3351"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3386"/>
         <source>No open windows found</source>
         <translation>開いているウィンドウが見つかりません</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3420"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3455"/>
         <source>Choose a video file to stream as a webcam</source>
         <translation>ウェブカメラとしてストリーミングする動画ファイルを選択</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3424"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3459"/>
         <source>Choose a window to stream as a webcam</source>
         <translation>ウェブカメラとしてストリーミングするウィンドウを選択</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3594"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3629"/>
         <source>Now playing layout</source>
         <translation>再生中のレイアウト</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3595"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3630"/>
         <source>Which controls Now playing opens with on Home and in the tray flyout.</source>
         <translation>ホームおよびトレイのフライアウトで再生中を開いたときに表示する操作ボタンです。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3599"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3634"/>
         <source>Controls</source>
         <translation>操作ボタン</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3600"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3635"/>
         <source>Full</source>
         <translation>フル</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3611"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3614"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3646"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3649"/>
         <source>Active player at bottom</source>
         <translation>再生中のプレーヤーを下に表示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3612"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3647"/>
         <source>In the all-players list, put the active player below the other players so its buttons sit closer to a bottom taskbar.</source>
         <translation>すべてのプレーヤー一覧で再生中のプレーヤーを下に配置し、ボタンを下部のタスクバーに近づけます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3624"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3627"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3659"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3662"/>
         <source>Show Open app button</source>
         <translation>「アプリを開く」ボタンを表示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3625"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3660"/>
         <source>Keep the open-app button in Now playing&apos;s header. Clicking the cover or title still opens the app.</source>
         <translation>再生中のヘッダーにアプリを開くボタンを残します。ジャケットやタイトルをクリックしてもアプリを開けます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3655"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3660"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3690"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3695"/>
         <source>Mute this PC while a phone plays its sound</source>
         <translation>スマートフォンがこのPCの音を再生している間、このPCをミュートにする</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3657"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3692"/>
         <source>With Stream PC audio to phone, Play on phone or Sound on phone. The phone still gets the sound, and this PC&apos;s speakers come back when it stops.</source>
         <translation>「PCの音声をスマートフォンにストリーミングする」「スマートフォンで再生」「スマートフォンで音を再生」のとき。スマートフォンには音が届き、終わるとこのPCのスピーカーが元に戻ります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3658"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3693"/>
         <source>With Play on phone or Sound on phone. The phone still gets the sound, and this PC&apos;s speakers come back when it stops.</source>
         <translation>「スマートフォンで再生」「スマートフォンで音を再生」のとき。スマートフォンには音が届き、終わるとこのPCのスピーカーが元に戻ります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3695"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3730"/>
         <source>Live from %1, playing into %2. Other apps can pick it as a microphone once a virtual audio cable such as VB-CABLE is installed.</source>
         <translation>%1からライブ配信中、%2で再生しています。VB-CABLE などの仮想オーディオケーブルをインストールすると、ほかのアプリでマイクとして選べます。</translation>
     </message>
@@ -21452,201 +21596,201 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">シャープは文字を画面のピクセルに合わせます。スムーズは本来の形を保ちます。自動では、Windows の拡大率が 150% 未満のとき、中国語と日本語にシャープを使います。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5702"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5737"/>
         <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</source>
         <translation>1日1回、アプリのバージョン、プラットフォームと機種、各機能が成功・失敗した回数、インストール数を数えるためだけに作られたランダムなIDを送ります。個人的な情報は含みません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5734"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5769"/>
         <source>%1 clips · %2 · kept until deleted</source>
         <translation>%1 件のクリップ · %2 · 削除するまで保持</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5735"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5770"/>
         <source>kept 1 hour</source>
         <translation>1時間保持</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5736"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5771"/>
         <source>kept 1 day</source>
         <translation>1日間保持</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5737"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5772"/>
         <source>kept 30 days</source>
         <translation>30日間保持</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5738"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5773"/>
         <source>kept %1 days</source>
         <translation>%1日間保持</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5739"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5774"/>
         <source>kept 7 days</source>
         <translation>7日間保持</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5740"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5775"/>
         <source>%1 clips · %2 · %3</source>
         <translation>%1 件のクリップ · %2 · %3</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5752"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5787"/>
         <source>Deletes the clips kept on this PC. Pinned clips and what&apos;s on the clipboard now stay.</source>
         <translation>この PC に保存されているクリップを削除します。ピン留めしたクリップと、現在クリップボードにあるものは残ります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5908"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5943"/>
         <source>Delete chat notes after</source>
         <translation>チャットのメモを削除するまでの期間</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5909"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5944"/>
         <source>Notes in chats on this PC. The Timeline&apos;s limit still applies, and your other devices keep their copies.</source>
         <translation>このPC上のチャットのメモです。Timeline の上限も適用され、ほかのデバイスにはコピーが残ります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6111"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6146"/>
         <source>Connect, pair, install the app and start Elevated over a USB cable. Your phone asks once to allow USB debugging. Elevated also starts without a cable over Wireless debugging on the phone.</source>
         <translation>USB ケーブルで接続、ペアリング、アプリのインストール、Elevated の起動を行います。スマートフォンでは USB デバッグの許可を一度だけ求められます。Elevated はスマートフォンのワイヤレス デバッグを使えばケーブルなしでも起動します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6112"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6147"/>
         <source>Off: NectarLink never asks a phone on a cable for USB debugging. Wi-Fi works as usual, and Elevated can still start over Wireless debugging on the phone.</source>
         <translation>オフ: NectarLink はケーブルでつないだスマートフォンに USB デバッグを求めません。Wi-Fi は通常どおり使え、Elevated はスマートフォンのワイヤレス デバッグで起動できます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6135"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6170"/>
         <source>This PC has no Bluetooth</source>
         <translation>この PC には Bluetooth がありません</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6136"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6171"/>
         <source>Bluetooth is off on this PC</source>
         <translation>この PC の Bluetooth はオフです</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6137"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6172"/>
         <source>No phone is paired with this PC yet. Select Pair over Bluetooth and add your phone. On the phone, keep Bluetooth settings open so the PC can find it.</source>
         <translation>この PC とペアリングされたスマートフォンはまだありません。「Bluetooth でペアリング」を選んで、スマートフォンを追加してください。PC が見つけられるよう、スマートフォンでは Bluetooth 設定を開いたままにしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6138"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6173"/>
         <source>Ready for when there&apos;s no network</source>
         <translation>ネットワークがないときに備えて準備完了</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6139"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6174"/>
         <source>Waiting for the phone</source>
         <translation>スマートフォンを待機中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6140"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6175"/>
         <source>Connected over Bluetooth</source>
         <translation>Bluetooth で接続済み</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6151"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6186"/>
         <source>Turn on Bluetooth</source>
         <translation>Bluetooth をオンにする</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6151"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6186"/>
         <source>Pair over Bluetooth</source>
         <translation>Bluetooth でペアリング</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6246"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6281"/>
         <source>Local automation API port</source>
         <translation>ローカル自動化APIのポート</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6398"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6433"/>
         <source>Looks for a new build every hour, and tells your phone.</source>
         <translation>1時間ごとに新しいビルドがないか確認し、スマートフォンに通知します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6721"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6756"/>
         <source>Crossing zone</source>
         <translation>移動ゾーン</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6722"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6757"/>
         <source>Which part of the screen edge sends the mouse over.</source>
         <translation>画面端のどの部分からマウスを隣のデバイスへ移動するか。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6726"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6761"/>
         <source>Whole</source>
         <translation>全体</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6728"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6763"/>
         <source>Middle</source>
         <translation>中央</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6742"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6777"/>
         <source>Zone height</source>
         <translation>ゾーンの高さ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6763"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6774"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6798"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6809"/>
         <source>Edge delay</source>
         <translation>画面端の待ち時間</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6765"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6800"/>
         <source>Instant (requires a deliberate move into the edge)</source>
         <translation>即時（画面端への意図的な移動が必要）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6766"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6801"/>
         <source>Push against the edge for %1 s before moving over.</source>
         <translation>移動する前に画面端を %1 秒押し続けます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6776"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6811"/>
         <source>Instant</source>
         <translation>即時</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6777"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6812"/>
         <source>%1 s</source>
         <translation>%1 秒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6791"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6795"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6826"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6830"/>
         <source>Drag with left button to scroll</source>
         <translation>左ボタンドラッグでスクロール</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6792"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6827"/>
         <source>Hold the left button and drag on the phone to scroll like a finger swipe instead of dragging with the mouse.</source>
         <translation>スマホ上で左ボタンを押したままドラッグすると、マウスドラッグの代わりに指スワイプのようにスクロールします。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6811"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6816"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6846"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6851"/>
         <source>Hide this PC&apos;s pointer while it&apos;s on that PC</source>
         <translation>ポインターがもう一方の PC にある間、この PC のポインターを隠す</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6812"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6817"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6847"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6852"/>
         <source>Hide the PC pointer while it&apos;s on the phone</source>
         <translation>ポインターがスマートフォンにある間、PC のポインターを隠す</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6813"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6848"/>
         <source>It comes back at the edge you return from, at the same height.</source>
         <translation>戻ってきた側の端の、同じ高さに再び表示されます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7896"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7931"/>
         <source>Remove from list</source>
         <translation>リストから削除</translation>
     </message>
@@ -21752,92 +21896,92 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>スマートフォンでのこの PC のフォルダー</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2844"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2879"/>
         <source>Clipboard history is in</source>
         <translation>クリップボード履歴の設定:</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2847"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2882"/>
         <source>Copy received files is in</source>
         <translation>受信したファイルをコピーの設定:</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2885"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2920"/>
         <source>Phone screen on this PC</source>
         <translation>この PC でのスマートフォンの画面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3015"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3050"/>
         <source>This PC&apos;s screen on your phones</source>
         <translation>スマートフォンでのこの PC の画面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3021"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3056"/>
         <source>Use the phone&apos;s settings or set the quality here for the next stream.</source>
         <translation>スマートフォンの設定を使うか、次回の配信の画質をここで指定します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3025"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3044"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3060"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3079"/>
         <source>Follow phone</source>
         <translation>スマートフォンに従う</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3104"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3139"/>
         <source>Apps see the webcam once the virtual camera add-on is set up.</source>
         <translation>仮想カメラアドオンを設定すると、アプリからウェブカメラが見えるようになります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3486"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3521"/>
         <source>Take photo and Scan document shortcuts are in</source>
         <translation>「写真を撮る」と「ドキュメントをスキャン」のショートカットの設定:</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4070"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4105"/>
         <source>Makes everything bigger, text included. Applies when you restart NectarLink.</source>
         <translation>テキストを含め、すべてを大きくします。NectarLink の再起動後に反映されます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4088"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4123"/>
         <source>Text size</source>
         <translation>文字サイズ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4090"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4125"/>
         <source>Makes text bigger without changing the rest.</source>
         <translation>ほかはそのままで、文字だけを大きくします。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4093"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4128"/>
         <source>Default</source>
         <translation>標準</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4094"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5093"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4129"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5128"/>
         <source>Large</source>
         <translation>大</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4095"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4130"/>
         <source>Larger</source>
         <translation>特大</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4109"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7412"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7481"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4144"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7447"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7516"/>
         <source>Font</source>
         <translation>フォント</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4111"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4146"/>
         <source>The theme&apos;s own font, the system&apos;s, or another one on this PC.</source>
         <translation>テーマのフォント、システムのフォント、またはこの PC にある別のフォント。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4142"/>
-        <location filename="../qml/ShelfWindow.qml" line="994"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4177"/>
+        <location filename="../qml/ShelfWindow.qml" line="1094"/>
         <source>Text</source>
         <translation>文字の表示</translation>
     </message>
@@ -21846,117 +21990,117 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">シャープは文字を画面のピクセルに合わせます。スムーズは本来の形を保ちます。自動では、Windows の中国語と日本語にシャープを使います。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4146"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4181"/>
         <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Smooth.</source>
         <translation>シャープは文字を画面のピクセルに合わせます。スムーズは本来の形を保ちます。自動ではスムーズを使います。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4150"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4185"/>
         <source>Sharp</source>
         <translation>シャープ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4151"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4186"/>
         <source>Smooth</source>
         <translation>スムーズ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4416"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4451"/>
         <source>Backdrop</source>
         <translation>背景</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4418"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4453"/>
         <source>More of your wallpaper&apos;s color, as in tabbed apps.</source>
         <translation>タブ付きのアプリのように、壁紙の色を多めに使います。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4420"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4455"/>
         <source>Blurs what&apos;s behind the window.</source>
         <translation>ウィンドウの後ろをぼかします。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4422"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4457"/>
         <source>Solid colors, no wallpaper tint.</source>
         <translation>壁紙の色を使わない単色です。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4423"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4458"/>
         <source>Tinted with your wallpaper, as in Windows&apos; own apps.</source>
         <translation>Windows 標準のアプリのように、壁紙の色をうっすら反映します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4426"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4461"/>
         <source>Mica</source>
         <translation>Mica</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4427"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4462"/>
         <source>Mica Alt</source>
         <translation>Mica Alt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4428"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4463"/>
         <source>Acrylic</source>
         <translation>アクリル</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4561"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4596"/>
         <source>Settings layout</source>
         <translation>設定のレイアウト</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4564"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4599"/>
         <source>Sidebar shows one section at a time. One page lists every section, and each opens where it is.</source>
         <translation>サイドバーは一度に 1 つのセクションを表示します。1 ページではすべてのセクションが並び、それぞれその場で開きます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4565"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4600"/>
         <source>Sidebar shows one section at a time. One page lists every section, and each opens where it is. A narrow window always shows one page.</source>
         <translation>サイドバーは一度に 1 つのセクションを表示します。1 ページではすべてのセクションが並び、それぞれその場で開きます。幅の狭いウィンドウでは常に 1 ページで表示します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4569"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4604"/>
         <source>Sidebar</source>
         <translation>サイドバー</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4570"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4605"/>
         <source>One page</source>
         <translation>1 ページ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4588"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4623"/>
         <source>Home layout</source>
         <translation>ホームのレイアウト</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4590"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4625"/>
         <source>Every phone&apos;s Home is back to the default.</source>
         <translation>すべてのスマートフォンのホームをデフォルトに戻しました。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4591"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4626"/>
         <source>Each phone&apos;s Home keeps the cards you arranged. Customize it from Home.</source>
         <translation>各スマートフォンのホームには、並べたカードがそのまま残ります。ホームからカスタマイズできます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4598"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4633"/>
         <source>Undo</source>
         <translation>元に戻す</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4599"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4634"/>
         <source>Undo resetting Home</source>
         <translation>ホームのリセットを元に戻す</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4609"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4644"/>
         <source>Reset Home on all devices</source>
         <translation>すべてのデバイスのホームをリセット</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4741"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4776"/>
         <source>One color turns white or black to match the menu bar.</source>
         <translation>単色にすると、メニューバーに合わせて白または黒になります。</translation>
     </message>
@@ -21973,7 +22117,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">NectarLinkを開く</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4784"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4819"/>
         <source>Now playing</source>
         <translation>再生中</translation>
     </message>
@@ -21987,7 +22131,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1788"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4802"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4837"/>
         <source>Nothing</source>
         <translation>何もしない</translation>
     </message>
@@ -21996,27 +22140,27 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">再生または一時停止</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4778"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4813"/>
         <source>Tray hover</source>
         <translation>トレイのホバー</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4779"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4814"/>
         <source>Rest the pointer on the tray icon to show Now playing. It replaces the icon&apos;s tooltip.</source>
         <translation>トレイアイコンにポインターを置くと「再生中」を表示します。アイコンのツールチップの代わりに表示されます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4797"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4832"/>
         <source>Tray mouse wheel</source>
         <translation>トレイのマウスホイール</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4798"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4833"/>
         <source>Scroll over the tray icon to change the volume of what&apos;s playing. The phone comes first when both play.</source>
         <translation>トレイアイコンの上でスクロールすると、再生中のものの音量を変更します。両方で再生中の場合はスマートフォンが優先されます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4803"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4838"/>
         <source>Volume</source>
         <translation>音量</translation>
     </message>
@@ -22031,73 +22175,73 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>サウンド (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3744"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3779"/>
         <source>Ring sound</source>
         <translation>鳴らすときの音</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3747"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3782"/>
         <source>The default sound plays when a phone rings this PC.</source>
         <translation>スマートフォンがこのPCを鳴らすと、既定の音が鳴ります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3749"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3784"/>
         <source>Can&apos;t find %1, so the default sound plays.</source>
         <translation>%1 が見つからないため、既定の音が鳴ります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3750"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3785"/>
         <source>Plays %1 when a phone rings this PC.</source>
         <translation>スマートフォンがこのPCを鳴らすと、%1 が鳴ります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3758"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3793"/>
         <source>Play</source>
         <translation>再生</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3759"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3794"/>
         <source>Stop the ring sound</source>
         <translation>鳴らすときの音を停止</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3759"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3794"/>
         <source>Play the ring sound</source>
         <translation>鳴らすときの音を再生</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3774"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3809"/>
         <source>Use default</source>
         <translation>既定に戻す</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3784"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3819"/>
         <source>Choose file</source>
         <translation>ファイルを選択</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2976"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3011"/>
         <source>Toolbar layout</source>
         <translation>ツールバーのレイアウト</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2982"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3017"/>
         <source>Top bar</source>
         <translation>上部バー</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2983"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3018"/>
         <source>Side bar</source>
         <translation>サイドバー</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2984"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3598"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3019"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3633"/>
         <source>Compact</source>
         <translation>コンパクト</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2978"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3013"/>
         <source>Top bar keeps every button in one row. Side bar puts them down the window&apos;s left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.</source>
         <translation>上部バーはすべてのボタンを1列に並べます。サイドバーはウィンドウの左端か右端に縦に並べます。コンパクトはよく使うボタンだけを表示し、残りは「その他」にまとめます。ツールバーを右クリックしても変更できます。</translation>
     </message>
@@ -22150,7 +22294,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="71"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3140"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3175"/>
         <source>Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.</source>
         <translation>NectarLink が既定のフォルダー (Program Files) にある必要があります。使うにはそこに再インストールしてください。設定とペアリングはそのまま残ります。</translation>
     </message>
@@ -22160,50 +22304,50 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>Windows は Program Files にある NectarLink からしかこれを読み込みません。既定のフォルダーに再インストールしてから、オフにしてオンにし直してください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3546"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3550"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3581"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3585"/>
         <source>Play one at a time</source>
         <translation>一度に1つだけ再生</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3548"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3583"/>
         <source>Pressing Play in NectarLink pauses whatever else is playing on this PC and your phones.</source>
         <translation>NectarLinkで再生を押すと、このPCとスマートフォンで再生中のほかのものが一時停止します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3560"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3564"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3595"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3599"/>
         <source>Plain Now playing</source>
         <translation>シンプルな再生中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3562"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3597"/>
         <source>Now playing on Home and in the tray flyout uses the app&apos;s colors instead of the artwork&apos;s.</source>
         <translation>ホームとトレイのポップアップの再生中に、アートワークではなくアプリの色を使います。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3576"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3611"/>
         <source>Player order</source>
         <translation>プレーヤーの順序</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3578"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3613"/>
         <source>The order of this PC&apos;s player buttons in Now playing. With Custom, drag a button there to move it.</source>
         <translation>再生中に表示されるこのPCのプレーヤーボタンの順序です。カスタムでは、そこでボタンをドラッグして移動できます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3581"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4149"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3616"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4184"/>
         <source>Automatic</source>
         <translation>自動</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3582"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3617"/>
         <source>A to Z</source>
         <translation>A〜Z順</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3583"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3618"/>
         <source>Custom</source>
         <translation>カスタム</translation>
     </message>
@@ -22212,39 +22356,39 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">「スマートフォンで再生」や「スマートフォンで音を再生」を使っている場合も、スマートフォン側に音が届きます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2565"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2571"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2587"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2593"/>
         <source>Clear copied codes</source>
         <translation>コピーしたコードを消去</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2567"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2589"/>
         <source>Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays.</source>
         <translation>自動でコピーしたコードを45秒後にクリップボードから消去します。その間に何かがコピーされた場合は消去しません。Linux では、KDE Plasma や Sway など、アプリがバックグラウンドでクリップボードを使える Wayland デスクトップが必要です。それ以外ではコードは残ります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2568"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2590"/>
         <source>Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since.</source>
         <translation>自動でコピーしたコードを45秒後にクリップボードから消去します。その間に何かがコピーされた場合は消去しません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5494"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5552"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5529"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5587"/>
         <source>Type latest code</source>
         <translation>最新のコードを入力</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5496"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5531"/>
         <source>Types the newest one-time code from the last 2 minutes into the field you&apos;re in. The clipboard isn&apos;t used.</source>
         <translation>直近2分以内に届いた最新のワンタイムコードを、入力中の欄に入力します。クリップボードは使いません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5497"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5532"/>
         <source>Typing a code with a shortcut works on Windows for now.</source>
         <translation>ショートカットでのコード入力は、現在 Windows のみ対応しています。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5547"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5582"/>
         <source>Type latest code shortcut</source>
         <translation>最新のコードを入力するショートカット</translation>
     </message>
@@ -22320,53 +22464,53 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>このPCは Bluetooth 信号を送れないため、スマートフォンは同じネットワークにいるかどうかしか確認できません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4876"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4911"/>
         <source>Island shows</source>
         <translation>Island の表示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4878"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4913"/>
         <source>Always, while something&apos;s on, or for a few seconds when something starts. Calls stay shown.</source>
         <translation>常に表示、何かが動いている間、または何かが始まったときに数秒だけ。通話中は表示されたままです。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4882"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4917"/>
         <source>Always</source>
         <translation>常に表示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4883"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4918"/>
         <source>While something&apos;s on</source>
         <translation>何かが動いている間</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4884"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4919"/>
         <source>Briefly</source>
         <translation>短時間</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5107"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5111"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5142"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5146"/>
         <source>Small pill</source>
         <translation>小さなピル</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5109"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5144"/>
         <source>Keep the Island small, without words or buttons. Point at it to open it. Something new shows it whole for a few seconds.</source>
         <translation>Island を文字やボタンなしで小さく表示します。ポインターを合わせると開きます。新しい情報があると数秒間すべて表示されます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5178"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5213"/>
         <source>Global shortcuts are unavailable on macOS.</source>
         <translation>macOS ではグローバルショートカットは使えません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5570"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5605"/>
         <source>Run actions when your phone connects, disconnects, moves away, or rings.</source>
         <translation>スマートフォンの接続、切断、離れたとき、着信時に操作を実行します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5584"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5619"/>
         <source>Lock PC when phone moves away</source>
         <translation>スマートフォンが離れたらPCをロック</translation>
     </message>
@@ -22732,178 +22876,220 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>NectarLink Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="435"/>
+        <location filename="../qml/ShelfWindow.qml" line="471"/>
         <source>phone</source>
         <translation>スマートフォン</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="549"/>
+        <location filename="../qml/ShelfWindow.qml" line="644"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="551"/>
+        <location filename="../qml/ShelfWindow.qml" line="646"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="553"/>
+        <location filename="../qml/ShelfWindow.qml" line="648"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="554"/>
+        <location filename="../qml/ShelfWindow.qml" line="649"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="833"/>
+        <location filename="../qml/ShelfWindow.qml" line="933"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="917"/>
+        <location filename="../qml/ShelfWindow.qml" line="1017"/>
         <source>No phone connected</source>
         <translation>接続中のスマートフォンはありません</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="844"/>
+        <location filename="../qml/ShelfWindow.qml" line="944"/>
         <source>Refresh Shelf</source>
         <translation>Shelf の更新</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="853"/>
+        <location filename="../qml/ShelfWindow.qml" line="491"/>
+        <location filename="../qml/ShelfWindow.qml" line="2297"/>
+        <source>Offline</source>
+        <translation>オフライン</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="495"/>
+        <location filename="../qml/ShelfWindow.qml" line="2186"/>
+        <source>All devices</source>
+        <translation>すべてのデバイス</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="540"/>
+        <source>all devices</source>
+        <translation>すべてのデバイス</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="953"/>
         <source>Incognito mode</source>
         <translation>シークレットモード</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="875"/>
+        <location filename="../qml/ShelfWindow.qml" line="975"/>
         <source>Close Shelf</source>
         <translation>Shelf を閉じる</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="897"/>
+        <location filename="../qml/ShelfWindow.qml" line="997"/>
         <source>Incognito is on. New clips aren&apos;t saved.</source>
         <translation>シークレットモードがオンです。新しいクリップは保存されません。</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2044"/>
+        <location filename="../qml/ShelfWindow.qml" line="1644"/>
+        <source>Send clip</source>
+        <translation>クリップを送信</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="2156"/>
         <source>Clear history</source>
         <translation>履歴を消去</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2046"/>
+        <location filename="../qml/ShelfWindow.qml" line="2158"/>
         <source>Last 15 minutes</source>
         <translation>過去 15 分間</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2047"/>
+        <location filename="../qml/ShelfWindow.qml" line="2159"/>
         <source>Last hour</source>
         <translation>過去 1 時間</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2048"/>
+        <location filename="../qml/ShelfWindow.qml" line="2160"/>
         <source>Last 8 hours</source>
         <translation>過去 8 時間</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2049"/>
+        <location filename="../qml/ShelfWindow.qml" line="2161"/>
         <source>Last 24 hours</source>
         <translation>過去 24 時間</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2051"/>
-        <location filename="../qml/ShelfWindow.qml" line="2357"/>
+        <location filename="../qml/ShelfWindow.qml" line="2163"/>
+        <location filename="../qml/ShelfWindow.qml" line="2614"/>
         <source>Clear all history</source>
         <translation>履歴をすべて消去</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2104"/>
+        <location filename="../qml/ShelfWindow.qml" line="2296"/>
+        <source>%1 devices</source>
+        <translation>%1台のデバイス</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="2297"/>
+        <source>Online</source>
+        <translation>オンライン</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="2355"/>
         <source>Release to send to %1</source>
         <translation>離すと %1 に送信</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2107"/>
+        <location filename="../qml/ShelfWindow.qml" line="2359"/>
+        <source>Sent; offline devices queued</source>
+        <translation>送信しました（オフラインのデバイスは待機中）</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="2360"/>
+        <source>Sent to all devices</source>
+        <translation>すべてのデバイスに送信しました</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="2362"/>
         <source>Sent to %1</source>
         <translation>%1 に送信済み</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2108"/>
+        <location filename="../qml/ShelfWindow.qml" line="2363"/>
         <source>Queued for %1</source>
         <translation>%1 宛てにキュー登録済み</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2110"/>
+        <location filename="../qml/ShelfWindow.qml" line="2365"/>
         <source>Send cancelled</source>
         <translation>送信キャンセル済み</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2111"/>
+        <location filename="../qml/ShelfWindow.qml" line="2366"/>
         <source>Drop or flick items here to send</source>
         <translation>ここにアイテムをドロップまたはフリックして送信します</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2145"/>
+        <location filename="../qml/ShelfWindow.qml" line="2400"/>
         <source>Sending %1 to %2…</source>
         <translation>%1を%2に送信中…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2146"/>
+        <location filename="../qml/ShelfWindow.qml" line="2401"/>
         <source>Sending to %1…</source>
         <translation>%1へ送信中…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2156"/>
+        <location filename="../qml/ShelfWindow.qml" line="2411"/>
         <source>Undo</source>
         <translation>元に戻す</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2332"/>
+        <location filename="../qml/ShelfWindow.qml" line="2589"/>
         <source>Clear all clipboard history?</source>
         <translation>クリップボード履歴をすべて消去しますか？</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2337"/>
+        <location filename="../qml/ShelfWindow.qml" line="2594"/>
         <source>Deletes all the clips kept on this PC, pinned ones too. What&apos;s on the clipboard now and received files stay.</source>
         <translation>この PC に保存されたクリップを、ピン留めしたものも含めてすべて削除します。今クリップボードにあるものと受信したファイルは残ります。</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2338"/>
+        <location filename="../qml/ShelfWindow.qml" line="2595"/>
         <source>Deletes the clips kept on this PC. Pinned clips, what&apos;s on the clipboard now and received files stay.</source>
         <translation>この PC に保存されたクリップを削除します。ピン留めしたクリップ、今クリップボードにあるもの、受信したファイルは残ります。</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2344"/>
+        <location filename="../qml/ShelfWindow.qml" line="2601"/>
         <source>Also remove pinned clips</source>
         <translation>ピン留めしたクリップも削除する</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1041"/>
+        <location filename="../qml/ShelfWindow.qml" line="1141"/>
         <source>Latest photo</source>
         <translation>最新の写真</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1042"/>
+        <location filename="../qml/ShelfWindow.qml" line="1142"/>
         <source>No recent photo</source>
         <translation>最近の写真なし</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1048"/>
+        <location filename="../qml/ShelfWindow.qml" line="1148"/>
         <source>Latest screenshot</source>
         <translation>最新のスクリーンショット</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1049"/>
+        <location filename="../qml/ShelfWindow.qml" line="1149"/>
         <source>No recent screenshot</source>
         <translation>最近のスクリーンショットなし</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1291"/>
+        <location filename="../qml/ShelfWindow.qml" line="1391"/>
         <source>Copy</source>
         <translation>コピー</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1303"/>
+        <location filename="../qml/ShelfWindow.qml" line="1403"/>
         <source>Open</source>
         <translation>開く</translation>
     </message>
@@ -22920,17 +23106,17 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">クリップをスマートフォンに送信</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2249"/>
+        <location filename="../qml/ShelfWindow.qml" line="509"/>
         <source>the copied image</source>
         <translation>コピーした画像</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2249"/>
+        <location filename="../qml/ShelfWindow.qml" line="509"/>
         <source>the copied text</source>
         <translation>コピーしたテキスト</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1528"/>
+        <location filename="../qml/ShelfWindow.qml" line="1625"/>
         <source>Copy clip</source>
         <translation>クリップをコピー</translation>
     </message>
@@ -22943,91 +23129,90 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">現在のクリップ: %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1794"/>
+        <location filename="../qml/ShelfWindow.qml" line="1906"/>
         <source>Recent received files</source>
         <translation>最近受信したファイル</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1809"/>
+        <location filename="../qml/ShelfWindow.qml" line="1921"/>
         <source>No received files yet</source>
         <translation>受信済みファイルはまだありません</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1553"/>
-        <location filename="../qml/ShelfWindow.qml" line="1993"/>
+        <location filename="../qml/ShelfWindow.qml" line="2105"/>
         <source>Send to %1</source>
         <translation>%1 に送信</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1994"/>
+        <location filename="../qml/ShelfWindow.qml" line="2106"/>
         <source>Send to phone</source>
         <translation>スマートフォンに送信</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2005"/>
+        <location filename="../qml/ShelfWindow.qml" line="2117"/>
         <source>Open file</source>
         <translation>ファイルを開く</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2013"/>
+        <location filename="../qml/ShelfWindow.qml" line="2125"/>
         <source>Show in folder</source>
         <translation>フォルダーで表示</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2031"/>
+        <location filename="../qml/ShelfWindow.qml" line="2143"/>
         <source>Flick any card up to send to %1, drag out to use, or drop files in</source>
         <translation>カードを上にフリックして %1 に送信、外側にドラッグして使用、またはファイルをドロップしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2032"/>
+        <location filename="../qml/ShelfWindow.qml" line="2144"/>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation>カードを上にフリックしてスマートフォンに送信、外側にドラッグして使用、またはファイルをドロップしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="254"/>
-        <location filename="../qml/ShelfWindow.qml" line="1736"/>
+        <location filename="../qml/ShelfWindow.qml" line="274"/>
+        <location filename="../qml/ShelfWindow.qml" line="1848"/>
         <source>Current clipboard</source>
         <translation>現在のクリップボード</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="866"/>
+        <location filename="../qml/ShelfWindow.qml" line="966"/>
         <source>Unpin Shelf</source>
         <translation>Shelf の固定を解除</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="866"/>
+        <location filename="../qml/ShelfWindow.qml" line="966"/>
         <source>Keep Shelf open</source>
         <translation>Shelf を開いたままにする</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="959"/>
-        <location filename="../qml/ShelfWindow.qml" line="966"/>
+        <location filename="../qml/ShelfWindow.qml" line="1059"/>
+        <location filename="../qml/ShelfWindow.qml" line="1066"/>
         <source>Search Shelf</source>
         <translation>Shelf 内を検索</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="996"/>
+        <location filename="../qml/ShelfWindow.qml" line="1096"/>
         <source>Images</source>
         <translation>画像</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1544"/>
+        <location filename="../qml/ShelfWindow.qml" line="1659"/>
         <source>Clip actions</source>
         <translation>クリップの操作</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1560"/>
-        <location filename="../qml/ShelfWindow.qml" line="2269"/>
+        <location filename="../qml/ShelfWindow.qml" line="1672"/>
+        <location filename="../qml/ShelfWindow.qml" line="2526"/>
         <source>Edit clip</source>
         <translation>クリップを編集</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1752"/>
+        <location filename="../qml/ShelfWindow.qml" line="1864"/>
         <source>No matching clips</source>
         <translation>一致するクリップはありません</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1809"/>
+        <location filename="../qml/ShelfWindow.qml" line="1921"/>
         <source>No matching files</source>
         <translation>一致するファイルはありません</translation>
     </message>
@@ -23036,7 +23221,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">最近の項目を消去</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2298"/>
+        <location filename="../qml/ShelfWindow.qml" line="2555"/>
         <source>Clip text</source>
         <translation>クリップのテキスト</translation>
     </message>
@@ -23049,12 +23234,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">この PC から固定されていないクリップを削除します。固定したクリップと受信ファイルは Shelf に残ります。</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1597"/>
+        <location filename="../qml/ShelfWindow.qml" line="1709"/>
         <source>Show pinned clips</source>
         <translation>ピン留めしたクリップを表示</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1597"/>
+        <location filename="../qml/ShelfWindow.qml" line="1709"/>
         <source>Hide pinned clips</source>
         <translation>ピン留めしたクリップを非表示</translation>
     </message>
@@ -23393,13 +23578,13 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <name>TimelinePage</name>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="36"/>
-        <location filename="../qml/ShelfWindow.qml" line="993"/>
+        <location filename="../qml/ShelfWindow.qml" line="1093"/>
         <source>All</source>
         <translation>すべて</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="37"/>
-        <location filename="../qml/ShelfWindow.qml" line="997"/>
+        <location filename="../qml/ShelfWindow.qml" line="1097"/>
         <source>Files</source>
         <translation>ファイル</translation>
     </message>
@@ -23410,7 +23595,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="39"/>
-        <location filename="../qml/ShelfWindow.qml" line="995"/>
+        <location filename="../qml/ShelfWindow.qml" line="1095"/>
         <source>Links</source>
         <translation>リンク</translation>
     </message>

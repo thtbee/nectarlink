@@ -182,7 +182,6 @@ QtObject {
         case "localSend": return qsTr("LocalSend nearby")
         case "call": return qsTr("Call")
         case "webcam": return qsTr("Webcam")
-        case "sendQueue": return qsTr("Waiting to send")
         case "transfers": return qsTr("Transfers")
         }
         return id
@@ -231,8 +230,6 @@ QtObject {
             return qsTr("nearby devices")
         case "webcam":
             return size === "s" ? qsTr("controls only") : qsTr("with the picture")
-        case "sendQueue":
-            return size === "s" ? qsTr("the next %1").arg(countFor(id, size)) : qsTr("all of them")
         case "transfers":
             return size === "s" ? qsTr("the latest %1").arg(countFor(id, size)) : qsTr("all of them")
         }
@@ -244,7 +241,7 @@ QtObject {
             return size === "s" ? 3 : size === "l" ? 8 : 5
         if (id === "chat")
             return size === "l" ? 3 : 1
-        if (id === "sendQueue" || id === "transfers")
+        if (id === "transfers")
             return size === "s" ? 3 : -1
         return 0
     }

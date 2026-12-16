@@ -652,6 +652,29 @@ pub fn focus_window(hwnd: isize) -> bool {
     false
 }
 
+/// Whether this desktop session runs on Wayland (used to decide Shelf paste
+/// support, #1414).
+pub fn is_wayland_session() -> bool {
+    has_wayland_display()
+}
+
+/// Returns `(window_class, process_exe)` for an X11 window so the paste helper
+/// can choose `Shift+Insert` for terminal emulators (#1414).
+pub fn target_window_identity(hwnd: isize) -> (Option<String>, Option<String>) {
+    if hwnd == 0 || !has_x11_display() || has_wayland_display() {
+        return (None, None);
+    }
+    let raw_id = raw_window_id(hwnd);
+    let Some(out) = run_command_stdout("xprop", &["-id", &raw_id, "WM_CLASS"]) else {
+        return (None, None);
+    };
+    // `WM_CLASS(STRING) = "instance", "Class"`
+    let quoted: Vec<&str> = out.split('"').skip(1).step_by(2).collect();
+    let instance = quoted.first().map(|s| (*s).to_owned()).filter(|s| !s.is_empty());
+    let class = quoted.get(1).map(|s| (*s).to_owned()).filter(|s| !s.is_empty());
+    (class.or_else(|| instance.clone()), instance)
+}
+
 /// If the window manager prevented `focus_window` from making `hwnd` the
 /// active window on X11, sends `Ctrl+V` directly to `hwnd`.
 pub fn send_paste_fallback_if_not_foreground(hwnd: isize) {

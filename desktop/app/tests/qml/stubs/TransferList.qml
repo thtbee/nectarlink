@@ -10,19 +10,20 @@ ListModel {
     property var cancelledIds: []
     property var openedIds: []
     property var shownInFolderIds: []
+    property var queueCalls: []
     function cancel(id) { cancelledIds = cancelledIds.concat([id]) }
 
-    // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
+    // What SettingsPage, HomePage and PendingQueuePanel read.
     function accept(id) {}
-    function cancelAllQueued(device) {}
-    function cancelQueueItem(id) {}
+    function cancelAllQueued(device) { queueCalls = queueCalls.concat([{ name: "cancelAllQueued", args: [device] }]) }
+    function cancelQueueItem(id) { queueCalls = queueCalls.concat([{ name: "cancelQueueItem", args: [id] }]) }
     function clearFinished() {}
-    function clearFinishedQueue() {}
+    function clearFinishedQueue() { queueCalls = queueCalls.concat([{ name: "clearFinishedQueue", args: [] }]) }
     property bool hasFailedOrExpiredQueue: false
     function open(id) { openedIds = openedIds.concat([id]) }
     function pause(id) {}
     function resume(id) {}
-    function retryQueueItem(id) {}
+    function retryQueueItem(id) { queueCalls = queueCalls.concat([{ name: "retryQueueItem", args: [id] }]) }
     function send(device, urls) {}
     function sendHandoff(device, urls) {}
     property string sendQueue: "[]"

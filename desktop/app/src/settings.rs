@@ -1940,10 +1940,38 @@ impl BesideDeviceOptions {
     }
 }
 
+fn default_offline_clipboard_retry() -> String {
+    "1d".into()
+}
+
+/// Normalizes the "Keep trying to send to offline devices for" setting (#1300).
+pub fn normalize_offline_clipboard_retry(raw: &str) -> &'static str {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "never" => "never",
+        "1h" => "1h",
+        "1w" => "1w",
+        "until_sent" => "until_sent",
+        _ => "1d",
+    }
+}
+
+/// Maps the offline clipboard retry setting string to the core queue policy (#1300).
+pub fn offline_clipboard_expiry(choice: &str) -> nectarlink_core::OfflineClipboardExpiry {
+    use nectarlink_core::OfflineClipboardExpiry;
+    match normalize_offline_clipboard_retry(choice) {
+        "never" => OfflineClipboardExpiry::Never,
+        "1h" => OfflineClipboardExpiry::ExpireAfterMs(60 * 60 * 1000),
+        "1w" => OfflineClipboardExpiry::ExpireAfterMs(7 * 24 * 60 * 60 * 1000),
+        "until_sent" => OfflineClipboardExpiry::UntilSent,
+        _ => OfflineClipboardExpiry::ExpireAfterMs(OfflineClipboardExpiry::DEFAULT_MS),
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct ShelfControls {
     pub close_on_copy: bool,
+    pub paste_on_double_click: bool,
     pub auto_close_seconds: u32,
     pub show_clip_device: bool,
     pub pinned_collapsed: bool,
@@ -1959,6 +1987,7 @@ impl Default for ShelfControls {
     fn default() -> Self {
         Self {
             close_on_copy: false,
+            paste_on_double_click: true,
             auto_close_seconds: 0,
             show_clip_device: true,
             pinned_collapsed: false,
@@ -2091,6 +2120,10 @@ pub struct Settings {
     /// it is copied again (default on; pinned clips stay where they are, #1293).
     #[serde(default = "default_true", alias = "clipboard_move_to_top")]
     pub clipboard_move_to_top: bool,
+    /// How long clipboard items keep trying to send to offline devices (#1300):
+    /// `"never"`, `"1h"`, `"1d"` (default), `"1w"`, or `"until_sent"`.
+    #[serde(default = "default_offline_clipboard_retry", alias = "offline_clipboard_retry")]
+    pub offline_clipboard_retry: String,
     /// Suggest context chips (Open, Open in Maps, Call, Track, Email) for copied text.
     #[serde(alias = "suggest_clipboard_actions")]
     pub suggest_clipboard_actions: bool,
@@ -2680,6 +2713,7 @@ impl Default for Settings {
             auto_clipboard: true,
             clipboard_history: true,
             clipboard_move_to_top: true,
+            offline_clipboard_retry: default_offline_clipboard_retry(),
             suggest_clipboard_actions: true,
             auto_copy_otp: false,
             clear_copied_otp: true,
@@ -2915,6 +2949,8 @@ impl Settings {
         self.shelf_device = normalize_shelf_device(self.shelf_device.take());
         self.shelf_controls.normalize();
         self.beside_options = normalize_beside_options(std::mem::take(&mut self.beside_options));
+        self.offline_clipboard_retry =
+            normalize_offline_clipboard_retry(&self.offline_clipboard_retry).into();
         self.window_screen = self.window_screen.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty());
         self.window_width = self.window_width.clamp(MIN_WINDOW_WIDTH, MAX_WINDOW_WIDTH);
         self.window_height = self.window_height.clamp(MIN_WINDOW_HEIGHT, MAX_WINDOW_HEIGHT);
@@ -3355,6 +3391,7 @@ mod tests {
             auto_clipboard: false,
             clipboard_history: false,
             clipboard_move_to_top: false,
+            offline_clipboard_retry: "1h".into(),
             suggest_clipboard_actions: false,
             auto_copy_otp: true,
             clear_copied_otp: false,
@@ -3605,6 +3642,33 @@ mod tests {
         let settings = Settings { clipboard_move_to_top: false, ..Settings::default() };
         settings.save(dir.path()).unwrap();
         assert!(!Settings::load(dir.path()).clipboard_move_to_top);
+    }
+
+    #[test]
+    fn offline_clipboard_retry_defaults_to_one_day_and_maps_to_policy() {
+        use nectarlink_core::OfflineClipboardExpiry;
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(Settings::default().offline_clipboard_retry, "1d");
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).offline_clipboard_retry, "1d");
+
+        for (choice, expected) in [
+            ("never", OfflineClipboardExpiry::Never),
+            ("1h", OfflineClipboardExpiry::ExpireAfterMs(3_600_000)),
+            ("1d", OfflineClipboardExpiry::ExpireAfterMs(86_400_000)),
+            ("1w", OfflineClipboardExpiry::ExpireAfterMs(604_800_000)),
+            ("until_sent", OfflineClipboardExpiry::UntilSent),
+        ] {
+            let settings = Settings { offline_clipboard_retry: choice.into(), ..Settings::default() };
+            settings.save(dir.path()).unwrap();
+            let loaded = Settings::load(dir.path());
+            assert_eq!(loaded.offline_clipboard_retry, choice);
+            assert_eq!(offline_clipboard_expiry(&loaded.offline_clipboard_retry), expected);
+        }
+
+        // Unknown values fall back to default ("1d").
+        fs::write(dir.path().join(FILE_NAME), r#"{ "offlineClipboardRetry": "bogus" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).offline_clipboard_retry, "1d");
     }
 
     #[test]
@@ -4175,18 +4239,21 @@ mod tests {
         let def = ShelfControls::default();
         assert_eq!(def.auto_close_seconds, 0);
         assert!(def.show_clip_device);
+        assert!(def.paste_on_double_click);
 
         let dir = tempfile::tempdir().unwrap();
-        // A file from before #1344 and #1280 keeps the defaults.
+        // A file from before #1344, #1280 and #1414 keeps the defaults.
         fs::write(dir.path().join(FILE_NAME), r#"{ "shelfControls": { "closeOnCopy": true } }"#).unwrap();
         let legacy = Settings::load(dir.path());
         assert!(legacy.shelf_controls.close_on_copy);
+        assert!(legacy.shelf_controls.paste_on_double_click);
         assert_eq!(legacy.shelf_controls.auto_close_seconds, 0);
         assert!(legacy.shelf_controls.show_clip_device);
 
         for seconds in [0, 5, 15, 30, 60, 300, 900] {
             let saved = Settings {
                 shelf_controls: ShelfControls {
+                    paste_on_double_click: false,
                     auto_close_seconds: seconds,
                     show_clip_device: false,
                     ..ShelfControls::default()
@@ -4195,6 +4262,7 @@ mod tests {
             };
             saved.save(dir.path()).unwrap();
             let loaded = Settings::load(dir.path());
+            assert!(!loaded.shelf_controls.paste_on_double_click);
             assert_eq!(loaded.shelf_controls.auto_close_seconds, seconds);
             assert!(!loaded.shelf_controls.show_clip_device);
         }

@@ -711,6 +711,30 @@ pub fn write_secret(text: &str) -> Result<Option<u64>, String> {
     write_text_marked(text, None, None, true)
 }
 
+/// Snapshots plain/rich text currently on the clipboard before a Shelf paste so
+/// it can be restored afterwards (#1414). Skips private content and images.
+pub fn snapshot_for_restore() -> Option<crate::paste::RestorableClip> {
+    match read() {
+        Clip::Text { text, html, rtf } => Some(crate::paste::RestorableClip { text, html, rtf }),
+        _ => None,
+    }
+}
+
+/// Current clipboard sequence number on Linux, for checking whether anything
+/// changed the clipboard after a Shelf paste.
+pub fn sequence_number() -> Option<u64> {
+    Some(crate::bridge::native::ffi::linux_clipboard_sequence())
+}
+
+/// Restores `previous` onto the clipboard only if its sequence number is still
+/// `mark` (nothing else copied since our Shelf paste).
+pub fn restore_if_unchanged(previous: &crate::paste::RestorableClip, mark: u64) -> bool {
+    if crate::bridge::native::ffi::linux_clipboard_sequence() != mark {
+        return false;
+    }
+    write_rich(&previous.text, previous.html.as_deref(), previous.rtf.as_deref()).is_ok()
+}
+
 /// Empties the clipboard if it's still our copy of `text` that `mark`
 /// ([`write_secret`]) stands for: nothing was copied since, by anyone, not
 /// even the same text again.

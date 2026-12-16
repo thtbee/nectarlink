@@ -20,7 +20,7 @@ use std::{
 
 use windows::{
     Win32::{
-        Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
+        Foundation::{CloseHandle, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
         Graphics::Gdi::{
             BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateBitmap, CreateDIBSection, DIB_RGB_COLORS,
             DeleteObject, GetMonitorInfoW, HBITMAP, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTOPRIMARY,
@@ -31,7 +31,10 @@ use windows::{
             RemoteDesktop::{
                 NOTIFY_FOR_THIS_SESSION, WTSRegisterSessionNotification, WTSUnRegisterSessionNotification,
             },
-            Threading::{AttachThreadInput, GetCurrentProcessId, GetCurrentThreadId},
+            Threading::{
+                AttachThreadInput, GetCurrentProcessId, GetCurrentThreadId, OpenProcess, PROCESS_NAME_WIN32,
+                PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+            },
         },
         UI::{
             Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent},
@@ -65,7 +68,7 @@ use windows::{
             },
         },
     },
-    core::{GUID, PCWSTR, w},
+    core::{GUID, PCWSTR, PWSTR, w},
 };
 
 use super::tray_hook;
@@ -389,6 +392,38 @@ pub fn focus_window(hwnd: isize) -> bool {
         }
         is_window_alive_and_visible(hwnd)
     }
+}
+
+/// Returns `(window_class, process_exe_path)` for `hwnd` so the paste helper
+/// can choose `Shift+Insert` for terminal windows instead of `Ctrl+V` (#1414).
+pub fn target_window_identity(hwnd: isize) -> (Option<String>, Option<String>) {
+    if !is_window_alive_and_visible(hwnd) {
+        return (None, None);
+    }
+    let h = HWND(hwnd as *mut _);
+    let class = {
+        let name = window_class_name(h);
+        (!name.is_empty()).then_some(name)
+    };
+    // SAFETY: Standard Win32 PID and process-path queries on a verified HWND.
+    let exe = unsafe {
+        let mut pid: u32 = 0;
+        GetWindowThreadProcessId(h, Some(&mut pid));
+        if pid == 0 {
+            None
+        } else {
+            OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok().and_then(|proc| {
+                let mut buf = [0u16; 1024];
+                let mut len = buf.len() as u32;
+                let ok =
+                    QueryFullProcessImageNameW(proc, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len)
+                        .is_ok();
+                let _ = CloseHandle(proc);
+                (ok && len > 0).then(|| String::from_utf16_lossy(&buf[..len as usize]))
+            })
+        }
+    };
+    (class, exe)
 }
 
 /// If the OS foreground lock prevented `SetForegroundWindow` from making `hwnd`

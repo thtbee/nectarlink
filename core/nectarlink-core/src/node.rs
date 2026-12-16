@@ -429,6 +429,8 @@ pub(crate) struct Shared {
     pub(crate) usb_poke: Arc<Notify>,
     /// Wakes the persistent send-queue coordinator when items are enqueued, retried, or sessions change.
     pub(crate) queue_notify: Arc<Notify>,
+    /// How long offline clipboard sends wait before expiring (`OfflineClipboardExpiry::to_atomic`, #1300).
+    pub(crate) offline_clipboard_expiry_ms: std::sync::atomic::AtomicI64,
     /// Wakes the clipboard history expiry task when a clip is saved or the limits change.
     pub(crate) clipboard_expiry: Arc<Notify>,
     /// Peers currently being drained by a per-peer queue runner task.
@@ -3071,6 +3073,9 @@ impl Node {
             usb_adb_ports: Mutex::new(std::collections::HashSet::new()),
             usb_poke: Arc::new(Notify::new()),
             queue_notify: Arc::new(Notify::new()),
+            offline_clipboard_expiry_ms: std::sync::atomic::AtomicI64::new(
+                crate::OfflineClipboardExpiry::DEFAULT_MS,
+            ),
             clipboard_expiry: Arc::new(Notify::new()),
             queue_active_peers: Mutex::new(std::collections::HashSet::new()),
             queue_coordinator_ticks: std::sync::atomic::AtomicUsize::new(0),
@@ -4245,6 +4250,20 @@ impl Node {
         self.clear_finished_queue_items(peer)
     }
 
+    /// Sets how long clipboard items keep trying to send to offline devices (#1300)
+    /// and updates or drops any already-waiting clipboard items immediately.
+    pub fn set_offline_clipboard_expiry(&self, policy: crate::OfflineClipboardExpiry) -> Result<usize> {
+        self.shared
+            .offline_clipboard_expiry_ms
+            .store(policy.to_atomic(), std::sync::atomic::Ordering::Relaxed);
+        let changed = self.shared.store.apply_clipboard_queue_expiry(policy, crate::now_unix_ms())?;
+        if changed > 0 {
+            self.shared.emit(NodeEvent::QueueChanged);
+        }
+        self.shared.queue_notify.notify_waiters();
+        Ok(changed)
+    }
+
     /// Marks any `Waiting` queue items whose TTL has elapsed as `Expired` and
     /// returns the number of items expired.
     pub fn expire_stale_queue_items(&self) -> Result<u32> {
@@ -4434,9 +4453,23 @@ impl Node {
                 Err(_) => {}
             }
         }
+        let now_ms = crate::now_unix_ms();
+        let policy = crate::OfflineClipboardExpiry::from_atomic(
+            self.shared.offline_clipboard_expiry_ms.load(std::sync::atomic::Ordering::Relaxed),
+        );
+        let Some(expires_at) = policy.expires_at(now_ms) else {
+            return Err(Error::Offline);
+        };
         let id = transfer::new_id();
         let payload = crate::QueuePayload::Clipboard { text, html, rtf, skip_history, no_history };
-        self.shared.store.enqueue_send_item(&id, &peer, &payload, None, crate::now_unix_ms())?;
+        self.shared.store.enqueue_send_item_with_expiry(
+            &id,
+            &peer,
+            &payload,
+            None,
+            now_ms,
+            Some(expires_at),
+        )?;
         self.shared.emit(NodeEvent::QueueChanged);
         self.shared.queue_notify.notify_waiters();
         Ok(())
@@ -4569,10 +4602,24 @@ impl Node {
                 Err(_) => {}
             }
         }
+        let now_ms = crate::now_unix_ms();
+        let policy = crate::OfflineClipboardExpiry::from_atomic(
+            self.shared.offline_clipboard_expiry_ms.load(std::sync::atomic::Ordering::Relaxed),
+        );
+        let Some(expires_at) = policy.expires_at(now_ms) else {
+            return Err(Error::Offline);
+        };
         let id = transfer::new_id();
         let payload =
             crate::QueuePayload::ClipboardImage { mime, width: 0, height: 0, skip_history, no_history };
-        self.shared.store.enqueue_send_item(&id, &peer, &payload, Some(&bytes), crate::now_unix_ms())?;
+        self.shared.store.enqueue_send_item_with_expiry(
+            &id,
+            &peer,
+            &payload,
+            Some(&bytes),
+            now_ms,
+            Some(expires_at),
+        )?;
         self.shared.emit(NodeEvent::QueueChanged);
         self.shared.queue_notify.notify_waiters();
         Ok(())

@@ -92,6 +92,8 @@ pub mod qobject {
         #[qproperty(bool, clipboard_history)]
         /// Move an item already in clipboard history to the top when copied again (#1293).
         #[qproperty(bool, clipboard_move_to_top, cxx_name = "clipboardMoveToTop")]
+        /// How long clipboard items keep trying to send to offline devices (#1300).
+        #[qproperty(QString, offline_clipboard_retry, cxx_name = "offlineClipboardRetry")]
         /// Suggest context chips (Open, Open in Maps, Call, Track, Email) for copied text.
         #[qproperty(bool, suggest_clipboard_actions)]
         /// Copy one-time codes from phone notifications and SMS automatically.
@@ -777,6 +779,7 @@ pub struct PreferencesRust {
     auto_clipboard: bool,
     clipboard_history: bool,
     clipboard_move_to_top: bool,
+    offline_clipboard_retry: QString,
     suggest_clipboard_actions: bool,
     auto_copy_otp: bool,
     clear_copied_otp: bool,
@@ -988,6 +991,10 @@ impl cxx_qt::Initialize for qobject::Preferences {
         crate::clipboard::set_history_enabled(settings.clipboard_history);
         self.as_mut().set_clipboard_move_to_top(settings.clipboard_move_to_top);
         crate::clipboard::set_move_to_top(settings.clipboard_move_to_top);
+        let offline_retry =
+            crate::settings::normalize_offline_clipboard_retry(&settings.offline_clipboard_retry);
+        self.as_mut().set_offline_clipboard_retry(QString::from(offline_retry));
+        crate::clipboard::set_offline_retry(offline_retry);
         self.as_mut().set_suggest_clipboard_actions(settings.suggest_clipboard_actions);
         crate::clipboard::set_suggest_actions(settings.suggest_clipboard_actions);
         self.as_mut().set_auto_copy_otp(settings.auto_copy_otp);
@@ -1339,6 +1346,18 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_clipboard_move_to_top_changed(|p| {
                 crate::clipboard::set_move_to_top(p.clipboard_move_to_top);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_offline_clipboard_retry_changed(|mut p| {
+                let raw = String::from(&p.offline_clipboard_retry);
+                let normalized = crate::settings::normalize_offline_clipboard_retry(&raw);
+                if raw != normalized {
+                    p.as_mut().set_offline_clipboard_retry(QString::from(normalized));
+                    return;
+                }
+                crate::clipboard::set_offline_retry(normalized);
                 p.save();
             })
             .release();
@@ -2851,6 +2870,10 @@ impl qobject::Preferences {
             auto_clipboard: p.auto_clipboard,
             clipboard_history: p.clipboard_history,
             clipboard_move_to_top: p.clipboard_move_to_top,
+            offline_clipboard_retry: crate::settings::normalize_offline_clipboard_retry(&String::from(
+                &p.offline_clipboard_retry,
+            ))
+            .into(),
             suggest_clipboard_actions: p.suggest_clipboard_actions,
             auto_copy_otp: p.auto_copy_otp,
             clear_copied_otp: p.clear_copied_otp,

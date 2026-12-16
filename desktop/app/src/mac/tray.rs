@@ -265,18 +265,37 @@ fn apply_overlay_style_by_title(title: &str, non_activating: bool) {
     unsafe { super::nl_mac_style_overlay_window(title.as_ptr(), non_activating) };
 }
 
-pub fn focus_window(_hwnd: isize) -> bool {
-    false
+#[allow(unsafe_code)]
+pub fn focus_window(hwnd: isize) -> bool {
+    let Ok(pid) = i32::try_from(hwnd) else { return false };
+    if pid <= 0 {
+        return false;
+    }
+    // SAFETY: plain AppKit query on the given process ID.
+    unsafe { super::nl_mac_activate_pid(pid) }
 }
 
-pub fn is_window_alive_and_visible(_hwnd: isize) -> bool {
-    false
+#[allow(unsafe_code)]
+pub fn is_window_alive_and_visible(hwnd: isize) -> bool {
+    let Ok(pid) = i32::try_from(hwnd) else { return false };
+    if pid <= 0 {
+        return false;
+    }
+    // SAFETY: plain AppKit query on the given process ID.
+    unsafe { super::nl_mac_pid_alive(pid) }
+}
+
+pub fn target_window_identity(_hwnd: isize) -> (Option<String>, Option<String>) {
+    (None, None)
 }
 
 pub fn send_paste_fallback_if_not_foreground(_hwnd: isize) {}
 
+#[allow(unsafe_code)]
 pub fn snapshot_target_window() -> Option<(isize, String)> {
-    None
+    // SAFETY: plain AppKit query returning frontmost external app's PID.
+    let pid = unsafe { super::nl_mac_frontmost_external_pid() };
+    (pid > 0).then(|| (pid as isize, String::new()))
 }
 
 pub fn set_hover_flyout(_on: bool) {}

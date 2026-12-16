@@ -13,7 +13,7 @@ NectarLink shares your clipboard between your PC and your Android phone. Copy pl
 | **Android Permissions** | No special permission is needed for PC-to-phone clipboard sync or manual phone-to-PC sending. |
 | **Android Power Level** | `Standard` for automatic PC-to-phone sync and one-tap phone-to-PC sending (via Quick Settings tile, share sheet, widget, or app button). `Elevated` enables **automatic background phone-to-PC clipboard sync** whenever you copy text or an image in any Android app. |
 | **Per-Device Toggle** | **Clipboard** (enabled by default in **Settings › Clipboard** on the PC). |
-| **Network** | Local network, USB cable, or **Connect over mobile data**. If the target device is offline, your latest clipboard send waits in the `Waiting to send` queue (replacing any older queued clip for that device) and arrives automatically on reconnect. On the phone, a waiting clip shows in a small notice just above the bottom bar, so nothing on Home moves. If it doesn't get through, the phone tries once more while the PC is connected, as long as the clip is under 5 minutes old and you haven't copied anything newer to that PC since; otherwise it's dropped. A clip that still fails shows **Resend** and **Dismiss**. |
+| **Network** | Local network, USB cable, or **Connect over mobile data**. If the target device is offline, your latest clipboard send waits in the pending queue (replacing any older queued clip for that device) and arrives automatically on reconnect. On the PC, waiting sends show as a count badge on the top-right sync icon; click it to see queued items per device or cancel them, and choose how long clips wait under **Settings › Clipboard › Keep trying to send to offline devices for** (**Never**, **1 hour**, **1 day**, **1 week**, or **Until sent**; default **1 day**). Expired clips are dropped automatically. On the phone, a waiting clip shows in a small notice just above the bottom bar, so nothing on Home moves. If it doesn't get through, the phone tries once more while the PC is connected, as long as the clip is under 5 minutes old and you haven't copied anything newer to that PC since; otherwise it's dropped. A clip that still fails shows **Resend** and **Dismiss**. |
 
 ## Step-by-Step Use
 
@@ -64,7 +64,7 @@ Desktop and Android keep optional encrypted local **Clipboard history** for text
 If the app can't read the saved history, it leaves the file and pins alone and tries again the next time you use history. It doesn't record new clips until it can read your settings and saved clips.
 
 1. Open **Clipboard history** from the Home screen (or `Timeline` / `Shelf` on PC).
-2. Search clips by text, filter by source device, click **Copy** (or double-click an item) to place any earlier clip back on your active clipboard, or click **Pin** so an important snippet is never pushed out when new clips arrive.
+2. Search clips by text, filter by source device, click **Copy** to place any earlier clip back on your active clipboard (or double-click an item in the `Shelf` to paste it straight into the active window and restore your previous text clipboard; falls back to copying only on Wayland or on macOS without Accessibility permission), or click **Pin** so an important snippet is never pushed out when new clips arrive.
 3. Click **Delete** on an individual item or **Clear history** to wipe all stored clips.
 4. On the PC, the `Shelf` (`Ctrl+Alt+S`) shows the same history: drag pinned clips into the order you want, edit a text clip, or use **Clear history** to remove unpinned clips from a time range. **Clear all history** asks before deleting saved clips, including pins. See [Desktop surfaces](desktop-surfaces.md).
 
@@ -73,6 +73,7 @@ If the app can't read the saved history, it leaves the file and pins alone and t
 ### On Windows
 
 - **Sync clipboard** (`Settings › Clipboard`, default: **On**): Automatically sends text and images copied on the PC to connected phones and paired PCs.
+- **Keep trying to send to offline devices for** (`Settings › Clipboard`, default: **1 day**): How long clipboard items wait for an offline device before they are dropped (**Never**, **1 hour**, **1 day**, **1 week**, or **Until sent**). Changing it to a shorter time or **Never** drops clips that have already expired.
 - **Copy one-time codes** (`Settings › Clipboard`, default: **Off**): Automatically copies verification codes detected in phone notifications and SMS messages to the PC clipboard.
 - **Clear copied codes** (`Settings › Clipboard`, default: **On**): Removes an automatically copied code from the clipboard after 45 seconds, but only if nothing was copied since, not even the same code again. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays.
 - **Copy received files** (`Settings › Files`, default: **On**): Places newly received files onto the Windows file clipboard (`CF_HDROP`) so they are ready to paste with `Ctrl+V`.

@@ -86,6 +86,7 @@ Item {
             AppController.shelfCalls = []
             AppController.applyClipboardHistoryPolicy(false, 50, 604800)
             AppController.shelfCopySucceeds = true
+            AppController.shelfPasteOutcome = "pasted"
             Preferences.shelfControls = "{}"
             Preferences.shelfGeometry = "null"
             AppController.shelfItems = root.shelfJson("d1")
@@ -649,41 +650,74 @@ Item {
             compare(root.calls("startShelfDrag").length, 0)
         }
 
-        // Double-clicking a clipboard history item copies it (text, link, image and live clip),
-        // while single-clicking leaves it alone (#1285).
-        function test_double_click_copies_clipboard_history_item() {
+        // Double-clicking a clip pastes into the active window by default (#1414),
+        // and falls back to copy-only when pasteOnDoubleClick is off (#1285).
+        function test_double_click_pastes_or_copies_clipboard_history_item() {
             const pinnedRow = root.named(shelf, "shelfClipPreview_p1")
             const textRow = root.named(shelf, "shelfClipPreview_r1")
             verify(pinnedRow && textRow)
             waitForRendering(textRow)
 
-            // Single click does not copy (click a different row so the next double-click stays separate).
+            // Single click does not paste or copy.
             mouseClick(pinnedRow)
+            compare(root.calls("pasteClip").length, 0)
             compare(root.calls("copyClip").length, 0)
 
-            // Double-click copies a text clip.
+            // Default (pasteOnDoubleClick on): double-click pastes a text clip; pinned Shelf stays open.
+            verify(shelf.pasteOnDoubleClick)
             doubleTap(textRow)
-            compare(root.calls("copyClip").map(call => call.args), [["r1"]])
+            compare(root.calls("pasteClip").map(call => call.args), [["r1"]])
+            compare(root.calls("closeShelf").length, 0)
 
-            // Filter to images so the image clip sits at the top of the viewport, then double-click it.
+            // Filter to images and double-click an image clip.
             shelf.filter = "images"
             const imageRow = root.named(shelf, "shelfClipPreview_r3")
             verify(imageRow)
             waitForRendering(imageRow)
             doubleTap(imageRow)
-            compare(root.calls("copyClip").map(call => call.args), [["r1"], ["r3"]])
+            compare(root.calls("pasteClip").map(call => call.args), [["r1"], ["r3"]])
 
-            // Respects closeOnCopy when the Shelf is not pinned open.
+            // Unpinned Shelf closes automatically after pasting, even with closeOnCopy off.
             shelf.filter = "all"
             const closeRow = root.named(shelf, "shelfClipPreview_p1")
             verify(closeRow)
             waitForRendering(closeRow)
-            Preferences.shelfControls = '{"closeOnCopy":true}'
             shelf.keepOpen = false
             doubleTap(closeRow)
             compare(root.calls("closeShelf").length, 1)
 
-            // With history empty, double-clicking the live clipboard item copies it too.
+            // Copy-only fallback ("copied") respects closeOnCopy.
+            loader.active = false
+            AppController.shelfCalls = []
+            AppController.shelfPasteOutcome = "copied"
+            Preferences.shelfControls = '{"closeOnCopy":false}'
+            loader.active = true
+            tryVerify(() => loader.item && loader.item.visible)
+            shelf.keepOpen = false
+            shelf.pasteHistoryClip("r1")
+            compare(root.calls("pasteClip").map(call => call.args), [["r1"]])
+            compare(root.calls("closeShelf").length, 0)
+            Preferences.shelfControls = '{"closeOnCopy":true}'
+            shelf.pasteHistoryClip("r1")
+            compare(root.calls("closeShelf").length, 1)
+
+            // With pasteOnDoubleClick turned off, double-clicking copies only.
+            loader.active = false
+            AppController.shelfCalls = []
+            AppController.shelfPasteOutcome = "pasted"
+            Preferences.shelfControls = '{"pasteOnDoubleClick":false,"closeOnCopy":true}'
+            loader.active = true
+            tryVerify(() => loader.item && loader.item.visible)
+            shelf.keepOpen = false
+            const copyOnlyRow = root.named(shelf, "shelfClipPreview_p1")
+            verify(copyOnlyRow)
+            waitForRendering(copyOnlyRow)
+            doubleTap(copyOnlyRow)
+            compare(root.calls("pasteClip").length, 0)
+            compare(root.calls("copyClip").map(call => call.args), [["p1"]])
+            compare(root.calls("closeShelf").length, 1)
+
+            // With history empty, double-clicking the live clipboard item pastes (or copies when off).
             loader.active = false
             AppController.shelfCalls = []
             Preferences.shelfControls = "{}"
@@ -697,6 +731,11 @@ Item {
             const liveRow = root.named(shelf, "shelfClipPreview_live")
             verify(liveRow)
             waitForRendering(liveRow)
+            doubleTap(liveRow)
+            compare(root.calls("pasteClip").map(call => call.args), [[""]])
+            Preferences.shelfControls = '{"pasteOnDoubleClick":false}'
+            // Wait past the double-click window so TapHandler counts a fresh double-tap, not taps 3-4.
+            wait(Qt.styleHints.mouseDoubleClickInterval + 50)
             doubleTap(liveRow)
             compare(root.calls("activateShelfItem").map(call => call.args), [["clip", "copy", ""]])
         }
@@ -913,6 +952,84 @@ Item {
             verify(shelf.pinnedCollapsed)
             keyClick(Qt.Key_Return)
             verify(!shelf.pinnedCollapsed)
+        }
+
+        // Pinned Send button opens a device menu (online first, offline marked, excluding
+        // non-clip devices, plus All devices) and sends to one or all devices (#1297).
+        function test_pinned_send_button_opens_device_menu_and_sends() {
+            AppController.shelfItems = JSON.stringify({
+                hasDevice: true,
+                deviceId: "d1",
+                deviceName: "Pixel",
+                deviceIsPc: false,
+                devices: [
+                    { id: "d1", name: "Pixel", isPc: false, online: false, canClip: true },
+                    { id: "d2", name: "Laptop", isPc: true, online: true, canClip: true },
+                    { id: "d3", name: "Tablet", isPc: false, online: true, canClip: false }
+                ],
+                latestPhoto: null,
+                latestScreenshot: null,
+                currentClip: null,
+                recentFiles: []
+            })
+            compare(shelf.clipSendDevices.map(d => d.id), ["d2", "d1"], "online first, non-clip excluded")
+
+            const sendBtn = root.named(shelf, "shelfClipSend_r1")
+            verify(sendBtn && sendBtn.visible)
+            sendBtn.clicked()
+
+            const menu = findChild(shelf, "shelfSendClipMenu")
+            verify(menu && menu.opened)
+            compare(menu.entries.map(e => e.separator ? "---" : e.key), ["d2", "d1", "---", "__all__"])
+            compare(menu.entries[0].hint, "")
+            verify(menu.entries[1].hint.length > 0, "offline device is marked")
+
+            // Pick the offline device directly (independent of top-left picker).
+            menu.chosen("d1")
+            menu.close()
+            verify(shelf.undoPending)
+            shelf.commitPendingSend()
+            compare(root.calls("sendClipboardHistory").map(c => c.args), [["d1", "r1"]])
+            verify(!shelf.sentToOnlineDevice)
+
+            // Pick All devices: sends to every clip-capable device.
+            AppController.shelfCalls = []
+            sendBtn.clicked()
+            menu.chosen("__all__")
+            menu.close()
+            shelf.commitPendingSend()
+            compare(root.calls("sendClipboardHistory").map(c => c.args), [["d2", "r1"], ["d1", "r1"]])
+            verify(shelf.sentToMultipleDevices)
+            verify(shelf.sentAnyOfflineDevice)
+        }
+
+        // Dragging a clip shows one drop zone per clip-capable device plus All devices (#1297).
+        function test_clip_drag_shows_per_device_drop_zones() {
+            const zones = findChild(shelf, "shelfDeviceDropZones")
+            verify(zones && !zones.visible)
+
+            shelf.draggingClip = root.clip("r1", "a plain note")
+            verify(zones.visible)
+            const d1Zone = root.named(shelf, "shelfDropZone_d1")
+            const d2Zone = root.named(shelf, "shelfDropZone_d2")
+            const allZone = root.named(shelf, "shelfDropZone_all")
+            verify(d1Zone && d2Zone && allZone)
+
+            // Dropping onto Laptop (d2) sends directly to d2, not the top-left picker's d1.
+            zones.handleZoneDrop("d2", null)
+            shelf.draggingClip = null
+            verify(shelf.undoPending)
+            shelf.commitPendingSend()
+            compare(root.calls("sendClipboardHistory").map(c => c.args), [["d2", "r1"]])
+            verify(shelf.sentToOnlineDevice)
+
+            // Dropping onto All devices queues for every clip-capable device.
+            AppController.shelfCalls = []
+            shelf.draggingClip = root.clip("r2", "https://example.com/page")
+            zones.handleZoneDrop("__all__", null)
+            shelf.draggingClip = null
+            shelf.commitPendingSend()
+            compare(root.calls("sendClipboardHistory").map(c => c.args), [["d2", "r2"], ["d1", "r2"]])
         }
     }
 }

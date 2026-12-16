@@ -89,4 +89,42 @@ void nl_mac_set_ignores_mouse_events(void *view, bool ignore)
     }
 }
 
+// Frontmost external application's PID, or 0 if NectarLink itself is frontmost.
+int32_t nl_mac_frontmost_external_pid()
+{
+    @autoreleasepool {
+        NSRunningApplication *app = NSWorkspace.sharedWorkspace.frontmostApplication;
+        if (!app || app.processIdentifier == NSProcessInfo.processInfo.processIdentifier)
+            return 0;
+        return static_cast<int32_t>(app.processIdentifier);
+    }
+}
+
+// Whether an external application with `pid` is still running.
+bool nl_mac_pid_alive(int32_t pid)
+{
+    if (pid <= 0)
+        return false;
+    @autoreleasepool {
+        NSRunningApplication *app = [NSRunningApplication runningApplicationWithProcessIdentifier:pid];
+        return app != nil && !app.terminated;
+    }
+}
+
+// Activates the external application with `pid` so a synthetic Cmd+V lands in it.
+bool nl_mac_activate_pid(int32_t pid)
+{
+    if (pid <= 0)
+        return false;
+    @autoreleasepool {
+        NSRunningApplication *app = [NSRunningApplication runningApplicationWithProcessIdentifier:pid];
+        if (!app || app.terminated)
+            return false;
+        if (@available(macOS 14.0, *))
+            return [app activateWithOptions:0];
+        else
+            return [app activateWithOptions:NSApplicationActivateIgnoringOtherApps];
+    }
+}
+
 } // extern "C"

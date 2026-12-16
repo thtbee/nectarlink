@@ -69,6 +69,11 @@ static HISTORY_ENABLED: AtomicBool = AtomicBool::new(true);
 /// The "Move a copied item to the top" preference (#1293).
 static MOVE_TO_TOP: AtomicBool = AtomicBool::new(true);
 
+/// The "Keep trying to send to offline devices for" preference (#1300),
+/// encoded via `OfflineClipboardExpiry::to_atomic`.
+static OFFLINE_RETRY_MS: std::sync::atomic::AtomicI64 =
+    std::sync::atomic::AtomicI64::new(nectarlink_core::OfflineClipboardExpiry::DEFAULT_MS);
+
 /// The "Suggest actions for copied text" preference.
 static SUGGEST_ACTIONS: AtomicBool = AtomicBool::new(true);
 
@@ -146,9 +151,20 @@ pub fn set_move_to_top(on: bool) {
     }
 }
 
+pub fn set_offline_retry(choice: &str) {
+    let policy = crate::settings::offline_clipboard_expiry(choice);
+    OFFLINE_RETRY_MS.store(policy.to_atomic(), Ordering::Relaxed);
+    if let Some(node) = core_host::node() {
+        let _ = node.set_offline_clipboard_expiry(policy);
+    }
+}
+
 pub fn apply_history_setting(node: &Node) {
     let _ = node.set_clipboard_history_enabled(HISTORY_ENABLED.load(Ordering::Relaxed));
     let _ = node.set_clipboard_history_move_to_top(MOVE_TO_TOP.load(Ordering::Relaxed));
+    let policy =
+        nectarlink_core::OfflineClipboardExpiry::from_atomic(OFFLINE_RETRY_MS.load(Ordering::Relaxed));
+    let _ = node.set_offline_clipboard_expiry(policy);
     core_host::host().hub.changed(Changes::CLIPBOARD);
 }
 
@@ -260,6 +276,34 @@ pub fn copy_history_item(id: &str) -> bool {
             show_message(describe(&e));
             false
         }
+    }
+}
+
+/// Copies a saved history item (or uses the current live clipboard when `id` is
+/// empty) and pastes it into the previously active external window (#1414).
+/// Returns `"pasted"` when synthetic paste was scheduled, `"copied"` when it
+/// fell back to copy-only (e.g. Wayland, macOS without Accessibility, or no
+/// target window), or `""` if copying failed.
+pub fn paste_history_item(id: &str) -> &'static str {
+    let is_live = id.trim().is_empty();
+    let previous = if is_live { None } else { clipboard::snapshot_for_restore() };
+    if !is_live {
+        let Some(node) = core_host::node() else { return "" };
+        if let Err(e) = node.copy_clipboard_history(id) {
+            show_message(describe(&e));
+            return "";
+        }
+    }
+    let copied_mark = if previous.is_some() { clipboard::sequence_number() } else { None };
+    if crate::paste::spawn_shelf_paste(true, previous, copied_mark) {
+        "pasted"
+    } else {
+        if is_live {
+            show_message(tr!("App", "Already on clipboard."));
+        } else {
+            show_message(tr!("Clipboard", "Copied to clipboard"));
+        }
+        "copied"
     }
 }
 
