@@ -235,14 +235,18 @@ pub fn is_dialer_app(app: &str) -> bool {
     DIALER_APPS.contains(&app) || app.contains("dialer") || app.contains("incallui")
 }
 
+/// Whether `device`'s call log can be shown here.
+pub fn log_available(device: DeviceId) -> bool {
+    core_host::host()
+        .hub
+        .read(|s| s.matrices.get(&device).and_then(|m| m.state("calls.log")) == Some(FeatureState::Available))
+}
+
 /// Opens the Calls page on `device` for a call's notification (a call that
 /// is ringing, in progress or missed is at the top of its log). False when
 /// the phone's call log can't be shown here.
 pub fn open_from_notification(device: DeviceId) -> bool {
-    let available = core_host::host().hub.read(|s| {
-        s.matrices.get(&device).and_then(|m| m.state("calls.log")) == Some(FeatureState::Available)
-    });
-    if !available {
+    if !log_available(device) {
         return false;
     }
     open_device(device);

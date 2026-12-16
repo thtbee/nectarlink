@@ -81,6 +81,7 @@ QtObject {
         appRules = next
     }
     function markSeen(device, key) { markSeenCalls = markSeenCalls.concat([{ device: device, key: key }]) }
+    function canOpenInApp(device, key) { return opensInApp }
     function openInApp(device, key) {
         openInAppCalls = openInAppCalls.concat([{ device: device, key: key }])
         return opensInApp

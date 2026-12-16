@@ -76,6 +76,11 @@ Item {
     }
     property bool replying: false
     property bool canOpenApp: false
+    // A text or call the app shows itself (Messages, Calls) when that's turned
+    // on: clickable even where the phone's app can't open in a window.
+    readonly property bool opensHere: Preferences.openNotificationsInApp && AppController.capsRevision >= 0
+        && NotificationList.canOpenInApp(item.deviceId, item.key)
+    readonly property bool clickable: item.canOpenApp || item.opensHere
     signal optionsRequested
     signal openAppRequested
     signal imageClicked(string url)
@@ -94,15 +99,16 @@ Item {
     implicitHeight: content.implicitHeight + 24
     height: implicitHeight
     activeFocusOnTab: true
-    Accessible.role: item.canOpenApp ? Accessible.Button : Accessible.ListItem
+    Accessible.role: item.clickable ? Accessible.Button : Accessible.ListItem
     Accessible.name: [
         item.appName,
         item.showDeviceName ? item.deviceName : "",
         item.title,
         item.text
     ].filter(s => s.length > 0).join(", ")
-    Accessible.description: item.canOpenApp ? qsTr("Open %1 in an app window").arg(item.appName) : ""
-    Accessible.onPressAction: if (item.canOpenApp && !item.replying) item.openApp()
+    Accessible.description: item.opensHere ? qsTr("Open %1 here").arg(item.appName)
+        : item.canOpenApp ? qsTr("Open %1 in an app window").arg(item.appName) : ""
+    Accessible.onPressAction: if (item.clickable && !item.replying) item.openApp()
     Keys.onPressed: (event) => {
         if (item.replying)
             return
@@ -122,7 +128,7 @@ Item {
             event.accepted = true
             return
         }
-        if (item.canOpenApp
+        if (item.clickable
                 && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
             item.openApp()
             event.accepted = true
@@ -186,7 +192,7 @@ Item {
     // or call opens in Messages or Calls when that's turned on, else the app.
     function openApp() {
         NotificationList.markSeen(item.deviceId, item.key)
-        if (!NotificationList.openInApp(item.deviceId, item.key))
+        if (!NotificationList.openInApp(item.deviceId, item.key) && item.canOpenApp)
             item.openAppRequested()
     }
 
@@ -203,9 +209,9 @@ Item {
         id: hover
         anchors.fill: parent
         hoverEnabled: true
-        acceptedButtons: item.canOpenApp && !item.replying ? Qt.LeftButton : Qt.NoButton
-        cursorShape: item.canOpenApp && !item.replying ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onClicked: if (item.canOpenApp && !item.replying) item.openApp()
+        acceptedButtons: item.clickable && !item.replying ? Qt.LeftButton : Qt.NoButton
+        cursorShape: item.clickable && !item.replying ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: if (item.clickable && !item.replying) item.openApp()
     }
 
     // Stacked card visual depth behind collapsed notification groups.

@@ -894,19 +894,43 @@ pub fn on_toast(event: ToastEvent) {
     }
 }
 
+/// Where a notification clicked in the app's list opens in the app itself.
+enum InApp {
+    /// The Calls page.
+    Call,
+    /// A text's conversation.
+    Text(crate::messages::TextNotification),
+}
+
+/// Where `key` opens in the app, when that's turned on and the phone can show
+/// it there: a text in Messages, a call in the Calls page.
+fn in_app_target(device: DeviceId, key: &str) -> Option<InApp> {
+    if !OPEN_IN_APP.load(Ordering::Relaxed) {
+        return None;
+    }
+    let n = text_notification(device, key)?;
+    if crate::calls::is_dialer_app(&n.app) {
+        return crate::calls::log_available(device).then_some(InApp::Call);
+    }
+    crate::messages::shows_notification(device, &n.app).then_some(InApp::Text(n))
+}
+
+/// Whether [`open_in_app`] opens `key` in the app, whether or not the phone's
+/// app could open in a window.
+pub fn can_open_in_app(device: DeviceId, key: &str) -> bool {
+    in_app_target(device, key).is_some()
+}
+
 /// Opens a notification clicked in the app's list in the app itself, when
 /// that's turned on: a text in its conversation, a call's in the Calls page.
 /// False for any other notification, or when the phone can't show it here, so
 /// the caller opens the phone's app instead.
 pub fn open_in_app(device: DeviceId, key: &str) -> bool {
-    if !OPEN_IN_APP.load(Ordering::Relaxed) {
-        return false;
+    match in_app_target(device, key) {
+        Some(InApp::Call) => crate::calls::open_from_notification(device),
+        Some(InApp::Text(n)) => crate::messages::open_from_notification(device, n),
+        None => false,
     }
-    let Some(n) = text_notification(device, key) else { return false };
-    if crate::calls::is_dialer_app(&n.app) {
-        return crate::calls::open_from_notification(device);
-    }
-    crate::messages::open_from_notification(device, n)
 }
 
 /// What a phone notification says, for finding the text it is about.
