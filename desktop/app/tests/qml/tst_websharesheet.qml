@@ -118,7 +118,8 @@ Item {
             WebShare.state = root.liveState({ rejected: [{ name: "Everything", why: "tooMany" }, { name: "locked.db", why: "unreadable" }] })
             verify(shown("webShareRejected"))
             const text = findChild(sheet, "webShareRejected").text
-            verify(text.indexOf("Everything isn't shared") >= 0 && text.indexOf("100,000") >= 0, text)
+            const limit = Qt.locale().toString(100000, "f", 0)
+            verify(text.indexOf("Everything isn't shared") >= 0 && text.indexOf(limit) >= 0, text)
             verify(text.indexOf("locked.db isn't shared: it can't be read.") >= 0, text)
         }
 
