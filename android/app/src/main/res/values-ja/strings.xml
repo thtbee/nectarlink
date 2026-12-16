@@ -236,6 +236,15 @@
     <string name="clip_action_call">通話</string>
     <string name="clip_action_track">追跡</string>
     <string name="clip_action_email">メール</string>
+    <string name="clipboard_history_save">保存</string>
+    <string name="clipboard_history_saved">保存済み</string>
+    <string name="clipboard_saved_to_photos">フォトに保存しました</string>
+    <string name="clipboard_saved_to_downloads">ダウンロードに保存しました</string>
+    <string name="clipboard_save_failed">スマートフォンに保存できませんでした</string>
+    <string name="clip_image_received_from">%1$s から画像をコピーしました</string>
+    <string name="clip_image_save_prompt">「保存」をタップしてフォトにコピーを残します</string>
+    <string name="settings_clipboard_save_images">コピーした画像を自動保存</string>
+    <string name="settings_clipboard_save_images_hint">PC からコピーした画像を Pictures/Nectarlink に自動保存し、どのアプリでも共有できるようにします。</string>
     <string name="background_title">バックグラウンドでも連絡可能な状態を維持</string>
     <string name="background_text">Androidがバッテリー節約のためNectarLinkを一時停止しているため、PCから接続できません。バックグラウンドで動作させたままにしてください。</string>
     <string name="background_on">バックグラウンドでの接続維持を許可</string>

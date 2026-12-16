@@ -234,6 +234,15 @@
 <string name="clip_action_call">Gọi</string>
 <string name="clip_action_track">Theo dõi</string>
 <string name="clip_action_email">Email</string>
+    <string name="clipboard_history_save">Lưu</string>
+    <string name="clipboard_history_saved">Đã lưu</string>
+    <string name="clipboard_saved_to_photos">Đã lưu vào Ảnh</string>
+    <string name="clipboard_saved_to_downloads">Đã lưu vào Tải xuống</string>
+    <string name="clipboard_save_failed">Không thể lưu vào điện thoại</string>
+    <string name="clip_image_received_from">Đã sao chép ảnh từ %1$s</string>
+    <string name="clip_image_save_prompt">Chạm Lưu để giữ bản sao trong Ảnh</string>
+    <string name="settings_clipboard_save_images">Tự động lưu ảnh đã sao chép</string>
+    <string name="settings_clipboard_save_images_hint">Lưu bản sao ảnh được sao chép từ PC vào Pictures/Nectarlink để bạn có thể chia sẻ trong bất kỳ ứng dụng nào.</string>
 <string name="background_title">Luôn truy cập được trong nền</string>
 <string name="background_text">Android đang tạm dừng NectarLink để tiết kiệm pin, nên PC của bạn không thể truy cập nó. Hãy cho phép nó chạy trong nền.</string>
 <string name="background_on">Được phép giữ kết nối trong nền</string>

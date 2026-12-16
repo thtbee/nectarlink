@@ -11,6 +11,8 @@ import android.net.Uri
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.audio.PcSpeakerPlayer
 import app.nectarlink.android.clipboard.AutoClipboardImage
+import app.nectarlink.android.clipboard.ClipboardNotifications
+import app.nectarlink.android.clipboard.ClipboardSaver
 import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.clipboard.StartupClipboardSync
 import app.nectarlink.android.links.LinkNotifications
@@ -199,6 +201,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         nameOf = { pc -> _state.value.nameOf(pc).orEmpty() },
         onKeyboardFromPc = { pc, on -> setKeyboardFromPc(pc, on) },
         onClipboardSynced = { startupClipboardGate.onLiveActivity(Elevated.helperGeneration) },
+        isLocalHistoryCopy = { copyingClipboardHistory.get() == true },
+        onClipboardTextReceived = { pendingClipboardImage.set(null) },
+        onClipboardImageReceived = { fileName, mime ->
+            pendingClipboardImage.set(PendingClipboardImage(fileName, mime, System.currentTimeMillis()))
+        },
         onAppWindowInputBlocked = { pc, session -> notifyInputBlocked(pc, session) },
     )
     private val storage = PhoneStorage(this.context) { path ->
@@ -321,6 +328,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     private val _reportLogs = MutableSharedFlow<String>(extraBufferCapacity = 4)
     private val _timelineRevision = MutableStateFlow(0)
     private val _chatUnsupported = MutableStateFlow<Set<String>>(emptySet())
+    private val copyingClipboardHistory = ThreadLocal<Boolean>()
+    private val pendingClipboardImage = java.util.concurrent.atomic.AtomicReference<PendingClipboardImage?>(null)
     @Volatile private var node: NectarlinkNode? = null
     /** Listens for the PCs' beacons while the node runs (#862). */
     @Volatile private var proximityMonitor: app.nectarlink.android.proximity.ProximityMonitor? = null
@@ -1424,7 +1433,33 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
+    private data class PendingClipboardImage(
+        val fileName: String,
+        val mime: String,
+        val receivedAtMs: Long,
+    )
+
     private fun onClipboardReceived(pcId: String) {
+        val receivedImage = pendingClipboardImage.getAndSet(null)
+        if (receivedImage != null) {
+            val pcName = _state.value.nameOf(pcId).orEmpty()
+            if (ClipboardSaver.autoSaveImages(context)) {
+                val saved = ClipboardSaver.saveCachedImage(
+                    context = context,
+                    fileName = receivedImage.fileName,
+                    mime = receivedImage.mime,
+                    timestampMs = receivedImage.receivedAtMs,
+                )
+                if (saved != null) {
+                    ClipboardNotifications.showSaved(context, pcName, saved.uri, saved.mime)
+                } else {
+                    ClipboardNotifications.showSavePrompt(context, pcName, receivedImage.fileName, receivedImage.mime)
+                }
+            } else {
+                ClipboardNotifications.showSavePrompt(context, pcName, receivedImage.fileName, receivedImage.mime)
+            }
+            return
+        }
         if (!app.nectarlink.android.ui.Preferences.isSuggestClipboardActionsEnabled(context)) return
         val suggestion = runCatching { node?.lastClipSuggestion() }.getOrNull() ?: return
         val pcName = _state.value.nameOf(pcId).orEmpty()
@@ -3332,7 +3367,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             startJob?.join()
             val currentNode = node ?: return@launch
             try {
-                currentNode.copyClipboardHistory(id)
+                copyingClipboardHistory.set(true)
+                try {
+                    currentNode.copyClipboardHistory(id)
+                } finally {
+                    copyingClipboardHistory.remove()
+                }
                 // Android 13 and later confirm copies themselves.
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
                     _messages.tryEmit(context.getString(R.string.clipboard_history_copied))
@@ -3370,6 +3410,22 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     suspend fun clipboardHistoryImage(id: String): ByteArray? = withContext(Dispatchers.IO) {
         startJob?.join()
         node?.clipboardHistoryImage(id)
+    }
+
+    /** Saves an image clip from history (or Timeline) into `Pictures/Nectarlink` (#1361). */
+    suspend fun saveClipboardHistoryImage(
+        id: String,
+        mime: String? = null,
+        timestampSecs: Long? = null,
+    ): ClipboardSaver.SavedItem? = withContext(Dispatchers.IO) {
+        startJob?.join()
+        val currentNode = node ?: return@withContext null
+        val bytes = runCatching { currentNode.clipboardHistoryImage(id) }.getOrNull() ?: return@withContext null
+        val entry = _state.value.clipboardHistory.firstOrNull { it.id == id }
+        val resolvedMime = mime?.takeIf { it.isNotBlank() } ?: entry?.mime
+        val tsMs = (timestampSecs ?: entry?.timestamp)?.takeIf { it > 0L }?.times(1000L)
+            ?: System.currentTimeMillis()
+        ClipboardSaver.saveImage(context, resolvedMime, bytes, tsMs)
     }
 
     // ---- Timeline ----
@@ -3579,7 +3635,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun clearPhotoThumbnailsCache() {
         scope.launch(Dispatchers.IO) {
             startJob?.join()
-            listOf("continuity_camera", "clipboard").forEach { dirName ->
+            ClipboardNotifications.dismiss(context)
+            listOf("continuity_camera", "clipboard", "clipboard_save_tmp").forEach { dirName ->
                 java.io.File(context.cacheDir, dirName).listFiles()?.forEach { file ->
                     runCatching { file.deleteRecursively() }
                 }
@@ -3613,7 +3670,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             val failed = runCatching { node?.clearAllLocalData() }
                 .onFailure { Log.w(TAG, "couldn't clear local data", it) }
                 .isFailure
-            listOf("mms", "continuity_camera", "clipboard", "received", ReceivedFiles.SHARE_CACHE).forEach { dirName ->
+            ClipboardNotifications.dismiss(context)
+            listOf("mms", "continuity_camera", "clipboard", "clipboard_save_tmp", "received", ReceivedFiles.SHARE_CACHE).forEach { dirName ->
                 java.io.File(context.cacheDir, dirName).listFiles()?.forEach { file ->
                     if (dirName == "received" && file.name == ".nectarlink-incoming") return@forEach
                     runCatching { file.deleteRecursively() }

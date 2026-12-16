@@ -237,6 +237,15 @@
     <string name="clip_action_call">اتصال</string>
     <string name="clip_action_track">تتبع</string>
     <string name="clip_action_email">البريد الإلكتروني</string>
+    <string name="clipboard_history_save">حفظ</string>
+    <string name="clipboard_history_saved">تم الحفظ</string>
+    <string name="clipboard_saved_to_photos">تم الحفظ في الصور</string>
+    <string name="clipboard_saved_to_downloads">تم الحفظ في التنزيلات</string>
+    <string name="clipboard_save_failed">تعذّر الحفظ على الهاتف</string>
+    <string name="clip_image_received_from">صورة منسوخة من %1$s</string>
+    <string name="clip_image_save_prompt">اضغط على حفظ للاحتفاظ بنسخة في الصور</string>
+    <string name="settings_clipboard_save_images">حفظ الصور المنسوخة تلقائيًا</string>
+    <string name="settings_clipboard_save_images_hint">الاحتفاظ بنسخة من الصور المنسوخة من الكمبيوتر في Pictures/Nectarlink، لتتمكن من مشاركتها في أي تطبيق.</string>
     <string name="background_title">البقاء متاحًا في الخلفية</string>
     <string name="background_text">يوقف Android تطبيق NectarLink مؤقتًا لتوفير البطارية، لذا لا يمكن للكمبيوتر الوصول إليه. اسمح له بالعمل في الخلفية.</string>
     <string name="background_on">مسموح له بالبقاء على اتصال في الخلفية</string>

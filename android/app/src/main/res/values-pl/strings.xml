@@ -239,6 +239,15 @@
     <string name="clip_action_call">Zadzwoń</string>
     <string name="clip_action_track">Śledź</string>
     <string name="clip_action_email">Napisz e-mail</string>
+    <string name="clipboard_history_save">Zapisz</string>
+    <string name="clipboard_history_saved">Zapisano</string>
+    <string name="clipboard_saved_to_photos">Zapisano w Zdjęciach</string>
+    <string name="clipboard_saved_to_downloads">Zapisano w Pobranych</string>
+    <string name="clipboard_save_failed">Nie udało się zapisać na telefonie</string>
+    <string name="clip_image_received_from">Obraz skopiowany z %1$s</string>
+    <string name="clip_image_save_prompt">Dotknij Zapisz, aby zachować kopię w Zdjęciach</string>
+    <string name="settings_clipboard_save_images">Automatycznie zapisuj skopiowane obrazy</string>
+    <string name="settings_clipboard_save_images_hint">Zapisuje kopię obrazów skopiowanych z komputera w Pictures/Nectarlink, aby można je było udostępniać w dowolnej aplikacji.</string>
     <string name="background_title">Zachowaj połączenie w tle</string>
     <string name="background_text">Android wstrzymuje NectarLink, aby oszczędzać baterię, więc komputer nie może się z nim połączyć. Zezwól na działanie w tle.</string>
     <string name="background_on">Zezwolono na utrzymywanie połączenia w tle</string>

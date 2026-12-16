@@ -237,6 +237,15 @@
     <string name="clip_action_call">Ara</string>
     <string name="clip_action_track">Takip et</string>
     <string name="clip_action_email">E-posta gönder</string>
+    <string name="clipboard_history_save">Kaydet</string>
+    <string name="clipboard_history_saved">Kaydedildi</string>
+    <string name="clipboard_saved_to_photos">Fotoğraflara kaydedildi</string>
+    <string name="clipboard_saved_to_downloads">İndirilenlere kaydedildi</string>
+    <string name="clipboard_save_failed">Telefona kaydedilemedi</string>
+    <string name="clip_image_received_from">%1$s cihazından kopyalanan görsel</string>
+    <string name="clip_image_save_prompt">Fotoğraflarda bir kopyasını saklamak için Kaydet seçeneğine dokunun</string>
+    <string name="settings_clipboard_save_images">Kopyalanan görselleri otomatik kaydet</string>
+    <string name="settings_clipboard_save_images_hint">Bilgisayardan kopyalanan görsellerin bir kopyasını Pictures/Nectarlink klasöründe saklar, böylece herhangi bir uygulamada paylaşabilirsiniz.</string>
     <string name="background_title">Arka planda ulaşılabilir kalın</string>
     <string name="background_text">Android pil tasarrufu için NectarLink\'i duraklatıyor, bu yüzden bilgisayarınız ona ulaşamıyor. Arka planda çalışmasına izin verin.</string>
     <string name="background_on">Arka planda bağlı kalmasına izin verildi</string>

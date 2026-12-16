@@ -237,6 +237,15 @@
     <string name="clip_action_call">Ligar</string>
     <string name="clip_action_track">Rastrear</string>
     <string name="clip_action_email">E-mail</string>
+    <string name="clipboard_history_save">Salvar</string>
+    <string name="clipboard_history_saved">Salvo</string>
+    <string name="clipboard_saved_to_photos">Salvo em Fotos</string>
+    <string name="clipboard_saved_to_downloads">Salvo em Downloads</string>
+    <string name="clipboard_save_failed">Não foi possível salvar no celular</string>
+    <string name="clip_image_received_from">Imagem copiada de %1$s</string>
+    <string name="clip_image_save_prompt">Toque em Salvar para guardar uma cópia em Fotos</string>
+    <string name="settings_clipboard_save_images">Salvar imagens copiadas automaticamente</string>
+    <string name="settings_clipboard_save_images_hint">Mantém uma cópia das imagens copiadas do PC em Pictures/Nectarlink, para compartilhar em qualquer app.</string>
     <string name="background_title">Continue conectado em segundo plano</string>
     <string name="background_text">O Android está pausando o NectarLink para economizar bateria, então o PC não consegue se conectar. Permita que o app continue em segundo plano.</string>
     <string name="background_on">Pode ficar conectado em segundo plano</string>

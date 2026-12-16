@@ -239,6 +239,15 @@
     <string name="clip_action_call">Подзвонити</string>
     <string name="clip_action_track">Відстежити</string>
     <string name="clip_action_email">Написати лист</string>
+    <string name="clipboard_history_save">Зберегти</string>
+    <string name="clipboard_history_saved">Збережено</string>
+    <string name="clipboard_saved_to_photos">Збережено у «Фото»</string>
+    <string name="clipboard_saved_to_downloads">Збережено в «Завантаження»</string>
+    <string name="clipboard_save_failed">Не вдалося зберегти на телефон</string>
+    <string name="clip_image_received_from">Зображення скопійовано з %1$s</string>
+    <string name="clip_image_save_prompt">Натисніть «Зберегти», щоб залишити копію у «Фото»</string>
+    <string name="settings_clipboard_save_images">Автоматично зберігати скопійовані зображення</string>
+    <string name="settings_clipboard_save_images_hint">Зберігає копію зображень, скопійованих на ПК, у Pictures/Nectarlink, щоб ними можна було поділитися в будь-якому застосунку.</string>
     <string name="background_title">Лишатися доступним у фоні</string>
     <string name="background_text">Android призупиняє NectarLink, щоб заощадити заряд, тож ПК не може до нього дістатися. Дозвольте йому працювати у фоні.</string>
     <string name="background_on">Дозволено лишатися на зв\'язку у фоні</string>

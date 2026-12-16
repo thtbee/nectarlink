@@ -230,6 +230,15 @@
     <string name="clip_action_call">Appeler</string>
     <string name="clip_action_track">Suivre</string>
     <string name="clip_action_email">E-mail</string>
+    <string name="clipboard_history_save">Enregistrer</string>
+    <string name="clipboard_history_saved">Enregistré</string>
+    <string name="clipboard_saved_to_photos">Enregistré dans Photos</string>
+    <string name="clipboard_saved_to_downloads">Enregistré dans Téléchargements</string>
+    <string name="clipboard_save_failed">Impossible d\'enregistrer sur le téléphone</string>
+    <string name="clip_image_received_from">Image copiée depuis %1$s</string>
+    <string name="clip_image_save_prompt">Appuyez sur Enregistrer pour conserver une copie dans Photos</string>
+    <string name="settings_clipboard_save_images">Enregistrer automatiquement les images copiées</string>
+    <string name="settings_clipboard_save_images_hint">Enregistre une copie des images copiées depuis votre PC dans Pictures/Nectarlink, afin de les partager dans n\'importe quelle application.</string>
     <string name="background_title">Rester joignable en arrière-plan</string>
     <string name="background_text">Android met NectarLink en pause pour économiser la batterie, votre PC ne peut donc plus le joindre. Autorisez-le à fonctionner en arrière-plan.</string>
     <string name="background_on">Autorisé à rester connecté en arrière-plan</string>

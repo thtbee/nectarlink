@@ -215,6 +215,7 @@ internal enum class SettingRow(
     CLIP_STARTUP("clip.startup", sec(SettingsSection.CLIPBOARD), R.string.clipboard_startup_title, R.string.clipboard_startup_text, gate = RowGate.PLAY),
     CLIP_PASSWORDS("clip.pw", sec(SettingsSection.CLIPBOARD), R.string.settings_clipboard_passwords, R.string.settings_clipboard_passwords_hint),
     CLIP_SCREENSHOTS("clip.shots", sec(SettingsSection.CLIPBOARD), R.string.settings_clipboard_screenshots, R.string.settings_clipboard_screenshots_hint),
+    CLIP_SAVE_IMAGES("clip.saveImages", sec(SettingsSection.CLIPBOARD), R.string.settings_clipboard_save_images, R.string.settings_clipboard_save_images_hint, "Photos Pictures"),
     CLIP_SUGGEST("clip.suggest", sec(SettingsSection.CLIPBOARD), R.string.settings_clipboard_suggestions, R.string.settings_clipboard_suggestions_hint),
 
     // Files and photos

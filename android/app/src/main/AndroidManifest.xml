@@ -388,6 +388,11 @@
             android:name=".banking.BankingPause$ResumeReceiver"
             android:exported="false" />
 
+        <!-- "Save" action on a received clipboard image notification (#1361). -->
+        <receiver
+            android:name=".clipboard.ClipboardNotifications$SaveReceiver"
+            android:exported="false" />
+
         <!-- The PC's mouse and keyboard on the mirrored screen (Assist); the
              user turns it on in Android's accessibility settings. Enabled here
              so an update keeps it on for those who had it; while it's off,

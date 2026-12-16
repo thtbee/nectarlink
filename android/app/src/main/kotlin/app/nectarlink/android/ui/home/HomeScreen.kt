@@ -260,6 +260,7 @@ fun HomeScreen(
     onStartMic: (pcId: String) -> Unit = {},
     onStopMic: () -> Unit = {},
     onCopyClipboardHistory: (id: String) -> Unit = {},
+    onSaveClipboardHistoryImage: suspend (id: String, mime: String?, timestampSecs: Long?) -> Boolean = { _, _, _ -> false },
     onPinClipboardHistory: (id: String, pinned: Boolean) -> Unit = { _, _ -> },
     onDeleteClipboardHistory: (id: String) -> Unit = {},
     onClearClipboardHistory: () -> Unit = {},
@@ -881,6 +882,7 @@ fun HomeScreen(
         ClipboardHistoryDialog(
             entries = state.clipboardHistory,
             onCopy = onCopyClipboardHistory,
+            onSaveImage = onSaveClipboardHistoryImage,
             onPin = onPinClipboardHistory,
             onDelete = onDeleteClipboardHistory,
             onClearAll = onClearClipboardHistory,
@@ -894,6 +896,7 @@ fun HomeScreen(
             state = state,
             queryPage = queryTimelinePage,
             onCopyClip = onCopyClipboardHistory,
+            onSaveClipImage = onSaveClipboardHistoryImage,
             onResend = onResendTimelineEntry,
             onDelete = onDeleteTimelineEntry,
             onClearAll = onClearTimeline,
@@ -1867,9 +1870,10 @@ internal fun PcAudioOutputsDialog(
 }
 
 @Composable
-private fun ClipboardHistoryDialog(
+internal fun ClipboardHistoryDialog(
     entries: List<ClipboardHistoryEntry>,
     onCopy: (String) -> Unit,
+    onSaveImage: suspend (id: String, mime: String?, timestampSecs: Long?) -> Boolean = { _, _, _ -> false },
     onPin: (String, Boolean) -> Unit,
     onDelete: (String) -> Unit,
     onClearAll: () -> Unit,
@@ -1936,6 +1940,7 @@ private fun ClipboardHistoryDialog(
                             ClipboardHistoryRow(
                                 entry = entry,
                                 onCopy = { onCopy(entry.id) },
+                                onSave = { onSaveImage(entry.id, entry.mime, entry.timestamp) },
                                 onTogglePin = { onPin(entry.id, !entry.pinned) },
                                 onDelete = { onDelete(entry.id) },
                                 loadImage = loadImage,
@@ -1960,14 +1965,20 @@ private fun ClipboardHistoryDialog(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ClipboardHistoryRow(
     entry: ClipboardHistoryEntry,
     onCopy: () -> Unit,
+    onSave: suspend () -> Boolean,
     onTogglePin: () -> Unit,
     onDelete: () -> Unit,
     loadImage: suspend (String) -> ByteArray?,
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var saving by remember(entry.id) { mutableStateOf(false) }
+    var saved by remember(entry.id) { mutableStateOf(false) }
     val direction = if (entry.incoming) {
         stringResource(R.string.clipboard_history_from, entry.deviceName)
     } else {
@@ -2031,13 +2042,37 @@ private fun ClipboardHistoryRow(
                     }
                 }
             }
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 FilledTonalButton(onClick = onCopy) {
                     Text(stringResource(R.string.clipboard_history_copy))
+                }
+                if (entry.kind == ClipboardItemKind.IMAGE) {
+                    FilledTonalButton(
+                        enabled = !saving && !saved,
+                        onClick = {
+                            saving = true
+                            scope.launch {
+                                val ok = runCatching { onSave() }.getOrDefault(false)
+                                saving = false
+                                if (ok) saved = true
+                                android.widget.Toast.makeText(
+                                    context,
+                                    if (ok) R.string.clipboard_saved_to_photos else R.string.clipboard_save_failed,
+                                    android.widget.Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                        },
+                    ) {
+                        Text(
+                            stringResource(
+                                if (saved) R.string.clipboard_history_saved else R.string.clipboard_history_save,
+                            ),
+                        )
+                    }
                 }
                 TextButton(onClick = onTogglePin) {
                     Text(
@@ -2046,7 +2081,6 @@ private fun ClipboardHistoryRow(
                         ),
                     )
                 }
-                Spacer(Modifier.weight(1f))
                 TextButton(onClick = onDelete) {
                     Text(stringResource(R.string.clipboard_history_delete))
                 }
@@ -2689,10 +2723,11 @@ private fun linkText(link: Link, onOwnHotspot: Boolean): String = when (link) {
 }
 
 @Composable
-private fun TimelineDialog(
+internal fun TimelineDialog(
     state: CoreState,
     queryPage: suspend (TimelineKind?, String?, String?, UInt) -> TimelinePage?,
     onCopyClip: (String) -> Unit,
+    onSaveClipImage: suspend (id: String, mime: String?, timestampSecs: Long?) -> Boolean = { _, _, _ -> false },
     onResend: (TimelineEntry) -> Unit,
     onDelete: (Long) -> Unit,
     onClearAll: () -> Unit,
@@ -2835,6 +2870,7 @@ private fun TimelineDialog(
                                         entry = entry,
                                         devicePaired = state.device(entry.deviceId) != null,
                                         onCopyClip = onCopyClip,
+                                        onSaveClipImage = onSaveClipImage,
                                         onResend = { onResend(entry) },
                                         onDelete = { onDelete(entry.id) },
                                         loadClipImage = loadClipImage,
@@ -2897,12 +2933,16 @@ private fun TimelineRow(
     entry: TimelineEntry,
     devicePaired: Boolean,
     onCopyClip: (String) -> Unit,
+    onSaveClipImage: suspend (id: String, mime: String?, timestampSecs: Long?) -> Boolean,
     onResend: () -> Unit,
     onDelete: () -> Unit,
     loadClipImage: suspend (String) -> ByteArray?,
     onOpenChat: () -> Unit,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var savingClip by remember(entry.id) { mutableStateOf(false) }
+    var savedClip by remember(entry.id) { mutableStateOf(false) }
     val isNote = entry.kind == TimelineKind.MESSAGE
     val direction = if (entry.incoming) {
         stringResource(R.string.clipboard_history_from, entry.deviceName)
@@ -2961,13 +3001,18 @@ private fun TimelineRow(
         TimelineKind.FILE, TimelineKind.PHOTO, TimelineKind.RECORDING -> entry.incoming || targetExists
         else -> false
     }
+    val clipId = entry.refId
+    val isImageClip = entry.kind == TimelineKind.CLIP &&
+        entry.clipAvailable &&
+        clipId != null &&
+        (entry.imageDataUrl != null || entry.detail.startsWith("image/", ignoreCase = true))
     val canCopy = when (entry.kind) {
-        TimelineKind.CLIP -> entry.clipAvailable && entry.refId != null
+        TimelineKind.CLIP -> entry.clipAvailable && clipId != null
         TimelineKind.LINK, TimelineKind.MESSAGE -> true
         else -> false
     }
     val canSendAgain = devicePaired && when (entry.kind) {
-        TimelineKind.CLIP -> entry.clipAvailable && entry.refId != null
+        TimelineKind.CLIP -> entry.clipAvailable && clipId != null
         TimelineKind.LINK -> true
         TimelineKind.FILE, TimelineKind.PHOTO, TimelineKind.RECORDING -> targetExists
         TimelineKind.SESSION, TimelineKind.MESSAGE -> false
@@ -2994,8 +3039,7 @@ private fun TimelineRow(
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
-            val clipId = entry.refId
-            if (entry.kind == TimelineKind.CLIP && entry.clipAvailable && clipId != null && entry.imageDataUrl != null) {
+            if (isImageClip && clipId != null) {
                 val bitmap by produceState<ImageBitmap?>(initialValue = previewBitmapCache.get(clipId), clipId) {
                     if (value != null) return@produceState
                     val bytes = loadClipImage(clipId) ?: return@produceState
@@ -3041,13 +3085,40 @@ private fun TimelineRow(
                 if (canCopy) {
                     FilledTonalButton(onClick = {
                         when (entry.kind) {
-                            TimelineKind.CLIP -> entry.refId?.let(onCopyClip)
+                            TimelineKind.CLIP -> clipId?.let(onCopyClip)
                             TimelineKind.LINK -> PhoneClipboard.write(context, entry.target.ifEmpty { entry.title })
                             TimelineKind.MESSAGE -> PhoneClipboard.write(context, entry.detail)
                             else -> Unit
                         }
                     }) {
                         Text(stringResource(R.string.timeline_action_copy))
+                    }
+                }
+                if (isImageClip && clipId != null) {
+                    FilledTonalButton(
+                        enabled = !savingClip && !savedClip,
+                        onClick = {
+                            savingClip = true
+                            scope.launch {
+                                val mime = entry.detail.takeIf { it.startsWith("image/", ignoreCase = true) }
+                                val ok = runCatching {
+                                    onSaveClipImage(clipId, mime, entry.timestamp)
+                                }.getOrDefault(false)
+                                savingClip = false
+                                if (ok) savedClip = true
+                                android.widget.Toast.makeText(
+                                    context,
+                                    if (ok) R.string.clipboard_saved_to_photos else R.string.clipboard_save_failed,
+                                    android.widget.Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                        },
+                    ) {
+                        Text(
+                            stringResource(
+                                if (savedClip) R.string.clipboard_history_saved else R.string.clipboard_history_save,
+                            ),
+                        )
                     }
                 }
                 if (canSendAgain) {

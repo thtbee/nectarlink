@@ -240,6 +240,15 @@
     <string name="clip_action_call">전화</string>
     <string name="clip_action_track">배송 조회</string>
     <string name="clip_action_email">이메일</string>
+    <string name="clipboard_history_save">저장</string>
+    <string name="clipboard_history_saved">저장됨</string>
+    <string name="clipboard_saved_to_photos">사진에 저장됨</string>
+    <string name="clipboard_saved_to_downloads">다운로드에 저장됨</string>
+    <string name="clipboard_save_failed">휴대전화에 저장할 수 없음</string>
+    <string name="clip_image_received_from">%1$s에서 복사한 이미지</string>
+    <string name="clip_image_save_prompt">사진에 복사본을 남기려면 저장을 탭하세요</string>
+    <string name="settings_clipboard_save_images">복사한 이미지 자동 저장</string>
+    <string name="settings_clipboard_save_images_hint">PC에서 복사한 이미지를 Pictures/Nectarlink에 자동 저장하여 어떤 앱에서도 공유할 수 있습니다.</string>
     <string name="background_title">백그라운드에서 연결 유지</string>
     <string name="background_text">Android가 배터리를 절약하기 위해 NectarLink를 일시중지하고 있어 PC에서 연결할 수 없습니다. 백그라운드에서 실행되도록 허용하세요.</string>
     <string name="background_on">백그라운드에서 연결 유지 허용됨</string>

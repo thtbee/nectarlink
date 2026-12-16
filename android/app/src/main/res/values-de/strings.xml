@@ -237,6 +237,15 @@
     <string name="clip_action_call">Anrufen</string>
     <string name="clip_action_track">Verfolgen</string>
     <string name="clip_action_email">E-Mail</string>
+    <string name="clipboard_history_save">Speichern</string>
+    <string name="clipboard_history_saved">Gespeichert</string>
+    <string name="clipboard_saved_to_photos">In Fotos gespeichert</string>
+    <string name="clipboard_saved_to_downloads">In Downloads gespeichert</string>
+    <string name="clipboard_save_failed">Konnte nicht auf dem Telefon gespeichert werden</string>
+    <string name="clip_image_received_from">Bild von %1$s kopiert</string>
+    <string name="clip_image_save_prompt">Tippe auf Speichern, um eine Kopie in Fotos zu behalten</string>
+    <string name="settings_clipboard_save_images">Kopierte Bilder automatisch speichern</string>
+    <string name="settings_clipboard_save_images_hint">Speichert eine Kopie von Bildern, die auf deinem PC kopiert wurden, in Pictures/Nectarlink, damit du sie in jeder App teilen kannst.</string>
     <string name="background_title">Im Hintergrund erreichbar bleiben</string>
     <string name="background_text">Android pausiert NectarLink, um Akku zu sparen, sodass dein PC es nicht erreichen kann. Erlaube die Ausführung im Hintergrund.</string>
     <string name="background_on">Verbindung im Hintergrund erlaubt</string>

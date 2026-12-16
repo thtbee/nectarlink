@@ -38,6 +38,7 @@ import app.nectarlink.android.bluetooth.BluetoothLink
 import app.nectarlink.android.bluetooth.BluetoothLinkFix
 import app.nectarlink.android.bluetooth.BluetoothLinkStatus
 import app.nectarlink.android.bluetooth.BluetoothLinkStatusLogic
+import app.nectarlink.android.clipboard.ClipboardSaver
 import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.companion.PcCompanion
 import app.nectarlink.android.core.ReconnectPolicy
@@ -202,6 +203,17 @@ private fun ClipboardPage(env: SettingsEnv) {
             },
         )
         ScreenshotsRow(env)
+        var autoSaveImages by remember { mutableStateOf(ClipboardSaver.autoSaveImages(context)) }
+        SwitchRow(
+            key = SettingRow.CLIP_SAVE_IMAGES.key,
+            title = stringResource(R.string.settings_clipboard_save_images),
+            hint = stringResource(R.string.settings_clipboard_save_images_hint),
+            checked = autoSaveImages,
+            onCheckedChange = {
+                autoSaveImages = it
+                ClipboardSaver.setAutoSaveImages(context, it)
+            },
+        )
         SwitchRow(
             key = SettingRow.CLIP_SUGGEST.key,
             title = stringResource(R.string.settings_clipboard_suggestions),

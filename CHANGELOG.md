@@ -108,6 +108,12 @@ change things that need a step from you, and its notes say so.
   already granted, it falls back to copying only. Turn off **Paste clip on double-click** in
   **Settings › Clipboard › Shelf** to copy only. Thanks to [@jed84](https://github.com/jed84) for
   the idea ([#1414](https://github.com/thtbee/nectarlink/issues/1414)).
+- **Save copied images on your phone.** Images copied from your PC now show a **Save** button on
+  Android in **Clipboard history**, in **Timeline**, and in the silent notification when an image
+  arrives, saving a copy to `Pictures/Nectarlink` so you can share it in apps that do not paste
+  images. Turn on **Save copied images automatically** in **Settings › Clipboard** to save them
+  without tapping. Thanks to [@jcfun](https://github.com/jcfun) for the idea
+  ([#1361](https://github.com/thtbee/nectarlink/issues/1361)).
 - **See your PC's webcam on your phone.** On a Linux PC with a webcam, the phone's **Webcam**
   screen now goes both ways: pick **PC → Phone** and tap **View PC webcam** to watch it over the
   same encrypted connection, at home or away. The PC asks the first time, and **Share PC webcam to

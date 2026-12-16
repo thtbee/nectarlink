@@ -1602,6 +1602,15 @@
     <string name="clip_action_call">Telepon</string>
     <string name="clip_action_track">Lacak</string>
     <string name="clip_action_email">Email</string>
+    <string name="clipboard_history_save">Simpan</string>
+    <string name="clipboard_history_saved">Tersimpan</string>
+    <string name="clipboard_saved_to_photos">Disimpan ke Foto</string>
+    <string name="clipboard_saved_to_downloads">Disimpan ke Unduhan</string>
+    <string name="clipboard_save_failed">Tidak dapat menyimpan ke ponsel</string>
+    <string name="clip_image_received_from">Gambar disalin dari %1$s</string>
+    <string name="clip_image_save_prompt">Ketuk Simpan untuk menyimpan salinan di Foto</string>
+    <string name="settings_clipboard_save_images">Simpan gambar yang disalin secara otomatis</string>
+    <string name="settings_clipboard_save_images_hint">Simpan salinan gambar yang disalin dari PC Anda ke Pictures/Nectarlink, sehingga dapat dibagikan di aplikasi mana pun.</string>
     <string name="background_title">Tetap terjangkau di latar belakang</string>
     <string name="background_text">Android menjeda NectarLink untuk menghemat baterai, sehingga PC Anda tidak dapat menjangkaunya. Izinkan berjalan di latar belakang.</string>
     <string name="background_on">Diizinkan tetap terhubung di latar belakang</string>

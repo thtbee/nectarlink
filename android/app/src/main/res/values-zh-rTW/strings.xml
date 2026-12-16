@@ -231,6 +231,15 @@
     <string name="clip_action_call">撥打</string>
     <string name="clip_action_track">追蹤包裹</string>
     <string name="clip_action_email">郵件</string>
+    <string name="clipboard_history_save">儲存</string>
+    <string name="clipboard_history_saved">已儲存</string>
+    <string name="clipboard_saved_to_photos">已儲存至相簿</string>
+    <string name="clipboard_saved_to_downloads">已儲存至下載</string>
+    <string name="clipboard_save_failed">無法儲存至手機</string>
+    <string name="clip_image_received_from">已從 %1$s 複製圖片</string>
+    <string name="clip_image_save_prompt">點一下「儲存」以在相簿中保留副本</string>
+    <string name="settings_clipboard_save_images">自動儲存複製的圖片</string>
+    <string name="settings_clipboard_save_images_hint">將從電腦複製的圖片自動儲存至 Pictures/Nectarlink，方便在任何應用程式中分享。</string>
     <string name="background_title">在背景保持可連線</string>
     <string name="background_text">Android 為省電暫停了 NectarLink，導致電腦無法連線。請允許它在背景執行。</string>
     <string name="background_on">已允許在背景保持連線</string>

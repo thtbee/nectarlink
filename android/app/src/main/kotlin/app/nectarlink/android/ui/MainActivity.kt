@@ -1391,6 +1391,9 @@ private fun App(
                                         },
                                         onDismissWebcamRequest = { core.clearWebcamRequest() },
                                         onCopyClipboardHistory = core::copyClipboardHistory,
+                                        onSaveClipboardHistoryImage = { id, mime, timestampSecs ->
+                                            core.saveClipboardHistoryImage(id, mime, timestampSecs) != null
+                                        },
                                         onPinClipboardHistory = core::pinClipboardHistory,
                                         onDeleteClipboardHistory = core::deleteClipboardHistory,
                                         onClearClipboardHistory = core::clearClipboardHistory,

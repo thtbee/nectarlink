@@ -249,6 +249,15 @@
     <string name="clip_action_call">Call</string>
     <string name="clip_action_track">Track</string>
     <string name="clip_action_email">Email</string>
+    <string name="clipboard_history_save">Save</string>
+    <string name="clipboard_history_saved">Saved</string>
+    <string name="clipboard_saved_to_photos">Saved to Photos</string>
+    <string name="clipboard_saved_to_downloads">Saved to Downloads</string>
+    <string name="clipboard_save_failed">Couldn\'t save to phone</string>
+    <string name="clip_image_received_from">Image copied from %1$s</string>
+    <string name="clip_image_save_prompt">Tap Save to keep a copy in Photos</string>
+    <string name="settings_clipboard_save_images">Save copied images automatically</string>
+    <string name="settings_clipboard_save_images_hint">Keep a copy of images copied from your PC in Pictures/Nectarlink, so you can share them in any app.</string>
     <string name="background_title">Stay reachable in the background</string>
     <string name="background_text">Android is pausing NectarLink to save battery, so your PC can\'t reach it. Let it run in the background.</string>
     <string name="background_on">Allowed to stay connected in the background</string>
