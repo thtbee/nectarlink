@@ -103,9 +103,9 @@ fn curl_status(url: &str, extra: &[String], stdin: &[u8], limit: usize) -> Resul
             "--proto-redir",
             "=https",
             "--connect-timeout",
-            "30",
+            "8",
             "--max-time",
-            "60",
+            "20",
         ])
         .args(["-H", "Accept: application/json", "-w", "\n%{http_code}"])
         .args(extra)

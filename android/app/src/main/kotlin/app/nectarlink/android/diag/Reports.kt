@@ -34,7 +34,7 @@ import app.nectarlink.core.reportPending
 import app.nectarlink.core.reportPrepare
 import app.nectarlink.core.reportQueued
 import app.nectarlink.core.reportQueuedAnswer
-import app.nectarlink.core.reportService
+import app.nectarlink.core.reportServices
 import app.nectarlink.core.ReportAnswer
 import app.nectarlink.core.ReportConversation
 import app.nectarlink.core.ReportReplyOutcome
@@ -48,6 +48,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Report a problem on the phone: what the phone says about itself, its
@@ -58,6 +59,42 @@ object Reports {
     private const val MAX_ANSWER = 16 * 1024
     /** A report's answers on GitHub can be long. */
     private const val MAX_THREAD = 1024 * 1024
+
+    /**
+     * Picks which report-service address to try first and remembers whichever
+     * one answered for the rest of this app run, so a network that blocks one
+     * host doesn't pay its timeout twice.
+     */
+    internal class ServicePool(private val hosts: () -> List<String>) {
+        private val preferred = AtomicInteger(0)
+
+        fun preferredIndex(): Int = preferred.get()
+
+        /**
+         * Calls [path] against the remembered host first, falling back to the
+         * other address only on [IOException] (DNS, connect/TLS error, timeout),
+         * never on an HTTP response (including 4xx/5xx).
+         */
+        fun call(path: String, send: (String) -> Pair<UShort, ByteArray>): Pair<UShort, ByteArray> {
+            val all = hosts()
+            check(all.isNotEmpty()) { "no report service addresses" }
+            val start = preferred.get().coerceIn(0, all.lastIndex)
+            var lastError: IOException? = null
+            for (offset in all.indices) {
+                val idx = (start + offset) % all.size
+                try {
+                    val response = send("${all[idx]}$path")
+                    preferred.set(idx)
+                    return response
+                } catch (e: IOException) {
+                    lastError = e
+                }
+            }
+            throw lastError!!
+        }
+    }
+
+    private val service = ServicePool { reportServices() }
 
     /** This phone, with the checks that explain most connection trouble. */
     fun phone(context: Context): ReportDevice {
@@ -153,14 +190,14 @@ object Reports {
 
     /** The version that fixes the crash card's crash, if a newer one does. Blocking. */
     fun knownFix(): String? {
-        val (status, body) = request(knownCrashesUrl(), null)
+        val (status, body) = request(knownCrashesUrl())
         return if (status.toInt() == 200) crashCardFixedIn(body) else null
     }
 
     /** Posts [outgoing] and says what became of it. Blocking: call it off the main thread. */
     fun deliver(outgoing: OutgoingReport, follow: Boolean = true): ReportOutcome {
         val (status, body) = try {
-            post("${reportService()}/v1/report", outgoing)
+            serviceRequest("/v1/report", outgoing.body, outgoing.proof)
         } catch (_: IOException) {
             0.toUShort() to ByteArray(0)
         }
@@ -179,7 +216,7 @@ object Reports {
         val conversations = reportConversations()
         for (followed in reportFollowed()) {
             runCatching {
-                val (status, body) = request(followed.url, null)
+                val (status, body) = request(followed.url)
                 val notice = reportIssueAnswer(followed.rid, status, body) ?: return@runCatching
                 val conversation = conversations.firstOrNull { it.rid == followed.rid }
                 val answers = conversation?.commentsUrl?.let { url ->
@@ -198,7 +235,7 @@ object Reports {
         }
         for (rid in reportQueued()) {
             runCatching {
-                val (status, body) = request("${reportService()}/v1/report/$rid", null)
+                val (status, body) = serviceRequest("/v1/report/$rid")
                 reportQueuedAnswer(rid, status, body)
             }
         }
@@ -266,7 +303,7 @@ object Reports {
         )
         val count = dailyCountDue(install) ?: return
         val (status, _) = try {
-            request("${reportService()}/v1/ping", count.body, count.proof)
+            serviceRequest("/v1/ping", count.body, count.proof)
         } catch (_: IOException) {
             return
         }
@@ -274,17 +311,23 @@ object Reports {
         if (status.toInt() < 500 && status.toInt() != 429) dailyCountSent()
     }
 
-    private fun post(url: String, outgoing: OutgoingReport): Pair<UShort, ByteArray> =
-        request(url, outgoing.body, outgoing.proof)
+    private fun serviceRequest(
+        path: String,
+        body: String? = null,
+        proof: String? = null,
+        maxBytes: Int = MAX_ANSWER,
+    ): Pair<UShort, ByteArray> = service.call(path) { url -> request(url, body, proof, maxBytes) }
 
-    private fun request(url: String, outgoing: OutgoingReport?): Pair<UShort, ByteArray> =
-        request(url, outgoing?.body, outgoing?.proof)
-
-    private fun request(url: String, body: String?, proof: String?, maxBytes: Int = MAX_ANSWER): Pair<UShort, ByteArray> {
+    private fun request(
+        url: String,
+        body: String? = null,
+        proof: String? = null,
+        maxBytes: Int = MAX_ANSWER,
+    ): Pair<UShort, ByteArray> {
         if (!url.startsWith("https://")) throw IOException("only https")
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 15_000
-            readTimeout = 30_000
+            connectTimeout = 8_000
+            readTimeout = 15_000
             instanceFollowRedirects = false
             setRequestProperty("User-Agent", "Nectarlink/${BuildConfig.VERSION_NAME} (Android)")
             setRequestProperty("Accept", "application/json")
@@ -300,6 +343,7 @@ object Reports {
                 connection.outputStream.use { it.write(bytes) }
             }
             val status = connection.responseCode
+            if (status < 100) throw IOException("no status")
             val stream = if (status >= 400) connection.errorStream else connection.inputStream
             val body = stream?.use { input ->
                 val out = ByteArrayOutputStream()
@@ -335,7 +379,7 @@ object Reports {
     fun reply(rid: String, text: String): ReportReplyOutcome {
         val request = reportReplyRequest(rid, text) ?: return ReportReplyOutcome.REFUSED
         val status = try {
-            request(request.url, request.body, request.proof).first
+            serviceRequest(request.path, request.body, request.proof).first
         } catch (_: IOException) {
             0.toUShort()
         }

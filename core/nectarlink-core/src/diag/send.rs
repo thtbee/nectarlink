@@ -10,15 +10,78 @@
 //! person can read the answers on its issue and reply from the app, without
 //! a GitHub account: [`read_thread`] and [`reply_request`].
 
-use std::{fs, path::Path};
+use std::{
+    fs,
+    path::Path,
+    sync::atomic::{AtomicUsize, Ordering},
+};
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use super::report::{Report, SCHEMA};
 
-/// The report service. Reports go only here.
-pub const REPORT_SERVICE: &str = "https://nectarlink-reports.nectarlink.workers.dev";
+/// The report service. Reports go here first.
+pub const REPORT_SERVICE: &str = "https://reports.nectarlink.org";
+/// Fallback address when [`REPORT_SERVICE`] can't be reached at the connection level.
+pub const REPORT_SERVICE_FALLBACK: &str = "https://nectarlink-reports.nectarlink.workers.dev";
+/// Both addresses of the report service, preferred first.
+pub const REPORT_SERVICES: [&str; 2] = [REPORT_SERVICE, REPORT_SERVICE_FALLBACK];
+
+/// Outcome of one request to a report-service host.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Attempt<T, E> {
+    /// The server answered (any HTTP status, 2xx, 4xx or 5xx): don't fall back.
+    Response(T),
+    /// Connection-level failure (DNS, connect, TLS, timeout): try the other address.
+    ConnectError(E),
+    /// Non-connection failure (invalid URL/header, response too large): don't fall back.
+    OtherError(E),
+}
+
+/// Picks which report-service address to try first and remembers whichever
+/// one answered for the rest of the run, so a network that blocks one host
+/// doesn't pay its timeout twice.
+#[derive(Debug)]
+pub struct ServicePool<const N: usize = 2> {
+    hosts: [&'static str; N],
+    preferred: AtomicUsize,
+}
+
+impl<const N: usize> ServicePool<N> {
+    /// Creates a pool that starts with `hosts[0]` and falls back through the rest.
+    pub const fn new(hosts: [&'static str; N]) -> Self {
+        const { assert!(N > 0, "ServicePool needs at least one host") };
+        Self { hosts, preferred: AtomicUsize::new(0) }
+    }
+
+    /// The address tried first on the next request.
+    pub fn preferred(&self) -> &'static str {
+        self.hosts[self.preferred.load(Ordering::Relaxed) % N]
+    }
+
+    /// Calls `path` (such as `"/v1/report"`) against the remembered address
+    /// first, falling back only on [`Attempt::ConnectError`]. Remembers
+    /// whichever address answered with [`Attempt::Response`].
+    pub fn call<T, E>(&self, path: &str, mut send: impl FnMut(&str) -> Attempt<T, E>) -> Result<T, E> {
+        let start = self.preferred.load(Ordering::Relaxed) % N;
+        let mut last_err = None;
+        for offset in 0..N {
+            let idx = (start + offset) % N;
+            let url = format!("{}{path}", self.hosts[idx]);
+            match send(&url) {
+                Attempt::Response(v) => {
+                    self.preferred.store(idx, Ordering::Relaxed);
+                    return Ok(v);
+                }
+                Attempt::OtherError(e) => return Err(e),
+                Attempt::ConnectError(e) => last_err = Some(e),
+            }
+        }
+        Err(last_err.expect("ServicePool has at least one host"))
+    }
+}
+
 /// Zero bits the proof needs: about a second on a phone, once per report.
 pub const PROOF_BITS: u32 = 20;
 /// How many sent reports are kept to check for replies, and for how long.
@@ -469,10 +532,10 @@ fn limit(text: &str) -> String {
 /// Longest reply, in characters (the service's limit).
 pub const MAX_REPLY_CHARS: usize = 2000;
 
-/// A reply ready to POST to `url`, with `X-Proof`.
+/// A reply ready to POST to `path` on the report service, with `X-Proof`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OutgoingReply {
-    pub url: String,
+    pub path: String,
     pub body: String,
     pub proof: String,
 }
@@ -492,7 +555,7 @@ pub fn reply_request(sent: &Sent, text: &str, now: u64) -> Option<OutgoingReply>
     }
     let body = serde_json::to_string(&Body { key: &sent.reply_key, text }).expect("plain data");
     let proof = prove(&hex(&Sha256::digest(body.as_bytes())), now, PROOF_BITS);
-    Some(OutgoingReply { url: format!("{REPORT_SERVICE}/v1/report/{}/reply", sent.rid), body, proof })
+    Some(OutgoingReply { path: format!("/v1/report/{}/reply", sent.rid), body, proof })
 }
 
 /// What the service said to a reply.
@@ -604,7 +667,7 @@ mod tests {
         let out = Outgoing::new(&report(), Kind::Person, None, 1_795_000_000);
         let sent = Sent::from_outgoing(&out, Some(9));
         let r = reply_request(&sent, "  It happens every time.  ", 1_795_000_100).unwrap();
-        assert_eq!(r.url, format!("{REPORT_SERVICE}/v1/report/{}/reply", sent.rid));
+        assert_eq!(r.path, format!("/v1/report/{}/reply", sent.rid));
         let body: serde_json::Value = serde_json::from_str(&r.body).unwrap();
         assert_eq!(body["key"], sent.reply_key);
         assert_eq!(body["text"], "It happens every time.");
@@ -805,5 +868,123 @@ mod tests {
             );
         }
         assert_eq!(sent(dir.path(), now).len(), TRACKED);
+    }
+
+    #[test]
+    fn service_pool_tries_custom_domain_first_and_keeps_it() {
+        assert_eq!(
+            REPORT_SERVICES,
+            ["https://reports.nectarlink.org", "https://nectarlink-reports.nectarlink.workers.dev"]
+        );
+        let pool = ServicePool::new(REPORT_SERVICES);
+        assert_eq!(pool.preferred(), REPORT_SERVICE);
+        let mut tried = Vec::new();
+        let res = pool.call("/v1/report", |url| {
+            tried.push(url.to_owned());
+            Attempt::<u16, &str>::Response(200)
+        });
+        assert_eq!(res, Ok(200));
+        assert_eq!(tried, ["https://reports.nectarlink.org/v1/report"]);
+        assert_eq!(pool.preferred(), REPORT_SERVICE);
+    }
+
+    #[test]
+    fn service_pool_falls_back_on_connect_error_and_remembers_choice() {
+        let pool = ServicePool::new(REPORT_SERVICES);
+        let mut tried = Vec::new();
+        let res = pool.call("/v1/report", |url| {
+            tried.push(url.to_owned());
+            if url.starts_with(REPORT_SERVICE) {
+                Attempt::ConnectError("timeout")
+            } else {
+                Attempt::Response((200u16, "ok"))
+            }
+        });
+        assert_eq!(res, Ok((200, "ok")));
+        assert_eq!(
+            tried,
+            [
+                "https://reports.nectarlink.org/v1/report",
+                "https://nectarlink-reports.nectarlink.workers.dev/v1/report",
+            ]
+        );
+        assert_eq!(pool.preferred(), REPORT_SERVICE_FALLBACK);
+
+        // Next request goes straight to the remembered address without retrying the blocked one.
+        tried.clear();
+        let res = pool.call("/v1/ping", |url| {
+            tried.push(url.to_owned());
+            Attempt::<u16, &str>::Response(204)
+        });
+        assert_eq!(res, Ok(204));
+        assert_eq!(tried, ["https://nectarlink-reports.nectarlink.workers.dev/v1/ping"]);
+    }
+
+    #[test]
+    fn service_pool_does_not_fall_back_on_http_or_other_errors() {
+        for status in [400u16, 403, 404, 429, 500, 503] {
+            let pool = ServicePool::new(REPORT_SERVICES);
+            let mut tried = Vec::new();
+            let res = pool.call("/v1/report", |url| {
+                tried.push(url.to_owned());
+                Attempt::<u16, &str>::Response(status)
+            });
+            assert_eq!(res, Ok(status));
+            assert_eq!(tried, ["https://reports.nectarlink.org/v1/report"], "HTTP {status}");
+            assert_eq!(pool.preferred(), REPORT_SERVICE);
+        }
+
+        let pool = ServicePool::new(REPORT_SERVICES);
+        let mut tried = Vec::new();
+        let res = pool.call("/v1/report", |url| {
+            tried.push(url.to_owned());
+            Attempt::<u16, &str>::OtherError("too large")
+        });
+        assert_eq!(res, Err("too large"));
+        assert_eq!(tried, ["https://reports.nectarlink.org/v1/report"]);
+        assert_eq!(pool.preferred(), REPORT_SERVICE);
+    }
+
+    #[test]
+    fn service_pool_keeps_preferred_when_both_fail_and_switches_back_when_network_changes() {
+        let pool = ServicePool::new(REPORT_SERVICES);
+        let mut tried = Vec::new();
+        let res = pool.call("/v1/report", |url| {
+            tried.push(url.to_owned());
+            Attempt::<u16, &str>::ConnectError("offline")
+        });
+        assert_eq!(res, Err("offline"));
+        assert_eq!(tried.len(), 2);
+        assert_eq!(pool.preferred(), REPORT_SERVICE);
+
+        // Move to fallback when primary fails.
+        let _ = pool.call("/v1/ping", |url| {
+            if url.starts_with(REPORT_SERVICE) {
+                Attempt::ConnectError("dns")
+            } else {
+                Attempt::Response(204u16)
+            }
+        });
+        assert_eq!(pool.preferred(), REPORT_SERVICE_FALLBACK);
+
+        // If the network later blocks the fallback, it moves back to the primary and remembers it.
+        tried.clear();
+        let res = pool.call("/v1/report/abc/reply", |url| {
+            tried.push(url.to_owned());
+            if url.starts_with(REPORT_SERVICE_FALLBACK) {
+                Attempt::ConnectError("blocked")
+            } else {
+                Attempt::Response(200u16)
+            }
+        });
+        assert_eq!(res, Ok(200));
+        assert_eq!(
+            tried,
+            [
+                "https://nectarlink-reports.nectarlink.workers.dev/v1/report/abc/reply",
+                "https://reports.nectarlink.org/v1/report/abc/reply",
+            ]
+        );
+        assert_eq!(pool.preferred(), REPORT_SERVICE);
     }
 }

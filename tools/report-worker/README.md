@@ -134,8 +134,14 @@ Once, as the repository owner:
    the deploy: `npx wrangler d1 migrations apply nectarlink-reports --remote`
    applies the ones not applied yet. Changing `COUNT_KEY` later starts the
    distinct-install figures over for 30 days.
-4. Put the Worker's address in `REPORT_SERVICE` in
-   `core/nectarlink-core/src/diag/send.rs`.
+4. The Worker is served on `https://reports.nectarlink.org` (the custom domain
+   route in `wrangler.toml`, which requires the `nectarlink.org` zone in the
+   same Cloudflare account with no conflicting DNS record for `reports`).
+   `workers_dev = true` stays enabled so older released apps keep working and
+   newer apps can fall back to `https://nectarlink-reports.nectarlink.workers.dev`
+   if the custom domain can't be reached. Both addresses live in
+   `core/nectarlink-core/src/diag/send.rs` (`REPORT_SERVICE` and
+   `REPORT_SERVICE_FALLBACK`).
 
 ## Testing
 

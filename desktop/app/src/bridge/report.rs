@@ -346,18 +346,40 @@ impl qobject::Report {
     }
 }
 
+/// The report service's addresses, remembering whichever one worked for this run.
+static SERVICE: send::ServicePool = send::ServicePool::new(send::REPORT_SERVICES);
+
+fn classify_http(result: Result<(u16, Vec<u8>), String>) -> send::Attempt<(u16, Vec<u8>), String> {
+    match result {
+        Ok((0, _)) => send::Attempt::ConnectError("no status".into()),
+        Ok(response) => send::Attempt::Response(response),
+        Err(e)
+            if matches!(e.as_str(), "too large" | "only https" | "bad header")
+                || e.starts_with("curl isn't available") =>
+        {
+            send::Attempt::OtherError(e)
+        }
+        Err(e) => send::Attempt::ConnectError(e),
+    }
+}
+
+fn service_post(path: &str, proof: &str, body: &[u8], limit: usize) -> Result<(u16, Vec<u8>), String> {
+    SERVICE.call(path, |url| {
+        classify_http(crate::platform::http::post_json(url, &[("X-Proof", proof)], body, limit))
+    })
+}
+
+fn service_get(path: &str, limit: usize) -> Result<(u16, Vec<u8>), String> {
+    SERVICE.call(path, |url| classify_http(crate::platform::http::get_status(url, limit)))
+}
+
 /// Sends the person's reply to report `rid`; what happened, for the UI:
 /// "sent", "limited", "later" or "refused". Blocking.
 pub fn reply(rid: &str, text: &str) -> &'static str {
     let dir = diag_dir();
     let Some(sent) = send::sent(&dir, now()).into_iter().find(|s| s.rid == rid) else { return "refused" };
     let Some(request) = send::reply_request(&sent, text, now()) else { return "refused" };
-    let answer = match crate::platform::http::post_json(
-        &request.url,
-        &[("X-Proof", &request.proof)],
-        request.body.as_bytes(),
-        4096,
-    ) {
+    let answer = match service_post(&request.path, &request.proof, request.body.as_bytes(), 4096) {
         Ok((status, _)) => send::ReplyAnswer::read(status),
         Err(e) => {
             tracing::info!(error = e, "the reply couldn't be sent");
@@ -518,13 +540,7 @@ impl qobject::Report {
 /// is checked for replies later. `None` when the service couldn't be
 /// reached.
 fn deliver(outgoing: &Outgoing, follow: bool) -> Option<Answer> {
-    let url = format!("{}/v1/report", send::REPORT_SERVICE);
-    let answer = match crate::platform::http::post_json(
-        &url,
-        &[("X-Proof", &outgoing.proof)],
-        outgoing.body.as_bytes(),
-        16 * 1024,
-    ) {
+    let answer = match service_post("/v1/report", &outgoing.proof, outgoing.body.as_bytes(), 16 * 1024) {
         Ok((status, body)) => Answer::read(status, &body),
         Err(e) => {
             tracing::info!(error = e, "the report service can't be reached");
@@ -580,9 +596,8 @@ pub fn follow_up() {
         }
     }
     for queued in send::sent(&dir, now()).into_iter().filter(|s| s.issue.is_none()) {
-        let url = format!("{}/v1/report/{}", send::REPORT_SERVICE, queued.rid);
-        match crate::platform::http::get_status(&url, 4096).map(|(status, body)| Answer::read(status, &body))
-        {
+        let path = format!("/v1/report/{}", queued.rid);
+        match service_get(&path, 4096).map(|(status, body)| Answer::read(status, &body)) {
             Ok(Answer::Filed { issue }) => {
                 send::remember(&dir, Sent { issue: Some(issue), ..queued }, now());
             }
@@ -639,8 +654,7 @@ fn daily_count() {
     };
     // Off (or off for everyone by the packager): nothing goes and no count ID is kept.
     let Some((body, proof)) = usage::due_if(on, &dir, &install, now()) else { return };
-    let url = format!("{}/v1/ping", send::REPORT_SERVICE);
-    match crate::platform::http::post_json(&url, &[("X-Proof", &proof)], body.as_bytes(), 4096) {
+    match service_post("/v1/ping", &proof, body.as_bytes(), 4096) {
         // Counted, or refused for good: either way, not again today.
         Ok((status, _)) if status < 500 && status != 429 => usage::sent(&dir, now()),
         Ok((status, _)) => tracing::info!(code = status, "the daily count wasn't taken"),
@@ -824,7 +838,9 @@ fn now() -> u64 {
 
 #[cfg(test)]
 mod tests {
-    use super::daily_count_allowed;
+    use nectarlink_core::diag::send::{self, Attempt};
+
+    use super::{classify_http, daily_count_allowed};
 
     #[test]
     fn the_daily_count_follows_the_setting_and_the_packager_switch() {
@@ -836,5 +852,61 @@ mod tests {
         assert!(daily_count_allowed(true, Some("".into())));
         assert!(daily_count_allowed(true, Some("0".into())));
         assert!(!daily_count_allowed(false, Some("0".into())));
+    }
+
+    #[test]
+    fn http_classification_separates_responses_from_connection_errors() {
+        assert_eq!(classify_http(Ok((200, vec![1]))), Attempt::Response((200, vec![1])));
+        assert_eq!(classify_http(Ok((400, Vec::new()))), Attempt::Response((400, Vec::new())));
+        assert_eq!(classify_http(Ok((503, Vec::new()))), Attempt::Response((503, Vec::new())));
+        assert_eq!(classify_http(Ok((0, Vec::new()))), Attempt::ConnectError("no status".into()));
+        assert_eq!(classify_http(Err("too large".into())), Attempt::OtherError("too large".into()));
+        assert_eq!(classify_http(Err("only https".into())), Attempt::OtherError("only https".into()));
+        assert_eq!(classify_http(Err("bad header".into())), Attempt::OtherError("bad header".into()));
+        assert_eq!(
+            classify_http(Err("curl isn't available: not found".into())),
+            Attempt::OtherError("curl isn't available: not found".into())
+        );
+        assert_eq!(
+            classify_http(Err("send: The operation timed out (0x80072EE2)".into())),
+            Attempt::ConnectError("send: The operation timed out (0x80072EE2)".into())
+        );
+        assert_eq!(
+            classify_http(Err("curl failed with status exit status: 6".into())),
+            Attempt::ConnectError("curl failed with status exit status: 6".into())
+        );
+    }
+
+    #[test]
+    fn desktop_service_fallback_remembers_working_host_and_keeps_http_errors() {
+        let pool = send::ServicePool::new(send::REPORT_SERVICES);
+        let mut tried = Vec::new();
+        let res = pool.call("/v1/report", |url| {
+            tried.push(url.to_owned());
+            classify_http(if url.starts_with(send::REPORT_SERVICE) {
+                Err("send: The operation timed out (0x80072EE2)".into())
+            } else {
+                Ok((200, b"{}".to_vec()))
+            })
+        });
+        assert_eq!(res, Ok((200, b"{}".to_vec())));
+        assert_eq!(
+            tried,
+            [
+                "https://reports.nectarlink.org/v1/report",
+                "https://nectarlink-reports.nectarlink.workers.dev/v1/report",
+            ]
+        );
+        assert_eq!(pool.preferred(), send::REPORT_SERVICE_FALLBACK);
+
+        // Remembered host is used directly, and an HTTP 500 from it does not fall back.
+        tried.clear();
+        let res = pool.call("/v1/ping", |url| {
+            tried.push(url.to_owned());
+            classify_http(Ok((500, Vec::new())))
+        });
+        assert_eq!(res, Ok((500, Vec::new())));
+        assert_eq!(tried, ["https://nectarlink-reports.nectarlink.workers.dev/v1/ping"]);
+        assert_eq!(pool.preferred(), send::REPORT_SERVICE_FALLBACK);
     }
 }

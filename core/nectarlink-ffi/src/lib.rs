@@ -7074,7 +7074,7 @@ pub fn report_issue_url() -> Option<String> {
     LAST_REPORT.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(core::diag::report::Report::issue_url)
 }
 
-/// A report ready to POST to [`report_service`]`/v1/report`.
+/// A report ready to POST to [`report_services`]`/v1/report`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct OutgoingReport {
     pub rid: String,
@@ -7105,10 +7105,10 @@ impl From<OutgoingReport> for core::diag::send::Outgoing {
     }
 }
 
-/// The report service's address.
+/// The report service's addresses, preferred first.
 #[uniffi::export]
-pub fn report_service() -> String {
-    core::diag::send::REPORT_SERVICE.to_owned()
+pub fn report_services() -> Vec<String> {
+    core::diag::send::REPORT_SERVICES.into_iter().map(str::to_owned).collect()
 }
 
 /// The request for the report made last, with its proof of work. Takes
@@ -7183,7 +7183,7 @@ pub struct CountInstall {
     pub hardware: String,
 }
 
-/// Today's count to POST to `report_service()/v1/ping` (as JSON, with
+/// Today's count to POST to `report_services()/v1/ping` (as JSON, with
 /// `X-Proof`), or null when it went out already today.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct DailyCount {
@@ -7420,10 +7420,10 @@ pub fn report_latest_answer(rid: String, status: u16, body: Vec<u8>) -> Option<R
     answers(vec![latest]).pop()
 }
 
-/// A reply ready to POST to `url` as `application/json`, with `X-Proof`.
+/// A reply ready to POST to `path` on [`report_services`] as `application/json`, with `X-Proof`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct ReportReplyRequest {
-    pub url: String,
+    pub path: String,
     pub body: String,
     pub proof: String,
 }
@@ -7434,7 +7434,7 @@ pub struct ReportReplyRequest {
 pub fn report_reply_request(rid: String, text: String) -> Option<ReportReplyRequest> {
     let sent = core::diag::send::sent(&diag_dir(), now_secs()).into_iter().find(|s| s.rid == rid)?;
     core::diag::send::reply_request(&sent, &text, now_secs()).map(|r| ReportReplyRequest {
-        url: r.url,
+        path: r.path,
         body: r.body,
         proof: r.proof,
     })
