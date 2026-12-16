@@ -1006,9 +1006,19 @@ impl Inner {
     }
 
     fn release_upload_bytes(&self, amount: u64) {
-        let _ = self
-            .total_uploaded_bytes
-            .fetch_update(Ordering::AcqRel, Ordering::Relaxed, |cur| Some(cur.saturating_sub(amount)));
+        let mut cur = self.total_uploaded_bytes.load(Ordering::Relaxed);
+        loop {
+            let next = cur.saturating_sub(amount);
+            match self.total_uploaded_bytes.compare_exchange_weak(
+                cur,
+                next,
+                Ordering::AcqRel,
+                Ordering::Relaxed,
+            ) {
+                Ok(_) => return,
+                Err(actual) => cur = actual,
+            }
+        }
     }
 
     fn upload_space_margin(&self) -> u64 {
@@ -3294,6 +3304,16 @@ mod unix_fs {
         Ok(cur)
     }
 
+    #[allow(clippy::unnecessary_cast)]
+    const S_IFLNK_U32: u32 = libc::S_IFLNK as u32;
+    #[allow(clippy::unnecessary_cast)]
+    const S_IFDIR_U32: u32 = libc::S_IFDIR as u32;
+
+    #[allow(clippy::unnecessary_cast)]
+    fn file_type_bits(st: &libc::stat) -> u32 {
+        (st.st_mode as u32) & (libc::S_IFMT as u32)
+    }
+
     fn fstatat_nofollow(dir_fd: RawFd, name: &str) -> Result<libc::stat, FsError> {
         let c_name = c_segment(name)?;
         // SAFETY: `libc::stat` is plain C data; zeroed is valid before `fstatat` populates it.
@@ -3365,8 +3385,8 @@ mod unix_fs {
     ) -> Result<(), FsError> {
         let dir = open_dir_chain(canon_root, rel_dir)?;
         if let Ok(st) = fstatat_nofollow(dir.as_raw_fd(), dest_name) {
-            let ftype = st.st_mode & libc::S_IFMT;
-            if ftype == libc::S_IFLNK || ftype == libc::S_IFDIR {
+            let ftype = file_type_bits(&st);
+            if ftype == S_IFLNK_U32 || ftype == S_IFDIR_U32 {
                 return Err(FsError::Denied);
             }
         }
@@ -3425,8 +3445,8 @@ mod unix_fs {
     pub(super) fn delete_file(canon_root: &Path, rel_dir: &str, leaf: &str) -> Result<(), FsError> {
         let dir = open_dir_chain(canon_root, rel_dir)?;
         let st = fstatat_nofollow(dir.as_raw_fd(), leaf)?;
-        let ftype = st.st_mode & libc::S_IFMT;
-        if ftype == libc::S_IFLNK || ftype == libc::S_IFDIR {
+        let ftype = file_type_bits(&st);
+        if ftype == S_IFLNK_U32 || ftype == S_IFDIR_U32 {
             return Err(FsError::Denied);
         }
         let c_leaf = c_segment(leaf)?;
@@ -3441,8 +3461,8 @@ mod unix_fs {
     pub(super) fn remove_dir(canon_root: &Path, rel_dir: &str, leaf: &str) -> Result<(), FsError> {
         let dir = open_dir_chain(canon_root, rel_dir)?;
         let st = fstatat_nofollow(dir.as_raw_fd(), leaf)?;
-        let ftype = st.st_mode & libc::S_IFMT;
-        if ftype != libc::S_IFDIR {
+        let ftype = file_type_bits(&st);
+        if ftype != S_IFDIR_U32 {
             return Err(FsError::Denied);
         }
         let c_leaf = c_segment(leaf)?;
@@ -3463,12 +3483,12 @@ mod unix_fs {
     ) -> Result<(), FsError> {
         let src_dir = open_dir_chain(canon_root, src_rel_dir)?;
         let src_st = fstatat_nofollow(src_dir.as_raw_fd(), src_leaf)?;
-        if (src_st.st_mode & libc::S_IFMT) == libc::S_IFLNK {
+        if file_type_bits(&src_st) == S_IFLNK_U32 {
             return Err(FsError::Denied);
         }
         let dst_dir = open_dir_chain(canon_root, dst_rel_dir)?;
         if let Ok(dst_st) = fstatat_nofollow(dst_dir.as_raw_fd(), dst_leaf)
-            && (dst_st.st_mode & libc::S_IFMT) == libc::S_IFLNK
+            && file_type_bits(&dst_st) == S_IFLNK_U32
         {
             return Err(FsError::Denied);
         }
@@ -3499,7 +3519,7 @@ fn verify_windows_file_handle(
         Foundation::HANDLE,
         Storage::FileSystem::{
             BY_HANDLE_FILE_INFORMATION, FILE_NAME_NORMALIZED, GetFileInformationByHandle,
-            GetFinalPathNameByHandleW, VOLUME_NAME_DOS,
+            GetFinalPathNameByHandleW,
         },
     };
     const FILE_ATTRIBUTE_DIRECTORY: u32 = 0x0010;
@@ -3516,7 +3536,9 @@ fn verify_windows_file_handle(
         return Err(FsError::Denied);
     }
 
-    let flags = FILE_NAME_NORMALIZED | VOLUME_NAME_DOS;
+    // Both FILE_NAME_NORMALIZED and VOLUME_NAME_DOS are 0 (normalized DOS path);
+    // GETFINALPATHNAMEBYHANDLE_FLAGS does not implement BitOr in windows 0.101.
+    let flags = FILE_NAME_NORMALIZED;
     let mut buf = vec![0u16; 512];
     let len = loop {
         // SAFETY: `handle` is live and `buf` is a writable UTF-16 buffer.

@@ -144,7 +144,9 @@ QtObject {
     function runCommandPalette(id) { lastCommandPaletteRun = id }
     function searchCommandPalette(query) {}
     property string copied: ""
+    property string copiedSecret: ""
     function copyText(text) { copied = text }
+    function copySecret(text) { copiedSecret = text }
     function checkForUpdates() {}
     // How many times the Connection Doctor was opened.
     property int doctorRuns: 0

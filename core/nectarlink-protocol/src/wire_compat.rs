@@ -640,6 +640,44 @@ fn call_states(rng: &mut Rng) -> Result<Vec<crate::messages::CallState>, String>
     Ok(out)
 }
 
+fn storage_ftp_infos(_rng: &mut Rng) -> Result<Vec<crate::messages::StorageFtpInfo>, String> {
+    let fp = "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789".to_owned();
+    let mut out = Vec::new();
+    for i in 0..SAMPLES_PER_TYPE {
+        let require_tls = i % 2 == 0;
+        let scheme = if require_tls { "ftpes" } else { "ftp" };
+        let port = if i % 3 == 0 { 2121 } else { 21000 + i as u16 };
+        let hosts = if i % 4 == 0 {
+            vec!["192.168.1.15".to_owned(), "10.0.0.5".to_owned()]
+        } else {
+            vec!["192.168.1.15".to_owned()]
+        };
+        let username = format!("nl_u{i:05}");
+        let password = format!("PassSecret{i:06}");
+        let urls = hosts.iter().map(|h| format!("{scheme}://{username}:{password}@{h}:{port}")).collect();
+        let (passive_start, passive_end) = if i % 3 == 1 { (0, 0) } else { (53330, 53345) };
+        let cert_fingerprint = if require_tls && i % 4 != 2 { fp.clone() } else { String::new() };
+        let folders = if i % 3 == 2 { Vec::new() } else { vec!["Photos".to_owned(), "Docs".to_owned()] };
+        let sample = crate::messages::StorageFtpInfo {
+            hosts,
+            port,
+            username,
+            password,
+            urls,
+            require_tls,
+            cert_fingerprint,
+            passive_start,
+            passive_end,
+            folders,
+        };
+        if !sample.is_valid() {
+            return Err(format!("StorageFtpInfo sample {i} failed is_valid()"));
+        }
+        out.push(sample);
+    }
+    Ok(out)
+}
+
 fn toggle_sets(rng: &mut Rng) -> Result<Vec<PhoneToggleSet>, String> {
     let values = toggle_values(rng)?;
     Ok(values
@@ -727,7 +765,9 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         DeckTile, DeckPage, DeckLayout, AudioOutputDevice, DeckState,
         DeckImageGet, DeckImage, DeckPress, PcAudioSet, PcRadioSet, StorageList, StorageEntry, StorageEntries,
         StorageRead, StorageReadMeta, StorageWriteOffer, StorageWriteAccept, StorageWriteDone, StorageMkdir,
-        StorageRename, StorageDelete, StorageChanged, StorageThumb, StorageThumbData, DiagAsk, DiagFacts, DiagDay, DiagCrash, DiagLogState,
+        StorageRename, StorageDelete, StorageChanged, StorageThumb, StorageThumbData, StorageFtpInfoRequest,
+        StorageFtpInfo => storage_ftp_infos,
+        DiagAsk, DiagFacts, DiagDay, DiagCrash, DiagLogState,
         DiagPart, DiagLog, UnlockEnroll, UnlockWrapped, UnlockRequest, UnlockRelease, UnlockForget,
         LinuxUnlockEnroll, LinuxUnlockEnrolled, LinuxUnlockChallenge, LinuxUnlockSigned, LinuxUnlockForget,
         ProximityGates, ProximityState, ProximityWatch, PcBeaconState, LinkTestAsk, LinkTestDone,
