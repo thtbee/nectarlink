@@ -953,17 +953,14 @@ impl FtpServer {
                 tracing::warn!("can't build regenerated FTPS TLS config");
                 return;
             };
-            let epoch2 = {
+            {
                 let mut state = inner.lock_state();
                 if state.tls_rotation_gen != rot_gen || state.ended.is_some() {
                     return;
                 }
                 state.tls_config = new_tls.config;
                 state.cert_fingerprint = new_tls.fingerprint;
-                state.last_activity = Instant::now();
-                std::mem::replace(&mut state.session_epoch, CancellationToken::new())
-            };
-            epoch2.cancel();
+            }
             tracing::info!("LAN FTP TLS certificate rotated");
             (inner.notify)();
         });
@@ -1591,6 +1588,11 @@ struct SessionState {
     /// Per-control-connection random token embedded in TLS resumption tickets
     /// so FTPS data channels must resume this exact control connection's TLS session.
     control_tls_token: Option<[u8; 16]>,
+    /// The `ServerConfig` used when upgrading this control connection via
+    /// `AUTH TLS`, kept so data-channel resumption stays consistent even if a
+    /// background certificate rotation installs a new `ServerConfig` for future
+    /// connections.
+    control_tls_config: Option<Arc<ServerConfig>>,
     rest_offset: u64,
     rename_from: Option<String>,
     passive: Option<TcpListener>,
@@ -1608,6 +1610,7 @@ impl SessionState {
             pbsz_set: false,
             data_tls: false,
             control_tls_token: None,
+            control_tls_config: None,
             rest_offset: 0,
             rename_from: None,
             passive: None,
@@ -1672,10 +1675,12 @@ impl SessionState {
         };
         drop(listener);
         if self.data_tls {
-            let Some(expected_token) = self.control_tls_token else {
+            let (Some(expected_token), Some(tls_config)) =
+                (self.control_tls_token, self.control_tls_config.clone())
+            else {
                 return Err((425, "Control channel TLS session required"));
             };
-            let acceptor = TlsAcceptor::from(inner.tls_config());
+            let acceptor = TlsAcceptor::from(tls_config);
             let tls = tokio::time::timeout(
                 TLS_HANDSHAKE_TIMEOUT,
                 acceptor.accept_with(tcp, |conn| conn.set_resumption_data(&expected_token)),
@@ -1881,7 +1886,8 @@ async fn handle_connection(
                     break;
                 };
                 let token: [u8; 16] = rand::random();
-                let acceptor = TlsAcceptor::from(inner.tls_config());
+                let tls_config = inner.tls_config();
+                let acceptor = TlsAcceptor::from(tls_config.clone());
                 let handshake_timeout =
                     TLS_HANDSHAKE_TIMEOUT.min(pre_auth_deadline.saturating_duration_since(Instant::now()));
                 match tokio::time::timeout(
@@ -1898,6 +1904,7 @@ async fn handle_connection(
                         sess.pbsz_set = false;
                         sess.data_tls = false;
                         sess.control_tls_token = Some(token);
+                        sess.control_tls_config = Some(tls_config);
                         sess.passive = None;
                         tracing::info!(kind = address_kind(peer_ip), "FTP control channel upgraded to TLS");
                     }
@@ -5711,18 +5718,39 @@ mod tests {
         assert!(send_cmd(&mut ctrl, "REST 10").await.starts_with("350 "));
         assert!(send_cmd(&mut ctrl, "STOR /Writable/ok.bin").await.starts_with("504 "));
 
-        // Rotating credentials disconnects existing sessions and rejects old creds.
+        // Rotating credentials disconnects existing sessions and rejects old creds
+        // immediately without disconnecting newly opened sessions when background
+        // certificate regeneration finishes.
         let old_user = status.username.clone();
         let old_pass = status.password.clone();
         server.rotate_credentials();
         let new_status = server.status();
         assert_ne!(old_pass, new_status.password);
 
+        // Old session must be disconnected promptly.
+        let mut old_line = String::new();
+        let _ = ctrl.get_mut().write_all(b"NOOP\r\n").await;
+        let _ = ctrl.get_mut().flush().await;
+        let old_n = tokio::time::timeout(Duration::from_secs(2), ctrl.read_line(&mut old_line))
+            .await
+            .expect("old session should disconnect promptly")
+            .unwrap_or(0);
+        assert_eq!(old_n, 0, "pre-rotation session must be disconnected, got `{old_line}`");
+
         let tcp2 = TcpStream::connect((Ipv4Addr::LOCALHOST, new_status.port)).await.unwrap();
         let mut ctrl2 = BufReader::new(tcp2);
-        assert!(read_reply(&mut ctrl2).await.starts_with("220 "));
-        assert!(send_cmd(&mut ctrl2, &format!("USER {old_user}")).await.starts_with("331 "));
-        assert!(send_cmd(&mut ctrl2, &format!("PASS {old_pass}")).await.starts_with("530 "));
+        let greet = read_reply(&mut ctrl2).await;
+        assert!(greet.starts_with("220 "), "expected 220 greeting, got `{greet}`");
+        let user_reply = send_cmd(&mut ctrl2, &format!("USER {old_user}")).await;
+        assert!(user_reply.starts_with("331 "), "expected 331 for old user, got `{user_reply}`");
+        let pass_reply = send_cmd(&mut ctrl2, &format!("PASS {old_pass}")).await;
+        assert!(pass_reply.starts_with("530 "), "expected 530 for old password, got `{pass_reply}`");
+
+        // New credentials work on the same post-rotation connection.
+        let new_user_reply = send_cmd(&mut ctrl2, &format!("USER {}", new_status.username)).await;
+        assert!(new_user_reply.starts_with("331 "), "expected 331 for new user, got `{new_user_reply}`");
+        let new_pass_reply = send_cmd(&mut ctrl2, &format!("PASS {}", new_status.password)).await;
+        assert!(new_pass_reply.starts_with("230 "), "expected 230 for new password, got `{new_pass_reply}`");
 
         server.stop();
     }
