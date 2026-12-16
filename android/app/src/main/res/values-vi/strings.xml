@@ -462,6 +462,12 @@
     <string name="gamepad_failed">Không cắm được tay cầm vào %1$s</string>
     <string name="gamepad_driver_title">%1$s cần trình điều khiển tay cầm</string>
     <string name="gamepad_driver_text">Cài ViGEmBus trên %1$s rồi thử lại. Trò chơi sẽ thấy một tay cầm Xbox.</string>
+    <string name="gamepad_hide_controls">Ẩn điều khiển</string>
+    <string name="gamepad_show_controls">Hiện điều khiển</string>
+    <string name="gamepad_controller_connected">Đã kết nối tay cầm</string>
+    <string name="gamepad_auto_hide">Tự động ẩn</string>
+    <string name="settings_gamepad_auto_hide">Tự động ẩn điều khiển khi dùng tay cầm</string>
+    <string name="settings_gamepad_auto_hide_hint">Ẩn các nút trên màn hình khi bạn dùng tay cầm đã kết nối</string>
 <string name="remote_air_no_gyro_title">Điện thoại này không có con quay hồi chuyển</string>
 <string name="remote_air_no_gyro_text">Air Mouse dùng con quay hồi chuyển để theo dõi cách bạn nghiêng điện thoại. Hãy dùng chế độ Touchpad thay thế.</string>
 <string name="remote_scroll_strip">Con lăn cuộn: kéo lên hoặc xuống để cuộn trên PC</string>
@@ -520,6 +526,7 @@
 <string name="pc_mirror_viewport_desc">Màn hình %1$s</string>
 <string name="pc_mirror_viewport_desc_mouse">Màn hình %1$s, chế độ con trỏ chuột</string>
 <string name="pc_mirror_show_controls">Hiện điều khiển</string>
+    <string name="pc_mirror_hide_controls">Ẩn điều khiển</string>
 <string name="pc_mirror_mode_touch">Chạm</string>
 <string name="pc_mirror_mode_mouse">Chuột</string>
 <string name="pc_mirror_mode_touch_desc">Điều khiển: chạm. Nhấn để dùng con trỏ chuột</string>

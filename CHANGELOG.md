@@ -8,6 +8,16 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Use a controller attached to your phone on the PC, and hide on-screen controls.** A USB-C clip-on
+  controller (such as a Backbone, Razer Kishi or Redragon) or Bluetooth gamepad plugged into your
+  phone now works as the PC's Xbox controller in **Gamepad** and while viewing your PC's screen,
+  with analog sticks and triggers, dead zones, disconnect cleanup, and controller Back/Select/Home
+  keys handled without closing the screen. Both **Gamepad** and the full-screen PC screen viewer now
+  have a **Hide controls** button to clear the screen for immersion, with a faint top-edge handle to
+  bring them back and an optional **Auto-hide controls with controller** setting under **Settings ›
+  Screen and control**. Works with existing PCs that support Gamepad. Thanks to
+  [@ehsanishappytoflow-web](https://github.com/ehsanishappytoflow-web) for the idea
+  ([#1308](https://github.com/thtbee/nectarlink/issues/1308)).
 - **See your PC's webcam on your phone.** On a Linux PC with a webcam, the phone's **Webcam**
   screen now goes both ways: pick **PC → Phone** and tap **View PC webcam** to watch it over the
   same encrypted connection, at home or away. The PC asks the first time, and **Share PC webcam to

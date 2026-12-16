@@ -478,6 +478,12 @@
     <string name="gamepad_failed">Nie udało się podłączyć kontrolera do %1$s</string>
     <string name="gamepad_driver_title">%1$s potrzebuje sterownika kontrolera</string>
     <string name="gamepad_driver_text">Zainstaluj ViGEmBus na %1$s i spróbuj ponownie. Gry zobaczą kontroler Xbox.</string>
+    <string name="gamepad_hide_controls">Ukryj sterowanie</string>
+    <string name="gamepad_show_controls">Pokaż sterowanie</string>
+    <string name="gamepad_controller_connected">Kontroler podłączony</string>
+    <string name="gamepad_auto_hide">Ukrywaj automatycznie</string>
+    <string name="settings_gamepad_auto_hide">Ukrywaj sterowanie z kontrolerem</string>
+    <string name="settings_gamepad_auto_hide_hint">Ukrywa przyciski na ekranie podczas korzystania z podłączonego kontrolera</string>
     <string name="remote_air_no_gyro_title">Ten telefon nie ma żyroskopu</string>
     <string name="remote_air_no_gyro_text">Mysz powietrzna korzysta z żyroskopu, aby śledzić przechylenie telefonu. Zamiast tego użyj trybu touchpada.</string>
     <string name="remote_scroll_strip">Kółko przewijania: przeciągnij w górę lub w dół, aby przewijać na komputerze</string>
@@ -536,6 +542,7 @@
     <string name="pc_mirror_viewport_desc">Ekran %1$s</string>
     <string name="pc_mirror_viewport_desc_mouse">Ekran %1$s, tryb kursora myszy</string>
     <string name="pc_mirror_show_controls">Pokaż sterowanie</string>
+    <string name="pc_mirror_hide_controls">Ukryj sterowanie</string>
     <string name="pc_mirror_mode_touch">Dotyk</string>
     <string name="pc_mirror_mode_mouse">Mysz</string>
     <string name="pc_mirror_mode_touch_desc">Sterowanie: dotyk. Dotknij, aby użyć kursora myszy</string>

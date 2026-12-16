@@ -468,6 +468,12 @@
     <string name="gamepad_failed">%1$s cihazına kumanda bağlanamadı</string>
     <string name="gamepad_driver_title">%1$s için kumanda sürücüsü gerekiyor</string>
     <string name="gamepad_driver_text">%1$s cihazına ViGEmBus yükleyip tekrar deneyin. Oyunlar bir Xbox kumandası görecek.</string>
+    <string name="gamepad_hide_controls">Kontrolleri gizle</string>
+    <string name="gamepad_show_controls">Kontrolleri göster</string>
+    <string name="gamepad_controller_connected">Kumanda bağlandı</string>
+    <string name="gamepad_auto_hide">Otomatik gizle</string>
+    <string name="settings_gamepad_auto_hide">Kumanda ile kontrolleri otomatik gizle</string>
+    <string name="settings_gamepad_auto_hide_hint">Bağlı bir oyun kumandası kullandığınızda ekrandaki düğmeleri gizler</string>
     <string name="remote_air_no_gyro_title">Bu telefonda jiroskop yok</string>
     <string name="remote_air_no_gyro_text">Air mouse, telefonu nasıl eğdiğinizi izlemek için jiroskop kullanır. Bunun yerine Dokunmatik yüzey modunu kullanın.</string>
     <string name="remote_scroll_strip">Kaydırma tekerleği: bilgisayarda kaydırmak için yukarı veya aşağı sürükleyin</string>
@@ -526,6 +532,7 @@
     <string name="pc_mirror_viewport_desc">%1$s ekranı</string>
     <string name="pc_mirror_viewport_desc_mouse">%1$s ekranı, fare işaretçisi modu</string>
     <string name="pc_mirror_show_controls">Kontrolleri göster</string>
+    <string name="pc_mirror_hide_controls">Kontrolleri gizle</string>
     <string name="pc_mirror_mode_touch">Dokunma</string>
     <string name="pc_mirror_mode_mouse">Fare</string>
     <string name="pc_mirror_mode_touch_desc">Kontrol: dokunma. Fare işaretçisi kullanmak için dokunun</string>

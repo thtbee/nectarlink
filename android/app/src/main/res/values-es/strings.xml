@@ -475,6 +475,12 @@
     <string name="gamepad_failed">No se pudo conectar un mando a %1$s</string>
     <string name="gamepad_driver_title">%1$s necesita un controlador para mandos</string>
     <string name="gamepad_driver_text">Instala ViGEmBus en %1$s y vuelve a intentarlo. Los juegos verán un mando de Xbox.</string>
+    <string name="gamepad_hide_controls">Ocultar controles</string>
+    <string name="gamepad_show_controls">Mostrar controles</string>
+    <string name="gamepad_controller_connected">Mando conectado</string>
+    <string name="gamepad_auto_hide">Ocultar automáticamente</string>
+    <string name="settings_gamepad_auto_hide">Ocultar controles automáticamente con mando</string>
+    <string name="settings_gamepad_auto_hide_hint">Oculta los botones en pantalla al usar un mando conectado</string>
     <string name="remote_air_no_gyro_title">No hay giroscopio en este teléfono</string>
     <string name="remote_air_no_gyro_text">El ratón aéreo utiliza un giroscopio para detectar la inclinación del teléfono. Utiliza el modo Panel táctil.</string>
     <string name="remote_scroll_strip">Rueda de desplazamiento: arrastra hacia arriba o abajo para desplazarte en el PC</string>
@@ -533,6 +539,7 @@
     <string name="pc_mirror_viewport_desc">Pantalla de %1$s</string>
     <string name="pc_mirror_viewport_desc_mouse">Pantalla de %1$s, modo puntero de ratón</string>
     <string name="pc_mirror_show_controls">Mostrar controles</string>
+    <string name="pc_mirror_hide_controls">Ocultar controles</string>
     <string name="pc_mirror_mode_touch">Táctil</string>
     <string name="pc_mirror_mode_mouse">Ratón</string>
     <string name="pc_mirror_mode_touch_desc">Control: táctil. Toca para usar un puntero de ratón</string>

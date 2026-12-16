@@ -454,6 +454,12 @@
     <string name="gamepad_failed">无法将手柄连接到 %1$s</string>
     <string name="gamepad_driver_title">%1$s 需要手柄驱动程序</string>
     <string name="gamepad_driver_text">请在 %1$s 上安装 ViGEmBus，然后重试。游戏会将其识别为 Xbox 手柄。</string>
+    <string name="gamepad_hide_controls">隐藏控制按钮</string>
+    <string name="gamepad_show_controls">显示控制按钮</string>
+    <string name="gamepad_controller_connected">已连接手柄</string>
+    <string name="gamepad_auto_hide">自动隐藏</string>
+    <string name="settings_gamepad_auto_hide">使用手柄时自动隐藏控制按钮</string>
+    <string name="settings_gamepad_auto_hide_hint">使用已连接的游戏手柄时隐藏屏幕上的按钮</string>
     <string name="remote_air_no_gyro_title">本手机没有陀螺仪</string>
     <string name="remote_air_no_gyro_text">空中鼠标依靠陀螺仪跟随手机的倾斜角度。请改用触控板模式。</string>
     <string name="remote_scroll_strip">滚轮：上下拖动即可在电脑上滚动</string>
@@ -512,6 +518,7 @@
     <string name="pc_mirror_viewport_desc">%1$s 屏幕</string>
     <string name="pc_mirror_viewport_desc_mouse">%1$s 屏幕，鼠标指针模式</string>
     <string name="pc_mirror_show_controls">显示控制栏</string>
+    <string name="pc_mirror_hide_controls">隐藏控制栏</string>
     <string name="pc_mirror_mode_touch">触控</string>
     <string name="pc_mirror_mode_mouse">鼠标</string>
     <string name="pc_mirror_mode_touch_desc">控制方式：触控。点按切换为鼠标指针</string>

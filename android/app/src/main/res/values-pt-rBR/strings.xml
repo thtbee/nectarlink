@@ -469,6 +469,12 @@
     <string name="gamepad_failed">Não foi possível conectar um controle a %1$s</string>
     <string name="gamepad_driver_title">%1$s precisa de um driver de controle</string>
     <string name="gamepad_driver_text">Instale o ViGEmBus em %1$s e tente de novo. Os jogos verão um controle de Xbox.</string>
+    <string name="gamepad_hide_controls">Ocultar controles</string>
+    <string name="gamepad_show_controls">Mostrar controles</string>
+    <string name="gamepad_controller_connected">Controle conectado</string>
+    <string name="gamepad_auto_hide">Ocultar automaticamente</string>
+    <string name="settings_gamepad_auto_hide">Ocultar controles automaticamente com controle</string>
+    <string name="settings_gamepad_auto_hide_hint">Oculta os botões na tela quando você usa um controle conectado</string>
     <string name="remote_air_no_gyro_title">Este celular não tem giroscópio</string>
     <string name="remote_air_no_gyro_text">O mouse aéreo usa o giroscópio para acompanhar a inclinação do celular. Use o modo Touchpad.</string>
     <string name="remote_scroll_strip">Roda de rolagem: arraste para cima ou para baixo para rolar no PC</string>
@@ -527,6 +533,7 @@
     <string name="pc_mirror_viewport_desc">Tela %1$s</string>
     <string name="pc_mirror_viewport_desc_mouse">Tela %1$s, modo ponteiro de mouse</string>
     <string name="pc_mirror_show_controls">Mostrar controles</string>
+    <string name="pc_mirror_hide_controls">Ocultar controles</string>
     <string name="pc_mirror_mode_touch">Toque</string>
     <string name="pc_mirror_mode_mouse">Mouse</string>
     <string name="pc_mirror_mode_touch_desc">Controle: toque. Toque para usar um ponteiro de mouse</string>

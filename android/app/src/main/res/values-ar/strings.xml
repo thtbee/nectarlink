@@ -474,6 +474,12 @@
     <string name="gamepad_failed">تعذّر توصيل يد تحكم بـ %1$s</string>
     <string name="gamepad_driver_title">يحتاج %1$s إلى برنامج تشغيل ليد التحكم</string>
     <string name="gamepad_driver_text">ثبّت ViGEmBus على %1$s، ثم حاول مرة أخرى. ستتعرف الألعاب هناك على يد تحكم Xbox.</string>
+    <string name="gamepad_hide_controls">إخفاء عناصر التحكم</string>
+    <string name="gamepad_show_controls">إظهار عناصر التحكم</string>
+    <string name="gamepad_controller_connected">تم توصيل يد التحكم</string>
+    <string name="gamepad_auto_hide">إخفاء تلقائي</string>
+    <string name="settings_gamepad_auto_hide">إخفاء عناصر التحكم تلقائياً مع يد التحكم</string>
+    <string name="settings_gamepad_auto_hide_hint">إخفاء الأزرار على الشاشة عند استخدام يد تحكم متصلة</string>
     <string name="remote_air_no_gyro_title">لا يوجد جيروسكوب على هذا الهاتف</string>
     <string name="remote_air_no_gyro_text">يستخدم الماوس الهوائي الجيروسكوب لتتبع إمالتك للهاتف. استخدم وضع لوحة اللمس بدلاً من ذلك.</string>
     <string name="remote_scroll_strip">عجلة التمرير: اسحب لأعلى أو لأسفل للتمرير على الكمبيوتر</string>
@@ -532,6 +538,7 @@
     <string name="pc_mirror_viewport_desc">شاشة %1$s</string>
     <string name="pc_mirror_viewport_desc_mouse">شاشة %1$s، وضع مؤشر الماوس</string>
     <string name="pc_mirror_show_controls">إظهار عناصر التحكم</string>
+    <string name="pc_mirror_hide_controls">إخفاء عناصر التحكم</string>
     <string name="pc_mirror_mode_touch">لمس</string>
     <string name="pc_mirror_mode_mouse">الماوس</string>
     <string name="pc_mirror_mode_touch_desc">التحكم: اللمس. انقر لاستخدام مؤشر الماوس</string>

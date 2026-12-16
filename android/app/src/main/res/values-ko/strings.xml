@@ -467,6 +467,12 @@
     <string name="gamepad_failed">%1$s에 컨트롤러를 연결할 수 없습니다</string>
     <string name="gamepad_driver_title">%1$s에 컨트롤러 드라이버가 필요합니다</string>
     <string name="gamepad_driver_text">%1$s에 ViGEmBus를 설치한 다음 다시 시도하세요. PC의 게임에서는 Xbox 컨트롤러로 인식됩니다.</string>
+    <string name="gamepad_hide_controls">컨트롤 숨기기</string>
+    <string name="gamepad_show_controls">컨트롤 표시</string>
+    <string name="gamepad_controller_connected">컨트롤러 연결됨</string>
+    <string name="gamepad_auto_hide">자동 숨김</string>
+    <string name="settings_gamepad_auto_hide">컨트롤러 사용 시 컨트롤 자동 숨김</string>
+    <string name="settings_gamepad_auto_hide_hint">연결된 게임 컨트롤러를 사용할 때 화면의 버튼을 숨깁니다</string>
     <string name="remote_air_no_gyro_title">이 휴대폰에는 자이로스코프가 없습니다</string>
     <string name="remote_air_no_gyro_text">에어 마우스는 자이로스코프로 휴대폰의 기울기를 감지합니다. 대신 터치패드 모드를 사용하세요.</string>
     <string name="remote_scroll_strip">스크롤 휠: 위아래로 드래그하여 PC에서 스크롤</string>
@@ -525,6 +531,7 @@
     <string name="pc_mirror_viewport_desc">%1$s 화면</string>
     <string name="pc_mirror_viewport_desc_mouse">%1$s 화면, 마우스 포인터 모드</string>
     <string name="pc_mirror_show_controls">컨트롤 표시</string>
+    <string name="pc_mirror_hide_controls">컨트롤 숨기기</string>
     <string name="pc_mirror_mode_touch">터치</string>
     <string name="pc_mirror_mode_mouse">마우스</string>
     <string name="pc_mirror_mode_touch_desc">제어: 터치. 탭하여 마우스 포인터 사용</string>

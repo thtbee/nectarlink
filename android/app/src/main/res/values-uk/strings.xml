@@ -478,6 +478,12 @@
     <string name="gamepad_failed">Не вдалося підключити контролер до %1$s</string>
     <string name="gamepad_driver_title">%1$s потребує драйвера контролера</string>
     <string name="gamepad_driver_text">Встановіть ViGEmBus на %1$s і спробуйте ще раз. Ігри там бачитимуть контролер Xbox.</string>
+    <string name="gamepad_hide_controls">Сховати елементи керування</string>
+    <string name="gamepad_show_controls">Показати елементи керування</string>
+    <string name="gamepad_controller_connected">Контролер підключено</string>
+    <string name="gamepad_auto_hide">Автоприховування</string>
+    <string name="settings_gamepad_auto_hide">Ховати кнопки з підключеним контролером</string>
+    <string name="settings_gamepad_auto_hide_hint">Ховати екранні кнопки, коли ви користуєтеся підключеним геймпадом</string>
     <string name="remote_air_no_gyro_title">На цьому телефоні немає гіроскопа</string>
     <string name="remote_air_no_gyro_text">Повітряна миша стежить за нахилом телефона за допомогою гіроскопа. Скористайтеся режимом «Тачпад».</string>
     <string name="remote_scroll_strip">Коліщатко прокручування: проведіть вгору або вниз, щоб прокручувати на ПК</string>
@@ -536,6 +542,7 @@
     <string name="pc_mirror_viewport_desc">Екран %1$s</string>
     <string name="pc_mirror_viewport_desc_mouse">Екран %1$s, режим вказівника миші</string>
     <string name="pc_mirror_show_controls">Показати елементи керування</string>
+    <string name="pc_mirror_hide_controls">Сховати елементи керування</string>
     <string name="pc_mirror_mode_touch">Дотик</string>
     <string name="pc_mirror_mode_mouse">Миша</string>
     <string name="pc_mirror_mode_touch_desc">Керування: дотик. Натисніть, щоб використовувати вказівник миші</string>

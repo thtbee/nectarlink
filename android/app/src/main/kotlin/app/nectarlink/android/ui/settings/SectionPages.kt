@@ -47,6 +47,7 @@ import app.nectarlink.android.notifications.BatteryLimits
 import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.ui.SCREEN_RESOLUTIONS
 import app.nectarlink.android.ui.rememberScreenFrameRates
+import app.nectarlink.android.ui.remote.GamepadPrefs
 import app.nectarlink.android.ui.remote.PcPenPrefs
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.launchDisclosed
@@ -371,6 +372,14 @@ private fun ScreenPage(env: SettingsEnv) {
             valueText = stringResource(R.string.settings_touchpad_sensitivity_value, env.touchpadSensitivity),
             range = 0.5f..2.5f,
             onChange = env.onTouchpadSensitivity,
+        )
+        val autoHideGamepad by remember(context) { GamepadPrefs.autoHideControls(context) }.collectAsStateWithLifecycle()
+        SwitchRow(
+            key = SettingRow.GAMEPAD_AUTO_HIDE.key,
+            title = stringResource(R.string.settings_gamepad_auto_hide),
+            hint = stringResource(R.string.settings_gamepad_auto_hide_hint),
+            checked = autoHideGamepad,
+            onCheckedChange = { GamepadPrefs.setAutoHideControls(context, it) },
         )
         // The stylus as the PC's pen (#1247): only on a phone or tablet that has (or had) one.
         if (env.rowContext.stylus) {

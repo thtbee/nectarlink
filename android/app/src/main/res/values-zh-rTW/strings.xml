@@ -454,6 +454,12 @@
     <string name="gamepad_failed">無法將遊戲手把連線到 %1$s</string>
     <string name="gamepad_driver_title">%1$s 需要遊戲手把驅動程式</string>
     <string name="gamepad_driver_text">請在 %1$s 上安裝 ViGEmBus，然後重試。遊戲會將其辨識為 Xbox 遊戲手把。</string>
+    <string name="gamepad_hide_controls">隱藏控制按鈕</string>
+    <string name="gamepad_show_controls">顯示控制按鈕</string>
+    <string name="gamepad_controller_connected">已連接遊戲手把</string>
+    <string name="gamepad_auto_hide">自動隱藏</string>
+    <string name="settings_gamepad_auto_hide">使用遊戲手把時自動隱藏控制按鈕</string>
+    <string name="settings_gamepad_auto_hide_hint">使用已連接的遊戲手把時隱藏螢幕上的按鈕</string>
     <string name="remote_air_no_gyro_title">本手機沒有陀螺儀</string>
     <string name="remote_air_no_gyro_text">空中滑鼠依靠陀螺儀跟隨手機的傾斜角度。請改用觸控板模式。</string>
     <string name="remote_scroll_strip">滾輪：上下拖曳即可在電腦上捲動</string>
@@ -512,6 +518,7 @@
     <string name="pc_mirror_viewport_desc">%1$s 螢幕</string>
     <string name="pc_mirror_viewport_desc_mouse">%1$s 螢幕，滑鼠指標模式</string>
     <string name="pc_mirror_show_controls">顯示控制列</string>
+    <string name="pc_mirror_hide_controls">隱藏控制列</string>
     <string name="pc_mirror_mode_touch">觸控</string>
     <string name="pc_mirror_mode_mouse">滑鼠</string>
     <string name="pc_mirror_mode_touch_desc">控制方式：觸控。輕觸切換為滑鼠指標</string>

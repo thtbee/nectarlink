@@ -228,6 +228,13 @@ internal enum class SettingRow(
     RESOLUTION("screen.res", sec(SettingsSection.SCREEN), R.string.webcam_resolution_label, words = "480p 720p 1080p 1440p"),
     FRAME_RATE("screen.fps", sec(SettingsSection.SCREEN), R.string.pc_mirror_frame_rate, words = "FPS 15 30 60 90"),
     TOUCHPAD("screen.touch", sec(SettingsSection.SCREEN), R.string.settings_touchpad_sensitivity),
+    GAMEPAD_AUTO_HIDE(
+        "screen.gamepadAutoHide",
+        sec(SettingsSection.SCREEN),
+        R.string.settings_gamepad_auto_hide,
+        R.string.settings_gamepad_auto_hide_hint,
+        "gamepad controller backbone",
+    ),
     STYLUS("screen.stylus", sec(SettingsSection.SCREEN), R.string.settings_stylus, R.string.settings_stylus_use_as_pen_hint, "S Pen", RowGate.STYLUS),
     HIDE_KEYBOARD("screen.kb", sec(SettingsSection.SCREEN), R.string.settings_hide_phone_keyboard, R.string.settings_hide_phone_keyboard_hint, "IME"),
     PERM_DND("perm.dnd", sec(SettingsSection.SCREEN), R.string.dnd_access_title, words = "DND"),

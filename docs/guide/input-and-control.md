@@ -70,7 +70,8 @@ With **Share PC screen to phone** and **Remote mouse, keyboard & Deck** on for t
 
 - Drag on the touchpad below the picture to move the cursor. Tap to click, and use two fingers to right-click or scroll.
 - In full screen, pick **Touch** to tap where you want to click, or **Mouse** to use a pointer: drag anywhere to move it, tap to click, hold then drag to select, and use two fingers to scroll, zoom the picture or right-click. **Left click** and **Right click** are beside the picture in Mouse mode. The **Touchpad** tab has Windows' three- and four-finger gestures.
-- The buttons stay out of the way: on most phones they sit beside the picture. Where there's no room, tap the small handle at the top edge to show them.
+- The buttons stay out of the way: on most phones they sit beside the picture. Where there's no room, tap the small handle at the top edge to show them. In full screen, tap **Hide controls** (the crossed-out eye) to hide the sidebars and other controls altogether, and tap the faint handle at the top edge to bring them back.
+- A USB-C or Bluetooth game controller attached to your phone (such as a Backbone, Razer Kishi, Redragon, DualShock or Xbox controller) also works here as your PC's Xbox controller, so you can watch and play PC games on your phone like a handheld. Turn on **Auto-hide controls with controller** under Android **Settings › Screen and control** to hide the full-screen sidebars automatically as soon as you use the controller.
 - **Keyboard** opens a box above the phone's keyboard. What you type goes to the PC as you type it, **Send** presses Enter, and the key beside it deletes. In full screen, closing the phone's keyboard closes the box too.
 - **Choose what to share** (on a Windows PC) opens a picker with a preview of each screen. Its **Applications** tab lists the PC's open app windows: pick one and the phone shows only that app, view-only and without sound. If an app closes while you watch, the phone asks you to pick again.
 - The quality button sets the resolution (480p, 720p, 1080p or 1440p) and frame rate (15, 30 or 60 fps, plus 90 fps on compatible displays). Change the defaults under **Settings › Screen and control** on the phone. The PC can override either setting under **Settings › Screen › This PC's screen on your phones**.
@@ -85,6 +86,8 @@ Tap the controller button at the top of **Control PC** to use your phone as a ga
 - Two sticks, a d-pad, **A B X Y**, the bumpers and triggers, **Back**, **Home** and **Start**.
 - A stick starts wherever your thumb lands on its side of the screen. Tap it twice and hold to click it in.
 - Slide your thumb across **A B X Y** to go from one to the next without lifting it.
+- **Physical controllers**: plug in a USB-C clip-on controller (Backbone, Razer Kishi, Redragon) or pair a Bluetooth controller (Xbox, DualShock, DualSense) to your phone and its sticks, analog triggers, d-pad, face buttons, shoulders, **Back/Select**, **Start** and **Home/Guide** drive the PC's virtual Xbox controller directly without Android stealing **Back** or moving focus. Unplugging a controller releases every button right away.
+- **Hide on-screen controls**: tap **Hide controls** (the crossed-out eye at the top) to clear the screen for immersion, and tap the faint handle at the top edge to bring them back. With a physical controller connected, turn on **Auto-hide** (or **Auto-hide controls with controller** in **Settings › Screen and control**) to hide the on-screen buttons automatically once you start playing with the controller.
 - Several phones can each be a controller at once, up to four.
 - If you put the phone down or it loses the connection, the PC lets go of every button within a second.
 
@@ -251,6 +254,7 @@ How it's kept: the PC stores your password encrypted, and the key to it lives on
 - **Beside this PC** (`Settings › Control` on PC, Windows, default: **Off**): Which side of the PC the phone sits on, for the mouse to go over that edge of the screen onto it. One phone at a time.
 - **Hide the PC pointer while it's on the phone** (`Settings › Control` on PC, on the card of the device beside it, Windows, default: **On**): Keeps the PC's cursor out of sight while the mouse is on the phone or the other PC, until it comes back at the edge.
 - **Touchpad speed** (`Settings › Screen and control` on Android, default: `1.0x`): Adjusts pointer sensitivity from `0.5x` to `2.5x`.
+- **Auto-hide controls with controller** (`Settings › Screen and control` on Android, default: **Off**): Automatically hides the on-screen Gamepad buttons and full-screen PC screen sidebars while you play with a physical game controller attached to the phone.
 - **Show PC media in notifications** (`Settings › Sound and media` on Android, default: **On**): Shows what plays on your PCs in the phone's notifications and media controls. Off also turns off **Volume buttons control your PC**.
 - **Hide the phone's keyboard while typing from your PC** (`Settings › Screen and control` on Android, default: **On**): Uses `Assist` to keep Android's on-screen keyboard hidden while a PC is typing on the phone's screen, restoring it as soon as typing stops, mirroring ends, the connection drops, or after 30 seconds idle.
 
@@ -262,7 +266,7 @@ How it's kept: the PC stores your password encrypted, and the key to it lives on
 
 ## Limits
 
-- **Gamepad on macOS**: a Mac only lets an app add a game controller with permission Apple grants, so the Gamepad isn't there on a Mac yet. The triggers are on or off, not pressed partway, and the phone doesn't rumble when a game asks the controller to.
+- **Gamepad on macOS**: a Mac only lets an app add a game controller with permission Apple grants, so the Gamepad isn't there on a Mac yet. On-screen triggers are on or off, not pressed partway (an attached physical controller's analog triggers do press partway), and the phone doesn't rumble when a game asks the controller to.
 
 - **The mouse over the screen edge** is on Windows only for now, and needs Elevated on the phone. On Android 14 and older, the phone's pointer still speeds up with fast moves, so it can take a little more push at the edge to come back.
 - **Wake-on-LAN Hardware Requirements**: Waking a sleeping or powered-off PC over the network requires Wake-on-LAN to be enabled in your PC's BIOS/UEFI and in your network adapter's Windows Device Manager properties (**Power Management › Allow this device to wake the computer**). Most desktop Ethernet adapters support waking from both sleep (`S3`) and shutdown (`S5`), whereas many laptop Wi-Fi cards only support waking from low-power standby (`S0ix`) or sleep, not full shutdown.

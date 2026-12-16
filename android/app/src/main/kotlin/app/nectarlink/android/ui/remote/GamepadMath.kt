@@ -19,6 +19,20 @@ data class PadSnapshot(
     val rx: Int = 0,
     val ry: Int = 0,
 ) {
+    val isNeutral: Boolean
+        get() = buttons == 0 && lt == 0 && rt == 0 && lx == 0 && ly == 0 && rx == 0 && ry == 0
+
+    /** Combines this snapshot (e.g. on-screen touch) with [other] (e.g. a physical controller). */
+    fun merge(other: PadSnapshot): PadSnapshot = PadSnapshot(
+        buttons = (buttons or other.buttons) and RESERVED_BIT.inv(),
+        lt = maxOf(lt, other.lt).coerceIn(0, 255),
+        rt = maxOf(rt, other.rt).coerceIn(0, 255),
+        lx = if (other.lx != 0 || other.ly != 0) other.lx else lx,
+        ly = if (other.lx != 0 || other.ly != 0) other.ly else ly,
+        rx = if (other.rx != 0 || other.ry != 0) other.rx else rx,
+        ry = if (other.rx != 0 || other.ry != 0) other.ry else ry,
+    )
+
     companion object {
         const val UP = 0x0001
         const val DOWN = 0x0002
@@ -31,6 +45,7 @@ data class PadSnapshot(
         const val LB = 0x0100
         const val RB = 0x0200
         const val GUIDE = 0x0400
+        const val RESERVED_BIT = 0x0800
         const val A = 0x1000
         const val B = 0x2000
         const val X = 0x4000

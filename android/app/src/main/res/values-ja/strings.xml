@@ -463,6 +463,12 @@
     <string name="gamepad_failed">%1$s にコントローラーを接続できませんでした</string>
     <string name="gamepad_driver_title">%1$s にはコントローラー ドライバーが必要です</string>
     <string name="gamepad_driver_text">%1$s に ViGEmBus をインストールしてから、もう一度お試しください。ゲームからは Xbox コントローラーとして認識されます。</string>
+    <string name="gamepad_hide_controls">コントロールを隠す</string>
+    <string name="gamepad_show_controls">コントロールを表示</string>
+    <string name="gamepad_controller_connected">コントローラー接続済み</string>
+    <string name="gamepad_auto_hide">自動で隠す</string>
+    <string name="settings_gamepad_auto_hide">コントローラー使用時にコントロールを自動で隠す</string>
+    <string name="settings_gamepad_auto_hide_hint">接続したコントローラーを使用するときに画面上のボタンを隠します</string>
     <string name="remote_air_no_gyro_title">このスマートフォンにはジャイロセンサーが搭載されていません</string>
     <string name="remote_air_no_gyro_text">エアマウスはジャイロセンサーを使用して、スマートフォンの傾きに追従します。代わりにタッチパッドモードをご利用ください。</string>
     <string name="remote_scroll_strip">スクロールホイール：上下にドラッグするとPCでスクロールします</string>
@@ -521,6 +527,7 @@
     <string name="pc_mirror_viewport_desc">%1$s の画面</string>
     <string name="pc_mirror_viewport_desc_mouse">%1$s の画面、マウスポインターモード</string>
     <string name="pc_mirror_show_controls">コントロールを表示</string>
+    <string name="pc_mirror_hide_controls">コントロールを隠す</string>
     <string name="pc_mirror_mode_touch">タッチ</string>
     <string name="pc_mirror_mode_mouse">マウス</string>
     <string name="pc_mirror_mode_touch_desc">操作: タッチ。タップするとマウスポインターを使えます</string>

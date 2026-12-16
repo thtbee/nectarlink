@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -92,6 +94,9 @@ import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.pairing.PairingActions
 import app.nectarlink.android.ui.pairing.PairingScreen
 import app.nectarlink.android.ui.recorder.RecorderScreen
+import app.nectarlink.android.ui.remote.LocalPhysicalGamepadHost
+import app.nectarlink.android.ui.remote.PhysicalGamepadEventHandler
+import app.nectarlink.android.ui.remote.PhysicalGamepadInputHost
 import app.nectarlink.android.ui.remote.RemoteMode
 import app.nectarlink.android.ui.remote.RemoteScreen
 import app.nectarlink.android.ui.settings.SettingsLink
@@ -118,9 +123,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class MainActivity : ComponentActivity() {
+class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
     @Volatile
     private var activeRemotePcId: String? = null
+    private val gamepadHandlers = ArrayList<Pair<Any, PhysicalGamepadEventHandler>>()
     private var slideKeyTick by mutableIntStateOf(0)
     private var requestedRemotePc by mutableStateOf<String?>(null)
     private var requestedRemoteMode by mutableStateOf(RemoteMode.Touchpad)
@@ -201,6 +207,7 @@ class MainActivity : ComponentActivity() {
                 mediaSeedColor = state.activeMediaColor,
                 backdrop = true,
             ) {
+                CompositionLocalProvider(LocalPhysicalGamepadHost provides this@MainActivity) {
                 // Every screen sits on the theme's background, not the
                 // window's (which can't follow the app's own light/dark choice).
                 Surface(color = MaterialTheme.colorScheme.background) {
@@ -305,8 +312,32 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+                }
             }
         }
+    }
+
+    override fun registerGamepadHandler(token: Any, handler: PhysicalGamepadEventHandler) {
+        gamepadHandlers.removeAll { it.first === token }
+        gamepadHandlers.add(token to handler)
+    }
+
+    override fun unregisterGamepadHandler(token: Any) {
+        gamepadHandlers.removeAll { it.first === token }
+    }
+
+    // Overriding Activity's own public dispatchKeyEvent; ComponentActivity only re-marks it @RestrictTo.
+    @SuppressLint("RestrictedApi")
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val top = gamepadHandlers.lastOrNull()?.second
+        if (top != null && top.onKeyEvent(event)) return true
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        val top = gamepadHandlers.lastOrNull()?.second
+        if (top != null && top.onGenericMotionEvent(ev)) return true
+        return super.dispatchGenericMotionEvent(ev)
     }
 
     override fun onResume() {

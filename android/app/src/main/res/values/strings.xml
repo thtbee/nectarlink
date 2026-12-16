@@ -484,6 +484,12 @@
     <string name="gamepad_failed">Couldn\'t plug a controller into %1$s</string>
     <string name="gamepad_driver_title">%1$s needs a controller driver</string>
     <string name="gamepad_driver_text">Install ViGEmBus on %1$s, then try again. Games there will see an Xbox controller.</string>
+    <string name="gamepad_hide_controls">Hide controls</string>
+    <string name="gamepad_show_controls">Show controls</string>
+    <string name="gamepad_controller_connected">Controller connected</string>
+    <string name="gamepad_auto_hide">Auto-hide</string>
+    <string name="settings_gamepad_auto_hide">Auto-hide controls with controller</string>
+    <string name="settings_gamepad_auto_hide_hint">Hide on-screen buttons when you use a connected game controller</string>
     <string name="remote_air_no_gyro_title">No gyroscope on this phone</string>
     <string name="remote_air_no_gyro_text">Air mouse uses a gyroscope to follow how you tilt the phone. Use Touchpad mode instead.</string>
     <string name="remote_scroll_strip">Scroll wheel: drag up or down to scroll on the PC</string>
@@ -542,6 +548,7 @@
     <string name="pc_mirror_viewport_desc">%1$s screen</string>
     <string name="pc_mirror_viewport_desc_mouse">%1$s screen, mouse pointer mode</string>
     <string name="pc_mirror_show_controls">Show controls</string>
+    <string name="pc_mirror_hide_controls">Hide controls</string>
     <string name="pc_mirror_mode_touch">Touch</string>
     <string name="pc_mirror_mode_mouse">Mouse</string>
     <string name="pc_mirror_mode_touch_desc">Control: touch. Tap to use a mouse pointer</string>

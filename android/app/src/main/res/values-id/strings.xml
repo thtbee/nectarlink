@@ -64,6 +64,12 @@
     <string name="gamepad_failed">Tidak dapat memasang kontroler ke %1$s</string>
     <string name="gamepad_driver_title">%1$s memerlukan driver kontroler</string>
     <string name="gamepad_driver_text">Instal ViGEmBus di %1$s, lalu coba lagi. Game di sana akan melihat kontroler Xbox.</string>
+    <string name="gamepad_hide_controls">Sembunyikan kontrol</string>
+    <string name="gamepad_show_controls">Tampilkan kontrol</string>
+    <string name="gamepad_controller_connected">Kontroler terhubung</string>
+    <string name="gamepad_auto_hide">Sembunyikan otomatis</string>
+    <string name="settings_gamepad_auto_hide">Sembunyikan kontrol otomatis dengan kontroler</string>
+    <string name="settings_gamepad_auto_hide_hint">Sembunyikan tombol di layar saat menggunakan kontroler yang terhubung</string>
     <string name="mic_notification_title">Mikrofon aktif untuk %1$s</string>
     <string name="mic_notification_text">PC Anda mendengar mikrofon ponsel ini.</string>
     <string name="call_audio_notification_title">Suara panggilan di %1$s</string>
@@ -806,6 +812,7 @@
     <string name="pc_mirror_viewport_desc">Layar %1$s</string>
     <string name="pc_mirror_viewport_desc_mouse">Layar %1$s, mode penunjuk mouse</string>
     <string name="pc_mirror_show_controls">Tampilkan kontrol</string>
+    <string name="pc_mirror_hide_controls">Sembunyikan kontrol</string>
     <string name="pc_mirror_mode_touch">Sentuh</string>
     <string name="pc_mirror_mode_mouse">Mouse</string>
     <string name="pc_mirror_mode_touch_desc">Kontrol: sentuh. Ketuk untuk memakai penunjuk mouse</string>

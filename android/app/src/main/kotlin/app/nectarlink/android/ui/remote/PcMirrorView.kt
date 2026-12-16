@@ -106,6 +106,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -171,9 +172,12 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.KeepScreenOn
 import app.nectarlink.android.ui.SCREEN_RESOLUTIONS
 import app.nectarlink.android.ui.rememberScreenFrameRates
 import app.nectarlink.android.ui.settings.AdaptiveChoice
@@ -974,6 +978,115 @@ internal fun PcMirrorView(
     }
     var appZoomEnabled by remember(pcId, viewOnly, sourceSelectionTick, isFullScreen) { mutableStateOf(false) }
 
+    // Full-screen immersion mode: hide sidebars/overlay controls, restore from the faint top handle (#1308).
+    var controlsHidden by rememberSaveable(pcId) { mutableStateOf(false) }
+    var autoHiddenControls by remember(pcId) { mutableStateOf(false) }
+    var revealedControlsAtMs by remember(pcId) { mutableLongStateOf(0L) }
+    val autoHideGamepad by remember(context) { GamepadPrefs.autoHideControls(context) }.collectAsStateWithLifecycle()
+    val currentAutoHideGamepad by rememberUpdatedState(autoHideGamepad)
+    val currentControlsHidden by rememberUpdatedState(controlsHidden)
+    LaunchedEffect(isFullScreen) {
+        if (!isFullScreen) {
+            controlsHidden = false
+            autoHiddenControls = false
+        }
+    }
+
+    // Physical USB-C / Bluetooth controller passthrough while viewing the PC screen (#1308).
+    val padRef = remember(pcId) { java.util.concurrent.atomic.AtomicReference(PadSnapshot()) }
+    var padAccess by remember(pcId) { mutableStateOf<Core.PadAccess?>(null) }
+    var padPluggedIn by remember(pcId) { mutableStateOf(false) }
+    var padDriverWarned by remember(pcId) { mutableStateOf(false) }
+    val padLifecycle = LocalLifecycleOwner.current.lifecycle
+    val padLifecycleState by padLifecycle.currentStateFlow.collectAsStateWithLifecycle()
+    val padOnScreen = padLifecycleState.isAtLeast(Lifecycle.State.STARTED)
+    val physicalPadEligible = controlsEnabled && pcInfo.takesGamepad && !showKeyboardBar
+    val padAllowedState = padAccess == Core.PadAccess.Allowed && padOnScreen &&
+        physicalPadEligible && pcInfo.online && !captureFailed && secureScreen == null
+    val padSending by rememberUpdatedState(padAllowedState)
+    val physicalGamepad = rememberPhysicalGamepadBridge(
+        enabled = physicalPadEligible,
+        trackSnapshotState = false,
+        onActiveInput = { now ->
+            if (isFullScreen && controlsEnabled && PhysicalGamepadMapper.shouldAutoHide(
+                    autoHideEnabled = currentAutoHideGamepad,
+                    currentlyHidden = currentControlsHidden,
+                    activePhysicalInput = true,
+                    nowMs = now,
+                    revealedManuallyAtMs = revealedControlsAtMs,
+                )
+            ) {
+                controlsHidden = true
+                autoHiddenControls = true
+            }
+        },
+        onSnapshotChanged = { snap, buttonsOrTriggersChanged, _ ->
+            padRef.set(snap)
+            if (padSending) {
+                core.remotePad(pcId, snap, coalesce = !buttonsOrTriggersChanged)
+            }
+        },
+    )
+    val physicalPadRecent = rememberPhysicalGamepadRecentlyActive(physicalGamepad.lastActivityMs)
+    KeepScreenOn(pcInfo.online && physicalPadRecent)
+
+    val padDriverText = stringResource(R.string.gamepad_driver_text, pcName)
+    LaunchedEffect(
+        pcId,
+        pcInfo.online,
+        pcInfo.takesGamepad,
+        controlsEnabled,
+        captureFailed,
+        secureScreen,
+        physicalGamepad.hasController,
+        padOnScreen,
+    ) {
+        val wantPad = controlsEnabled && pcInfo.takesGamepad && pcInfo.online &&
+            !captureFailed && secureScreen == null && physicalGamepad.hasController && padOnScreen
+        if (!wantPad) {
+            if (padPluggedIn || padAccess != null) {
+                padPluggedIn = false
+                padAccess = null
+                padRef.set(PadSnapshot())
+                core.remotePadOff(pcId)
+            }
+            return@LaunchedEffect
+        }
+        padPluggedIn = true
+        var result = core.remotePadPlugIn(pcId, padRef.get())
+        while (result == Core.PadAccess.Denied && pcInfo.online) {
+            padAccess = result
+            delay(1_500)
+            result = core.remotePadPlugIn(pcId, padRef.get())
+        }
+        padAccess = result
+        if (result == Core.PadAccess.DriverMissing && !padDriverWarned) {
+            padDriverWarned = true
+            Toast.makeText(context, padDriverText, Toast.LENGTH_LONG).show()
+        }
+    }
+    LaunchedEffect(pcId, padAllowedState, physicalGamepad.hasController) {
+        if (!padAllowedState || !physicalGamepad.hasController) return@LaunchedEffect
+        while (true) {
+            core.remotePad(pcId, padRef.get(), coalesce = true)
+            delay(100L)
+        }
+    }
+    LaunchedEffect(physicalGamepad.hasController, autoHiddenControls) {
+        if (!physicalGamepad.hasController && autoHiddenControls) {
+            controlsHidden = false
+            autoHiddenControls = false
+        }
+    }
+    DisposableEffect(pcId) {
+        onDispose {
+            if (padPluggedIn) {
+                padPluggedIn = false
+                core.remotePadOff(pcId)
+            }
+        }
+    }
+
     var viewingSession by remember(core, pcId, watch) { mutableStateOf<Any?>(null) }
     var asked by remember(core, pcId, watch) { mutableStateOf(false) }
     fun stopViewing() {
@@ -1740,7 +1853,7 @@ internal fun PcMirrorView(
     } else {
         FullScreenControlsLayout.Overlay
     }
-    val useRails = isFullScreen && controlsEnabled && !captureFailed && controlsLayout != FullScreenControlsLayout.Overlay
+    val useRails = isFullScreen && controlsEnabled && !captureFailed && !controlsHidden && controlsLayout != FullScreenControlsLayout.Overlay
     val compactRail = controlsLayout == FullScreenControlsLayout.IconRails
     val viewportDescription = stringResource(
         if (mouseActive) R.string.pc_mirror_viewport_desc_mouse else R.string.pc_mirror_viewport_desc,
@@ -1762,6 +1875,7 @@ internal fun PcMirrorView(
     val fullScreenLabel = stringResource(R.string.pc_mirror_fullscreen)
     val exitFullScreenLabel = stringResource(R.string.pc_mirror_exit_fullscreen)
     val showControlsLabel = stringResource(R.string.pc_mirror_show_controls)
+    val hideControlsLabel = stringResource(R.string.pc_mirror_hide_controls)
     val modeLabel = stringResource(
         if (mouseActive) R.string.pc_mirror_mode_mouse else R.string.pc_mirror_mode_touch,
     )
@@ -1896,7 +2010,7 @@ internal fun PcMirrorView(
         leftActions to rightActions
     }
     val overlayActions = (if (customFullscreen) activeActions else ScreenControls.defaultOverlay).filter { it in buttons }
-    val showOverlayControls = isFullScreen && controlsEnabled && !captureFailed && !useRails && overlayActions.isNotEmpty()
+    val showOverlayControls = isFullScreen && controlsEnabled && !captureFailed && !controlsHidden && !useRails && overlayActions.isNotEmpty()
     val hideSoundRow = normalActions.isEmpty() && !screenControls.normal.touchpadVisible
     val hiddenActions = if (controlsEnabled && !captureFailed) {
         val defaults = if (isFullScreen) ScreenControls.defaultOverlay else ScreenControls.Default.normal.actions
@@ -1913,7 +2027,7 @@ internal fun PcMirrorView(
     // Unified Box -> Row -> Column so AndroidView(TextureView) stays in the exact same
     // composition slot across portrait, overlay full-screen, and rail full-screen transitions,
     // while keeping full-screen side rails at full height beside the video and keys row.
-    val railTiles = maxOf(startActions.size, endActions.size + if (customFullscreen) 0 else 1)
+    val railTiles = maxOf(startActions.size, endActions.size + if (customFullscreen) 0 else 2)
     // Outside full screen the card takes the picture's own shape, so no black bars show
     // above and below it, and the viewer is only as tall as its content: what's left over
     // goes to whatever sits under it (the touchpad). A failed capture keeps the room its
@@ -2603,7 +2717,7 @@ internal fun PcMirrorView(
                     } else {
                         Modifier
                     }
-                    val showCornerControls = if (isFullScreen) customFullscreen else !captureFailed
+                    val showCornerControls = if (isFullScreen) customFullscreen && !controlsHidden else !captureFailed
                     if (controlsEnabled && showCornerControls) {
                         Row(
                             modifier = Modifier.align(if (isFullScreen) Alignment.TopEnd else Alignment.BottomEnd)
@@ -2611,6 +2725,28 @@ internal fun PcMirrorView(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             if (hiddenActions.isNotEmpty()) HiddenScreenControls(hiddenActions)
+                            if (isFullScreen) {
+                                IconButton(
+                                    onClick = {
+                                        controlsHidden = true
+                                        autoHiddenControls = false
+                                    },
+                                    colors = IconButtonDefaults.iconButtonColors(
+                                        containerColor = Color.Black.copy(alpha = 0.58f),
+                                        contentColor = Color.White,
+                                    ),
+                                    modifier = Modifier.size(38.dp).semantics {
+                                        contentDescription = hideControlsLabel
+                                    },
+                                ) {
+                                    Icon(
+                                        painter = painterResource(NectarIcons.VisibilityOff),
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(NectarIconSize.Md),
+                                    )
+                                }
+                            }
                             IconButton(
                                 onClick = {
                                     if (isFullScreen) exitFullScreen(fromManualCollapse = true)
@@ -2627,6 +2763,20 @@ internal fun PcMirrorView(
                                 ExpandCollapseIcon(isFullScreen)
                             }
                         }
+                    }
+
+                    // Faint top-edge handle when full-screen controls were hidden for immersion (#1308).
+                    if (isFullScreen && controlsEnabled && !captureFailed && controlsHidden) {
+                        OverlayHandle(
+                            description = showControlsLabel,
+                            onClick = {
+                                controlsHidden = false
+                                autoHiddenControls = false
+                                revealedControlsAtMs = SystemClock.uptimeMillis()
+                                bumpOverlay()
+                            },
+                            modifier = Modifier.align(Alignment.TopCenter).palmGuard(pen) { currentPenTaken },
+                        )
                     }
 
                     // Slim overlay row in full screen when margins are too narrow for rails.
@@ -2675,6 +2825,27 @@ internal fun PcMirrorView(
                                         }
                                     }
                                     if (!customFullscreen) {
+                                        IconButton(
+                                            onClick = {
+                                                controlsHidden = true
+                                                autoHiddenControls = false
+                                                overlayVisible = false
+                                            },
+                                            colors = IconButtonDefaults.iconButtonColors(
+                                                containerColor = Color.White.copy(alpha = 0.12f),
+                                                contentColor = Color.White,
+                                            ),
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .semantics { contentDescription = hideControlsLabel },
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(NectarIcons.VisibilityOff),
+                                                contentDescription = null,
+                                                tint = Color.White,
+                                                modifier = Modifier.size(NectarIconSize.Sm),
+                                            )
+                                        }
                                         IconButton(
                                             onClick = { exitFullScreen(fromManualCollapse = true) },
                                             colors = IconButtonDefaults.iconButtonColors(
@@ -2909,6 +3080,22 @@ internal fun PcMirrorView(
                         RailButton(buttons.getValue(id), h, iconOnly = compactRail)
                     }
                     if (!customFullscreen) {
+                        RailTile(
+                            height = h,
+                            selected = false,
+                            description = hideControlsLabel,
+                            onClick = {
+                                controlsHidden = true
+                                autoHiddenControls = false
+                            },
+                        ) {
+                            Icon(
+                                painter = painterResource(NectarIcons.VisibilityOff),
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(NectarIconSize.Md),
+                            )
+                        }
                         RailTile(
                             height = h,
                             selected = false,
@@ -3582,6 +3769,7 @@ private data class PcViewInfo(
     val deckLayout: DeckLayout?,
     val deckState: DeckState?,
     val takesPen: Boolean,
+    val takesGamepad: Boolean,
     /** The PC's system ("windows", "linux", "macos"), for the pen hint. */
     val os: String,
 ) {
@@ -3592,6 +3780,7 @@ private data class PcViewInfo(
             deckLayout = if (showDeckControls) pc?.deckLayout else null,
             deckState = if (showDeckControls) pc?.deckState else null,
             takesPen = pc?.has(PenMath.FEATURE) == true,
+            takesGamepad = pc?.has("input.gamepad") == true,
             os = pc?.os.orEmpty(),
         )
     }

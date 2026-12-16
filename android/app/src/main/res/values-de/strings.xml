@@ -468,6 +468,12 @@
     <string name="gamepad_failed">Controller konnte nicht an %1$s angeschlossen werden</string>
     <string name="gamepad_driver_title">%1$s braucht einen Controller-Treiber</string>
     <string name="gamepad_driver_text">Installiere ViGEmBus auf %1$s und versuche es dann erneut. Spiele dort sehen einen Xbox-Controller.</string>
+    <string name="gamepad_hide_controls">Steuerung ausblenden</string>
+    <string name="gamepad_show_controls">Steuerung einblenden</string>
+    <string name="gamepad_controller_connected">Controller verbunden</string>
+    <string name="gamepad_auto_hide">Automatisch ausblenden</string>
+    <string name="settings_gamepad_auto_hide">Steuerung mit Controller automatisch ausblenden</string>
+    <string name="settings_gamepad_auto_hide_hint">Bildschirmtasten ausblenden, wenn ein angeschlossener Controller verwendet wird</string>
     <string name="remote_air_no_gyro_title">Kein Gyroskop in diesem Gerät</string>
     <string name="remote_air_no_gyro_text">Die Air-Maus nutzt ein Gyroskop, um der Neigung deines Geräts zu folgen. Verwende stattdessen den Touchpad-Modus.</string>
     <string name="remote_scroll_strip">Scrollrad: Zum Scrollen auf dem PC nach oben oder unten ziehen</string>
@@ -526,6 +532,7 @@
     <string name="pc_mirror_viewport_desc">Bildschirm von %1$s</string>
     <string name="pc_mirror_viewport_desc_mouse">Bildschirm von %1$s, Mauszeigermodus</string>
     <string name="pc_mirror_show_controls">Steuerung einblenden</string>
+    <string name="pc_mirror_hide_controls">Steuerung ausblenden</string>
     <string name="pc_mirror_mode_touch">Touch</string>
     <string name="pc_mirror_mode_mouse">Maus</string>
     <string name="pc_mirror_mode_touch_desc">Steuerung: Touch. Tippen, um einen Mauszeiger zu verwenden</string>
