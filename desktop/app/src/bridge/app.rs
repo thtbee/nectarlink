@@ -3001,6 +3001,7 @@ impl qobject::AppController {
         core_host::spawn(async move {
             match node.unpair(id).await {
                 Ok(()) => {
+                    crate::ftp_share::rotate_credentials();
                     forget_home_layout(&id.to_string());
                     forget_shelf_device(&id.to_string());
                 }

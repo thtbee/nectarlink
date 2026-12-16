@@ -384,6 +384,16 @@ Card {
                 }
             }
 
+            Txt {
+                objectName: "ftpTlsReuseHint"
+                width: parent.width
+                visible: card.requireTls && card.ftp.tlsReuseRejected === true
+                role: "bodySmall"
+                color: Theme.error
+                wrapMode: Text.Wrap
+                text: qsTr("Your file manager didn't reuse the secure session for file transfers. Try another file manager such as MiXplorer or Solid Explorer, or turn off Require encryption (FTPS) above on a trusted network.")
+            }
+
             Item {
                 objectName: "ftpKeptOut"
                 width: parent.width

@@ -415,6 +415,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         // The core can start before the settings are applied: its name is read here.
         crate::settings::set_own_name(settings.own_name.clone());
         crate::settings::set_received_folder(settings.received_folder.clone());
+        crate::settings::set_network_interface(settings.network_interface.clone());
         use_received_folder();
         let mut config = NodeConfig::new(&data_dir, this_device(), env!("CARGO_PKG_VERSION"));
         config.downloads_dir = Some(downloads_dir());
@@ -626,9 +627,25 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     let mut given = nectarlink_core::Resync::new();
     // What the app last saw of each device's link (see `dispatch`).
     let mut links = LinkTracker::default();
+    // Track paired device IDs so a broadcast lag that drops `DeviceRemoved`
+    // still rotates LAN FTP credentials immediately when the paired set shrinks.
+    let mut paired_ids: std::collections::HashSet<nectarlink_core::DeviceId> = host
+        .node
+        .get()
+        .map(|n| n.paired_devices().unwrap_or_default().into_iter().map(|d| d.id).collect())
+        .unwrap_or_default();
     loop {
         match events.recv().await {
             Ok(event) => {
+                match &event {
+                    nectarlink_core::NodeEvent::DeviceAdded(device) => {
+                        paired_ids.insert(device.id);
+                    }
+                    nectarlink_core::NodeEvent::DeviceRemoved(id) => {
+                        paired_ids.remove(id);
+                    }
+                    _ => {}
+                }
                 given.note(&event);
                 dispatch(host, &mut links, &event, false);
             }
@@ -637,6 +654,13 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
                 tracing::warn!(missed, "UI fell behind core events; resyncing");
                 let devices =
                     host.node.get().map(|n| n.paired_devices().unwrap_or_default()).unwrap_or_default();
+                let current_ids: std::collections::HashSet<nectarlink_core::DeviceId> =
+                    devices.iter().map(|d| d.id).collect();
+                let device_removed = paired_ids.iter().any(|id| !current_ids.contains(id));
+                paired_ids = current_ids;
+                if device_removed {
+                    crate::ftp_share::rotate_credentials();
+                }
                 let toggles: Vec<_> = host
                     .node
                     .get()

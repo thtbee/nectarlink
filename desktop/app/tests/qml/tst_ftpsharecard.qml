@@ -36,7 +36,8 @@ Item {
             qrPath: "",
             qrSize: 0,
             keptOut: false,
-            activeConnections: 0
+            activeConnections: 0,
+            tlsReuseRejected: false
         }, over || {}))
     }
 
@@ -109,6 +110,27 @@ Item {
             mouseClick(rotateBtn)
             mouseClick(otherBtn)
             compare(FtpShare.calls, ["rotate", "address:1"])
+        }
+
+        function test_tls_reuse_hint_shows_only_when_rejected_and_tls_required() {
+            const hint = findChild(card, "ftpTlsReuseHint")
+            compare(hint.visible, false)
+
+            FtpShare.state = root.makeState({
+                running: true,
+                requireTls: true,
+                tlsReuseRejected: true
+            })
+            waitForRendering(card)
+            compare(hint.visible, true)
+
+            FtpShare.state = root.makeState({
+                running: true,
+                requireTls: false,
+                tlsReuseRejected: true
+            })
+            waitForRendering(card)
+            compare(hint.visible, false)
         }
     }
 }

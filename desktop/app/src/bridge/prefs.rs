@@ -1882,7 +1882,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
                 p.save();
             })
             .release();
-        self.as_mut().on_network_interface_changed(|p| p.save()).release();
+        self.as_mut()
+            .on_network_interface_changed(|p| {
+                crate::settings::set_network_interface(p.network_interface.to_string());
+                p.save();
+            })
+            .release();
         self.as_mut().on_walkthrough_completed_changed(|p| p.save()).release();
         self.as_mut()
             .on_walkthrough_step_changed(|mut p| {

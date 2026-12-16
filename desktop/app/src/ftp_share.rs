@@ -120,6 +120,11 @@ pub fn start() {
     });
     let blocked_paths = data_dir.map(std::path::Path::to_path_buf).into_iter().collect();
 
+    let network_interface = {
+        let iface = settings::network_interface();
+        (!iface.is_empty()).then_some(iface)
+    };
+
     let config = FtpConfig {
         folders: to_core_folders(&configured),
         port: settings::ftp_port(),
@@ -135,6 +140,7 @@ pub fn start() {
         max_total_upload_bytes: DEFAULT_MAX_TOTAL_UPLOAD_BYTES,
         tls_store,
         blocked_paths,
+        network_interface,
         bind_addresses: None,
     };
 
@@ -375,6 +381,7 @@ pub fn json() -> Value {
                     "qrSize": 0,
                     "keptOut": false,
                     "activeConnections": 0,
+                    "tlsReuseRejected": false,
                 }),
                 ended,
             );
@@ -420,6 +427,7 @@ pub fn json() -> Value {
                 "qrSize": qr_size,
                 "keptOut": slot.kept_out,
                 "activeConnections": status.active_connections,
+                "tlsReuseRejected": status.tls_reuse_rejections > 0,
             }),
             ended,
         )
@@ -563,6 +571,7 @@ mod tests {
             max_total_upload_bytes: DEFAULT_MAX_TOTAL_UPLOAD_BYTES,
             tls_store: None,
             blocked_paths: Vec::new(),
+            network_interface: None,
             bind_addresses: Some(vec![std::net::Ipv4Addr::LOCALHOST]),
         };
         let server = Arc::new(FtpServer::start(cfg, Arc::new(changed)).await.unwrap());
@@ -576,10 +585,19 @@ mod tests {
 
         // None of these live-mutation calls may deadlock on SLOT even though
         // FtpServer synchronously invokes `changed()` inside them.
+        // Password rotates immediately in memory; cert regeneration runs asynchronously off-thread (N7).
         rotate_credentials();
         let after_rotate = server.status();
         assert_ne!(after_rotate.password, initial.password);
-        assert_ne!(after_rotate.cert_fingerprint, initial.cert_fingerprint);
+        let mut cert_rotated = false;
+        for _ in 0..200 {
+            if server.status().cert_fingerprint != initial.cert_fingerprint {
+                cert_rotated = true;
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        assert!(cert_rotated, "FTPS certificate must finish rotating asynchronously");
 
         set_require_tls(false);
         assert!(!server.status().require_tls);

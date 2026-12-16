@@ -1747,6 +1747,7 @@ pub fn unpin_rail_device(id: &str) -> bool {
 static KEEP_SCREEN_OFF: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
 static OWN_NAME: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+static NETWORK_INTERFACE: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 
 /// The name the user gave this PC, or "" to go by its hostname (#648).
 pub fn own_name() -> String {
@@ -1755,6 +1756,15 @@ pub fn own_name() -> String {
 
 pub fn set_own_name(name: String) {
     *OWN_NAME.lock().unwrap_or_else(|e| e.into_inner()) = name;
+}
+
+/// The pinned network interface name, or "" to use all local interfaces.
+pub fn network_interface() -> String {
+    NETWORK_INTERFACE.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+pub fn set_network_interface(name: String) {
+    *NETWORK_INTERFACE.lock().unwrap_or_else(|e| e.into_inner()) = name;
 }
 
 /// The phones whose screen stays off for mirroring and app windows, by device ID.
@@ -2964,6 +2974,7 @@ impl Settings {
         set_ftp_port(self.ftp_port);
         set_forward_pc_notifications_to_phone(self.forward_pc_notifications_to_phone);
         set_away_mode(self.away_mode);
+        set_network_interface(self.network_interface.clone());
         set_battery_full_threshold(self.battery_full_threshold);
         set_battery_low_threshold(self.battery_low_threshold);
         set_phone_sound_buffer_ms(self.phone_sound_buffer_ms);

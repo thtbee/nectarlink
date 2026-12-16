@@ -26,7 +26,8 @@ QtObject {
         qrPath: "",
         qrSize: 0,
         keptOut: false,
-        activeConnections: 0
+        activeConnections: 0,
+        tlsReuseRejected: false
     })
     property var calls: []
     function record(call) { calls = calls.concat([call]) }
