@@ -840,7 +840,7 @@ static FOLDER_SYNC_RULES: std::sync::OnceLock<std::sync::Mutex<Vec<crate::folder
     std::sync::OnceLock::new();
 static FTP_FOLDERS: std::sync::OnceLock<std::sync::Mutex<Vec<FtpShareFolder>>> = std::sync::OnceLock::new();
 static FTP_REQUIRE_TLS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
-static FTP_ONLY_PAIRED_IPS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static FTP_ONLY_PAIRED_IPS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 static FTP_PORT: std::sync::atomic::AtomicU16 =
     std::sync::atomic::AtomicU16::new(nectarlink_core::ftp::DEFAULT_PORT);
 static FOLDER_SYNC_INTERVAL_SECS: std::sync::atomic::AtomicU32 =
@@ -2480,8 +2480,8 @@ pub struct Settings {
     /// Require Explicit FTPS (TLS) on the LAN FTP server (default: true).
     #[serde(default = "default_true")]
     pub ftp_require_tls: bool,
-    /// Restrict LAN FTP connections to paired phones' current IP addresses (default: false).
-    #[serde(default)]
+    /// Restrict LAN FTP connections to paired phones' current IP addresses (default: true).
+    #[serde(default = "default_true")]
     pub ftp_only_paired_ips: bool,
     /// Preferred TCP control port for the LAN FTP server (default: 2121).
     #[serde(default = "default_ftp_port")]
@@ -2778,7 +2778,7 @@ impl Default for Settings {
             share_pc_storage: false,
             ftp_folders: Vec::new(),
             ftp_require_tls: true,
-            ftp_only_paired_ips: false,
+            ftp_only_paired_ips: true,
             ftp_port: default_ftp_port(),
             forward_pc_notifications_to_phone: false,
             away_mode: false,
@@ -3474,7 +3474,7 @@ mod tests {
             share_pc_storage: true,
             ftp_folders: Vec::new(),
             ftp_require_tls: true,
-            ftp_only_paired_ips: false,
+            ftp_only_paired_ips: true,
             ftp_port: default_ftp_port(),
             forward_pc_notifications_to_phone: true,
             away_mode: true,

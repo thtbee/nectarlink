@@ -693,6 +693,7 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
             Some(change)
         }
         nectarlink_core::NodeEvent::DeviceRemoved(device) => {
+            crate::ftp_share::rotate_credentials();
             links.forget(device);
             set_link_news(*device, true);
             // An unpaired device leaves the sidebar (#873). Preferences shows

@@ -720,9 +720,13 @@ pub mod qobject {
         /// Clears all local histories and caches across all 6 categories while keeping paired devices and settings intact.
         #[qinvokable]
         fn clear_everything(self: Pin<&mut AppController>);
-        /// Copies plain text to the Windows clipboard and shows a confirmation toast.
+        /// Copies plain text to the clipboard and shows a confirmation toast.
         #[qinvokable]
         fn copy_text(self: &AppController, text: &QString);
+        /// Copies sensitive text (e.g. FTP password/URL) privately so OS
+        /// clipboard history, cloud sync, and clipboard sync skip it.
+        #[qinvokable]
+        fn copy_secret(self: &AppController, text: &QString);
         /// Shows or hides the Dock icon on macOS, as the main window closes to the tray or
         /// comes back; does nothing elsewhere.
         #[qinvokable]
@@ -4111,6 +4115,17 @@ impl qobject::AppController {
             return;
         }
         match crate::platform::clipboard::write(&s) {
+            Ok(()) => show_message(tr!("App", "Copied to clipboard.")),
+            Err(_) => show_message(tr!("App", "Could not copy to the clipboard.")),
+        }
+    }
+
+    pub fn copy_secret(&self, text: &QString) {
+        let s = String::from(text);
+        if s.is_empty() {
+            return;
+        }
+        match crate::platform::clipboard::write_private(&s) {
             Ok(()) => show_message(tr!("App", "Copied to clipboard.")),
             Err(_) => show_message(tr!("App", "Could not copy to the clipboard.")),
         }

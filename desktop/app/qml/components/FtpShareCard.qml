@@ -18,7 +18,8 @@ Card {
     readonly property var folders: ftp.folders || []
     readonly property var urls: ftp.urls || []
     readonly property bool requireTls: ftp.requireTls !== false
-    readonly property bool onlyPairedIps: ftp.onlyPairedIps === true
+    readonly property bool onlyPairedIps: ftp.onlyPairedIps !== false
+    readonly property string certFingerprintFormatted: ftp.certFingerprintFormatted || ""
     readonly property string problem: ftp.problem || ""
     readonly property string endedReason: ftp.endedReason || ""
 
@@ -310,6 +311,23 @@ Card {
                         text: qsTr("Password: %1").arg(card.ftp.password || "")
                     }
                     Txt {
+                        objectName: "ftpFingerprintLine"
+                        width: parent.width
+                        visible: card.requireTls && card.certFingerprintFormatted.length > 0
+                        role: "code"
+                        wrapMode: Text.WrapAnywhere
+                        text: qsTr("Certificate SHA-256: %1").arg(card.certFingerprintFormatted)
+                    }
+                    Txt {
+                        objectName: "ftpFingerprintHint"
+                        width: parent.width
+                        visible: card.requireTls && card.certFingerprintFormatted.length > 0
+                        role: "bodySmall"
+                        muted: true
+                        wrapMode: Text.Wrap
+                        text: qsTr("Confirm this fingerprint matches when your file manager asks to trust the certificate.")
+                    }
+                    Txt {
                         width: parent.width
                         role: "bodySmall"
                         muted: true
@@ -330,14 +348,22 @@ Card {
                             size: "sm"
                             iconPath: Icons.copy
                             text: qsTr("Copy link")
-                            onClicked: AppController.copyText(card.ftp.url || "")
+                            onClicked: AppController.copySecret(card.ftp.url || "")
                         }
                         Button {
                             objectName: "ftpCopyPasswordButton"
                             variant: "tonal"
                             size: "sm"
                             text: qsTr("Copy password")
-                            onClicked: AppController.copyText(card.ftp.password || "")
+                            onClicked: AppController.copySecret(card.ftp.password || "")
+                        }
+                        Button {
+                            objectName: "ftpCopyFingerprintButton"
+                            variant: "text"
+                            size: "sm"
+                            visible: card.requireTls && card.certFingerprintFormatted.length > 0
+                            text: qsTr("Copy fingerprint")
+                            onClicked: AppController.copyText(card.certFingerprintFormatted)
                         }
                         Button {
                             objectName: "ftpRotateButton"

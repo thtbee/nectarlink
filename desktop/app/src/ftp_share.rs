@@ -13,9 +13,10 @@ use std::{
 use nectarlink_core::{
     StorageFtpInfo,
     ftp::{
-        DEFAULT_IDLE_TIMEOUT, DEFAULT_MAX_UPLOAD_BYTES, DEFAULT_PASSIVE_PORT_END, DEFAULT_PASSIVE_PORT_START,
+        DEFAULT_IDLE_TIMEOUT, DEFAULT_MAX_SESSION_UPLOAD_BYTES, DEFAULT_MAX_TOTAL_UPLOAD_BYTES,
+        DEFAULT_MAX_UPLOAD_BYTES, DEFAULT_PASSIVE_PORT_END, DEFAULT_PASSIVE_PORT_START,
         DEFAULT_SERVER_IDLE_TIMEOUT, FtpConfig, FtpEnded, FtpFolder, FtpServer, FtpStartError, FtpStatus,
-        sanitize_folders,
+        FtpTlsStore, format_cert_fingerprint, sanitize_folders,
     },
 };
 use serde_json::{Value, json};
@@ -28,7 +29,7 @@ use crate::{
 
 #[derive(Default)]
 struct Slot {
-    server: Option<FtpServer>,
+    server: Option<Arc<FtpServer>>,
     generation: u64,
     starting: bool,
     /// Why the last start failed: "noFolders", "noNetwork", or "other".
@@ -50,26 +51,29 @@ fn with_slot<T>(f: impl FnOnce(&mut Slot) -> T) -> T {
     f(guard.get_or_insert_with(Slot::default))
 }
 
+/// Never locks `SLOT`: `FtpServer` invokes this synchronously from mutators
+/// (`rotate_credentials`, `set_require_tls`, `update_folders`, etc.). Idle-ended
+/// servers are synced lazily inside `json()` and `storage_ftp_info()`, matching
+/// `web_share.rs`.
 fn changed() {
-    // Sync server idle timeout back into slot state if the server ended itself.
-    let drop_ended = with_slot(|slot| {
-        if let Some(server) = &slot.server {
-            let status = server.status();
-            if !status.running {
-                slot.ended_reason = match status.ended {
-                    Some(FtpEnded::IdleTimeout) => "idle",
-                    _ => "",
-                };
-                slot.code = None;
-                return slot.server.take();
-            }
-        }
-        None
-    });
-    drop(drop_ended);
     if core_host::try_data_dir().is_some() {
         core_host::host().hub.changed(Changes::FTP_SHARE);
     }
+}
+
+/// Clears a server that ended on its own (e.g. idle timeout) and returns it to
+/// be dropped outside `SLOT`.
+fn sync_ended(slot: &mut Slot) -> Option<Arc<FtpServer>> {
+    let status = slot.server.as_ref()?.status();
+    if !status.running {
+        slot.ended_reason = match status.ended {
+            Some(FtpEnded::IdleTimeout) => "idle",
+            _ => "",
+        };
+        slot.code = None;
+        return slot.server.take();
+    }
+    None
 }
 
 fn to_core_folders(folders: &[FtpShareFolder]) -> Vec<FtpFolder> {
@@ -109,6 +113,13 @@ pub fn start() {
     drop(previous);
     changed();
 
+    let data_dir = core_host::try_data_dir();
+    let tls_store = data_dir.as_ref().map(|dir| FtpTlsStore {
+        path: dir.join("ftp-tls.enc"),
+        protector: nectarlink_core::default_protector(),
+    });
+    let blocked_paths = data_dir.into_iter().collect();
+
     let config = FtpConfig {
         folders: to_core_folders(&configured),
         port: settings::ftp_port(),
@@ -120,6 +131,10 @@ pub fn start() {
         idle_timeout: DEFAULT_IDLE_TIMEOUT,
         server_idle_timeout: Some(DEFAULT_SERVER_IDLE_TIMEOUT),
         max_upload_bytes: DEFAULT_MAX_UPLOAD_BYTES,
+        max_session_upload_bytes: DEFAULT_MAX_SESSION_UPLOAD_BYTES,
+        max_total_upload_bytes: DEFAULT_MAX_TOTAL_UPLOAD_BYTES,
+        tls_store,
+        blocked_paths,
         bind_addresses: None,
     };
 
@@ -130,12 +145,12 @@ pub fn start() {
         );
         let unused = with_slot(|slot| {
             if slot.generation != generation {
-                return started.ok();
+                return started.ok().map(Arc::new);
             }
             slot.starting = false;
             slot.kept_out = kept_out.unwrap_or(false);
             match started {
-                Ok(server) => slot.server.replace(server),
+                Ok(server) => slot.server.replace(Arc::new(server)),
                 Err(FtpStartError::NoNetwork) => {
                     slot.problem = "noNetwork";
                     None
@@ -167,21 +182,26 @@ pub fn stop() {
         slot.code = None;
         slot.server.take()
     });
-    drop(server);
-    if core_host::try_data_dir().is_some() {
-        core_host::host().hub.changed(Changes::FTP_SHARE);
+    if let Some(server) = server {
+        server.stop();
+        drop(server);
     }
+    changed();
 }
 
-/// Rotates per-session credentials and disconnects existing FTP sessions.
+/// Rotates per-session credentials and FTPS certificate and disconnects
+/// existing FTP sessions. No-op when the FTP server is not running.
 pub fn rotate_credentials() {
-    with_slot(|slot| {
-        if let Some(server) = &slot.server {
-            server.rotate_credentials();
+    let server = with_slot(|slot| {
+        let server = slot.server.clone();
+        if server.is_some() {
             slot.code = None;
         }
+        server
     });
-    changed();
+    if let Some(server) = server {
+        server.rotate_credentials();
+    }
 }
 
 /// Selects which LAN interface address to display in the UI and QR code.
@@ -194,8 +214,15 @@ pub fn use_address(index: usize) {
 }
 
 /// Adds a local PC folder to the shared list (read-only by default).
+/// Rejects NectarLink's own `data_dir` (and subdirectories inside it) so
+/// identity keys and encrypted caches are never exposed directly.
 pub fn add_folder(path: PathBuf) {
     if !is_usable_folder(&path) {
+        return;
+    }
+    let data_dir = core_host::try_data_dir();
+    if is_blocked_folder(&path, data_dir.as_deref()) {
+        tracing::warn!("refused to share NectarLink data directory over FTP");
         return;
     }
     let path_str = path.to_string_lossy().into_owned();
@@ -243,49 +270,61 @@ pub fn set_folder_writable(index: usize, writable: bool) {
 pub fn set_require_tls(on: bool) {
     settings::set_ftp_require_tls(on);
     persist();
-    with_slot(|slot| {
-        if let Some(server) = &slot.server {
-            server.set_require_tls(on);
+    let server = with_slot(|slot| {
+        if slot.server.is_some() {
             slot.code = None;
         }
+        slot.server.clone()
     });
-    changed();
+    if let Some(server) = server {
+        server.set_require_tls(on);
+    } else {
+        changed();
+    }
 }
 
 /// Updates whether connections are restricted to paired phones' current IPs.
 pub fn set_only_paired_ips(on: bool) {
     settings::set_ftp_only_paired_ips(on);
     persist();
-    with_slot(|slot| {
-        if let Some(server) = &slot.server {
-            server.set_only_paired_ips(on);
-        }
-    });
-    changed();
+    let server = with_slot(|slot| slot.server.clone());
+    if let Some(server) = server {
+        server.set_only_paired_ips(on);
+    } else {
+        changed();
+    }
 }
 
 /// Returns the active session's FTP/FTPS details for a paired phone asking
 /// over the encrypted QUIC channel (`storage.ftp_info`).
 pub fn storage_ftp_info() -> Option<StorageFtpInfo> {
-    with_slot(|slot| {
-        let server = slot.server.as_ref()?;
+    let (info, ended) = with_slot(|slot| {
+        let ended = sync_ended(slot);
+        let Some(server) = slot.server.as_ref() else {
+            return (None, ended);
+        };
         let status = server.status();
         if !status.running || status.addresses.is_empty() {
-            return None;
+            return (None, ended);
         }
-        Some(StorageFtpInfo {
-            hosts: status.addresses.iter().map(ToString::to_string).collect(),
-            port: status.port,
-            username: status.username,
-            password: status.password,
-            urls: status.urls,
-            require_tls: status.require_tls,
-            cert_fingerprint: status.cert_fingerprint,
-            passive_start: status.passive_port_range.0,
-            passive_end: status.passive_port_range.1,
-            folders: status.folders.into_iter().map(|f| f.name).collect(),
-        })
-    })
+        (
+            Some(StorageFtpInfo {
+                hosts: status.addresses.iter().map(ToString::to_string).collect(),
+                port: status.port,
+                username: status.username,
+                password: status.password,
+                urls: status.urls,
+                require_tls: status.require_tls,
+                cert_fingerprint: status.cert_fingerprint,
+                passive_start: status.passive_port_range.0,
+                passive_end: status.passive_port_range.1,
+                folders: status.folders.into_iter().map(|f| f.name).collect(),
+            }),
+            ended,
+        )
+    });
+    drop(ended);
+    info
 }
 
 /// Serializes everything Settings › Files displays for LAN FTP sharing.
@@ -307,33 +346,38 @@ pub fn json() -> Value {
         })
         .collect();
 
-    with_slot(|slot| {
-        let status: Option<FtpStatus> = slot.server.as_ref().map(FtpServer::status).filter(|s| s.running);
+    let (value, ended) = with_slot(|slot| {
+        let ended = sync_ended(slot);
+        let status: Option<FtpStatus> = slot.server.as_ref().map(|s| s.status()).filter(|s| s.running);
         let running = status.is_some();
         let Some(status) = status else {
-            return json!({
-                "running": false,
-                "starting": slot.starting,
-                "problem": slot.problem,
-                "endedReason": slot.ended_reason,
-                "requireTls": require_tls,
-                "onlyPairedIps": only_paired_ips,
-                "folders": folders_json,
-                "urls": [],
-                "url": "",
-                "host": "",
-                "port": settings::ftp_port(),
-                "passiveStart": DEFAULT_PASSIVE_PORT_START,
-                "passiveEnd": DEFAULT_PASSIVE_PORT_END,
-                "username": "",
-                "password": "",
-                "certFingerprint": "",
-                "address": 0,
-                "qrPath": "",
-                "qrSize": 0,
-                "keptOut": false,
-                "activeConnections": 0,
-            });
+            return (
+                json!({
+                    "running": false,
+                    "starting": slot.starting,
+                    "problem": slot.problem,
+                    "endedReason": slot.ended_reason,
+                    "requireTls": require_tls,
+                    "onlyPairedIps": only_paired_ips,
+                    "folders": folders_json,
+                    "urls": [],
+                    "url": "",
+                    "host": "",
+                    "port": settings::ftp_port(),
+                    "passiveStart": DEFAULT_PASSIVE_PORT_START,
+                    "passiveEnd": DEFAULT_PASSIVE_PORT_END,
+                    "username": "",
+                    "password": "",
+                    "certFingerprint": "",
+                    "certFingerprintFormatted": "",
+                    "address": 0,
+                    "qrPath": "",
+                    "qrSize": 0,
+                    "keptOut": false,
+                    "activeConnections": 0,
+                }),
+                ended,
+            );
         };
 
         let address = slot.address.min(status.urls.len().saturating_sub(1));
@@ -350,46 +394,55 @@ pub fn json() -> Value {
         }
         let (qr_path, qr_size) =
             slot.code.as_ref().map_or((String::new(), 0), |(_, c)| (c.path.clone(), c.size));
+        let cert_fingerprint_formatted = format_cert_fingerprint(&status.cert_fingerprint);
 
-        json!({
-            "running": running,
-            "starting": false,
-            "problem": "",
-            "endedReason": "",
-            "requireTls": status.require_tls,
-            "onlyPairedIps": status.only_paired_ips,
-            "folders": folders_json,
-            "urls": status.urls,
-            "url": url,
-            "host": host,
-            "port": status.port,
-            "passiveStart": status.passive_port_range.0,
-            "passiveEnd": status.passive_port_range.1,
-            "username": status.username,
-            "password": status.password,
-            "certFingerprint": status.cert_fingerprint,
-            "address": address,
-            "qrPath": qr_path,
-            "qrSize": qr_size,
-            "keptOut": slot.kept_out,
-            "activeConnections": status.active_connections,
-        })
-    })
+        (
+            json!({
+                "running": running,
+                "starting": false,
+                "problem": "",
+                "endedReason": "",
+                "requireTls": status.require_tls,
+                "onlyPairedIps": status.only_paired_ips,
+                "folders": folders_json,
+                "urls": status.urls,
+                "url": url,
+                "host": host,
+                "port": status.port,
+                "passiveStart": status.passive_port_range.0,
+                "passiveEnd": status.passive_port_range.1,
+                "username": status.username,
+                "password": status.password,
+                "certFingerprint": status.cert_fingerprint,
+                "certFingerprintFormatted": cert_fingerprint_formatted,
+                "address": address,
+                "qrPath": qr_path,
+                "qrSize": qr_size,
+                "keptOut": slot.kept_out,
+                "activeConnections": status.active_connections,
+            }),
+            ended,
+        )
+    });
+    drop(ended);
+    value
 }
 
 fn apply_folders(folders: Vec<FtpShareFolder>) {
     let core_folders = to_core_folders(&folders);
     settings::set_ftp_folders(folders);
     persist();
-    with_slot(|slot| {
+    let server = with_slot(|slot| {
         if slot.problem == "noFolders" && !core_folders.is_empty() {
             slot.problem = "";
         }
-        if let Some(server) = &slot.server {
-            server.update_folders(core_folders);
-        }
+        slot.server.clone()
     });
-    changed();
+    if let Some(server) = server {
+        server.update_folders(core_folders);
+    } else {
+        changed();
+    }
 }
 
 fn persist() {
@@ -400,6 +453,19 @@ fn persist() {
 
 fn is_usable_folder(path: &Path) -> bool {
     std::fs::metadata(path).is_ok_and(|m| m.is_dir())
+}
+
+fn is_blocked_folder(path: &Path, data_dir: Option<&Path>) -> bool {
+    let Some(data_dir) = data_dir else {
+        return false;
+    };
+    let Ok(canon_path) = std::fs::canonicalize(path) else {
+        return false;
+    };
+    let Ok(canon_data) = std::fs::canonicalize(data_dir) else {
+        return false;
+    };
+    canon_path.starts_with(&canon_data)
 }
 
 fn same_folder_path(a: &str, b: &str) -> bool {
@@ -459,5 +525,87 @@ mod tests {
         assert!(kept_out(&[true], Some(FirewallView { allowed: false, ..open })));
         assert!(kept_out(&[true], Some(FirewallView { blocked: true, ..open })));
         assert!(!kept_out(&[true], Some(FirewallView { on: false, allowed: false, blocked: false })));
+    }
+
+    #[test]
+    fn data_dir_and_subdirectories_are_blocked_from_sharing() {
+        let dir = tempfile::tempdir().unwrap();
+        let data_dir = dir.path().join("nectarlink-data");
+        let nested = data_dir.join("cache");
+        let sibling = dir.path().join("Photos");
+        std::fs::create_dir_all(&nested).unwrap();
+        std::fs::create_dir_all(&sibling).unwrap();
+
+        assert!(is_blocked_folder(&data_dir, Some(&data_dir)));
+        assert!(is_blocked_folder(&nested, Some(&data_dir)));
+        assert!(!is_blocked_folder(&sibling, Some(&data_dir)));
+        assert!(!is_blocked_folder(&sibling, None));
+    }
+
+    #[tokio::test]
+    async fn live_revocation_mutators_do_not_deadlock_while_running() {
+        let dir = tempfile::tempdir().unwrap();
+        let shared = dir.path().join("Shared");
+        std::fs::create_dir_all(&shared).unwrap();
+
+        let cfg = FtpConfig {
+            folders: vec![FtpFolder { name: "Shared".into(), path: shared.clone(), writable: true }],
+            port: 0,
+            fallback_ephemeral_port: true,
+            passive_port_range: (0, 0),
+            require_tls: true,
+            only_paired_ips: false,
+            allowed_ips: None,
+            idle_timeout: DEFAULT_IDLE_TIMEOUT,
+            server_idle_timeout: None,
+            max_upload_bytes: DEFAULT_MAX_UPLOAD_BYTES,
+            max_session_upload_bytes: DEFAULT_MAX_SESSION_UPLOAD_BYTES,
+            max_total_upload_bytes: DEFAULT_MAX_TOTAL_UPLOAD_BYTES,
+            tls_store: None,
+            blocked_paths: Vec::new(),
+            bind_addresses: Some(vec![std::net::Ipv4Addr::LOCALHOST]),
+        };
+        let server = Arc::new(FtpServer::start(cfg, Arc::new(changed)).await.unwrap());
+        let initial = server.status();
+        with_slot(|slot| {
+            slot.server = Some(server.clone());
+            slot.starting = false;
+            slot.problem = "";
+            slot.ended_reason = "";
+        });
+
+        // None of these live-mutation calls may deadlock on SLOT even though
+        // FtpServer synchronously invokes `changed()` inside them.
+        rotate_credentials();
+        let after_rotate = server.status();
+        assert_ne!(after_rotate.password, initial.password);
+        assert_ne!(after_rotate.cert_fingerprint, initial.cert_fingerprint);
+
+        set_require_tls(false);
+        assert!(!server.status().require_tls);
+        set_require_tls(true);
+        assert!(server.status().require_tls);
+
+        set_only_paired_ips(true);
+        assert!(server.status().only_paired_ips);
+
+        apply_folders(vec![FtpShareFolder {
+            name: "Shared".into(),
+            path: shared.to_string_lossy().into_owned(),
+            writable: false,
+        }]);
+        assert!(!server.status().folders[0].writable);
+
+        let snap = json();
+        assert_eq!(snap["running"], true);
+        assert!(!snap["certFingerprintFormatted"].as_str().unwrap_or("").is_empty());
+
+        stop();
+        assert!(!server.status().running);
+
+        // Restore global defaults after testing.
+        settings::set_ftp_require_tls(true);
+        settings::set_ftp_only_paired_ips(true);
+        settings::set_ftp_folders(Vec::new());
     }
 }
