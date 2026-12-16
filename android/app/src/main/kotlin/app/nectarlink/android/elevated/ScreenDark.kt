@@ -21,10 +21,10 @@ package app.nectarlink.android.elevated
  * 4. [Way.DIM]: the screen brightness setting at 0, which some phones ignore
  *    (ColorOS 16) and Android 16 can leave dim but lit (#217).
  *
- * When the screen comes back on, its brightness is pushed to the panel again
- * ([nudge]), whichever way it went dark: Android never saw a panel turned off
- * on its own, so it doesn't send the brightness again, and some panels come
- * back with their backlight still at 0 (#1314, ColorOS 16).
+ * When the screen comes back on, its brightness is pushed to the panel again,
+ * whichever way it went dark. Android 13 and newer phones whose BrightnessInfo
+ * range is wider than 0..1 use the panel's own scale ([RawRelight]); every
+ * other phone, and Android 12 and older, keeps the 0..1 [nudge] path.
  */
 internal object ScreenDark {
     enum class Way {
@@ -229,23 +229,408 @@ internal object ScreenDark {
     /** How long the panel is given to light up before its backlight is read back. */
     const val RELIGHT_SETTLE_MS = 250L
 
-    /** How long the display's power stays off in a [Relight.POWER_CYCLE]. */
+    /** How long the temporary brightness is held before the equal-value setBrightness. */
+    const val TEMPORARY_HOLD_MS = 120L
+
+    /** How long the display's power stays off in a power cycle. */
     const val POWER_CYCLE_MS = 80L
 
-    /** Whether backlight nodes reading [values] are lit: null when none could be read. */
+    /** How long verification keeps reading the backlight after the push or the power cycle. */
+    const val LIT_WAIT_MS = 500L
+
+    /** How long to sleep between reads while [LIT_WAIT_MS] lasts. */
+    const val LIT_POLL_MS = 100L
+
+    /** Android 13, where setBrightness and BrightnessInfo's range came in. */
+    private const val ANDROID_13 = 33
+
+    /** The widest upper bound of Android's 0..1 brightness scale; above it is a panel's own scale. */
+    private const val RAW_SCALE_MAX = 1.5f
+
+    /** The step of the brightness range, either side of the target, used for the temporary brightness. */
+    private const val TEMPORARY_STEP = 0.02f
+
+    /**
+     * Whether [sdk] and the [maximum] read from BrightnessInfo use [RawRelight].
+     * The panel's own scale starts above Android's 0..1 range (with room for
+     * high-brightness and thermal reports); Android 12 and older, a 0..1 range,
+     * and an unreadable range all keep the legacy [nudge] path.
+     */
+    fun usesRawScale(sdk: Int, maximum: Float?): Boolean =
+        sdk >= ANDROID_13 && maximum != null && maximum.isFinite() && maximum > RAW_SCALE_MAX
+
+    /**
+     * A brightness read from BrightnessInfo: the brightness the display reports now
+     * and the range it is on. ColorOS reports these on its own scale (2..4095),
+     * not Android's 0..1, and IDisplayManager takes the same raw scale for
+     * setTemporaryBrightness and setBrightness.
+     */
+    data class Reading(val brightness: Float, val minimum: Float, val maximum: Float?)
+
+    /**
+     * Whether backlight nodes reading [values] are lit: null when none could be read.
+     * Any non-zero value counts as lit, including the floor of 28 seen after the old
+     * NaN release. That floor came from an old release path, not from [RawRelight]:
+     * [RawRelight] never sends NaN (0..1 displays on Android 13 and newer still use
+     * the legacy [nudge] path). Do not replace this with a threshold probe;
+     * brightness 28 is still a lit backlight.
+     */
     fun lit(values: List<Int>): Boolean? = if (values.isEmpty()) null else values.any { it > 0 }
 
     /**
-     * What to try after [done], given whether the backlight read lit before the
-     * screen went dark ([litBefore]) and whether it does now ([litNow]). Only a
-     * backlight seen lit before and reading 0 now counts as dark: a node the
-     * panel doesn't use reads 0 all along. Null when there's nothing more to
-     * do: lit, unknown, or every way tried.
+     * What the legacy 0..1 path tries after [done], given whether the backlight
+     * read lit before the screen went dark ([litBefore]) and whether it does
+     * now ([litNow]). Only a backlight seen lit before and reading 0 now counts
+     * as dark: a node the panel doesn't use reads 0 all along. Null when
+     * there's nothing more to do: lit, unknown, or every way tried.
      */
     fun nextRelight(done: Relight, litBefore: Boolean?, litNow: Boolean?): Relight? = when {
         litBefore != true || litNow != false -> null
         done == Relight.NUDGE -> Relight.POWER_CYCLE
         else -> null
+    }
+
+    /**
+     * One look at the backlight nodes: whether they read lit ([lit]) and every node
+     * path with the value it read, for the log only. [NodeReading.detail] is only
+     * logged, next to the outcome of a check; it never takes part in a decision.
+     */
+    data class NodeReading(val lit: Boolean?, val detail: String?)
+
+    /**
+     * The brightness A sets: [brightness] clamped into [minimum]..[maximum],
+     * then 2% of [minimum]..[maximum] below it when that stays at or above
+     * [minimum], otherwise the same step above; the result is clamped to the
+     * range. Stepping down first is the direction that does not push an
+     * auto-brightness curve up; stepping up is only for a brightness already
+     * at the bottom. A brightness at 0 on a 0..1 scale, one above the reported
+     * maximum (HBM or a thermal cap), and a flat min == max range are clamped
+     * rather than rejected. Null only when a value is not finite, or the range
+     * itself is invalid (negative minimum, maximum below minimum, or a
+     * non-finite step).
+     */
+    fun temporaryNear(brightness: Float, minimum: Float, maximum: Float?): Float? {
+        if (!brightness.isFinite() || !minimum.isFinite() || maximum == null || !maximum.isFinite()) return null
+        if (minimum < 0f || maximum < minimum) return null
+        val step = (maximum - minimum) * TEMPORARY_STEP
+        if (!step.isFinite()) return null
+        val clamped = brightness.coerceIn(minimum, maximum)
+        val down = clamped - step
+        val near = if (down < minimum) clamped + step else down
+        return near.coerceIn(minimum, maximum)
+    }
+
+    /**
+     * Whether a relight may turn the whole display off and on again. All three
+     * proofs are needed: Android 15 or newer, where requestDisplayPower can
+     * bring the whole display back; the screen went dark through its panel
+     * ([wasWay] is [Way.PANEL]); and the backlight node was seen lit before it
+     * went dark ([backlightLitBefore] is true). Without them a dark node may
+     * belong to a screen this helper can't read, and turning its display off
+     * could leave the phone dark.
+     */
+    fun powerCycleAllowed(sdk: Int, wasWay: Way?, backlightLitBefore: Boolean?): Boolean =
+        sdk >= ANDROID_15 && wasWay == Way.PANEL && backlightLitBefore == true
+
+    /**
+     * Asks the display back on, with one second try after a failed first ask.
+     * The caller hands the still-off display to the next attempt and keeps the
+     * persistent recovery record when this returns false. An exception from
+     * [sleep] (including [InterruptedException]) is logged and does not skip
+     * the retry; an interrupt is restored afterwards.
+     */
+    fun bringBack(on: () -> Boolean, sleep: (Long) -> Unit, log: (String) -> Unit): Boolean {
+        if (on()) return true
+        log("relight: the display didn't come back; retrying")
+        var interrupted = false
+        try {
+            sleep(POWER_CYCLE_MS)
+        } catch (t: Throwable) {
+            if (t is InterruptedException) interrupted = true
+            log("relight: retry wait: $t")
+        }
+        return try {
+            on()
+        } finally {
+            if (interrupted) Thread.currentThread().interrupt()
+        }
+    }
+
+    /**
+     * The relight chain run once the phone's screen was asked back on:
+     *
+     * 1. Settle [RELIGHT_SETTLE_MS], then read the backlight: lit means there
+     *    is nothing to do. An unreadable node does not stop the push; only a
+     *    later readable dark result can lead to the power cycle.
+     * 2. Android 13 and newer, still not known lit, on a release with
+     *    setBrightness: A, a temporary brightness one [TEMPORARY_STEP] of the
+     *    range away from S, held [TEMPORARY_HOLD_MS]; then B, setBrightness at
+     *    S itself. S and its range are read from BrightnessInfo at this
+     *    moment; getBrightness is never used, because on this ColorOS in
+     *    automatic mode it reports a third value that moves the user's slider
+     *    when written back. A is installed only when B exists to release it:
+     *    without setBrightness the push is skipped so no temporary override is
+     *    left pinned. Verify.
+     * 3. Android 15 and newer, still dark, and [powerCycleAllowed]: the
+     *    display's power off, [POWER_CYCLE_MS], and on again. Verify.
+     * 4. Still dark: log it and stop; touching the brightness slider is the
+     *    user's way out.
+     *
+     * This raw-scale chain is used only when [usesRawScale] is true. Android
+     * 12 and older and phones reporting a 0..1 range keep the legacy [nudge]
+     * path instead.
+     *
+     * The checks after the push and after the power cycle each wait up to
+     * [LIT_WAIT_MS] for the backlight to read lit (reading again every
+     * [LIT_POLL_MS]); the first check after the settle is a single read.
+     *
+     * No step sends NaN (on this ColorOS, releasing the temporary brightness
+     * with it clamps the panel to a floor of 2.0), B is never retried, and a
+     * step that fails or throws only moves the chain on to the next one. The
+     * temporary brightness A is not cleared if it was accepted but the
+     * [TEMPORARY_HOLD_MS] hold throws or B fails: its ±[TEMPORARY_STEP] residual
+     * is left on the panel, to be overwritten by the next brightness write.
+     * That is accepted on purpose: no cleanup push and no retry of B keep the
+     * chain simple, the residual is reversible and the window is short. The
+     * display calls are passed in so the order and the fall-through can be
+     * tested on the JVM; InputServer supplies the real ones.
+     */
+    class RawRelight(
+        private val sdk: Int,
+        private val backlightLitBefore: Boolean?,
+        private val wasWay: Way?,
+        private val probe: () -> NodeReading?,
+        private val reread: () -> Reading?,
+        private val temporary: (Float) -> Boolean,
+        private val hasSetBrightness: Boolean,
+        private val setBrightness: (Float) -> Boolean,
+        private val power: (Boolean) -> Boolean,
+        private val sleep: (Long) -> Unit,
+        private val log: (String) -> Unit,
+        private val clock: () -> Long = { System.nanoTime() },
+    ) {
+        private enum class Seen { LIT, DARK, UNKNOWN, FAILED }
+
+        /** The node values from the last [read], for the log only; null when the read gave none. */
+        private var nodes: String? = null
+
+        /** How long the last [awaitLit] waited before returning, in milliseconds, for the lit log line only. */
+        private var waited = 0L
+
+        /** The node values from the last check, or "unreadable": appended to the check's report line only. */
+        private fun nodeValues(): String = ", nodes: " + (nodes ?: "unreadable")
+
+        /** Runs the chain; true when the backlight is seen lit at the end. */
+        fun run(): Boolean {
+            try {
+                sleep(RELIGHT_SETTLE_MS)
+            } catch (t: Throwable) {
+                log("relight: settle: $t")
+            }
+            val seen = read()
+            val readable = seen != null
+            when (seen) {
+                true -> {
+                    log("relight: already lit" + nodeValues())
+                    return true
+                }
+                null -> log("relight: the backlight can't be read: still pushing" + nodeValues())
+                false -> {}
+            }
+            if (sdk < ANDROID_13) {
+                log("relight: Android $sdk has no relight push" + nodeValues())
+                return false
+            }
+            return when (push()) {
+                Seen.LIT -> true
+                Seen.UNKNOWN -> false
+                Seen.DARK -> cycle()
+                Seen.FAILED -> if (readable) {
+                    cycle()
+                } else {
+                    log("relight: giving up: the backlight can't be read, so no power cycle" + nodeValues())
+                    false
+                }
+            }
+        }
+
+        /**
+         * The node read: null when it can't be read or the read itself throws.
+         * The node values from this one probe are kept for [nodeValues]; the
+         * decision is still [NodeReading.lit] alone.
+         */
+        private fun read(): Boolean? {
+            nodes = null
+            val reading = try {
+                probe()
+            } catch (t: Throwable) {
+                log("relight: backlight read: $t")
+                null
+            }
+            nodes = reading?.detail
+            return reading?.lit
+        }
+
+        /**
+         * The check after the push has landed: reads the backlight again until
+         * it is lit, [LIT_WAIT_MS] has passed since [clock] said the wait
+         * began, or the node can't be read. Waiting is verification timing
+         * only: true is lit, false still dark after the whole wait, null
+         * unreadable at once (no polling). [waited] is the time this took.
+         */
+        private fun awaitLit(): Boolean? {
+            val start = clock()
+            while (true) {
+                val seen = read() ?: return null
+                waited = (clock() - start) / 1_000_000L
+                if (seen) return true
+                if (waited >= LIT_WAIT_MS) return false
+                try {
+                    sleep(LIT_POLL_MS)
+                } catch (t: Throwable) {
+                    log("relight: waiting for the backlight: $t")
+                    return false
+                }
+            }
+        }
+
+        /**
+         * A, then B: the temporary brightness and the equal-value setBrightness.
+         * Anything that keeps the push from finishing falls through with
+         * [Seen.FAILED]; B is not retried.
+         */
+        private fun push(): Seen {
+            if (!hasSetBrightness) {
+                log("relight: no setBrightness on this release: skipping the push rather than leaving a temporary brightness pinned")
+                return Seen.FAILED
+            }
+            val reading = try {
+                reread()
+            } catch (t: Throwable) {
+                log("relight: reading the brightness: $t")
+                null
+            }
+            if (reading == null) {
+                log("relight: no brightness reading now: skipping the push")
+                return Seen.FAILED
+            }
+            val target = reading.brightness
+            val min = reading.minimum
+            val max = reading.maximum
+            val near = ScreenDark.temporaryNear(target, min, max)
+            if (near == null) {
+                log("relight: brightness $target in $min..$max can't be stepped: skipping the push")
+                return Seen.FAILED
+            }
+            val a = try {
+                temporary(near)
+            } catch (t: Throwable) {
+                log("relight: setTemporaryBrightness($near): $t")
+                null
+            }
+            if (a != true) {
+                if (a == false) log("relight: setTemporaryBrightness($near) didn't take")
+                return Seen.FAILED
+            }
+            try {
+                sleep(TEMPORARY_HOLD_MS)
+            } catch (t: Throwable) {
+                log("relight: holding the temporary brightness: $t")
+                return Seen.FAILED
+            }
+            val b = try {
+                setBrightness(target)
+            } catch (t: Throwable) {
+                log("relight: setBrightness($target): $t")
+                null
+            }
+            if (b != true) {
+                if (b == false) log("relight: setBrightness($target) didn't take")
+                return Seen.FAILED
+            }
+            val after = "setBrightness($target)"
+            return when (awaitLit()) {
+                true -> {
+                    log("relight: lit after $after, waited $waited ms" + nodeValues())
+                    Seen.LIT
+                }
+                false -> {
+                    log("relight: still dark after $after" + nodeValues())
+                    Seen.DARK
+                }
+                null -> {
+                    log("relight: the backlight can't be read after $after: no more pushes" + nodeValues())
+                    Seen.UNKNOWN
+                }
+            }
+        }
+
+        /**
+         * The last step: the display's power off, [POWER_CYCLE_MS], and on
+         * again when [powerCycleAllowed] says the proofs are there. A clean
+         * false from power-off means the display was never turned off, so
+         * power-on is skipped; if power-off succeeded or threw, power-on
+         * always runs in the finally block. A failed or throwing power-on
+         * returns at once without polling. Still dark afterwards is logged and
+         * given up on.
+         */
+        private fun cycle(): Boolean {
+            if (!ScreenDark.powerCycleAllowed(sdk, wasWay, backlightLitBefore)) {
+                log("relight: giving up: no power cycle for sdk $sdk, went dark through $wasWay, backlight lit before $backlightLitBefore" + nodeValues())
+                return false
+            }
+            log("relight: power cycle: off, " + ScreenDark.POWER_CYCLE_MS + " ms, on")
+            var needsPowerOn = false
+            var up: Boolean? = null
+            try {
+                val down = try {
+                    power(false)
+                } catch (t: Throwable) {
+                    needsPowerOn = true
+                    log("relight: power off: $t")
+                    null
+                }
+                if (down == false) {
+                    log("relight: power off didn't take: giving up" + nodeValues())
+                    return false
+                }
+                needsPowerOn = true
+                if (down == true) {
+                    try {
+                        sleep(ScreenDark.POWER_CYCLE_MS)
+                    } catch (t: Throwable) {
+                        log("relight: power cycle: $t")
+                    }
+                }
+            } finally {
+                if (needsPowerOn) {
+                    up = try {
+                        power(true)
+                    } catch (t: Throwable) {
+                        log("relight: power on: $t")
+                        null
+                    }
+                }
+            }
+            if (up != true) {
+                if (up == false) log("relight: power on didn't take: giving up" + nodeValues())
+                return false
+            }
+            return when (awaitLit()) {
+                true -> {
+                    log("relight: lit after the power cycle, waited $waited ms" + nodeValues())
+                    true
+                }
+                false -> {
+                    log("relight: still dark after the power cycle: giving up" + nodeValues())
+                    false
+                }
+                null -> {
+                    log("relight: the backlight can't be read after the power cycle: giving up" + nodeValues())
+                    false
+                }
+            }
+        }
     }
 
     /** What the helper's log says a way is. */
