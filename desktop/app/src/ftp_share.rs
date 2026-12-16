@@ -13,7 +13,7 @@ use std::{
 use nectarlink_core::{
     StorageFtpInfo,
     ftp::{
-        DEFAULT_IDLE_TIMEOUT, DEFAULT_PASSIVE_PORT_END, DEFAULT_PASSIVE_PORT_START,
+        DEFAULT_IDLE_TIMEOUT, DEFAULT_MAX_UPLOAD_BYTES, DEFAULT_PASSIVE_PORT_END, DEFAULT_PASSIVE_PORT_START,
         DEFAULT_SERVER_IDLE_TIMEOUT, FtpConfig, FtpEnded, FtpFolder, FtpServer, FtpStartError, FtpStatus,
         sanitize_folders,
     },
@@ -119,6 +119,7 @@ pub fn start() {
         allowed_ips: Some(Arc::new(core_host::paired_lan_ips)),
         idle_timeout: DEFAULT_IDLE_TIMEOUT,
         server_idle_timeout: Some(DEFAULT_SERVER_IDLE_TIMEOUT),
+        max_upload_bytes: DEFAULT_MAX_UPLOAD_BYTES,
         bind_addresses: None,
     };
 

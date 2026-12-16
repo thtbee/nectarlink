@@ -6440,6 +6440,8 @@ impl StorageFtpInfo {
             && self.urls.len() <= 16
             && self.urls.iter().all(|u| u.len() <= 512 && !u.chars().any(char::is_control))
             && self.cert_fingerprint.len() <= 128
+            && !self.cert_fingerprint.chars().any(char::is_control)
+            && (self.passive_end == 0 || self.passive_start <= self.passive_end)
             && self.folders.len() <= 64
             && self.folders.iter().all(|f| f.len() <= 255 && !f.chars().any(char::is_control))
     }
@@ -11081,11 +11083,86 @@ name"
         bad_ctrl.username = "bad\nuser".into();
         assert!(!bad_ctrl.is_valid());
 
+        let mut bad_fp = info.clone();
+        bad_fp.cert_fingerprint = "ab\ncd".into();
+        assert!(!bad_fp.is_valid());
+
+        let mut bad_passive = info.clone();
+        bad_passive.passive_start = 53345;
+        bad_passive.passive_end = 53330;
+        assert!(!bad_passive.is_valid());
+
         let reply = Envelope::new(types::STORAGE_FTP_INFO_REPLY, &info).unwrap().reply_to(Some(9));
         let back: StorageFtpInfo = Envelope::from_cbor(&reply.to_cbor())
             .unwrap()
             .expect_body(types::STORAGE_FTP_INFO_REPLY)
             .unwrap();
         assert_eq!(back, info);
+    }
+
+    #[test]
+    fn storage_ftp_info_compat_with_minimal_and_future_cbor_fields() {
+        // Minimal payload omitting all #[serde(default)] optional fields still decodes cleanly.
+        #[derive(Serialize)]
+        struct MinimalInfo<'a> {
+            hosts: Vec<&'a str>,
+            port: u16,
+            username: &'a str,
+            password: &'a str,
+            urls: Vec<&'a str>,
+            require_tls: bool,
+        }
+        let minimal = MinimalInfo {
+            hosts: vec!["192.168.1.20"],
+            port: 2121,
+            username: "nl_min123",
+            password: "Password12345678",
+            urls: vec!["ftpes://nl_min123:Password12345678@192.168.1.20:2121"],
+            require_tls: true,
+        };
+        let env = Envelope::new(types::STORAGE_FTP_INFO_REPLY, &minimal).unwrap();
+        let decoded: StorageFtpInfo =
+            Envelope::from_cbor(&env.to_cbor()).unwrap().expect_body(types::STORAGE_FTP_INFO_REPLY).unwrap();
+        assert!(decoded.is_valid());
+        assert_eq!(decoded.cert_fingerprint, "");
+        assert_eq!(decoded.passive_start, 0);
+        assert_eq!(decoded.passive_end, 0);
+        assert!(decoded.folders.is_empty());
+
+        // Forward compatibility: unknown future fields in request and reply are ignored.
+        #[derive(Serialize)]
+        struct FutureRequest {
+            prefer_ipv6: bool,
+        }
+        let req_env = Envelope::new(types::STORAGE_FTP_INFO, &FutureRequest { prefer_ipv6: true }).unwrap();
+        let req_back: StorageFtpInfoRequest =
+            Envelope::from_cbor(&req_env.to_cbor()).unwrap().expect_body(types::STORAGE_FTP_INFO).unwrap();
+        assert_eq!(req_back, StorageFtpInfoRequest {});
+
+        #[derive(Serialize)]
+        struct FutureInfo<'a> {
+            hosts: Vec<&'a str>,
+            port: u16,
+            username: &'a str,
+            password: &'a str,
+            urls: Vec<&'a str>,
+            require_tls: bool,
+            future_extension: &'a str,
+        }
+        let future = FutureInfo {
+            hosts: vec!["10.0.0.5"],
+            port: 2121,
+            username: "nl_fut123",
+            password: "Password12345678",
+            urls: vec!["ftp://nl_fut123:Password12345678@10.0.0.5:2121"],
+            require_tls: false,
+            future_extension: "v2-feature",
+        };
+        let env = Envelope::new(types::STORAGE_FTP_INFO_REPLY, &future).unwrap();
+        let back: StorageFtpInfo =
+            Envelope::from_cbor(&env.to_cbor()).unwrap().expect_body(types::STORAGE_FTP_INFO_REPLY).unwrap();
+        assert!(back.is_valid());
+        assert!(!back.require_tls);
+        assert_eq!(back.hosts, vec!["10.0.0.5"]);
     }
 }

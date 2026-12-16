@@ -25,7 +25,10 @@ Card {
     FolderDialog {
         id: folderPicker
         title: qsTr("Choose a folder to share over FTP")
-        onAccepted: FtpShare.addFolder(selectedFolder.toString())
+        onAccepted: {
+            const picked = selectedFolder.toString()
+            FtpShare.addFolder(picked.length > 0 ? picked : currentFolder.toString())
+        }
     }
 
     Column {
@@ -52,6 +55,7 @@ Card {
             Toggle {
                 objectName: "ftpShareToggle"
                 label: qsTr("Share folders over FTP")
+                confirmTimeout: 0
                 enabled: !card.starting
                 checked: card.running || card.starting
                 onToggled: (on) => {

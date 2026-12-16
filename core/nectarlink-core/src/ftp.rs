@@ -67,6 +67,8 @@ pub const DEFAULT_PASSIVE_PORT_END: u16 = 53345;
 pub const DEFAULT_IDLE_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 /// Default server-wide idle timeout when no clients are connected.
 pub const DEFAULT_SERVER_IDLE_TIMEOUT: Duration = Duration::from_secs(30 * 60);
+/// Default maximum single-file upload size (16 GiB).
+pub const DEFAULT_MAX_UPLOAD_BYTES: u64 = 16 * 1024 * 1024 * 1024;
 
 /// Maximum concurrent control connections accepted across all interfaces.
 const MAX_CONNECTIONS: usize = 16;
@@ -74,6 +76,14 @@ const MAX_CONNECTIONS: usize = 16;
 const MAX_CONNECTIONS_PER_IP: usize = 8;
 /// Maximum FTP control command line length in bytes (prevents OOM).
 const MAX_CMD_LINE: usize = 4096;
+/// Shorter idle timeout before the client completes authentication.
+const PRE_AUTH_TIMEOUT: Duration = Duration::from_secs(30);
+/// Maximum commands accepted before a client authenticates.
+const MAX_PRE_AUTH_COMMANDS: usize = 32;
+/// Maximum total commands processed on a single control connection.
+const MAX_COMMANDS_PER_SESSION: usize = 100_000;
+/// Maximum consecutive rejected/invalid commands before closing the session.
+const MAX_CONSECUTIVE_ERRORS: usize = 20;
 /// Timeout for writing a control reply.
 const CTRL_WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 /// Timeout waiting for a client to connect to a passive data listener.
@@ -84,6 +94,8 @@ const TLS_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 const DATA_IO_TIMEOUT: Duration = Duration::from_secs(30);
 /// Chunk size for file transfers.
 const TRANSFER_CHUNK: usize = 128 * 1024;
+/// Flush threshold while streaming directory listings on the data channel.
+const LIST_FLUSH_THRESHOLD: usize = 64 * 1024;
 /// How often free disk space is re-checked during an upload.
 const SPACE_CHECK_INTERVAL: u64 = 4 * 1024 * 1024;
 /// Maximum wrong-peer connection attempts rejected on a single passive listener.
@@ -94,6 +106,8 @@ const AUTH_FAILURE_WINDOW: Duration = Duration::from_secs(60);
 const MAX_TRACKED_AUTH_IPS: usize = 256;
 /// Maximum entries returned in a single directory listing.
 const MAX_LIST_ENTRIES: usize = 100_000;
+/// Maximum entries returned inline over the control channel for `STAT <path>`.
+const MAX_STAT_ENTRIES: usize = 512;
 
 /// Callback invoked whenever server status changes.
 pub type Notify = Arc<dyn Fn() + Send + Sync>;
@@ -133,6 +147,8 @@ pub struct FtpConfig {
     pub idle_timeout: Duration,
     /// Optional server-wide idle timeout with zero active connections.
     pub server_idle_timeout: Option<Duration>,
+    /// Maximum upload size in bytes for a single file (`STOR`/`APPE`).
+    pub max_upload_bytes: u64,
     /// Explicit bind addresses (for tests). `None` discovers this host's LAN
     /// IPv4 interfaces automatically and never binds public or loopback IPs.
     pub bind_addresses: Option<Vec<Ipv4Addr>>,
@@ -150,6 +166,7 @@ impl Default for FtpConfig {
             allowed_ips: None,
             idle_timeout: DEFAULT_IDLE_TIMEOUT,
             server_idle_timeout: Some(DEFAULT_SERVER_IDLE_TIMEOUT),
+            max_upload_bytes: DEFAULT_MAX_UPLOAD_BYTES,
             bind_addresses: None,
         }
     }
@@ -165,6 +182,7 @@ impl fmt::Debug for FtpConfig {
             .field("only_paired_ips", &self.only_paired_ips)
             .field("idle_timeout", &self.idle_timeout)
             .field("server_idle_timeout", &self.server_idle_timeout)
+            .field("max_upload_bytes", &self.max_upload_bytes)
             .finish()
     }
 }
@@ -314,6 +332,7 @@ struct Inner {
     allowed_ips: Option<AllowedIps>,
     idle_timeout: Duration,
     server_idle_timeout: Option<Duration>,
+    max_upload_bytes: u64,
     tls_config: Arc<ServerConfig>,
     cert_fingerprint: String,
     state: Mutex<DynamicState>,
@@ -410,8 +429,17 @@ impl FtpServer {
                     return Err(FtpStartError::NoNetwork);
                 }
                 let allow_lo = addrs.iter().all(Ipv4Addr::is_loopback);
+                let bound_candidates = if allow_lo {
+                    addrs
+                } else {
+                    let filtered = filter_lan_bind_addresses(&addrs);
+                    if filtered.is_empty() {
+                        return Err(FtpStartError::NoNetwork);
+                    }
+                    filtered
+                };
                 let (_, nets) = lan_bind_context();
-                (addrs, nets, allow_lo)
+                (bound_candidates, nets, allow_lo)
             }
             None => {
                 let (all_addrs, nets) = lan_bind_context();
@@ -445,6 +473,7 @@ impl FtpServer {
             allowed_ips: config.allowed_ips,
             idle_timeout: config.idle_timeout,
             server_idle_timeout: config.server_idle_timeout,
+            max_upload_bytes: config.max_upload_bytes,
             tls_config: tls.config,
             cert_fingerprint: tls.fingerprint,
             state: Mutex::new(DynamicState {
@@ -943,6 +972,9 @@ impl LineReader {
                 while line.last().is_some_and(|&b| b == b'\n' || b == b'\r') {
                     line.pop();
                 }
+                if line.iter().any(|&b| b == 0 || (b < 0x20 && b != b'\t') || b == 0x7F) {
+                    return Err(LineError::InvalidControl);
+                }
                 let text = String::from_utf8(line).map_err(|_| LineError::InvalidUtf8)?;
                 return Ok(Some(text));
             }
@@ -967,6 +999,7 @@ enum LineError {
     Timeout,
     TooLong,
     InvalidUtf8,
+    InvalidControl,
     Io,
 }
 
@@ -1064,13 +1097,18 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
     let mut stream = ControlStream::Plain(tcp);
     let mut reader = LineReader::new();
     let mut sess = SessionState::new(local_ip, peer_ip);
+    let mut pre_auth_cmds = 0usize;
+    let mut total_cmds = 0usize;
+    let mut consecutive_errors = 0usize;
 
     if send_reply(&mut stream, 220, "NectarLink FTP ready").await.is_err() {
         return;
     }
 
     loop {
-        let line = match reader.read_line(&mut stream, inner.idle_timeout).await {
+        let read_timeout =
+            if sess.authenticated { inner.idle_timeout } else { PRE_AUTH_TIMEOUT.min(inner.idle_timeout) };
+        let line = match reader.read_line(&mut stream, read_timeout).await {
             Ok(Some(line)) => line,
             Ok(None) => break,
             Err(LineError::Timeout) => {
@@ -1082,7 +1120,23 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                 break;
             }
             Err(LineError::InvalidUtf8) => {
+                consecutive_errors += 1;
+                if consecutive_errors >= MAX_CONSECUTIVE_ERRORS {
+                    let _ = send_reply(&mut stream, 421, "Too many errors").await;
+                    break;
+                }
                 if send_reply(&mut stream, 501, "Invalid UTF-8 command").await.is_err() {
+                    break;
+                }
+                continue;
+            }
+            Err(LineError::InvalidControl) => {
+                consecutive_errors += 1;
+                if consecutive_errors >= MAX_CONSECUTIVE_ERRORS {
+                    let _ = send_reply(&mut stream, 421, "Too many errors").await;
+                    break;
+                }
+                if send_reply(&mut stream, 501, "Invalid control character").await.is_err() {
                     break;
                 }
                 continue;
@@ -1090,7 +1144,20 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
             Err(LineError::Io) => break,
         };
 
-        inner.touch_activity();
+        total_cmds += 1;
+        if total_cmds > MAX_COMMANDS_PER_SESSION {
+            let _ = send_reply(&mut stream, 421, "Session command limit reached").await;
+            break;
+        }
+        if !sess.authenticated {
+            pre_auth_cmds += 1;
+            if pre_auth_cmds > MAX_PRE_AUTH_COMMANDS {
+                let _ = send_reply(&mut stream, 421, "Too many commands before login").await;
+                break;
+            }
+        } else {
+            inner.touch_activity();
+        }
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
@@ -1116,11 +1183,19 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                 break;
             }
             "NOOP" => {
+                consecutive_errors = 0;
                 if send_reply(&mut stream, 200, "OK").await.is_err() {
                     break;
                 }
             }
+            "CLNT" => {
+                consecutive_errors = 0;
+                if send_reply(&mut stream, 200, "Noted").await.is_err() {
+                    break;
+                }
+            }
             "FEAT" => {
+                consecutive_errors = 0;
                 let feat = "211-Features:\r\n AUTH TLS\r\n PBSZ\r\n PROT\r\n UTF8\r\n SIZE\r\n MDTM\r\n MLST type*;size*;modify*;perm*;\r\n MLSD\r\n REST STREAM\r\n PASV\r\n EPSV\r\n TVFS\r\n211 End\r\n";
                 if send_raw(&mut stream, feat).await.is_err() {
                     break;
@@ -1129,14 +1204,23 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
             "OPTS" => {
                 let upper = arg.to_ascii_uppercase();
                 if upper == "UTF8 ON" || upper == "UTF8" {
+                    consecutive_errors = 0;
                     if send_reply(&mut stream, 200, "UTF8 mode enabled").await.is_err() {
                         break;
                     }
-                } else if send_reply(&mut stream, 501, "Unsupported option").await.is_err() {
-                    break;
+                } else {
+                    consecutive_errors += 1;
+                    if consecutive_errors >= MAX_CONSECUTIVE_ERRORS {
+                        let _ = send_reply(&mut stream, 421, "Too many errors").await;
+                        break;
+                    }
+                    if send_reply(&mut stream, 501, "Unsupported option").await.is_err() {
+                        break;
+                    }
                 }
             }
             "SYST" => {
+                consecutive_errors = 0;
                 if send_reply(&mut stream, 215, "UNIX Type: L8").await.is_err() {
                     break;
                 }
@@ -1262,6 +1346,11 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                 }
                 sess.pending_user = Some(arg.to_owned());
                 sess.authenticated = false;
+                sess.passive = None;
+                sess.rename_from = None;
+                sess.rest_offset = 0;
+                sess.cwd = "/".to_owned();
+                consecutive_errors = 0;
                 if send_reply(&mut stream, 331, "Password required").await.is_err() {
                     break;
                 }
@@ -1289,6 +1378,8 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                 }
                 if inner.verify_credentials(&user, arg) {
                     sess.authenticated = true;
+                    consecutive_errors = 0;
+                    inner.touch_activity();
                     inner.auth_tracker.lock().unwrap_or_else(|e| e.into_inner()).clear_ip(peer_ip);
                     tracing::info!(
                         kind = address_kind(peer_ip),
@@ -1318,6 +1409,11 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
             }
             // Everything below requires authentication!
             _ if !sess.authenticated => {
+                consecutive_errors += 1;
+                if consecutive_errors >= MAX_CONSECUTIVE_ERRORS {
+                    let _ = send_reply(&mut stream, 421, "Too many errors").await;
+                    break;
+                }
                 if send_reply(&mut stream, 530, "Not logged in").await.is_err() {
                     break;
                 }
@@ -1548,6 +1644,20 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                                 .unwrap_or(Err(FsError::Io));
                             match res {
                                 Ok(entries) => {
+                                    if entries.len() > MAX_STAT_ENTRIES {
+                                        if send_reply(
+                                            &mut stream,
+                                            550,
+                                            "Too many entries for STAT; use LIST or MLSD",
+                                        )
+                                        .await
+                                        .is_err()
+                                        {
+                                            break;
+                                        }
+                                        continue;
+                                    }
+                                    consecutive_errors = 0;
                                     let now = SystemTime::now();
                                     let mut body = String::from("213-Status:\r\n");
                                     for e in &entries {
@@ -1613,31 +1723,14 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                     }
                 };
                 let now = SystemTime::now();
-                let mut payload = Vec::new();
-                for e in &entries {
-                    let line = match cmd.as_str() {
-                        "NLST" => format!("{}\r\n", e.name),
-                        "MLSD" => format!("{}\r\n", format_mlsd_line(e)),
-                        _ => format!("{}\r\n", format_unix_list_line(e, now)),
-                    };
-                    payload.extend_from_slice(line.as_bytes());
-                }
-                let write_res = tokio::time::timeout(DATA_IO_TIMEOUT, async {
-                    data.write_all_bytes(&payload).await?;
-                    data.finish().await
-                })
-                .await;
-                match write_res {
-                    Ok(Ok(())) => {
-                        if send_reply(&mut stream, 226, "Transfer complete").await.is_err() {
-                            break;
-                        }
+                let ok = stream_listing_to_data(&entries, cmd.as_str(), now, &mut data, &inner).await;
+                if ok {
+                    consecutive_errors = 0;
+                    if send_reply(&mut stream, 226, "Transfer complete").await.is_err() {
+                        break;
                     }
-                    _ => {
-                        if send_reply(&mut stream, 426, "Transfer aborted").await.is_err() {
-                            break;
-                        }
-                    }
+                } else if send_reply(&mut stream, 426, "Transfer aborted").await.is_err() {
+                    break;
                 }
             }
             "REST" => match arg.parse::<u64>() {
@@ -1714,7 +1807,13 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                 }
             }
             "STOR" => {
-                sess.rest_offset = 0;
+                let offset = std::mem::take(&mut sess.rest_offset);
+                if offset > 0 {
+                    if send_reply(&mut stream, 504, "Resume upload not supported").await.is_err() {
+                        break;
+                    }
+                    continue;
+                }
                 let vpath = match resolve_virtual_path(&sess.cwd, arg) {
                     Ok(v) => v,
                     Err(e) => {
@@ -1957,6 +2056,11 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
                 }
             }
             _ => {
+                consecutive_errors += 1;
+                if consecutive_errors >= MAX_CONSECUTIVE_ERRORS {
+                    let _ = send_reply(&mut stream, 421, "Too many errors").await;
+                    break;
+                }
                 if send_reply(&mut stream, 502, "Command not implemented").await.is_err() {
                     break;
                 }
@@ -1965,6 +2069,40 @@ async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr
     }
 
     stream.shutdown_clean().await;
+}
+
+async fn stream_listing_to_data(
+    entries: &[ListEntry],
+    cmd: &str,
+    now: SystemTime,
+    data: &mut DataStream,
+    inner: &Inner,
+) -> bool {
+    let mut chunk = Vec::with_capacity(LIST_FLUSH_THRESHOLD);
+    for e in entries {
+        let line = match cmd {
+            "NLST" => format!("{}\r\n", e.name),
+            "MLSD" => format!("{}\r\n", format_mlsd_line(e)),
+            _ => format!("{}\r\n", format_unix_list_line(e, now)),
+        };
+        chunk.extend_from_slice(line.as_bytes());
+        if chunk.len() >= LIST_FLUSH_THRESHOLD {
+            inner.touch_activity();
+            match tokio::time::timeout(DATA_IO_TIMEOUT, data.write_all_bytes(&chunk)).await {
+                Ok(Ok(())) => {}
+                _ => return false,
+            }
+            chunk.clear();
+        }
+    }
+    if !chunk.is_empty() {
+        inner.touch_activity();
+        match tokio::time::timeout(DATA_IO_TIMEOUT, data.write_all_bytes(&chunk)).await {
+            Ok(Ok(())) => {}
+            _ => return false,
+        }
+    }
+    tokio::time::timeout(DATA_IO_TIMEOUT, data.finish()).await.is_ok_and(|r| r.is_ok())
 }
 
 async fn stream_file_to_data(file: &mut File, data: &mut DataStream, inner: &Inner) -> bool {
@@ -2023,6 +2161,7 @@ async fn receive_upload_staged(
         .map_err(|_| FsError::Io)?;
 
     let mut buf = vec![0u8; TRANSFER_CHUNK];
+    let mut total_written = 0u64;
     let mut since_space_check = 0u64;
     loop {
         let n = match tokio::time::timeout(DATA_IO_TIMEOUT, data.read_chunk(&mut buf)).await {
@@ -2031,6 +2170,10 @@ async fn receive_upload_staged(
             _ => return Err(FsError::Aborted),
         };
         inner.touch_activity();
+        total_written = total_written.saturating_add(n as u64);
+        if total_written > inner.max_upload_bytes {
+            return Err(FsError::TooLarge);
+        }
         since_space_check = since_space_check.saturating_add(n as u64);
         if since_space_check >= SPACE_CHECK_INTERVAL {
             since_space_check = 0;
@@ -2074,33 +2217,44 @@ async fn append_upload(target: &WriteTarget, data: &mut DataStream, inner: &Inne
     if !has_disk_room(&target.parent).await {
         return Err(FsError::NoSpace);
     }
-    // Never follow a symlink/junction at destination.
+    // Never follow a symlink/junction at destination, and open atomically with
+    // O_NOFOLLOW on Unix.
     let dest_check = target.dest.clone();
     let canon_root = target.canon_root.clone();
     let parent = target.parent.clone();
-    tokio::task::spawn_blocking(move || -> Result<(), FsError> {
-        let canon_parent = std::fs::canonicalize(&parent).map_err(|_| FsError::Denied)?;
-        if !canon_parent.starts_with(&canon_root) {
-            return Err(FsError::Denied);
-        }
-        if let Ok(meta) = std::fs::symlink_metadata(&dest_check)
-            && (is_symlink_or_reparse(&meta) || meta.is_dir())
-        {
-            return Err(FsError::Denied);
-        }
-        Ok(())
-    })
-    .await
-    .map_err(|_| FsError::Io)??;
-
-    let mut file = tokio::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&target.dest)
+    let (std_file, initial_len) =
+        tokio::task::spawn_blocking(move || -> Result<(std::fs::File, u64), FsError> {
+            let canon_parent = std::fs::canonicalize(&parent).map_err(|_| FsError::Denied)?;
+            if !canon_parent.starts_with(&canon_root) {
+                return Err(FsError::Denied);
+            }
+            if let Ok(meta) = std::fs::symlink_metadata(&dest_check)
+                && (is_symlink_or_reparse(&meta) || meta.is_dir())
+            {
+                return Err(FsError::Denied);
+            }
+            let mut opts = std::fs::OpenOptions::new();
+            opts.create(true).append(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                opts.custom_flags(libc::O_NOFOLLOW);
+            }
+            let file = opts.open(&dest_check).map_err(|_| FsError::Io)?;
+            let len = file.metadata().map(|m| m.len()).unwrap_or(0);
+            Ok((file, len))
+        })
         .await
-        .map_err(|_| FsError::Io)?;
+        .map_err(|_| FsError::Io)??;
+
+    if initial_len > inner.max_upload_bytes {
+        return Err(FsError::TooLarge);
+    }
+
+    let mut file = File::from_std(std_file);
 
     let mut buf = vec![0u8; TRANSFER_CHUNK];
+    let mut total_size = initial_len;
     let mut since_space_check = 0u64;
     loop {
         let n = match tokio::time::timeout(DATA_IO_TIMEOUT, data.read_chunk(&mut buf)).await {
@@ -2109,6 +2263,10 @@ async fn append_upload(target: &WriteTarget, data: &mut DataStream, inner: &Inne
             _ => return Err(FsError::Aborted),
         };
         inner.touch_activity();
+        total_size = total_size.saturating_add(n as u64);
+        if total_size > inner.max_upload_bytes {
+            return Err(FsError::TooLarge);
+        }
         since_space_check = since_space_check.saturating_add(n as u64);
         if since_space_check >= SPACE_CHECK_INTERVAL {
             since_space_check = 0;
@@ -2142,6 +2300,7 @@ enum FsError {
     ReadOnly,
     AlreadyExists,
     NoSpace,
+    TooLarge,
     Aborted,
     Io,
 }
@@ -2155,7 +2314,7 @@ impl FsError {
             | Self::Denied
             | Self::ReadOnly
             | Self::AlreadyExists => 550,
-            Self::NoSpace => 552,
+            Self::NoSpace | Self::TooLarge => 552,
             Self::Aborted => 426,
             Self::Io => 451,
         }
@@ -2170,6 +2329,7 @@ impl FsError {
             Self::ReadOnly => "Permission denied (read-only)",
             Self::AlreadyExists => "File or directory already exists",
             Self::NoSpace => "Not enough disk space",
+            Self::TooLarge => "File exceeds maximum upload size",
             Self::Aborted => "Transfer aborted",
             Self::Io => "Local filesystem error",
         }
@@ -2824,6 +2984,7 @@ mod tests {
             allowed_ips: None,
             idle_timeout: Duration::from_secs(10),
             server_idle_timeout: None,
+            max_upload_bytes: DEFAULT_MAX_UPLOAD_BYTES,
             bind_addresses: Some(vec![Ipv4Addr::LOCALHOST]),
         }
     }
@@ -3208,6 +3369,7 @@ mod tests {
             allowed_ips: Some(Arc::new(move || allowed_cb.lock().unwrap().clone())),
             idle_timeout: Duration::from_secs(5),
             server_idle_timeout: Some(Duration::from_millis(250)),
+            max_upload_bytes: DEFAULT_MAX_UPLOAD_BYTES,
             bind_addresses: Some(vec![Ipv4Addr::LOCALHOST]),
         };
 
@@ -3269,6 +3431,192 @@ mod tests {
                 assert!(r.starts_with("421 "), "final attempt: expected 421 lockout, got {r}");
             }
         }
+        server.stop();
+    }
+
+    #[tokio::test]
+    async fn interface_binding_refuses_public_and_unspecified_addresses() {
+        let dir = tempfile::tempdir().unwrap();
+        let shared = dir.path().join("Shared");
+        std::fs::create_dir_all(&shared).unwrap();
+
+        for disallowed in [
+            vec![Ipv4Addr::UNSPECIFIED],
+            vec![Ipv4Addr::new(8, 8, 8, 8)],
+            vec![Ipv4Addr::new(203, 0, 113, 10), Ipv4Addr::BROADCAST],
+        ] {
+            let mut cfg = test_config(
+                vec![FtpFolder { name: "Shared".into(), path: shared.clone(), writable: false }],
+                false,
+            );
+            cfg.bind_addresses = Some(disallowed);
+            let res = FtpServer::start(cfg, Arc::new(|| {})).await;
+            assert!(matches!(res, Err(FtpStartError::NoNetwork)));
+        }
+    }
+
+    #[tokio::test]
+    async fn parser_limits_reject_oversized_lines_control_chars_pipelined_tls_and_command_floods() {
+        let dir = tempfile::tempdir().unwrap();
+        let shared = dir.path().join("Shared");
+        std::fs::create_dir_all(&shared).unwrap();
+
+        let server = FtpServer::start(
+            test_config(vec![FtpFolder { name: "Shared".into(), path: shared, writable: false }], false),
+            Arc::new(|| {}),
+        )
+        .await
+        .unwrap();
+        let status = server.status();
+
+        // 1. Oversized command line (> MAX_CMD_LINE) -> 500 and closes.
+        {
+            let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+            let mut ctrl = BufReader::new(tcp);
+            assert!(read_reply(&mut ctrl).await.starts_with("220 "));
+            let long = format!("NOOP {}\r\n", "A".repeat(MAX_CMD_LINE + 64));
+            ctrl.get_mut().write_all(long.as_bytes()).await.unwrap();
+            ctrl.get_mut().flush().await.unwrap();
+            let reply = read_reply(&mut ctrl).await;
+            assert!(reply.starts_with("500 "), "expected 500 for oversized line, got {reply}");
+        }
+
+        // 2. NUL byte control character -> 501.
+        {
+            let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+            let mut ctrl = BufReader::new(tcp);
+            assert!(read_reply(&mut ctrl).await.starts_with("220 "));
+            ctrl.get_mut().write_all(b"NOOP \0bad\r\n").await.unwrap();
+            ctrl.get_mut().flush().await.unwrap();
+            let reply = read_reply(&mut ctrl).await;
+            assert!(reply.starts_with("501 "), "expected 501 for NUL byte, got {reply}");
+        }
+
+        // 3. Pipelined bytes after AUTH TLS -> 500 (CVE-2011-0411 defense).
+        {
+            let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+            let mut ctrl = BufReader::new(tcp);
+            assert!(read_reply(&mut ctrl).await.starts_with("220 "));
+            ctrl.get_mut().write_all(b"AUTH TLS\r\nUSER injected\r\n").await.unwrap();
+            ctrl.get_mut().flush().await.unwrap();
+            let reply = read_reply(&mut ctrl).await;
+            assert!(reply.starts_with("500 "), "expected 500 for pipelined AUTH TLS, got {reply}");
+        }
+
+        // 4. Pre-auth command flood (> MAX_PRE_AUTH_COMMANDS) -> 421 lockout.
+        {
+            let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+            let mut ctrl = BufReader::new(tcp);
+            assert!(read_reply(&mut ctrl).await.starts_with("220 "));
+            for _ in 0..MAX_PRE_AUTH_COMMANDS {
+                assert!(send_cmd(&mut ctrl, "NOOP").await.starts_with("200 "));
+            }
+            let reply = send_cmd(&mut ctrl, "NOOP").await;
+            assert!(reply.starts_with("421 "), "expected 421 after pre-auth cap, got {reply}");
+        }
+
+        // 5. Consecutive invalid commands after login -> 421.
+        {
+            let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+            let mut ctrl = BufReader::new(tcp);
+            assert!(read_reply(&mut ctrl).await.starts_with("220 "));
+            assert!(send_cmd(&mut ctrl, &format!("USER {}", status.username)).await.starts_with("331 "));
+            assert!(send_cmd(&mut ctrl, &format!("PASS {}", status.password)).await.starts_with("230 "));
+            for i in 0..MAX_CONSECUTIVE_ERRORS {
+                let r = send_cmd(&mut ctrl, "BOGUSCMD").await;
+                if i + 1 < MAX_CONSECUTIVE_ERRORS {
+                    assert!(r.starts_with("502 "), "error {i}: expected 502, got {r}");
+                } else {
+                    assert!(r.starts_with("421 "), "final error: expected 421, got {r}");
+                }
+            }
+        }
+
+        server.stop();
+    }
+
+    #[tokio::test]
+    async fn upload_size_limit_rejects_oversized_stor_and_appe_and_cleans_staged_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let rw = dir.path().join("Writable");
+        std::fs::create_dir_all(&rw).unwrap();
+
+        let mut cfg = test_config(
+            vec![FtpFolder { name: "Writable".into(), path: rw.clone(), writable: true }],
+            false,
+        );
+        cfg.max_upload_bytes = 1024;
+        let server = FtpServer::start(cfg, Arc::new(|| {})).await.unwrap();
+        let status = server.status();
+
+        let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut ctrl = BufReader::new(tcp);
+        assert!(read_reply(&mut ctrl).await.starts_with("220 "));
+        assert!(send_cmd(&mut ctrl, &format!("USER {}", status.username)).await.starts_with("331 "));
+        assert!(send_cmd(&mut ctrl, &format!("PASS {}", status.password)).await.starts_with("230 "));
+
+        // Oversized STOR (> 1024 bytes) fails with 552 and removes temp file.
+        let epsv = send_cmd(&mut ctrl, "EPSV").await;
+        let data_port = parse_epsv_port(&epsv);
+        ctrl.get_mut().write_all(b"STOR /Writable/too_big.bin\r\n").await.unwrap();
+        ctrl.get_mut().flush().await.unwrap();
+        assert!(read_reply(&mut ctrl).await.starts_with("150 "));
+        let mut data = TcpStream::connect((Ipv4Addr::LOCALHOST, data_port)).await.unwrap();
+        let _ = data.write_all(&[b'x'; 2048]).await;
+        let _ = data.shutdown().await;
+        drop(data);
+        let reply = read_reply(&mut ctrl).await;
+        assert!(reply.starts_with("552 "), "expected 552 for oversized STOR, got {reply}");
+        assert!(!rw.join("too_big.bin").exists());
+        let leftovers: Vec<_> = std::fs::read_dir(&rw)
+            .unwrap()
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().starts_with(".nectarlink"))
+            .collect();
+        assert!(leftovers.is_empty(), "staged temp file must be cleaned up");
+
+        // Small STOR (600 bytes) succeeds.
+        let epsv = send_cmd(&mut ctrl, "EPSV").await;
+        let data_port = parse_epsv_port(&epsv);
+        ctrl.get_mut().write_all(b"STOR /Writable/ok.bin\r\n").await.unwrap();
+        ctrl.get_mut().flush().await.unwrap();
+        assert!(read_reply(&mut ctrl).await.starts_with("150 "));
+        let mut data = TcpStream::connect((Ipv4Addr::LOCALHOST, data_port)).await.unwrap();
+        data.write_all(&[b'a'; 600]).await.unwrap();
+        data.shutdown().await.unwrap();
+        drop(data);
+        assert!(read_reply(&mut ctrl).await.starts_with("226 "));
+
+        // APPE pushing total past 1024 bytes fails with 552.
+        let epsv = send_cmd(&mut ctrl, "EPSV").await;
+        let data_port = parse_epsv_port(&epsv);
+        ctrl.get_mut().write_all(b"APPE /Writable/ok.bin\r\n").await.unwrap();
+        ctrl.get_mut().flush().await.unwrap();
+        assert!(read_reply(&mut ctrl).await.starts_with("150 "));
+        let mut data = TcpStream::connect((Ipv4Addr::LOCALHOST, data_port)).await.unwrap();
+        let _ = data.write_all(&[b'b'; 600]).await;
+        let _ = data.shutdown().await;
+        drop(data);
+        let reply = read_reply(&mut ctrl).await;
+        assert!(reply.starts_with("552 "), "expected 552 for oversized APPE, got {reply}");
+
+        // REST > 0 + STOR is rejected cleanly with 504 instead of truncating.
+        assert!(send_cmd(&mut ctrl, "REST 10").await.starts_with("350 "));
+        assert!(send_cmd(&mut ctrl, "STOR /Writable/ok.bin").await.starts_with("504 "));
+
+        // Rotating credentials disconnects existing sessions and rejects old creds.
+        let old_user = status.username.clone();
+        let old_pass = status.password.clone();
+        server.rotate_credentials();
+        let new_status = server.status();
+        assert_ne!(old_pass, new_status.password);
+
+        let tcp2 = TcpStream::connect((Ipv4Addr::LOCALHOST, new_status.port)).await.unwrap();
+        let mut ctrl2 = BufReader::new(tcp2);
+        assert!(read_reply(&mut ctrl2).await.starts_with("220 "));
+        assert!(send_cmd(&mut ctrl2, &format!("USER {old_user}")).await.starts_with("331 "));
+        assert!(send_cmd(&mut ctrl2, &format!("PASS {old_pass}")).await.starts_with("530 "));
+
         server.stop();
     }
 }
