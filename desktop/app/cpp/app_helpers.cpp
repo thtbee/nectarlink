@@ -46,6 +46,7 @@
 #include <QtQuick/QQuickWindow>
 #include <algorithm>
 #include <atomic>
+#include <cstddef>
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -249,11 +250,24 @@ void set_hide_from_screen_capture(bool hide)
 #endif
 }
 
-extern "C" void nectarlink_read_clip_image(
+extern "C" {
+typedef void (*NectarlinkClipImageAcceptFn)(void *ctx, const uint8_t *data, std::size_t len);
+
+void nectarlink_read_clip_image(
     const char *id,
     std::size_t id_len,
     void *ctx,
-    void (*accept)(void *ctx, const uint8_t *data, std::size_t len));
+    NectarlinkClipImageAcceptFn accept);
+
+static void nectarlink_accept_clip_image_bytes(void *ctx, const uint8_t *data, std::size_t len)
+{
+    if (data && len > 0) {
+        *static_cast<QByteArray *>(ctx) = QByteArray(
+            reinterpret_cast<const char *>(data),
+            static_cast<qsizetype>(len));
+    }
+}
+}
 
 namespace {
 struct ClipThumbCache {
@@ -303,13 +317,7 @@ public:
                 idUtf8.constData(),
                 static_cast<std::size_t>(idUtf8.size()),
                 &raw,
-                [](void *ctx, const uint8_t *data, std::size_t len) {
-                    if (data && len > 0) {
-                        *static_cast<QByteArray *>(ctx) = QByteArray(
-                            reinterpret_cast<const char *>(data),
-                            static_cast<qsizetype>(len));
-                    }
-                });
+                &nectarlink_accept_clip_image_bytes);
 
             if (!raw.isEmpty()) {
                 QBuffer input(&raw);

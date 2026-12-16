@@ -1553,7 +1553,7 @@ impl cxx_qt::Initialize for qobject::AppController {
                 object.as_mut().set_timeline_preview(preview_q);
             }
             {
-                let rust = object.as_mut().rust_mut();
+                let mut rust = object.as_mut().rust_mut();
                 rust.shelf_items_dirty = true;
                 rust.shelf_media_dirty = true;
             }
@@ -1564,7 +1564,7 @@ impl cxx_qt::Initialize for qobject::AppController {
         });
         super::subscribe(qt.clone(), Changes::PHOTOS, |mut object| {
             {
-                let rust = object.as_mut().rust_mut();
+                let mut rust = object.as_mut().rust_mut();
                 rust.shelf_items_dirty = true;
                 rust.shelf_media_dirty = true;
             }
@@ -1577,7 +1577,7 @@ impl cxx_qt::Initialize for qobject::AppController {
         super::subscribe(qt.clone(), Changes::TRANSFERS, |mut object| {
             if shelf_transfers_changed() {
                 {
-                    let rust = object.as_mut().rust_mut();
+                    let mut rust = object.as_mut().rust_mut();
                     rust.shelf_items_dirty = true;
                     rust.shelf_media_dirty = true;
                 }
@@ -3698,7 +3698,7 @@ impl qobject::AppController {
         let current_device = self.current_device;
         let json = build_shelf_items_json(current_device, &self.rust().shelf_media);
         {
-            let rust = self.as_mut().rust_mut();
+            let mut rust = self.as_mut().rust_mut();
             rust.shelf_items_populated = true;
             rust.shelf_items_dirty = false;
             rust.shelf_items_device = current_device;
@@ -3720,7 +3720,7 @@ impl qobject::AppController {
             let _ = qt.queue(move |mut object| {
                 if let Ok(media) = media {
                     {
-                        let rust = object.as_mut().rust_mut();
+                        let mut rust = object.as_mut().rust_mut();
                         rust.shelf_media = media;
                         rust.shelf_media_dirty = false;
                     }
@@ -3789,7 +3789,7 @@ impl qobject::AppController {
             refresh_shelf_photo_if_needed(dev, true);
         }
         {
-            let rust = self.as_mut().rust_mut();
+            let mut rust = self.as_mut().rust_mut();
             rust.shelf_items_dirty = true;
             rust.shelf_media_dirty = true;
         }
@@ -3812,7 +3812,7 @@ impl qobject::AppController {
             }
         }
         {
-            let rust = self.as_mut().rust_mut();
+            let mut rust = self.as_mut().rust_mut();
             rust.shelf_items_dirty = true;
             rust.shelf_media_dirty = true;
         }
@@ -5234,7 +5234,7 @@ fn build_shelf_items_json(current_device_idx: i32, media: &ShelfMediaCache) -> S
     } else {
         serde_json::Value::Null
     };
-    let recent_files = if media.populated { &media.recent_files[..] } else { &[] };
+    let recent_files = if media.populated { media.recent_files.as_slice() } else { &[] };
 
     serde_json::json!({
         "hasDevice": device_opt.is_some(),
@@ -5366,7 +5366,7 @@ fn bump_home_summary() {
             let rev = object.home_summary_revision.wrapping_add(1);
             object.as_mut().set_home_summary_revision(rev);
             {
-                let rust = object.as_mut().rust_mut();
+                let mut rust = object.as_mut().rust_mut();
                 rust.shelf_items_dirty = true;
                 rust.shelf_media_dirty = true;
             }
