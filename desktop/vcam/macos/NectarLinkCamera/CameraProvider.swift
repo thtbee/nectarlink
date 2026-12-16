@@ -32,18 +32,21 @@ private let kLandscapeSizes: [(Int32, Int32)] = [(1280, 720), (1920, 1080), (384
 final class LatestFrame {
     private let lock = NSLock()
     private var buffer: CVImageBuffer?
-    private var receivedAt = Date.distantPast
+    /// Uptime, not wall-clock time: a clock step must not freeze the last frame
+    /// or bring the idle slate early.
+    private var receivedAt: TimeInterval?
 
     func store(_ image: CVImageBuffer) {
         lock.lock()
         buffer = image
-        receivedAt = Date()
+        receivedAt = ProcessInfo.processInfo.systemUptime
         lock.unlock()
     }
 
     func clear() {
         lock.lock()
         buffer = nil
+        receivedAt = nil
         lock.unlock()
     }
 
@@ -51,9 +54,21 @@ final class LatestFrame {
     func current(maxAge: TimeInterval) -> CVImageBuffer? {
         lock.lock()
         defer { lock.unlock() }
-        guard let buffer, Date().timeIntervalSince(receivedAt) <= maxAge else { return nil }
+        guard let buffer, let receivedAt, ProcessInfo.processInfo.systemUptime - receivedAt <= maxAge else {
+            return nil
+        }
         return buffer
     }
+}
+
+/// Whether `image` is a 32BGRA frame the camera can copy from. Any local app may
+/// write to the sink, so a frame is checked before it's read.
+private func isUsableFrame(_ image: CVImageBuffer) -> Bool {
+    let width = CVPixelBufferGetWidth(image)
+    let height = CVPixelBufferGetHeight(image)
+    return CVPixelBufferGetPixelFormatType(image) == kCVPixelFormatType_32BGRA
+        && width > 0 && height > 0
+        && CVPixelBufferGetBytesPerRow(image) >= width * 4
 }
 
 /// The stream NectarLink's app writes to: it consumes the sample buffers the app
@@ -64,7 +79,11 @@ final class NectarLinkSinkSource: NSObject, CMIOExtensionStreamSource {
     private let frames: LatestFrame
     private let lock = NSLock()
     private var client: CMIOExtensionClient?
+    // All of these are read and written from more than one queue: keep them under `lock`.
     private var consuming = false
+    /// Changes at each start and stop, so a retry left over from an earlier
+    /// start can't run a second consume loop.
+    private var generation = 0
     private var received = 0
     private var loggedError = false
     private let queue = DispatchQueue(label: "com.nectarlink.desktop.camera-extension.sink", qos: .userInteractive)
@@ -149,48 +168,72 @@ final class NectarLinkSinkSource: NSObject, CMIOExtensionStreamSource {
         lock.lock()
         let client = self.client
         let alreadyConsuming = consuming
-        consuming = client != nil
+        let start = client != nil && !alreadyConsuming
+        if start {
+            consuming = true
+            generation += 1
+            received = 0
+            loggedError = false
+        }
+        let current = generation
         lock.unlock()
         log.notice("sink: startStream client=\(client != nil, privacy: .public) alreadyConsuming=\(alreadyConsuming, privacy: .public)")
-        guard let client, !alreadyConsuming else { return }
-        received = 0
-        loggedError = false
-        consume(from: client)
+        guard start, let client else { return }
+        consume(from: client, generation: current)
     }
 
     func stopStream() throws {
         lock.lock()
         consuming = false
+        generation += 1
+        let total = received
         lock.unlock()
         frames.clear()
-        log.notice("sink: stopStream after \(self.received, privacy: .public) frames")
+        log.notice("sink: stopStream after \(total, privacy: .public) frames")
     }
 
-    private var isConsuming: Bool {
+    private func isCurrent(_ generation: Int) -> Bool {
         lock.lock()
         defer { lock.unlock() }
-        return consuming
+        return consuming && self.generation == generation
     }
 
-    private func consume(from client: CMIOExtensionClient) {
-        guard isConsuming else { return }
+    /// Counts a frame; returns its number, and whether a first error should be logged.
+    private func countFrame() -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        received += 1
+        return received
+    }
+
+    private func shouldLogError() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        if loggedError { return false }
+        loggedError = true
+        return true
+    }
+
+    private func consume(from client: CMIOExtensionClient, generation: Int) {
+        guard isCurrent(generation) else { return }
         stream.consumeSampleBuffer(from: client) { [weak self] sampleBuffer, _, _, _, error in
-            guard let self, self.isConsuming else { return }
+            guard let self, self.isCurrent(generation) else { return }
             if let sampleBuffer, let image = CMSampleBufferGetImageBuffer(sampleBuffer) {
-                self.frames.store(image)
-                self.received += 1
-                if self.received == 1 || self.received % 300 == 0 {
-                    log.notice("sink: frame \(self.received, privacy: .public) \(CVPixelBufferGetWidth(image), privacy: .public)x\(CVPixelBufferGetHeight(image), privacy: .public)")
+                if isUsableFrame(image) {
+                    self.frames.store(image)
+                    let received = self.countFrame()
+                    if received == 1 || received % 300 == 0 {
+                        log.notice("sink: frame \(received, privacy: .public) \(CVPixelBufferGetWidth(image), privacy: .public)x\(CVPixelBufferGetHeight(image), privacy: .public)")
+                    }
                 }
-                self.consume(from: client)
+                self.consume(from: client, generation: generation)
             } else {
-                if let error, !self.loggedError {
-                    self.loggedError = true
+                if let error, self.shouldLogError() {
                     log.error("sink: consume failed: \(String(describing: error), privacy: .public)")
                 }
                 // Nothing queued yet; don't spin while the app catches up.
                 self.queue.asyncAfter(deadline: .now() + .milliseconds(10)) { [weak self] in
-                    self?.consume(from: client)
+                    self?.consume(from: client, generation: generation)
                 }
             }
         }
@@ -201,6 +244,8 @@ final class NectarLinkStreamSource: NSObject, CMIOExtensionStreamSource {
     private(set) var stream: CMIOExtensionStream!
     private let device: CMIOExtensionDevice
     private let streamFormats: [CMIOExtensionStreamFormat]
+    // Read from the camera's queue and from the system's property calls: under `stateLock`.
+    private let stateLock = NSLock()
     private var activeFormatIndex = 0
     private var streamingClients = Set<CMIOExtensionClient>()
     private var timer: DispatchSourceTimer?
@@ -261,7 +306,7 @@ final class NectarLinkStreamSource: NSObject, CMIOExtensionStreamSource {
     func streamProperties(forProperties properties: Set<CMIOExtensionProperty>) throws -> CMIOExtensionStreamProperties {
         let props = CMIOExtensionStreamProperties(dictionary: [:])
         if properties.contains(.streamActiveFormatIndex) {
-            props.activeFormatIndex = activeFormatIndex
+            props.activeFormatIndex = currentFormatIndex
         }
         if properties.contains(.streamFrameDuration) {
             props.frameDuration = CMTime(value: 1, timescale: 30)
@@ -271,8 +316,16 @@ final class NectarLinkStreamSource: NSObject, CMIOExtensionStreamSource {
 
     func setStreamProperties(_ streamProperties: CMIOExtensionStreamProperties) throws {
         if let idx = streamProperties.activeFormatIndex, idx >= 0, idx < streamFormats.count {
+            stateLock.lock()
             activeFormatIndex = idx
+            stateLock.unlock()
         }
+    }
+
+    private var currentFormatIndex: Int {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return activeFormatIndex
     }
 
     func authorizedToStartStream(for client: CMIOExtensionClient) -> Bool {
@@ -327,7 +380,7 @@ final class NectarLinkStreamSource: NSObject, CMIOExtensionStreamSource {
     }
 
     private func currentDimensions() -> (Int, Int) {
-        let format = streamFormats[activeFormatIndex]
+        let format = streamFormats[currentFormatIndex]
         let dims = CMVideoFormatDescriptionGetDimensions(format.formatDescription)
         return (Int(dims.width), Int(dims.height))
     }
@@ -339,17 +392,23 @@ final class NectarLinkStreamSource: NSObject, CMIOExtensionStreamSource {
         guard let frame else { return }
         let count = kLandscapeSizes.count
         let wantsPortrait = CVPixelBufferGetHeight(frame) > CVPixelBufferGetWidth(frame)
+        stateLock.lock()
         let isPortrait = activeFormatIndex >= count
-        guard wantsPortrait != isPortrait else { return }
+        guard wantsPortrait != isPortrait else {
+            stateLock.unlock()
+            return
+        }
         activeFormatIndex = (activeFormatIndex + count) % (2 * count)
+        let index = activeFormatIndex
+        stateLock.unlock()
         stream.notifyPropertiesChanged([
-            .streamActiveFormatIndex: CMIOExtensionPropertyState<AnyObject>(value: activeFormatIndex as NSNumber)
+            .streamActiveFormatIndex: CMIOExtensionPropertyState<AnyObject>(value: index as NSNumber)
         ])
-        log.notice("camera: format \(self.activeFormatIndex, privacy: .public) for a \(wantsPortrait ? "portrait" : "landscape", privacy: .public) picture")
+        log.notice("camera: format \(index, privacy: .public) for a \(wantsPortrait ? "portrait" : "landscape", privacy: .public) picture")
     }
 
     private func emitFrame() {
-        let latest = frames.current(maxAge: Self.staleAfter)
+        let latest = frames.current(maxAge: Self.staleAfter).flatMap { isUsableFrame($0) ? $0 : nil }
         followOrientation(of: latest)
         let (targetW, targetH) = currentDimensions()
         guard let pool = ensurePool(width: targetW, height: targetH) else { return }
@@ -366,8 +425,8 @@ final class NectarLinkStreamSource: NSObject, CMIOExtensionStreamSource {
 
         if let baseAddress = CVPixelBufferGetBaseAddress(pb) {
             let dstBytesPerRow = CVPixelBufferGetBytesPerRow(pb)
-            if let frame = latest {
-                CVPixelBufferLockBaseAddress(frame, .readOnly)
+            if let frame = latest, CVPixelBufferLockBaseAddress(frame, .readOnly) == kCVReturnSuccess {
+                defer { CVPixelBufferUnlockBaseAddress(frame, .readOnly) }
                 if let srcBase = CVPixelBufferGetBaseAddress(frame) {
                     copyAspectFitBGRX(
                         src: srcBase,
@@ -382,7 +441,6 @@ final class NectarLinkStreamSource: NSObject, CMIOExtensionStreamSource {
                 } else {
                     fillIdleSlate(dst: baseAddress, width: targetW, height: targetH, bytesPerRow: dstBytesPerRow)
                 }
-                CVPixelBufferUnlockBaseAddress(frame, .readOnly)
             } else {
                 fillIdleSlate(dst: baseAddress, width: targetW, height: targetH, bytesPerRow: dstBytesPerRow)
             }

@@ -23,9 +23,11 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[cfg(target_os = "macos")]
+use nectarlink_core::WebcamPicture;
 use nectarlink_core::{
     DeviceId, Error, FeatureState, MIRROR_SCREEN, MirrorConfig, MirrorSink, MirrorStart, NodeEvent,
-    WebcamConfig, WebcamPicture, WebcamSink, WebcamStart,
+    WebcamConfig, WebcamSink, WebcamStart,
 };
 #[cfg(not(windows))]
 use nectarlink_vcam::DEFAULT_MAPPING_NAME;
@@ -1113,7 +1115,7 @@ fn publish_bgrx_frame_with(
     #[cfg(target_os = "macos")]
     state(|s| {
         if let Some(ref handle) = s.vcam_handle {
-            handle.write_frame(label, out_w, out_h, time_us, slice, false, None);
+            handle.write_frame(label, out_w, out_h, time_us, slice, false, vcam::Picture::Whole);
         }
     });
     if PREVIEW_ACTIVE.load(Ordering::Relaxed) {
@@ -1975,6 +1977,7 @@ fn decode(device: DeviceId, source: Source, items: &Receiver<Item>, waiting: &At
     let phone_name = phone_name_for(Some(device));
     let mut size = (0u32, 0u32);
     // Where the phone put the picture inside its frame, when it fits it between bars.
+    #[cfg(target_os = "macos")]
     let mut picture_box: Option<WebcamPicture> = None;
     let mut need_keyframe = true;
     let mut local_mapping = mapping();
@@ -2008,7 +2011,10 @@ fn decode(device: DeviceId, source: Source, items: &Receiver<Item>, waiting: &At
                     decoder.flush();
                 }
                 size = (config.width, config.height);
-                picture_box = config.picture;
+                #[cfg(target_os = "macos")]
+                {
+                    picture_box = config.picture;
+                }
                 need_keyframe = true;
             }
             Item::Packet { keyframe, time_us, data } => {
@@ -2127,9 +2133,23 @@ fn decode(device: DeviceId, source: Source, items: &Receiver<Item>, waiting: &At
                     #[cfg(target_os = "macos")]
                     if !published {
                         // The frame was mirrored whole, so the picture's box moved with it.
-                        let crop = picture_box
-                            .filter(|p| fits_vcam && p.fits(out_w, out_h))
-                            .map(|p| if flip { WebcamPicture { x: out_w - p.x - p.width, ..p } } else { p });
+                        // Only the phone's camera is letterboxed by the phone: a
+                        // screen is shown whole, and an older phone's camera gets
+                        // its bars looked for.
+                        let crop = if source != Source::Camera {
+                            vcam::Picture::Whole
+                        } else {
+                            picture_box.filter(|p| fits_vcam && p.fits(out_w, out_h)).map_or(
+                                vcam::Picture::FindBars,
+                                |p| {
+                                    vcam::Picture::Boxed(if flip {
+                                        WebcamPicture { x: out_w - p.x - p.width, ..p }
+                                    } else {
+                                        p
+                                    })
+                                },
+                            )
+                        };
                         state(|s| {
                             if let Some(ref handle) = s.vcam_handle {
                                 handle.write_frame(

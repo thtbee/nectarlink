@@ -131,6 +131,17 @@ static bool find_sink(CMIODeviceID device, CMIOStreamID *sink) {
     return false;
 }
 
+// What stable_content has settled on, for the frame size it was looking at.
+struct Content {
+    uint32_t x, y, w, h;
+    bool operator==(const Content &o) const { return x == o.x && y == o.y && w == o.w && h == o.h; }
+};
+
+static Content g_content = {0, 0, 0, 0};
+static Content g_candidate = {0, 0, 0, 0};
+static uint32_t g_candidate_frames = 0;
+static uint32_t g_content_for_w = 0, g_content_for_h = 0;
+
 static void teardown_locked() {
     if (g_started) {
         CMIODeviceStopStream(g_device, g_sink);
@@ -153,11 +164,14 @@ static void teardown_locked() {
     g_device = 0;
     g_sink = 0;
     g_full_since = Clock::time_point::min();
+    // A new stream starts from the whole frame, not the last one's crop.
+    g_content_for_w = 0;
+    g_content_for_h = 0;
 }
 
 static void queue_altered(CMIOStreamID, void *, void *) {}
 
-static int connect_locked() {
+static int connect_unpooled_locked() {
     if (!find_device(&g_device)) {
         return NL_VCAM_NO_DEVICE;
     }
@@ -185,6 +199,13 @@ static int connect_locked() {
     }
     g_started = true;
     return NL_VCAM_OK;
+}
+
+// Runs on the caller's thread, which is a Rust one with no autorelease pool.
+static int connect_locked() {
+    @autoreleasepool {
+        return connect_unpooled_locked();
+    }
 }
 
 // Aspect-fits the BGRX picture (src_w x src_h pixels of a frame whose rows are
@@ -229,11 +250,6 @@ static void fit_frame(const uint8_t *src, size_t src_stride, uint32_t src_w, uin
 // picture inside it (GlSurfacePipe clears the canvas to a flat dark colour,
 // about RGB 18,19,23), so the bars arrive as part of the video. This finds the
 // picture between them so the camera can show it alone.
-struct Content {
-    uint32_t x, y, w, h;
-    bool operator==(const Content &o) const { return x == o.x && y == o.y && w == o.w && h == o.h; }
-};
-
 static inline int channel(uint32_t px, int shift) {
     return (int)((px >> shift) & 0xFF);
 }
@@ -308,11 +324,6 @@ static Content detect_content(const uint8_t *src, size_t stride, uint32_t w, uin
     return c;
 }
 
-static Content g_content = {0, 0, 0, 0};
-static Content g_candidate = {0, 0, 0, 0};
-static uint32_t g_candidate_frames = 0;
-static uint32_t g_content_for_w = 0, g_content_for_h = 0;
-
 // The picture to show: the detected one once it has held for half a second, so
 // a dark moment in the scene doesn't flicker the crop.
 static Content stable_content(const uint8_t *src, size_t stride, uint32_t w, uint32_t h) {
@@ -341,10 +352,12 @@ extern "C" {
 // Pushes one BGRX frame (width * height * 4 bytes, tightly packed) to the
 // camera extension, connecting to it first when needed. The picture_* box is
 // where the phone put the picture between its letterbox bars (zero size when it
-// didn't say: the bars are then looked for in the frame). Returns an NL_VCAM_*
-// code; a failed connection is retried at most every two seconds.
-int nl_vcam_send(const uint8_t *bgrx, uint32_t width, uint32_t height, bool mirror, uint32_t picture_x,
-                 uint32_t picture_y, uint32_t picture_width, uint32_t picture_height) {
+// didn't say). Without one, the bars are looked for in the frame only when
+// find_bars is set (the phone's camera, from a phone that doesn't send the box);
+// any other picture goes out whole. Returns an NL_VCAM_* code; a failed
+// connection is retried at most every two seconds.
+int nl_vcam_send(const uint8_t *bgrx, uint32_t width, uint32_t height, bool mirror, bool find_bars,
+                 uint32_t picture_x, uint32_t picture_y, uint32_t picture_width, uint32_t picture_height) {
     if (bgrx == NULL || width == 0 || height == 0) {
         return NL_VCAM_BAD_FRAME;
     }
@@ -368,8 +381,10 @@ int nl_vcam_send(const uint8_t *bgrx, uint32_t width, uint32_t height, bool mirr
     if (picture_width > 0 && picture_height > 0 && (uint64_t)picture_x + picture_width <= width &&
         (uint64_t)picture_y + picture_height <= height) {
         content = {picture_x, picture_y, picture_width, picture_height};
-    } else {
+    } else if (find_bars) {
         content = stable_content(bgrx, src_stride, width, height);
+    } else {
+        content = {0, 0, width, height};
     }
     const int portrait = content.h > content.w ? 1 : 0;
     const int out_w = portrait ? kSinkShortEdge : kSinkLongEdge;
@@ -390,9 +405,18 @@ int nl_vcam_send(const uint8_t *bgrx, uint32_t width, uint32_t height, bool mirr
     if (CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, g_pool[portrait], &pixels) != kCVReturnSuccess) {
         return NL_VCAM_OK; // out of buffers: drop this frame
     }
-    CVPixelBufferLockBaseAddress(pixels, 0);
+    if (CVPixelBufferLockBaseAddress(pixels, 0) != kCVReturnSuccess) {
+        CVPixelBufferRelease(pixels);
+        return NL_VCAM_OK; // drop this frame
+    }
+    uint8_t *dst = (uint8_t *)CVPixelBufferGetBaseAddress(pixels);
+    if (dst == NULL) {
+        CVPixelBufferUnlockBaseAddress(pixels, 0);
+        CVPixelBufferRelease(pixels);
+        return NL_VCAM_OK;
+    }
     fit_frame(bgrx + (size_t)content.y * src_stride + (size_t)content.x * 4, src_stride, content.w, content.h, mirror,
-              (uint8_t *)CVPixelBufferGetBaseAddress(pixels), CVPixelBufferGetBytesPerRow(pixels), out_w, out_h);
+              dst, CVPixelBufferGetBytesPerRow(pixels), out_w, out_h);
     CVPixelBufferUnlockBaseAddress(pixels, 0);
 
     if (g_format[portrait] == NULL &&

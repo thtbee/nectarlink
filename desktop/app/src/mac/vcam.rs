@@ -275,6 +275,7 @@ unsafe extern "C" {
         width: u32,
         height: u32,
         mirror: bool,
+        find_bars: bool,
         picture_x: u32,
         picture_y: u32,
         picture_width: u32,
@@ -297,6 +298,17 @@ fn describe_send_error(code: c_int) -> &'static str {
     }
 }
 
+/// Which part of a frame is the picture to show.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Picture {
+    /// All of it: a video file, a window, the phone's screen.
+    Whole,
+    /// The box the phone said it put the picture in, between its letterbox bars.
+    Boxed(WebcamPicture),
+    /// The phone's camera from a phone that doesn't say: look for the bars.
+    FindBars,
+}
+
 /// Active macOS virtual camera frame sink bridging `webcam.rs` decoded BGRX
 /// frames to `NectarLinkCamera.systemextension` through its CoreMediaIO sink stream.
 #[derive(Debug, Default)]
@@ -309,9 +321,7 @@ impl VirtualCameraHandle {
         Ok(Self)
     }
 
-    /// Sends a live BGRX frame to the camera extension. `picture` is where the
-    /// phone put the picture between its letterbox bars, when it said; without it
-    /// the bars are looked for in the frame.
+    /// Sends a live BGRX frame to the camera extension, showing `picture` of it.
     #[allow(unsafe_code, clippy::too_many_arguments)]
     pub fn write_frame(
         &self,
@@ -321,20 +331,34 @@ impl VirtualCameraHandle {
         _timestamp_us: u64,
         bgrx: &[u8],
         mirror: bool,
-        picture: Option<WebcamPicture>,
+        picture: Picture,
     ) {
-        if bgrx.len() < (width as usize) * (height as usize) * 4 {
+        let Some(needed) = (width as usize).checked_mul(height as usize).and_then(|n| n.checked_mul(4))
+        else {
+            return;
+        };
+        if bgrx.len() < needed {
             return;
         }
+        let (find_bars, b) = match picture {
+            Picture::Whole => (false, WebcamPicture { x: 0, y: 0, width: 0, height: 0 }),
+            Picture::Boxed(b) => (false, b),
+            Picture::FindBars => (true, WebcamPicture { x: 0, y: 0, width: 0, height: 0 }),
+        };
         // SAFETY: `bgrx` holds `width * height` BGRX pixels, checked above.
-        let p = picture.unwrap_or(WebcamPicture { x: 0, y: 0, width: 0, height: 0 });
-        let code = unsafe { nl_vcam_send(bgrx.as_ptr(), width, height, mirror, p.x, p.y, p.width, p.height) };
+        let code = unsafe {
+            nl_vcam_send(bgrx.as_ptr(), width, height, mirror, find_bars, b.x, b.y, b.width, b.height)
+        };
         let previous = LAST_SEND_CODE.swap(code, Ordering::Relaxed);
         if code != previous {
             if code == 0 {
                 tracing::info!("macOS virtual camera is receiving frames");
             } else {
-                tracing::warn!(code, "macOS virtual camera can't send frames: {}", describe_send_error(code));
+                tracing::warn!(
+                    code,
+                    reason = describe_send_error(code),
+                    "macOS virtual camera can't send frames"
+                );
             }
         }
     }
@@ -412,7 +436,7 @@ enabled\tactive\tteamID\tbundleID (version)\tname\t[state]
 
     #[test]
     fn virtual_camera_handle_starts_and_clears_idle_frame() {
-        let handle = VirtualCameraHandle::start().expect("should open macOS vcam shared mapping");
+        let handle = VirtualCameraHandle::start().expect("should start the macOS vcam handle");
         handle.set_idle("Test Phone");
         drop(handle);
     }
