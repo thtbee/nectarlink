@@ -5764,6 +5764,7 @@ fn stream_webcam(
         camera: camera.into(),
         fps,
         max_height: 2160,
+        picture: None,
     }
     .to_cbor();
     if webcam.send(PacketKind::Config, 0, config) == MirrorSend::Closed {

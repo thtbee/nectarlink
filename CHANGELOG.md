@@ -40,6 +40,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The Mac virtual camera shows the phone's video, full-frame in portrait.** NectarLink Webcam on a
+  Mac stayed on its idle screen in other apps, and a portrait phone showed as a narrow strip.
+  Frames now go straight to the camera, and it turns portrait when the phone is upright. If you set
+  up the virtual camera before, remove it and set it up again in **Settings › Camera**. Thanks to
+  [@farfromrefug](https://github.com/farfromrefug) ([#1496](https://github.com/thtbee/nectarlink/pull/1496)).
 - **Nectar Island stays in its place during calls.** On Windows it could move to the left side of
   the screen during a call and stay there, in the way, with its buttons out of reach. It now goes
   back to its spot whenever something moves it, and its call buttons stay clickable when a call is

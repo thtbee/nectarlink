@@ -883,6 +883,7 @@ fn main() {
         build_macos_notify();
         build_macos_beacon();
         build_macos_sysext();
+        build_macos_vcam();
         println!("cargo:rustc-link-lib=framework=AppKit");
         println!("cargo:rustc-link-lib=framework=Security");
         println!("cargo:rustc-link-lib=framework=SystemExtensions");
@@ -892,6 +893,8 @@ fn main() {
         println!("cargo:rustc-link-lib=framework=IOKit");
         println!("cargo:rustc-link-lib=framework=ScreenCaptureKit");
         println!("cargo:rustc-link-lib=framework=CoreMedia");
+        println!("cargo:rustc-link-lib=framework=CoreMediaIO");
+        println!("cargo:rustc-link-lib=framework=CoreVideo");
         println!("cargo:rustc-link-lib=framework=Foundation");
         println!("cargo:rustc-link-lib=framework=AVFoundation");
         println!("cargo:rustc-link-lib=framework=Contacts");
@@ -985,6 +988,16 @@ fn build_macos_sysext() {
         .flag("-fobjc-arc")
         .flag("-std=c++17")
         .compile("nectarlink_mac_sysext");
+}
+
+fn build_macos_vcam() {
+    println!("cargo::rerun-if-changed=cpp/mac_vcam.mm");
+    cc::Build::new()
+        .file("cpp/mac_vcam.mm")
+        .cpp(true)
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_vcam");
 }
 
 fn build_macos_audio_loopback() {

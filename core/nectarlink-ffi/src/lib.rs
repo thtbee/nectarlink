@@ -1790,7 +1790,16 @@ pub fn mirror_opus_config(channels: u8) -> Vec<u8> {
 /// can stream 4K, else 1080.
 #[uniffi::export]
 pub fn webcam_config(width: u32, height: u32, camera: String, fps: u32, max_height: u32) -> Vec<u8> {
-    core::WebcamConfig { codec: core::WEBCAM_H264.into(), width, height, camera, fps, max_height }.to_cbor()
+    core::WebcamConfig {
+        codec: core::WEBCAM_H264.into(),
+        width,
+        height,
+        camera,
+        fps,
+        max_height,
+        picture: None,
+    }
+    .to_cbor()
 }
 
 /// A webcam config for a negotiated codec; retain webcam_config for older callers.
@@ -1803,7 +1812,33 @@ pub fn webcam_config_codec(
     fps: u32,
     max_height: u32,
 ) -> Vec<u8> {
-    core::WebcamConfig { codec, width, height, camera, fps, max_height }.to_cbor()
+    core::WebcamConfig { codec, width, height, camera, fps, max_height, picture: None }.to_cbor()
+}
+
+/// A webcam config that also says where the picture sits inside the frame
+/// (`picture_*`, in pixels from the top left), for a picture the phone fits
+/// inside the canvas with bars around it. Pass `0` for the size when it fills it.
+#[uniffi::export]
+#[allow(clippy::too_many_arguments)]
+pub fn webcam_config_picture(
+    codec: String,
+    width: u32,
+    height: u32,
+    camera: String,
+    fps: u32,
+    max_height: u32,
+    picture_x: u32,
+    picture_y: u32,
+    picture_width: u32,
+    picture_height: u32,
+) -> Vec<u8> {
+    let picture = (picture_width > 0 && picture_height > 0).then_some(core::WebcamPicture {
+        x: picture_x,
+        y: picture_y,
+        width: picture_width,
+        height: picture_height,
+    });
+    core::WebcamConfig { codec, width, height, camera, fps, max_height, picture }.to_cbor()
 }
 
 /// What a PC asked the phone's camera to stream (`docs/protocol/webcam.md`).

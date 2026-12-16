@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! macOS CoreMediaIO Camera Extension (`CMIOExtension`) discovery, registration,
-//! and shared-memory frame sink for `"NectarLink Webcam"`.
+//! and CoreMediaIO frame sink for `"NectarLink Webcam"`.
 
 use std::{
     ffi::{CString, c_char, c_int, c_void},
     path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::{
-        Arc, Mutex, OnceLock,
-        atomic::{AtomicBool, Ordering},
+        Mutex, OnceLock,
+        atomic::{AtomicBool, AtomicI32, Ordering},
     },
     thread,
 };
 
-use nectarlink_vcam::{DEFAULT_MAPPING_NAME, SharedFrameMapping};
+use nectarlink_core::WebcamPicture;
 
 use crate::i18n::tr;
 
@@ -21,8 +21,6 @@ use crate::i18n::tr;
 /// starts with its host app's (`app.nectarlink.desktop`).
 pub const BUNDLE_ID: &str = "app.nectarlink.desktop.camera-extension";
 pub const EXTENSION_BUNDLE_NAME: &str = "app.nectarlink.desktop.camera-extension.systemextension";
-pub const APP_GROUP_ID: &str = "group.com.nectarlink.desktop";
-pub const APP_GROUP_FILE: &str = "nectarlink_vcam_frame_v2";
 pub const REGISTER_ARG: &str = "--register-vcam";
 pub const UNREGISTER_ARG: &str = "--unregister-vcam";
 
@@ -74,26 +72,6 @@ fn find_extension_bundle_near(exe_dir: &Path) -> Option<PathBuf> {
 /// `.systemextension` bundle is present in the app bundle.
 pub fn is_available() -> bool {
     is_registered() || extension_bundle_path().is_some()
-}
-
-/// Resolves the shared-memory file path inside the App Group container when
-/// that container directory exists on this Mac.
-pub fn app_group_shm_path() -> Option<PathBuf> {
-    let home = dirs::home_dir()?;
-    let containers = home.join("Library/Group Containers");
-    let direct = containers.join(APP_GROUP_ID);
-    if direct.is_dir() {
-        return Some(direct.join(APP_GROUP_FILE));
-    }
-    let suffix = format!(".{APP_GROUP_ID}");
-    let entries = std::fs::read_dir(&containers).ok()?;
-    for entry in entries.flatten() {
-        let name = entry.file_name();
-        if name.to_string_lossy().ends_with(&suffix) && entry.path().is_dir() {
-            return Some(entry.path().join(APP_GROUP_FILE));
-        }
-    }
-    None
 }
 
 /// How long to wait for the user to approve the extension in System Settings.
@@ -289,50 +267,108 @@ pub fn run_elevated(arg: &'static str, on_done: impl FnOnce(bool) + Send + 'stat
     });
 }
 
-/// Active macOS virtual camera frame sink bridging `webcam.rs` decoded BGRX
-/// frames into the shared-memory mapping read by `NectarLinkCamera.systemextension`.
-#[derive(Debug, Default)]
-pub struct VirtualCameraHandle {
-    app_group_mapping: Option<Arc<SharedFrameMapping>>,
-}
-
-impl VirtualCameraHandle {
-    /// Opens or creates the shared-memory frame sink for the macOS Camera Extension.
-    pub fn start() -> Result<Self, String> {
-        let app_group_mapping =
-            app_group_shm_path().and_then(|path| match SharedFrameMapping::open_or_create_at(&path) {
-                Ok(m) => Some(Arc::new(m)),
-                Err(e) => {
-                    tracing::warn!(error = %e, path = %path.display(), "can't open App Group vcam mapping");
-                    None
-                }
-            });
-        // Ensure the primary mapping is also initialized for local/dev extension readers.
-        SharedFrameMapping::open_or_create(DEFAULT_MAPPING_NAME)
-            .map_err(|e| format!("open macOS vcam shared mapping: {e}"))?;
-        Ok(Self { app_group_mapping })
-    }
-
-    /// Mirrors a live BGRX frame into the App Group shared mapping when present.
-    pub fn write_frame(
-        &self,
-        phone_name: &str,
+// `cpp/mac_vcam.mm`: pushes frames into the camera extension's sink stream.
+#[allow(unsafe_code)]
+unsafe extern "C" {
+    fn nl_vcam_send(
+        bgrx: *const u8,
         width: u32,
         height: u32,
-        timestamp_us: u64,
+        mirror: bool,
+        find_bars: bool,
+        picture_x: u32,
+        picture_y: u32,
+        picture_width: u32,
+        picture_height: u32,
+    ) -> c_int;
+    fn nl_vcam_stop();
+}
+
+/// What the last `nl_vcam_send` said, so a failure is logged once, not per frame.
+static LAST_SEND_CODE: AtomicI32 = AtomicI32::new(0);
+
+fn describe_send_error(code: c_int) -> &'static str {
+    match code {
+        1 => "the NectarLink Webcam device isn't there (is the camera extension running?)",
+        2 => "the camera extension has no input stream (an older extension: set it up again in Settings)",
+        3 => "CoreMediaIO refused the camera extension's frame queue",
+        4 => "CoreMediaIO wouldn't start the camera extension's input stream (is camera access blocked?)",
+        6 => "the camera extension stopped taking frames; reconnecting",
+        _ => "unknown error",
+    }
+}
+
+/// Which part of a frame is the picture to show.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Picture {
+    /// All of it: a video file, a window, the phone's screen.
+    Whole,
+    /// The box the phone said it put the picture in, between its letterbox bars.
+    Boxed(WebcamPicture),
+    /// The phone's camera from a phone that doesn't say: look for the bars.
+    FindBars,
+}
+
+/// Active macOS virtual camera frame sink bridging `webcam.rs` decoded BGRX
+/// frames to `NectarLinkCamera.systemextension` through its CoreMediaIO sink stream.
+#[derive(Debug, Default)]
+pub struct VirtualCameraHandle;
+
+impl VirtualCameraHandle {
+    /// The sink connects on the first frame, once the extension is running.
+    #[allow(clippy::unnecessary_wraps)]
+    pub fn start() -> Result<Self, String> {
+        Ok(Self)
+    }
+
+    /// Sends a live BGRX frame to the camera extension, showing `picture` of it.
+    #[allow(unsafe_code, clippy::too_many_arguments)]
+    pub fn write_frame(
+        &self,
+        _phone_name: &str,
+        width: u32,
+        height: u32,
+        _timestamp_us: u64,
         bgrx: &[u8],
         mirror: bool,
+        picture: Picture,
     ) {
-        if let Some(ref map) = self.app_group_mapping {
-            map.write_frame(phone_name, width, height, timestamp_us, bgrx, mirror);
+        let Some(needed) = (width as usize).checked_mul(height as usize).and_then(|n| n.checked_mul(4))
+        else {
+            return;
+        };
+        if bgrx.len() < needed {
+            return;
+        }
+        let (find_bars, b) = match picture {
+            Picture::Whole => (false, WebcamPicture { x: 0, y: 0, width: 0, height: 0 }),
+            Picture::Boxed(b) => (false, b),
+            Picture::FindBars => (true, WebcamPicture { x: 0, y: 0, width: 0, height: 0 }),
+        };
+        // SAFETY: `bgrx` holds `width * height` BGRX pixels, checked above.
+        let code = unsafe {
+            nl_vcam_send(bgrx.as_ptr(), width, height, mirror, find_bars, b.x, b.y, b.width, b.height)
+        };
+        let previous = LAST_SEND_CODE.swap(code, Ordering::Relaxed);
+        if code != previous {
+            if code == 0 {
+                tracing::info!("macOS virtual camera is receiving frames");
+            } else {
+                tracing::warn!(
+                    code,
+                    reason = describe_send_error(code),
+                    "macOS virtual camera can't send frames"
+                );
+            }
         }
     }
 
-    /// Marks the App Group shared mapping idle when present.
-    pub fn set_idle(&self, phone_name: &str) {
-        if let Some(ref map) = self.app_group_mapping {
-            map.set_idle(phone_name);
-        }
+    /// Stops sending: the extension shows its idle slate again.
+    #[allow(unsafe_code)]
+    pub fn set_idle(&self, _phone_name: &str) {
+        // SAFETY: takes no arguments.
+        unsafe { nl_vcam_stop() };
+        LAST_SEND_CODE.store(0, Ordering::Relaxed);
     }
 }
 
@@ -400,7 +436,7 @@ enabled\tactive\tteamID\tbundleID (version)\tname\t[state]
 
     #[test]
     fn virtual_camera_handle_starts_and_clears_idle_frame() {
-        let handle = VirtualCameraHandle::start().expect("should open macOS vcam shared mapping");
+        let handle = VirtualCameraHandle::start().expect("should start the macOS vcam handle");
         handle.set_idle("Test Phone");
         drop(handle);
     }

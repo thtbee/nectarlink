@@ -143,7 +143,7 @@ pub use nectarlink_protocol::{
         ScreenShape, SmsAttachment, SmsMessage, SmsPart, SmsThread, StorageChanged, StorageDelete,
         StorageEntries, StorageEntry, StorageList, StorageMkdir, StorageRead, StorageReadMeta, StorageRename,
         StorageThumb, StorageThumbData, StorageWriteAccept, StorageWriteDone, StorageWriteOffer, TaskNotify,
-        TouchAction, WatchFile, WebcamConfig, WebcamStart, app_key, app_manage,
+        TouchAction, WatchFile, WebcamConfig, WebcamPicture, WebcamStart, app_key, app_manage,
         calls::{
             AUDIO as CALLS_AUDIO, AUDIO_RATE as CALLS_AUDIO_RATE, AUDIO_TEST as CALLS_AUDIO_TEST,
             CONTROL as CALLS_CONTROL, DIAL as CALLS_DIAL, IN_CALL as CALLS_IN_CALL, LOG as CALLS_LOG,
