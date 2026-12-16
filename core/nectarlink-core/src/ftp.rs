@@ -10,10 +10,14 @@
 //!   networks. Optionally restricts connections to paired phones' current IPs.
 //! - Per-session random username and high-entropy password generated in memory
 //!   (never fixed, never persisted to disk, never logged).
-//! - Explicit FTPS (`AUTH TLS` + `PBSZ 0` + `PROT P`) using an ephemeral
-//!   in-memory ECDSA P-256 certificate and [`crate::tls::provider`] is
-//!   required by default (`require_tls = true`). Plain FTP on the LAN is only
-//!   permitted when the user explicitly turns `require_tls` off.
+//! - Explicit FTPS (`AUTH TLS` + `PBSZ 0` + `PROT P`) using an ECDSA P-256
+//!   certificate and [`crate::tls::provider`] is required by default
+//!   (`require_tls = true`). When a [`FtpTlsStore`] is configured, the install's
+//!   certificate and private key are stored atomically with private permissions
+//!   through [`crate::identity::KeyProtector`] and rotated on "New password" or
+//!   device unpair; otherwise an ephemeral in-memory certificate is used. Plain
+//!   FTP on the LAN is only permitted when the user explicitly turns
+//!   `require_tls` off.
 //! - Passive mode only (`PASV`/`EPSV`) over a small firewall-friendly port
 //!   range (`53330..=53345`), bound to the exact LAN interface of the control
 //!   connection and verifying that the data peer IP matches the control peer.
@@ -51,13 +55,17 @@ use tokio::{
 };
 use tokio_rustls::TlsAcceptor;
 use tokio_util::sync::CancellationToken;
+use zeroize::{Zeroize, Zeroizing};
 
 use crate::{
-    identity::KeyProtector,
+    identity::{KeyProtector, write_atomically},
     session::{address_kind, is_on_own_link, is_tailnet_ip},
-    tls::{SelfSignedServerTls, build_self_signed_server_tls, generate_self_signed_cert_material},
+    tls::{
+        SelfSignedCertMaterial, SelfSignedServerTls, build_self_signed_server_tls,
+        generate_self_signed_cert_material,
+    },
     transfer::{SPACE_MARGIN, free_space, mark_from_elsewhere, storable_name},
-    web_share::lan_bind_context,
+    web_share::lan_bind_context_for_interface,
 };
 
 /// Default TCP control port for the LAN FTP/FTPS server.
@@ -144,10 +152,26 @@ impl fmt::Debug for FtpTlsStore {
     }
 }
 
+/// Magic header for `ftp-tls.enc`, followed by a 1-byte `KeyProtector::id()`
+/// and the protected payload (matching `identity.key`'s framing).
+const FTP_TLS_MAGIC: &[u8; 4] = b"NLF1";
+/// Regenerate a persisted FTPS certificate when it is within 30 days of expiry.
+const CERT_RENEW_LEAD_SECS: u64 = 30 * 86_400;
+
 #[derive(Serialize, Deserialize)]
 struct StoredFtpTls {
     cert_der_hex: String,
     key_pkcs8_hex: String,
+    #[serde(default)]
+    not_after_unix: u64,
+    #[serde(default)]
+    san_ips: Vec<Ipv4Addr>,
+}
+
+impl Drop for StoredFtpTls {
+    fn drop(&mut self) {
+        self.key_pkcs8_hex.zeroize();
+    }
 }
 
 /// Callback invoked whenever server status changes.
@@ -199,6 +223,10 @@ pub struct FtpConfig {
     /// Directories that must never be readable or writable over FTP even if
     /// contained inside a shared parent directory (e.g. NectarLink's `data_dir`).
     pub blocked_paths: Vec<PathBuf>,
+    /// Optional network interface name to pin FTP listening and LAN admission
+    /// to (honouring desktop `settings::network_interface`). `None` or empty
+    /// discovers all local private/link-local interfaces.
+    pub network_interface: Option<String>,
     /// Explicit bind addresses (for tests). `None` discovers this host's LAN
     /// IPv4 interfaces automatically and never binds public or loopback IPs.
     pub bind_addresses: Option<Vec<Ipv4Addr>>,
@@ -221,6 +249,7 @@ impl Default for FtpConfig {
             max_total_upload_bytes: DEFAULT_MAX_TOTAL_UPLOAD_BYTES,
             tls_store: None,
             blocked_paths: Vec::new(),
+            network_interface: None,
             bind_addresses: None,
         }
     }
@@ -241,6 +270,7 @@ impl fmt::Debug for FtpConfig {
             .field("max_total_upload_bytes", &self.max_total_upload_bytes)
             .field("tls_store", &self.tls_store.is_some())
             .field("blocked_paths", &self.blocked_paths.len())
+            .field("network_interface", &self.network_interface.is_some())
             .finish()
     }
 }
@@ -289,6 +319,10 @@ pub struct FtpStatus {
     pub only_paired_ips: bool,
     pub cert_fingerprint: String,
     pub active_connections: usize,
+    /// Non-zero when a client's FTPS data connection was rejected for not
+    /// reusing the control channel's TLS session (cleared on a successful
+    /// resumed data transfer, credential rotation, or disabling TLS).
+    pub tls_reuse_rejections: u64,
     pub folders: Vec<FtpFolder>,
 }
 
@@ -303,6 +337,7 @@ impl fmt::Debug for FtpStatus {
             .field("require_tls", &self.require_tls)
             .field("only_paired_ips", &self.only_paired_ips)
             .field("active_connections", &self.active_connections)
+            .field("tls_reuse_rejections", &self.tls_reuse_rejections)
             .field("folders", &self.folders.len())
             .finish()
     }
@@ -319,14 +354,22 @@ impl fmt::Debug for FtpServer {
     }
 }
 
+#[derive(Clone)]
+struct ResolvedFolder {
+    folder: FtpFolder,
+    canon_root: Option<PathBuf>,
+}
+
 struct DynamicState {
-    folders: Vec<FtpFolder>,
+    folders: Vec<ResolvedFolder>,
+    folders_gen: u64,
     username: String,
     password: String,
     require_tls: bool,
     only_paired_ips: bool,
     tls_config: Arc<ServerConfig>,
     cert_fingerprint: String,
+    tls_rotation_gen: u64,
     ended: Option<FtpEnded>,
     /// Token cancelled when credentials rotate, TLS/paired-IP policy tightens,
     /// or a folder is removed or made read-only, forcing existing sessions to
@@ -409,6 +452,7 @@ struct Inner {
     addresses: Vec<Ipv4Addr>,
     port: u16,
     passive_port_range: (u16, u16),
+    network_interface: Option<String>,
     own_nets: Mutex<Vec<netdev::ipnet::IpNet>>,
     allow_loopback_for_tests: bool,
     allowed_ips: Option<AllowedIps>,
@@ -417,8 +461,9 @@ struct Inner {
     max_upload_bytes: u64,
     max_session_upload_bytes: u64,
     max_total_upload_bytes: u64,
-    tls_store: Option<FtpTlsStore>,
+    tls_store: Option<Arc<FtpTlsStore>>,
     blocked_dirs: Vec<PathBuf>,
+    runtime: tokio::runtime::Handle,
     state: Mutex<DynamicState>,
     auth_tracker: Mutex<AuthTracker>,
     per_ip_conns: Mutex<HashMap<IpAddr, usize>>,
@@ -427,6 +472,7 @@ struct Inner {
     authenticated_connections: AtomicUsize,
     active_uploads: AtomicUsize,
     total_uploaded_bytes: AtomicU64,
+    tls_reuse_rejections: AtomicU64,
     stop: CancellationToken,
     notify: Notify,
 }
@@ -475,10 +521,22 @@ pub fn filter_lan_bind_addresses(candidates: &[Ipv4Addr]) -> Vec<Ipv4Addr> {
     filtered
 }
 
-/// Filters interface networks so `100.64.0.0/10` / tailnet ranges are never
-/// admitted as local LAN subnets for FTP.
+fn is_local_ftp_net(net: &netdev::ipnet::IpNet) -> bool {
+    let addr = net.addr();
+    if addr.is_loopback() || addr.is_unspecified() || addr.is_multicast() || is_tailnet_ip(addr) {
+        return false;
+    }
+    match addr {
+        IpAddr::V4(v4) => !v4.is_broadcast() && (v4.is_private() || v4.is_link_local()),
+        IpAddr::V6(v6) => v6.is_unicast_link_local() || v6.is_unique_local(),
+    }
+}
+
+/// Filters interface networks so only local private/link-local LAN subnets
+/// (never `100.64.0.0/10` / tailnet, loopback, or public routable subnets)
+/// are admitted for FTP.
 fn filter_ftp_own_nets(nets: Vec<netdev::ipnet::IpNet>) -> Vec<netdev::ipnet::IpNet> {
-    nets.into_iter().filter(|net| !is_tailnet_ip(net.addr())).collect()
+    nets.into_iter().filter(is_local_ftp_net).collect()
 }
 
 /// Whether `peer` is on one of this host's own local LAN interface subnets.
@@ -492,36 +550,58 @@ pub(crate) fn is_admitted_ftp_peer(peer: IpAddr, own_nets: &[netdev::ipnet::IpNe
     is_on_own_link(peer, own_nets)
 }
 
-fn save_tls_material(store: &FtpTlsStore, cert_der: &[u8], key_pkcs8: &[u8]) {
+fn save_tls_material(store: &FtpTlsStore, mat: &SelfSignedCertMaterial) {
     if let Some(parent) = store.path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
+    if store.protector.id() == 0 {
+        tracing::warn!("FTPS TLS private key is stored without platform protection");
+    }
     let stored = StoredFtpTls {
-        cert_der_hex: data_encoding::HEXLOWER.encode(cert_der),
-        key_pkcs8_hex: data_encoding::HEXLOWER.encode(key_pkcs8),
+        cert_der_hex: data_encoding::HEXLOWER.encode(&mat.cert_der),
+        key_pkcs8_hex: data_encoding::HEXLOWER.encode(mat.key_pkcs8.as_slice()),
+        not_after_unix: mat.not_after_unix,
+        san_ips: mat.san_ips.clone(),
     };
-    let Ok(plain) = serde_json::to_vec(&stored) else {
+    let Ok(plain) = serde_json::to_vec(&stored).map(Zeroizing::new) else {
         return;
     };
     let Ok(sealed) = store.protector.protect(&plain) else {
         tracing::warn!("can't protect FTPS TLS key for persistence");
         return;
     };
-    let tmp = store.path.with_extension("enc.tmp");
-    if std::fs::write(&tmp, &sealed).is_ok() && std::fs::rename(&tmp, &store.path).is_err() {
-        let _ = std::fs::remove_file(&tmp);
+    let mut framed = Vec::with_capacity(FTP_TLS_MAGIC.len() + 1 + sealed.len());
+    framed.extend_from_slice(FTP_TLS_MAGIC);
+    framed.push(store.protector.id());
+    framed.extend_from_slice(&sealed);
+    if let Err(e) = write_atomically(&store.path, &framed) {
+        tracing::warn!(error = %e, "can't persist FTPS TLS certificate");
     }
 }
 
-fn load_stored_tls(store: &FtpTlsStore) -> Option<SelfSignedServerTls> {
-    let sealed = std::fs::read(&store.path).ok()?;
-    let plain = store.protector.unprotect(&sealed).ok()?;
+fn load_stored_tls(store: &FtpTlsStore, required_san_ips: &[Ipv4Addr]) -> Option<SelfSignedServerTls> {
+    let raw = std::fs::read(&store.path).ok()?;
+    let rest = raw.strip_prefix(FTP_TLS_MAGIC.as_slice())?;
+    let (&method, sealed) = rest.split_first()?;
+    if method != store.protector.id() {
+        return None;
+    }
+    let plain = Zeroizing::new(store.protector.unprotect(sealed).ok()?);
     let stored: StoredFtpTls = serde_json::from_slice(&plain).ok()?;
-    if stored.cert_der_hex.is_empty() || stored.key_pkcs8_hex.is_empty() {
+    if stored.cert_der_hex.is_empty() || stored.key_pkcs8_hex.is_empty() || stored.not_after_unix == 0 {
+        return None;
+    }
+    let now_secs = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    if now_secs >= 1_577_836_800 && stored.not_after_unix <= now_secs.saturating_add(CERT_RENEW_LEAD_SECS) {
+        tracing::info!("persisted FTPS certificate is expired or nearing expiry; regenerating");
+        return None;
+    }
+    if !required_san_ips.iter().all(|ip| stored.san_ips.contains(ip)) {
+        tracing::info!("persisted FTPS certificate SANs do not cover current LAN addresses; regenerating");
         return None;
     }
     let cert_der = data_encoding::HEXLOWER.decode(stored.cert_der_hex.as_bytes()).ok()?;
-    let key_pkcs8 = data_encoding::HEXLOWER.decode(stored.key_pkcs8_hex.as_bytes()).ok()?;
+    let key_pkcs8 = Zeroizing::new(data_encoding::HEXLOWER.decode(stored.key_pkcs8_hex.as_bytes()).ok()?);
     if cert_der.is_empty() || key_pkcs8.is_empty() {
         return None;
     }
@@ -533,14 +613,14 @@ fn load_or_create_tls(
     san_ips: &[Ipv4Addr],
 ) -> Result<SelfSignedServerTls, FtpStartError> {
     if let Some(store) = store
-        && let Some(loaded) = load_stored_tls(store)
+        && let Some(loaded) = load_stored_tls(store, san_ips)
     {
         return Ok(loaded);
     }
     let mat = generate_self_signed_cert_material("NectarLink FTP", san_ips)
         .map_err(|e| FtpStartError::Tls(e.to_string()))?;
     if let Some(store) = store {
-        save_tls_material(store, &mat.cert_der, &mat.key_pkcs8);
+        save_tls_material(store, &mat);
     }
     build_self_signed_server_tls(mat.cert_der, mat.key_pkcs8).map_err(|e| FtpStartError::Tls(e.to_string()))
 }
@@ -594,6 +674,7 @@ pub fn sanitize_folders(folders: Vec<FtpFolder>) -> Vec<FtpFolder> {
 impl FtpServer {
     /// Starts the FTPS/FTP server on this machine's LAN interfaces.
     pub async fn start(config: FtpConfig, notify: Notify) -> Result<Self, FtpStartError> {
+        let network_interface = config.network_interface.filter(|name| !name.is_empty());
         let (addresses, own_nets, allow_loopback_for_tests) = match config.bind_addresses {
             Some(addrs) => {
                 if addrs.is_empty() {
@@ -609,11 +690,19 @@ impl FtpServer {
                     }
                     filtered
                 };
-                let (_, nets) = lan_bind_context();
+                let iface = network_interface.clone();
+                let (_, nets) =
+                    tokio::task::spawn_blocking(move || lan_bind_context_for_interface(iface.as_deref()))
+                        .await
+                        .map_err(|e| FtpStartError::Io(std::io::Error::other(e)))?;
                 (bound_candidates, filter_ftp_own_nets(nets), allow_lo)
             }
             None => {
-                let (all_addrs, nets) = lan_bind_context();
+                let iface = network_interface.clone();
+                let (all_addrs, nets) =
+                    tokio::task::spawn_blocking(move || lan_bind_context_for_interface(iface.as_deref()))
+                        .await
+                        .map_err(|e| FtpStartError::Io(std::io::Error::other(e)))?;
                 let lan_addrs = filter_lan_bind_addresses(&all_addrs);
                 if lan_addrs.is_empty() {
                     return Err(FtpStartError::NoNetwork);
@@ -627,34 +716,56 @@ impl FtpServer {
         let bound_addresses: Vec<Ipv4Addr> = listeners.iter().map(|(ip, _)| *ip).collect();
         let passive_range = normalize_passive_range(config.passive_port_range);
 
-        let tls_store = config.tls_store;
+        let tls_store = config.tls_store.map(Arc::new);
+        let tls_store_init = tls_store.clone();
         let san_ips = bound_addresses.clone();
-        let tls = tokio::task::spawn_blocking(move || {
-            let res = load_or_create_tls(tls_store.as_ref(), &san_ips);
-            (res, tls_store)
-        })
-        .await
-        .map_err(|e| FtpStartError::Tls(e.to_string()))?;
-        let (tls, tls_store) = (tls.0?, tls.1);
+        let tls =
+            tokio::task::spawn_blocking(move || load_or_create_tls(tls_store_init.as_deref(), &san_ips))
+                .await
+                .map_err(|e| FtpStartError::Tls(e.to_string()))??;
 
         let username = generate_username();
         let password = generate_password();
         let folders = sanitize_folders(config.folders);
         let raw_blocked = config.blocked_paths;
-        let sweep_folders = folders.clone();
-        let blocked_dirs = tokio::task::spawn_blocking(move || {
-            let blocked: Vec<PathBuf> =
-                raw_blocked.into_iter().filter_map(|p| std::fs::canonicalize(p).ok()).collect();
-            sweep_orphan_staging_files(&sweep_folders, &blocked);
-            blocked
+        // Canonicalize blocked_dirs independently and fail closed: an error
+        // here must never leave the server running with `blocked_dirs = []`.
+        let blocked_dirs = tokio::task::spawn_blocking(move || -> std::io::Result<Vec<PathBuf>> {
+            let mut blocked = Vec::with_capacity(raw_blocked.len());
+            for path in raw_blocked {
+                blocked.push(std::fs::canonicalize(&path)?);
+            }
+            Ok(blocked)
         })
         .await
-        .unwrap_or_default();
+        .map_err(|e| FtpStartError::Io(std::io::Error::other(e)))?
+        .map_err(FtpStartError::Io)?;
+
+        // Pre-canonicalize share roots and sweep orphaned staging files in a
+        // separate blocking task so sweep issues can never affect `blocked_dirs`.
+        let sweep_folders = folders.clone();
+        let sweep_blocked = blocked_dirs.clone();
+        let resolved_folders = tokio::task::spawn_blocking(move || {
+            let resolved: Vec<ResolvedFolder> = sweep_folders
+                .iter()
+                .map(|f| ResolvedFolder {
+                    folder: f.clone(),
+                    canon_root: std::fs::canonicalize(&f.path).ok(),
+                })
+                .collect();
+            sweep_orphan_staging_files(&sweep_folders, &sweep_blocked);
+            resolved
+        })
+        .await
+        .unwrap_or_else(|_| {
+            folders.into_iter().map(|folder| ResolvedFolder { folder, canon_root: None }).collect()
+        });
 
         let inner = Arc::new(Inner {
             addresses: bound_addresses,
             port,
             passive_port_range: passive_range,
+            network_interface,
             own_nets: Mutex::new(own_nets),
             allow_loopback_for_tests,
             allowed_ips: config.allowed_ips,
@@ -665,14 +776,17 @@ impl FtpServer {
             max_total_upload_bytes: config.max_total_upload_bytes,
             tls_store,
             blocked_dirs,
+            runtime: tokio::runtime::Handle::current(),
             state: Mutex::new(DynamicState {
-                folders,
+                folders: resolved_folders,
+                folders_gen: 0,
                 username,
                 password,
                 require_tls: config.require_tls,
                 only_paired_ips: config.only_paired_ips,
                 tls_config: tls.config,
                 cert_fingerprint: tls.fingerprint,
+                tls_rotation_gen: 0,
                 ended: None,
                 session_epoch: CancellationToken::new(),
                 last_activity: Instant::now(),
@@ -684,6 +798,7 @@ impl FtpServer {
             authenticated_connections: AtomicUsize::new(0),
             active_uploads: AtomicUsize::new(0),
             total_uploaded_bytes: AtomicU64::new(0),
+            tls_reuse_rejections: AtomicU64::new(0),
             stop: CancellationToken::new(),
             notify,
         });
@@ -730,62 +845,128 @@ impl FtpServer {
             only_paired_ips: state.only_paired_ips,
             cert_fingerprint: state.cert_fingerprint.clone(),
             active_connections: self.inner.authenticated_connections.load(Ordering::Relaxed),
-            folders: state.folders.clone(),
+            tls_reuse_rejections: self.inner.tls_reuse_rejections.load(Ordering::Relaxed),
+            folders: state.folders.iter().map(|rf| rf.folder.clone()).collect(),
         }
     }
 
     /// Replaces the shared folders list live without restarting the listener.
     /// If any previously shared folder was removed, changed path, or downgraded
     /// from writable to read-only, active sessions and in-flight transfers are
-    /// cancelled immediately.
+    /// cancelled immediately. Any newly added folder roots are canonicalized on
+    /// the blocking pool so callers on a UI thread never stall on disk I/O.
     pub fn update_folders(&self, folders: Vec<FtpFolder>) {
         let new_folders = sanitize_folders(folders);
-        let disconnect = {
+        let (disconnect, folders_gen, pending_paths) = {
             let mut state = self.inner.lock_state();
             let restricted = state.folders.iter().any(|old| {
                 !new_folders.iter().any(|new| {
-                    new.name == old.name && new.path == old.path && (!old.writable || new.writable)
+                    new.name == old.folder.name
+                        && new.path == old.folder.path
+                        && (!old.folder.writable || new.writable)
                 })
             });
-            state.folders = new_folders;
+            let mut resolved = Vec::with_capacity(new_folders.len());
+            let mut pending = Vec::new();
+            for folder in new_folders {
+                let cached = state
+                    .folders
+                    .iter()
+                    .find(|old| old.folder.path == folder.path)
+                    .and_then(|old| old.canon_root.clone());
+                if cached.is_none() {
+                    pending.push(folder.path.clone());
+                }
+                resolved.push(ResolvedFolder { folder, canon_root: cached });
+            }
+            state.folders = resolved;
+            state.folders_gen = state.folders_gen.wrapping_add(1);
             state.last_activity = Instant::now();
-            if restricted {
+            let tok = if restricted {
                 Some(std::mem::replace(&mut state.session_epoch, CancellationToken::new()))
             } else {
                 None
-            }
+            };
+            (tok, state.folders_gen, pending)
         };
         if let Some(tok) = disconnect {
             tok.cancel();
         }
         (self.inner.notify)();
+        if !pending_paths.is_empty() {
+            let inner = self.inner.clone();
+            self.inner.runtime.spawn_blocking(move || {
+                let resolved: Vec<(PathBuf, Option<PathBuf>)> = pending_paths
+                    .into_iter()
+                    .map(|p| {
+                        let canon = std::fs::canonicalize(&p).ok();
+                        (p, canon)
+                    })
+                    .collect();
+                let mut state = inner.lock_state();
+                if state.folders_gen != folders_gen || state.ended.is_some() {
+                    return;
+                }
+                for rf in &mut state.folders {
+                    if rf.canon_root.is_none()
+                        && let Some((_, canon)) = resolved.iter().find(|(p, _)| *p == rf.folder.path)
+                    {
+                        rf.canon_root = canon.clone();
+                    }
+                }
+            });
+        }
     }
 
-    /// Generates fresh per-session credentials and a fresh FTPS certificate
-    /// (persisting it if a TLS store is configured) and disconnects existing sessions.
+    /// Generates fresh per-session credentials and disconnects existing sessions
+    /// immediately in memory, then regenerates and persists a fresh FTPS
+    /// certificate on the blocking pool so UI/dispatch threads never stall on
+    /// key generation, Keychain/DPAPI IPC, or disk I/O.
     pub fn rotate_credentials(&self) {
-        let new_tls = generate_self_signed_cert_material("NectarLink FTP", &self.inner.addresses)
-            .ok()
-            .and_then(|mat| {
-                if let Some(store) = &self.inner.tls_store {
-                    save_tls_material(store, &mat.cert_der, &mat.key_pkcs8);
-                }
-                build_self_signed_server_tls(mat.cert_der, mat.key_pkcs8).ok()
-            });
-        let old_epoch = {
+        let (old_epoch, rot_gen) = {
             let mut state = self.inner.lock_state();
             state.username = generate_username();
             state.password = generate_password();
-            if let Some(tls) = new_tls {
-                state.tls_config = tls.config;
-                state.cert_fingerprint = tls.fingerprint;
-            }
+            state.tls_rotation_gen = state.tls_rotation_gen.wrapping_add(1);
             state.last_activity = Instant::now();
-            std::mem::replace(&mut state.session_epoch, CancellationToken::new())
+            let epoch = std::mem::replace(&mut state.session_epoch, CancellationToken::new());
+            (epoch, state.tls_rotation_gen)
         };
+        self.inner.tls_reuse_rejections.store(0, Ordering::Relaxed);
         old_epoch.cancel();
-        tracing::info!("LAN FTP credentials and certificate rotated");
+        tracing::info!("LAN FTP credentials rotated");
         (self.inner.notify)();
+
+        let inner = self.inner.clone();
+        self.inner.runtime.spawn_blocking(move || {
+            if inner.stop.is_cancelled() {
+                return;
+            }
+            let Ok(mat) = generate_self_signed_cert_material("NectarLink FTP", &inner.addresses) else {
+                tracing::warn!("can't regenerate FTPS certificate on credential rotation");
+                return;
+            };
+            if let Some(store) = &inner.tls_store {
+                save_tls_material(store, &mat);
+            }
+            let Ok(new_tls) = build_self_signed_server_tls(mat.cert_der, mat.key_pkcs8) else {
+                tracing::warn!("can't build regenerated FTPS TLS config");
+                return;
+            };
+            let epoch2 = {
+                let mut state = inner.lock_state();
+                if state.tls_rotation_gen != rot_gen || state.ended.is_some() {
+                    return;
+                }
+                state.tls_config = new_tls.config;
+                state.cert_fingerprint = new_tls.fingerprint;
+                state.last_activity = Instant::now();
+                std::mem::replace(&mut state.session_epoch, CancellationToken::new())
+            };
+            epoch2.cancel();
+            tracing::info!("LAN FTP TLS certificate rotated");
+            (inner.notify)();
+        });
     }
 
     /// Updates whether Explicit FTPS is required. Turning encryption ON
@@ -802,6 +983,9 @@ impl FtpServer {
                 None
             }
         };
+        if !require_tls {
+            self.inner.tls_reuse_rejections.store(0, Ordering::Relaxed);
+        }
         if let Some(tok) = disconnect {
             tok.cancel();
         }
@@ -917,15 +1101,13 @@ impl Inner {
     }
 
     fn snapshot_folders(&self) -> Vec<FtpFolder> {
-        self.lock_state().folders.clone()
+        self.lock_state().folders.iter().map(|rf| rf.folder.clone()).collect()
     }
 
     fn is_share_writable(&self, share_name: &str, canon_root: &Path) -> bool {
         let state = self.lock_state();
-        state.folders.iter().any(|f| {
-            f.writable
-                && f.name == share_name
-                && std::fs::canonicalize(&f.path).ok().as_deref() == Some(canon_root)
+        state.folders.iter().any(|rf| {
+            rf.folder.writable && rf.folder.name == share_name && rf.canon_root.as_deref() == Some(canon_root)
         })
     }
 
@@ -1136,7 +1318,10 @@ async fn server_idle_watchdog(inner: Arc<Inner>) {
         // Refresh local interface subnets periodically so network changes don't leave stale own_nets.
         if !inner.allow_loopback_for_tests && last_net_refresh.elapsed() >= Duration::from_secs(30) {
             last_net_refresh = Instant::now();
-            if let Ok((_, nets)) = tokio::task::spawn_blocking(lan_bind_context).await {
+            let iface = inner.network_interface.clone();
+            if let Ok((_, nets)) =
+                tokio::task::spawn_blocking(move || lan_bind_context_for_interface(iface.as_deref())).await
+            {
                 *inner.own_nets.lock().unwrap_or_else(|e| e.into_inner()) = filter_ftp_own_nets(nets);
             }
         }
@@ -1508,7 +1693,14 @@ impl SessionState {
                     resumed,
                     "rejected FTPS data connection without control TLS session reuse"
                 );
+                let prev = inner.tls_reuse_rejections.fetch_add(1, Ordering::Relaxed);
+                if prev == 0 {
+                    (inner.notify)();
+                }
                 return Err((425, "TLS session reuse required for data connection"));
+            }
+            if inner.tls_reuse_rejections.swap(0, Ordering::Relaxed) > 0 {
+                (inner.notify)();
             }
             Ok(DataStream::Tls(Box::new(tls)))
         } else {
@@ -1593,8 +1785,8 @@ async fn handle_connection(
         if trimmed.is_empty() {
             continue;
         }
-        let (cmd_raw, arg) = match trimmed.find(' ') {
-            Some(idx) => (&trimmed[..idx], trimmed[idx + 1..].trim_start()),
+        let (cmd_raw, arg) = match trimmed.split_once(' ') {
+            Some((c, rest)) => (c, rest.trim_start()),
             None => (trimmed, ""),
         };
         let cmd = cmd_raw.to_ascii_uppercase();
@@ -1657,6 +1849,12 @@ async fn handle_connection(
                 }
             }
             "AUTH" => {
+                if sess.authenticated {
+                    if send_reply(&mut stream, 503, "Already logged in").await.is_err() {
+                        break;
+                    }
+                    continue;
+                }
                 let mech = arg.to_ascii_uppercase();
                 if mech != "TLS" && mech != "SSL" {
                     if send_reply(&mut stream, 504, "Unsupported AUTH mechanism").await.is_err() {
@@ -1684,11 +1882,8 @@ async fn handle_connection(
                 };
                 let token: [u8; 16] = rand::random();
                 let acceptor = TlsAcceptor::from(inner.tls_config());
-                let handshake_timeout = if sess.authenticated {
-                    TLS_HANDSHAKE_TIMEOUT
-                } else {
-                    TLS_HANDSHAKE_TIMEOUT.min(pre_auth_deadline.saturating_duration_since(Instant::now()))
-                };
+                let handshake_timeout =
+                    TLS_HANDSHAKE_TIMEOUT.min(pre_auth_deadline.saturating_duration_since(Instant::now()));
                 match tokio::time::timeout(
                     handshake_timeout,
                     acceptor.accept_with(tcp, |conn| conn.set_resumption_data(&token)),
@@ -2701,6 +2896,7 @@ async fn receive_upload_staged(
     let mut cleanup = TempCleanup { path: temp_path.clone(), keep: false };
 
     let canon_root_open = target.canon_root.clone();
+    let parent_open = target.parent.clone();
     let parent_rel_open = target.canon_parent_rel.clone();
     let temp_path_open = temp_path.clone();
     let temp_name_open = temp_name.clone();
@@ -2708,6 +2904,7 @@ async fn receive_upload_staged(
     let std_file = tokio::task::spawn_blocking(move || {
         open_staging_file_checked(
             &canon_root_open,
+            &parent_open,
             &parent_rel_open,
             &temp_path_open,
             &temp_name_open,
@@ -2753,19 +2950,23 @@ async fn receive_upload_staged(
     }
     file.flush().await.map_err(|_| FsError::Io)?;
     file.sync_all().await.map_err(|_| FsError::Io)?;
-    drop(file);
+    let std_file = file.into_std().await;
 
     // Re-verify share writability and disk room right before committing.
     if !inner.is_share_writable(&target.share_name, &target.canon_root) {
+        drop(std_file);
         return Err(FsError::ReadOnly);
     }
     if !has_disk_room(&target.parent, inner.upload_space_margin()).await {
+        drop(std_file);
         return Err(FsError::NoSpace);
     }
 
     // Mark from elsewhere BEFORE rename (NTFS preserves ADS and macOS preserves
     // quarantine xattr across same-volume rename), then commit atomically under
-    // the verified parent directory.
+    // the verified parent directory. On Windows, MoTW and FileRenameInfo happen
+    // on the still-open staging handle (held without FILE_SHARE_DELETE) so the
+    // file cannot be swapped between write, mark, and commit.
     let canon_root = target.canon_root.clone();
     let parent_rel = target.canon_parent_rel.clone();
     let parent = target.parent.clone();
@@ -2774,17 +2975,26 @@ async fn receive_upload_staged(
     let temp_commit = temp_path.clone();
     let blocked = inner.blocked_dirs.clone();
     tokio::task::spawn_blocking(move || -> Result<(), FsError> {
-        mark_from_elsewhere(&temp_commit);
-        commit_staging_file_checked(
-            &canon_root,
-            &parent_rel,
-            &parent,
-            &temp_commit,
-            &temp_name,
-            &dest,
-            &dest_name,
-            &blocked,
-        )
+        #[cfg(windows)]
+        {
+            let _ = (parent_rel, temp_commit, temp_name, dest);
+            win_fs::mark_and_commit_staging_file(std_file, &canon_root, &parent, &dest_name, &blocked)
+        }
+        #[cfg(not(windows))]
+        {
+            drop(std_file);
+            mark_from_elsewhere(&temp_commit);
+            commit_staging_file_checked(
+                &canon_root,
+                &parent_rel,
+                &parent,
+                &temp_commit,
+                &temp_name,
+                &dest,
+                &dest_name,
+                &blocked,
+            )
+        }
     })
     .await
     .map_err(|_| FsError::Io)??;
@@ -2865,18 +3075,28 @@ async fn append_upload(
         file.write_all(&buf[..n]).await.map_err(|_| FsError::Io)?;
     }
     file.flush().await.map_err(|_| FsError::Io)?;
+    let std_file = file.into_std().await;
     let dest_mark = target.dest.clone();
     let canon_root_mark = target.canon_root.clone();
     let blocked_mark = inner.blocked_dirs.clone();
     let _ = tokio::task::spawn_blocking(move || {
-        if let Ok(meta) = std::fs::symlink_metadata(&dest_mark)
-            && !is_symlink_or_reparse(&meta)
-            && meta.is_file()
-            && let Ok(canon) = std::fs::canonicalize(&dest_mark)
-            && canon.starts_with(&canon_root_mark)
-            && !is_blocked_path(&canon, &blocked_mark)
+        #[cfg(windows)]
         {
-            mark_from_elsewhere(&dest_mark);
+            let _ = dest_mark;
+            win_fs::mark_append_file_from_elsewhere(std_file, &canon_root_mark, &blocked_mark);
+        }
+        #[cfg(not(windows))]
+        {
+            drop(std_file);
+            if let Ok(meta) = std::fs::symlink_metadata(&dest_mark)
+                && !is_symlink_or_reparse(&meta)
+                && meta.file_type().is_file()
+                && let Ok(canon) = std::fs::canonicalize(&dest_mark)
+                && canon.starts_with(&canon_root_mark)
+                && !is_blocked_path(&canon, &blocked_mark)
+            {
+                mark_from_elsewhere(&dest_mark);
+            }
         }
     })
     .await;
@@ -2955,22 +3175,35 @@ fn is_symlink_or_reparse(meta: &std::fs::Metadata) -> bool {
 }
 
 /// Returns `true` for NectarLink's internal/staging name prefix (ASCII
-/// case-insensitive, blocking `.NECTARLINK*` on Windows/macOS).
+/// case-insensitive, blocking `.NECTARLINK*` on Windows/macOS). Operates on raw
+/// bytes so multi-byte UTF-8 names can never panic on non-char-boundary slices.
 fn is_reserved_internal_name(name: &str) -> bool {
-    const PREFIX: &str = ".nectarlink";
-    name.len() >= PREFIX.len() && name[..PREFIX.len()].eq_ignore_ascii_case(PREFIX)
+    const PREFIX: &[u8] = b".nectarlink";
+    name.as_bytes().get(..PREFIX.len()).is_some_and(|p| p.eq_ignore_ascii_case(PREFIX))
 }
 
 /// Returns `true` for orphaned `.nectarlink-ftp-part-<16 hex>` staging files.
 fn is_ftp_staging_file(name: &str) -> bool {
-    const PREFIX: &str = ".nectarlink-ftp-part-";
-    name.len() == PREFIX.len() + 16
-        && name[..PREFIX.len()].eq_ignore_ascii_case(PREFIX)
-        && name[PREFIX.len()..].bytes().all(|b| b.is_ascii_hexdigit())
+    const PREFIX: &[u8] = b".nectarlink-ftp-part-";
+    let bytes = name.as_bytes();
+    bytes.len() == PREFIX.len() + 16
+        && bytes.get(..PREFIX.len()).is_some_and(|p| p.eq_ignore_ascii_case(PREFIX))
+        && bytes[PREFIX.len()..].iter().all(u8::is_ascii_hexdigit)
 }
 
 fn is_blocked_path(canon: &Path, blocked_dirs: &[PathBuf]) -> bool {
     blocked_dirs.iter().any(|b| canon.starts_with(b))
+}
+
+/// Returns `true` if any blocked directory equals or lies inside `canon`,
+/// preventing `RNFR`/`RNTO`/`RMD`/`DELE` from moving or removing an ancestor of
+/// NectarLink's `data_dir` to bypass `blocked_dirs`.
+fn contains_blocked_path(canon: &Path, blocked_dirs: &[PathBuf]) -> bool {
+    blocked_dirs.iter().any(|b| b.starts_with(canon))
+}
+
+fn touches_blocked_path(canon: &Path, blocked_dirs: &[PathBuf]) -> bool {
+    is_blocked_path(canon, blocked_dirs) || contains_blocked_path(canon, blocked_dirs)
 }
 
 /// Checks whether any canonical relative component under `canon_root` is a
@@ -3065,8 +3298,12 @@ fn strip_list_flags(arg: &str) -> &str {
     let mut rest = arg.trim();
     while rest.starts_with('-') {
         let token = rest.split_whitespace().next().unwrap_or("");
-        if token.len() >= 2 && token[1..].chars().all(|c| c.is_ascii_alphabetic()) {
-            rest = rest[token.len()..].trim_start();
+        if let Some(flags) = token.strip_prefix('-')
+            && !flags.is_empty()
+            && flags.bytes().all(|b| b.is_ascii_alphabetic())
+            && let Some(after) = rest.strip_prefix(token)
+        {
+            rest = after.trim_start();
         } else {
             break;
         }
@@ -3079,9 +3316,9 @@ fn parent_virtual_path(cwd: &str) -> String {
     if trimmed.is_empty() {
         return "/".to_owned();
     }
-    match trimmed.rfind('/') {
-        Some(0) | None => "/".to_owned(),
-        Some(idx) => trimmed[..idx].to_owned(),
+    match trimmed.rsplit_once('/') {
+        Some(("", _)) | None => "/".to_owned(),
+        Some((parent, _)) => parent.to_owned(),
     }
 }
 
@@ -3135,10 +3372,7 @@ fn lookup_virtual<'a>(folders: &'a [FtpFolder], vpath: &'a str) -> Result<Virtua
     if trimmed.is_empty() {
         return Ok(VirtualLookup::Root);
     }
-    let (top, rest) = match trimmed.find('/') {
-        Some(idx) => (&trimmed[..idx], &trimmed[idx + 1..]),
-        None => (trimmed, ""),
-    };
+    let (top, rest) = trimmed.split_once('/').unwrap_or((trimmed, ""));
     let folder = folders.iter().find(|f| f.name == top).ok_or(FsError::NotFound)?;
     Ok(VirtualLookup::Share { folder, rel: rest })
 }
@@ -3222,13 +3456,14 @@ fn resolve_entry_no_follow_leaf(
     if entry == canon_root {
         return Err(FsError::Denied);
     }
-    if !is_symlink_or_reparse(&meta)
-        && let Ok(canon_entry) = std::fs::canonicalize(&entry)
-        && (!canon_entry.starts_with(&canon_root)
-            || is_blocked_path(&canon_entry, blocked_dirs)
-            || path_has_reserved_component(&canon_entry, &canon_root))
-    {
-        return Err(FsError::Denied);
+    if !is_symlink_or_reparse(&meta) {
+        let canon_entry = std::fs::canonicalize(&entry).map_err(|_| FsError::Denied)?;
+        if !canon_entry.starts_with(&canon_root)
+            || touches_blocked_path(&canon_entry, blocked_dirs)
+            || path_has_reserved_component(&canon_entry, &canon_root)
+        {
+            return Err(FsError::Denied);
+        }
     }
     Ok((canon_root, parent, canon_parent_rel, entry, leaf.to_owned(), meta))
 }
@@ -3256,7 +3491,9 @@ mod unix_fs {
             ErrorKind::AlreadyExists => FsError::AlreadyExists,
             ErrorKind::PermissionDenied => FsError::Denied,
             _ => match err.raw_os_error() {
-                Some(libc::ELOOP | libc::ENOTDIR | libc::EISDIR | libc::EXDEV) => FsError::Denied,
+                Some(libc::ELOOP | libc::ENOTDIR | libc::EISDIR | libc::EXDEV | libc::ENXIO) => {
+                    FsError::Denied
+                }
                 _ => FsError::Io,
             },
         }
@@ -3308,10 +3545,17 @@ mod unix_fs {
     const S_IFLNK_U32: u32 = libc::S_IFLNK as u32;
     #[allow(clippy::unnecessary_cast)]
     const S_IFDIR_U32: u32 = libc::S_IFDIR as u32;
+    #[allow(clippy::unnecessary_cast)]
+    const S_IFREG_U32: u32 = libc::S_IFREG as u32;
 
     #[allow(clippy::unnecessary_cast)]
     fn file_type_bits(st: &libc::stat) -> u32 {
         (st.st_mode as u32) & (libc::S_IFMT as u32)
+    }
+
+    #[allow(clippy::unnecessary_cast)]
+    fn dev_ino(st: &libc::stat) -> (u64, u64) {
+        (st.st_dev as u64, st.st_ino as u64)
     }
 
     fn fstatat_nofollow(dir_fd: RawFd, name: &str) -> Result<libc::stat, FsError> {
@@ -3386,7 +3630,7 @@ mod unix_fs {
         let dir = open_dir_chain(canon_root, rel_dir)?;
         if let Ok(st) = fstatat_nofollow(dir.as_raw_fd(), dest_name) {
             let ftype = file_type_bits(&st);
-            if ftype == S_IFLNK_U32 || ftype == S_IFDIR_U32 {
+            if ftype != S_IFREG_U32 {
                 return Err(FsError::Denied);
             }
         }
@@ -3408,12 +3652,19 @@ mod unix_fs {
     ) -> Result<(std::fs::File, u64), FsError> {
         let dir = open_dir_chain(canon_root, rel_dir)?;
         let c_leaf = c_segment(leaf)?;
+        // Pass O_NONBLOCK so a POSIX FIFO returns ENXIO immediately instead of
+        // blocking a Tokio blocking-pool worker indefinitely.
         // SAFETY: `dir` is a valid directory fd, `c_leaf` is NUL-terminated, mode promoted to c_uint.
         let fd = unsafe {
             libc::openat(
                 dir.as_raw_fd(),
                 c_leaf.as_ptr(),
-                libc::O_WRONLY | libc::O_CREAT | libc::O_APPEND | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                libc::O_WRONLY
+                    | libc::O_CREAT
+                    | libc::O_APPEND
+                    | libc::O_NOFOLLOW
+                    | libc::O_NONBLOCK
+                    | libc::O_CLOEXEC,
                 0o600 as libc::c_uint,
             )
         };
@@ -3446,7 +3697,7 @@ mod unix_fs {
         let dir = open_dir_chain(canon_root, rel_dir)?;
         let st = fstatat_nofollow(dir.as_raw_fd(), leaf)?;
         let ftype = file_type_bits(&st);
-        if ftype == S_IFLNK_U32 || ftype == S_IFDIR_U32 {
+        if ftype != S_IFREG_U32 {
             return Err(FsError::Denied);
         }
         let c_leaf = c_segment(leaf)?;
@@ -3458,11 +3709,16 @@ mod unix_fs {
         Ok(())
     }
 
-    pub(super) fn remove_dir(canon_root: &Path, rel_dir: &str, leaf: &str) -> Result<(), FsError> {
+    pub(super) fn remove_dir(
+        canon_root: &Path,
+        rel_dir: &str,
+        leaf: &str,
+        expected_id: (u64, u64),
+    ) -> Result<(), FsError> {
         let dir = open_dir_chain(canon_root, rel_dir)?;
         let st = fstatat_nofollow(dir.as_raw_fd(), leaf)?;
         let ftype = file_type_bits(&st);
-        if ftype != S_IFDIR_U32 {
+        if ftype != S_IFDIR_U32 || dev_ino(&st) != expected_id {
             return Err(FsError::Denied);
         }
         let c_leaf = c_segment(leaf)?;
@@ -3478,12 +3734,13 @@ mod unix_fs {
         canon_root: &Path,
         src_rel_dir: &str,
         src_leaf: &str,
+        expected_src_id: (u64, u64),
         dst_rel_dir: &str,
         dst_leaf: &str,
     ) -> Result<(), FsError> {
         let src_dir = open_dir_chain(canon_root, src_rel_dir)?;
         let src_st = fstatat_nofollow(src_dir.as_raw_fd(), src_leaf)?;
-        if file_type_bits(&src_st) == S_IFLNK_U32 {
+        if file_type_bits(&src_st) == S_IFLNK_U32 || dev_ino(&src_st) != expected_src_id {
             return Err(FsError::Denied);
         }
         let dst_dir = open_dir_chain(canon_root, dst_rel_dir)?;
@@ -3507,62 +3764,569 @@ mod unix_fs {
 
 #[cfg(windows)]
 #[allow(unsafe_code)]
-fn verify_windows_file_handle(
-    file: &std::fs::File,
-    canon_root: &Path,
-    check_no_hardlinks: bool,
-    check_reserved_name: bool,
-    blocked_dirs: &[PathBuf],
-) -> Result<u64, FsError> {
-    use std::os::windows::{ffi::OsStringExt, io::AsRawHandle};
-    use windows::Win32::{
-        Foundation::HANDLE,
-        Storage::FileSystem::{
-            BY_HANDLE_FILE_INFORMATION, FILE_NAME_NORMALIZED, GetFileInformationByHandle,
-            GetFinalPathNameByHandleW,
+mod win_fs {
+    use std::{
+        io::ErrorKind,
+        os::windows::{
+            ffi::{OsStrExt, OsStringExt},
+            io::{AsRawHandle, FromRawHandle, OwnedHandle},
         },
+        path::{Path, PathBuf},
     };
+
+    use windows::{
+        Win32::{
+            Foundation::{
+                ERROR_ACCESS_DENIED, ERROR_ALREADY_EXISTS, ERROR_DIR_NOT_EMPTY, ERROR_FILE_EXISTS,
+                ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, HANDLE,
+            },
+            Storage::FileSystem::{
+                BY_HANDLE_FILE_INFORMATION, CREATE_NEW, CreateFileW, DELETE, FILE_APPEND_DATA,
+                FILE_CREATION_DISPOSITION, FILE_DISPOSITION_INFO, FILE_FLAG_BACKUP_SEMANTICS,
+                FILE_FLAG_OPEN_REPARSE_POINT, FILE_FLAGS_AND_ATTRIBUTES, FILE_GENERIC_READ,
+                FILE_GENERIC_WRITE, FILE_NAME_NORMALIZED, FILE_READ_ATTRIBUTES, FILE_RENAME_INFO,
+                FILE_SHARE_DELETE, FILE_SHARE_MODE, FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_WRITE_ATTRIBUTES,
+                FileDispositionInfo, FileRenameInfo, GetFileInformationByHandle, GetFinalPathNameByHandleW,
+                OPEN_EXISTING, SYNCHRONIZE, SetFileInformationByHandle,
+            },
+        },
+        core::PCWSTR,
+    };
+
+    use super::{
+        FsError, is_blocked_path, mark_from_elsewhere, path_has_reserved_component, touches_blocked_path,
+    };
+
     const FILE_ATTRIBUTE_DIRECTORY: u32 = 0x0010;
     const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
 
-    let handle = HANDLE(file.as_raw_handle());
-    let mut info = BY_HANDLE_FILE_INFORMATION::default();
-    // SAFETY: `handle` is live for the duration of this borrow and `info` is writable.
-    unsafe { GetFileInformationByHandle(handle, &mut info) }.map_err(|_| FsError::Denied)?;
-    if (info.dwFileAttributes & (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY)) != 0 {
-        return Err(FsError::Denied);
-    }
-    if check_no_hardlinks && info.nNumberOfLinks > 1 {
-        return Err(FsError::Denied);
+    #[derive(Clone, Copy)]
+    enum ExpectKind {
+        File,
+        Dir,
+        FileOrDir,
     }
 
-    // Both FILE_NAME_NORMALIZED and VOLUME_NAME_DOS are 0 (normalized DOS path);
-    // GETFINALPATHNAMEBYHANDLE_FLAGS does not implement BitOr in windows 0.101.
-    let flags = FILE_NAME_NORMALIZED;
-    let mut buf = vec![0u16; 512];
-    let len = loop {
-        // SAFETY: `handle` is live and `buf` is a writable UTF-16 buffer.
-        let n = unsafe { GetFinalPathNameByHandleW(handle, &mut buf, flags) } as usize;
-        if n == 0 {
+    fn map_win_err(err: windows::core::Error) -> FsError {
+        let code = err.code();
+        if code == ERROR_FILE_NOT_FOUND.to_hresult() || code == ERROR_PATH_NOT_FOUND.to_hresult() {
+            FsError::NotFound
+        } else if code == ERROR_FILE_EXISTS.to_hresult() || code == ERROR_ALREADY_EXISTS.to_hresult() {
+            FsError::AlreadyExists
+        } else if code == ERROR_ACCESS_DENIED.to_hresult() || code == ERROR_DIR_NOT_EMPTY.to_hresult() {
+            FsError::Denied
+        } else {
+            FsError::Io
+        }
+    }
+
+    fn to_wide_nul(path: &Path) -> Vec<u16> {
+        let mut wide: Vec<u16> = path.as_os_str().encode_wide().collect();
+        wide.push(0);
+        wide
+    }
+
+    fn open_handle(
+        path: &Path,
+        desired_access: u32,
+        share_mode: FILE_SHARE_MODE,
+        disposition: FILE_CREATION_DISPOSITION,
+        flags: FILE_FLAGS_AND_ATTRIBUTES,
+    ) -> Result<OwnedHandle, FsError> {
+        let wide = to_wide_nul(path);
+        // SAFETY: `wide` is NUL-terminated UTF-16 and lives across the call.
+        let handle = unsafe {
+            CreateFileW(PCWSTR(wide.as_ptr()), desired_access, share_mode, None, disposition, flags, None)
+        }
+        .map_err(map_win_err)?;
+        // SAFETY: `CreateFileW` returned a valid non-invalid handle owned by us.
+        Ok(unsafe { OwnedHandle::from_raw_handle(handle.0) })
+    }
+
+    fn query_final_path(handle: HANDLE) -> Result<PathBuf, FsError> {
+        // Both FILE_NAME_NORMALIZED and VOLUME_NAME_DOS are 0 (normalized DOS path);
+        // GETFINALPATHNAMEBYHANDLE_FLAGS does not implement BitOr in windows 0.101.
+        let flags = FILE_NAME_NORMALIZED;
+        let mut buf = vec![0u16; 512];
+        let len = loop {
+            // SAFETY: `handle` is live and `buf` is a writable UTF-16 buffer.
+            let n = unsafe { GetFinalPathNameByHandleW(handle, &mut buf, flags) } as usize;
+            if n == 0 {
+                return Err(FsError::Denied);
+            }
+            if n < buf.len() {
+                break n;
+            }
+            if n > 32_768 {
+                return Err(FsError::Denied);
+            }
+            buf.resize(n + 1, 0);
+        };
+        Ok(PathBuf::from(std::ffi::OsString::from_wide(&buf[..len])))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn verify_handle(
+        handle: HANDLE,
+        canon_root: &Path,
+        expect: ExpectKind,
+        check_no_hardlinks: bool,
+        check_reserved_name: bool,
+        check_ancestor_blocked: bool,
+        blocked_dirs: &[PathBuf],
+    ) -> Result<(PathBuf, u64), FsError> {
+        let mut info = BY_HANDLE_FILE_INFORMATION::default();
+        // SAFETY: `handle` is live and `info` is writable.
+        unsafe { GetFileInformationByHandle(handle, &mut info) }.map_err(|_| FsError::Denied)?;
+        if (info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0 {
             return Err(FsError::Denied);
         }
-        if n < buf.len() {
-            break n;
+        let is_dir = (info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+        match expect {
+            ExpectKind::File if is_dir => return Err(FsError::Denied),
+            ExpectKind::Dir if !is_dir => return Err(FsError::Denied),
+            _ => {}
         }
-        if n > 32_768 {
+        if check_no_hardlinks && info.nNumberOfLinks > 1 {
             return Err(FsError::Denied);
         }
-        buf.resize(n + 1, 0);
-    };
-    let final_path = PathBuf::from(std::ffi::OsString::from_wide(&buf[..len]));
-    if !final_path.starts_with(canon_root) || is_blocked_path(&final_path, blocked_dirs) {
-        return Err(FsError::Denied);
+        let final_path = query_final_path(handle)?;
+        if !final_path.starts_with(canon_root) {
+            return Err(FsError::Denied);
+        }
+        let blocked = if check_ancestor_blocked {
+            touches_blocked_path(&final_path, blocked_dirs)
+        } else {
+            is_blocked_path(&final_path, blocked_dirs)
+        };
+        if blocked {
+            return Err(FsError::Denied);
+        }
+        if check_reserved_name && path_has_reserved_component(&final_path, canon_root) {
+            return Err(FsError::Denied);
+        }
+        let size = (u64::from(info.nFileSizeHigh) << 32) | u64::from(info.nFileSizeLow);
+        Ok((final_path, size))
     }
-    if check_reserved_name && path_has_reserved_component(&final_path, canon_root) {
-        return Err(FsError::Denied);
+
+    /// Opens and verifies `parent` without `FILE_SHARE_DELETE` so it cannot be
+    /// renamed or swapped for an NTFS junction while the returned guard lives.
+    fn verify_parent_dir_handle(
+        parent: &Path,
+        canon_root: &Path,
+        blocked_dirs: &[PathBuf],
+    ) -> Result<(OwnedHandle, PathBuf), FsError> {
+        let handle = open_handle(
+            parent,
+            FILE_READ_ATTRIBUTES.0,
+            FILE_SHARE_MODE(FILE_SHARE_READ.0 | FILE_SHARE_WRITE.0),
+            OPEN_EXISTING,
+            FILE_FLAGS_AND_ATTRIBUTES(FILE_FLAG_BACKUP_SEMANTICS.0 | FILE_FLAG_OPEN_REPARSE_POINT.0),
+        )?;
+        let (final_path, _) = verify_handle(
+            HANDLE(handle.as_raw_handle()),
+            canon_root,
+            ExpectKind::Dir,
+            false,
+            true,
+            false,
+            blocked_dirs,
+        )?;
+        Ok((handle, final_path))
     }
-    let size = (u64::from(info.nFileSizeHigh) << 32) | u64::from(info.nFileSizeLow);
-    Ok(size)
+
+    fn mark_delete_by_handle(handle: HANDLE) -> Result<(), FsError> {
+        let disp = FILE_DISPOSITION_INFO { DeleteFile: 1 };
+        // SAFETY: `handle` is live with `DELETE` access and `disp` is valid for its size.
+        unsafe {
+            SetFileInformationByHandle(
+                handle,
+                FileDispositionInfo,
+                std::ptr::from_ref(&disp).cast(),
+                std::mem::size_of::<FILE_DISPOSITION_INFO>() as u32,
+            )
+        }
+        .map_err(map_win_err)
+    }
+
+    fn rename_by_handle(
+        handle: HANDLE,
+        dest_full_path: &Path,
+        replace_if_exists: bool,
+    ) -> Result<(), FsError> {
+        let name_wide: Vec<u16> = dest_full_path.as_os_str().encode_wide().collect();
+        let name_bytes = u32::try_from(name_wide.len().checked_mul(2).ok_or(FsError::InvalidPath)?)
+            .map_err(|_| FsError::InvalidPath)?;
+        let header_size = std::mem::offset_of!(FILE_RENAME_INFO, FileName);
+        let total_bytes = header_size
+            .checked_add((name_wide.len() + 1).checked_mul(2).ok_or(FsError::InvalidPath)?)
+            .ok_or(FsError::InvalidPath)?
+            .max(std::mem::size_of::<FILE_RENAME_INFO>());
+        let qwords = total_bytes.div_ceil(std::mem::size_of::<u64>());
+        let mut buf = vec![0u64; qwords];
+        let base = buf.as_mut_ptr().cast::<u8>();
+        // SAFETY: `buf` is 8-byte aligned (>= align_of::<FILE_RENAME_INFO>()) and has
+        // `total_bytes >= size_of::<FILE_RENAME_INFO>()` bytes.
+        unsafe {
+            let info = base.cast::<FILE_RENAME_INFO>();
+            (*info).Anonymous.ReplaceIfExists = u8::from(replace_if_exists);
+            (*info).RootDirectory = HANDLE(std::ptr::null_mut());
+            (*info).FileNameLength = name_bytes;
+            let dst_u16 = base.add(header_size).cast::<u16>();
+            std::ptr::copy_nonoverlapping(name_wide.as_ptr(), dst_u16, name_wide.len());
+            *dst_u16.add(name_wide.len()) = 0;
+        }
+        let buf_size = u32::try_from(total_bytes).map_err(|_| FsError::InvalidPath)?;
+        // SAFETY: `handle` is live with `DELETE` access and `buf` holds a valid `FILE_RENAME_INFO`.
+        unsafe { SetFileInformationByHandle(handle, FileRenameInfo, buf.as_ptr().cast(), buf_size) }
+            .map_err(map_win_err)
+    }
+
+    pub(super) fn open_read_file(
+        canon_root: &Path,
+        resolved: &Path,
+        blocked_dirs: &[PathBuf],
+    ) -> Result<std::fs::File, FsError> {
+        let handle = open_handle(
+            resolved,
+            FILE_GENERIC_READ.0,
+            FILE_SHARE_MODE(FILE_SHARE_READ.0 | FILE_SHARE_WRITE.0 | FILE_SHARE_DELETE.0),
+            OPEN_EXISTING,
+            FILE_FLAG_OPEN_REPARSE_POINT,
+        )
+        .map_err(|_| FsError::NotFound)?;
+        verify_handle(
+            HANDLE(handle.as_raw_handle()),
+            canon_root,
+            ExpectKind::File,
+            false,
+            true,
+            false,
+            blocked_dirs,
+        )?;
+        Ok(std::fs::File::from(handle))
+    }
+
+    pub(super) fn open_staging_file(
+        canon_root: &Path,
+        parent: &Path,
+        temp_name: &str,
+        blocked_dirs: &[PathBuf],
+    ) -> Result<std::fs::File, FsError> {
+        let (_parent_guard, verified_parent) = verify_parent_dir_handle(parent, canon_root, blocked_dirs)?;
+        let temp_path = verified_parent.join(temp_name);
+        // Open with DELETE access and without FILE_SHARE_DELETE so we can mark
+        // MoTW and commit via FileRenameInfo on this exact handle (or delete it
+        // immediately by handle if verification fails).
+        let handle = open_handle(
+            &temp_path,
+            FILE_GENERIC_READ.0 | FILE_GENERIC_WRITE.0 | DELETE.0,
+            FILE_SHARE_MODE(FILE_SHARE_READ.0 | FILE_SHARE_WRITE.0),
+            CREATE_NEW,
+            FILE_FLAG_OPEN_REPARSE_POINT,
+        )?;
+        if verify_handle(
+            HANDLE(handle.as_raw_handle()),
+            canon_root,
+            ExpectKind::File,
+            false,
+            false,
+            false,
+            blocked_dirs,
+        )
+        .is_err()
+        {
+            let _ = mark_delete_by_handle(HANDLE(handle.as_raw_handle()));
+            return Err(FsError::Denied);
+        }
+        Ok(std::fs::File::from(handle))
+    }
+
+    pub(super) fn mark_and_commit_staging_file(
+        file: std::fs::File,
+        canon_root: &Path,
+        parent: &Path,
+        dest_name: &str,
+        blocked_dirs: &[PathBuf],
+    ) -> Result<(), FsError> {
+        let handle = HANDLE(file.as_raw_handle());
+        let res = (|| -> Result<(), FsError> {
+            let (verified_temp, _) =
+                verify_handle(handle, canon_root, ExpectKind::File, false, false, false, blocked_dirs)?;
+            // Mark :Zone.Identifier while holding `file` without FILE_SHARE_DELETE
+            // so the staging file cannot be replaced by a reparse point.
+            mark_from_elsewhere(&verified_temp);
+            let (_parent_guard, verified_parent) =
+                verify_parent_dir_handle(parent, canon_root, blocked_dirs)?;
+            let dest_full = verified_parent.join(dest_name);
+            if touches_blocked_path(&dest_full, blocked_dirs) {
+                return Err(FsError::Denied);
+            }
+            match open_handle(
+                &dest_full,
+                FILE_READ_ATTRIBUTES.0,
+                FILE_SHARE_MODE(FILE_SHARE_READ.0 | FILE_SHARE_WRITE.0 | FILE_SHARE_DELETE.0),
+                OPEN_EXISTING,
+                FILE_FLAGS_AND_ATTRIBUTES(FILE_FLAG_BACKUP_SEMANTICS.0 | FILE_FLAG_OPEN_REPARSE_POINT.0),
+            ) {
+                Ok(existing_h) => {
+                    verify_handle(
+                        HANDLE(existing_h.as_raw_handle()),
+                        canon_root,
+                        ExpectKind::File,
+                        false,
+                        true,
+                        true,
+                        blocked_dirs,
+                    )?;
+                    drop(existing_h);
+                }
+                Err(FsError::NotFound) => {}
+                Err(e) => return Err(e),
+            }
+            rename_by_handle(handle, &dest_full, true)?;
+            verify_handle(handle, canon_root, ExpectKind::File, false, true, false, blocked_dirs)?;
+            Ok(())
+        })();
+        if res.is_err() {
+            let _ = mark_delete_by_handle(handle);
+        }
+        drop(file);
+        res
+    }
+
+    pub(super) fn open_append_file(
+        canon_root: &Path,
+        parent: &Path,
+        file_name: &str,
+        blocked_dirs: &[PathBuf],
+    ) -> Result<(std::fs::File, u64), FsError> {
+        let (_parent_guard, verified_parent) = verify_parent_dir_handle(parent, canon_root, blocked_dirs)?;
+        let dest = verified_parent.join(file_name);
+        if touches_blocked_path(&dest, blocked_dirs) {
+            return Err(FsError::Denied);
+        }
+        let access =
+            FILE_GENERIC_READ.0 | FILE_APPEND_DATA.0 | FILE_WRITE_ATTRIBUTES.0 | SYNCHRONIZE.0 | DELETE.0;
+        let share = FILE_SHARE_MODE(FILE_SHARE_READ.0 | FILE_SHARE_WRITE.0);
+        let (handle, created_new) =
+            match open_handle(&dest, access, share, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT) {
+                Ok(h) => (h, false),
+                Err(FsError::NotFound) => {
+                    match open_handle(&dest, access, share, CREATE_NEW, FILE_FLAG_OPEN_REPARSE_POINT) {
+                        Ok(h) => (h, true),
+                        Err(FsError::AlreadyExists) => (
+                            open_handle(&dest, access, share, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT)?,
+                            false,
+                        ),
+                        Err(e) => return Err(e),
+                    }
+                }
+                Err(e) => return Err(e),
+            };
+        let verified = verify_handle(
+            HANDLE(handle.as_raw_handle()),
+            canon_root,
+            ExpectKind::File,
+            true,
+            true,
+            false,
+            blocked_dirs,
+        );
+        match verified {
+            Ok((_, len)) => Ok((std::fs::File::from(handle), len)),
+            Err(e) => {
+                if created_new {
+                    let _ = mark_delete_by_handle(HANDLE(handle.as_raw_handle()));
+                }
+                Err(e)
+            }
+        }
+    }
+
+    pub(super) fn mark_append_file_from_elsewhere(
+        file: std::fs::File,
+        canon_root: &Path,
+        blocked_dirs: &[PathBuf],
+    ) {
+        if let Ok((verified_path, _)) = verify_handle(
+            HANDLE(file.as_raw_handle()),
+            canon_root,
+            ExpectKind::File,
+            true,
+            true,
+            false,
+            blocked_dirs,
+        ) {
+            // `file` is still open without FILE_SHARE_DELETE, so the target
+            // cannot be swapped while writing `:Zone.Identifier`.
+            mark_from_elsewhere(&verified_path);
+        }
+        drop(file);
+    }
+
+    pub(super) fn delete_file(
+        canon_root: &Path,
+        entry: &Path,
+        blocked_dirs: &[PathBuf],
+    ) -> Result<(), FsError> {
+        let handle = open_handle(
+            entry,
+            DELETE.0 | FILE_READ_ATTRIBUTES.0,
+            FILE_SHARE_MODE(FILE_SHARE_READ.0 | FILE_SHARE_WRITE.0 | FILE_SHARE_DELETE.0),
+            OPEN_EXISTING,
+            FILE_FLAGS_AND_ATTRIBUTES(FILE_FLAG_BACKUP_SEMANTICS.0 | FILE_FLAG_OPEN_REPARSE_POINT.0),
+        )?;
+        verify_handle(
+            HANDLE(handle.as_raw_handle()),
+            canon_root,
+            ExpectKind::File,
+            false,
+            true,
+            true,
+            blocked_dirs,
+        )?;
+        mark_delete_by_handle(HANDLE(handle.as_raw_handle()))
+    }
+
+    pub(super) fn make_dir(
+        canon_root: &Path,
+        parent: &Path,
+        name: &str,
+        blocked_dirs: &[PathBuf],
+    ) -> Result<(), FsError> {
+        let (_parent_guard, verified_parent) = verify_parent_dir_handle(parent, canon_root, blocked_dirs)?;
+        let dest = verified_parent.join(name);
+        if touches_blocked_path(&dest, blocked_dirs) {
+            return Err(FsError::Denied);
+        }
+        if std::fs::symlink_metadata(&dest).is_ok() {
+            return Err(FsError::AlreadyExists);
+        }
+        std::fs::create_dir(&dest).map_err(|e| {
+            if e.kind() == ErrorKind::AlreadyExists { FsError::AlreadyExists } else { FsError::Io }
+        })?;
+        let handle = open_handle(
+            &dest,
+            DELETE.0 | FILE_READ_ATTRIBUTES.0,
+            FILE_SHARE_MODE(FILE_SHARE_READ.0 | FILE_SHARE_WRITE.0),
+            OPEN_EXISTING,
+            FILE_FLAGS_AND_ATTRIBUTES(FILE_FLAG_BACKUP_SEMANTICS.0 | FILE_FLAG_OPEN_REPARSE_POINT.0),
+        )
+        .map_err(|_| {
+            let _ = std::fs::remove_dir(&dest);
+            FsError::Denied
+        })?;
+        if verify_handle(
+            HANDLE(handle.as_raw_handle()),
+            canon_root,
+            ExpectKind::Dir,
+            false,
+            true,
+            false,
+            blocked_dirs,
+        )
+        .is_err()
+        {
+            let _ = mark_delete_by_handle(HANDLE(handle.as_raw_handle()));
+            return Err(FsError::Denied);
+        }
+        Ok(())
+    }
+
+    pub(super) fn remove_dir(
+        canon_root: &Path,
+        entry: &Path,
+        blocked_dirs: &[PathBuf],
+    ) -> Result<(), FsError> {
+        let handle = open_handle(
+            entry,
+            DELETE.0 | FILE_READ_ATTRIBUTES.0,
+            FILE_SHARE_MODE(FILE_SHARE_READ.0 | FILE_SHARE_WRITE.0 | FILE_SHARE_DELETE.0),
+            OPEN_EXISTING,
+            FILE_FLAGS_AND_ATTRIBUTES(FILE_FLAG_BACKUP_SEMANTICS.0 | FILE_FLAG_OPEN_REPARSE_POINT.0),
+        )?;
+        let (final_path, _) = verify_handle(
+            HANDLE(handle.as_raw_handle()),
+            canon_root,
+            ExpectKind::Dir,
+            false,
+            true,
+            true,
+            blocked_dirs,
+        )?;
+        if final_path == canon_root {
+            return Err(FsError::Denied);
+        }
+        mark_delete_by_handle(HANDLE(handle.as_raw_handle())).map_err(|_| FsError::Denied)
+    }
+
+    pub(super) fn rename_entry(
+        canon_root: &Path,
+        src: &Path,
+        dst_parent: &Path,
+        dst_name: &str,
+        blocked_dirs: &[PathBuf],
+    ) -> Result<(), FsError> {
+        let src_handle = open_handle(
+            src,
+            DELETE.0 | FILE_READ_ATTRIBUTES.0,
+            FILE_SHARE_MODE(FILE_SHARE_READ.0 | FILE_SHARE_WRITE.0),
+            OPEN_EXISTING,
+            FILE_FLAGS_AND_ATTRIBUTES(FILE_FLAG_BACKUP_SEMANTICS.0 | FILE_FLAG_OPEN_REPARSE_POINT.0),
+        )?;
+        let (src_final, _) = verify_handle(
+            HANDLE(src_handle.as_raw_handle()),
+            canon_root,
+            ExpectKind::FileOrDir,
+            false,
+            true,
+            true,
+            blocked_dirs,
+        )?;
+        if src_final == canon_root {
+            return Err(FsError::Denied);
+        }
+        let (_dst_parent_guard, verified_dst_parent) =
+            verify_parent_dir_handle(dst_parent, canon_root, blocked_dirs)?;
+        let dst_full = verified_dst_parent.join(dst_name);
+        if touches_blocked_path(&dst_full, blocked_dirs) {
+            return Err(FsError::Denied);
+        }
+        match open_handle(
+            &dst_full,
+            FILE_READ_ATTRIBUTES.0,
+            FILE_SHARE_MODE(FILE_SHARE_READ.0 | FILE_SHARE_WRITE.0 | FILE_SHARE_DELETE.0),
+            OPEN_EXISTING,
+            FILE_FLAGS_AND_ATTRIBUTES(FILE_FLAG_BACKUP_SEMANTICS.0 | FILE_FLAG_OPEN_REPARSE_POINT.0),
+        ) {
+            Ok(existing_h) => {
+                verify_handle(
+                    HANDLE(existing_h.as_raw_handle()),
+                    canon_root,
+                    ExpectKind::FileOrDir,
+                    false,
+                    true,
+                    true,
+                    blocked_dirs,
+                )?;
+                drop(existing_h);
+            }
+            Err(FsError::NotFound) => {}
+            Err(e) => return Err(e),
+        }
+        rename_by_handle(HANDLE(src_handle.as_raw_handle()), &dst_full, true)?;
+        verify_handle(
+            HANDLE(src_handle.as_raw_handle()),
+            canon_root,
+            ExpectKind::FileOrDir,
+            false,
+            true,
+            true,
+            blocked_dirs,
+        )?;
+        Ok(())
+    }
 }
 
 fn open_existing_file_checked(
@@ -3588,20 +4352,12 @@ fn open_existing_file_checked(
     }
     #[cfg(windows)]
     {
-        use std::os::windows::fs::OpenOptionsExt;
-        const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
-        let file = std::fs::OpenOptions::new()
-            .read(true)
-            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
-            .open(&resolved)
-            .map_err(|_| FsError::NotFound)?;
-        verify_windows_file_handle(&file, &canon_root, false, true, blocked_dirs)?;
-        Ok(file)
+        win_fs::open_read_file(&canon_root, &resolved, blocked_dirs)
     }
     #[cfg(not(any(unix, windows)))]
     {
         let meta = std::fs::metadata(&resolved).map_err(|_| FsError::NotFound)?;
-        if !meta.is_file() {
+        if !meta.file_type().is_file() {
             return Err(FsError::NotFound);
         }
         std::fs::File::open(&resolved).map_err(|_| FsError::NotFound)
@@ -3610,6 +4366,7 @@ fn open_existing_file_checked(
 
 fn open_staging_file_checked(
     canon_root: &Path,
+    parent: &Path,
     canon_parent_rel: &str,
     temp_path: &Path,
     temp_name: &str,
@@ -3617,31 +4374,22 @@ fn open_staging_file_checked(
 ) -> Result<std::fs::File, FsError> {
     #[cfg(unix)]
     {
-        let _ = (temp_path, blocked_dirs);
+        let _ = (parent, temp_path, blocked_dirs);
         unix_fs::open_staging_file(canon_root, canon_parent_rel, temp_name)
     }
     #[cfg(windows)]
     {
-        use std::os::windows::fs::OpenOptionsExt;
-        const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
-        let _ = (canon_parent_rel, temp_name);
-        let file = std::fs::OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create_new(true)
-            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
-            .open(temp_path)
-            .map_err(|_| FsError::Io)?;
-        verify_windows_file_handle(&file, canon_root, false, false, blocked_dirs)?;
-        Ok(file)
+        let _ = (canon_parent_rel, temp_path);
+        win_fs::open_staging_file(canon_root, parent, temp_name, blocked_dirs)
     }
     #[cfg(not(any(unix, windows)))]
     {
-        let _ = (canon_root, canon_parent_rel, temp_name, blocked_dirs);
+        let _ = (canon_root, parent, canon_parent_rel, temp_name, blocked_dirs);
         std::fs::OpenOptions::new().write(true).create_new(true).open(temp_path).map_err(|_| FsError::Io)
     }
 }
 
+#[cfg(not(windows))]
 #[allow(clippy::too_many_arguments)]
 fn commit_staging_file_checked(
     canon_root: &Path,
@@ -3669,12 +4417,12 @@ fn commit_staging_file_checked(
             return Err(FsError::Denied);
         }
         if let Ok(meta) = std::fs::symlink_metadata(dest) {
-            if is_symlink_or_reparse(&meta) || meta.is_dir() {
+            if is_symlink_or_reparse(&meta) || !meta.file_type().is_file() {
                 return Err(FsError::Denied);
             }
             if let Ok(canon_dest) = std::fs::canonicalize(dest)
                 && (!canon_dest.starts_with(canon_root)
-                    || is_blocked_path(&canon_dest, blocked_dirs)
+                    || touches_blocked_path(&canon_dest, blocked_dirs)
                     || path_has_reserved_component(&canon_dest, canon_root))
             {
                 return Err(FsError::Denied);
@@ -3699,30 +4447,8 @@ fn open_append_file_checked(
     }
     #[cfg(windows)]
     {
-        use std::os::windows::fs::OpenOptionsExt;
-        const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
-        let _ = (canon_parent_rel, file_name);
-        let canon_parent = std::fs::canonicalize(parent).map_err(|_| FsError::Denied)?;
-        if !canon_parent.starts_with(canon_root)
-            || is_blocked_path(&canon_parent, blocked_dirs)
-            || path_has_reserved_component(&canon_parent, canon_root)
-        {
-            return Err(FsError::Denied);
-        }
-        if let Ok(meta) = std::fs::symlink_metadata(dest)
-            && (is_symlink_or_reparse(&meta) || meta.is_dir())
-        {
-            return Err(FsError::Denied);
-        }
-        let file = std::fs::OpenOptions::new()
-            .read(true)
-            .create(true)
-            .append(true)
-            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
-            .open(dest)
-            .map_err(|_| FsError::Io)?;
-        let len = verify_windows_file_handle(&file, canon_root, true, true, blocked_dirs)?;
-        Ok((file, len))
+        let _ = (canon_parent_rel, dest);
+        win_fs::open_append_file(canon_root, parent, file_name, blocked_dirs)
     }
     #[cfg(not(any(unix, windows)))]
     {
@@ -3784,14 +4510,17 @@ fn resolve_write_target(
     }
     let canon_parent_rel = canonical_rel_string(&parent, &canon_root)?;
     let dest = parent.join(name);
+    if touches_blocked_path(&dest, blocked_dirs) {
+        return Err(FsError::Denied);
+    }
     if let Ok(existing) = std::fs::symlink_metadata(&dest) {
-        if is_symlink_or_reparse(&existing) || existing.is_dir() {
+        if is_symlink_or_reparse(&existing) || !existing.file_type().is_file() {
             return Err(FsError::Denied);
         }
-        if let Ok(canon_dest) = std::fs::canonicalize(&dest)
-            && (!canon_dest.starts_with(&canon_root)
-                || is_blocked_path(&canon_dest, blocked_dirs)
-                || path_has_reserved_component(&canon_dest, &canon_root))
+        let canon_dest = std::fs::canonicalize(&dest).map_err(|_| FsError::Denied)?;
+        if !canon_dest.starts_with(&canon_root)
+            || touches_blocked_path(&canon_dest, blocked_dirs)
+            || path_has_reserved_component(&canon_dest, &canon_root)
         {
             return Err(FsError::Denied);
         }
@@ -3815,7 +4544,7 @@ fn delete_file(folders: &[FtpFolder], vpath: &str, blocked_dirs: &[PathBuf]) -> 
     }
     let (canon_root, _parent, canon_parent_rel, entry, leaf, meta) =
         resolve_entry_no_follow_leaf(&folder.path, rel, blocked_dirs)?;
-    if is_symlink_or_reparse(&meta) || meta.is_dir() {
+    if is_symlink_or_reparse(&meta) || !meta.file_type().is_file() {
         return Err(FsError::Denied);
     }
     #[cfg(unix)]
@@ -3823,7 +4552,12 @@ fn delete_file(folders: &[FtpFolder], vpath: &str, blocked_dirs: &[PathBuf]) -> 
         let _ = entry;
         unix_fs::delete_file(&canon_root, &canon_parent_rel, &leaf)
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    {
+        let _ = (canon_parent_rel, leaf);
+        win_fs::delete_file(&canon_root, &entry, blocked_dirs)
+    }
+    #[cfg(not(any(unix, windows)))]
     {
         let _ = (canon_root, canon_parent_rel, leaf);
         std::fs::remove_file(&entry).map_err(|_| FsError::Io)
@@ -3853,10 +4587,18 @@ fn make_dir(folders: &[FtpFolder], vpath: &str, blocked_dirs: &[PathBuf]) -> Res
     {
         unix_fs::make_dir(&canon_root, &canon_parent_rel, name)
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    {
+        let _ = canon_parent_rel;
+        win_fs::make_dir(&canon_root, &parent, name, blocked_dirs)
+    }
+    #[cfg(not(any(unix, windows)))]
     {
         let _ = canon_parent_rel;
         let dest = parent.join(name);
+        if touches_blocked_path(&dest, blocked_dirs) {
+            return Err(FsError::Denied);
+        }
         if std::fs::symlink_metadata(&dest).is_ok() {
             return Err(FsError::AlreadyExists);
         }
@@ -3887,10 +4629,16 @@ fn remove_dir(folders: &[FtpFolder], vpath: &str, blocked_dirs: &[PathBuf]) -> R
     }
     #[cfg(unix)]
     {
+        use std::os::unix::fs::MetadataExt;
         let _ = entry;
-        unix_fs::remove_dir(&canon_root, &canon_parent_rel, &leaf)
+        unix_fs::remove_dir(&canon_root, &canon_parent_rel, &leaf, (meta.dev(), meta.ino()))
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    {
+        let _ = (canon_parent_rel, leaf);
+        win_fs::remove_dir(&canon_root, &entry, blocked_dirs)
+    }
+    #[cfg(not(any(unix, windows)))]
     {
         let _ = (canon_root, canon_parent_rel, leaf);
         std::fs::remove_dir(&entry).map_err(|_| FsError::Denied)
@@ -3948,28 +4696,44 @@ fn rename_entry(
     if !dst_parent.starts_with(&canon_root) {
         return Err(FsError::Denied);
     }
+    let dst = dst_parent.join(dst_name);
+    if touches_blocked_path(&dst, blocked_dirs) {
+        return Err(FsError::Denied);
+    }
+    if let Ok(existing) = std::fs::symlink_metadata(&dst) {
+        if is_symlink_or_reparse(&existing) {
+            return Err(FsError::Denied);
+        }
+        let canon_dst = std::fs::canonicalize(&dst).map_err(|_| FsError::Denied)?;
+        if !canon_dst.starts_with(&canon_root)
+            || touches_blocked_path(&canon_dst, blocked_dirs)
+            || path_has_reserved_component(&canon_dst, &canon_root)
+        {
+            return Err(FsError::Denied);
+        }
+    }
     let dst_parent_rel = canonical_rel_string(&dst_parent, &canon_root)?;
     #[cfg(unix)]
     {
-        let _ = src;
-        unix_fs::rename_entry(&canon_root, &src_parent_rel, &src_leaf, &dst_parent_rel, dst_name)
+        use std::os::unix::fs::MetadataExt;
+        let _ = (src, dst);
+        unix_fs::rename_entry(
+            &canon_root,
+            &src_parent_rel,
+            &src_leaf,
+            (src_meta.dev(), src_meta.ino()),
+            &dst_parent_rel,
+            dst_name,
+        )
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    {
+        let _ = (src_parent_rel, src_leaf, dst_parent_rel, dst);
+        win_fs::rename_entry(&canon_root, &src, &dst_parent, dst_name, blocked_dirs)
+    }
+    #[cfg(not(any(unix, windows)))]
     {
         let _ = (src_parent_rel, src_leaf, dst_parent_rel);
-        let dst = dst_parent.join(dst_name);
-        if let Ok(existing) = std::fs::symlink_metadata(&dst) {
-            if is_symlink_or_reparse(&existing) {
-                return Err(FsError::Denied);
-            }
-            if let Ok(canon_dst) = std::fs::canonicalize(&dst)
-                && (!canon_dst.starts_with(&canon_root)
-                    || is_blocked_path(&canon_dst, blocked_dirs)
-                    || path_has_reserved_component(&canon_dst, &canon_root))
-            {
-                return Err(FsError::Denied);
-            }
-        }
         std::fs::rename(&src, &dst).map_err(|_| FsError::Io)
     }
 }
@@ -4266,7 +5030,7 @@ mod tests {
         reader.read_line(&mut line).await.unwrap();
         out.push_str(&line);
         if line.len() >= 4 && line.as_bytes()[3] == b'-' {
-            let end_prefix = format!("{} ", &line[..3]);
+            let end_prefix = format!("{} ", line.get(..3).unwrap_or(""));
             loop {
                 line.clear();
                 reader.read_line(&mut line).await.unwrap();
@@ -4286,9 +5050,9 @@ mod tests {
     }
 
     fn parse_epsv_port(reply: &str) -> u16 {
-        let start = reply.find("(|||").expect("EPSV marker") + 4;
-        let end = reply[start..].find('|').expect("EPSV end") + start;
-        reply[start..end].parse().unwrap()
+        let (_, rest) = reply.split_once("(|||").expect("EPSV marker");
+        let (port_str, _) = rest.split_once('|').expect("EPSV end");
+        port_str.parse().unwrap()
     }
 
     fn test_config(folders: Vec<FtpFolder>, require_tls: bool) -> FtpConfig {
@@ -4307,6 +5071,7 @@ mod tests {
             max_total_upload_bytes: DEFAULT_MAX_TOTAL_UPLOAD_BYTES,
             tls_store: None,
             blocked_paths: Vec::new(),
+            network_interface: None,
             bind_addresses: Some(vec![Ipv4Addr::LOCALHOST]),
         }
     }
@@ -4373,6 +5138,7 @@ mod tests {
             only_paired_ips: false,
             cert_fingerprint: "deadbeef".into(),
             active_connections: 0,
+            tls_reuse_rejections: 0,
             folders: Vec::new(),
         };
         let dbg = format!("{status:?}");
@@ -4703,6 +5469,7 @@ mod tests {
             max_total_upload_bytes: DEFAULT_MAX_TOTAL_UPLOAD_BYTES,
             tls_store: None,
             blocked_paths: Vec::new(),
+            network_interface: None,
             bind_addresses: Some(vec![Ipv4Addr::LOCALHOST]),
         };
 
@@ -5004,8 +5771,9 @@ mod tests {
         let _ = rogue_connector.connect(ServerName::try_from("localhost").unwrap(), rogue_tcp).await;
         let reply = read_reply(&mut ctrl).await;
         assert!(reply.starts_with("425 "), "expected 425 without TLS session reuse, got {reply}");
+        assert_eq!(server.status().tls_reuse_rejections, 1, "reuse rejection must be recorded for UI hint");
 
-        // Resuming the control TLS session with the same connector succeeds.
+        // Resuming the control TLS session with the same connector succeeds and clears the hint.
         let epsv = send_cmd(&mut ctrl, "EPSV").await;
         let data_port = parse_epsv_port(&epsv);
         ctrl.get_mut().write_all(b"RETR /Docs/secret.txt\r\n").await.unwrap();
@@ -5020,6 +5788,7 @@ mod tests {
         data_tls.read_to_end(&mut content).await.unwrap();
         assert_eq!(content, b"must-resume-tls");
         assert!(read_reply(&mut ctrl).await.starts_with("226 "));
+        assert_eq!(server.status().tls_reuse_rejections, 0, "resumed transfer should clear reuse hint");
 
         server.stop();
     }
@@ -5051,11 +5820,21 @@ mod tests {
 
         // Restarting reuses the persisted install certificate.
         let s2 = FtpServer::start(make_cfg(), Arc::new(|| {})).await.unwrap();
+        let pass_before = s2.status().password;
         assert_eq!(s2.status().cert_fingerprint, fp1, "cert fingerprint must stay stable across restarts");
 
-        // Rotating credentials ("New password") rotates and persists a new cert too.
+        // Rotating credentials ("New password") rotates password immediately and
+        // rotates + persists a new cert off-thread (N7).
         s2.rotate_credentials();
-        let fp2 = s2.status().cert_fingerprint;
+        assert_ne!(s2.status().password, pass_before, "password must rotate immediately");
+        let mut fp2 = s2.status().cert_fingerprint;
+        for _ in 0..200 {
+            fp2 = s2.status().cert_fingerprint;
+            if fp2 != fp1 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
         assert_eq!(fp2.len(), 64);
         assert_ne!(fp2, fp1, "New password must rotate the FTPS certificate");
         s2.stop();
@@ -5160,18 +5939,44 @@ mod tests {
     }
 
     #[test]
-    fn admitted_ftp_peer_rejects_cgnat_and_off_subnet_hosts() {
+    fn admitted_ftp_peer_rejects_cgnat_public_and_off_subnet_hosts() {
         let lan_net = netdev::ipnet::IpNet::V4(
             netdev::ipnet::Ipv4Net::new(Ipv4Addr::new(192, 168, 1, 10), 24).unwrap(),
         );
+        let link_local_net = netdev::ipnet::IpNet::V4(
+            netdev::ipnet::Ipv4Net::new(Ipv4Addr::new(169, 254, 1, 10), 16).unwrap(),
+        );
         let cgnat_net =
             netdev::ipnet::IpNet::V4(netdev::ipnet::Ipv4Net::new(Ipv4Addr::new(100, 64, 10, 2), 16).unwrap());
-        let nets = filter_ftp_own_nets(vec![lan_net, cgnat_net]);
+        let public_v4_net =
+            netdev::ipnet::IpNet::V4(netdev::ipnet::Ipv4Net::new(Ipv4Addr::new(203, 0, 113, 5), 24).unwrap());
+        let public_v6_net = netdev::ipnet::IpNet::V6(
+            netdev::ipnet::Ipv6Net::new("2001:db8::1".parse().unwrap(), 64).unwrap(),
+        );
+        let ula_v6_net = netdev::ipnet::IpNet::V6(
+            netdev::ipnet::Ipv6Net::new("fd12:3456:789a::1".parse().unwrap(), 64).unwrap(),
+        );
+        let nets = filter_ftp_own_nets(vec![
+            lan_net,
+            link_local_net,
+            cgnat_net,
+            public_v4_net,
+            public_v6_net,
+            ula_v6_net,
+        ]);
+        assert!(nets.contains(&lan_net));
+        assert!(nets.contains(&link_local_net));
+        assert!(nets.contains(&ula_v6_net));
+        assert!(!nets.contains(&cgnat_net));
+        assert!(!nets.contains(&public_v4_net), "public IPv4 subnets must never be admitted");
+        assert!(!nets.contains(&public_v6_net), "public IPv6 subnets must never be admitted");
+
         assert!(is_admitted_ftp_peer(IpAddr::V4(Ipv4Addr::new(192, 168, 1, 55)), &nets));
         assert!(!is_admitted_ftp_peer(IpAddr::V4(Ipv4Addr::new(192, 168, 2, 55)), &nets));
         assert!(!is_admitted_ftp_peer(IpAddr::V4(Ipv4Addr::new(10, 0, 0, 5)), &nets));
         assert!(!is_admitted_ftp_peer(IpAddr::V4(Ipv4Addr::new(100, 64, 10, 9)), &nets));
         assert!(!is_admitted_ftp_peer(IpAddr::V4(Ipv4Addr::new(100, 64, 10, 9)), &[cgnat_net]));
+        assert!(!is_admitted_ftp_peer(IpAddr::V4(Ipv4Addr::new(203, 0, 113, 99)), &nets));
         assert!(!is_admitted_ftp_peer(IpAddr::V4(Ipv4Addr::LOCALHOST), &nets));
         assert!(!is_admitted_ftp_peer(IpAddr::V4(Ipv4Addr::new(8, 8, 8, 8)), &nets));
     }
@@ -5430,6 +6235,219 @@ mod tests {
         drop(data);
         assert!(read_reply(&mut ctrl2).await.starts_with("552 "));
         assert!(!rw.join("p4.bin").exists());
+
+        server.stop();
+    }
+
+    #[tokio::test]
+    async fn non_ascii_names_straddling_byte_boundaries_never_panic_and_blocked_dirs_fail_closed() {
+        // N1: real-world CJK/Cyrillic names and names straddling byte 11 and byte 21.
+        let straddle_11 = "0123456789我"; // 10 + 3 = 13 bytes; '我' spans bytes 10..13
+        let straddle_21_len37 = "01234567890123456789我0123456789abcd"; // 20 + 3 + 14 = 37 bytes; '我' spans 20..23
+        assert_eq!(straddle_21_len37.len(), 37);
+        for name in ["我的文档", "Документы", "写真フォルダ", straddle_11, straddle_21_len37]
+        {
+            assert!(!is_reserved_internal_name(name));
+            assert!(!is_ftp_staging_file(name));
+            assert!(is_safe_segment(name));
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let share = dir.path().join("我的文档");
+        let sub = share.join("Документы");
+        let jp = share.join("写真フォルダ");
+        let blocked = share.join("nectarlink_data");
+        std::fs::create_dir_all(&sub).unwrap();
+        std::fs::create_dir_all(&jp).unwrap();
+        std::fs::create_dir_all(&blocked).unwrap();
+        std::fs::write(share.join(straddle_21_len37), b"utf8-file").unwrap();
+        std::fs::write(blocked.join("identity.key"), b"secret").unwrap();
+
+        let sanitized = sanitize_folders(vec![FtpFolder {
+            name: "我的文档".into(),
+            path: share.clone(),
+            writable: true,
+        }]);
+        assert_eq!(sanitized[0].name, "我的文档");
+
+        // Starting with non-ASCII folders/files must succeed and preserve blocked_dirs.
+        let mut cfg = test_config(sanitized, false);
+        cfg.blocked_paths = vec![blocked.clone()];
+        let server = FtpServer::start(cfg, Arc::new(|| {})).await.unwrap();
+        let status = server.status();
+        let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut ctrl = BufReader::new(tcp);
+        assert!(read_reply(&mut ctrl).await.starts_with("220 "));
+        assert!(send_cmd(&mut ctrl, &format!("USER {}", status.username)).await.starts_with("331 "));
+        assert!(send_cmd(&mut ctrl, &format!("PASS {}", status.password)).await.starts_with("230 "));
+        assert!(send_cmd(&mut ctrl, "CWD /我的文档/Документы").await.starts_with("250 "));
+        assert!(send_cmd(&mut ctrl, "CWD /我的文档/写真フォルダ").await.starts_with("250 "));
+        assert!(send_cmd(&mut ctrl, "RETR /我的文档/nectarlink_data/identity.key").await.starts_with("550 "));
+        server.stop();
+
+        // N1: blocked_paths initialization must fail closed if a configured path cannot be canonicalized.
+        let mut bad_cfg =
+            test_config(vec![FtpFolder { name: "我的文档".into(), path: share, writable: true }], false);
+        bad_cfg.blocked_paths = vec![dir.path().join("does-not-exist-blocked")];
+        assert!(matches!(FtpServer::start(bad_cfg, Arc::new(|| {})).await, Err(FtpStartError::Io(_))));
+    }
+
+    #[tokio::test]
+    async fn ancestor_of_blocked_dir_refuses_rnfr_rnto_rmd_and_dele() {
+        let dir = tempfile::tempdir().unwrap();
+        let parent = dir.path().join("Home");
+        let sub = parent.join("sub");
+        let nested = sub.join("nested");
+        let blocked = nested.join("nectarlink_data");
+        let other = parent.join("other");
+        std::fs::create_dir_all(&blocked).unwrap();
+        std::fs::create_dir_all(&other).unwrap();
+        std::fs::write(blocked.join("identity.key"), b"secret-key").unwrap();
+        std::fs::write(other.join("ok.txt"), b"fine").unwrap();
+
+        let mut cfg =
+            test_config(vec![FtpFolder { name: "Home".into(), path: parent.clone(), writable: true }], false);
+        cfg.blocked_paths = vec![blocked.clone()];
+        let server = FtpServer::start(cfg, Arc::new(|| {})).await.unwrap();
+        let status = server.status();
+
+        let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut ctrl = BufReader::new(tcp);
+        assert!(read_reply(&mut ctrl).await.starts_with("220 "));
+        assert!(send_cmd(&mut ctrl, &format!("USER {}", status.username)).await.starts_with("331 "));
+        assert!(send_cmd(&mut ctrl, &format!("PASS {}", status.password)).await.starts_with("230 "));
+
+        // N2: RNFR, RMD, DELE on any ancestor of `blocked_dirs` or inside it must fail with 550.
+        for cmd in [
+            "RNFR /Home/sub",
+            "RNFR /Home/sub/nested",
+            "RNFR /Home/sub/nested/nectarlink_data",
+            "RMD /Home/sub",
+            "RMD /Home/sub/nested",
+            "RMD /Home/sub/nested/nectarlink_data",
+            "DELE /Home/sub/nested/nectarlink_data/identity.key",
+        ] {
+            let reply = send_cmd(&mut ctrl, cmd).await;
+            assert!(reply.starts_with("550 "), "expected 550 for `{cmd}`, got `{reply}`");
+        }
+
+        // Direct filesystem helper also refuses renaming an ancestor of blocked_dirs.
+        let folders = vec![FtpFolder { name: "Home".into(), path: parent.clone(), writable: true }];
+        let canon_blocked = vec![std::fs::canonicalize(&blocked).unwrap()];
+        assert_eq!(rename_entry(&folders, "/Home/sub", "/Home/sub2", &canon_blocked), Err(FsError::Denied));
+        assert_eq!(remove_dir(&folders, "/Home/sub", &canon_blocked), Err(FsError::Denied));
+
+        // Unrelated sibling directories can still be renamed normally.
+        assert!(send_cmd(&mut ctrl, "RNFR /Home/other").await.starts_with("350 "));
+        assert!(send_cmd(&mut ctrl, "RNTO /Home/other2").await.starts_with("250 "));
+        assert!(parent.join("other2").join("ok.txt").exists());
+        assert!(blocked.join("identity.key").exists());
+
+        server.stop();
+    }
+
+    #[test]
+    fn tls_store_uses_private_atomic_framing_and_regenerates_on_expiry_or_san_mismatch() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("ftp-tls.enc");
+        let store =
+            FtpTlsStore { path: path.clone(), protector: Arc::new(crate::identity::PlainKeyProtector) };
+
+        let ip1 = Ipv4Addr::new(192, 168, 1, 10);
+        let ip2 = Ipv4Addr::new(10, 0, 0, 20);
+        let tls1 = load_or_create_tls(Some(&store), &[ip1]).unwrap();
+        let raw = std::fs::read(&path).unwrap();
+        assert!(raw.starts_with(FTP_TLS_MAGIC), "ftp-tls.enc must carry NLF1 framing");
+        assert_eq!(raw[FTP_TLS_MAGIC.len()], 0);
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+            assert_eq!(mode, 0o600, "ftp-tls.enc must be 0600 on Unix");
+        }
+
+        // Same LAN IP reuses the persisted cert.
+        let tls_reused = load_or_create_tls(Some(&store), &[ip1]).unwrap();
+        assert_eq!(tls_reused.fingerprint, tls1.fingerprint);
+
+        // New LAN IP not covered by SANs triggers regeneration.
+        assert!(load_stored_tls(&store, &[ip2]).is_none());
+        let tls_new_ip = load_or_create_tls(Some(&store), &[ip2]).unwrap();
+        assert_ne!(tls_new_ip.fingerprint, tls1.fingerprint);
+
+        // Expired persisted cert triggers regeneration.
+        let mut mat = generate_self_signed_cert_material("NectarLink FTP", &[ip2]).unwrap();
+        mat.not_after_unix = 1_600_000_000; // expired in 2020
+        save_tls_material(&store, &mat);
+        assert!(load_stored_tls(&store, &[ip2]).is_none());
+        let tls_renewed = load_or_create_tls(Some(&store), &[ip2]).unwrap();
+        assert_ne!(tls_renewed.fingerprint, mat.fingerprint);
+    }
+
+    #[cfg(unix)]
+    #[allow(unsafe_code)]
+    #[tokio::test]
+    async fn unix_appe_on_fifo_rejects_immediately_without_hanging() {
+        use std::os::unix::ffi::OsStrExt;
+        let dir = tempfile::tempdir().unwrap();
+        let rw = dir.path().join("Writable");
+        std::fs::create_dir_all(&rw).unwrap();
+        let fifo = rw.join("named.pipe");
+        let c_fifo = std::ffi::CString::new(fifo.as_os_str().as_bytes()).unwrap();
+        // SAFETY: `c_fifo` is NUL-terminated.
+        let rc = unsafe { libc::mkfifo(c_fifo.as_ptr(), 0o600) };
+        assert_eq!(rc, 0, "mkfifo failed");
+
+        // Direct open_append_file must return immediately (O_NONBLOCK -> ENXIO -> Denied).
+        let canon_root = std::fs::canonicalize(&rw).unwrap();
+        assert!(matches!(unix_fs::open_append_file(&canon_root, "", "named.pipe"), Err(FsError::Denied)));
+
+        let server = FtpServer::start(
+            test_config(vec![FtpFolder { name: "Writable".into(), path: rw, writable: true }], false),
+            Arc::new(|| {}),
+        )
+        .await
+        .unwrap();
+        let status = server.status();
+        let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut ctrl = BufReader::new(tcp);
+        assert!(read_reply(&mut ctrl).await.starts_with("220 "));
+        assert!(send_cmd(&mut ctrl, &format!("USER {}", status.username)).await.starts_with("331 "));
+        assert!(send_cmd(&mut ctrl, &format!("PASS {}", status.password)).await.starts_with("230 "));
+        let reply =
+            tokio::time::timeout(Duration::from_secs(2), send_cmd(&mut ctrl, "APPE /Writable/named.pipe"))
+                .await
+                .expect("APPE on FIFO must not hang");
+        assert!(reply.starts_with("550 "), "APPE on FIFO must return 550, got `{reply}`");
+        server.stop();
+    }
+
+    #[tokio::test]
+    async fn auth_after_login_returns_503_and_keeps_session_authenticated() {
+        let dir = tempfile::tempdir().unwrap();
+        let ro = dir.path().join("Docs");
+        std::fs::create_dir_all(&ro).unwrap();
+
+        let server = FtpServer::start(
+            test_config(vec![FtpFolder { name: "Docs".into(), path: ro, writable: false }], false),
+            Arc::new(|| {}),
+        )
+        .await
+        .unwrap();
+        let status = server.status();
+
+        let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut ctrl = BufReader::new(tcp);
+        assert!(read_reply(&mut ctrl).await.starts_with("220 "));
+        assert!(send_cmd(&mut ctrl, &format!("USER {}", status.username)).await.starts_with("331 "));
+        assert!(send_cmd(&mut ctrl, &format!("PASS {}", status.password)).await.starts_with("230 "));
+        assert_eq!(server.status().active_connections, 1);
+
+        // N9: AUTH after login must fail with 503 without dropping authentication state.
+        assert!(send_cmd(&mut ctrl, "AUTH TLS").await.starts_with("503 "));
+        assert!(send_cmd(&mut ctrl, "NOOP").await.starts_with("200 "));
+        assert_eq!(server.status().active_connections, 1);
 
         server.stop();
     }

@@ -123,7 +123,7 @@ fn decode(bytes: &[u8], protector: &dyn KeyProtector) -> Result<SecretKey> {
 
 /// Writes via a temporary file and rename, so a crash never leaves a
 /// half-written key behind.
-fn write_atomically(path: &Path, data: &[u8]) -> io::Result<()> {
+pub(crate) fn write_atomically(path: &Path, data: &[u8]) -> io::Result<()> {
     let tmp = path.with_extension("tmp");
     {
         // A fresh file, private from the start: a leftover (or a link) at

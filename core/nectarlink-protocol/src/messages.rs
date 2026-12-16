@@ -6443,8 +6443,20 @@ fn is_valid_ftp_host(host: &str) -> bool {
     }
 }
 
+fn is_valid_ftp_cred(s: &str, max_len: usize) -> bool {
+    !s.is_empty()
+        && s.len() <= max_len
+        && !s.chars().any(|c| {
+            c.is_control()
+                || c.is_whitespace()
+                || matches!(c, '@' | ':' | '/' | '\\' | '?' | '#' | '%' | '[' | ']')
+        })
+}
+
 fn is_valid_ftp_url(url: &str, require_tls: bool, hosts: &[String], port: u16) -> bool {
-    if url.len() > 512 || url.chars().any(char::is_control) {
+    if url.len() > 512
+        || url.chars().any(|c| c.is_control() || c.is_whitespace() || matches!(c, '?' | '#' | '\\'))
+    {
         return false;
     }
     let expected_scheme = if require_tls { "ftpes://" } else { "ftp://" };
@@ -6452,7 +6464,22 @@ fn is_valid_ftp_url(url: &str, require_tls: bool, hosts: &[String], port: u16) -
         return false;
     };
     let authority = rest.split('/').next().unwrap_or("");
-    let host_port = authority.rsplit_once('@').map_or(authority, |(_, hp)| hp);
+    let host_port = match authority.split_once('@') {
+        Some((userinfo, hp)) => {
+            if hp.contains('@') || userinfo.is_empty() {
+                return false;
+            }
+            if let Some((u, p)) = userinfo.split_once(':') {
+                if p.contains(':') || !is_valid_ftp_cred(u, 64) || !is_valid_ftp_cred(p, 128) {
+                    return false;
+                }
+            } else if !is_valid_ftp_cred(userinfo, 64) {
+                return false;
+            }
+            hp
+        }
+        None => authority,
+    };
     let (host, port_str) = if let Some(after_open) = host_port.strip_prefix('[') {
         let Some((h, p)) = after_open.split_once("]:") else {
             return false;
@@ -6478,12 +6505,8 @@ impl StorageFtpInfo {
             && !self.hosts.is_empty()
             && self.hosts.len() <= 16
             && self.hosts.iter().all(|h| is_valid_ftp_host(h))
-            && !self.username.is_empty()
-            && self.username.len() <= 64
-            && !self.username.chars().any(char::is_control)
-            && !self.password.is_empty()
-            && self.password.len() <= 128
-            && !self.password.chars().any(char::is_control)
+            && is_valid_ftp_cred(&self.username, 64)
+            && is_valid_ftp_cred(&self.password, 128)
             && self.urls.len() <= 16
             && self.urls.iter().all(|u| is_valid_ftp_url(u, self.require_tls, &self.hosts, self.port))
             && valid_fp
@@ -11182,6 +11205,39 @@ name"
         let mut bad_url_port = info.clone();
         bad_url_port.urls = vec!["ftpes://nl_abc123:SuperSecretPassword16@192.168.1.15:9999".into()];
         assert!(!bad_url_port.is_valid());
+
+        // N8: reject URL delimiters and whitespace in credentials and authority confusion in URLs.
+        for bad_cred in [
+            "attacker.example:21#",
+            "user@evil",
+            "user/path",
+            "user\\path",
+            "user?query",
+            "user#frag",
+            "user%20",
+            "user name",
+            "user[0]",
+        ] {
+            let mut bad_u = info.clone();
+            bad_u.username = bad_cred.into();
+            assert!(!bad_u.is_valid(), "username `{bad_cred}` must be rejected");
+
+            let mut bad_p = info.clone();
+            bad_p.password = bad_cred.into();
+            assert!(!bad_p.is_valid(), "password `{bad_cred}` must be rejected");
+        }
+        for bad_url in [
+            "ftpes://attacker.example:21?@192.168.1.15:2121",
+            "ftpes://attacker.example:21#@192.168.1.15:2121",
+            "ftpes://user:pass@evil.example@192.168.1.15:2121",
+            "ftpes://user:p:q@192.168.1.15:2121",
+            "ftpes://user:pass\\@192.168.1.15:2121",
+            "ftpes://user:pa ss@192.168.1.15:2121",
+        ] {
+            let mut bad = info.clone();
+            bad.urls = vec![bad_url.into()];
+            assert!(!bad.is_valid(), "URL `{bad_url}` must be rejected");
+        }
 
         let reply = Envelope::new(types::STORAGE_FTP_INFO_REPLY, &info).unwrap().reply_to(Some(9));
         let back: StorageFtpInfo = Envelope::from_cbor(&reply.to_cbor())

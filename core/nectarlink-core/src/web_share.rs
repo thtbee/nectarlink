@@ -852,7 +852,18 @@ fn to_system_time(at: Instant) -> SystemTime {
 /// This device's IPv4 addresses a client nearby can reach, best first, along
 /// with its active interface subnets for LAN admission checks.
 pub(crate) fn lan_bind_context() -> (Vec<Ipv4Addr>, Vec<netdev::ipnet::IpNet>) {
-    let interfaces = netdev::get_interfaces();
+    lan_bind_context_for_interface(None)
+}
+
+/// Same as [`lan_bind_context`], optionally restricted to a single interface
+/// name (honouring the user's pinned `network_interface` setting).
+pub(crate) fn lan_bind_context_for_interface(
+    interface: Option<&str>,
+) -> (Vec<Ipv4Addr>, Vec<netdev::ipnet::IpNet>) {
+    let mut interfaces = netdev::get_interfaces();
+    if let Some(name) = interface.filter(|n| !n.is_empty()) {
+        interfaces.retain(|nic| nic.name == name);
+    }
     let addresses = share_addresses(&interfaces, default_route_ipv4());
     let own_nets = interfaces
         .iter()

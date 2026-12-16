@@ -26,6 +26,7 @@ use rustls::{
 };
 use rustls_pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
 use sha2::{Digest, Sha256};
+use zeroize::Zeroizing;
 
 use crate::{Error, Result};
 
@@ -48,13 +49,15 @@ pub(crate) struct SelfSignedServerTls {
     pub fingerprint: String,
 }
 
-/// Raw DER certificate and PKCS#8 private key for persisting or rebuilding a
-/// self-signed server TLS config. `Debug` redacts the private key.
+/// Raw DER certificate and zeroized PKCS#8 private key for persisting or
+/// rebuilding a self-signed server TLS config. `Debug` redacts the private key.
 #[derive(Clone)]
 pub(crate) struct SelfSignedCertMaterial {
     pub cert_der: Vec<u8>,
-    pub key_pkcs8: Vec<u8>,
+    pub key_pkcs8: Zeroizing<Vec<u8>>,
     pub fingerprint: String,
+    pub not_after_unix: u64,
+    pub san_ips: Vec<Ipv4Addr>,
 }
 
 impl fmt::Debug for SelfSignedCertMaterial {
@@ -78,7 +81,7 @@ pub(crate) fn generate_self_signed_cert_material(
     let rng = SystemRandom::new();
     let pkcs8_doc = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, &rng)
         .map_err(|_| Error::Internal("can't generate ECDSA key".into()))?;
-    let key_pkcs8 = pkcs8_doc.as_ref().to_vec();
+    let key_pkcs8 = Zeroizing::new(pkcs8_doc.as_ref().to_vec());
     let key_pair = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, &key_pkcs8, &rng)
         .map_err(|_| Error::Internal("can't parse generated ECDSA key".into()))?;
 
@@ -97,13 +100,14 @@ pub(crate) fn generate_self_signed_cert_material(
 
     // Validity: now - 5 min to now + 5 years (fallback if system clock is invalid).
     let now_secs = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-    let (not_before, not_after) = if now_secs >= 1_577_836_800 {
+    let (not_before, not_after, not_after_unix) = if now_secs >= 1_577_836_800 {
         // >= 2020-01-01
         let start = now_secs.saturating_sub(5 * 60);
         let end = now_secs.saturating_add(5 * 365 * 86_400 + 86_400);
-        (der_time(start), der_time(end))
+        (der_time(start), der_time(end), end)
     } else {
-        (der_tlv(0x17, b"240101000000Z"), der_tlv(0x17, b"360101000000Z"))
+        // Fallback: 2024-01-01T00:00:00Z .. 2036-01-01T00:00:00Z
+        (der_tlv(0x17, b"240101000000Z"), der_tlv(0x17, b"360101000000Z"), 2_082_758_400)
     };
     let validity = der_seq(&[not_before, not_after]);
 
@@ -157,35 +161,38 @@ pub(crate) fn generate_self_signed_cert_material(
     let cert_der = der_seq(&[tbs, sig_alg, der_bit_string(signature.as_ref())]);
     let fingerprint = data_encoding::HEXLOWER.encode(&Sha256::digest(&cert_der));
 
-    Ok(SelfSignedCertMaterial { cert_der, key_pkcs8, fingerprint })
+    Ok(SelfSignedCertMaterial { cert_der, key_pkcs8, fingerprint, not_after_unix, san_ips: seen_ips })
 }
 
-/// Builds a `rustls::ServerConfig` from DER certificate + PKCS#8 key bytes
-/// using [`provider`], with TLS session tickets configured for FTPS data-channel
-/// session resumption.
+/// Builds a `rustls::ServerConfig` from DER certificate + zeroized PKCS#8 key
+/// bytes using [`provider`], with TLS session tickets configured for FTPS
+/// data-channel session resumption.
 pub(crate) fn build_self_signed_server_tls(
     cert_der: Vec<u8>,
-    key_pkcs8: Vec<u8>,
+    key_pkcs8: Zeroizing<Vec<u8>>,
 ) -> Result<SelfSignedServerTls> {
     let fingerprint = data_encoding::HEXLOWER.encode(&Sha256::digest(&cert_der));
     let cert = CertificateDer::from(cert_der);
-    let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key_pkcs8));
+    let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key_pkcs8.as_slice().to_vec()));
     let mut config = ServerConfig::builder_with_provider(provider())
         .with_safe_default_protocol_versions()
         .map_err(|e| Error::Internal(e.to_string()))?
         .with_no_client_auth()
         .with_single_cert(vec![cert], key)
         .map_err(|e| Error::Internal(e.to_string()))?;
-    // Issue multiple TLS 1.3 tickets per handshake so sequential/parallel FTPS
-    // data channels can reliably resume the control connection's TLS session.
-    config.send_tls13_tickets = 4;
+    // Issue 16 TLS 1.3 tickets per handshake so long bursts of sequential
+    // write-only STOR uploads don't exhaust a single-use ticket pool before
+    // the next LIST/RETR replenishes it, while staying comfortably below
+    // BoringSSL/Conscrypt's 32 consecutive post-handshake record cap (~3 KiB).
+    config.send_tls13_tickets = 16;
 
     Ok(SelfSignedServerTls { config: Arc::new(config), fingerprint })
 }
 
 /// Generates a fresh in-memory ECDSA P-256 self-signed X.509 v3 certificate
 /// with Common Name `common_name` and builds a `rustls::ServerConfig` using
-/// [`provider`]. Private key material never touches disk.
+/// [`provider`]. Callers that need per-install persistence use
+/// [`generate_self_signed_cert_material`] and [`build_self_signed_server_tls`].
 #[allow(dead_code)]
 pub(crate) fn generate_self_signed_server_tls(common_name: &str) -> Result<SelfSignedServerTls> {
     let mat = generate_self_signed_cert_material(common_name, &[])?;
@@ -283,9 +290,12 @@ mod tests {
         assert!(mat.cert_der.windows(8).any(|w| w == [0x2B, 0x06, 0x01, 0x05, 0x05, 0x07, 0x03, 0x01]));
         assert!(mat.cert_der.windows(6).any(|w| w == [0x87, 0x04, 192, 168, 1, 42]));
 
+        assert_eq!(mat.san_ips, vec![ip]);
+        assert!(mat.not_after_unix > 1_577_836_800);
+
         let built = build_self_signed_server_tls(mat.cert_der, mat.key_pkcs8).unwrap();
         assert_eq!(built.fingerprint, mat.fingerprint);
-        assert!(built.config.send_tls13_tickets >= 2);
+        assert_eq!(built.config.send_tls13_tickets, 16);
     }
 
     #[test]
