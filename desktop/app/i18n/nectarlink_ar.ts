@@ -6764,12 +6764,17 @@
         <translation>جرّب عنوانًا آخر</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="402"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="394"/>
+        <source>Your file manager didn&apos;t reuse its secure connection for a file transfer, so the transfer was refused. Try another file manager, or turn off Require encryption (FTPS) above on a network you trust.</source>
+        <translation>لم يُعِد مدير الملفات استخدام اتصاله الآمن لنقل ملف، لذلك رُفض النقل. جرّب مدير ملفات آخر، أو أوقف «تطلّب التشفير (FTPS)» أعلاه على شبكة تثق بها.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FtpShareCard.qml" line="412"/>
         <source>Your phone may not be able to reach FTP: Windows treats this network as public, or its firewall doesn&apos;t let NectarLink in.</source>
         <translation>قد لا يتمكن هاتفك من الوصول إلى FTP: يعامل Windows هذه الشبكة كشبكة عامة، أو يمنع جدار الحماية NectarLink.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="411"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="421"/>
         <source>Connection Doctor</source>
         <translation>فاحص الاتصال</translation>
     </message>

@@ -6863,12 +6863,17 @@
         <translation>Wypróbuj inny adres</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="402"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="394"/>
+        <source>Your file manager didn&apos;t reuse its secure connection for a file transfer, so the transfer was refused. Try another file manager, or turn off Require encryption (FTPS) above on a network you trust.</source>
+        <translation>Menedżer plików nie użył ponownie bezpiecznego połączenia do przesyłania pliku, więc przesyłanie odrzucono. Wypróbuj inny menedżer plików albo w zaufanej sieci wyłącz powyżej Wymagaj szyfrowania (FTPS).</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FtpShareCard.qml" line="412"/>
         <source>Your phone may not be able to reach FTP: Windows treats this network as public, or its firewall doesn&apos;t let NectarLink in.</source>
         <translation>Telefon może nie móc połączyć się z FTP: Windows traktuje tę sieć jako publiczną lub zapora blokuje NectarLink.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="411"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="421"/>
         <source>Connection Doctor</source>
         <translation>Diagnostyka połączenia</translation>
     </message>

@@ -6748,12 +6748,17 @@
         <translation>다른 주소 시도</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="402"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="394"/>
+        <source>Your file manager didn&apos;t reuse its secure connection for a file transfer, so the transfer was refused. Try another file manager, or turn off Require encryption (FTPS) above on a network you trust.</source>
+        <translation>파일 관리자가 파일 전송에 보안 연결을 다시 쓰지 않아 전송이 거부됐어요. 다른 파일 관리자를 써 보거나, 믿을 수 있는 네트워크에서는 위의 암호화 필수(FTPS)를 끄세요.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FtpShareCard.qml" line="412"/>
         <source>Your phone may not be able to reach FTP: Windows treats this network as public, or its firewall doesn&apos;t let NectarLink in.</source>
         <translation>휴대폰이 FTP에 연결하지 못할 수 있습니다. Windows가 이 네트워크를 공용으로 취급하거나 방화벽이 NectarLink를 차단하고 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="411"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="421"/>
         <source>Connection Doctor</source>
         <translation>연결 진단</translation>
     </message>

@@ -6838,12 +6838,17 @@
         <translation>Thử địa chỉ khác</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="402"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="394"/>
+        <source>Your file manager didn&apos;t reuse its secure connection for a file transfer, so the transfer was refused. Try another file manager, or turn off Require encryption (FTPS) above on a network you trust.</source>
+        <translation>Trình quản lý tệp không dùng lại kết nối bảo mật cho việc truyền tệp, nên lần truyền bị từ chối. Hãy thử trình quản lý tệp khác, hoặc tắt Yêu cầu mã hóa (FTPS) ở trên khi dùng mạng bạn tin cậy.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FtpShareCard.qml" line="412"/>
         <source>Your phone may not be able to reach FTP: Windows treats this network as public, or its firewall doesn&apos;t let NectarLink in.</source>
         <translation>Điện thoại có thể không truy cập được FTP: Windows xem mạng này là mạng công cộng hoặc tường lửa không cho NectarLink đi qua.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="411"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="421"/>
         <source>Connection Doctor</source>
         <translation>Kiểm tra kết nối</translation>
     </message>

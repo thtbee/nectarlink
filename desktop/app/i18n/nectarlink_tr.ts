@@ -6853,12 +6853,17 @@
         <translation>Başka adres dene</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="402"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="394"/>
+        <source>Your file manager didn&apos;t reuse its secure connection for a file transfer, so the transfer was refused. Try another file manager, or turn off Require encryption (FTPS) above on a network you trust.</source>
+        <translation>Dosya yöneticiniz dosya aktarımı için güvenli bağlantısını yeniden kullanmadı, bu yüzden aktarım reddedildi. Başka bir dosya yöneticisi deneyin ya da güvendiğiniz bir ağda yukarıdaki Şifreleme gerektir (FTPS) ayarını kapatın.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FtpShareCard.qml" line="412"/>
         <source>Your phone may not be able to reach FTP: Windows treats this network as public, or its firewall doesn&apos;t let NectarLink in.</source>
         <translation>Telefonunuz FTP&apos;ye ulaşamayabilir: Windows bu ağı ortak olarak görüyor veya güvenlik duvarı NectarLink&apos;e izin vermiyor.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="411"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="421"/>
         <source>Connection Doctor</source>
         <translation>Bağlantı Doktoru</translation>
     </message>

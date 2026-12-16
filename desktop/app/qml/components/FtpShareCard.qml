@@ -391,7 +391,7 @@ Card {
                 role: "bodySmall"
                 color: Theme.error
                 wrapMode: Text.Wrap
-                text: qsTr("Your file manager didn't reuse the secure session for file transfers. Try another file manager such as MiXplorer or Solid Explorer, or turn off Require encryption (FTPS) above on a trusted network.")
+                text: qsTr("Your file manager didn't reuse its secure connection for a file transfer, so the transfer was refused. Try another file manager, or turn off Require encryption (FTPS) above on a network you trust.")
             }
 
             Item {

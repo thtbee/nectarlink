@@ -6853,12 +6853,17 @@
         <translation>嘗試其他位址</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="402"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="394"/>
+        <source>Your file manager didn&apos;t reuse its secure connection for a file transfer, so the transfer was refused. Try another file manager, or turn off Require encryption (FTPS) above on a network you trust.</source>
+        <translation>檔案管理員沒有為檔案傳輸重複使用其安全連線，因此傳輸遭拒。請換一個檔案管理員，或在信任的網路上關閉上方的「要求加密 (FTPS)」。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FtpShareCard.qml" line="412"/>
         <source>Your phone may not be able to reach FTP: Windows treats this network as public, or its firewall doesn&apos;t let NectarLink in.</source>
         <translation>手機可能無法連線到 FTP：Windows 將此網路視為公用網路，或防火牆未允許 NectarLink 通過。</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="411"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="421"/>
         <source>Connection Doctor</source>
         <translation>連線診斷</translation>
     </message>

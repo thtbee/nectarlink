@@ -6727,7 +6727,7 @@
     <message>
         <location filename="../qml/components/FtpShareCard.qml" line="365"/>
         <source>Copy fingerprint</source>
-        <translation>Copier l'empreinte</translation>
+        <translation>Copier l&apos;empreinte</translation>
     </message>
     <message>
         <location filename="../qml/components/FtpShareCard.qml" line="372"/>
@@ -6740,12 +6740,17 @@
         <translation>Essayer une autre adresse</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="402"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="394"/>
+        <source>Your file manager didn&apos;t reuse its secure connection for a file transfer, so the transfer was refused. Try another file manager, or turn off Require encryption (FTPS) above on a network you trust.</source>
+        <translation>Votre gestionnaire de fichiers n&apos;a pas réutilisé sa connexion sécurisée pour un transfert, qui a donc été refusé. Essayez un autre gestionnaire de fichiers, ou désactivez Exiger le chiffrement (FTPS) ci-dessus sur un réseau de confiance.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FtpShareCard.qml" line="412"/>
         <source>Your phone may not be able to reach FTP: Windows treats this network as public, or its firewall doesn&apos;t let NectarLink in.</source>
         <translation>Votre téléphone risque de ne pas pouvoir joindre le serveur FTP : Windows considère ce réseau comme public ou son pare-feu bloque NectarLink.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="411"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="421"/>
         <source>Connection Doctor</source>
         <translation>Diagnostic de connexion</translation>
     </message>

@@ -6858,12 +6858,17 @@
         <translation>Andere Adresse versuchen</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="402"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="394"/>
+        <source>Your file manager didn&apos;t reuse its secure connection for a file transfer, so the transfer was refused. Try another file manager, or turn off Require encryption (FTPS) above on a network you trust.</source>
+        <translation>Dein Dateimanager hat seine sichere Verbindung für eine Dateiübertragung nicht wiederverwendet, deshalb wurde die Übertragung abgelehnt. Probiere einen anderen Dateimanager oder schalte oben „Verschlüsselung verlangen (FTPS)“ in einem Netzwerk aus, dem du vertraust.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FtpShareCard.qml" line="412"/>
         <source>Your phone may not be able to reach FTP: Windows treats this network as public, or its firewall doesn&apos;t let NectarLink in.</source>
         <translation>Dein Handy kann FTP möglicherweise nicht erreichen: Windows stuft dieses Netzwerk als öffentlich ein oder die Firewall blockiert NectarLink.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="411"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="421"/>
         <source>Connection Doctor</source>
         <translation>Verbindungs-Doktor</translation>
     </message>
