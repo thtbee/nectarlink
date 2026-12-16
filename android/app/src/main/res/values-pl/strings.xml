@@ -1494,7 +1494,7 @@
     <string name="guide_deck_pc_1">Dostosuj strony i kafelki Deck w NectarLink na komputerze.</string>
     <string name="guide_deck_opt_1">Pełny ekran: rozszerza siatkę Deck na cały ekran telefonu.</string>
     <string name="guide_deck_privacy">Układy Deck i statystyki systemu są wymieniane tylko między telefonem a sparowanym komputerem.</string>
-    <string name="guide_deck_limits">Kafelki poleceń powłoki wymagają włączenia opcji Uruchamiaj polecenia Deck dla tego telefonu na komputerze.</string>
+    <string name="guide_deck_limits">Kafelki poleceń powłoki wymagają włączenia opcji Uruchamianie poleceń powłoki z Deck dla tego telefonu w ustawieniach komputera › Sterowanie.</string>
 
     <!-- 24. Desk Mode -->
     <string name="guide_desk_title">Tryb biurkowy</string>
@@ -1533,7 +1533,7 @@
     <string name="guide_quick_pc_1">W NectarLink na komputerze steruj trybem Nie przeszkadzać, dzwonkiem, latarką, głośnością i jasnością telefonu.</string>
     <string name="guide_quick_opt_1">Nie przeszkadzać / Jasność ekranu: przyznaj uprawnienia w Ustawienia › Ekran i sterowanie.</string>
     <string name="guide_quick_privacy">Polecenia są uwierzytelniane osobno dla każdego urządzenia przez TLS 1.3.</string>
-    <string name="guide_quick_limits">Blokowanie i usypianie komputera można włączać i wyłączać osobno dla każdego telefonu w ustawieniach komputera › Urządzenia.</string>
+    <string name="guide_quick_limits">Blokowanie i usypianie komputera można włączać i wyłączać osobno dla każdego telefonu w ustawieniach komputera › Blokowanie, odblokowanie i wybudzanie.</string>
 
     <!-- 27. Connect over mobile data -->
     <string name="guide_away_title">Łącz przez dane komórkowe</string>

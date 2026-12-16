@@ -1481,7 +1481,7 @@
     <string name="guide_deck_pc_1">Passe Deck-Seiten und -Kacheln in NectarLink auf deinem PC an.</string>
     <string name="guide_deck_opt_1">Vollbild: Erweitert das Deck-Raster über den gesamten Gerätebildschirm.</string>
     <string name="guide_deck_privacy">Deck-Layouts und Systemwerte bleiben ausschließlich zwischen deinem Gerät und deinem gekoppelten PC.</string>
-    <string name="guide_deck_limits">Kacheln mit Shell-Befehlen erfordern, dass auf deinem PC „Deck-Befehle ausführen“ für dieses Gerät aktiviert ist.</string>
+    <string name="guide_deck_limits">Kacheln mit Shell-Befehlen erfordern, dass „Deck-Shell-Befehle ausführen“ für dieses Gerät in den PC-Einstellungen › Steuerung aktiviert ist.</string>
 
     <!-- 24. Desk Mode -->
     <string name="guide_desk_title">Tischmodus</string>
@@ -1520,7 +1520,7 @@
     <string name="guide_quick_pc_1">Schalte „Bitte nicht stören“, Klingelton, Taschenlampe, Lautstärke und Helligkeit deines Geräts in NectarLink auf deinem PC um.</string>
     <string name="guide_quick_opt_1">Bitte nicht stören / Bildschirmhelligkeit: Erteile die Berechtigung unter Einstellungen › Bildschirm und Steuerung.</string>
     <string name="guide_quick_privacy">Befehle werden pro Gerät über TLS 1.3 authentifiziert.</string>
-    <string name="guide_quick_limits">Das Sperren und der Energiesparmodus des PCs können pro Gerät in den PC-Einstellungen › Geräte ein- oder ausgeschaltet werden.</string>
+    <string name="guide_quick_limits">Das Sperren und der Energiesparmodus des PCs können pro Gerät in den PC-Einstellungen › Sperren, entsperren und aufwecken ein- oder ausgeschaltet werden.</string>
 
     <!-- 27. Connect over mobile data -->
     <string name="guide_away_title">Über mobile Daten verbinden</string>

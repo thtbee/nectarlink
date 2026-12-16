@@ -1353,7 +1353,7 @@
     <string name="guide_deck_pc_1">在电脑上的 NectarLink 中自定义 Deck 页面和磁贴。</string>
     <string name="guide_deck_opt_1">全屏：将 Deck 网格扩展到整个手机屏幕。</string>
     <string name="guide_deck_privacy">Deck 布局和系统状态仅在手机与已配对电脑之间传输。</string>
-    <string name="guide_deck_limits">Shell 命令磁贴需要先在电脑上为此手机启用“运行 Deck 命令”。</string>
+    <string name="guide_deck_limits">Shell 命令磁贴需要先在电脑端的 设置 › 控制 中为此手机启用“运行 Deck shell 命令”。</string>
     <string name="guide_desk_title">桌面模式</string>
     <string name="guide_desk_summary">常亮的 OLED 桌面时钟，显示电脑实时连接状态、媒体控制和快捷操作。</string>
     <string name="guide_desk_where">首页 › 已配对电脑卡片 › 桌面时钟</string>
@@ -1386,7 +1386,7 @@
     <string name="guide_quick_pc_1">在电脑上的 NectarLink 中切换手机的免打扰、铃声、手电筒、音量和亮度。</string>
     <string name="guide_quick_opt_1">免打扰 / 屏幕亮度：在 设置 › 屏幕与控制 中授予。</string>
     <string name="guide_quick_privacy">命令通过 TLS 1.3 按设备进行身份验证。</string>
-    <string name="guide_quick_limits">可在电脑端 设置 › 设备 中按手机分别开关锁定和睡眠电脑。</string>
+    <string name="guide_quick_limits">可在电脑端 设置 › 锁定、解锁和唤醒 中按手机分别开关锁定和睡眠电脑。</string>
     <string name="guide_away_title">通过移动数据连接</string>
     <string name="guide_away_summary">离开 Wi-Fi 时通过蜂窝数据保持与电脑的连接，或通过 USB 数据线连接。</string>
     <string name="guide_away_where">设置 › 连接 › 通过移动数据连接</string>

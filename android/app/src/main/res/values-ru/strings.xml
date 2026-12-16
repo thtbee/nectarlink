@@ -1368,7 +1368,7 @@
     <string name="guide_deck_pc_1">Настраивайте страницы и плитки Deck в NectarLink на ПК.</string>
     <string name="guide_deck_opt_1">Полный экран: разворачивает сетку Deck на весь экран телефона.</string>
     <string name="guide_deck_privacy">Раскладки Deck и данные о системе остаются между телефоном и связанным ПК.</string>
-    <string name="guide_deck_limits">Для плиток с командами оболочки на ПК должно быть включено «Выполнять команды Deck» для этого телефона.</string>
+    <string name="guide_deck_limits">Для плиток с командами оболочки в настройках ПК › Управление должно быть включено «Выполнять команды Deck» для этого телефона.</string>
     <string name="guide_desk_title">Настольный режим</string>
     <string name="guide_desk_summary">Постоянно включённые настольные часы для OLED с состоянием подключения ПК, управлением медиа и быстрыми действиями.</string>
     <string name="guide_desk_where">Главная › Карточка связанного ПК › Настольные часы</string>
@@ -1401,7 +1401,7 @@
     <string name="guide_quick_pc_1">Переключайте «Не беспокоить», звонок, фонарик, громкость и яркость телефона из NectarLink на ПК.</string>
     <string name="guide_quick_opt_1">«Не беспокоить» / Яркость экрана: разрешаются в Настройки › Экран и управление.</string>
     <string name="guide_quick_privacy">Команды проверяются для каждого устройства и передаются по TLS 1.3.</string>
-    <string name="guide_quick_limits">Блокировку и сон ПК можно разрешить или запретить для каждого телефона в настройках ПК › Устройства.</string>
+    <string name="guide_quick_limits">Блокировку и сон ПК можно разрешить или запретить для каждого телефона в настройках ПК › Блокировка, разблокировка и пробуждение.</string>
     <string name="guide_away_title">Подключение через мобильные данные</string>
     <string name="guide_away_summary">Оставайтесь на связи с ПК через мобильный интернет вдали от Wi-Fi или подключайтесь по USB-кабелю.</string>
     <string name="guide_away_where">Настройки › Подключение › Подключаться через мобильные данные</string>

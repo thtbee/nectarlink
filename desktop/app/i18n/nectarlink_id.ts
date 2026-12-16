@@ -5804,6 +5804,16 @@
         <translation>Sinkronkan teks, HTML, gambar, dan berkas yang disalin dengan riwayat papan klip lokal.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="214"/>
+        <source>Clipboard toggle in Settings › Clipboard; Elevated or quick tile for background phone copy</source>
+        <translation>Sakelar Papan klip di Pengaturan › Papan klip; Elevated atau ubin cepat untuk salin latar belakang dari ponsel</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="227"/>
+        <source>Files toggle in Settings › Files</source>
+        <translation>Sakelar Berkas di Pengaturan › Berkas</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="293"/>
         <source>Settings › Screen › Share PC screen to phone</source>
         <translation>Pengaturan › Layar › Bagikan layar PC ke ponsel</translation>
@@ -5812,6 +5822,11 @@
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="319"/>
         <source>Home › Continuity camera</source>
         <translation>Beranda › Continuity camera</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="334"/>
+        <source>Stream PC audio to phone in Settings › Sound and media</source>
+        <translation>Siarkan audio PC ke ponsel di Pengaturan › Suara dan media</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="346"/>
@@ -6053,9 +6068,8 @@
         <translation>Beranda › Kirim papan klip</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="214"/>
         <source>Clipboard toggle on Home; Elevated or quick tile for background phone copy</source>
-        <translation>Sakelar papan klip di Beranda; Elevated atau ubin cepat untuk salin latar belakang dari ponsel</translation>
+        <translation type="vanished">Sakelar papan klip di Beranda; Elevated atau ubin cepat untuk salin latar belakang dari ponsel</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="220"/>
@@ -6073,9 +6087,8 @@
         <translation>Beranda › Kirim berkas</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="227"/>
         <source>Send files toggle on Home</source>
-        <translation>Sakelar Kirim berkas di Beranda</translation>
+        <translation type="vanished">Sakelar Kirim berkas di Beranda</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="233"/>
@@ -6234,9 +6247,8 @@
         <translation>Beranda › Ponsel sebagai speaker</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="334"/>
         <source>Phone as speaker enabled in Settings</source>
-        <translation>Ponsel sebagai speaker diaktifkan di Pengaturan</translation>
+        <translation type="vanished">Ponsel sebagai speaker diaktifkan di Pengaturan</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="340"/>
@@ -7214,27 +7226,29 @@ Mirrors your phone notifications to the Home feed and Windows notification pop-u
 
 Where to find it
 - Home › Notifications.
-- Settings › Notifications for per-app rules (Show, Silent, or Hidden) and Do Not Disturb sync.
+- Settings › Notifications for per-app rules (Show, No pop-ups, or Hide) and Do Not Disturb sync.
 - Settings › Clipboard › Copy one-time codes.
 
 What it needs
 - Notification Access permission enabled for NectarLink on your Android phone.
 - The per-device Notifications toggle enabled on your PC.</source>
         <oldsource>What it does
-Opens a keyboard-first search bar over actions, contacts, message threads, mirrorable apps, phone quick toggles, clipboard history, and navigation pages.
+Mirrors your phone notifications to the Home feed and Windows notification pop-ups. You can reply inline to messages, click action buttons, dismiss individual notifications or groups, and undo a recent dismissal.
 
 Where to find it
-- Global hotkey Ctrl+Alt+Space (or Ctrl+K inside the NectarLink window).
-- Commands in the top bar.
+- Home › Notifications.
+- Settings › Notifications for per-app rules (Show, Silent, or Hidden) and Do Not Disturb sync.
+- Settings › Clipboard › Copy one-time codes.
 
 What it needs
-- Works at any time with zero background memory cost when closed.</oldsource>
+- Notification Access permission enabled for NectarLink on your Android phone.
+- The per-device Notifications toggle enabled on your PC.</oldsource>
         <translation>Fungsinya
 Me-mirror notifikasi ponsel ke umpan Beranda dan pop-up notifikasi Windows. Anda dapat membalas langsung pesan, mengeklik tombol tindakan, menutup notifikasi tunggal maupun grup, dan mengurungkan penutupan baru-baru ini.
 
 Tempat menemukannya
 - Beranda › Notifikasi.
-- Pengaturan › Notifikasi untuk aturan per aplikasi (Tampilkan, Senyap, atau Sembunyikan) dan sinkronisasi Jangan Ganggu.
+- Pengaturan › Notifikasi untuk aturan per aplikasi (Tampilkan, Tanpa pop-up, atau Sembunyikan) dan sinkronisasi Jangan Ganggu.
 - Pengaturan › Papan klip › Salin kode sekali pakai.
 
 Kebutuhannya

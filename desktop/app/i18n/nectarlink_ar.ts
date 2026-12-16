@@ -5803,6 +5803,16 @@
         <translation>زامن النص المنسوخ وHTML والصور والملفات، مع سجل محلي للحافظة.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="214"/>
+        <source>Clipboard toggle in Settings › Clipboard; Elevated or quick tile for background phone copy</source>
+        <translation>مفتاح الحافظة في الإعدادات › الحافظة؛ Elevated أو مربع الإعدادات السريعة للنسخ من الهاتف في الخلفية</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="227"/>
+        <source>Files toggle in Settings › Files</source>
+        <translation>مفتاح الملفات في الإعدادات › الملفات</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="293"/>
         <source>Settings › Screen › Share PC screen to phone</source>
         <translation>الإعدادات › الشاشة › مشاركة شاشة الكمبيوتر مع الهاتف</translation>
@@ -5811,6 +5821,11 @@
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="319"/>
         <source>Home › Continuity camera</source>
         <translation>الرئيسية › كاميرا الاستمرارية</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="334"/>
+        <source>Stream PC audio to phone in Settings › Sound and media</source>
+        <translation>دفق صوت الكمبيوتر إلى الهاتف في الإعدادات › الصوت والوسائط</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="346"/>
@@ -6053,9 +6068,8 @@
         <translation>الصفحة الرئيسية › إرسال الحافظة</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="214"/>
         <source>Clipboard toggle on Home; Elevated or quick tile for background phone copy</source>
-        <translation>مفتاح الحافظة في الصفحة الرئيسية؛ Elevated أو مربع الإعدادات السريعة للنسخ من الهاتف في الخلفية</translation>
+        <translation type="vanished">مفتاح الحافظة في الصفحة الرئيسية؛ Elevated أو مربع الإعدادات السريعة للنسخ من الهاتف في الخلفية</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="220"/>
@@ -6073,9 +6087,8 @@
         <translation>الصفحة الرئيسية › إرسال الملفات</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="227"/>
         <source>Send files toggle on Home</source>
-        <translation>مفتاح «إرسال الملفات» في الصفحة الرئيسية</translation>
+        <translation type="vanished">مفتاح «إرسال الملفات» في الصفحة الرئيسية</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="233"/>
@@ -6234,9 +6247,8 @@
         <translation>الصفحة الرئيسية › الهاتف كمكبر صوت</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="334"/>
         <source>Phone as speaker enabled in Settings</source>
-        <translation>تشغيل «الهاتف كمكبر صوت» في الإعدادات</translation>
+        <translation type="vanished">تشغيل «الهاتف كمكبر صوت» في الإعدادات</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="340"/>
@@ -7209,27 +7221,29 @@ Mirrors your phone notifications to the Home feed and Windows notification pop-u
 
 Where to find it
 - Home › Notifications.
-- Settings › Notifications for per-app rules (Show, Silent, or Hidden) and Do Not Disturb sync.
+- Settings › Notifications for per-app rules (Show, No pop-ups, or Hide) and Do Not Disturb sync.
 - Settings › Clipboard › Copy one-time codes.
 
 What it needs
 - Notification Access permission enabled for NectarLink on your Android phone.
 - The per-device Notifications toggle enabled on your PC.</source>
         <oldsource>What it does
-Opens a keyboard-first search bar over actions, contacts, message threads, mirrorable apps, phone quick toggles, clipboard history, and navigation pages.
+Mirrors your phone notifications to the Home feed and Windows notification pop-ups. You can reply inline to messages, click action buttons, dismiss individual notifications or groups, and undo a recent dismissal.
 
 Where to find it
-- Global hotkey Ctrl+Alt+Space (or Ctrl+K inside the NectarLink window).
-- Commands in the top bar.
+- Home › Notifications.
+- Settings › Notifications for per-app rules (Show, Silent, or Hidden) and Do Not Disturb sync.
+- Settings › Clipboard › Copy one-time codes.
 
 What it needs
-- Works at any time with zero background memory cost when closed.</oldsource>
+- Notification Access permission enabled for NectarLink on your Android phone.
+- The per-device Notifications toggle enabled on your PC.</oldsource>
         <translation>ما تفعله الميزة
 تعرض إشعارات هاتفك في موجز الصفحة الرئيسية وفي إشعارات Windows المنبثقة. يمكنك الرد على الرسائل مباشرةً، والنقر على أزرار الإجراءات، وإزالة الإشعارات فرديًا أو في مجموعات، والتراجع عن آخر إزالة.
 
 أين تجدها
 - الصفحة الرئيسية › الإشعارات.
-- الإعدادات › الإشعارات، لقواعد كل تطبيق (إظهار، صامت، مخفي) ومزامنة «عدم الإزعاج».
+- الإعدادات › الإشعارات، لقواعد كل تطبيق (عرض، بدون نوافذ منبثقة، إخفاء) ومزامنة «عدم الإزعاج».
 - الإعدادات › الحافظة › نسخ الرموز لمرة واحدة.
 
 ما تحتاج إليه

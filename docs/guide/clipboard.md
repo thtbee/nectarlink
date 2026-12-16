@@ -86,10 +86,10 @@ If the app can't read the saved history, it leaves the file and pins alone and t
 
 ### On Android
 
-- **Background clipboard access** (`Settings › Clipboard`): Guides you through enabling Wireless Debugging (`Elevated`) so phone-to-PC clipboard sync runs automatically in the background.
+- **Background sync** (`Settings › Clipboard`): Guides you through enabling Wireless Debugging (`Elevated`) so phone-to-PC clipboard sync runs automatically in the background.
 - **Suggest actions for copied text** (`Settings › Clipboard`, default: **On**): Shows context chips when text arrives from your PC.
 - **Clipboard history** (`Settings › Storage and privacy`, default: **On**): Toggles the encrypted 50-item local history on your phone and lets you clear it.
-- **Clipboard sync only while I'm near** (`Settings › <PC>`, default: **Off**): Automatic clipboard sync with that PC pauses both ways while the phone is away from it. Sending a copy yourself still works.
+- **Clipboard sync only while I'm near** (`Settings › <PC> › When you're away`, default: **Off**): Automatic clipboard sync with that PC pauses both ways while the phone is away from it. Sending a copy yourself still works.
 
 ## Data and Privacy
 

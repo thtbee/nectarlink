@@ -4375,7 +4375,7 @@ fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              Mirrors your phone notifications to the Home feed and Windows notification pop-ups. You can reply inline to messages, click action buttons, dismiss individual notifications or groups, and undo a recent dismissal.\n\n\
              Where to find it\n\
              - Home › Notifications.\n\
-             - Settings › Notifications for per-app rules (Show, Silent, or Hidden) and Do Not Disturb sync.\n\
+             - Settings › Notifications for per-app rules (Show, No pop-ups, or Hide) and Do Not Disturb sync.\n\
              - Settings › Clipboard › Copy one-time codes.\n\n\
              What it needs\n\
              - Notification Access permission enabled for NectarLink on your Android phone.\n\

@@ -155,7 +155,7 @@ Per paired device:
 | **Synced folders** | **Sync now**, **Add folder**, per-rule toggle, **Edit** & **Remove** | Configures automatic folder sync rules. The phone folder is a one-tap chip, a typed path, or one picked with **Browse the phone's folders**. Each rule syncs **Phone to PC**, **PC to phone** or **Both ways** (keeping conflict copies), with BLAKE3 integrity verification. See [Automatic Folder Sync](files-and-transfers.md#automatic-folder-sync). |
 | **Check synced folders every** | **1 min** (default); **15 s**, **30 s**, **5 min**, **15 min** | How often this PC checks synced folders while connected. Shorter intervals slow down to every 10 minutes while nothing changes, to save phone battery. |
 | **Sync on Wi-Fi only** | **Off** | Folder sync and photo backup wait while the phone is away, so they don't use its mobile data. |
-| **Your PC in your pocket** | **Off** (default) | Shares your PC's `Downloads`, `Documents`, `Desktop`, `Pictures`, and `NectarLink Shared` folders with paired phones that have **File Explorer integration** enabled. |
+| **Your PC in your pocket** | **Off** (default) | Shares your PC's `Downloads`, `Documents`, `Desktop`, `Pictures`, and `NectarLink Shared` folders with paired phones that have **Show the phone in File Explorer** enabled. |
 
 ---
 

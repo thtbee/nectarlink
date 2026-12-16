@@ -1480,7 +1480,7 @@
     <string name="guide_deck_pc_1">Deck sayfalarını ve kutucuklarını bilgisayarınızdaki NectarLink\'te özelleştirin.</string>
     <string name="guide_deck_opt_1">Tam ekran: Deck ızgarasını telefon ekranınızın tamamına yayar.</string>
     <string name="guide_deck_privacy">Deck düzenleri ve sistem istatistikleri telefonunuz ile eşleştirilmiş bilgisayarınız arasında kalır.</string>
-    <string name="guide_deck_limits">Kabuk komutu kutucukları, bilgisayarınızda bu telefon için Deck kabuk komutlarını çalıştır seçeneğinin açık olmasını gerektirir.</string>
+    <string name="guide_deck_limits">Kabuk komutu kutucukları, bilgisayardaki Ayarlar › Kontrol bölümünde bu telefon için Deck kabuk komutlarını çalıştır seçeneğinin açık olmasını gerektirir.</string>
 
     <!-- 24. Desk Mode -->
     <string name="guide_desk_title">Masa Modu</string>
@@ -1519,7 +1519,7 @@
     <string name="guide_quick_pc_1">Telefonun Rahatsız Etmeyin, zil, el feneri, ses düzeyi ve parlaklık ayarlarını bilgisayarınızdaki NectarLink\'ten açıp kapatın.</string>
     <string name="guide_quick_opt_1">Rahatsız Etmeyin / Ekran parlaklığı: Ayarlar › Ekran ve kontrol bölümünden izin verin.</string>
     <string name="guide_quick_privacy">Komutların kimliği her cihaz için TLS 1.3 üzerinden doğrulanır.</string>
-    <string name="guide_quick_limits">Bilgisayarı kilitleme ve uyutma, bilgisayardaki Ayarlar › Cihazlar bölümünden her telefon için ayrı ayrı açılıp kapatılabilir.</string>
+    <string name="guide_quick_limits">Bilgisayarı kilitleme ve uyutma, bilgisayardaki Ayarlar › Kilitleme, kilit açma ve uyandırma bölümünden her telefon için ayrı ayrı açılıp kapatılabilir.</string>
 
     <!-- 27. Connect over mobile data -->
     <string name="guide_away_title">Mobil veri üzerinden bağlan</string>

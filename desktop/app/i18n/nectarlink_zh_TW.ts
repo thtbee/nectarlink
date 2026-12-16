@@ -5888,6 +5888,16 @@
         <translation>同步複製的文字、HTML、圖片和檔案，並保留本機剪貼簿紀錄。</translation>
     </message>
     <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="214"/>
+        <source>Clipboard toggle in Settings › Clipboard; Elevated or quick tile for background phone copy</source>
+        <translation>設定 › 剪貼簿中的剪貼簿開關；背景複製需要 Elevated 或快速設定圖磚</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="227"/>
+        <source>Files toggle in Settings › Files</source>
+        <translation>設定 › 檔案中的檔案開關</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="293"/>
         <source>Settings › Screen › Share PC screen to phone</source>
         <translation>設定 › 螢幕 › 將電腦螢幕分享到手機</translation>
@@ -5896,6 +5906,11 @@
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="319"/>
         <source>Home › Continuity camera</source>
         <translation>首頁 › 接續相機</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="334"/>
+        <source>Stream PC audio to phone in Settings › Sound and media</source>
+        <translation>設定 › 聲音和媒體中的將電腦音訊串流到手機</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="346"/>
@@ -6138,9 +6153,8 @@
         <translation>首頁 › 傳送剪貼簿</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="214"/>
         <source>Clipboard toggle on Home; Elevated or quick tile for background phone copy</source>
-        <translation>首頁上的剪貼簿開關；背景複製需要 Elevated 或快速設定圖磚</translation>
+        <translation type="vanished">首頁上的剪貼簿開關；背景複製需要 Elevated 或快速設定圖磚</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="220"/>
@@ -6158,9 +6172,8 @@
         <translation>首頁 › 傳送檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="227"/>
         <source>Send files toggle on Home</source>
-        <translation>首頁上的傳送檔案開關</translation>
+        <translation type="vanished">首頁上的傳送檔案開關</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="233"/>
@@ -6319,9 +6332,8 @@
         <translation>首頁 › 手機用作喇叭</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="334"/>
         <source>Phone as speaker enabled in Settings</source>
-        <translation>已在設定中啟用手機用作喇叭</translation>
+        <translation type="vanished">已在設定中啟用手機用作喇叭</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="340"/>
@@ -7298,27 +7310,29 @@ Mirrors your phone notifications to the Home feed and Windows notification pop-u
 
 Where to find it
 - Home › Notifications.
-- Settings › Notifications for per-app rules (Show, Silent, or Hidden) and Do Not Disturb sync.
+- Settings › Notifications for per-app rules (Show, No pop-ups, or Hide) and Do Not Disturb sync.
 - Settings › Clipboard › Copy one-time codes.
 
 What it needs
 - Notification Access permission enabled for NectarLink on your Android phone.
 - The per-device Notifications toggle enabled on your PC.</source>
         <oldsource>What it does
-Opens a keyboard-first search bar over actions, contacts, message threads, mirrorable apps, phone quick toggles, clipboard history, and navigation pages.
+Mirrors your phone notifications to the Home feed and Windows notification pop-ups. You can reply inline to messages, click action buttons, dismiss individual notifications or groups, and undo a recent dismissal.
 
 Where to find it
-- Global hotkey Ctrl+Alt+Space (or Ctrl+K inside the NectarLink window).
-- Commands in the top bar.
+- Home › Notifications.
+- Settings › Notifications for per-app rules (Show, Silent, or Hidden) and Do Not Disturb sync.
+- Settings › Clipboard › Copy one-time codes.
 
 What it needs
-- Works at any time with zero background memory cost when closed.</oldsource>
+- Notification Access permission enabled for NectarLink on your Android phone.
+- The per-device Notifications toggle enabled on your PC.</oldsource>
         <translation>功能
 將手機通知同步到首頁動態和 Windows 快顯通知。你可以直接回覆訊息、點選操作按鈕、清除單條或整組通知，並復原最近一次清除。
 
 位置
 - 首頁 › 通知。
-- 設定 › 通知（按應用程式設定規則：顯示、靜音或隱藏）以及勿擾同步。
+- 設定 › 通知（按應用程式設定規則：顯示、不顯示快顯通知或隱藏）以及勿擾同步。
 - 設定 › 剪貼簿 › 複製一次性驗證碼.
 
 需要

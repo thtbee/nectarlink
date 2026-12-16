@@ -1477,7 +1477,7 @@
     <string name="guide_deck_pc_1">PC의 NectarLink에서 Deck 페이지와 타일을 사용자 지정하세요.</string>
     <string name="guide_deck_opt_1">전체 화면: Deck 그리드를 휴대폰 화면 전체로 확장합니다.</string>
     <string name="guide_deck_privacy">Deck 레이아웃과 시스템 통계는 휴대폰과 페어링된 PC 사이에서만 주고받습니다.</string>
-    <string name="guide_deck_limits">셸 명령 타일을 사용하려면 PC에서 이 휴대폰에 대해 Deck 명령 실행을 켜야 합니다.</string>
+    <string name="guide_deck_limits">셸 명령 타일을 사용하려면 PC의 설정 › 제어에서 이 휴대폰에 대해 Deck 셸 명령 실행을 켜야 합니다.</string>
 
     <!-- 24. Desk Mode -->
     <string name="guide_desk_title">책상 모드</string>
@@ -1516,7 +1516,7 @@
     <string name="guide_quick_pc_1">PC의 NectarLink에서 휴대폰의 방해 금지, 벨소리, 손전등, 볼륨, 밝기를 조절하세요.</string>
     <string name="guide_quick_opt_1">방해 금지 / 화면 밝기: 설정 › 화면 및 제어에서 허용하세요.</string>
     <string name="guide_quick_privacy">명령은 TLS 1.3을 통해 기기별로 인증됩니다.</string>
-    <string name="guide_quick_limits">PC 잠금 및 절전은 PC의 설정 › 기기에서 휴대폰별로 켜거나 끌 수 있습니다.</string>
+    <string name="guide_quick_limits">PC 잠금 및 절전은 PC의 설정 › 잠금, 잠금 해제, 깨우기에서 휴대폰별로 켜거나 끌 수 있습니다.</string>
 
     <!-- 27. Connect over mobile data -->
     <string name="guide_away_title">모바일 데이터로 연결</string>

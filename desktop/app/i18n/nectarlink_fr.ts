@@ -5783,6 +5783,16 @@
         <translation>Synchronisez textes, HTML, images et fichiers copiés avec un historique local du presse-papiers.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="214"/>
+        <source>Clipboard toggle in Settings › Clipboard; Elevated or quick tile for background phone copy</source>
+        <translation>Option Presse-papiers dans Paramètres › Presse-papiers ; Elevated ou tuile rapide pour la copie en arrière-plan</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="227"/>
+        <source>Files toggle in Settings › Files</source>
+        <translation>Option Fichiers dans Paramètres › Fichiers</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="293"/>
         <source>Settings › Screen › Share PC screen to phone</source>
         <translation>Paramètres › Écran › Partager l&apos;écran du PC vers le téléphone</translation>
@@ -5791,6 +5801,11 @@
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="319"/>
         <source>Home › Continuity camera</source>
         <translation>Accueil › Caméra de continuité</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="334"/>
+        <source>Stream PC audio to phone in Settings › Sound and media</source>
+        <translation>Diffuser l'audio du PC sur le téléphone dans Paramètres › Son et médias</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="346"/>
@@ -6029,9 +6044,8 @@
         <translation>Accueil › Envoyer le presse-papiers</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="214"/>
         <source>Clipboard toggle on Home; Elevated or quick tile for background phone copy</source>
-        <translation>Option Presse-papiers sur l&apos;Accueil ; Elevated ou tuile rapide pour la copie en arrière-plan</translation>
+        <translation type="vanished">Option Presse-papiers sur l&apos;Accueil ; Elevated ou tuile rapide pour la copie en arrière-plan</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="220"/>
@@ -6049,9 +6063,8 @@
         <translation>Accueil › Envoyer des fichiers</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="227"/>
         <source>Send files toggle on Home</source>
-        <translation>Option Envoyer des fichiers sur l&apos;Accueil</translation>
+        <translation type="vanished">Option Envoyer des fichiers sur l&apos;Accueil</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="233"/>
@@ -6210,9 +6223,8 @@
         <translation>Accueil › Téléphone comme haut-parleur</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="334"/>
         <source>Phone as speaker enabled in Settings</source>
-        <translation>Téléphone comme haut-parleur activé dans les Paramètres</translation>
+        <translation type="vanished">Téléphone comme haut-parleur activé dans les Paramètres</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="340"/>
@@ -7185,27 +7197,29 @@ Mirrors your phone notifications to the Home feed and Windows notification pop-u
 
 Where to find it
 - Home › Notifications.
-- Settings › Notifications for per-app rules (Show, Silent, or Hidden) and Do Not Disturb sync.
+- Settings › Notifications for per-app rules (Show, No pop-ups, or Hide) and Do Not Disturb sync.
 - Settings › Clipboard › Copy one-time codes.
 
 What it needs
 - Notification Access permission enabled for NectarLink on your Android phone.
 - The per-device Notifications toggle enabled on your PC.</source>
         <oldsource>What it does
-Opens a keyboard-first search bar over actions, contacts, message threads, mirrorable apps, phone quick toggles, clipboard history, and navigation pages.
+Mirrors your phone notifications to the Home feed and Windows notification pop-ups. You can reply inline to messages, click action buttons, dismiss individual notifications or groups, and undo a recent dismissal.
 
 Where to find it
-- Global hotkey Ctrl+Alt+Space (or Ctrl+K inside the NectarLink window).
-- Commands in the top bar.
+- Home › Notifications.
+- Settings › Notifications for per-app rules (Show, Silent, or Hidden) and Do Not Disturb sync.
+- Settings › Clipboard › Copy one-time codes.
 
 What it needs
-- Works at any time with zero background memory cost when closed.</oldsource>
+- Notification Access permission enabled for NectarLink on your Android phone.
+- The per-device Notifications toggle enabled on your PC.</oldsource>
         <translation>À quoi ça sert
 Recopie les notifications de votre téléphone dans le fil Accueil et les fenêtres Windows. Vous pouvez répondre directement aux messages, cliquer sur les boutons d&apos;action, effacer une notification ou un groupe et annuler un effacement récent.
 
 Où le trouver
 - Accueil › Notifications.
-- Paramètres › Notifications pour les règles par appli (Afficher, Silencieux ou Masqué) et la synchronisation Ne pas déranger.
+- Paramètres › Notifications pour les règles par appli (Afficher, Sans fenêtres surgissantes ou Masquer) et la synchronisation Ne pas déranger.
 - Paramètres › Presse-papiers › Copier les codes à usage unique.
 
 Ce qu&apos;il vous faut

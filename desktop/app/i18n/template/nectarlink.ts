@@ -5989,11 +5989,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/FeaturesGuidePage.qml" line="214"/>
-        <source>Clipboard toggle on Home; Elevated or quick tile for background phone copy</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../../qml/pages/FeaturesGuidePage.qml" line="220"/>
         <source>Send files</source>
         <translation type="unfinished"></translation>
@@ -6006,11 +6001,6 @@
     <message>
         <location filename="../../qml/pages/FeaturesGuidePage.qml" line="226"/>
         <source>Home › Send files</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../qml/pages/FeaturesGuidePage.qml" line="227"/>
-        <source>Send files toggle on Home</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6158,11 +6148,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/FeaturesGuidePage.qml" line="334"/>
-        <source>Phone as speaker enabled in Settings</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../../qml/pages/FeaturesGuidePage.qml" line="340"/>
         <source>Voice recorder</source>
         <translation type="unfinished"></translation>
@@ -6196,6 +6181,21 @@
         <location filename="../../qml/pages/FeaturesGuidePage.qml" line="294"/>
         <location filename="../../qml/pages/FeaturesGuidePage.qml" line="360"/>
         <source>Paired phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/FeaturesGuidePage.qml" line="214"/>
+        <source>Clipboard toggle in Settings › Clipboard; Elevated or quick tile for background phone copy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/FeaturesGuidePage.qml" line="227"/>
+        <source>Files toggle in Settings › Files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/FeaturesGuidePage.qml" line="334"/>
+        <source>Stream PC audio to phone in Settings › Sound and media</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6826,21 +6826,6 @@ What it needs
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../rust_strings.h" line="568"/>
-        <source>What it does
-Mirrors your phone notifications to the Home feed and Windows notification pop-ups. You can reply inline to messages, click action buttons, dismiss individual notifications or groups, and undo a recent dismissal.
-
-Where to find it
-- Home › Notifications.
-- Settings › Notifications for per-app rules (Show, Silent, or Hidden) and Do Not Disturb sync.
-- Settings › Clipboard › Copy one-time codes.
-
-What it needs
-- Notification Access permission enabled for NectarLink on your Android phone.
-- The per-device Notifications toggle enabled on your PC.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../rust_strings.h" line="569"/>
         <source>What it does
 Opens a keyboard-first search bar over actions, contacts, message threads, mirrorable apps, phone quick toggles, clipboard history, and navigation pages.
@@ -6993,6 +6978,21 @@ Where to find it
 
 What it needs
 - Assist mode (Accessibility service) or Elevated mode on your phone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../rust_strings.h" line="568"/>
+        <source>What it does
+Mirrors your phone notifications to the Home feed and Windows notification pop-ups. You can reply inline to messages, click action buttons, dismiss individual notifications or groups, and undo a recent dismissal.
+
+Where to find it
+- Home › Notifications.
+- Settings › Notifications for per-app rules (Show, No pop-ups, or Hide) and Do Not Disturb sync.
+- Settings › Clipboard › Copy one-time codes.
+
+What it needs
+- Notification Access permission enabled for NectarLink on your Android phone.
+- The per-device Notifications toggle enabled on your PC.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

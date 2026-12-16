@@ -1481,7 +1481,7 @@
     <string name="guide_deck_pc_1">Personalize as páginas e os botões do Deck no NectarLink do PC.</string>
     <string name="guide_deck_opt_1">Tela inteira: amplia a grade do Deck para ocupar a tela do celular.</string>
     <string name="guide_deck_privacy">Os layouts do Deck e as estatísticas do sistema são compartilhados somente entre este celular e o PC pareado.</string>
-    <string name="guide_deck_limits">Botões com comando do shell exigem “Executar comandos do shell do Deck” ativado para este celular no PC.</string>
+    <string name="guide_deck_limits">Botões com comando do shell exigem “Executar comandos do shell do Deck” ativado para este celular em Configurações › Controle no PC.</string>
 
     <!-- 24. Desk Mode -->
     <string name="guide_desk_title">Modo de mesa</string>
@@ -1520,7 +1520,7 @@
     <string name="guide_quick_pc_1">Alterne o Não perturbe, o toque, a lanterna, o volume e o brilho do celular pelo NectarLink no PC.</string>
     <string name="guide_quick_opt_1">Não perturbe / Brilho da tela: conceda as permissões em Configurações › Tela e controle.</string>
     <string name="guide_quick_privacy">Os comandos são autenticados por dispositivo usando TLS 1.3.</string>
-    <string name="guide_quick_limits">Bloquear e suspender o PC podem ser ligados ou desligados para cada celular em Configurações › Dispositivos no PC.</string>
+    <string name="guide_quick_limits">Bloquear e suspender o PC podem ser ligados ou desligados para cada celular em Configurações › Bloquear, desbloquear e ativar no PC.</string>
 
     <!-- 27. Connect over mobile data -->
     <string name="guide_away_title">Conectar usando dados móveis</string>

@@ -1320,7 +1320,7 @@
     <string name="guide_deck_pc_1">Personnalisez les pages et tuiles Deck dans NectarLink sur votre PC.</string>
     <string name="guide_deck_opt_1">Plein écran : étend la grille Deck sur tout l\'écran de votre téléphone.</string>
     <string name="guide_deck_privacy">Les dispositions Deck et statistiques système restent entre votre téléphone et votre PC associé.</string>
-    <string name="guide_deck_limits">Les tuiles de commandes shell nécessitent d\'activer Exécuter les commandes Deck pour ce téléphone sur votre PC.</string>
+    <string name="guide_deck_limits">Les tuiles de commandes shell nécessitent d\'activer Exécuter les commandes shell Deck pour ce téléphone dans Paramètres PC › Contrôle.</string>
     <string name="guide_desk_title">Mode Bureau</string>
     <string name="guide_desk_summary">Horloge de bureau OLED toujours active avec état de connexion du PC, commandes multimédias et actions rapides.</string>
     <string name="guide_desk_where">Accueil › Carte du PC associé › Horloge de bureau</string>
@@ -1353,7 +1353,7 @@
     <string name="guide_quick_pc_1">Activez ou réglez Ne pas déranger, sonnerie, lampe, volume et luminosité du téléphone depuis NectarLink sur votre PC.</string>
     <string name="guide_quick_opt_1">Ne pas déranger / Luminosité de l\'écran : accordez l\'accès dans Paramètres › Écran et contrôle.</string>
     <string name="guide_quick_privacy">Les commandes sont authentifiées par appareil via TLS 1.3.</string>
-    <string name="guide_quick_limits">Le verrouillage et la mise en veille du PC se règlent par téléphone dans Paramètres PC › Appareils.</string>
+    <string name="guide_quick_limits">Le verrouillage et la mise en veille du PC se règlent par téléphone dans Paramètres PC › Verrouiller, déverrouiller et réveiller.</string>
     <string name="guide_away_title">Connexion par données mobiles</string>
     <string name="guide_away_summary">Restez connecté à votre PC en données cellulaires loin du Wi-Fi, ou connectez-vous via un câble USB.</string>
     <string name="guide_away_where">Paramètres › Connexion › Connexion par données mobiles</string>

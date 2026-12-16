@@ -5787,6 +5787,16 @@
         <translation>복사한 텍스트, HTML, 이미지, 파일을 동기화하고 로컬 클립보드 기록을 보관합니다.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="214"/>
+        <source>Clipboard toggle in Settings › Clipboard; Elevated or quick tile for background phone copy</source>
+        <translation>설정 › 클립보드의 클립보드 토글; 휴대폰 백그라운드 복사에는 Elevated 또는 빠른 설정 타일</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="227"/>
+        <source>Files toggle in Settings › Files</source>
+        <translation>설정 › 파일의 파일 토글</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="293"/>
         <source>Settings › Screen › Share PC screen to phone</source>
         <translation>설정 › 화면 › PC 화면을 휴대폰에 공유</translation>
@@ -5795,6 +5805,11 @@
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="319"/>
         <source>Home › Continuity camera</source>
         <translation>홈 › 연속성 카메라</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="334"/>
+        <source>Stream PC audio to phone in Settings › Sound and media</source>
+        <translation>설정 › 소리 및 미디어의 PC 오디오를 휴대폰으로 스트리밍</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="346"/>
@@ -6037,9 +6052,8 @@
         <translation>홈 › 클립보드 보내기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="214"/>
         <source>Clipboard toggle on Home; Elevated or quick tile for background phone copy</source>
-        <translation>홈의 클립보드 토글; 휴대폰 백그라운드 복사에는 Elevated 또는 빠른 설정 타일</translation>
+        <translation type="vanished">홈의 클립보드 토글; 휴대폰 백그라운드 복사에는 Elevated 또는 빠른 설정 타일</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="220"/>
@@ -6057,9 +6071,8 @@
         <translation>홈 › 파일 보내기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="227"/>
         <source>Send files toggle on Home</source>
-        <translation>홈의 파일 보내기 토글</translation>
+        <translation type="vanished">홈의 파일 보내기 토글</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="233"/>
@@ -6218,9 +6231,8 @@
         <translation>홈 › 휴대폰을 스피커로</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="334"/>
         <source>Phone as speaker enabled in Settings</source>
-        <translation>설정에서 휴대폰을 스피커로 사용 켜짐</translation>
+        <translation type="vanished">설정에서 휴대폰을 스피커로 사용 켜짐</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="340"/>
@@ -7193,27 +7205,29 @@ Mirrors your phone notifications to the Home feed and Windows notification pop-u
 
 Where to find it
 - Home › Notifications.
-- Settings › Notifications for per-app rules (Show, Silent, or Hidden) and Do Not Disturb sync.
+- Settings › Notifications for per-app rules (Show, No pop-ups, or Hide) and Do Not Disturb sync.
 - Settings › Clipboard › Copy one-time codes.
 
 What it needs
 - Notification Access permission enabled for NectarLink on your Android phone.
 - The per-device Notifications toggle enabled on your PC.</source>
         <oldsource>What it does
-Opens a keyboard-first search bar over actions, contacts, message threads, mirrorable apps, phone quick toggles, clipboard history, and navigation pages.
+Mirrors your phone notifications to the Home feed and Windows notification pop-ups. You can reply inline to messages, click action buttons, dismiss individual notifications or groups, and undo a recent dismissal.
 
 Where to find it
-- Global hotkey Ctrl+Alt+Space (or Ctrl+K inside the NectarLink window).
-- Commands in the top bar.
+- Home › Notifications.
+- Settings › Notifications for per-app rules (Show, Silent, or Hidden) and Do Not Disturb sync.
+- Settings › Clipboard › Copy one-time codes.
 
 What it needs
-- Works at any time with zero background memory cost when closed.</oldsource>
+- Notification Access permission enabled for NectarLink on your Android phone.
+- The per-device Notifications toggle enabled on your PC.</oldsource>
         <translation>기능
 휴대폰 알림을 홈 피드와 Windows 알림 팝업에 미러링합니다. 메시지에 인라인으로 답장하고, 작업 버튼을 클릭하고, 개별 알림이나 그룹을 닫고, 최근에 닫은 알림을 되돌릴 수 있습니다.
 
 찾는 위치
 - 홈 › 알림.
-- 설정 › 알림: 앱별 규칙(표시, 무음, 숨김) 및 방해 금지 동기화.
+- 설정 › 알림: 앱별 규칙(표시, 팝업 없음, 숨기기) 및 방해 금지 동기화.
 - 설정 › 클립보드 › 일회용 코드 복사.
 
 필요 조건

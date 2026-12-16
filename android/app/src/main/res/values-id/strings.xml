@@ -575,7 +575,7 @@
     <string name="guide_deck_pc_1">Sesuaikan halaman dan ubin Deck di NectarLink pada PC Anda.</string>
     <string name="guide_deck_opt_1">Layar penuh: Memperluas kisi Deck ke seluruh layar ponsel Anda.</string>
     <string name="guide_deck_privacy">Tata letak Deck dan statistik sistem hanya berada di antara ponsel dan PC yang dipasangkan.</string>
-    <string name="guide_deck_limits">Ubin perintah shell memerlukan Run Deck commands diaktifkan untuk ponsel ini di PC Anda.</string>
+    <string name="guide_deck_limits">Ubin perintah shell memerlukan Jalankan perintah shell Deck diaktifkan untuk ponsel ini di Pengaturan PC › Kontrol.</string>
     <string name="guide_desk_title">Mode meja</string>
     <string name="guide_desk_summary">Jam meja OLED yang selalu menyala dengan status koneksi PC langsung, kontrol media, dan aksi cepat.</string>
     <string name="guide_desk_where">Beranda › Kartu PC terpasang › Jam meja</string>
@@ -610,7 +610,7 @@
     <string name="guide_quick_pc_1">Alihkan Jangan Ganggu, nada dering, senter, volume, dan kecerahan ponsel dari NectarLink di PC Anda.</string>
     <string name="guide_quick_opt_1">Jangan Ganggu / Kecerahan layar: Berikan di Pengaturan › Layar dan kontrol.</string>
     <string name="guide_quick_privacy">Perintah diautentikasi per perangkat lewat TLS 1.3.</string>
-    <string name="guide_quick_limits">Mengunci dan menidurkan PC dapat diatur per ponsel di Pengaturan PC › Perangkat.</string>
+    <string name="guide_quick_limits">Mengunci dan menidurkan PC dapat diatur per ponsel di Pengaturan PC › Kunci, buka kunci, dan bangunkan.</string>
     <string name="guide_away_title">Hubungkan lewat data seluler</string>
     <string name="guide_away_summary">Tetap terhubung ke PC Anda lewat data seluler saat jauh dari Wi-Fi, atau tautkan lewat kabel USB.</string>
     <string name="guide_away_where">Pengaturan › Koneksi › Hubungkan lewat data seluler</string>

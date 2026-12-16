@@ -5222,7 +5222,7 @@
     <message>
         <location filename="rust_strings.h" line="439"/>
         <source>On Infinix / Tecno / itel: open Settings → Apps → NectarLink → Battery and choose Unrestricted, then open Settings → Battery → Power Consumption Ranking → NectarLink and choose No Restrictions under Power Consumption Behavior Control.</source>
-        <translation>Infinix / Tecno / itel'de: Ayarlar → Uygulamalar → NectarLink → Pil'i açıp Kısıtlanmamış'ı seçin, ardından Ayarlar → Pil → Power Consumption Ranking → NectarLink yolunu açıp Power Consumption Behavior Control altında No Restrictions seçeneğini seçin.</translation>
+        <translation>Infinix / Tecno / itel&apos;de: Ayarlar → Uygulamalar → NectarLink → Pil&apos;i açıp Kısıtlanmamış&apos;ı seçin, ardından Ayarlar → Pil → Power Consumption Ranking → NectarLink yolunu açıp Power Consumption Behavior Control altında No Restrictions seçeneğini seçin.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="440"/>
@@ -5888,6 +5888,16 @@
         <translation>Kopyalanan metin, HTML, görsel ve dosyaları yerel pano geçmişiyle eşitleyin.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="214"/>
+        <source>Clipboard toggle in Settings › Clipboard; Elevated or quick tile for background phone copy</source>
+        <translation>Ayarlar › Pano bölümünde Pano anahtarı; arka planda kopyalama için Elevated veya hızlı ayar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="227"/>
+        <source>Files toggle in Settings › Files</source>
+        <translation>Ayarlar › Dosyalar bölümünde Dosyalar anahtarı</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="293"/>
         <source>Settings › Screen › Share PC screen to phone</source>
         <translation>Ayarlar › Ekran › Bilgisayar ekranını telefonla paylaş</translation>
@@ -5896,6 +5906,11 @@
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="319"/>
         <source>Home › Continuity camera</source>
         <translation>Ana Sayfa › Süreklilik Kamerası</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="334"/>
+        <source>Stream PC audio to phone in Settings › Sound and media</source>
+        <translation>Ayarlar › Ses ve medya bölümünde Bilgisayar sesini telefona aktar</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="346"/>
@@ -6138,9 +6153,8 @@
         <translation>Ana sayfa › Panoyu gönder</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="214"/>
         <source>Clipboard toggle on Home; Elevated or quick tile for background phone copy</source>
-        <translation>Ana sayfada Pano anahtarı; arka planda kopyalama için Elevated veya hızlı ayar</translation>
+        <translation type="vanished">Ana sayfada Pano anahtarı; arka planda kopyalama için Elevated veya hızlı ayar</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="220"/>
@@ -6158,9 +6172,8 @@
         <translation>Ana sayfa › Dosya gönder</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="227"/>
         <source>Send files toggle on Home</source>
-        <translation>Ana sayfada Dosya gönder anahtarı</translation>
+        <translation type="vanished">Ana sayfada Dosya gönder anahtarı</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="233"/>
@@ -6319,9 +6332,8 @@
         <translation>Ana sayfa › Hoparlör olarak telefon</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="334"/>
         <source>Phone as speaker enabled in Settings</source>
-        <translation>Ayarlarda Hoparlör olarak telefon açık</translation>
+        <translation type="vanished">Ayarlarda Hoparlör olarak telefon açık</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="340"/>
@@ -7298,27 +7310,29 @@ Mirrors your phone notifications to the Home feed and Windows notification pop-u
 
 Where to find it
 - Home › Notifications.
-- Settings › Notifications for per-app rules (Show, Silent, or Hidden) and Do Not Disturb sync.
+- Settings › Notifications for per-app rules (Show, No pop-ups, or Hide) and Do Not Disturb sync.
 - Settings › Clipboard › Copy one-time codes.
 
 What it needs
 - Notification Access permission enabled for NectarLink on your Android phone.
 - The per-device Notifications toggle enabled on your PC.</source>
         <oldsource>What it does
-Opens a keyboard-first search bar over actions, contacts, message threads, mirrorable apps, phone quick toggles, clipboard history, and navigation pages.
+Mirrors your phone notifications to the Home feed and Windows notification pop-ups. You can reply inline to messages, click action buttons, dismiss individual notifications or groups, and undo a recent dismissal.
 
 Where to find it
-- Global hotkey Ctrl+Alt+Space (or Ctrl+K inside the NectarLink window).
-- Commands in the top bar.
+- Home › Notifications.
+- Settings › Notifications for per-app rules (Show, Silent, or Hidden) and Do Not Disturb sync.
+- Settings › Clipboard › Copy one-time codes.
 
 What it needs
-- Works at any time with zero background memory cost when closed.</oldsource>
+- Notification Access permission enabled for NectarLink on your Android phone.
+- The per-device Notifications toggle enabled on your PC.</oldsource>
         <translation>Ne yapar
 Telefon bildirimlerinizi Ana Sayfa akışına ve Windows bildirim açılır pencerelerine yansıtır. Mesajlara satır içi yanıt verebilir, eylem düğmelerine tıklayabilir, bildirimleri tek tek veya grup olarak kapatabilir ve son kapatmayı geri alabilirsiniz.
 
 Nerede bulunur
 - Ana Sayfa › Bildirimler.
-- Uygulama başına kurallar (Göster, Sessiz veya Gizli) ve Rahatsız Etmeyin eşitlemesi için Ayarlar › Bildirimler.
+- Uygulama başına kurallar (Göster, Açılır pencere yok veya Gizle) ve Rahatsız Etmeyin eşitlemesi için Ayarlar › Bildirimler.
 - Ayarlar › Pano › Tek kullanımlık kodları kopyala.
 
 Neler gerekir

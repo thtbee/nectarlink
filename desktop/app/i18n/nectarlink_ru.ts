@@ -5883,6 +5883,16 @@
         <translation>Синхронизация скопированного текста, HTML, изображений и файлов с локальной историей буфера обмена.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="214"/>
+        <source>Clipboard toggle in Settings › Clipboard; Elevated or quick tile for background phone copy</source>
+        <translation>Переключатель «Буфер обмена» в Настройки › Буфер обмена; Elevated или быстрая плитка для копирования на телефоне в фоне</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="227"/>
+        <source>Files toggle in Settings › Files</source>
+        <translation>Переключатель «Файлы» в Настройки › Файлы</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="293"/>
         <source>Settings › Screen › Share PC screen to phone</source>
         <translation>Настройки › Экран › Показывать экран ПК на телефоне</translation>
@@ -5891,6 +5901,11 @@
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="319"/>
         <source>Home › Continuity camera</source>
         <translation>Главная › Камера телефона</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="334"/>
+        <source>Stream PC audio to phone in Settings › Sound and media</source>
+        <translation>«Передавать звук ПК на телефон» в Настройки › Звук и медиа</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="346"/>
@@ -6133,9 +6148,8 @@
         <translation>Главная › Отправить буфер обмена</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="214"/>
         <source>Clipboard toggle on Home; Elevated or quick tile for background phone copy</source>
-        <translation>Переключатель буфера обмена на главной; Elevated или быстрая плитка для копирования на телефоне в фоне</translation>
+        <translation type="vanished">Переключатель буфера обмена на главной; Elevated или быстрая плитка для копирования на телефоне в фоне</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="220"/>
@@ -6153,9 +6167,8 @@
         <translation>Главная › Отправить файлы</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="227"/>
         <source>Send files toggle on Home</source>
-        <translation>Переключатель «Отправить файлы» на главной</translation>
+        <translation type="vanished">Переключатель «Отправить файлы» на главной</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="233"/>
@@ -6314,9 +6327,8 @@
         <translation>Главная › Телефон как динамик</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="334"/>
         <source>Phone as speaker enabled in Settings</source>
-        <translation>«Телефон как динамик» включён в настройках</translation>
+        <translation type="vanished">«Телефон как динамик» включён в настройках</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="340"/>
@@ -7293,27 +7305,29 @@ Mirrors your phone notifications to the Home feed and Windows notification pop-u
 
 Where to find it
 - Home › Notifications.
-- Settings › Notifications for per-app rules (Show, Silent, or Hidden) and Do Not Disturb sync.
+- Settings › Notifications for per-app rules (Show, No pop-ups, or Hide) and Do Not Disturb sync.
 - Settings › Clipboard › Copy one-time codes.
 
 What it needs
 - Notification Access permission enabled for NectarLink on your Android phone.
 - The per-device Notifications toggle enabled on your PC.</source>
         <oldsource>What it does
-Opens a keyboard-first search bar over actions, contacts, message threads, mirrorable apps, phone quick toggles, clipboard history, and navigation pages.
+Mirrors your phone notifications to the Home feed and Windows notification pop-ups. You can reply inline to messages, click action buttons, dismiss individual notifications or groups, and undo a recent dismissal.
 
 Where to find it
-- Global hotkey Ctrl+Alt+Space (or Ctrl+K inside the NectarLink window).
-- Commands in the top bar.
+- Home › Notifications.
+- Settings › Notifications for per-app rules (Show, Silent, or Hidden) and Do Not Disturb sync.
+- Settings › Clipboard › Copy one-time codes.
 
 What it needs
-- Works at any time with zero background memory cost when closed.</oldsource>
+- Notification Access permission enabled for NectarLink on your Android phone.
+- The per-device Notifications toggle enabled on your PC.</oldsource>
         <translation>Что делает
 Показывает уведомления телефона в ленте на главной и во всплывающих уведомлениях Windows. Можно отвечать на сообщения на месте, нажимать кнопки действий, скрывать отдельные уведомления или группы и отменять недавнее скрытие.
 
 Где найти
 - Главная › Уведомления.
-- Настройки › Уведомления для правил по приложениям (показывать, без звука или скрывать) и синхронизации «Не беспокоить».
+- Настройки › Уведомления для правил по приложениям (Показывать, Без всплывающих или Скрыть) и синхронизации «Не беспокоить».
 - Настройки › Буфер обмена › Копировать одноразовые коды.
 
 Что нужно

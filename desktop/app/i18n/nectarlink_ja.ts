@@ -5872,6 +5872,16 @@
         <translation>コピーしたテキスト、HTML、画像、ファイルを、ローカルのクリップボード履歴と同期します。</translation>
     </message>
     <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="214"/>
+        <source>Clipboard toggle in Settings › Clipboard; Elevated or quick tile for background phone copy</source>
+        <translation>設定 › クリップボードのクリップボード切り替え；バックグラウンドでのスマートフォンコピーには Elevated またはクイックタイル</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="227"/>
+        <source>Files toggle in Settings › Files</source>
+        <translation>設定 › ファイルのファイル切り替え</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="293"/>
         <source>Settings › Screen › Share PC screen to phone</source>
         <translation>設定 › 画面 › PC画面をスマートフォンに共有</translation>
@@ -5880,6 +5890,11 @@
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="319"/>
         <source>Home › Continuity camera</source>
         <translation>ホーム › 連係カメラ</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="334"/>
+        <source>Stream PC audio to phone in Settings › Sound and media</source>
+        <translation>設定 › サウンドとメディアの「PCの音声をスマートフォンにストリーミングする」</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="346"/>
@@ -6122,9 +6137,8 @@
         <translation>ホーム › クリップボードを送信</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="214"/>
         <source>Clipboard toggle on Home; Elevated or quick tile for background phone copy</source>
-        <translation>ホーム画面でのクリップボード切り替え；バックグラウンドでのスマートフォンコピーには Elevated またはクイックタイル</translation>
+        <translation type="vanished">ホーム画面でのクリップボード切り替え；バックグラウンドでのスマートフォンコピーには Elevated またはクイックタイル</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="220"/>
@@ -6142,9 +6156,8 @@
         <translation>ホーム › ファイルの送信</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="227"/>
         <source>Send files toggle on Home</source>
-        <translation>ホーム画面のファイル送信トグル</translation>
+        <translation type="vanished">ホーム画面のファイル送信トグル</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="233"/>
@@ -6303,9 +6316,8 @@
         <translation>ホーム › スマートフォンをスピーカーとして使用する</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="334"/>
         <source>Phone as speaker enabled in Settings</source>
-        <translation>設定でスピーカーとしてスマートフォンを利用可能に</translation>
+        <translation type="vanished">設定でスピーカーとしてスマートフォンを利用可能に</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="340"/>
@@ -7282,27 +7294,29 @@ Mirrors your phone notifications to the Home feed and Windows notification pop-u
 
 Where to find it
 - Home › Notifications.
-- Settings › Notifications for per-app rules (Show, Silent, or Hidden) and Do Not Disturb sync.
+- Settings › Notifications for per-app rules (Show, No pop-ups, or Hide) and Do Not Disturb sync.
 - Settings › Clipboard › Copy one-time codes.
 
 What it needs
 - Notification Access permission enabled for NectarLink on your Android phone.
 - The per-device Notifications toggle enabled on your PC.</source>
         <oldsource>What it does
-Opens a keyboard-first search bar over actions, contacts, message threads, mirrorable apps, phone quick toggles, clipboard history, and navigation pages.
+Mirrors your phone notifications to the Home feed and Windows notification pop-ups. You can reply inline to messages, click action buttons, dismiss individual notifications or groups, and undo a recent dismissal.
 
 Where to find it
-- Global hotkey Ctrl+Alt+Space (or Ctrl+K inside the NectarLink window).
-- Commands in the top bar.
+- Home › Notifications.
+- Settings › Notifications for per-app rules (Show, Silent, or Hidden) and Do Not Disturb sync.
+- Settings › Clipboard › Copy one-time codes.
 
 What it needs
-- Works at any time with zero background memory cost when closed.</oldsource>
+- Notification Access permission enabled for NectarLink on your Android phone.
+- The per-device Notifications toggle enabled on your PC.</oldsource>
         <translation>機能
 スマートフォンの通知をホームフィードやWindowsの通知ポップアップにミラーリングします。メッセージへのインライン返信、アクションボタンのクリック、個別またはグループごとの通知の非表示、および最近行った非表示操作の取り消しが可能です。
 
 場所
 - ホーム › 通知。
-- 設定 › 通知（アプリごとのルール［表示、サイレント、または非表示］および「サイレント モード」の同期）。
+- 設定 › 通知（アプリごとのルール［表示、ポップアップなし、または非表示］および「サイレント モード」の同期）。
 - 設定 › クリップボード › ワンタイムコードをコピー.
 
 必要条件

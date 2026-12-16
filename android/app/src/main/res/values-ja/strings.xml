@@ -1473,7 +1473,7 @@
     <string name="guide_deck_pc_1">PC版NectarLinkで、Deck のページやタイルをカスタマイズできます。</string>
     <string name="guide_deck_opt_1">全画面表示：Deck のグリッドをスマートフォンの画面に拡大表示します。</string>
     <string name="guide_deck_privacy">Deck のレイアウトやシステム統計情報は、スマートフォンとペアリング済みのPC間で共有されます。</string>
-    <string name="guide_deck_limits">シェルコマンドタイルを使用するには、PC側でこのスマートフォン用の「Deck コマンドを実行」を有効にする必要があります。</string>
+    <string name="guide_deck_limits">シェルコマンドタイルを使用するには、PC側の設定 › 操作でこのスマートフォン用の「Deck のシェルコマンドを実行」を有効にする必要があります。</string>
 
     <!-- 24. Desk Mode -->
     <string name="guide_desk_title">デスクモード</string>
@@ -1512,7 +1512,7 @@
     <string name="guide_quick_pc_1">PC上のNectarLinkから、スマートフォンのサイレント モード、着信音、ライト、音量、明るさを切り替えます。</string>
     <string name="guide_quick_opt_1">サイレント モード / 画面の明るさ：「設定」›「画面と操作」で許可してください。</string>
     <string name="guide_quick_privacy">コマンドはTLS 1.3を用いてデバイスごとに認証されます。</string>
-    <string name="guide_quick_limits">PCのロックとスリープは、PC側のNectarLink設定 › デバイスでスマートフォンごとに切り替えられます。</string>
+    <string name="guide_quick_limits">PCのロックとスリープは、PC側のNectarLink設定 › ロック、ロック解除、スリープ解除でスマートフォンごとに切り替えられます。</string>
 
     <!-- 27. Connect over mobile data -->
     <string name="guide_away_title">モバイルデータ通信で接続</string>

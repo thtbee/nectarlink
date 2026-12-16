@@ -1381,7 +1381,7 @@
     <string name="guide_deck_pc_1">خصّص صفحات Deck ومربعاته في NectarLink على الكمبيوتر.</string>
     <string name="guide_deck_opt_1">ملء الشاشة: يوسّع شبكة Deck لتملأ شاشة هاتفك.</string>
     <string name="guide_deck_privacy">تظل تخطيطات Deck وإحصائيات النظام بين هاتفك والكمبيوتر المقترن.</string>
-    <string name="guide_deck_limits">تتطلب مربعات أوامر Shell تفعيل خيار تشغيل أوامر Deck لهذا الهاتف على الكمبيوتر.</string>
+    <string name="guide_deck_limits">تتطلب مربعات أوامر Shell تفعيل خيار تشغيل أوامر shell من Deck لهذا الهاتف في إعدادات الكمبيوتر › التحكم.</string>
     <string name="guide_desk_title">وضع المكتب</string>
     <string name="guide_desk_summary">ساعة مكتب بشاشة OLED تعمل دائمًا، مع حالة الاتصال بالكمبيوتر مباشرةً وعناصر التحكم في الوسائط والإجراءات السريعة.</string>
     <string name="guide_desk_where">الصفحة الرئيسية › بطاقة الكمبيوتر المقترن › ساعة المكتب</string>
@@ -1414,7 +1414,7 @@
     <string name="guide_quick_pc_1">بدّل وضع عدم الإزعاج والرنين والمصباح ومستوى الصوت والسطوع على الهاتف من NectarLink على الكمبيوتر.</string>
     <string name="guide_quick_opt_1">عدم الإزعاج / سطوع الشاشة: امنح الإذن من الإعدادات › الشاشة والتحكم.</string>
     <string name="guide_quick_privacy">تتم مصادقة الأوامر لكل جهاز عبر TLS 1.3.</string>
-    <string name="guide_quick_limits">يمكن السماح بقفل الكمبيوتر ووضعه في السكون أو منعهما لكل هاتف من إعدادات الكمبيوتر › الأجهزة.</string>
+    <string name="guide_quick_limits">يمكن السماح بقفل الكمبيوتر ووضعه في السكون أو منعهما لكل هاتف من إعدادات الكمبيوتر › القفل وفتح القفل والتنبيه.</string>
     <string name="guide_away_title">الاتصال عبر بيانات الجوال</string>
     <string name="guide_away_summary">ابقَ متصلًا بالكمبيوتر عبر بيانات الجوال عندما تكون بعيدًا عن Wi-Fi، أو اربطهما عبر كابل USB.</string>
     <string name="guide_away_where">الإعدادات › الاتصال › الاتصال عبر بيانات الجوال</string>
