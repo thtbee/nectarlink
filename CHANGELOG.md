@@ -115,8 +115,6 @@ change things that need a step from you, and its notes say so.
   resize arrow, and dragging it shows a closed hand. Thanks to [@jed84](https://github.com/jed84) for
   the idea ([#1376](https://github.com/thtbee/nectarlink/issues/1376)).
 
-### Changed
-
 - **Updated background battery steps for Infinix, Tecno and itel phones.** Android Settings and the
   PC's Connection Doctor now include the second battery switch on XOS and HiOS (**Settings › Battery
   › Power Consumption Ranking › NectarLink › Power Consumption Behavior Control › No Restrictions**),
