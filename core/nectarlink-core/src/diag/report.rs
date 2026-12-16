@@ -11,6 +11,7 @@
 //! can't carry the log.
 
 use std::{
+    collections::HashMap,
     fmt::Write as _,
     fs,
     path::{Path, PathBuf},
@@ -20,7 +21,7 @@ use std::{
 use super::{
     crash::CrashRecord,
     health::{self, Day},
-    redact,
+    layer, redact,
 };
 
 /// The report format's version, in its first line.
@@ -31,6 +32,9 @@ pub const MAX_BYTES: usize = 60 * 1024;
 pub const MAX_TEXT: usize = 4000;
 /// How much of the log the report takes from each device.
 const MAX_LOG_BYTES: usize = 24 * 1024;
+/// Repeated identical log lines within this window collapse into one line
+/// with the first occurrence's timestamp and a repeat count.
+const COLLAPSE_WINDOW_SECS: u64 = 10 * 60;
 const REPO: &str = "https://github.com/thtbee/nectarlink";
 
 /// What the problem is about.
@@ -357,7 +361,10 @@ impl Report {
 
 /// The log lines a report takes from `files` (newest last): with "just
 /// now", everything from the last 5 minutes plus warnings and errors from
-/// the last day; otherwise the newest lines. At most [`MAX_LOG_BYTES`].
+/// the last day; otherwise the newest lines. Noisy `iroh::net_report`
+/// warnings are dropped and repeated identical lines within
+/// [`COLLAPSE_WINDOW_SECS`] collapse into one line with a count. At most
+/// [`MAX_LOG_BYTES`].
 pub fn log_lines(files: &[PathBuf], just_now: bool, now_secs: u64) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     // The previous file first: it's older.
@@ -366,23 +373,26 @@ pub fn log_lines(files: &[PathBuf], just_now: bool, now_secs: u64) -> Vec<String
             lines.extend(text.lines().map(str::to_owned));
         }
     }
-    let keep: Vec<String> = if just_now {
-        lines
-            .into_iter()
-            .filter(|l| match line_time(l) {
+    let keep: Vec<String> = lines
+        .into_iter()
+        .filter(|l| !is_dropped_report_line(l))
+        .filter(|l| {
+            if !just_now {
+                return true;
+            }
+            match line_time(l) {
                 Some(t) => {
                     let age = now_secs.saturating_sub(t);
                     age <= 5 * 60 || (age <= 86_400 && matches!(line_level(l), Some('W' | 'E')))
                 }
                 None => false,
-            })
-            .collect()
-    } else {
-        lines
-    };
+            }
+        })
+        .collect();
+    let collapsed = collapse_repeated(keep);
     // The newest lines that fit.
     let mut size = 0;
-    let mut out: Vec<String> = keep
+    let mut out: Vec<String> = collapsed
         .into_iter()
         .rev()
         .take_while(|l| {
@@ -392,6 +402,94 @@ pub fn log_lines(files: &[PathBuf], just_now: bool, now_secs: u64) -> Vec<String
         .collect();
     out.reverse();
     out
+}
+
+/// Splits a formatted activity-log line (`<utc> <level> <target>: <rest>`)
+/// into its level letter, target, and everything after the timestamp.
+fn parse_line(line: &str) -> Option<(char, &str, &str)> {
+    let (_, rest) = line.split_once(' ')?;
+    let (level_str, body) = rest.split_once(' ')?;
+    let [b] = level_str.as_bytes() else { return None };
+    if !b.is_ascii_uppercase() {
+        return None;
+    }
+    let target = body.split_once(": ").map(|(t, _)| t).or_else(|| body.strip_suffix(':'))?;
+    Some((*b as char, target, rest))
+}
+
+/// Drops non-error `iroh::net_report` lines (such as QAD-varies warnings on
+/// home NATs), even when they were already written to disk by an older run.
+fn is_dropped_report_line(line: &str) -> bool {
+    parse_line(line).is_some_and(|(level, target, _)| layer::is_net_report(target) && level != 'E')
+}
+
+/// Collapses repeated identical lines within [`COLLAPSE_WINDOW_SECS`] into one
+/// line carrying the first occurrence's timestamp and ` (repeated N times)`.
+///
+/// Third-party targets (`iroh::*`, `n0_*`, etc.) collapse across intervening
+/// lines within the window so alternating network warnings can't crowd the
+/// report. NectarLink's own targets only collapse consecutive identical
+/// repeats, preserving state transitions such as connect/disconnect.
+fn collapse_repeated(lines: Vec<String>) -> Vec<String> {
+    struct Entry {
+        line: String,
+        count: usize,
+    }
+
+    let mut entries: Vec<Entry> = Vec::with_capacity(lines.len());
+    // Third-party targets: key ("<level> <target>: <rest>") -> (entry index, first timestamp).
+    let mut external: HashMap<String, (usize, u64)> = HashMap::new();
+    // Consecutive identical repeats from our own targets: (key, first timestamp) of `entries.last()`.
+    let mut last_ours: Option<(String, u64)> = None;
+
+    for line in lines {
+        let Some((_, target, key)) = parse_line(&line) else {
+            last_ours = None;
+            entries.push(Entry { line, count: 1 });
+            continue;
+        };
+        let Some(time) = line_time(&line) else {
+            last_ours = None;
+            entries.push(Entry { line, count: 1 });
+            continue;
+        };
+
+        if layer::is_ours(target) {
+            if let Some((last_key, first_time)) = &last_ours
+                && last_key.as_str() == key
+                && time.abs_diff(*first_time) <= COLLAPSE_WINDOW_SECS
+            {
+                if let Some(last) = entries.last_mut() {
+                    last.count += 1;
+                }
+                continue;
+            }
+            last_ours = Some((key.to_owned(), time));
+            entries.push(Entry { line, count: 1 });
+        } else {
+            if let Some((idx, first_time)) = external.get(key)
+                && time.abs_diff(*first_time) <= COLLAPSE_WINDOW_SECS
+            {
+                entries[*idx].count += 1;
+                continue;
+            }
+            let idx = entries.len();
+            external.insert(key.to_owned(), (idx, time));
+            last_ours = None;
+            entries.push(Entry { line, count: 1 });
+        }
+    }
+
+    entries
+        .into_iter()
+        .map(|entry| {
+            if entry.count > 1 {
+                format!("{} (repeated {} times)", entry.line, entry.count)
+            } else {
+                entry.line
+            }
+        })
+        .collect()
 }
 
 /// The time at the start of a log line (`2026-11-20T10:01:02.123456Z`).
@@ -742,5 +840,116 @@ mod tests {
         assert_eq!(lines.len(), 2, "{lines:?}");
         assert!(lines[0].ends_with("warning today") && lines[1].ends_with("just now"));
         assert_eq!(log_lines(&[file], false, now).len(), 4);
+    }
+
+    #[test]
+    fn net_report_warnings_are_dropped_from_report_log_while_errors_stay() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("nectarlink.log");
+        let now = line_time("2026-12-16T22:32:00Z").unwrap();
+        fs::write(
+            &file,
+            "2026-12-16T22:30:00.000001Z W iroh::net_report::report: IPv4 address detected by QAD varies by destination\n\
+             2026-12-16T22:30:25.000002Z W iroh::net_report::report: IPv4 address detected by QAD varies by destination\n\
+             2026-12-16T22:30:30.000003Z W iroh::net_report: probe failed\n\
+             2026-12-16T22:30:35.000004Z E iroh::net_report::reportgen: task panicked\n\
+             2026-12-16T22:31:56.808256Z I nectarlink_core::node: connected peer=a7ipusfx path=Lan\n",
+        )
+        .unwrap();
+        for just_now in [true, false] {
+            let lines = log_lines(std::slice::from_ref(&file), just_now, now);
+            assert_eq!(lines.len(), 2, "just_now={just_now}: {lines:?}");
+            assert!(lines[0].contains("E iroh::net_report::reportgen: task panicked"), "{lines:?}");
+            assert!(lines[1].contains("I nectarlink_core::node: connected peer=a7ipusfx"), "{lines:?}");
+        }
+    }
+
+    #[test]
+    fn repeated_network_warnings_collapse_within_window_keeping_first_timestamp() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("nectarlink.log");
+        let now = line_time("2026-12-16T22:45:00Z").unwrap();
+        fs::write(
+            &file,
+            "2026-12-16T22:21:14.222656Z W n0_dns_resolver::system_config: failed to read system DNS configuration, using fallback err=<hidden>\n\
+             2026-12-16T22:22:00.100000Z W iroh::socket::transports::relay::actor: The relay is rate-limiting this endpoint\n\
+             2026-12-16T22:22:03.200000Z W iroh::socket::transports::relay::actor: The relay is rate-limiting this endpoint\n\
+             2026-12-16T22:26:16.647408Z W n0_dns_resolver::system_config: failed to read system DNS configuration, using fallback err=<hidden>\n\
+             2026-12-16T22:27:00.300000Z W iroh::socket::transports::relay::actor: The relay is rate-limiting this endpoint\n\
+             2026-12-16T22:27:01.000000Z E iroh::socket::transports::relay::actor: The relay is rate-limiting this endpoint\n\
+             2026-12-16T22:35:00.400000Z W iroh::socket::transports::relay::actor: The relay is rate-limiting this endpoint\n",
+        )
+        .unwrap();
+        let lines = log_lines(&[file], true, now);
+        assert_eq!(
+            lines,
+            vec![
+                "2026-12-16T22:21:14.222656Z W n0_dns_resolver::system_config: failed to read system DNS configuration, using fallback err=<hidden> (repeated 2 times)",
+                "2026-12-16T22:22:00.100000Z W iroh::socket::transports::relay::actor: The relay is rate-limiting this endpoint (repeated 3 times)",
+                "2026-12-16T22:27:01.000000Z E iroh::socket::transports::relay::actor: The relay is rate-limiting this endpoint",
+                "2026-12-16T22:35:00.400000Z W iroh::socket::transports::relay::actor: The relay is rate-limiting this endpoint",
+            ]
+        );
+    }
+
+    #[test]
+    fn our_own_crates_stay_unaffected_unless_consecutive_identical_repeats() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("nectarlink.log");
+        let now = line_time("2026-12-16T22:35:00Z").unwrap();
+        fs::write(
+            &file,
+            "2026-12-16T22:31:00.000000Z I nectarlink_core::node: connected peer=a7ipusfx path=Lan\n\
+             2026-12-16T22:31:10.000000Z I nectarlink_core::node: disconnected peer=a7ipusfx reason=closed\n\
+             2026-12-16T22:31:20.000000Z I nectarlink_core::node: connected peer=a7ipusfx path=Lan\n\
+             2026-12-16T22:31:21.000000Z I nectarlink_core::node: connected peer=coxc7ap8 path=Lan\n\
+             2026-12-16T22:32:35.059419Z I nectarlink_desktop::badges: read what's waiting on a phone device=coxc7ap8\n\
+             2026-12-16T22:32:35.721417Z I nectarlink_desktop::badges: read what's waiting on a phone device=coxc7ap8\n\
+             2026-12-16T22:32:36.100000Z I nectarlink_desktop::badges: read what's waiting on a phone device=coxc7ap8\n",
+        )
+        .unwrap();
+        let lines = log_lines(&[file], true, now);
+        assert_eq!(
+            lines,
+            vec![
+                "2026-12-16T22:31:00.000000Z I nectarlink_core::node: connected peer=a7ipusfx path=Lan",
+                "2026-12-16T22:31:10.000000Z I nectarlink_core::node: disconnected peer=a7ipusfx reason=closed",
+                "2026-12-16T22:31:20.000000Z I nectarlink_core::node: connected peer=a7ipusfx path=Lan",
+                "2026-12-16T22:31:21.000000Z I nectarlink_core::node: connected peer=coxc7ap8 path=Lan",
+                "2026-12-16T22:32:35.059419Z I nectarlink_desktop::badges: read what's waiting on a phone device=coxc7ap8 (repeated 3 times)",
+            ]
+        );
+    }
+
+    #[test]
+    fn collapsed_repeats_do_not_crowd_useful_lines_out_of_report_window() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("nectarlink.log");
+        let now = line_time("2026-12-16T22:35:00Z").unwrap();
+        let mut text = String::from(
+            "2026-12-16T22:30:00.000000Z E nectarlink_core::session: app window failed to open\n",
+        );
+        // 300 copies of a ~200-byte warning (~60 KiB) would overflow MAX_LOG_BYTES on their own.
+        for i in 0..300 {
+            let min = 30 + (i / 60);
+            let sec = i % 60;
+            let _ = writeln!(
+                text,
+                "2026-12-16T22:{min:02}:{sec:02}.000000Z W iroh::socket::transports::relay::actor: The relay is rate-limiting this endpoint; outbound relay traffic is being throttled"
+            );
+        }
+        text.push_str(
+            "2026-12-16T22:34:59.000000Z I nectarlink_core::node: connected peer=a7ipusfx path=Lan\n",
+        );
+        fs::write(&file, text).unwrap();
+
+        let lines = log_lines(&[file], true, now);
+        assert_eq!(lines.len(), 3, "{lines:?}");
+        assert!(lines[0].contains("app window failed to open"), "{lines:?}");
+        assert_eq!(
+            lines[1],
+            "2026-12-16T22:30:00.000000Z W iroh::socket::transports::relay::actor: The relay is rate-limiting this endpoint; outbound relay traffic is being throttled (repeated 300 times)"
+        );
+        assert!(lines[2].contains("connected peer=a7ipusfx"), "{lines:?}");
     }
 }

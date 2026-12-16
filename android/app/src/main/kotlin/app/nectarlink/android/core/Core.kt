@@ -577,7 +577,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 val job = currentRunScope.launch(Dispatchers.IO) {
             try {
                 initLogging(
-                    if (BuildConfig.DEBUG) "debug,iroh=info,swarm_discovery=error" else "info,iroh=warn,swarm_discovery=error",
+                    if (BuildConfig.DEBUG) "debug,iroh=info,iroh::net_report=error,swarm_discovery=error" else "info,iroh=warn,iroh::net_report=error,swarm_discovery=error",
                     app.nectarlink.android.diag.Crashes.dir(context).absolutePath,
                     context.dataDir.absolutePath,
                     BuildConfig.VERSION_NAME,

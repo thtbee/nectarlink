@@ -167,6 +167,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Problem-report logs keep useful activity instead of repeating network warnings.** Routine NAT
+  address-discovery warnings (`iroh::net_report`) are no longer written to the activity log, and
+  repeated identical log lines within a 10-minute window collapse into one line with a repeat count
+  so they can't push app errors out of the report.
 - **Unplugging a USB cable while on Wi-Fi keeps the connection up.** The phone could briefly drop
   offline when the cable was unplugged even though the Wi-Fi link was still open.
 - **Problem reports reach us on networks that block Cloudflare's workers.dev**: they go to

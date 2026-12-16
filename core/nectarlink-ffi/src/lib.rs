@@ -6892,7 +6892,8 @@ pub fn init_logging(filter: String, diag_dir: String, data_dir: String, version:
     diag::crash::configure(&diag_dir, &version);
     diag::health::init(&diag_dir);
     diag::crash::install_panic_hook();
-    let filter = EnvFilter::try_new(&filter).unwrap_or_else(|_| EnvFilter::new("info"));
+    let filter = EnvFilter::try_new(&filter)
+        .unwrap_or_else(|_| EnvFilter::new("info,iroh=warn,iroh::net_report=error,swarm_discovery=error"));
     // The platform log gets what the activity log keeps, hidden and redacted
     // the same way: other apps with log access, and adb, can read logcat.
     #[cfg(target_os = "android")]

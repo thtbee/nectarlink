@@ -23,8 +23,11 @@ const SEGMENT_BYTES: u64 = 1024 * 1024;
 /// The full log, which only trims itself at startup.
 const FULL_ROTATE_AT_BYTES: u64 = 4 * 1024 * 1024;
 /// mDNS warns several times a second for every network adapter it can't
-/// reach (a disconnected VPN, Hyper-V's), which buried everything else.
-const DEFAULT_FILTER: &str = "info,iroh=warn,iroh_quinn=warn,iroh_quinn_proto=warn,swarm_discovery=error";
+/// reach (a disconnected VPN, Hyper-V's), and `iroh::net_report` warns twice
+/// every ~25 s on home networks with multiple NAT mappings, which buried
+/// everything else.
+const DEFAULT_FILTER: &str =
+    "info,iroh=warn,iroh::net_report=error,iroh_quinn=warn,iroh_quinn_proto=warn,swarm_discovery=error";
 
 /// What "Detailed log" adds: the USB cable, the connection, the call's sound, the
 /// encoders sharing the PC's screen, clicks on the tray icons, and media commands and
@@ -183,5 +186,40 @@ mod tests {
         drop(open_full_log(&logs).unwrap());
         forget_old_logs(&logs);
         assert!(!logs.join(diag::ring::CURRENT).exists());
+    }
+
+    #[test]
+    fn default_filter_silences_net_report_warnings_but_keeps_errors() {
+        #[derive(Clone, Default)]
+        struct Captured(Arc<Mutex<Vec<u8>>>);
+        impl std::io::Write for Captured {
+            fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+                self.0.lock().unwrap().extend_from_slice(buf);
+                Ok(buf.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        let filter = EnvFilter::try_new(DEFAULT_FILTER).expect("valid default filter");
+        let _ =
+            EnvFilter::try_new(format!("{DEFAULT_FILTER}{DETAILED_FILTER}")).expect("valid detailed filter");
+        let captured = Captured::default();
+        let writer = captured.clone();
+        let subscriber = tracing_subscriber::registry()
+            .with(filter)
+            .with(diag::RedactedLayer::new(move || writer.clone()));
+        tracing::subscriber::with_default(subscriber, || {
+            tracing::warn!(
+                target: "iroh::net_report::report",
+                "IPv4 address detected by QAD varies by destination"
+            );
+            tracing::error!(target: "iroh::net_report::reportgen", "task panicked");
+            tracing::warn!(target: "iroh::protocol", "timed out");
+        });
+        let out = String::from_utf8(captured.0.lock().unwrap().clone()).unwrap();
+        assert!(!out.contains("QAD varies"), "{out}");
+        assert!(out.contains("iroh::net_report::reportgen: task panicked"), "{out}");
+        assert!(out.contains("iroh::protocol: timed out"), "{out}");
     }
 }

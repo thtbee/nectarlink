@@ -69,7 +69,9 @@ pub const SAFE_FIELDS: &[&str] = &[
     "version",
 ];
 
-/// Writes events to a [`RingLog`].
+/// Writes events to a [`RingLog`], dropping noisy non-error `iroh::net_report`
+/// events (such as QAD address-varies warnings on home NATs) so they can't
+/// crowd out activity in problem reports.
 #[derive(Debug)]
 pub struct RingLayer {
     ring: Arc<RingLog>,
@@ -86,9 +88,13 @@ impl RingLayer {
 
 impl<S: Subscriber> Layer<S> for RingLayer {
     fn on_event(&self, event: &Event<'_>, _ctx: Context<'_, S>) {
+        let meta = event.metadata();
+        if is_net_report(meta.target()) && *meta.level() != Level::ERROR {
+            return;
+        }
         let mut line = String::with_capacity(128);
         write_time(&mut line, SystemTime::now());
-        let _ = write!(line, " {} ", level_letter(*event.metadata().level()));
+        let _ = write!(line, " {} ", level_letter(*meta.level()));
         write_event(&mut line, event);
         line.push('\n');
         self.ring.append(line.as_bytes());
@@ -143,8 +149,15 @@ fn write_event(line: &mut String, event: &Event<'_>) {
 
 /// Whether `target` is NectarLink's own code, whose field names follow
 /// [`SAFE_FIELDS`].
-fn is_ours(target: &str) -> bool {
+pub(crate) fn is_ours(target: &str) -> bool {
     target.starts_with("nectarlink")
+}
+
+/// Whether `target` is `iroh::net_report` (or one of its submodules). Its
+/// warnings (notably QAD address varying by destination on home NATs) fire
+/// repeatedly and are expected rather than actionable.
+pub(crate) fn is_net_report(target: &str) -> bool {
+    target == "iroh::net_report" || target.starts_with("iroh::net_report::")
 }
 
 fn level_letter(level: Level) -> char {
@@ -492,6 +505,28 @@ mod tests {
             tracing::error!(target: "nectarlink_core::x", error = "first\nE nectarlink: forged", "failed");
         });
         assert_eq!(out.lines().count(), 1, "{out}");
+    }
+
+    #[test]
+    fn net_report_warnings_are_skipped_in_ring_log_but_errors_stay() {
+        let out = logged(|| {
+            tracing::warn!(
+                target: "iroh::net_report::report",
+                "IPv4 address detected by QAD varies by destination"
+            );
+            tracing::warn!(target: "iroh::net_report", "probe failed");
+            tracing::info!(target: "iroh::net_report::report", "report updated");
+            tracing::error!(target: "iroh::net_report::reportgen", "task panicked");
+            tracing::warn!(target: "iroh::protocol", "Accepting incoming connection ended with error: timed out");
+            tracing::warn!(target: "nectarlink_core::session", "heartbeat timed out");
+        });
+        assert!(!out.contains("QAD varies"), "{out}");
+        assert!(!out.contains("probe failed"), "{out}");
+        assert!(!out.contains("report updated"), "{out}");
+        assert!(out.contains(" E iroh::net_report::reportgen: task panicked"), "{out}");
+        assert!(out.contains(" W iroh::protocol: Accepting incoming connection"), "{out}");
+        assert!(out.contains(" W nectarlink_core::session: heartbeat timed out"), "{out}");
+        assert_eq!(out.lines().count(), 3, "{out}");
     }
 
     #[test]
