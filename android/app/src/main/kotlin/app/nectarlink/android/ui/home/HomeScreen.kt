@@ -3543,11 +3543,14 @@ private fun PcFtpDetailsCard(
                     val info = result.info
                     val safeIdx = hostIndex.coerceIn(0, (info.hosts.size - 1).coerceAtLeast(0))
                     val host = info.hosts.getOrElse(safeIdx) { "" }
-                    // Reconstruct URL strictly from validated components so a peer
-                    // cannot sneak a mismatched scheme or host into the copied URL.
+                    // Reconstruct URL strictly from validated components with
+                    // percent-encoded credentials so a peer cannot inject
+                    // authority delimiters (`@`, `#`, `?`, `:`) into the URL.
                     val scheme = if (info.requireTls) "ftpes" else "ftp"
                     val urlHost = if (host.contains(':')) "[$host]" else host
-                    val url = "$scheme://${info.username}:${info.password}@$urlHost:${info.port}"
+                    val encodedUser = Uri.encode(info.username)
+                    val encodedPass = Uri.encode(info.password)
+                    val url = "$scheme://$encodedUser:$encodedPass@$urlHost:${info.port}"
                     val formattedFp = formatFtpCertFingerprint(info.certFingerprint)
                     Text(
                         if (info.requireTls) {
