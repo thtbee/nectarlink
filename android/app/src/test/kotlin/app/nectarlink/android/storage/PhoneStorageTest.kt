@@ -347,4 +347,25 @@ class PhoneStorageTest {
         // NectarLink's own temporary files don't count.
         assertFalse(PhoneStorage.isFolderChange(0x100, mask, ".nectarlink-part"))
     }
+
+    @Test
+    fun aCopyReplacesAFileThatWontBeRenamedOnto() {
+        val dir = Files.createTempDirectory("swap").toFile()
+        try {
+            val temp = File(dir, ".nectarlink-part-x-notes.txt").apply { writeText("new") }
+            val dest = File(dir, "notes.txt").apply { writeText("old") }
+            // Shared storage that refuses a rename onto a file that's there.
+            PhoneStorage.swapIn(temp, dest) { from, to -> !to.exists() && from.renameTo(to) }
+            assertEquals("new", dest.readText())
+            assertFalse(temp.exists())
+
+            val temp2 = File(dir, ".nectarlink-part-y-notes.txt").apply { writeText("newer") }
+            // And storage that refuses every rename.
+            PhoneStorage.swapIn(temp2, dest) { _, _ -> false }
+            assertEquals("newer", dest.readText())
+            assertFalse(temp2.exists())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 }

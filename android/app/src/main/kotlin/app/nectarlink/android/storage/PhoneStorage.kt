@@ -538,7 +538,7 @@ class PhoneStorage(
                     output.fd.sync()
                 }
             }
-            if (!temp.renameTo(dest)) throw java.io.IOException("can't put the copy in place")
+            swapIn(temp, dest)
             staged.delete()
         } catch (e: Exception) {
             temp.delete()
@@ -812,6 +812,29 @@ class PhoneStorage(
          */
         internal fun isFolderChange(event: Int, mask: Int, file: String?): Boolean =
             (event and mask) != 0 && !(file != null && file.startsWith(".nectarlink"))
+
+        /**
+         * Puts the finished copy [temp] in place of [dest]. Some phones' shared storage
+         * won't rename onto a file that's already there (#1495), so a file the PC
+         * updates then never arrived: the one there goes first, and when even that
+         * rename fails, the copy is written over it directly.
+         */
+        internal fun swapIn(temp: File, dest: File, rename: (File, File) -> Boolean = File::renameTo) {
+            if (rename(temp, dest)) return
+            if (dest.isFile && dest.delete() && rename(temp, dest)) return
+            try {
+                FileInputStream(temp).use { input ->
+                    FileOutputStream(dest).use { output ->
+                        input.copyTo(output)
+                        output.fd.sync()
+                    }
+                }
+            } catch (e: java.io.IOException) {
+                throw java.io.IOException("can't put the copy in place: ${e.message}", e)
+            }
+            temp.delete()
+        }
+
         private const val THUMB_POOL_THREADS = 4
         private const val THUMB_MAX_QUEUED = 8
         private const val THUMB_TIMEOUT_MS = 5_000L

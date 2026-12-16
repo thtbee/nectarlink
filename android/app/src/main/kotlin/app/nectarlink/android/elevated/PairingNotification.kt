@@ -36,6 +36,7 @@ object PairingNotification {
     /** The first channel, without that. */
     private const val OLD_CHANNEL = "elevated"
     private const val ID = 7
+    private const val GROUP = "app.nectarlink.elevated_pairing"
     private const val KEY_CODE = "code"
     /** How long the receiver waits for pairing before letting Android move on. */
     private const val RECEIVER_MS = 8_000L
@@ -92,6 +93,10 @@ object PairingNotification {
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .addAction(action)
             .addAction(type)
+            // A group of its own: left ungrouped, Android and ColorOS fold it in
+            // with NectarLink's other notifications, where Enter code can't be
+            // reached (#1502).
+            .setGroup(GROUP)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()

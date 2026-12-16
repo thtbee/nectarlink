@@ -45,14 +45,35 @@ change things that need a step from you, and its notes say so.
   Frames now go straight to the camera, and it turns portrait when the phone is upright. If you set
   up the virtual camera before, remove it and set it up again in **Settings › Camera**. Thanks to
   [@farfromrefug](https://github.com/farfromrefug) ([#1496](https://github.com/thtbee/nectarlink/pull/1496)).
+- **The Wireless debugging pairing notification stays on its own.** On ColorOS and other phones
+  that fold an app's notifications together, it went into a group with NectarLink's others, where
+  **Enter code** couldn't be reached
+  ([#1502](https://github.com/thtbee/nectarlink/issues/1502)).
+- **Another try for the PC's mic in calls on MediaTek phones.** On some MediaTek phones, moving a
+  call to the PC let you hear the caller, but the phone dropped the PC's mic as soon as it started,
+  and the call went back to the phone. When the usual ways fail, NectarLink now tries two more ways
+  of sending the PC's mic into the call. Thanks to [@zSayf](https://github.com/zSayf) for the logs
+  ([#1492](https://github.com/thtbee/nectarlink/issues/1492)).
+- **The phone app no longer closes when a Bluetooth link drops as it opens.** If the PC's end
+  of a Bluetooth link closed right as the phone set it up, the app closed
+  ([#1498](https://github.com/thtbee/nectarlink/issues/1498)).
+- **The screen comes back at its brightness on ColorOS after Turn phone screen off.** On ColorOS
+  phones whose brightness uses the panel's own range, the screen could come back stuck at its
+  dimmest until you moved the slider. Thanks to [@CeChang256](https://github.com/CeChang256)
+  ([#1501](https://github.com/thtbee/nectarlink/pull/1501),
+  [#1314](https://github.com/thtbee/nectarlink/issues/1314)).
+- **Folder sync updates files on the phone again.** On some phones a file the PC changed never
+  reached the phone, and sync kept retrying it with "can't put the copy in place". The phone now
+  replaces the file that's there
+  ([#1495](https://github.com/thtbee/nectarlink/issues/1495)).
 - **The phone app no longer closes over an unusual notification.** On some phones, Android 16 in
   particular, a notification missing a field closed NectarLink while it read it. Such a
   notification is now skipped and the rest still reach the PC
   ([#1488](https://github.com/thtbee/nectarlink/issues/1488)).
 - **Clicks on the PC's taskbar from the phone.** Controlling a Windows PC from the phone, clicks on
   taskbar icons could do nothing while Start worked. A click now moves the pointer onto the icon
-  before pressing, a right-click holds the button for a moment as a real mouse does, and a
-  two-finger tap right-clicks where you tap
+  before pressing and holds the button for a moment as a real mouse does, which taskbars changed by
+  ExplorerPatcher or Windhawk need, and a two-finger tap right-clicks where you tap
   ([#1487](https://github.com/thtbee/nectarlink/issues/1487)).
 - **Home shows how a device is connected right away.** When a connection moved between Wi-Fi, a
   relay, USB tethering or Bluetooth, Home and the phone's widget kept showing the old way for

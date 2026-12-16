@@ -250,6 +250,13 @@ pub fn move_to_main(x: f32, y: f32) {
 /// like Windows 11's XAML taskbar see the press before the release (#1487).
 const CLICK_GAP: Duration = Duration::from_millis(20);
 
+/// When the mirror's left button last went down, to hold a tap's press for [`CLICK_GAP`].
+static LEFT_DOWN_AT: Mutex<Option<Instant>> = Mutex::new(None);
+
+fn lock_down_at() -> std::sync::MutexGuard<'static, Option<Instant>> {
+    LEFT_DOWN_AT.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 /// Builds the `INPUT` sequence for a normalized mirror touch event.
 ///
 /// Sending absolute `MOVE` as its own `INPUT` ahead of `LEFTDOWN`/`LEFTUP`
@@ -275,11 +282,19 @@ pub fn mirror_touch(action: TouchAction, x: f32, y: f32) {
             if let Ok(mut s) = STATE.lock() {
                 s.held_left = true;
             }
+            *lock_down_at() = Some(Instant::now());
         }
         TouchAction::Move => {}
         TouchAction::Up => {
             if let Ok(mut s) = STATE.lock() {
                 s.held_left = false;
+            }
+            // A tap's down and up arrive together; taskbars with shell mods
+            // (ExplorerPatcher, Windhawk) ignore a press released at once (#1487).
+            // Mirror input runs on a blocking thread, one event at a time.
+            let down_at = lock_down_at().take();
+            if let Some(wait) = down_at.and_then(|at| CLICK_GAP.checked_sub(at.elapsed())) {
+                std::thread::sleep(wait);
             }
         }
     }
