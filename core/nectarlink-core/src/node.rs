@@ -266,10 +266,11 @@ pub(crate) struct Shared {
     lan_wanted: std::sync::atomic::AtomicBool,
     /// A task is trying to start LAN discovery again.
     lan_retrying: std::sync::atomic::AtomicBool,
-    /// Per incoming transfer: whose turn it is on its part files, and how to
-    /// tell the one running to stop.
+    /// Per incoming `(peer, offer_id)`: whose turn it is on its part files, and
+    /// how to tell the one running to stop.
     #[allow(clippy::type_complexity)]
-    pub(crate) incoming_turns: Mutex<HashMap<String, (Arc<tokio::sync::Mutex<()>>, CancellationToken)>>,
+    pub(crate) incoming_turns:
+        Mutex<HashMap<(DeviceId, String), (Arc<tokio::sync::Mutex<()>>, CancellationToken)>>,
     /// Consecutive dials per peer since last connected that didn't reach it
     /// directly: no answer, or only a path that isn't allowed. A dial the
     /// peer answered and then refused isn't one: the network worked.
@@ -440,6 +441,26 @@ pub(crate) struct Shared {
     /// Where received files go. It can change while the node runs; each
     /// transfer reads it once, so files already coming in keep their folder.
     downloads_dir: std::sync::RwLock<std::path::PathBuf>,
+    /// Remembered save and staging folders for in-flight or paused incoming
+    /// transfers (keyed by `(peer, offer_id)`), plus per-transfer destination overrides.
+    pub(crate) incoming_targets: Mutex<HashMap<(DeviceId, String), IncomingTarget>>,
+    /// In-flight `PHOTOS_GET` requests that expect a custom `save_to` folder,
+    /// counted per peer so an early `FILES_OFFER` waits briefly for `PHOTOS_SENDING`.
+    pub(crate) pending_photo_fetches: Mutex<HashMap<DeviceId, usize>>,
+    pub(crate) pending_photo_notify: Arc<Notify>,
+    /// Destination `.nectarlink-incoming` roots remembered across restarts so
+    /// orphaned partials in custom folders (photo backup, Save to PC) are swept
+    /// and resumed after restart.
+    pub(crate) remembered_staging_roots: Mutex<std::collections::HashSet<std::path::PathBuf>>,
+    /// Remembered staging roots that recently timed out on probe (e.g. offline
+    /// SMB/mapped drive), skipped during cooldown so normal sends never stall.
+    unresponsive_staging_roots: Mutex<HashMap<std::path::PathBuf, std::time::Instant>>,
+    /// Serializes atomic writes to `incoming_roots.json` so concurrent updates
+    /// never overwrite newer state with a stale snapshot.
+    staging_roots_io_lock: Mutex<()>,
+    /// Earlier `downloads_dir` values seen during this run, so a transfer
+    /// started before `set_downloads_dir` still finds its staging folder.
+    pub(crate) prior_downloads_dirs: Mutex<Vec<std::path::PathBuf>>,
     /// Running or paused transfers, to pause, resume, or cancel them.
     transfers: Mutex<HashMap<String, TransferControl>>,
     /// The node's runtime, for work started from non-async callers.
@@ -455,6 +476,66 @@ pub(crate) struct Shared {
 /// How long a receiver's resume that overtook its pause still counts: the
 /// two travel on different streams of one connection, so well under this.
 const EARLY_RESUME_WINDOW: Duration = Duration::from_secs(10);
+
+pub(crate) struct IncomingTarget {
+    pub save_to: std::path::PathBuf,
+    pub staging_dir: Option<std::path::PathBuf>,
+    pub on_destination: bool,
+    pub updated_at: std::time::Instant,
+}
+
+/// RAII guard for an in-flight `PHOTOS_GET` request carrying a custom `save_to`.
+pub(crate) struct PendingPhotoFetchGuard<'a> {
+    shared: &'a Shared,
+    peer: DeviceId,
+}
+
+impl Drop for PendingPhotoFetchGuard<'_> {
+    fn drop(&mut self) {
+        {
+            let mut map = lock(&self.shared.pending_photo_fetches);
+            if let Some(count) = map.get_mut(&self.peer) {
+                if *count <= 1 {
+                    map.remove(&self.peer);
+                } else {
+                    *count -= 1;
+                }
+            }
+        }
+        self.shared.pending_photo_notify.notify_waiters();
+    }
+}
+
+/// Maximum number of custom `.nectarlink-incoming` roots remembered on disk for
+/// startup orphan cleanup.
+const MAX_REMEMBERED_STAGING_ROOTS: usize = 32;
+/// How long `Node::start` waits for `downloads_dir/.nectarlink-incoming` cleanup
+/// before continuing so an offline network share never hangs startup.
+const STARTUP_CLEAN_TIMEOUT: Duration = Duration::from_secs(2);
+/// Upper bound for probing a single remembered custom staging root for an
+/// existing partial so an offline SMB/mapped drive never stalls incoming sends.
+const REMEMBERED_ROOT_PROBE_TIMEOUT: Duration = Duration::from_millis(250);
+/// Cooldown after a remembered staging root times out before probing it again.
+const UNRESPONSIVE_ROOT_COOLDOWN: Duration = Duration::from_secs(60);
+
+fn load_remembered_staging_roots(
+    data_dir: &std::path::Path,
+) -> std::collections::HashSet<std::path::PathBuf> {
+    let path = data_dir.join("incoming_roots.json");
+    let Ok(bytes) = std::fs::read(&path) else {
+        return std::collections::HashSet::new();
+    };
+    serde_json::from_slice::<Vec<std::path::PathBuf>>(&bytes)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|p| {
+            p.is_absolute()
+                && p.file_name().is_some_and(|n| n == transfer::INCOMING_STAGING_DIR)
+                && p.parent().is_some()
+        })
+        .take(MAX_REMEMBERED_STAGING_ROOTS)
+        .collect()
+}
 
 pub(crate) struct TransferControl {
     pub cancel: CancellationToken,
@@ -647,9 +728,484 @@ impl Shared {
         self.downloads_dir.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
-    /// Where partly received files wait until complete.
+    /// Where partly received files wait until complete (fallback when the
+    /// destination folder can't host a `.nectarlink-incoming` folder).
     pub fn incoming_dir(&self) -> std::path::PathBuf {
         self.data_dir.join("incoming")
+    }
+
+    /// Marks a custom-destination `PHOTOS_GET` request to `peer` as in-flight
+    /// so an incoming `FILES_OFFER` that arrives before `PHOTOS_SENDING` waits
+    /// briefly for `set_incoming_save_to` to record the destination folder.
+    pub(crate) fn begin_pending_photo_fetch(&self, peer: DeviceId) -> PendingPhotoFetchGuard<'_> {
+        *lock(&self.pending_photo_fetches).entry(peer).or_insert(0) += 1;
+        PendingPhotoFetchGuard { shared: self, peer }
+    }
+
+    /// Waits briefly when a custom-destination `PHOTOS_GET` to `peer` is still
+    /// waiting for `PHOTOS_SENDING`, so `set_incoming_save_to` runs before
+    /// `prepare_incoming_staging`.
+    pub(crate) async fn wait_for_pending_photo_target(&self, peer: DeviceId, offer_id: &str) {
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
+        let key = (peer, offer_id.to_owned());
+        loop {
+            let notified = self.pending_photo_notify.notified();
+            tokio::pin!(notified);
+            notified.as_mut().enable();
+            let ready = {
+                let has_target = lock(&self.incoming_targets).contains_key(&key);
+                let pending = lock(&self.pending_photo_fetches).get(&peer).copied().unwrap_or(0);
+                has_target || pending == 0
+            };
+            if ready {
+                return;
+            }
+            if tokio::time::timeout_at(deadline, notified).await.is_err() {
+                return;
+            }
+        }
+    }
+
+    /// Remembers a custom save folder for an expected incoming transfer (e.g.
+    /// PC-initiated Photos > Save to PC or photo backup), so the transfer
+    /// stages and checks free space on that destination volume.
+    pub(crate) fn set_incoming_save_to(&self, peer: DeviceId, id: &str, save_to: std::path::PathBuf) {
+        let now = std::time::Instant::now();
+        {
+            let mut map = lock(&self.incoming_targets);
+            map.retain(|_, t| now.duration_since(t.updated_at) < Duration::from_secs(24 * 60 * 60));
+            map.entry((peer, id.to_owned()))
+                .and_modify(|t| {
+                    if t.staging_dir.is_none() {
+                        t.save_to = save_to.clone();
+                        t.updated_at = now;
+                    }
+                })
+                .or_insert(IncomingTarget {
+                    save_to,
+                    staging_dir: None,
+                    on_destination: false,
+                    updated_at: now,
+                });
+        }
+        self.pending_photo_notify.notify_waiters();
+    }
+
+    fn snapshot_remembered_roots_to_probe(
+        &self,
+        skip_save_to: &std::path::Path,
+        priors: &[std::path::PathBuf],
+    ) -> Vec<std::path::PathBuf> {
+        let now = std::time::Instant::now();
+        let unresponsive = {
+            let mut u = lock(&self.unresponsive_staging_roots);
+            u.retain(|_, at| now.duration_since(*at) < UNRESPONSIVE_ROOT_COOLDOWN);
+            u.keys().cloned().collect::<std::collections::HashSet<_>>()
+        };
+        let roots: Vec<std::path::PathBuf> = lock(&self.remembered_staging_roots).iter().cloned().collect();
+        roots
+            .into_iter()
+            .filter(|root| {
+                if unresponsive.contains(root) {
+                    return false;
+                }
+                let Some(parent) = root.parent() else { return false };
+                parent != skip_save_to && !priors.iter().any(|p| p == parent)
+            })
+            .collect()
+    }
+
+    fn mark_staging_root_unresponsive(&self, root: std::path::PathBuf) {
+        lock(&self.unresponsive_staging_roots).insert(root, std::time::Instant::now());
+    }
+
+    /// Async entry point used by `transfer::receive`: keeps all mutexes dropped
+    /// before filesystem I/O and bounds probes of remembered custom roots so an
+    /// offline SMB/mapped drive never stalls brand-new transfers to Downloads.
+    pub(crate) async fn prepare_incoming_staging_async(
+        self: &Arc<Self>,
+        peer: DeviceId,
+        offer_id: &str,
+    ) -> std::io::Result<(std::path::PathBuf, transfer::IncomingStaging)> {
+        let peer_str = peer.to_string();
+        let fallback_root = self.incoming_dir();
+        let key = (peer, offer_id.to_owned());
+        let existing_target = {
+            let map = lock(&self.incoming_targets);
+            map.get(&key).map(|t| (t.save_to.clone(), t.staging_dir.clone(), t.on_destination))
+        };
+
+        // 1. Resuming a transfer whose staging dir is already tracked and present.
+        if let Some((save_to, Some(dir), on_destination)) = &existing_target {
+            let dir_check = dir.clone();
+            let safe = tokio::task::spawn_blocking(move || transfer::is_safe_staging_dir(&dir_check))
+                .await
+                .unwrap_or(false);
+            if safe {
+                if let Some(t) = lock(&self.incoming_targets).get_mut(&key) {
+                    t.updated_at = std::time::Instant::now();
+                }
+                return Ok((
+                    save_to.clone(),
+                    transfer::IncomingStaging { dir: dir.clone(), on_destination: *on_destination },
+                ));
+            }
+        }
+
+        let preferred_save_to =
+            existing_target.as_ref().map(|(s, _, _)| s.clone()).unwrap_or_else(|| self.downloads_dir());
+        let priors: Vec<std::path::PathBuf> = lock(&self.prior_downloads_dirs).clone();
+
+        // 2. Check preferred save folder and prior downloads_dirs without holding any mutex.
+        let quick_match = {
+            let preferred = preferred_save_to.clone();
+            let priors_clone = priors.clone();
+            let peer_s = peer_str.clone();
+            let offer = offer_id.to_owned();
+            tokio::task::spawn_blocking(move || {
+                if !transfer::missing_mount_point(&preferred)
+                    && transfer::is_real_staging_chain(
+                        &preferred,
+                        &[transfer::INCOMING_STAGING_DIR, &peer_s, &offer],
+                    )
+                {
+                    let dir = preferred.join(transfer::INCOMING_STAGING_DIR).join(&peer_s).join(&offer);
+                    return Some((preferred, transfer::IncomingStaging { dir, on_destination: true }));
+                }
+                for prior in &priors_clone {
+                    if !transfer::missing_mount_point(prior)
+                        && transfer::is_real_staging_chain(
+                            prior,
+                            &[transfer::INCOMING_STAGING_DIR, &peer_s, &offer],
+                        )
+                    {
+                        let dir = prior.join(transfer::INCOMING_STAGING_DIR).join(&peer_s).join(&offer);
+                        return Some((
+                            prior.clone(),
+                            transfer::IncomingStaging { dir, on_destination: true },
+                        ));
+                    }
+                }
+                None
+            })
+            .await
+            .map_err(std::io::Error::other)?
+        };
+
+        let (save_to, staging) = if let Some(found) = quick_match {
+            found
+        } else {
+            // 2b. When no explicit per-transfer target is known (possible post-restart
+            //     resume into a custom folder), probe remembered custom roots in
+            //     parallel with all mutexes dropped and a single tight total deadline
+            //     so an offline SMB/mapped drive never stalls transfers to Downloads.
+            let candidates = if existing_target.is_some() {
+                Vec::new()
+            } else {
+                self.snapshot_remembered_roots_to_probe(&preferred_save_to, &priors)
+            };
+            let mut remembered_match = None;
+            if !candidates.is_empty() {
+                let mut pending: std::collections::HashSet<std::path::PathBuf> =
+                    candidates.iter().cloned().collect();
+                let mut set = tokio::task::JoinSet::new();
+                for root in candidates {
+                    let Some(save_parent) = root.parent().map(std::path::Path::to_path_buf) else {
+                        pending.remove(&root);
+                        continue;
+                    };
+                    let root_for_probe = root.clone();
+                    let peer_s = peer_str.clone();
+                    let offer = offer_id.to_owned();
+                    set.spawn_blocking(move || {
+                        let found = !transfer::missing_mount_point(&save_parent)
+                            && transfer::is_real_staging_chain(
+                                &save_parent,
+                                &[transfer::INCOMING_STAGING_DIR, &peer_s, &offer],
+                            );
+                        let hit = found.then(|| (save_parent, root_for_probe.join(&peer_s).join(&offer)));
+                        (root_for_probe, hit)
+                    });
+                }
+                let deadline = tokio::time::Instant::now() + REMEMBERED_ROOT_PROBE_TIMEOUT;
+                while let Ok(Some(res)) = tokio::time::timeout_at(deadline, set.join_next()).await {
+                    if let Ok((probed_root, hit)) = res {
+                        pending.remove(&probed_root);
+                        if let Some((rem_save, rem_dir)) = hit {
+                            remembered_match = Some((
+                                rem_save,
+                                transfer::IncomingStaging { dir: rem_dir, on_destination: true },
+                            ));
+                            break;
+                        }
+                    }
+                }
+                if remembered_match.is_none() {
+                    for stuck_root in pending {
+                        tracing::debug!(
+                            path = %stuck_root.display(),
+                            "timed out probing remembered staging root; cooling down"
+                        );
+                        self.mark_staging_root_unresponsive(stuck_root);
+                    }
+                }
+            }
+
+            if let Some(found) = remembered_match {
+                found
+            } else {
+                // 2c. Legacy fallback partial or brand-new transfer on `preferred_save_to`.
+                let preferred = preferred_save_to.clone();
+                let fallback = fallback_root.clone();
+                let peer_s = peer_str.clone();
+                let offer = offer_id.to_owned();
+                tokio::task::spawn_blocking(move || -> std::io::Result<_> {
+                    let legacy = fallback.join(&peer_s).join(&offer);
+                    if transfer::is_real_staging_chain(&fallback, &[&peer_s, &offer]) {
+                        Ok((preferred, transfer::IncomingStaging { dir: legacy, on_destination: false }))
+                    } else {
+                        let chosen =
+                            transfer::choose_incoming_staging(&preferred, &fallback, &peer_s, &offer)?;
+                        Ok((preferred, chosen))
+                    }
+                })
+                .await
+                .map_err(std::io::Error::other)??
+            }
+        };
+
+        if staging.on_destination {
+            let shared = self.clone();
+            let root = save_to.join(transfer::INCOMING_STAGING_DIR);
+            let _ = tokio::task::spawn_blocking(move || shared.remember_staging_root(root)).await;
+        }
+
+        let now = std::time::Instant::now();
+        let mut map = lock(&self.incoming_targets);
+        map.retain(|_, t| now.duration_since(t.updated_at) < Duration::from_secs(24 * 60 * 60));
+        map.insert(
+            key,
+            IncomingTarget {
+                save_to: save_to.clone(),
+                staging_dir: Some(staging.dir.clone()),
+                on_destination: staging.on_destination,
+                updated_at: now,
+            },
+        );
+        Ok((save_to, staging))
+    }
+
+    /// Synchronous helper (used by unit tests) resolving and creating the save
+    /// folder and staging directory for `(peer, offer_id)` without holding any
+    /// mutex across filesystem I/O.
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(crate) fn prepare_incoming_staging(
+        &self,
+        peer: DeviceId,
+        offer_id: &str,
+    ) -> std::io::Result<(std::path::PathBuf, transfer::IncomingStaging)> {
+        let peer_str = peer.to_string();
+        let fallback_root = self.incoming_dir();
+        let key = (peer, offer_id.to_owned());
+        let existing_target = {
+            let map = lock(&self.incoming_targets);
+            map.get(&key).map(|t| (t.save_to.clone(), t.staging_dir.clone(), t.on_destination))
+        };
+
+        // 1. Resuming a transfer whose staging dir is already tracked and present
+        //    as a real (non-symlink/non-junction) directory.
+        if let Some((save_to, Some(dir), on_destination)) = &existing_target
+            && transfer::is_safe_staging_dir(dir)
+        {
+            if let Some(t) = lock(&self.incoming_targets).get_mut(&key) {
+                t.updated_at = std::time::Instant::now();
+            }
+            return Ok((
+                save_to.clone(),
+                transfer::IncomingStaging { dir: dir.clone(), on_destination: *on_destination },
+            ));
+        }
+
+        let preferred_save_to =
+            existing_target.as_ref().map(|(s, _, _)| s.clone()).unwrap_or_else(|| self.downloads_dir());
+
+        // 2. Resuming an existing partial folder on disk: preferred save folder,
+        //    any earlier downloads_dir from this session, remembered custom roots,
+        //    or legacy data_dir/incoming. Locks are dropped before any filesystem I/O.
+        let preferred_existing =
+            preferred_save_to.join(transfer::INCOMING_STAGING_DIR).join(&peer_str).join(offer_id);
+        let (save_to, staging) = if transfer::is_real_staging_chain(
+            &preferred_save_to,
+            &[transfer::INCOMING_STAGING_DIR, &peer_str, offer_id],
+        ) {
+            (preferred_save_to, transfer::IncomingStaging { dir: preferred_existing, on_destination: true })
+        } else {
+            let priors: Vec<std::path::PathBuf> = lock(&self.prior_downloads_dirs).clone();
+            let prior_match = priors.iter().find_map(|prior| {
+                (!transfer::missing_mount_point(prior)
+                    && transfer::is_real_staging_chain(
+                        prior,
+                        &[transfer::INCOMING_STAGING_DIR, &peer_str, offer_id],
+                    ))
+                .then(|| {
+                    (prior.clone(), prior.join(transfer::INCOMING_STAGING_DIR).join(&peer_str).join(offer_id))
+                })
+            });
+            if let Some((prior_save, prior_dir)) = prior_match {
+                (prior_save, transfer::IncomingStaging { dir: prior_dir, on_destination: true })
+            } else {
+                let remembered = self.snapshot_remembered_roots_to_probe(&preferred_save_to, &priors);
+                let remembered_match = remembered.iter().find_map(|root| {
+                    let save_parent = root.parent()?;
+                    (!transfer::missing_mount_point(save_parent)
+                        && transfer::is_real_staging_chain(
+                            save_parent,
+                            &[transfer::INCOMING_STAGING_DIR, &peer_str, offer_id],
+                        ))
+                    .then(|| (save_parent.to_path_buf(), root.join(&peer_str).join(offer_id)))
+                });
+                if let Some((rem_save, rem_dir)) = remembered_match {
+                    (rem_save, transfer::IncomingStaging { dir: rem_dir, on_destination: true })
+                } else {
+                    let legacy = fallback_root.join(&peer_str).join(offer_id);
+                    if transfer::is_real_staging_chain(&fallback_root, &[&peer_str, offer_id]) {
+                        (preferred_save_to, transfer::IncomingStaging { dir: legacy, on_destination: false })
+                    } else {
+                        // 3. Brand-new transfer: stage on the save folder's volume,
+                        //    falling back to data_dir/incoming if not writable.
+                        let chosen = transfer::choose_incoming_staging(
+                            &preferred_save_to,
+                            &fallback_root,
+                            &peer_str,
+                            offer_id,
+                        )?;
+                        (preferred_save_to, chosen)
+                    }
+                }
+            }
+        };
+
+        if staging.on_destination {
+            self.remember_staging_root(save_to.join(transfer::INCOMING_STAGING_DIR));
+        }
+
+        let now = std::time::Instant::now();
+        let mut map = lock(&self.incoming_targets);
+        map.retain(|_, t| now.duration_since(t.updated_at) < Duration::from_secs(24 * 60 * 60));
+        map.insert(
+            key,
+            IncomingTarget {
+                save_to: save_to.clone(),
+                staging_dir: Some(staging.dir.clone()),
+                on_destination: staging.on_destination,
+                updated_at: now,
+            },
+        );
+        Ok((save_to, staging))
+    }
+
+    pub(crate) fn clear_incoming_target(&self, peer: DeviceId, id: &str) {
+        lock(&self.incoming_targets).remove(&(peer, id.to_owned()));
+    }
+
+    /// Removes any partial staging directory for `(peer, id)` across the
+    /// tracked target, the current downloads folder, earlier downloads folders,
+    /// remembered custom roots, and the legacy `data_dir/incoming` fallback.
+    pub(crate) async fn remove_incoming_staging_for(&self, peer: DeviceId, id: &str) {
+        let mut dirs: Vec<std::path::PathBuf> = Vec::new();
+        if let Some(target) = lock(&self.incoming_targets).remove(&(peer, id.to_owned()))
+            && let Some(dir) = target.staging_dir
+        {
+            dirs.push(dir);
+        }
+        let peer_str = peer.to_string();
+        let downloads = self.downloads_dir();
+        dirs.push(downloads.join(transfer::INCOMING_STAGING_DIR).join(&peer_str).join(id));
+        let priors: Vec<std::path::PathBuf> = lock(&self.prior_downloads_dirs).clone();
+        for prior in &priors {
+            dirs.push(prior.join(transfer::INCOMING_STAGING_DIR).join(&peer_str).join(id));
+        }
+        // Clean local fallback before remembered custom roots so an offline
+        // remote share cannot delay removing a local partial.
+        dirs.push(self.incoming_dir().join(&peer_str).join(id));
+        for root in self.snapshot_remembered_roots_to_probe(&downloads, &priors) {
+            dirs.push(root.join(&peer_str).join(id));
+        }
+        let handle = tokio::task::spawn_blocking(move || {
+            for dir in dirs {
+                if let Some(staging_root) = dir.parent().and_then(std::path::Path::parent)
+                    && staging_root.file_name().is_some_and(|n| n == transfer::INCOMING_STAGING_DIR)
+                    && let Some(save_parent) = staging_root.parent()
+                    && transfer::missing_mount_point(save_parent)
+                {
+                    continue;
+                }
+                if transfer::is_safe_staging_dir(&dir) {
+                    transfer::remove_incoming_staging(&dir);
+                }
+            }
+        });
+        let _ = tokio::time::timeout(STARTUP_CLEAN_TIMEOUT, handle).await;
+    }
+
+    fn staging_roots_file(&self) -> std::path::PathBuf {
+        self.data_dir.join("incoming_roots.json")
+    }
+
+    fn write_staging_roots_atomic(&self, list: &[std::path::PathBuf]) {
+        let path = self.staging_roots_file();
+        let tmp = self.data_dir.join("incoming_roots.json.tmp");
+        if let Ok(bytes) = serde_json::to_vec(list)
+            && std::fs::write(&tmp, bytes).is_ok()
+            && std::fs::rename(&tmp, &path).is_err()
+        {
+            let _ = std::fs::remove_file(&tmp);
+        }
+    }
+
+    fn remember_staging_root(&self, root: std::path::PathBuf) {
+        if !root.is_absolute()
+            || !root.file_name().is_some_and(|n| n == transfer::INCOMING_STAGING_DIR)
+            || root.parent().is_none()
+        {
+            return;
+        }
+        let _io_guard = lock(&self.staging_roots_io_lock);
+        let snapshot: Option<Vec<std::path::PathBuf>> = {
+            let mut roots = lock(&self.remembered_staging_roots);
+            if roots.contains(&root) {
+                None
+            } else {
+                if roots.len() >= MAX_REMEMBERED_STAGING_ROOTS
+                    && let Some(old) = roots.iter().next().cloned()
+                {
+                    // Evict an arbitrary stale root to stay bounded.
+                    roots.remove(&old);
+                }
+                roots.insert(root);
+                Some(roots.iter().cloned().collect())
+            }
+        };
+        if let Some(list) = snapshot {
+            self.write_staging_roots_atomic(&list);
+        }
+    }
+
+    fn forget_staging_root(&self, root: &std::path::Path) {
+        let _io_guard = lock(&self.staging_roots_io_lock);
+        let snapshot: Option<Vec<std::path::PathBuf>> = {
+            let mut roots = lock(&self.remembered_staging_roots);
+            if roots.remove(root) { Some(roots.iter().cloned().collect()) } else { None }
+        };
+        if let Some(list) = snapshot {
+            self.write_staging_roots_atomic(&list);
+        }
+    }
+
+    fn has_active_incoming_transfers(&self) -> bool {
+        lock(&self.transfers)
+            .values()
+            .any(|ctrl| ctrl.direction == transfer::Direction::Incoming && ctrl.running)
     }
 
     /// Where staged files for the persistent outgoing send queue live until delivered or cancelled.
@@ -674,22 +1230,61 @@ impl Shared {
         );
     }
 
-    /// Waits for this incoming transfer's turn: one that's still running (its
-    /// connection just dropped, and it may still be writing) is told to stop,
-    /// and this returns once it has. Two receivers on one part file would
-    /// scramble it. The turn lasts as long as the returned guard.
-    pub(crate) async fn incoming_turn(self: &Arc<Self>, id: &str) -> transfer::IncomingTurn {
+    /// Waits for this incoming transfer's turn: one that's still running from
+    /// the same `peer` (its connection just dropped, and it may still be writing)
+    /// is told to stop, and this returns once it has. Two receivers on one part
+    /// file would scramble it. Keyed by `(peer, id)` so another paired device
+    /// cannot cancel this peer's turn. The turn lasts as long as the returned guard.
+    pub(crate) async fn incoming_turn(self: &Arc<Self>, peer: DeviceId, id: &str) -> transfer::IncomingTurn {
+        let key = (peer, id.to_owned());
         let (lock, stop) = {
             let mut turns = lock(&self.incoming_turns);
             let entry = turns
-                .entry(id.to_owned())
+                .entry(key.clone())
                 .or_insert_with(|| (Arc::new(tokio::sync::Mutex::new(())), CancellationToken::new()));
             entry.1.cancel();
             entry.1 = CancellationToken::new();
             (entry.0.clone(), entry.1.clone())
         };
         let held = lock.lock_owned().await;
-        transfer::IncomingTurn { shared: self.clone(), id: id.to_owned(), stop, held: Some(held) }
+        transfer::IncomingTurn { shared: self.clone(), key, stop, held: Some(held) }
+    }
+
+    /// Returns `true` when `id` is already tracked in `transfers` for a
+    /// different peer (including the LocalSend `DeviceId([0; 32])` sentinel),
+    /// so a second peer reusing the same `offer_id` cannot clobber or cancel
+    /// the owner's transfer.
+    pub(crate) fn is_transfer_owned_by_other_peer(&self, id: &str, peer: DeviceId) -> bool {
+        lock(&self.transfers).get(id).is_some_and(|ctrl| ctrl.peer != peer)
+    }
+
+    /// Registers an incoming transfer control entry for `(id, peer)`, returning
+    /// `None` if `id` is already owned by another peer.
+    pub(crate) fn try_register_incoming_transfer(
+        &self,
+        id: &str,
+        peer: DeviceId,
+        cancel: CancellationToken,
+    ) -> Option<tokio::sync::watch::Receiver<bool>> {
+        let mut map = lock(&self.transfers);
+        if map.get(id).is_some_and(|ctrl| ctrl.peer != peer) {
+            return None;
+        }
+        let (paused, rx) = tokio::sync::watch::channel(false);
+        map.insert(
+            id.to_owned(),
+            TransferControl {
+                cancel,
+                paused,
+                peer,
+                direction: transfer::Direction::Incoming,
+                paused_transfer: None,
+                running: true,
+                last: None,
+                early_resume: None,
+            },
+        );
+        Some(rx)
     }
 
     pub(crate) fn register_transfer_control(
@@ -775,15 +1370,20 @@ impl Shared {
     pub(crate) fn incoming_attempt_ended(
         &self,
         id: &str,
+        peer: DeviceId,
         transfer: &transfer::Transfer,
         cancel: &CancellationToken,
     ) -> bool {
         let mut map = lock(&self.transfers);
         if cancel.is_cancelled() {
-            map.remove(id);
+            if map.get(id).is_some_and(|ctrl| ctrl.peer == peer) {
+                map.remove(id);
+            }
             return false;
         }
-        if let Some(ctrl) = map.get_mut(id) {
+        if let Some(ctrl) = map.get_mut(id)
+            && ctrl.peer == peer
+        {
             ctrl.running = false;
             ctrl.last = Some(transfer.clone());
             if transfer.state == transfer::TransferState::Paused {
@@ -844,11 +1444,7 @@ impl Shared {
             paused.or_else(|| self.unfinished_incoming(id).filter(|t| t.device == peer))
         };
         if !found_active {
-            let dir = self.incoming_dir().join(peer.to_string()).join(id);
-            let _ = tokio::fs::remove_dir_all(&dir).await;
-            if let Some(parent) = dir.parent() {
-                let _ = tokio::fs::remove_dir(parent).await;
-            }
+            self.remove_incoming_staging_for(peer, id).await;
         }
         if let Some(mut t) = paused {
             t.state = transfer::TransferState::Cancelled;
@@ -956,11 +1552,7 @@ impl Shared {
                 let id_owned = id.to_owned();
                 self.runtime.spawn(async move {
                     if was_paused && direction == transfer::Direction::Incoming {
-                        let dir = shared.incoming_dir().join(peer.to_string()).join(&id_owned);
-                        let _ = tokio::fs::remove_dir_all(&dir).await;
-                        if let Some(parent) = dir.parent() {
-                            let _ = tokio::fs::remove_dir(parent).await;
-                        }
+                        shared.remove_incoming_staging_for(peer, &id_owned).await;
                     }
                     if let Some(session) = shared.session(&peer)
                         && let Ok(env) = Envelope::new(
@@ -980,6 +1572,13 @@ impl Shared {
 
     pub fn unregister_transfer(&self, id: &str) {
         lock(&self.transfers).remove(id);
+    }
+
+    pub(crate) fn unregister_incoming_transfer(&self, id: &str, peer: DeviceId) {
+        let mut map = lock(&self.transfers);
+        if map.get(id).is_some_and(|ctrl| ctrl.peer == peer) {
+            map.remove(id);
+        }
     }
 
     /// Every connected device's session.
@@ -3078,6 +3677,13 @@ impl Node {
             downloads_dir: std::sync::RwLock::new(
                 config.downloads_dir.clone().unwrap_or_else(|| config.data_dir.join("received")),
             ),
+            incoming_targets: Mutex::new(HashMap::new()),
+            pending_photo_fetches: Mutex::new(HashMap::new()),
+            pending_photo_notify: Arc::new(Notify::new()),
+            remembered_staging_roots: Mutex::new(load_remembered_staging_roots(&config.data_dir)),
+            unresponsive_staging_roots: Mutex::new(HashMap::new()),
+            staging_roots_io_lock: Mutex::new(()),
+            prior_downloads_dirs: Mutex::new(Vec::new()),
             transfers: Mutex::new(HashMap::new()),
             runtime: tokio::runtime::Handle::current(),
             away_switch: tokio::sync::Mutex::new(()),
@@ -3085,11 +3691,54 @@ impl Node {
             pin_first_path,
         });
 
-        // Old partial transfers go before anything here can receive: the sweep
-        // removes a peer's folder it finds empty, and running alongside a
-        // receive it could take one that receive had just made, failing it.
+        // Clean local app-data `incoming/` synchronously before accepting
+        // sessions. Clean `downloads_dir/.nectarlink-incoming` with a bounded
+        // timeout so an offline mapped network drive never stalls `Node::start`,
+        // and sweep any other remembered custom staging roots asynchronously.
         let incoming = shared.incoming_dir();
-        let _ = tokio::task::spawn_blocking(move || transfer::clean_incoming(&incoming)).await;
+        let _ = tokio::task::spawn_blocking(move || {
+            transfer::clean_incoming(&incoming);
+        })
+        .await;
+
+        let dest_incoming = shared.downloads_dir().join(transfer::INCOMING_STAGING_DIR);
+        let dest_for_clean = dest_incoming.clone();
+        let dest_clean = tokio::task::spawn_blocking(move || {
+            transfer::clean_incoming(&dest_for_clean);
+        });
+        if tokio::time::timeout(STARTUP_CLEAN_TIMEOUT, dest_clean).await.is_err() {
+            tracing::debug!(
+                path = %dest_incoming.display(),
+                "timed out waiting for downloads_dir staging cleanup; continuing startup"
+            );
+        }
+
+        let extra_roots: Vec<std::path::PathBuf> =
+            lock(&shared.remembered_staging_roots).iter().filter(|r| **r != dest_incoming).cloned().collect();
+        for root in extra_roots {
+            let shared_bg = shared.clone();
+            tokio::spawn(async move {
+                let root_for_timeout = root.clone();
+                let shared_for_block = shared_bg.clone();
+                let handle = tokio::task::spawn_blocking(move || {
+                    if root.parent().is_some_and(transfer::missing_mount_point) {
+                        return;
+                    }
+                    transfer::clean_incoming_then(&root, || {
+                        // Re-check existence under `staging_lock_for(&root)` so a
+                        // concurrent transfer cannot recreate `.nectarlink-incoming`
+                        // between sweeping and forgetting it, while never forgetting
+                        // an unplugged removable drive.
+                        if root.parent().is_some_and(std::path::Path::exists) && !root.exists() {
+                            shared_for_block.forget_staging_root(&root);
+                        }
+                    });
+                });
+                if tokio::time::timeout(STARTUP_CLEAN_TIMEOUT, handle).await.is_err() {
+                    shared_bg.mark_staging_root_unresponsive(root_for_timeout);
+                }
+            });
+        }
 
         if shared.internet_on() {
             add_internet_lookups(&shared)?;
@@ -3238,7 +3887,26 @@ impl Node {
     /// Where received files go from now on. Transfers already under way keep
     /// the folder they started with.
     pub fn set_downloads_dir(&self, dir: std::path::PathBuf) {
-        *self.shared.downloads_dir.write().unwrap_or_else(|e| e.into_inner()) = dir;
+        let prev = {
+            let mut guard = self.shared.downloads_dir.write().unwrap_or_else(|e| e.into_inner());
+            if *guard == dir {
+                return;
+            }
+            std::mem::replace(&mut *guard, dir.clone())
+        };
+        {
+            let mut priors = lock(&self.shared.prior_downloads_dirs);
+            if !priors.contains(&prev) {
+                priors.push(prev);
+                if priors.len() > 16 {
+                    priors.remove(0);
+                }
+            }
+        }
+        let dest_incoming = dir.join(transfer::INCOMING_STAGING_DIR);
+        if !self.shared.has_active_incoming_transfers() {
+            self.shared.runtime.spawn_blocking(move || transfer::clean_incoming(&dest_incoming));
+        }
     }
 
     /// Where received files go now.
@@ -5745,6 +6413,18 @@ impl Node {
         crate::photos::fetch_many(&self.shared, &session, ids).await
     }
 
+    /// Like [`fetch_photos`](Self::fetch_photos), saving directly into `save_to`
+    /// so partial files are staged and space-checked on `save_to`'s drive.
+    pub async fn fetch_photos_to(
+        &self,
+        peer: DeviceId,
+        ids: Vec<String>,
+        save_to: std::path::PathBuf,
+    ) -> Result<String> {
+        let session = self.connected(&peer)?;
+        crate::photos::fetch_many_to(&self.shared, &session, ids, Some(save_to)).await
+    }
+
     /// Like [`fetch_photos`](Self::fetch_photos), for a backup: the files are
     /// saved as usual, but the transfer leaves nothing in the Timeline.
     pub async fn fetch_photos_quietly(&self, peer: DeviceId, ids: Vec<String>) -> Result<String> {
@@ -5752,10 +6432,22 @@ impl Node {
         crate::photos::fetch_quietly(&self.shared, &session, ids).await
     }
 
+    /// Like [`fetch_photos_quietly`](Self::fetch_photos_quietly), saving
+    /// directly into `save_to` so partial files stay on `save_to`'s drive.
+    pub async fn fetch_photos_quietly_to(
+        &self,
+        peer: DeviceId,
+        ids: Vec<String>,
+        save_to: std::path::PathBuf,
+    ) -> Result<String> {
+        let session = self.connected(&peer)?;
+        crate::photos::fetch_quietly_to(&self.shared, &session, ids, Some(save_to)).await
+    }
+
     /// Keeps a transfer started by [`fetch_photos_quietly`](Self::fetch_photos_quietly)
     /// quiet after a restart, when it resumes.
-    pub fn keep_transfer_quiet(&self, transfer_id: &str) {
-        crate::transfer::mark_quiet_transfer(&self.shared, transfer_id);
+    pub fn keep_transfer_quiet(&self, peer: DeviceId, transfer_id: &str) {
+        crate::transfer::mark_quiet_transfer(&self.shared, peer, transfer_id);
     }
 
     // ---- Unlock the PC with the phone (ADR 0009, docs/protocol/unlock.md) ----
@@ -8702,11 +9394,12 @@ mod away_tests {
         let node = node(&dir, false).await;
         let shared = node.shared.clone();
 
-        let first = shared.incoming_turn("t1").await;
+        const PEER: DeviceId = DeviceId([0x11; 32]);
+        let first = shared.incoming_turn(PEER, "t1").await;
         assert!(!first.stop.is_cancelled());
         let waiting = {
             let shared = shared.clone();
-            tokio::spawn(async move { shared.incoming_turn("t1").await })
+            tokio::spawn(async move { shared.incoming_turn(PEER, "t1").await })
         };
 
         // The old attempt is told to stop, and the new one doesn't start until it has.
@@ -8715,7 +9408,8 @@ mod away_tests {
         assert!(!waiting.is_finished(), "two attempts on one part file");
 
         // Another transfer isn't held up by it.
-        let other = tokio::time::timeout(Duration::from_secs(5), shared.incoming_turn("t2")).await.unwrap();
+        let other =
+            tokio::time::timeout(Duration::from_secs(5), shared.incoming_turn(PEER, "t2")).await.unwrap();
         drop(other);
 
         drop(first);
@@ -9200,7 +9894,7 @@ mod stuck_incoming_tests {
         shared.emit(NodeEvent::Transfer(shown(id, TransferState::Running)));
         let t = shown(id, state);
         shared.emit(NodeEvent::Transfer(t.clone()));
-        assert!(shared.incoming_attempt_ended(id, &t, &cancel));
+        assert!(shared.incoming_attempt_ended(id, SENDER, &t, &cancel));
         cancel
     }
 
@@ -9257,6 +9951,335 @@ mod stuck_incoming_tests {
         assert!(!has_record(&node, "t1"));
         assert!(cancel.is_cancelled());
         assert!(gone(&partial).await, "what arrived is removed");
+        node.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn incoming_staging_keeps_original_folder_across_downloads_dir_change_and_custom_target() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let node = node(&dir).await;
+        let first_dir = dir.path().join("drive-d");
+        let second_dir = dir.path().join("drive-e");
+        std::fs::create_dir_all(&first_dir).unwrap();
+        std::fs::create_dir_all(&second_dir).unwrap();
+
+        node.set_downloads_dir(first_dir.clone());
+        let (save1, staging1) = node.shared.prepare_incoming_staging(SENDER, "offer-mid").unwrap();
+        assert_eq!(save1, first_dir);
+        assert!(staging1.on_destination);
+        assert!(staging1.dir.starts_with(first_dir.join(transfer::INCOMING_STAGING_DIR)));
+        std::fs::write(staging1.dir.join("0.part"), b"partial").unwrap();
+
+        // User changes save folder mid-transfer; resuming `offer-mid` keeps `first_dir` and its `.part`.
+        node.set_downloads_dir(second_dir.clone());
+        let (save_resumed, staging_resumed) =
+            node.shared.prepare_incoming_staging(SENDER, "offer-mid").unwrap();
+        assert_eq!(save_resumed, first_dir);
+        assert_eq!(staging_resumed.dir, staging1.dir);
+        assert!(staging_resumed.dir.join("0.part").exists());
+
+        // A new transfer uses the new `second_dir`.
+        let (save_new, staging_new) = node.shared.prepare_incoming_staging(SENDER, "offer-new").unwrap();
+        assert_eq!(save_new, second_dir);
+        assert!(staging_new.on_destination);
+        assert!(staging_new.dir.starts_with(second_dir.join(transfer::INCOMING_STAGING_DIR)));
+
+        // Custom per-transfer target (Photos > Save to PC) stages on that target's volume.
+        let custom_dir = dir.path().join("photos-custom");
+        std::fs::create_dir_all(&custom_dir).unwrap();
+        node.shared.set_incoming_save_to(SENDER, "offer-photo", custom_dir.clone());
+        let (save_photo, staging_photo) =
+            node.shared.prepare_incoming_staging(SENDER, "offer-photo").unwrap();
+        assert_eq!(save_photo, custom_dir);
+        assert!(staging_photo.on_destination);
+        assert!(staging_photo.dir.starts_with(custom_dir.join(transfer::INCOMING_STAGING_DIR)));
+
+        // Cancellation cleans up staging in the original folder even after `set_downloads_dir`.
+        node.shared.remove_incoming_staging_for(SENDER, "offer-mid").await;
+        assert!(!staging1.dir.exists());
+
+        node.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn incoming_targets_are_isolated_by_peer_and_wait_for_pending_photo_target() {
+        const OTHER_PEER: DeviceId = DeviceId([0x44; 32]);
+
+        let dir = tempfile::TempDir::new().unwrap();
+        let node = node(&dir).await;
+        let dir_a = dir.path().join("peer-a");
+        let dir_b = dir.path().join("peer-b");
+        std::fs::create_dir_all(&dir_a).unwrap();
+        std::fs::create_dir_all(&dir_b).unwrap();
+
+        // Peer A gets a custom save folder for `shared-offer`; Peer B cannot claim it.
+        node.shared.set_incoming_save_to(SENDER, "shared-offer", dir_a.clone());
+        let (save_a, staging_a) = node.shared.prepare_incoming_staging(SENDER, "shared-offer").unwrap();
+        assert_eq!(save_a, dir_a);
+        std::fs::write(staging_a.dir.join("0.part"), b"peer-a-data").unwrap();
+
+        // Peer B sending cancel or preparing the same offer ID must NOT touch Peer A's staging.
+        node.shared.cancel_transfer_from_peer("shared-offer", OTHER_PEER).await;
+        assert!(staging_a.dir.join("0.part").exists(), "Peer B cancel must not delete Peer A's staging");
+
+        node.shared.set_incoming_save_to(OTHER_PEER, "shared-offer", dir_b.clone());
+        let (save_b, staging_b) = node.shared.prepare_incoming_staging(OTHER_PEER, "shared-offer").unwrap();
+        assert_eq!(save_b, dir_b);
+        assert_ne!(staging_a.dir, staging_b.dir);
+        assert!(staging_a.dir.join("0.part").exists());
+
+        // An early `FILES_OFFER` arriving while `PHOTOS_GET` is in-flight waits for `set_incoming_save_to`.
+        let custom_photo = dir.path().join("photo-custom");
+        std::fs::create_dir_all(&custom_photo).unwrap();
+        let pending_guard = node.shared.begin_pending_photo_fetch(SENDER);
+        let shared_rx = node.shared.clone();
+        let waiter = tokio::spawn(async move {
+            shared_rx.wait_for_pending_photo_target(SENDER, "photo-race").await;
+            shared_rx.prepare_incoming_staging(SENDER, "photo-race").unwrap()
+        });
+        tokio::time::sleep(Duration::from_millis(40)).await;
+        node.shared.set_incoming_save_to(SENDER, "photo-race", custom_photo.clone());
+        drop(pending_guard);
+
+        let (resolved_save, resolved_staging) = waiter.await.unwrap();
+        assert_eq!(resolved_save, custom_photo);
+        assert!(resolved_staging.on_destination);
+        assert!(resolved_staging.dir.starts_with(custom_photo.join(transfer::INCOMING_STAGING_DIR)));
+
+        node.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn remembered_staging_roots_survive_unplugged_drives_and_resume_after_restart() {
+        let data_dir = tempfile::TempDir::new().unwrap();
+        let custom_dir = data_dir.path().join("backup-volume");
+        std::fs::create_dir_all(&custom_dir).unwrap();
+        let unplugged_parent = data_dir.path().join("unplugged-volume");
+        let unplugged_root = unplugged_parent.join(transfer::INCOMING_STAGING_DIR);
+
+        // First run: stage a custom-folder transfer and persist an unplugged root alongside an invalid entry.
+        {
+            let first = node(&data_dir).await;
+            first.shared.set_incoming_save_to(SENDER, "offer-restart", custom_dir.clone());
+            let (save, staging) = first.shared.prepare_incoming_staging(SENDER, "offer-restart").unwrap();
+            assert_eq!(save, custom_dir);
+            std::fs::write(staging.dir.join("0.part"), b"halfway").unwrap();
+            first.shared.remember_staging_root(unplugged_root.clone());
+
+            // Also inject a bogus non-`.nectarlink-incoming` path on disk to verify load validation.
+            let roots_path = data_dir.path().join("incoming_roots.json");
+            let mut raw: Vec<std::path::PathBuf> =
+                serde_json::from_slice(&std::fs::read(&roots_path).unwrap()).unwrap();
+            raw.push(data_dir.path().join("not-a-staging-root"));
+            std::fs::write(&roots_path, serde_json::to_vec(&raw).unwrap()).unwrap();
+            first.shutdown().await;
+        }
+
+        // Second run (restart): fresh in-memory maps, loaded only from `incoming_roots.json`.
+        let second = node(&data_dir).await;
+        // Let startup background root sweeps finish.
+        tokio::time::sleep(Duration::from_millis(80)).await;
+        {
+            let loaded = lock(&second.shared.remembered_staging_roots);
+            assert!(
+                loaded.contains(&unplugged_root),
+                "root on an unplugged drive must not be forgotten on startup"
+            );
+            assert!(
+                !loaded.contains(&data_dir.path().join("not-a-staging-root")),
+                "invalid non-.nectarlink-incoming path must be ignored on load"
+            );
+        }
+
+        // Resuming `offer-restart` after restart finds its partial in `custom_dir` (not `downloads_dir`).
+        let (resumed_save, resumed_staging) =
+            second.shared.prepare_incoming_staging(SENDER, "offer-restart").unwrap();
+        assert_eq!(resumed_save, custom_dir);
+        assert!(resumed_staging.on_destination);
+        assert_eq!(std::fs::read(resumed_staging.dir.join("0.part")).unwrap(), b"halfway");
+
+        // Cancelling after clearing in-memory targets still finds and removes the partial via remembered roots.
+        second.shared.clear_incoming_target(SENDER, "offer-restart");
+        second.shared.remove_incoming_staging_for(SENDER, "offer-restart").await;
+        assert!(!resumed_staging.dir.exists());
+
+        second.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn peer_isolation_covers_incoming_turns_transfer_control_and_photo_quiet_marks() {
+        const OTHER_PEER: DeviceId = DeviceId([0x55; 32]);
+
+        let dir = tempfile::TempDir::new().unwrap();
+        let node = node(&dir).await;
+        let shared = &node.shared;
+
+        // 1. `incoming_turns` is peer-isolated: Peer B's turn does not cancel Peer A's turn.
+        let turn_a = shared.incoming_turn(SENDER, "col-1").await;
+        let turn_b = tokio::time::timeout(Duration::from_secs(2), shared.incoming_turn(OTHER_PEER, "col-1"))
+            .await
+            .expect("different peer should not block on Peer A's turn");
+        assert!(!turn_a.stop.is_cancelled(), "Peer B must not cancel Peer A's incoming turn");
+        drop(turn_b);
+        drop(turn_a);
+
+        // 2. `transfers` rejects a second peer reusing an active incoming offer ID.
+        let cancel_a = CancellationToken::new();
+        assert!(shared.try_register_incoming_transfer("col-2", SENDER, cancel_a.clone()).is_some());
+        assert!(shared.is_transfer_owned_by_other_peer("col-2", OTHER_PEER));
+        assert!(
+            shared.try_register_incoming_transfer("col-2", OTHER_PEER, CancellationToken::new()).is_none()
+        );
+        shared.unregister_incoming_transfer("col-2", OTHER_PEER);
+        assert!(has_record(&node, "col-2"), "Peer B must not unregister Peer A's transfer");
+        shared.unregister_incoming_transfer("col-2", SENDER);
+        assert!(!has_record(&node, "col-2"));
+
+        // 3. `PHOTO_TRANSFERS` and `QUIET_TRANSFERS` are peer-isolated.
+        transfer::mark_photo_transfer(shared, SENDER, "col-photo");
+        assert!(!transfer::take_photo_transfer(OTHER_PEER, "col-photo"));
+        assert!(transfer::take_photo_transfer(SENDER, "col-photo"));
+
+        transfer::mark_quiet_transfer(shared, SENDER, "col-quiet");
+        assert!(!transfer::take_quiet_transfer(OTHER_PEER, "col-quiet"));
+        assert!(transfer::take_quiet_transfer(SENDER, "col-quiet"));
+
+        node.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn paused_resume_accept_write_failure_preserves_control_and_cancel_cleans_up() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let node = node(&dir).await;
+        let partial = part_dir(&node, "t-write-fail");
+        let _cancel = attempt_ended(&node, "t-write-fail", TransferState::Paused);
+        assert!(!lock(&node.shared.transfers)["t-write-fail"].running);
+
+        // 1. A failed `FILES_ACCEPT` write during resume must leave the prior
+        //    `Paused` TransferControl and its `.part` file intact so resume/cancel still work.
+        let res = transfer::accept_and_register_incoming(
+            &node.shared,
+            SENDER,
+            "t-write-fail",
+            &partial,
+            &[7],
+            async { Err::<(), ()>(()) },
+        )
+        .await;
+        assert_eq!(res.err(), Some(transfer::AcceptIncomingError::WriteFailed));
+        assert!(has_record(&node, "t-write-fail"), "paused control must survive failed ACCEPT write");
+        assert!(!lock(&node.shared.transfers)["t-write-fail"].running);
+        assert!(partial.join("0.part").exists(), "partial data must stay on disk");
+
+        // Resume still finds the preserved Paused record instead of becoming a no-op.
+        node.resume_transfer("t-write-fail");
+        assert!(lock(&node.shared.transfers)["t-write-fail"].paused_transfer.is_some());
+
+        // 2. If Cancel lands while `write_frame(ACCEPT)` is in flight and the write
+        //    then fails, Cancel emits `Cancelled`, removes the staging dir, and the
+        //    failing receive leaves no stuck control entry behind.
+        let mut events = node.events();
+        let write_started = Arc::new(tokio::sync::Notify::new());
+        let release_write = Arc::new(tokio::sync::Notify::new());
+        let shared_rx = node.shared.clone();
+        let partial_rx = partial.clone();
+        let started_tx = write_started.clone();
+        let release_rx = release_write.clone();
+        let accept_task = tokio::spawn(async move {
+            transfer::accept_and_register_incoming(
+                &shared_rx,
+                SENDER,
+                "t-write-fail",
+                &partial_rx,
+                &[7],
+                async move {
+                    started_tx.notify_one();
+                    release_rx.notified().await;
+                    Err::<(), ()>(())
+                },
+            )
+            .await
+        });
+        write_started.notified().await;
+
+        node.cancel_transfer("t-write-fail");
+        assert_eq!(next_state(&mut events, "t-write-fail").await, Some(TransferState::Cancelled));
+        assert!(!has_record(&node, "t-write-fail"));
+        assert!(gone(&partial).await, "cancel during ACCEPT write must delete partials");
+
+        release_write.notify_one();
+        let task_res = accept_task.await.unwrap();
+        assert_eq!(task_res.err(), Some(transfer::AcceptIncomingError::WriteFailed));
+        assert!(!has_record(&node, "t-write-fail"), "failed ACCEPT write must not leave a stuck row");
+
+        node.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn localsend_sentinel_transfer_is_isolated_from_remote_peers() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let node = node(&dir).await;
+        let shared = &node.shared;
+
+        // LocalSend registers transfers under the `DeviceId([0; 32])` sentinel.
+        // No remote peer may hijack, end, or unregister that transfer ID.
+        let ls_cancel = CancellationToken::new();
+        shared.register_transfer("ls-sentinel-1", ls_cancel.clone());
+        assert!(shared.is_transfer_owned_by_other_peer("ls-sentinel-1", SENDER));
+        assert!(
+            shared
+                .try_register_incoming_transfer("ls-sentinel-1", SENDER, CancellationToken::new())
+                .is_none()
+        );
+        let t = shown("ls-sentinel-1", TransferState::Paused);
+        // A remote peer's attempt ending leaves the LocalSend record alone (its
+        // return value only tells that attempt whether it was cancelled).
+        let _ = shared.incoming_attempt_ended("ls-sentinel-1", SENDER, &t, &CancellationToken::new());
+        let _ = shared.incoming_attempt_ended("ls-sentinel-1", SENDER, &t, &ls_cancel);
+        shared.unregister_incoming_transfer("ls-sentinel-1", SENDER);
+        assert!(
+            has_record(&node, "ls-sentinel-1"),
+            "remote peer must not remove LocalSend sentinel transfer"
+        );
+
+        shared.unregister_transfer("ls-sentinel-1");
+        assert!(!has_record(&node, "ls-sentinel-1"));
+
+        node.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn prepare_incoming_staging_async_skips_unresponsive_roots_and_resumes_from_remembered_root() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let node = node(&dir).await;
+        let custom_dir = dir.path().join("custom-share");
+        let root = custom_dir.join(transfer::INCOMING_STAGING_DIR);
+        let partial_dir = root.join(SENDER.to_string()).join("offer-async-resume");
+        std::fs::create_dir_all(&partial_dir).unwrap();
+        std::fs::write(partial_dir.join("0.part"), b"saved").unwrap();
+        node.shared.remember_staging_root(root.clone());
+
+        // When cooled down as unresponsive, brand-new/unknown probes skip this root
+        // and fall back to the default downloads folder without probing it.
+        node.shared.mark_staging_root_unresponsive(root.clone());
+        let (save_skipped, staging_skipped) =
+            node.shared.prepare_incoming_staging_async(SENDER, "offer-async-resume").await.unwrap();
+        assert_eq!(save_skipped, node.shared.downloads_dir());
+        assert_ne!(staging_skipped.dir, partial_dir);
+
+        // Once cooldown clears (and target isn't cached), async staging resumes from
+        // the remembered custom root without holding `remembered_staging_roots` during I/O.
+        node.shared.clear_incoming_target(SENDER, "offer-async-resume");
+        node.shared.remove_incoming_staging_for(SENDER, "offer-async-resume").await;
+        std::fs::create_dir_all(&partial_dir).unwrap();
+        std::fs::write(partial_dir.join("0.part"), b"saved").unwrap();
+        lock(&node.shared.unresponsive_staging_roots).clear();
+        let (save_resumed, staging_resumed) =
+            node.shared.prepare_incoming_staging_async(SENDER, "offer-async-resume").await.unwrap();
+        assert_eq!(save_resumed, custom_dir);
+        assert_eq!(staging_resumed.dir, partial_dir);
+        assert!(staging_resumed.on_destination);
+
         node.shutdown().await;
     }
 
@@ -9391,7 +10414,7 @@ mod stuck_incoming_tests {
         assert_eq!(next_state(&mut events, "t10").await, None);
         assert!(has_record(&node, "t10"));
         // It was already stopping as paused: told to report the cancel instead.
-        assert!(!shared.incoming_attempt_ended("t10", &shown("t10", TransferState::Paused), &cancel));
+        assert!(!shared.incoming_attempt_ended("t10", SENDER, &shown("t10", TransferState::Paused), &cancel));
         assert!(!has_record(&node, "t10"));
         node.shutdown().await;
     }
@@ -9631,40 +10654,43 @@ mod photo_mark_tests {
 
     #[tokio::test]
     async fn a_photo_marked_before_it_finishes_is_taken_as_a_photo() {
+        const PHONE: DeviceId = DeviceId([7; 32]);
         let dir = tempfile::tempdir().unwrap();
         let node = node(&dir).await;
-        mark_photo_transfer(&node.shared, "photo-before");
-        assert!(take_photo_transfer("photo-before"));
+        mark_photo_transfer(&node.shared, PHONE, "photo-before");
+        assert!(take_photo_transfer(PHONE, "photo-before"));
         node.shutdown().await;
     }
 
     #[tokio::test]
     async fn a_photo_marked_after_it_was_recorded_becomes_a_photo() {
+        const PHONE: DeviceId = DeviceId([7; 32]);
         let dir = tempfile::tempdir().unwrap();
         let node = node(&dir).await;
-        assert!(!take_photo_transfer("photo-after"));
+        assert!(!take_photo_transfer(PHONE, "photo-after"));
         let row = record_file(&node, "photo-after");
-        catch_late_photo_mark(&node.shared, "photo-after");
-        mark_photo_transfer(&node.shared, "photo-after");
+        catch_late_photo_mark(&node.shared, PHONE, "photo-after");
+        mark_photo_transfer(&node.shared, PHONE, "photo-after");
         assert_eq!(kind(&node, row), crate::TimelineKind::Photo);
-        assert!(!take_photo_transfer("photo-after"), "the mark outlived the entry it changed");
+        assert!(!take_photo_transfer(PHONE, "photo-after"), "the mark outlived the entry it changed");
         node.shutdown().await;
     }
 
     #[tokio::test]
     async fn a_photo_marked_between_choosing_the_kind_and_recording_becomes_a_photo() {
+        const PHONE: DeviceId = DeviceId([7; 32]);
         let dir = tempfile::tempdir().unwrap();
         let node = node(&dir).await;
         // The receiver chooses the kind before the mark is there...
-        assert!(!take_photo_transfer("photo-between"));
+        assert!(!take_photo_transfer(PHONE, "photo-between"));
         // ...the mark comes in before the entry does...
-        mark_photo_transfer(&node.shared, "photo-between");
+        mark_photo_transfer(&node.shared, PHONE, "photo-between");
         // ...and the receiver records a file, then looks again.
         let row = record_file(&node, "photo-between");
         assert_eq!(kind(&node, row), crate::TimelineKind::File);
-        catch_late_photo_mark(&node.shared, "photo-between");
+        catch_late_photo_mark(&node.shared, PHONE, "photo-between");
         assert_eq!(kind(&node, row), crate::TimelineKind::Photo);
-        assert!(!take_photo_transfer("photo-between"), "the mark outlived the entry it changed");
+        assert!(!take_photo_transfer(PHONE, "photo-between"), "the mark outlived the entry it changed");
         node.shutdown().await;
     }
 }

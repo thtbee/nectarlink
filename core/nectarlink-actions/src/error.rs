@@ -117,7 +117,7 @@ impl From<nectarlink_core::Error> for ActionError {
             E::Unsupported => ActionError::new(Code::Unsupported, "The device doesn't support this."),
             E::NotFound => ActionError::new(Code::NotFound, "It no longer exists."),
             E::TooLarge => ActionError::invalid("It's too large to send."),
-            E::QueueFull(m) => ActionError::new(Code::RateLimited, m),
+            E::QueueFull(err) => ActionError::new(Code::RateLimited, err.to_string()),
             other => ActionError::internal(other.to_string()),
         }
     }

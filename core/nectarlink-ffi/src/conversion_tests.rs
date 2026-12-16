@@ -586,7 +586,38 @@ fn every_core_error_maps_to_the_variant_the_app_acts_on() {
         (E::Unsupported, N::Unsupported),
         (E::NotFound, N::NotFound),
         (E::TooLarge, N::TooLarge),
-        (E::QueueFull("10 waiting".into()), N::QueueFull { reason: "10 waiting".into() }),
+        (
+            E::QueueFull(core::QueueFullError {
+                kind: core::QueueFullKind::BytesLimit,
+                requested: 12_000,
+                used: 3_000,
+                limit: 10_000,
+            }),
+            N::QueueFull { kind: QueueFullKind::BytesLimit, requested: 12_000, used: 3_000, limit: 10_000 },
+        ),
+        (
+            E::QueueFull(core::QueueFullError {
+                kind: core::QueueFullKind::TooManyItems,
+                requested: 1,
+                used: 200,
+                limit: 200,
+            }),
+            N::QueueFull { kind: QueueFullKind::TooManyItems, requested: 1, used: 200, limit: 200 },
+        ),
+        (
+            E::QueueFull(core::QueueFullError {
+                kind: core::QueueFullKind::ClipboardImageTooLarge,
+                requested: 60_000_000,
+                used: 0,
+                limit: 52_428_800,
+            }),
+            N::QueueFull {
+                kind: QueueFullKind::ClipboardImageTooLarge,
+                requested: 60_000_000,
+                used: 0,
+                limit: 52_428_800,
+            },
+        ),
         (E::NotPairing, N::NotPairing),
         (E::InvalidPairingLink(not_a_link), N::InvalidPairingLink),
         (E::Network("reset".into()), N::Network { reason: "reset".into() }),

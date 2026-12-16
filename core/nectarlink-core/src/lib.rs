@@ -100,7 +100,7 @@ pub use deck::{
     is_valid_shortcut, is_valid_snippet,
 };
 pub use diag_ask::{PeerLog, PeerPart};
-pub use error::{Error, Result, Side};
+pub use error::{Error, QueueFullError, QueueFullKind, Result, Side};
 pub use events::{
     ConnectionPath, DiscoveredDevice, LinkState, NodeEvent, PairedDevice, PairingEvent, PairingFailure,
 };
@@ -250,8 +250,9 @@ pub use timeline::{
 };
 pub use traffic::KindTraffic as LinkTraffic;
 pub use transfer::{
-    Direction, FileSource, OutgoingFile, RECORDER, RecordingMarker, Transfer, TransferFailure, TransferState,
-    mark_from_elsewhere, outgoing_paths, safe_file_name, save_received, storable_name,
+    Direction, FileSource, INCOMING_STAGING_DIR, OutgoingFile, RECORDER, RecordingMarker, Transfer,
+    TransferFailure, TransferState, incoming_staging_sub_dir, mark_from_elsewhere, outgoing_paths,
+    safe_file_name, save_received, storable_name,
 };
 pub use usb::{DEFAULT_ADB_ADDR, DEFAULT_USB_PORT, USB_PORT_COUNT};
 pub use wallpaper::Wallpaper;

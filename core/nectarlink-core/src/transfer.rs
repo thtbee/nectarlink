@@ -251,6 +251,10 @@ pub enum FileSource {
     /// An open file (e.g. a descriptor the Android app got for a shared
     /// item). Must be seekable for resuming.
     File(std::fs::File),
+    /// A platform content reference (e.g. an Android `content://` URI with a
+    /// persisted read permission), opened on demand via [`crate::Platform::open_uri`]
+    /// at send time without copying into `queue_staging`.
+    Uri(String),
 }
 
 /// A file name the spec allows, from whatever the sender has.
@@ -396,24 +400,25 @@ impl Reporter {
     }
 }
 
-static PHOTO_TRANSFERS: std::sync::Mutex<Option<std::collections::HashMap<String, Instant>>> =
+static PHOTO_TRANSFERS: std::sync::Mutex<Option<std::collections::HashMap<(DeviceId, String), Instant>>> =
     std::sync::Mutex::new(None);
 
-/// Marks an incoming transfer ID as a requested photo transfer (`photos.get`).
-/// An entry already recorded for it (the transfer finished before this)
-/// becomes a photo. The mark goes in first, as [`mark_quiet_transfer`]'s does,
-/// so a transfer finishing meanwhile sees one or the other.
-pub(crate) fn mark_photo_transfer(shared: &Shared, transfer_id: &str) {
+/// Marks an incoming transfer `(peer, transfer_id)` as a requested photo
+/// transfer (`photos.get`). An entry already recorded for it (the transfer
+/// finished before this) becomes a photo. The mark goes in first, as
+/// [`mark_quiet_transfer`]'s does, so a transfer finishing meanwhile sees one
+/// or the other.
+pub(crate) fn mark_photo_transfer(shared: &Shared, peer: DeviceId, transfer_id: &str) {
     let now = Instant::now();
     {
         let mut guard = PHOTO_TRANSFERS.lock().unwrap_or_else(|e| e.into_inner());
         let map = guard.get_or_insert_with(std::collections::HashMap::new);
         map.retain(|_, t| now.duration_since(*t) < RETRY_FOR);
-        map.insert(transfer_id.to_owned(), now);
+        map.insert((peer, transfer_id.to_owned()), now);
     }
     if shared.store.update_timeline_kind_by_ref(transfer_id, crate::TimelineKind::Photo).unwrap_or(false) {
         // It had finished already, so nothing will take the mark.
-        take_photo_transfer(transfer_id);
+        take_photo_transfer(peer, transfer_id);
         shared.emit(NodeEvent::TimelineChanged);
     }
 }
@@ -421,50 +426,50 @@ pub(crate) fn mark_photo_transfer(shared: &Shared, transfer_id: &str) {
 /// After a finished transfer was recorded as a file: makes it a photo if its
 /// `photos.get` mark came in after the kind was chosen but before the entry
 /// was there for [`mark_photo_transfer`] to change.
-pub(crate) fn catch_late_photo_mark(shared: &Shared, transfer_id: &str) {
-    if take_photo_transfer(transfer_id)
+pub(crate) fn catch_late_photo_mark(shared: &Shared, peer: DeviceId, transfer_id: &str) {
+    if take_photo_transfer(peer, transfer_id)
         && shared.store.update_timeline_kind_by_ref(transfer_id, crate::TimelineKind::Photo).unwrap_or(false)
     {
         shared.emit(NodeEvent::TimelineChanged);
     }
 }
 
-static QUIET_TRANSFERS: std::sync::Mutex<Option<std::collections::HashMap<String, Instant>>> =
+static QUIET_TRANSFERS: std::sync::Mutex<Option<std::collections::HashMap<(DeviceId, String), Instant>>> =
     std::sync::Mutex::new(None);
 
-/// Marks an incoming transfer as quiet: it's saved like any other, but leaves
-/// nothing in the Timeline (a photo backup's downloads). An entry already
-/// recorded for it (the transfer finished before this) is removed.
-pub(crate) fn mark_quiet_transfer(shared: &Shared, transfer_id: &str) {
+/// Marks an incoming transfer `(peer, transfer_id)` as quiet: it's saved like
+/// any other, but leaves nothing in the Timeline (a photo backup's downloads).
+/// An entry already recorded for it (the transfer finished before this) is removed.
+pub(crate) fn mark_quiet_transfer(shared: &Shared, peer: DeviceId, transfer_id: &str) {
     let now = Instant::now();
     {
         let mut guard = QUIET_TRANSFERS.lock().unwrap_or_else(|e| e.into_inner());
         let map = guard.get_or_insert_with(std::collections::HashMap::new);
         map.retain(|_, t| now.duration_since(*t) < RETRY_FOR);
-        map.insert(transfer_id.to_owned(), now);
+        map.insert((peer, transfer_id.to_owned()), now);
     }
     if shared.store.delete_timeline_by_ref(transfer_id).unwrap_or(false) {
         // It had finished already, so nothing will take the mark.
-        take_quiet_transfer(transfer_id);
+        take_quiet_transfer(peer, transfer_id);
         shared.emit(NodeEvent::TimelineChanged);
     }
 }
 
 /// Whether a transfer that just finished was quiet, forgetting it. A failed
 /// one stays marked: it resumes under the same ID.
-fn take_quiet_transfer(transfer_id: &str) -> bool {
+pub(crate) fn take_quiet_transfer(peer: DeviceId, transfer_id: &str) -> bool {
     let now = Instant::now();
     QUIET_TRANSFERS.lock().unwrap_or_else(|e| e.into_inner()).as_mut().is_some_and(|map| {
         map.retain(|_, t| now.duration_since(*t) < RETRY_FOR);
-        map.remove(transfer_id).is_some()
+        map.remove(&(peer, transfer_id.to_owned())).is_some()
     })
 }
 
-pub(crate) fn take_photo_transfer(transfer_id: &str) -> bool {
+pub(crate) fn take_photo_transfer(peer: DeviceId, transfer_id: &str) -> bool {
     let now = Instant::now();
     PHOTO_TRANSFERS.lock().unwrap_or_else(|e| e.into_inner()).as_mut().is_some_and(|map| {
         map.retain(|_, t| now.duration_since(*t) < RETRY_FOR);
-        map.remove(transfer_id).is_some()
+        map.remove(&(peer, transfer_id.to_owned())).is_some()
     })
 }
 
@@ -533,13 +538,17 @@ pub(crate) async fn send_share(
     enqueue_outgoing(shared, peer, files, false, Vec::new(), Arrival::Share).await
 }
 
-/// Starts sending photos requested via `photos.get`.
+/// Starts sending photos requested via `photos.get`. Returns the transfer ID
+/// and a one-shot gate that the caller fires once `photos.sending` has been
+/// sent on the control stream, so `FILES_OFFER` doesn't overtake it.
 pub(crate) async fn send_photos_files(
     shared: &Arc<Shared>,
     peer: DeviceId,
     files: Vec<OutgoingFile>,
-) -> Result<String> {
-    send_inner(shared, peer, files, false, true, Vec::new(), false).await
+) -> Result<(String, tokio::sync::oneshot::Sender<()>)> {
+    let (ready_tx, ready_rx) = tokio::sync::oneshot::channel();
+    let id = send_inner(shared, peer, files, false, true, Vec::new(), false, Some(ready_rx)).await?;
+    Ok((id, ready_tx))
 }
 
 /// Starts sending a voice recording and its markers (`docs/protocol/recorder.md`);
@@ -600,12 +609,15 @@ pub(crate) fn outgoing_target_path(path: &Path, folder: Option<&str>) -> String 
 fn prepare_outgoing(
     files: Vec<OutgoingFile>,
     stage_dir: &Path,
-) -> std::io::Result<(Vec<crate::QueuedFileSpec>, Vec<FileEntry>)> {
+    platform: &dyn crate::Platform,
+    max_staged_bytes: Option<u64>,
+) -> Result<(Vec<crate::QueuedFileSpec>, Vec<FileEntry>)> {
     use std::io::{Read, Seek, SeekFrom, Write};
     let mut specs = Vec::with_capacity(files.len());
     let mut entries = Vec::with_capacity(files.len());
     // One copy buffer for every open file in the list.
     let mut buf: Vec<u8> = Vec::new();
+    let mut staged_so_far: u64 = 0;
     for (idx, file) in files.into_iter().enumerate() {
         let clean_name = safe_file_name(&file.name);
         let spec = match file.source {
@@ -613,6 +625,23 @@ fn prepare_outgoing(
                 let meta = std::fs::File::open(&path)?.metadata()?;
                 crate::QueuedFileSpec {
                     path,
+                    uri: None,
+                    name: clean_name.clone(),
+                    folder: file.folder.clone(),
+                    size: meta.len(),
+                    mtime_ms: crate::file_mtime_ms(&meta),
+                    staged: false,
+                    blake3: None,
+                }
+            }
+            FileSource::Uri(uri) => {
+                let opened = platform
+                    .open_uri(&uri)
+                    .map_err(|e| std::io::Error::new(std::io::ErrorKind::NotFound, e))?;
+                let meta = opened.metadata()?;
+                crate::QueuedFileSpec {
+                    path: PathBuf::new(),
+                    uri: Some(uri),
                     name: clean_name.clone(),
                     folder: file.folder.clone(),
                     size: meta.len(),
@@ -637,8 +666,19 @@ fn prepare_outgoing(
                         Ok(0) => break,
                         Ok(n) => n,
                         Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
-                        Err(e) => return Err(e),
+                        Err(e) => return Err(e.into()),
                     };
+                    staged_so_far = staged_so_far.saturating_add(n as u64);
+                    if let Some(budget) = max_staged_bytes
+                        && staged_so_far > budget
+                    {
+                        return Err(Error::QueueFull(crate::QueueFullError {
+                            kind: crate::QueueFullKind::BytesLimit,
+                            requested: staged_so_far,
+                            used: crate::MAX_QUEUE_ACTIVE_BYTES.saturating_sub(budget),
+                            limit: crate::MAX_QUEUE_ACTIVE_BYTES,
+                        }));
+                    }
                     hasher.update(&buf[..n]);
                     dst.write_all(&buf[..n])?;
                 }
@@ -646,6 +686,7 @@ fn prepare_outgoing(
                 let meta = dst.metadata()?;
                 crate::QueuedFileSpec {
                     path: stage_path,
+                    uri: None,
                     name: clean_name.clone(),
                     folder: file.folder.clone(),
                     size: meta.len(),
@@ -699,15 +740,46 @@ async fn enqueue_outgoing(
     if files.iter().any(|file| file.folder.as_deref().is_some_and(|f| !is_valid_folder(f))) {
         return Err(Error::Protocol("invalid folder name".into()));
     }
+    let queue_kind = if recording {
+        crate::QueueKind::Recording
+    } else if arrival == Arrival::Open
+        && files.len() == 1
+        && files[0].folder.is_none()
+        && crate::handoff::is_safe_handoff_document(&safe_file_name(&files[0].name))
+    {
+        crate::QueueKind::HandoffDocument
+    } else if files.iter().any(|f| f.folder.is_some()) {
+        crate::QueueKind::Folder
+    } else {
+        crate::QueueKind::Files
+    };
+    // Check queue capacity BEFORE copying any FileSource::File bytes to disk,
+    // so an over-cap selection fails immediately without wasting phone storage.
+    let estimated_staged_bytes: u64 = files
+        .iter()
+        .filter_map(|f| match &f.source {
+            FileSource::File(file) => file.metadata().ok().map(|m| m.len()),
+            FileSource::Path(_) | FileSource::Uri(_) => None,
+        })
+        .fold(0u64, u64::saturating_add);
+    let remaining_budget = shared.store.check_queue_capacity(queue_kind, estimated_staged_bytes)?;
     // One blocking task for the whole list: a hop per file added up for a
     // folder of thousands.
     let stage_dir = shared.queue_staging_dir().join(&id);
-    let prepared = tokio::task::spawn_blocking(move || prepare_outgoing(files, &stage_dir)).await;
+    let platform = shared.platform.clone();
+    let prepared = tokio::task::spawn_blocking(move || {
+        prepare_outgoing(files, &stage_dir, platform.as_ref(), Some(remaining_budget))
+    })
+    .await;
     let (specs, entries) = match prepared {
         Ok(Ok(prepared)) => prepared,
+        Ok(Err(Error::QueueFull(err))) => {
+            cleanup_staging_id(shared, &id);
+            return Err(crate::store::record_queue_full(queue_kind, err));
+        }
         Ok(Err(e)) => {
             cleanup_staging_id(shared, &id);
-            return Err(e.into());
+            return Err(e);
         }
         Err(e) => {
             cleanup_staging_id(shared, &id);
@@ -854,9 +926,10 @@ pub(crate) async fn deliver_queued_files(
     }
 
     let specs_to_verify = specs.clone();
+    let platform_for_verify = shared.platform.clone();
     let verify_err = tokio::task::spawn_blocking(move || {
         for spec in &specs_to_verify {
-            if let Err(reason) = spec.verify_integrity() {
+            if let Err(reason) = spec.verify_integrity_with(platform_for_verify.as_ref()) {
                 return Some(reason);
             }
         }
@@ -891,15 +964,20 @@ pub(crate) async fn deliver_queued_files(
 
     let mut source_targets: Vec<String> = Vec::new();
     for spec in specs.iter().filter(|spec| !spec.staged) {
-        let target = outgoing_target_path(&spec.path, spec.folder.as_deref());
-        if !source_targets.contains(&target) {
+        let target = if let Some(ref uri) = spec.uri {
+            if spec.folder.is_none() { uri.clone() } else { String::new() }
+        } else {
+            outgoing_target_path(&spec.path, spec.folder.as_deref())
+        };
+        if !target.is_empty() && !source_targets.contains(&target) {
             source_targets.push(target);
         }
     }
     // Every digest goes in the offer, so it's all read before the first byte
     // moves: several files at once, and a large one on several threads.
     let to_hash = specs.clone();
-    let hashed = tokio::task::spawn_blocking(move || hash_queued(&to_hash))
+    let platform_for_hash = shared.platform.clone();
+    let hashed = tokio::task::spawn_blocking(move || hash_queued(&to_hash, platform_for_hash.as_ref()))
         .await
         .unwrap_or_else(|_| Err("Cannot read source files".into()));
     let digests = match hashed {
@@ -924,7 +1002,11 @@ pub(crate) async fn deliver_queued_files(
                 folder: spec.folder.clone(),
                 blake3: Some(digest),
             };
-            (entry, OutgoingDataSource::Path(spec.path.clone()))
+            let source = match &spec.uri {
+                Some(uri) => OutgoingDataSource::Uri(uri.clone()),
+                None => OutgoingDataSource::Path(spec.path.clone()),
+            };
+            (entry, source)
         })
         .collect();
 
@@ -1124,6 +1206,7 @@ pub(crate) async fn deliver_queued_files(
     shared.unregister_transfer(&item.id);
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn send_inner(
     shared: &Arc<Shared>,
     peer: DeviceId,
@@ -1132,6 +1215,7 @@ async fn send_inner(
     is_photo: bool,
     markers: Vec<RecordingMarker>,
     open_on_arrival: bool,
+    start_after: Option<tokio::sync::oneshot::Receiver<()>>,
 ) -> Result<String> {
     if files.is_empty() || files.len() > files::MAX_FILES || (recording && files.len() != 1) {
         return Err(Error::Protocol("send between 1 and 5000 files".into()));
@@ -1174,6 +1258,24 @@ async fn send_inner(
                     .await
                     .map_err(|e| Error::Internal(e.to_string()))??;
                 (size, digest, OutgoingDataSource::File(tokio::fs::File::from_std(handle)))
+            }
+            FileSource::Uri(uri) => {
+                if file.folder.is_none() && !source_targets.contains(&uri) {
+                    source_targets.push(uri.clone());
+                }
+                let platform = shared.platform.clone();
+                let uri_to_hash = uri.clone();
+                let (size, digest) =
+                    tokio::task::spawn_blocking(move || -> std::io::Result<(u64, String)> {
+                        let handle = platform
+                            .open_uri(&uri_to_hash)
+                            .map_err(|e| std::io::Error::new(std::io::ErrorKind::NotFound, e))?;
+                        let (_handle, size, digest) = hash_whole_file(handle)?;
+                        Ok((size, digest))
+                    })
+                    .await
+                    .map_err(|e| Error::Internal(e.to_string()))??;
+                (size, digest, OutgoingDataSource::Uri(uri))
             }
         };
         let entry =
@@ -1238,10 +1340,13 @@ async fn send_inner(
     let mut reporter = Reporter::new(shared.clone(), transfer);
     reporter.set(TransferState::Waiting);
     tokio::spawn(async move {
-        if is_photo {
-            // Let the `photos.sending` reply go out on the control stream first
-            // so the requester can tag the transfer ID before it finishes.
-            tokio::task::yield_now().await;
+        if let Some(ready) = start_after {
+            // Wait until `photos.sending` has gone out on the control stream
+            // before opening the QUIC file stream (`FILES_OFFER`).
+            if ready.await.is_err() {
+                reporter.shared.unregister_transfer(&reporter.transfer.id);
+                return;
+            }
         }
         let state = send_until_done(&mut reporter, opened, &cancel, &mut pause_rx).await;
         if matches!(state, TransferState::Done { .. }) {
@@ -1268,11 +1373,13 @@ async fn send_inner(
 enum OutgoingDataSource {
     Path(PathBuf),
     File(tokio::fs::File),
+    Uri(String),
 }
 
 enum ReadSource {
     Path(PathBuf),
     File(std::fs::File),
+    Uri(String, Arc<dyn crate::Platform>),
 }
 
 enum Attempt {
@@ -1456,6 +1563,7 @@ async fn attempt(
                 };
                 ReadSource::File(clone.into_std().await)
             }
+            OutgoingDataSource::Uri(uri) => ReadSource::Uri(uri.clone(), reporter.shared.platform.clone()),
         };
         plan.push((read_source, start, entry.size - start));
     }
@@ -1856,12 +1964,22 @@ fn hash_range(
 /// Each queued file's size and digest, in order, several files at once; the
 /// first that can't be read says why. A staged copy's digest is the one taken
 /// while it was made (its size and time were checked before this).
-fn hash_queued(specs: &[crate::QueuedFileSpec]) -> std::result::Result<Vec<(u64, String)>, String> {
+fn hash_queued(
+    specs: &[crate::QueuedFileSpec],
+    platform: &dyn crate::Platform,
+) -> std::result::Result<Vec<(u64, String)>, String> {
     let one = |spec: &crate::QueuedFileSpec, threads: usize| -> std::result::Result<(u64, String), String> {
         if spec.staged
             && let Some(digest) = &spec.blake3
         {
             return Ok((spec.size, digest.clone()));
+        }
+        if let Some(uri) = spec.uri.as_deref() {
+            let file = platform
+                .open_uri(uri)
+                .map_err(|_| format!("File was deleted before sending: {}", spec.name))?;
+            return hash_file(&file, None, threads)
+                .map_err(|_| format!("Cannot read source file: {}", spec.name));
         }
         let file = std::fs::File::open(&spec.path)
             .map_err(|_| format!("File was deleted before sending: {}", spec.name))?;
@@ -1930,7 +2048,11 @@ fn received_lengths(dir: &Path, files: &[FileEntry]) -> Vec<u64> {
         .enumerate()
         .map(|(i, file)| {
             let path = dir.join(format!("{i}.part"));
-            let len = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+            let len = std::fs::symlink_metadata(&path)
+                .ok()
+                .filter(|m| m.is_file() && !is_symlink_or_redirect_path(&path, m))
+                .map(|m| m.len())
+                .unwrap_or(0);
             match &file.blake3 {
                 Some(expected) if len == file.size && file.size > 0 => {
                     let matches = hash_path(&path, hash_threads())
@@ -1946,7 +2068,7 @@ fn received_lengths(dir: &Path, files: &[FileEntry]) -> Vec<u64> {
 /// Holds an incoming transfer's turn on its part files (`Shared::incoming_turn`).
 pub(crate) struct IncomingTurn {
     pub(crate) shared: Arc<Shared>,
-    pub(crate) id: String,
+    pub(crate) key: (DeviceId, String),
     /// Fires when a newer attempt at this transfer arrives.
     pub(crate) stop: CancellationToken,
     pub(crate) held: Option<tokio::sync::OwnedMutexGuard<()>>,
@@ -1957,10 +2079,67 @@ impl Drop for IncomingTurn {
         let mut turns = self.shared.incoming_turns.lock().unwrap_or_else(|e| e.into_inner());
         self.held = None;
         // Nobody else holds or waits for it: the entry can go.
-        if turns.get(&self.id).is_some_and(|(lock, _)| Arc::strong_count(lock) == 1) {
-            turns.remove(&self.id);
+        if turns.get(&self.key).is_some_and(|(lock, _)| Arc::strong_count(lock) == 1) {
+            turns.remove(&self.key);
         }
     }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum AcceptIncomingError {
+    /// Another peer already owns `offer_id` before `ACCEPT` is sent.
+    IdInUseBeforeAccept,
+    /// Another peer registered `offer_id` while `ACCEPT` was in flight.
+    IdInUseAfterAccept,
+    /// Writing `ACCEPT` failed; any prior `Paused`/`Waiting` control entry and
+    /// existing partials are left intact.
+    WriteFailed,
+}
+
+async fn cleanup_empty_incoming_staging(
+    shared: &Shared,
+    peer: DeviceId,
+    offer_id: &str,
+    dir: &Path,
+    have: &[u64],
+) {
+    if have.iter().all(|&n| n == 0) {
+        let dir = dir.to_path_buf();
+        let _ = tokio::task::spawn_blocking(move || remove_incoming_staging(&dir)).await;
+        shared.clear_incoming_target(peer, offer_id);
+    }
+}
+
+/// Checks other-peer ownership, sends `FILES_ACCEPT`, and registers the
+/// incoming transfer only after `ACCEPT` is written. Leaving registration
+/// until after `write_accept` ensures a failed resume write never clobbers or
+/// deletes a prior `Paused` / `Waiting` `TransferControl`, and a concurrent
+/// local cancel during `write_accept` emits `Cancelled` cleanly.
+pub(crate) async fn accept_and_register_incoming<F, E>(
+    shared: &Shared,
+    peer: DeviceId,
+    offer_id: &str,
+    dir: &Path,
+    have: &[u64],
+    write_accept: F,
+) -> std::result::Result<(CancellationToken, tokio::sync::watch::Receiver<bool>), AcceptIncomingError>
+where
+    F: std::future::Future<Output = std::result::Result<(), E>>,
+{
+    if shared.is_transfer_owned_by_other_peer(offer_id, peer) {
+        cleanup_empty_incoming_staging(shared, peer, offer_id, dir, have).await;
+        return Err(AcceptIncomingError::IdInUseBeforeAccept);
+    }
+    if write_accept.await.is_err() {
+        cleanup_empty_incoming_staging(shared, peer, offer_id, dir, have).await;
+        return Err(AcceptIncomingError::WriteFailed);
+    }
+    let cancel = CancellationToken::new();
+    let Some(pause_rx) = shared.try_register_incoming_transfer(offer_id, peer, cancel.clone()) else {
+        cleanup_empty_incoming_staging(shared, peer, offer_id, dir, have).await;
+        return Err(AcceptIncomingError::IdInUseAfterAccept);
+    };
+    Ok((cancel, pause_rx))
 }
 
 async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut recv: RecvStream) {
@@ -1983,38 +2162,81 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
     } else if !shared.toggle_on(&peer, TOGGLE) {
         return refuse(&mut send, ErrorCode::Denied, "files are off for this device").await;
     }
-    let dir = shared.incoming_dir().join(peer.to_string()).join(&offer.id);
-    if let Err(e) = tokio::fs::create_dir_all(&dir).await {
-        tracing::warn!(error = %e, "can't store incoming files");
-        return refuse(&mut send, ErrorCode::Internal, "can't store files").await;
+    if shared.is_transfer_owned_by_other_peer(&offer.id, peer) {
+        return refuse(&mut send, ErrorCode::BadMessage, "transfer id already in use").await;
     }
+    let turn = shared.incoming_turn(peer, &offer.id).await;
+    shared.wait_for_pending_photo_target(peer, &offer.id).await;
+    let (save_to, staging) = match shared.prepare_incoming_staging_async(peer, &offer.id).await {
+        Ok(pair) => pair,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            tracing::warn!(error = %e, "destination folder is unavailable for incoming files");
+            return refuse(&mut send, ErrorCode::Internal, "destination folder is unavailable").await;
+        }
+        Err(e) => {
+            tracing::warn!(error = %e, "can't store incoming files");
+            return refuse(&mut send, ErrorCode::Internal, "can't store files").await;
+        }
+    };
+    let dir = staging.dir.clone();
     let part = |i: usize| dir.join(format!("{i}.part"));
-    // Before looking at what's on disk: the attempt before this one may still be writing.
-    let turn = shared.incoming_turn(&offer.id).await;
     let have = {
         let (dir, files) = (dir.clone(), offer.files.clone());
         tokio::task::spawn_blocking(move || received_lengths(&dir, &files))
             .await
             .unwrap_or_else(|_| vec![0; offer.files.len()])
     };
-    // What's still to come has to fit where it's received and where it's
-    // saved; a transfer that runs out of room partway helps nobody. The
-    // sender reads Busy as "not enough space" (TransferFailure::NoSpace).
+    // What's still to come has to fit on the drive actually holding it (and the
+    // destination drive as well when staging fell back to `data_dir/incoming`).
+    // The sender reads Busy as "not enough space" (TransferFailure::NoSpace).
     let to_come = offer.total_size().saturating_sub(have.iter().sum());
-    let fits = |at: &Path| free_space(at).is_none_or(|free| free >= to_come.saturating_add(SPACE_MARGIN));
-    // Read once: the files go where they started even if the folder changes meanwhile.
-    let save_to = shared.downloads_dir();
-    if !fits(&dir) || !fits(&save_to) {
-        tracing::warn!(bytes = to_come, "not enough space for incoming files");
+    let (staging_free, dest_free) = {
+        let dir = dir.clone();
+        let save = save_to.clone();
+        let on_dest = staging.on_destination;
+        tokio::task::spawn_blocking(move || {
+            let s_free = free_space(&dir);
+            let d_free = if on_dest { s_free } else { free_space(&save) };
+            (s_free, d_free)
+        })
+        .await
+        .unwrap_or((None, None))
+    };
+    if !has_space_for_incoming(staging_free, dest_free, staging.on_destination, to_come) {
+        cleanup_empty_incoming_staging(&shared, peer, &offer.id, &dir, &have).await;
+        tracing::warn!(
+            bytes = to_come,
+            on_destination = staging.on_destination,
+            "not enough space for incoming files"
+        );
         return refuse(&mut send, ErrorCode::Busy, "not enough space").await;
     }
-    let Ok(accept) = Envelope::new(files::ACCEPT, &FilesAccept { have: have.clone() }) else { return };
-    if write_frame(&mut send, &accept.to_cbor()).await.is_err() {
+    let Ok(accept) = Envelope::new(files::ACCEPT, &FilesAccept { have: have.clone() }) else {
+        cleanup_empty_incoming_staging(&shared, peer, &offer.id, &dir, &have).await;
         return;
-    }
-
-    let cancel = CancellationToken::new();
-    let mut pause_rx = shared.register_transfer_control(&offer.id, peer, Direction::Incoming, cancel.clone());
+    };
+    let accept_bytes = accept.to_cbor();
+    let accept_result = accept_and_register_incoming(
+        &shared,
+        peer,
+        &offer.id,
+        &dir,
+        &have,
+        write_frame(&mut send, &accept_bytes),
+    )
+    .await;
+    let (cancel, mut pause_rx) = match accept_result {
+        Ok(pair) => pair,
+        Err(AcceptIncomingError::IdInUseBeforeAccept) => {
+            return refuse(&mut send, ErrorCode::BadMessage, "transfer id already in use").await;
+        }
+        Err(AcceptIncomingError::IdInUseAfterAccept) => {
+            let _ = send.reset(VarInt::from_u32(files::CANCELLED));
+            let _ = recv.stop(VarInt::from_u32(files::CANCELLED));
+            return;
+        }
+        Err(AcceptIncomingError::WriteFailed) => return,
+    };
     let open_on_arrival = offer.open_on_arrival
         && !offer.recording
         && offer.files.len() == 1
@@ -2056,15 +2278,16 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
             let _ = send.reset(VarInt::from_u32(files::PAUSED));
             TransferState::Paused
         }
-        Ok(()) => match store(save_to, &offer, &part, &dir).await {
+        Ok(()) => match store(save_to.clone(), &offer, &part, &dir).await {
             Ok(saved) => {
+                shared.clear_incoming_target(peer, &offer.id);
                 let _ = write_frame(&mut send, &Envelope::empty(files::DONE).to_cbor()).await;
                 let _ = send.finish();
                 // Let the confirmation reach the sender before the stream goes.
                 let _ = tokio::time::timeout(Duration::from_secs(2), send.stopped()).await;
                 let kind = if offer.recording {
                     crate::TimelineKind::Recording
-                } else if take_photo_transfer(&offer.id) {
+                } else if take_photo_transfer(peer, &offer.id) {
                     crate::TimelineKind::Photo
                 } else {
                     crate::TimelineKind::File
@@ -2081,7 +2304,7 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
                 };
                 let target =
                     saved.iter().map(|p| p.to_string_lossy().into_owned()).collect::<Vec<_>>().join("\n");
-                if !take_quiet_transfer(&offer.id) {
+                if !take_quiet_transfer(peer, &offer.id) {
                     let _ = shared.record_timeline(crate::timeline::NewTimelineEntry {
                         kind,
                         device_id: peer,
@@ -2096,25 +2319,32 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
                         ref_id: Some(offer.id.clone()),
                     });
                     if kind == crate::TimelineKind::File {
-                        catch_late_photo_mark(&shared, &offer.id);
+                        catch_late_photo_mark(&shared, peer, &offer.id);
                     }
                 }
                 TransferState::Done { saved }
             }
             Err(e) => {
                 tracing::warn!(error = %e, "can't save received files");
-                refuse(&mut send, ErrorCode::Internal, "can't save files").await;
-                TransferState::Failed(TransferFailure::Other(format!("can't save: {}", e.kind())))
+                if is_missing_volume_error(&save_to, &e) {
+                    shared.clear_incoming_target(peer, &offer.id);
+                    let dir = dir.clone();
+                    let _ = tokio::task::spawn_blocking(move || remove_incoming_staging(&dir)).await;
+                    refuse(&mut send, ErrorCode::Internal, "destination folder is unavailable").await;
+                    TransferState::Failed(TransferFailure::Other("destination folder is unavailable".into()))
+                } else {
+                    refuse(&mut send, ErrorCode::Internal, "can't save files").await;
+                    TransferState::Failed(TransferFailure::Other(format!("can't save: {}", e.kind())))
+                }
             }
         },
         Err(state) => {
             if state == TransferState::Cancelled {
-                let _ = take_photo_transfer(&offer.id);
-                let _ = take_quiet_transfer(&offer.id);
-                let _ = tokio::fs::remove_dir_all(&dir).await;
-                if let Some(parent) = dir.parent() {
-                    let _ = tokio::fs::remove_dir(parent).await;
-                }
+                let _ = take_photo_transfer(peer, &offer.id);
+                let _ = take_quiet_transfer(peer, &offer.id);
+                shared.clear_incoming_target(peer, &offer.id);
+                let dir = dir.clone();
+                let _ = tokio::task::spawn_blocking(move || remove_incoming_staging(&dir)).await;
             }
             state
         }
@@ -2123,22 +2353,21 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
         // Shown first: a cancel from here on is reported after it, below or
         // by the cancel itself.
         reporter.set(state);
-        if shared.incoming_attempt_ended(&offer.id, &reporter.transfer, &cancel) {
+        if shared.incoming_attempt_ended(&offer.id, peer, &reporter.transfer, &cancel) {
             return;
         }
         // Cancelled while this attempt was stopping: the cancel left it to
         // this attempt to report, and to remove what arrived.
-        let _ = take_photo_transfer(&offer.id);
-        let _ = take_quiet_transfer(&offer.id);
-        let _ = tokio::fs::remove_dir_all(&dir).await;
-        if let Some(parent) = dir.parent() {
-            let _ = tokio::fs::remove_dir(parent).await;
-        }
+        let _ = take_photo_transfer(peer, &offer.id);
+        let _ = take_quiet_transfer(peer, &offer.id);
+        shared.clear_incoming_target(peer, &offer.id);
+        let dir = dir.clone();
+        let _ = tokio::task::spawn_blocking(move || remove_incoming_staging(&dir)).await;
         reporter.set(TransferState::Cancelled);
         return;
     }
     reporter.set(state);
-    shared.unregister_transfer(&offer.id);
+    shared.unregister_incoming_transfer(&offer.id, peer);
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2161,6 +2390,14 @@ fn read_ahead(
                 }
             },
             ReadSource::File(f) => f,
+            ReadSource::Uri(uri, platform) => match platform.open_uri(&uri) {
+                Ok(f) => f,
+                Err(_) => {
+                    let failure = TransferFailure::Other("can't read a file".into());
+                    let _ = blocks.blocking_send(Err(failure));
+                    return;
+                }
+            },
         };
         while left > 0 {
             let mut block = vec![0u8; BLOCK.min(usize::try_from(left).unwrap_or(usize::MAX))];
@@ -2231,7 +2468,7 @@ impl PartWriter {
         spare: Option<Vec<u8>>,
     ) -> std::io::Result<PartWriter> {
         let file = tokio::task::spawn_blocking(move || {
-            let file = std::fs::OpenOptions::new().create(true).append(true).open(&path)?;
+            let file = open_safe_part_file(&path, false)?;
             if have < file.metadata()?.len() {
                 file.set_len(have)?;
             }
@@ -2459,10 +2696,7 @@ async fn store(
     let dir = dir.to_owned();
     tokio::task::spawn_blocking(move || {
         let saved = save_files(&target, &entries, parts)?;
-        let _ = std::fs::remove_dir_all(&dir);
-        if let Some(parent) = dir.parent() {
-            let _ = std::fs::remove_dir(parent);
-        }
+        remove_incoming_staging(&dir);
         Ok(saved)
     })
     .await
@@ -2601,26 +2835,636 @@ pub fn mark_from_elsewhere(path: &Path) {
     let _ = path;
 }
 
+/// Hidden folder inside the save directory where incoming partial transfers are
+/// staged on the same volume as the destination.
+pub const INCOMING_STAGING_DIR: &str = ".nectarlink-incoming";
+
+/// Chosen staging location for an incoming transfer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct IncomingStaging {
+    /// Directory holding this transfer's `.part` files (`<root>/<bucket>/<id>`).
+    pub dir: PathBuf,
+    /// `true` when `dir` lives inside the destination directory (same volume),
+    /// so only the destination drive's free space is checked and saving is a rename.
+    pub on_destination: bool,
+}
+
+/// Marks a staging directory hidden on Windows (on Unix the leading `.` hides it).
+#[cfg_attr(windows, allow(unsafe_code))]
+pub(crate) fn mark_hidden_dir(path: &Path) {
+    #[cfg(windows)]
+    {
+        use windows::{
+            Win32::Storage::FileSystem::{
+                FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_HIDDEN, FILE_FLAGS_AND_ATTRIBUTES,
+                SetFileAttributesW,
+            },
+            core::HSTRING,
+        };
+        // SAFETY: valid wide path string and Windows attribute bitmask.
+        let _ = unsafe {
+            SetFileAttributesW(
+                &HSTRING::from(path.as_os_str()),
+                FILE_FLAGS_AND_ATTRIBUTES(FILE_ATTRIBUTE_HIDDEN.0 | FILE_ATTRIBUTE_DIRECTORY.0),
+            )
+        };
+    }
+    #[cfg(not(windows))]
+    let _ = path;
+}
+
+/// `FILE_ATTRIBUTE_REPARSE_POINT` (`winnt.h`).
+#[cfg(windows)]
+const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
+
+/// Bit 29 of a Windows reparse tag (`IsReparseTagNameSurrogate`): set on
+/// symlinks (`0xA000_000C`), NTFS junctions/mount points (`0xA000_0003`), and
+/// other name-surrogate redirects; clear on filter-driver metadata tags like
+/// OneDrive / Cloud Files (`IO_REPARSE_TAG_CLOUD_*`, `0x9000_xxxx`) and DEDUP.
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+const REPARSE_TAG_NAME_SURROGATE_BIT: u32 = 0x2000_0000;
+/// WSL symlink (`IO_REPARSE_TAG_LX_SYMLINK`).
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+const IO_REPARSE_TAG_LX_SYMLINK: u32 = 0xA000_001D;
+/// UWP / MSIX app execution alias (`IO_REPARSE_TAG_APPEXECLINK`).
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+const IO_REPARSE_TAG_APPEXECLINK: u32 = 0x8000_001B;
+
+/// Returns `true` for Windows reparse tags that redirect path resolution
+/// (symlinks, NTFS directory junctions, volume mount points, WSL symlinks, and
+/// AppExecLinks), while permitting benign filter-driver metadata tags such as
+/// OneDrive / Cloud Files (`IO_REPARSE_TAG_CLOUD_*`) and `IO_REPARSE_TAG_DEDUP`.
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+pub(crate) fn is_redirecting_reparse_tag(tag: u32) -> bool {
+    (tag & REPARSE_TAG_NAME_SURROGATE_BIT) != 0
+        || tag == IO_REPARSE_TAG_LX_SYMLINK
+        || tag == IO_REPARSE_TAG_APPEXECLINK
+}
+
+#[cfg(windows)]
+#[allow(unsafe_code)]
+fn path_reparse_tag(path: &Path) -> Option<u32> {
+    use windows::{
+        Win32::{
+            Foundation::INVALID_HANDLE_VALUE,
+            Storage::FileSystem::{FindClose, FindFirstFileW, WIN32_FIND_DATAW},
+        },
+        core::HSTRING,
+    };
+    let mut find_data = WIN32_FIND_DATAW::default();
+    // SAFETY: `HSTRING` is NUL-terminated UTF-16 and `find_data` is a valid output struct.
+    let handle = unsafe { FindFirstFileW(&HSTRING::from(path.as_os_str()), &mut find_data) }.ok()?;
+    if handle == INVALID_HANDLE_VALUE {
+        return None;
+    }
+    // SAFETY: `handle` was returned by `FindFirstFileW`.
+    let _ = unsafe { FindClose(handle) };
+    Some(find_data.dwReserved0)
+}
+
+#[cfg(windows)]
+#[allow(unsafe_code)]
+fn file_reparse_tag(file: &std::fs::File) -> Option<u32> {
+    use std::os::windows::io::AsRawHandle;
+    use windows::Win32::{
+        Foundation::HANDLE,
+        Storage::FileSystem::{FILE_ATTRIBUTE_TAG_INFO, FileAttributeTagInfo, GetFileInformationByHandleEx},
+    };
+    let mut info = FILE_ATTRIBUTE_TAG_INFO::default();
+    // SAFETY: `file` owns a live HANDLE and `info` is a properly sized, aligned output struct.
+    let res = unsafe {
+        GetFileInformationByHandleEx(
+            HANDLE(file.as_raw_handle()),
+            FileAttributeTagInfo,
+            std::ptr::from_mut(&mut info).cast(),
+            std::mem::size_of::<FILE_ATTRIBUTE_TAG_INFO>() as u32,
+        )
+    };
+    res.ok().map(|()| info.ReparseTag)
+}
+
+/// Returns `true` when `path`/`meta` is a symlink or (on Windows) a
+/// path-redirecting reparse point (junction, mount point, WSL symlink,
+/// AppExecLink), while allowing benign OneDrive / Cloud Files placeholders.
+pub(crate) fn is_symlink_or_redirect_path(path: &Path, meta: &std::fs::Metadata) -> bool {
+    if meta.file_type().is_symlink() {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        if (meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) != 0 {
+            return path_reparse_tag(path).is_none_or(is_redirecting_reparse_tag);
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = path;
+    false
+}
+
+/// Returns `true` when an already-opened `file` handle is a symlink or (on
+/// Windows) a path-redirecting reparse point, failing closed if the tag cannot
+/// be queried.
+fn is_symlink_or_redirect_file(file: &std::fs::File, meta: &std::fs::Metadata) -> bool {
+    if meta.file_type().is_symlink() {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        if (meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) != 0 {
+            return file_reparse_tag(file).is_none_or(is_redirecting_reparse_tag);
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = file;
+    false
+}
+
+/// Opens a `.part` file safely without following symlinks or Windows
+/// redirecting reparse points, verifying that the parent staging directory
+/// chain and the opened handle itself are real (non-redirecting).
+pub(crate) fn open_safe_part_file(path: &Path, create_new: bool) -> std::io::Result<std::fs::File> {
+    if !path.parent().is_some_and(is_safe_staging_dir) {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "staging directory is not a real directory",
+        ));
+    }
+    if !create_new {
+        match std::fs::symlink_metadata(path) {
+            Ok(meta) if is_symlink_or_redirect_path(path, &meta) || !meta.is_file() => {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidInput,
+                    "part path is a symlink, redirecting reparse point, or not a regular file",
+                ));
+            }
+            Ok(_) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
+        }
+    }
+    let mut opts = std::fs::OpenOptions::new();
+    if create_new {
+        opts.write(true).create_new(true);
+    } else {
+        opts.create(true).append(true);
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.custom_flags(libc::O_NOFOLLOW);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows::Win32::Storage::FileSystem::FILE_FLAG_OPEN_REPARSE_POINT;
+        opts.custom_flags(FILE_FLAG_OPEN_REPARSE_POINT.0);
+    }
+    let file = opts.open(path)?;
+    let meta = file.metadata()?;
+    if !meta.is_file() || is_symlink_or_redirect_file(&file, &meta) {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "part file is a symlink, redirecting reparse point, or not a regular file",
+        ));
+    }
+    Ok(file)
+}
+
+/// Returns `true` only when `path` exists as a real directory (never a symlink
+/// or Windows redirecting reparse point).
+pub(crate) fn is_real_dir(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|m| m.is_dir() && !is_symlink_or_redirect_path(path, &m))
+}
+
+/// Returns `true` only when every staging component under `base` exists as a
+/// real directory (no symlinks or Windows redirecting reparse points).
+pub(crate) fn is_real_staging_chain(base: &Path, components: &[&str]) -> bool {
+    let mut cur = base.to_path_buf();
+    for comp in components {
+        cur.push(comp);
+        if !is_real_dir(&cur) {
+            return false;
+        }
+    }
+    true
+}
+
+/// Verifies that an existing staging directory and its `.nectarlink-incoming`
+/// staging parent components (if any) are real directories, never symlinks or
+/// Windows redirecting reparse points.
+pub(crate) fn is_safe_staging_dir(dir: &Path) -> bool {
+    if !is_real_dir(dir) {
+        return false;
+    }
+    if let Some(parent) = dir.parent() {
+        if parent.file_name().is_some_and(|n| n == INCOMING_STAGING_DIR) {
+            return is_real_dir(parent);
+        }
+        if let Some(grandparent) = parent.parent()
+            && grandparent.file_name().is_some_and(|n| n == INCOMING_STAGING_DIR)
+        {
+            return is_real_dir(parent) && is_real_dir(grandparent);
+        }
+    }
+    true
+}
+
+/// Serializes directory creation, ancestor pruning, and stale sweeps for a
+/// single staging root (`<save_to>/.nectarlink-incoming` or `data_dir/incoming`)
+/// so concurrent transfers never remove a parent dir being set up by another,
+/// while an unresponsive drive never blocks transfers targeting another drive.
+fn staging_lock_for(root: &Path) -> Arc<std::sync::Mutex<()>> {
+    static LOCKS: std::sync::OnceLock<std::sync::Mutex<HashMap<PathBuf, Arc<std::sync::Mutex<()>>>>> =
+        std::sync::OnceLock::new();
+    let table = LOCKS.get_or_init(|| std::sync::Mutex::new(HashMap::new()));
+    let mut map = table.lock().unwrap_or_else(|e| e.into_inner());
+    if map.len() > 128 {
+        map.retain(|_, v| Arc::strong_count(v) > 1);
+    }
+    map.entry(root.to_path_buf()).or_insert_with(|| Arc::new(std::sync::Mutex::new(()))).clone()
+}
+
+/// Derives the staging root for a `<root>/<bucket>/<id>` directory.
+fn staging_root_of_transfer_dir(dir: &Path) -> PathBuf {
+    dir.parent().and_then(Path::parent).map(Path::to_path_buf).unwrap_or_else(|| dir.to_path_buf())
+}
+
+/// Derives the staging root for a `<root>/<bucket>` directory (e.g. `web-share`).
+fn staging_root_of_sub_dir(dir: &Path) -> PathBuf {
+    dir.parent().map(Path::to_path_buf).unwrap_or_else(|| dir.to_path_buf())
+}
+
+/// Creates a single directory component if absent and rejects any existing
+/// non-directory, symlink, or Windows redirecting reparse point.
+fn ensure_real_dir(path: &Path) -> std::io::Result<()> {
+    match std::fs::symlink_metadata(path) {
+        Ok(meta) => {
+            if meta.is_dir() && !is_symlink_or_redirect_path(path, &meta) {
+                return Ok(());
+            }
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "staging path is a symlink, redirecting reparse point, or not a directory",
+            ));
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e),
+    }
+    match std::fs::create_dir(path) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+        Err(e) => return Err(e),
+    }
+    let meta = std::fs::symlink_metadata(path)?;
+    if meta.is_dir() && !is_symlink_or_redirect_path(path, &meta) {
+        Ok(())
+    } else {
+        Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "staging path is a symlink, redirecting reparse point, or not a directory",
+        ))
+    }
+}
+
+/// Creates each component in `components` under `base`, rejecting symlinks and
+/// Windows redirecting reparse points at every step.
+fn ensure_real_staging_chain(base: &Path, components: &[&str]) -> std::io::Result<PathBuf> {
+    let mut cur = base.to_path_buf();
+    for comp in components {
+        cur.push(comp);
+        ensure_real_dir(&cur)?;
+    }
+    Ok(cur)
+}
+
+/// Atomically creates the Web Share staging directory and opens a fresh `.part`
+/// file inside it under `staging_lock_for`, preventing concurrent `Partial::drop`
+/// or `WebShare::stop` pruning from deleting the directory before the file is created.
+pub(crate) fn create_web_share_part(
+    staging_dir: &Path,
+    file_name: &str,
+) -> std::io::Result<(PathBuf, std::fs::File)> {
+    let lock_root = staging_root_of_sub_dir(staging_dir);
+    let root_lock = staging_lock_for(&lock_root);
+    let _guard = root_lock.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(parent) = staging_dir.parent() {
+        if parent.file_name().is_some_and(|n| n == INCOMING_STAGING_DIR) {
+            ensure_real_dir(parent)?;
+            mark_hidden_dir(parent);
+        } else {
+            std::fs::create_dir_all(parent)?;
+        }
+    }
+    ensure_real_dir(staging_dir)?;
+    let part_path = staging_dir.join(file_name);
+    let file = open_safe_part_file(&part_path, true)?;
+    Ok((part_path, file))
+}
+
+/// Pure helper for Linux removable-mount detection so all mount layouts
+/// (`/run/media/<user>/<label>`, `/media/<user>/<label>`, `/media/<label>`,
+/// `/mnt/<label>`) can be unit tested deterministically without touching system
+/// mount directories.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn is_missing_linux_mount_with(
+    save_to: &Path,
+    exists: impl Fn(&Path) -> bool,
+    dev_of: impl Fn(&Path) -> Option<u64>,
+) -> bool {
+    for prefix_str in ["/run/media", "/media"] {
+        let prefix = Path::new(prefix_str);
+        if let Ok(rel) = save_to.strip_prefix(prefix) {
+            let mut comps = rel.components().filter_map(|c| match c {
+                std::path::Component::Normal(s) => Some(s),
+                _ => None,
+            });
+            let Some(first_name) = comps.next() else { return false };
+            let first = prefix.join(first_name);
+            if !exists(&first) {
+                return true;
+            }
+            if let Some(second_name) = comps.next() {
+                // When `first` shares the same device ID as `prefix`, `first` is
+                // the udisks2 per-user container (`/media/$USER` or `/run/media/$USER`)
+                // and `second` is the actual removable-drive mount point.
+                let first_is_container = match (dev_of(prefix), dev_of(&first)) {
+                    (Some(p_dev), Some(f_dev)) => p_dev == f_dev,
+                    _ => prefix_str == "/run/media",
+                };
+                if first_is_container {
+                    let second = first.join(second_name);
+                    if !exists(&second) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+    }
+    let mnt = Path::new("/mnt");
+    if let Ok(rel) = save_to.strip_prefix(mnt)
+        && let Some(std::path::Component::Normal(first_name)) = rel.components().next()
+        && !exists(&mnt.join(first_name))
+    {
+        return true;
+    }
+    false
+}
+
+/// Checks whether `save_to` points under a removable-media mount point that is
+/// currently not mounted, *before* calling `create_dir_all` (so Unix never
+/// creates a fake directory shadowing an unmounted volume on `/`).
+pub(crate) fn missing_mount_point(save_to: &Path) -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        let mut comps = save_to.components();
+        if comps.next() == Some(std::path::Component::RootDir)
+            && comps.next() == Some(std::path::Component::Normal(std::ffi::OsStr::new("Volumes")))
+            && let Some(std::path::Component::Normal(vol)) = comps.next()
+            && !Path::new("/Volumes").join(vol).exists()
+        {
+            return true;
+        }
+    }
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::fs::MetadataExt;
+        is_missing_linux_mount_with(save_to, Path::exists, |p| std::fs::metadata(p).ok().map(|m| m.dev()))
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        #[cfg(not(target_os = "macos"))]
+        let _ = save_to;
+        false
+    }
+}
+
+/// Whether `err` indicates that `save_to`'s volume, drive, or mount point is
+/// missing or unreachable (e.g. an unplugged removable drive or offline share).
+pub(crate) fn is_missing_volume_error(save_to: &Path, err: &std::io::Error) -> bool {
+    if err.kind() == std::io::ErrorKind::NotFound || missing_mount_point(save_to) {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        // ERROR_PATH_NOT_FOUND (3), ERROR_INVALID_DRIVE (15), ERROR_NOT_READY (21),
+        // ERROR_BAD_NETPATH (53), ERROR_DEV_NOT_EXIST (55), ERROR_NETNAME_DELETED (64),
+        // ERROR_BAD_NET_NAME (67), ERROR_NETWORK_UNREACHABLE (1231).
+        if matches!(err.raw_os_error(), Some(3 | 15 | 21 | 53 | 55 | 64 | 67 | 1231)) {
+            return true;
+        }
+    }
+    false
+}
+
+/// Verifies that `dir` is a real directory that accepts new files without
+/// leaving anything behind.
+fn dir_is_writable(dir: &Path) -> bool {
+    if !is_real_dir(dir) {
+        return false;
+    }
+    let probe = dir.join(format!(".nl-probe-{}", new_id()));
+    let mut opts = std::fs::OpenOptions::new();
+    opts.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.custom_flags(libc::O_NOFOLLOW);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows::Win32::Storage::FileSystem::FILE_FLAG_OPEN_REPARSE_POINT;
+        opts.custom_flags(FILE_FLAG_OPEN_REPARSE_POINT.0);
+    }
+    let created = opts.open(&probe);
+    if created.is_ok() {
+        drop(created);
+        let _ = std::fs::remove_file(&probe);
+        true
+    } else {
+        false
+    }
+}
+
+/// Chooses and creates a staging directory for an incoming transfer targeting
+/// `save_to`, preferring `<save_to>/.nectarlink-incoming/<bucket>/<id>` so only
+/// the destination drive needs free space and the final save is a rename. Falls
+/// back to `<fallback_incoming>/<bucket>/<id>` when `save_to` isn't writable or
+/// a staging component is a symlink/junction. Fails immediately with `NotFound`
+/// when `save_to`'s volume or mount point is missing.
+pub(crate) fn choose_incoming_staging(
+    save_to: &Path,
+    fallback_incoming: &Path,
+    bucket: &str,
+    id: &str,
+) -> std::io::Result<IncomingStaging> {
+    if missing_mount_point(save_to) {
+        return Err(std::io::Error::new(std::io::ErrorKind::NotFound, "destination folder is unavailable"));
+    }
+    match std::fs::metadata(save_to) {
+        Ok(_) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            if let Err(create_err) = std::fs::create_dir_all(save_to)
+                && is_missing_volume_error(save_to, &create_err)
+            {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::NotFound,
+                    format!("destination folder is unavailable: {create_err}"),
+                ));
+            }
+        }
+        Err(e) if is_missing_volume_error(save_to, &e) => {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                format!("destination folder is unavailable: {e}"),
+            ));
+        }
+        Err(_) => {}
+    }
+
+    let preferred_root = save_to.join(INCOMING_STAGING_DIR);
+    {
+        let root_lock = staging_lock_for(&preferred_root);
+        let _guard = root_lock.lock().unwrap_or_else(|e| e.into_inner());
+        let preferred_dir = preferred_root.join(bucket).join(id);
+        if ensure_real_staging_chain(save_to, &[INCOMING_STAGING_DIR, bucket, id]).is_ok()
+            && dir_is_writable(&preferred_dir)
+        {
+            mark_hidden_dir(&preferred_root);
+            return Ok(IncomingStaging { dir: preferred_dir, on_destination: true });
+        }
+        remove_empty_staging_ancestors_locked(&preferred_dir);
+    }
+
+    let fallback_lock = staging_lock_for(fallback_incoming);
+    let _guard = fallback_lock.lock().unwrap_or_else(|e| e.into_inner());
+    std::fs::create_dir_all(fallback_incoming)?;
+    let fallback_dir = ensure_real_staging_chain(fallback_incoming, &[bucket, id])?;
+    Ok(IncomingStaging { dir: fallback_dir, on_destination: false })
+}
+
+/// Returns a writable staging subfolder `<save_to>/.nectarlink-incoming/<bucket>`
+/// on the same volume as `save_to`, falling back to `<fallback_incoming>/<bucket>`
+/// when `save_to` isn't writable or a staging component is a symlink/junction
+/// (used by QR-code Web Share). Empty probe folders are removed right away so
+/// starting Web Share without receiving uploads leaves no hidden folder behind.
+pub fn incoming_staging_sub_dir(save_to: &Path, fallback_incoming: &Path, bucket: &str) -> PathBuf {
+    if missing_mount_point(save_to) {
+        return fallback_incoming.join(bucket);
+    }
+    if let Err(e) = std::fs::metadata(save_to)
+        && e.kind() == std::io::ErrorKind::NotFound
+        && std::fs::create_dir_all(save_to).is_err()
+    {
+        return fallback_incoming.join(bucket);
+    }
+    let preferred_root = save_to.join(INCOMING_STAGING_DIR);
+    let root_lock = staging_lock_for(&preferred_root);
+    let _guard = root_lock.lock().unwrap_or_else(|e| e.into_inner());
+    let preferred = preferred_root.join(bucket);
+    let ok = ensure_real_staging_chain(save_to, &[INCOMING_STAGING_DIR, bucket]).is_ok()
+        && dir_is_writable(&preferred);
+    remove_empty_staging_sub_dir_locked(&preferred);
+    if ok { preferred } else { fallback_incoming.join(bucket) }
+}
+
+/// Removes an incoming transfer's staging directory and any empty `<bucket>` /
+/// `.nectarlink-incoming` parents left behind, aborting if any component is a
+/// symlink or Windows reparse point.
+pub(crate) fn remove_incoming_staging(dir: &Path) {
+    let root = staging_root_of_transfer_dir(dir);
+    let root_lock = staging_lock_for(&root);
+    let _guard = root_lock.lock().unwrap_or_else(|e| e.into_inner());
+    if !is_safe_staging_dir(dir) {
+        return;
+    }
+    let _ = std::fs::remove_dir_all(dir);
+    remove_empty_staging_ancestors_locked(dir);
+}
+
+/// Removes an empty `<root>/<bucket>` staging folder (such as `web-share`) and
+/// its empty `.nectarlink-incoming` parent, never following symlinks/junctions.
+pub(crate) fn remove_empty_staging_sub_dir(dir: &Path) {
+    let root = staging_root_of_sub_dir(dir);
+    let root_lock = staging_lock_for(&root);
+    let _guard = root_lock.lock().unwrap_or_else(|e| e.into_inner());
+    remove_empty_staging_sub_dir_locked(dir);
+}
+
+fn remove_empty_staging_sub_dir_locked(dir: &Path) {
+    if let Some(parent) = dir.parent()
+        && parent.file_name().is_some_and(|n| n == INCOMING_STAGING_DIR)
+    {
+        if is_real_dir(dir) {
+            let _ = std::fs::remove_dir(dir);
+        }
+        if is_real_dir(parent) {
+            let _ = std::fs::remove_dir(parent);
+        }
+    }
+}
+
+fn remove_empty_staging_ancestors_locked(dir: &Path) {
+    if is_real_dir(dir) {
+        let _ = std::fs::remove_dir(dir);
+    }
+    if let Some(parent) = dir.parent() {
+        if is_real_dir(parent) {
+            let _ = std::fs::remove_dir(parent);
+        }
+        if let Some(root) = parent.parent()
+            && root.file_name().is_some_and(|n| n == INCOMING_STAGING_DIR)
+            && is_real_dir(root)
+        {
+            let _ = std::fs::remove_dir(root);
+        }
+    }
+}
+
+/// Whether the drive(s) actually holding an incoming transfer have enough room
+/// for `to_come` bytes plus [`SPACE_MARGIN`]. When `on_destination` is `true`,
+/// staging and saving share one volume so only `staging_free` matters.
+pub(crate) fn has_space_for_incoming(
+    staging_free: Option<u64>,
+    dest_free: Option<u64>,
+    on_destination: bool,
+    to_come: u64,
+) -> bool {
+    let need = to_come.saturating_add(SPACE_MARGIN);
+    let fits = |free: Option<u64>| free.is_none_or(|f| f >= need);
+    if on_destination { fits(staging_free) } else { fits(staging_free) && fits(dest_free) }
+}
+
 /// Room kept free beyond an incoming transfer's size.
 pub(crate) const SPACE_MARGIN: u64 = 64 * 1024 * 1024;
+
+/// Nearest existing ancestor of `path` (or `path` itself), so volume space
+/// checks still work when a destination subfolder hasn't been created yet.
+fn existing_ancestor(path: &Path) -> &Path {
+    path.ancestors().find(|p| !p.as_os_str().is_empty() && p.exists()).unwrap_or(path)
+}
 
 /// Bytes free for this user on the drive holding `path` (`None` when it
 /// can't tell, which never blocks a transfer).
 #[allow(unsafe_code)]
 pub(crate) fn free_space(path: &Path) -> Option<u64> {
+    let probe = existing_ancestor(path);
     #[cfg(windows)]
     {
         use windows::{Win32::Storage::FileSystem::GetDiskFreeSpaceExW, core::HSTRING};
         let mut free = 0u64;
         // SAFETY: a valid path string and an out pointer to a local.
-        unsafe { GetDiskFreeSpaceExW(&HSTRING::from(path.as_os_str()), Some(&mut free), None, None) }
+        unsafe { GetDiskFreeSpaceExW(&HSTRING::from(probe.as_os_str()), Some(&mut free), None, None) }
             .ok()
             .map(|()| free)
     }
     #[cfg(unix)]
     {
         use std::os::unix::ffi::OsStrExt;
-        let c_path = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
+        let c_path = std::ffi::CString::new(probe.as_os_str().as_bytes()).ok()?;
         // SAFETY: statvfs is plain data; zeroed is a valid value for it.
         let mut stat: libc::statvfs = unsafe { std::mem::zeroed() };
         // SAFETY: `c_path` is NUL-terminated and `stat` is writable.
@@ -2632,7 +3476,7 @@ pub(crate) fn free_space(path: &Path) -> Option<u64> {
     }
     #[cfg(not(any(windows, unix)))]
     {
-        let _ = path;
+        let _ = probe;
         None
     }
 }
@@ -2653,48 +3497,101 @@ pub(crate) fn move_file(from: &Path, to: &Path) -> std::io::Result<()> {
 }
 
 /// Whether a staged entry, or for a folder everything directly in it, is
-/// older than [`KEEP_PARTIAL`].
+/// older than [`KEEP_PARTIAL`]. Never follows symlinks or Windows reparse points.
 fn is_stale_incoming(entry: &std::fs::DirEntry) -> bool {
-    let is_stale = |entry: &std::fs::DirEntry| {
-        entry
-            .metadata()
-            .and_then(|m| m.modified())
-            .is_ok_and(|t| t.elapsed().unwrap_or_default() > KEEP_PARTIAL)
+    let is_stale_path = |path: &Path| {
+        std::fs::symlink_metadata(path)
+            .ok()
+            .filter(|m| !is_symlink_or_redirect_path(path, m))
+            .and_then(|m| m.modified().ok())
+            .is_some_and(|t| t.elapsed().unwrap_or_default() > KEEP_PARTIAL)
     };
-    if !is_stale(entry) {
+    let path = entry.path();
+    let Ok(meta) = std::fs::symlink_metadata(&path) else { return false };
+    if is_symlink_or_redirect_path(&path, &meta) {
         return false;
     }
-    if !entry.file_type().is_ok_and(|t| t.is_dir()) {
+    if !meta.modified().is_ok_and(|t| t.elapsed().unwrap_or_default() > KEEP_PARTIAL) {
+        return false;
+    }
+    if !meta.is_dir() {
         return true;
     }
     // Writing more bytes to a `.part` file does not change its folder's
     // modification time. A resumed transfer is recent when its parts are.
-    std::fs::read_dir(entry.path()).is_ok_and(|entries| entries.flatten().all(|e| is_stale(&e)))
+    std::fs::read_dir(&path).is_ok_and(|entries| entries.flatten().all(|e| is_stale_path(&e.path())))
 }
 
-/// Deletes partly received files nobody resumed in time.
+/// Removes a stale staged file or directory without ever following symlinks or
+/// Windows redirecting reparse points.
+fn remove_stale_entry(path: &Path) {
+    let Ok(meta) = std::fs::symlink_metadata(path) else { return };
+    if is_symlink_or_redirect_path(path, &meta) {
+        return;
+    }
+    if meta.is_dir() {
+        let _ = std::fs::remove_dir_all(path);
+    } else {
+        let _ = std::fs::remove_file(path);
+    }
+}
+
+/// Deletes partly received files nobody resumed in time. Serializes against
+/// concurrent staging operations on the same root and refuses to follow
+/// symlinks or Windows redirecting reparse points.
 pub(crate) fn clean_incoming(dir: &Path) {
+    clean_incoming_then(dir, || {});
+}
+
+/// Like [`clean_incoming`], and runs `after` while still holding
+/// `staging_lock_for(dir)` so callers can atomically re-check `!dir.exists()`
+/// before forgetting a remembered staging root.
+pub(crate) fn clean_incoming_then(dir: &Path, after: impl FnOnce()) {
+    let root_lock = staging_lock_for(dir);
+    let _guard = root_lock.lock().unwrap_or_else(|e| e.into_inner());
+    clean_incoming_locked(dir);
+    after();
+}
+
+fn clean_incoming_locked(dir: &Path) {
+    if !is_real_dir(dir) {
+        return;
+    }
     let Ok(peers) = std::fs::read_dir(dir) else { return };
     for peer in peers.flatten() {
         let path = peer.path();
+        let Ok(meta) = std::fs::symlink_metadata(&path) else { continue };
+        if is_symlink_or_redirect_path(&path, &meta) {
+            continue;
+        }
         // Writes to the phone's storage from a PC: `incoming/storage/<peer>/<id>.part`,
         // each resumable on its own (the folder's own age says nothing about them).
         if peer.file_name() == "storage" {
-            for peer in std::fs::read_dir(&path).into_iter().flatten().flatten() {
-                for part in std::fs::read_dir(peer.path()).into_iter().flatten().flatten() {
+            if !meta.is_dir() {
+                continue;
+            }
+            for sub_peer in std::fs::read_dir(&path).into_iter().flatten().flatten() {
+                let sp = sub_peer.path();
+                if !is_real_dir(&sp) {
+                    continue;
+                }
+                for part in std::fs::read_dir(&sp).into_iter().flatten().flatten() {
                     if is_stale_incoming(&part) {
-                        let _ = std::fs::remove_file(part.path());
+                        remove_stale_entry(&part.path());
                     }
                 }
-                let _ = std::fs::remove_dir(peer.path());
+                let _ = std::fs::remove_dir(&sp);
             }
             let _ = std::fs::remove_dir(&path);
             continue;
         }
-        if peer.file_name() == "localsend" {
+        if peer.file_name() == "localsend" || peer.file_name() == "web-share" {
+            if !meta.is_dir() {
+                continue;
+            }
             for session in std::fs::read_dir(&path).into_iter().flatten().flatten() {
                 if is_stale_incoming(&session) {
-                    let _ = std::fs::remove_dir_all(session.path());
+                    remove_stale_entry(&session.path());
                 }
             }
             let _ = std::fs::remove_dir(&path);
@@ -2703,18 +3600,24 @@ pub(crate) fn clean_incoming(dir: &Path) {
         // Transfers from before they were kept per peer: `incoming/<offer>`.
         if peer.file_name().to_str().and_then(|n| n.parse::<DeviceId>().ok()).is_none() {
             if is_stale_incoming(&peer) {
-                let _ = std::fs::remove_dir_all(&path);
+                remove_stale_entry(&path);
             }
+            continue;
+        }
+        if !meta.is_dir() {
             continue;
         }
         if let Ok(offers) = std::fs::read_dir(&path) {
             for offer in offers.flatten() {
                 if is_stale_incoming(&offer) {
-                    let _ = std::fs::remove_dir_all(offer.path());
+                    remove_stale_entry(&offer.path());
                 }
             }
         }
         let _ = std::fs::remove_dir(&path);
+    }
+    if dir.file_name().is_some_and(|n| n == INCOMING_STAGING_DIR) && is_real_dir(dir) {
+        let _ = std::fs::remove_dir(dir);
     }
 }
 
@@ -2751,7 +3654,7 @@ mod tests {
             },
         ];
 
-        let (specs, entries) = prepare_outgoing(files, &stage).unwrap();
+        let (specs, entries) = prepare_outgoing(files, &stage, &crate::NoopPlatform, None).unwrap();
 
         assert_eq!(specs.len(), 2);
         assert_eq!((specs[0].path.as_path(), specs[0].size, specs[0].staged), (on_disk.as_path(), 12, false));
@@ -2785,8 +3688,8 @@ mod tests {
                 source: FileSource::Path(dir.path().join("gone")),
             },
         ];
-        let err = prepare_outgoing(files, &stage).unwrap_err();
-        assert_eq!(err.kind(), std::io::ErrorKind::NotFound);
+        let err = prepare_outgoing(files, &stage, &crate::NoopPlatform, None).unwrap_err();
+        assert!(matches!(err, Error::Io(ref e) if e.kind() == std::io::ErrorKind::NotFound));
         assert!(stage.exists(), "the caller removes the staging folder");
     }
 
@@ -2915,7 +3818,8 @@ mod tests {
     fn free_space_is_read_for_a_real_folder() {
         let dir = tempfile::tempdir().unwrap();
         assert!(free_space(dir.path()).is_some_and(|free| free > 0));
-        assert_eq!(free_space(&dir.path().join("not-there")), None, "unknown never blocks");
+        // A destination not made yet reads the drive it will be made on.
+        assert!(free_space(&dir.path().join("not-there").join("deeper")).is_some_and(|free| free > 0));
     }
 
     #[test]
@@ -3091,6 +3995,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let spec = |name: &str, staged: bool, blake3: Option<String>| crate::QueuedFileSpec {
             path: dir.path().join(name),
+            uri: None,
             name: name.into(),
             folder: None,
             size: 3,
@@ -3106,7 +4011,7 @@ mod tests {
         }
         // A staged copy's digest is the one taken while copying.
         specs.push(spec("staged", true, Some("ab".repeat(32))));
-        let hashed = hash_queued(&specs).unwrap();
+        let hashed = hash_queued(&specs, &crate::NoopPlatform).unwrap();
         for (i, (size, digest)) in hashed.iter().take(9).enumerate() {
             assert_eq!(*size, 3);
             assert_eq!(*digest, blake3::hash(format!("{i}{i}{i}").as_bytes()).to_hex().to_string());
@@ -3115,7 +4020,10 @@ mod tests {
 
         specs.insert(4, spec("gone.txt", false, None));
         specs.insert(7, spec("also gone.txt", false, None));
-        assert_eq!(hash_queued(&specs), Err("File was deleted before sending: gone.txt".to_owned()));
+        assert_eq!(
+            hash_queued(&specs, &crate::NoopPlatform),
+            Err("File was deleted before sending: gone.txt".to_owned())
+        );
     }
 
     #[test]
@@ -3249,5 +4157,421 @@ mod tests {
         let picked = unique_path(&not_a_dir, "a.txt");
         assert_ne!(picked, not_a_dir.join("a.txt"));
         assert_ne!(picked, not_a_dir.join("a (2).txt"));
+    }
+
+    #[test]
+    fn choose_incoming_staging_prefers_destination_and_falls_back_when_unwritable() {
+        let dest = tempfile::tempdir().unwrap();
+        let data = tempfile::tempdir().unwrap();
+        let fallback = data.path().join("incoming");
+
+        let chosen = choose_incoming_staging(dest.path(), &fallback, "peer1", "offer1").unwrap();
+        assert!(chosen.on_destination);
+        assert_eq!(chosen.dir, dest.path().join(INCOMING_STAGING_DIR).join("peer1").join("offer1"));
+        assert!(chosen.dir.is_dir());
+
+        // Removing the staging folder also cleans up empty peer and `.nectarlink-incoming` parents.
+        remove_incoming_staging(&chosen.dir);
+        assert!(!chosen.dir.exists());
+        assert!(!dest.path().join(INCOMING_STAGING_DIR).exists());
+
+        // When the destination path cannot host a directory (blocked by a regular file),
+        // staging falls back to `data_dir/incoming`.
+        let blocked = dest.path().join("not-a-dir");
+        std::fs::write(&blocked, b"file").unwrap();
+        let fallen_back = choose_incoming_staging(&blocked, &fallback, "peer1", "offer2").unwrap();
+        assert!(!fallen_back.on_destination);
+        assert_eq!(fallen_back.dir, fallback.join("peer1").join("offer2"));
+        assert!(fallen_back.dir.is_dir());
+    }
+
+    #[test]
+    fn has_space_for_incoming_checks_only_destination_volume_when_staged_there() {
+        let need = 10 * 1024 * 1024 * 1024u64; // 10 GiB
+        let plenty = 50 * 1024 * 1024 * 1024u64;
+        let tiny = 1024 * 1024u64;
+
+        // Staged on the destination drive (D: has 50 GiB, C: irrelevant): fits.
+        assert!(has_space_for_incoming(Some(plenty), Some(tiny), true, need));
+        // Destination drive lacks SPACE_MARGIN: refused.
+        assert!(!has_space_for_incoming(Some(need), Some(plenty), true, need));
+        assert!(has_space_for_incoming(Some(need + SPACE_MARGIN), Some(tiny), true, need));
+
+        // Fallback staging on C: requires room on BOTH C: and D:.
+        assert!(!has_space_for_incoming(Some(tiny), Some(plenty), false, need));
+        assert!(!has_space_for_incoming(Some(plenty), Some(tiny), false, need));
+        assert!(has_space_for_incoming(Some(plenty), Some(plenty), false, need));
+        // Unknown free space never blocks.
+        assert!(has_space_for_incoming(None, None, true, need));
+
+        // `existing_ancestor` walks up from a not-yet-created subfolder so volume
+        // checks query the real drive before creating anything.
+        let dir = tempfile::tempdir().unwrap();
+        let nested = dir.path().join("new-sub").join("deep");
+        assert_eq!(existing_ancestor(&nested), dir.path());
+    }
+
+    #[test]
+    fn resume_with_destination_staging_folder_preserves_received_lengths_and_cleans_empty_root() {
+        let dest = tempfile::tempdir().unwrap();
+        let fallback = tempfile::tempdir().unwrap();
+        let peer = DeviceId([0x21; 32]).to_string();
+        let staging = choose_incoming_staging(dest.path(), fallback.path(), &peer, "offer-resume").unwrap();
+        assert!(staging.on_destination);
+
+        // Partial 0.part (first 5 of 10 bytes) and complete 1.part with matching digest.
+        std::fs::write(staging.dir.join("0.part"), b"hello").unwrap();
+        let second = b"complete";
+        std::fs::write(staging.dir.join("1.part"), second).unwrap();
+        let files = vec![
+            FileEntry {
+                name: "a.bin".into(),
+                size: 10,
+                folder: None,
+                blake3: Some(blake3::hash(b"hello12345").to_hex().to_string()),
+            },
+            FileEntry {
+                name: "b.bin".into(),
+                size: second.len() as u64,
+                folder: None,
+                blake3: Some(blake3::hash(second).to_hex().to_string()),
+            },
+        ];
+        assert_eq!(received_lengths(&staging.dir, &files), vec![5, second.len() as u64]);
+
+        // Removing the transfer cleans up `.nectarlink-incoming`, and `clean_incoming`
+        // leaves recent partial files intact.
+        let root = dest.path().join(INCOMING_STAGING_DIR);
+        clean_incoming(&root);
+        assert!(staging.dir.join("0.part").exists(), "recent partial file is kept");
+        remove_incoming_staging(&staging.dir);
+        assert!(!root.exists(), "empty .nectarlink-incoming root is removed");
+    }
+
+    #[test]
+    fn prepare_outgoing_queues_uri_by_reference_and_enforces_copy_budget() {
+        struct MapPlatform(std::collections::HashMap<String, PathBuf>);
+        impl crate::Platform for MapPlatform {
+            fn open_uri(&self, uri: &str) -> std::result::Result<std::fs::File, String> {
+                let p = self.0.get(uri).ok_or_else(|| "missing".to_owned())?;
+                std::fs::File::open(p).map_err(|e| e.to_string())
+            }
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let video = dir.path().join("clip.mp4");
+        std::fs::write(&video, b"0123456789abcdef").unwrap();
+        let uri = "content://com.android.providers.media.documents/document/video%3A42".to_owned();
+        let mut map = std::collections::HashMap::new();
+        map.insert(uri.clone(), video.clone());
+        let platform = Arc::new(MapPlatform(map));
+
+        let stage = dir.path().join("stage");
+        let files = vec![OutgoingFile {
+            name: "clip.mp4".into(),
+            folder: None,
+            source: FileSource::Uri(uri.clone()),
+        }];
+        // Even with a 0-byte staging budget, a by-reference URI queues without copying.
+        let (specs, entries) = prepare_outgoing(files, &stage, platform.as_ref(), Some(0)).unwrap();
+        assert_eq!(specs.len(), 1);
+        assert!(!specs[0].staged);
+        assert_eq!(specs[0].uri.as_deref(), Some(uri.as_str()));
+        assert_eq!(specs[0].size, 16);
+        assert!(!stage.exists(), "by-reference URI must not create queue_staging files");
+        assert_eq!(entries[0].size, 16);
+
+        // Integrity verification, hashing, and resumed `read_ahead` all read via `open_uri`.
+        assert!(specs[0].verify_integrity_with(platform.as_ref()).is_ok());
+        let hashed = hash_queued(&specs, platform.as_ref()).unwrap();
+        assert_eq!(hashed[0], (16, blake3::hash(b"0123456789abcdef").to_hex().to_string()));
+
+        let plan = vec![(ReadSource::Uri(uri.clone(), platform.clone()), 6, 10)];
+        let (tx, mut rx) = tokio::sync::mpsc::channel(4);
+        read_ahead(plan, &tx);
+        drop(tx);
+        let mut resumed = Vec::new();
+        while let Some(block) = rx.blocking_recv() {
+            resumed.extend_from_slice(&block.unwrap());
+        }
+        assert_eq!(resumed, b"6789abcdef");
+
+        // An ephemeral FileSource::File exceeding the remaining staging budget fails with QueueFull.
+        let copy_src = dir.path().join("share.bin");
+        std::fs::write(&copy_src, vec![9u8; 64]).unwrap();
+        let copy_files = vec![OutgoingFile {
+            name: "share.bin".into(),
+            folder: None,
+            source: FileSource::File(std::fs::File::open(&copy_src).unwrap()),
+        }];
+        let err = prepare_outgoing(copy_files, &stage, platform.as_ref(), Some(32)).unwrap_err();
+        match err {
+            Error::QueueFull(q) => {
+                assert_eq!(q.kind, crate::QueueFullKind::BytesLimit);
+                assert_eq!(q.limit, crate::MAX_QUEUE_ACTIVE_BYTES);
+                assert!(q.requested > 32);
+            }
+            other => panic!("expected QueueFull(BytesLimit), got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn clean_incoming_removes_stale_web_share_part_files_and_empty_dirs() {
+        let dest = tempfile::tempdir().unwrap();
+        let fallback = tempfile::tempdir().unwrap();
+
+        // Probing `incoming_staging_sub_dir` must not leave an empty `.nectarlink-incoming` behind.
+        let sub = incoming_staging_sub_dir(dest.path(), fallback.path(), "web-share");
+        assert_eq!(sub, dest.path().join(INCOMING_STAGING_DIR).join("web-share"));
+        assert!(!dest.path().join(INCOMING_STAGING_DIR).exists());
+
+        // Create a stale flat `.part` file inside `<dest>/.nectarlink-incoming/web-share/`.
+        let (part, mut file) = create_web_share_part(&sub, "0123456789abcdef.part").unwrap();
+        use std::io::Write;
+        file.write_all(b"partial upload").unwrap();
+        drop(file);
+        let old = std::time::SystemTime::now() - KEEP_PARTIAL - Duration::from_secs(60);
+        std::fs::OpenOptions::new().write(true).open(&part).unwrap().set_modified(old).unwrap();
+
+        clean_incoming(&dest.path().join(INCOMING_STAGING_DIR));
+        assert!(!part.exists(), "stale flat .part file must be deleted");
+        assert!(!sub.exists(), "empty web-share dir must be removed");
+        assert!(
+            !dest.path().join(INCOMING_STAGING_DIR).exists(),
+            "empty .nectarlink-incoming root must be removed"
+        );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn incoming_staging_and_part_writer_refuse_symlinks() {
+        use std::os::unix::fs::symlink;
+
+        let dest = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let fallback = tempfile::tempdir().unwrap();
+
+        // Seed an "old" folder inside `outside` to prove `clean_incoming` never follows the symlink.
+        let victim_dir = outside.path().join("victim");
+        std::fs::create_dir_all(&victim_dir).unwrap();
+        let victim_file = victim_dir.join("keep.txt");
+        std::fs::write(&victim_file, b"precious").unwrap();
+        let old = std::time::SystemTime::now() - KEEP_PARTIAL - Duration::from_secs(60);
+        let _ = std::fs::OpenOptions::new().write(true).open(&victim_file).unwrap().set_modified(old);
+
+        let link = dest.path().join(INCOMING_STAGING_DIR);
+        symlink(outside.path(), &link).unwrap();
+
+        // 1. `choose_incoming_staging` refuses the symlink and falls back safely.
+        let chosen = choose_incoming_staging(dest.path(), fallback.path(), "peer1", "offer1").unwrap();
+        assert!(!chosen.on_destination);
+        assert_eq!(chosen.dir, fallback.path().join("peer1").join("offer1"));
+        assert!(!outside.path().join("peer1").exists());
+
+        // 2. `clean_incoming` aborts on the symlink and leaves `outside` untouched.
+        clean_incoming(&link);
+        assert!(victim_file.exists());
+
+        // 3. `remove_incoming_staging` refuses a symlinked staging dir.
+        let linked_offer = fallback.path().join("peer1").join("linked-offer");
+        symlink(outside.path(), &linked_offer).unwrap();
+        remove_incoming_staging(&linked_offer);
+        assert!(victim_file.exists());
+
+        // 4. `PartWriter::open` refuses a symlinked `.part` file without modifying its target.
+        let part_link = chosen.dir.join("0.part");
+        symlink(&victim_file, &part_link).unwrap();
+        let open_err = PartWriter::open(part_link, 0, None, None).await;
+        assert!(open_err.is_err(), "PartWriter::open must reject symlinked .part");
+        assert_eq!(std::fs::read(&victim_file).unwrap(), b"precious");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn incoming_staging_refuses_windows_ntfs_junction() {
+        let dest = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let fallback = tempfile::tempdir().unwrap();
+
+        let victim_dir = outside.path().join("victim");
+        std::fs::create_dir_all(&victim_dir).unwrap();
+        let victim_file = victim_dir.join("keep.txt");
+        std::fs::write(&victim_file, b"precious").unwrap();
+
+        let junction = dest.path().join(INCOMING_STAGING_DIR);
+        let status = std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(&junction)
+            .arg(outside.path())
+            .status()
+            .unwrap();
+        assert!(status.success(), "mklink /J failed");
+
+        let chosen = choose_incoming_staging(dest.path(), fallback.path(), "peer1", "offer1").unwrap();
+        assert!(!chosen.on_destination);
+        assert_eq!(chosen.dir, fallback.path().join("peer1").join("offer1"));
+        assert!(!outside.path().join("peer1").exists());
+
+        clean_incoming(&junction);
+        assert!(victim_file.exists());
+
+        remove_incoming_staging(&junction.join("peer1").join("offer1"));
+        assert!(victim_file.exists());
+    }
+
+    #[test]
+    fn missing_volume_error_detected_early() {
+        let missing = std::io::Error::new(std::io::ErrorKind::NotFound, "drive gone");
+        assert!(is_missing_volume_error(Path::new("E:\\Downloads"), &missing));
+        let denied = std::io::Error::new(std::io::ErrorKind::PermissionDenied, "read only");
+        assert!(!is_missing_volume_error(Path::new("C:\\Downloads"), &denied));
+
+        #[cfg(windows)]
+        {
+            if let Some(drive) = ('D'..='Z').find(|d| !Path::new(&format!("{d}:\\")).exists()) {
+                let fallback = tempfile::tempdir().unwrap();
+                let missing_dest = PathBuf::from(format!("{drive}:\\NectarlinkMissing\\Downloads"));
+                let err =
+                    choose_incoming_staging(&missing_dest, fallback.path(), "peer1", "offer1").unwrap_err();
+                assert_eq!(err.kind(), std::io::ErrorKind::NotFound);
+                assert!(!fallback.path().join("peer1").exists());
+            }
+        }
+    }
+
+    #[test]
+    fn windows_reparse_tag_classification_allows_cloud_files_and_rejects_redirects() {
+        // Redirecting tags: symlinks, junctions/mount points, global reparse, WSL symlinks, AppExecLinks.
+        assert!(is_redirecting_reparse_tag(0xA000_000C)); // IO_REPARSE_TAG_SYMLINK
+        assert!(is_redirecting_reparse_tag(0xA000_0003)); // IO_REPARSE_TAG_MOUNT_POINT (NTFS junction)
+        assert!(is_redirecting_reparse_tag(0xA000_0019)); // IO_REPARSE_TAG_GLOBAL_REPARSE
+        assert!(is_redirecting_reparse_tag(0xA000_001D)); // IO_REPARSE_TAG_LX_SYMLINK
+        assert!(is_redirecting_reparse_tag(0x8000_001B)); // IO_REPARSE_TAG_APPEXECLINK
+
+        // Benign filter-driver tags: OneDrive / Cloud Files placeholders and NTFS dedup.
+        assert!(!is_redirecting_reparse_tag(0x9000_001A)); // IO_REPARSE_TAG_CLOUD
+        assert!(!is_redirecting_reparse_tag(0x9000_101A)); // IO_REPARSE_TAG_CLOUD_1
+        assert!(!is_redirecting_reparse_tag(0x9000_601A)); // IO_REPARSE_TAG_CLOUD_6
+        assert!(!is_redirecting_reparse_tag(0x9000_F01A)); // IO_REPARSE_TAG_CLOUD_F
+        assert!(!is_redirecting_reparse_tag(0x8000_0013)); // IO_REPARSE_TAG_DEDUP
+        assert!(!is_redirecting_reparse_tag(0x8000_0018)); // IO_REPARSE_TAG_WCI
+        assert!(!is_redirecting_reparse_tag(0));
+    }
+
+    #[test]
+    fn open_safe_part_file_enforces_create_new_and_rejects_symlinks() {
+        let dest = tempfile::tempdir().unwrap();
+        let fallback = tempfile::tempdir().unwrap();
+        let staging = choose_incoming_staging(dest.path(), fallback.path(), "localsend", "sess1").unwrap();
+        let part = staging.dir.join("0.part");
+
+        let f = open_safe_part_file(&part, true).unwrap();
+        drop(f);
+        assert_eq!(open_safe_part_file(&part, true).unwrap_err().kind(), std::io::ErrorKind::AlreadyExists);
+        // Resumable mode (`create_new = false`) succeeds on the existing regular file.
+        assert!(open_safe_part_file(&part, false).is_ok());
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::symlink;
+            let outside = tempfile::tempdir().unwrap();
+            let victim = outside.path().join("victim.txt");
+            std::fs::write(&victim, b"untouched").unwrap();
+            let link_part = staging.dir.join("1.part");
+            symlink(&victim, &link_part).unwrap();
+            assert!(open_safe_part_file(&link_part, true).is_err());
+            assert!(open_safe_part_file(&link_part, false).is_err());
+            assert_eq!(std::fs::read(&victim).unwrap(), b"untouched");
+        }
+    }
+
+    // Unix paths only: on Windows `Path::join` writes `\`, so the fake mount table never matches.
+    #[cfg(unix)]
+    #[test]
+    fn linux_missing_mount_detection_covers_udisks2_two_level_and_single_level_mounts() {
+        // udisks2 two-level `/run/media/$USER/<label>` and `/media/$USER/<label>`:
+        // parent `/run/media/$USER` and `/media/$USER` exist on `/` (same st_dev as prefix).
+        let exists_unplugged = |p: &Path| {
+            matches!(p.to_str(), Some("/run/media" | "/run/media/alice" | "/media" | "/media/alice" | "/mnt"))
+        };
+        let dev_same_root = |_: &Path| Some(100u64);
+
+        assert!(is_missing_linux_mount_with(
+            Path::new("/run/media/alice/MyUSB/Nectarlink"),
+            exists_unplugged,
+            dev_same_root,
+        ));
+        assert!(is_missing_linux_mount_with(
+            Path::new("/media/alice/MyUSB/Nectarlink"),
+            exists_unplugged,
+            dev_same_root,
+        ));
+        assert!(is_missing_linux_mount_with(
+            Path::new("/mnt/nas/Nectarlink"),
+            exists_unplugged,
+            dev_same_root,
+        ));
+        assert!(!is_missing_linux_mount_with(
+            Path::new("/home/alice/Downloads"),
+            exists_unplugged,
+            dev_same_root,
+        ));
+
+        // When `/media/alice/MyUSB` is mounted, even a not-yet-created subfolder inside it is valid.
+        let exists_mounted = |p: &Path| {
+            matches!(
+                p.to_str(),
+                Some(
+                    "/media"
+                        | "/media/alice"
+                        | "/media/alice/MyUSB"
+                        | "/run/media"
+                        | "/run/media/alice"
+                        | "/run/media/alice/MyUSB"
+                )
+            )
+        };
+        assert!(!is_missing_linux_mount_with(
+            Path::new("/media/alice/MyUSB/NewFolder"),
+            exists_mounted,
+            dev_same_root,
+        ));
+        assert!(!is_missing_linux_mount_with(
+            Path::new("/run/media/alice/MyUSB/NewFolder"),
+            exists_mounted,
+            dev_same_root,
+        ));
+
+        // Single-level `/media/usb/NewFolder`: `/media/usb` has a different st_dev from `/media`.
+        let exists_single = |p: &Path| matches!(p.to_str(), Some("/media" | "/media/usb"));
+        let dev_single = |p: &Path| match p.to_str() {
+            Some("/media") => Some(100u64),
+            Some("/media/usb") => Some(200u64),
+            _ => None,
+        };
+        assert!(!is_missing_linux_mount_with(Path::new("/media/usb/NewFolder"), exists_single, dev_single,));
+    }
+
+    #[test]
+    fn incoming_staging_sub_dir_creates_missing_save_to_and_create_web_share_part_is_atomic() {
+        let base = tempfile::tempdir().unwrap();
+        let fallback = tempfile::tempdir().unwrap();
+        let not_created_yet = base.path().join("fresh-receive-dir");
+        assert!(!not_created_yet.exists());
+
+        let sub = incoming_staging_sub_dir(&not_created_yet, fallback.path(), "web-share");
+        assert!(not_created_yet.is_dir(), "save_to should be created if missing");
+        assert_eq!(sub, not_created_yet.join(INCOMING_STAGING_DIR).join("web-share"));
+        assert!(!not_created_yet.join(INCOMING_STAGING_DIR).exists());
+
+        // Atomic create-dir + create-part keeps `.nectarlink-incoming/web-share` alive while a part exists.
+        let (part_path, file) = create_web_share_part(&sub, "aabbccdd11223344.part").unwrap();
+        drop(file);
+        assert!(part_path.is_file());
+        remove_empty_staging_sub_dir(&sub);
+        assert!(part_path.is_file(), "non-empty staging dir must stay while a part file exists");
+        std::fs::remove_file(&part_path).unwrap();
+        remove_empty_staging_sub_dir(&sub);
+        assert!(!not_created_yet.join(INCOMING_STAGING_DIR).exists());
     }
 }

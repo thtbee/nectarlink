@@ -2534,8 +2534,9 @@ fn request_gallery_batch(job: GalleryDownload) {
     gallery_state(|s| s.download = Some(job.progress("")));
     gallery_changed();
     core_host::spawn(async move {
+        let dest = job.destination_folder();
         let result = match core_host::node() {
-            Some(node) => node.fetch_photos(job.phone, job.next_batch().to_vec()).await,
+            Some(node) => node.fetch_photos_to(job.phone, job.next_batch().to_vec(), dest).await,
             None => Err(Error::Offline),
         };
         match result {

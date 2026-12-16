@@ -5604,6 +5604,26 @@
         <source>The phone is away from this PC. Bring it closer and try again.</source>
         <translation>Le téléphone est éloigné de ce PC. Rapprochez-le et réessayez.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="498"/>
+        <source>Selected %1, which exceeds the %2 limit for copied files in the send queue. Send them in smaller groups.</source>
+        <translation>%1 sélectionnés, ce qui dépasse la limite de %2 pour les fichiers copiés dans la file d&apos;envoi. Envoyez-les par groupes plus petits.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="497"/>
+        <source>Selected %1, but only %2 of copied files can wait in the send queue (%3 already waiting). Wait for queued items to finish or clear them, then try again.</source>
+        <translation>%1 sélectionnés, mais la file d&apos;envoi ne peut conserver que %2 de fichiers copiés (%3 déjà en attente). Attendez que les éléments en attente se terminent ou effacez-les, puis réessayez.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="507"/>
+        <source>The send queue already has %1 items waiting (limit %2). Wait for them to finish or clear them before sending more.</source>
+        <translation>La file d&apos;envoi compte déjà %1 éléments en attente (limite : %2). Attendez qu&apos;ils se terminent ou effacez-les avant d&apos;en envoyer davantage.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="508"/>
+        <source>This clipboard image is %1, which exceeds the %2 offline queue limit.</source>
+        <translation>Cette image du presse-papiers fait %1, ce qui dépasse la limite de %2 de la file hors ligne.</translation>
+    </message>
 </context>
 <context>
     <name>FeatureDeviceCards</name>

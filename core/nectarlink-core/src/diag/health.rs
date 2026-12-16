@@ -96,11 +96,12 @@ closed_enum! {
         NoSpace => "no_space",
         Interrupted => "interrupted",
         Integrity => "integrity",
+        QueueFull => "queue_full",
         Other => "other",
     }
 }
 
-const CELLS: usize = 14 * 16;
+const CELLS: usize = 14 * 17;
 const _: () = assert!(Feature::ALL.len() * Code::ALL.len() == CELLS);
 
 static COUNTS: [AtomicU32; CELLS] = [const { AtomicU32::new(0) }; CELLS];

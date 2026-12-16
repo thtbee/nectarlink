@@ -1021,6 +1021,11 @@
     <string name="send_queue_offline_toast">%1$s jest offline. Wysyłanie rozpocznie się po przywróceniu połączenia.</string>
     <string name="send_queue_undo">Cofnij</string>
     <string name="send_queue_full">Kolejka wysyłania jest pełna. Wyczyść ją lub poczekaj na zakończenie wysyłania oczekujących elementów.</string>
+    <string name="send_queue_full_title">Nie udało się dodać do kolejki wysyłania</string>
+    <string name="send_queue_full_bytes">Wybrano %1$s, co przekracza limit %2$s dla skopiowanych plików w kolejce wysyłania. Wyślij je w mniejszych grupach.</string>
+    <string name="send_queue_full_bytes_with_used">Wybrano %1$s, ale w kolejce wysyłania może czekać tylko %2$s skopiowanych plików (%3$s już czeka). Poczekaj na zakończenie oczekujących elementów lub wyczyść je i spróbuj ponownie.</string>
+    <string name="send_queue_full_items">W kolejce wysyłania czeka już %1$d elementów (limit %2$d). Poczekaj na ich zakończenie lub wyczyść kolejkę przed wysłaniem kolejnych.</string>
+    <string name="send_queue_full_clipboard_image">Ten obraz ze schowka ma %1$s, co przekracza limit %2$s kolejki offline.</string>
     <string name="send_queue_dropped_unpair">Usunięto elementy z kolejki dla %2$s (liczba: %1$d), ponieważ usunięto parowanie urządzenia.</string>
 
     <!-- Setup Walkthrough -->
@@ -2308,4 +2313,5 @@
     <string name="clipboard_startup_text">Gdy NectarLink się uruchomi lub Elevated połączy się ponownie, wysłać ostatnio skopiowany tekst do sparowanych komputerów z udostępnianiem schowka? Tekst oznaczony jako poufny zostaje na tym telefonie.</string>
     <string name="mirror_request_title_both">Udostępnić ekran i dźwięk komputerowi %1$s?</string>
     <string name="mirror_request_text_both">Komputer dostaje Twój ekran i dźwięk odtwarzany na tym telefonie, nie mikrofon. Dotknij Zatrzymaj w powiadomieniu, aby zakończyć udostępnianie.</string>
+    <string name="transfer_too_many_picked">Możesz wybrać naraz do %1$d plików. Wyślij je w mniejszych grupach albo wyślij folder.</string>
 </resources>

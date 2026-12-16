@@ -495,6 +495,8 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Doctor", "adb isn't running"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "an hour ago"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "just now"), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Errors", "Selected %1, but only %2 of copied files can wait in the send queue (%3 already waiting). Wait for queued items to finish or clear them, then try again."), // desktop/app/src/bridge/app.rs
+    QT_TRANSLATE_NOOP("Errors", "Selected %1, which exceeds the %2 limit for copied files in the send queue. Send them in smaller groups."), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("Errors", "Something went wrong: %1"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("Errors", "That device isn't paired anymore."), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("Errors", "That needs Wi-Fi or a cable. Bluetooth carries notifications, texts, calls, clipboard text and quick settings."), // desktop/app/src/bridge/app.rs
@@ -503,6 +505,8 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Errors", "The device isn't connected right now."), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("Errors", "The device's app doesn't support that yet."), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("Errors", "The phone is away from this PC. Bring it closer and try again."), // desktop/app/src/bridge/app.rs
+    QT_TRANSLATE_NOOP("Errors", "The send queue already has %1 items waiting (limit %2). Wait for them to finish or clear them before sending more."), // desktop/app/src/bridge/app.rs
+    QT_TRANSLATE_NOOP("Errors", "This clipboard image is %1, which exceeds the %2 offline queue limit."), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("FolderSync", "%1 of %2 files"), // desktop/app/src/folder_sync.rs
     QT_TRANSLATE_NOOP("FolderSync", "Couldn't copy %1 of %2 file(s)."), // desktop/app/src/folder_sync.rs
     QT_TRANSLATE_NOOP("FolderSync", "Couldn't read the folder on the phone. Check that it's connected."), // desktop/app/src/folder_sync.rs

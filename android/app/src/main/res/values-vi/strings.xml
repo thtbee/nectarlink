@@ -979,6 +979,11 @@
 <string name="send_queue_offline_toast">%1$s đang ngoại tuyến. Sẽ gửi khi thiết bị kết nối lại.</string>
 <string name="send_queue_undo">Hoàn tác</string>
 <string name="send_queue_full">Hàng đợi gửi đã đầy. Hãy xóa hoặc chờ các mục đang chờ hoàn tất.</string>
+<string name="send_queue_full_title">Không thể thêm vào hàng đợi gửi</string>
+<string name="send_queue_full_bytes">Đã chọn %1$s, vượt quá giới hạn %2$s cho các tệp sao chép trong hàng đợi gửi. Hãy gửi thành các nhóm nhỏ hơn.</string>
+<string name="send_queue_full_bytes_with_used">Đã chọn %1$s, nhưng hàng đợi gửi chỉ có thể giữ tối đa %2$s tệp sao chép (đã có %3$s đang chờ). Hãy chờ các mục đang chờ hoàn tất hoặc xóa chúng rồi thử lại.</string>
+<string name="send_queue_full_items">Hàng đợi gửi đã có %1$d mục đang chờ (giới hạn %2$d). Hãy chờ hoàn tất hoặc xóa bớt trước khi gửi thêm.</string>
+<string name="send_queue_full_clipboard_image">Hình ảnh bảng nhớ tạm này có dung lượng %1$s, vượt quá giới hạn %2$s của hàng đợi ngoại tuyến.</string>
 <string name="send_queue_dropped_unpair">Đã loại bỏ %1$d mục xếp hàng cho %2$s (thiết bị đã hủy ghép nối).</string>
 <!-- Setup Walkthrough -->
 <string name="walkthrough_step_progress">Bước %1$d trên %2$d</string>
@@ -2212,4 +2217,5 @@
     <string name="clipboard_startup_text">Khi NectarLink khởi động hoặc Elevated kết nối lại, gửi văn bản bạn sao chép gần nhất đến các PC đã ghép nối có bật chia sẻ bảng nhớ tạm? Văn bản được đánh dấu là nhạy cảm sẽ ở lại trên điện thoại này.</string>
     <string name="mirror_request_title_both">Chia sẻ màn hình và âm thanh với %1$s?</string>
     <string name="mirror_request_text_both">PC nhận màn hình và âm thanh đang phát trên điện thoại này, không phải micrô của bạn. Chạm vào Dừng trong thông báo để ngừng chia sẻ.</string>
+    <string name="transfer_too_many_picked">Bạn có thể chọn tối đa %1$d tệp mỗi lần. Hãy gửi thành nhóm nhỏ hơn, hoặc gửi cả thư mục.</string>
 </resources>

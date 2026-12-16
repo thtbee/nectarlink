@@ -961,6 +961,11 @@
     <string name="send_queue_offline_toast">%1$s не в сети. Отправится, когда он вернётся.</string>
     <string name="send_queue_undo">Отменить</string>
     <string name="send_queue_full">Очередь отправки заполнена. Очистите её или дождитесь завершения.</string>
+    <string name="send_queue_full_title">Не удалось добавить в очередь отправки</string>
+    <string name="send_queue_full_bytes">Выбрано %1$s, что превышает лимит %2$s для скопированных файлов в очереди отправки. Отправьте их меньшими группами.</string>
+    <string name="send_queue_full_bytes_with_used">Выбрано %1$s, но в очереди отправки может ожидать не более %2$s скопированных файлов (уже ожидает %3$s). Дождитесь завершения или очистите очередь и попробуйте снова.</string>
+    <string name="send_queue_full_items">В очереди отправки уже ожидает %1$d элементов (лимит %2$d). Дождитесь их завершения или очистите очередь перед отправкой новых.</string>
+    <string name="send_queue_full_clipboard_image">Размер этого изображения из буфера обмена составляет %1$s, что превышает лимит автономной очереди %2$s.</string>
     <string name="send_queue_dropped_unpair">Удалено элементов в очереди для %2$s: %1$d (устройство отвязано).</string>
     <string name="walkthrough_step_progress">Шаг %1$d из %2$d</string>
     <string name="walkthrough_stage_desc">Этап настройки, шаг %1$d из %2$d</string>
@@ -2167,4 +2172,5 @@
     <string name="clipboard_startup_text">Когда NectarLink запускается или Elevated снова подключается, отправлять последний скопированный текст на сопряжённые ПК с общим буфером обмена? Текст, отмеченный как конфиденциальный, остаётся на этом телефоне.</string>
     <string name="mirror_request_title_both">Показать экран и звук на %1$s?</string>
     <string name="mirror_request_text_both">ПК получает ваш экран и звук, который играет на этом телефоне, но не микрофон. Чтобы закончить показ, нажмите «Стоп» в уведомлении.</string>
+    <string name="transfer_too_many_picked">Можно выбрать до %1$d файлов за раз. Отправьте их меньшими группами или отправьте папку.</string>
 </resources>

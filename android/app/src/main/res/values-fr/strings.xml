@@ -913,6 +913,11 @@
     <string name="send_queue_offline_toast">%1$s est hors ligne. L\'envoi se fera à son retour.</string>
     <string name="send_queue_undo">Annuler</string>
     <string name="send_queue_full">La file d\'envoi est pleine. Effacez-la ou attendez que les éléments en cours se terminent.</string>
+    <string name="send_queue_full_title">Impossible d\'ajouter à la file d\'envoi</string>
+    <string name="send_queue_full_bytes">%1$s sélectionnés, ce qui dépasse la limite de %2$s pour les fichiers copiés dans la file d\'envoi. Envoyez-les par groupes plus petits.</string>
+    <string name="send_queue_full_bytes_with_used">%1$s sélectionnés, mais la file d\'envoi ne peut conserver que %2$s de fichiers copiés (%3$s déjà en attente). Attendez que les éléments en attente se terminent ou effacez-les, puis réessayez.</string>
+    <string name="send_queue_full_items">La file d\'envoi compte déjà %1$d éléments en attente (limite : %2$d). Attendez qu\'ils se terminent ou effacez-les avant d\'en envoyer davantage.</string>
+    <string name="send_queue_full_clipboard_image">Cette image du presse-papiers fait %1$s, ce qui dépasse la limite de %2$s de la file hors ligne.</string>
     <string name="send_queue_dropped_unpair">%1$d élément(s) en attente supprimé(s) pour %2$s (appareil dissocié).</string>
     <string name="walkthrough_step_progress">Étape %1$d sur %2$d</string>
     <string name="walkthrough_stage_desc">Étape de configuration en rayon de miel, étape %1$d sur %2$d</string>
@@ -2148,4 +2153,5 @@
     <string name="clipboard_startup_text">Quand NectarLink démarre ou qu\'Elevated se reconnecte, envoyer le dernier texte copié aux PC associés qui partagent le presse-papiers ? Le texte marqué comme sensible reste sur ce téléphone.</string>
     <string name="mirror_request_title_both">Partager votre écran et le son avec %1$s ?</string>
     <string name="mirror_request_text_both">Le PC reçoit votre écran et le son qui joue sur ce téléphone, pas votre micro. Touchez Arrêter dans la notification pour mettre fin au partage.</string>
+    <string name="transfer_too_many_picked">Vous pouvez choisir jusqu\'à %1$d fichiers à la fois. Envoyez-les en plus petits groupes, ou envoyez plutôt un dossier.</string>
 </resources>

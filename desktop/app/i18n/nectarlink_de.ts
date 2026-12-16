@@ -5714,6 +5714,26 @@
         <source>The phone is away from this PC. Bring it closer and try again.</source>
         <translation>Das Gerät ist nicht in der Nähe dieses PCs. Bring es näher und versuch es noch einmal.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="498"/>
+        <source>Selected %1, which exceeds the %2 limit for copied files in the send queue. Send them in smaller groups.</source>
+        <translation>%1 ausgewählt, das überschreitet das Limit von %2 für kopierte Dateien in der Sendewarteschlange. Sende sie in kleineren Gruppen.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="497"/>
+        <source>Selected %1, but only %2 of copied files can wait in the send queue (%3 already waiting). Wait for queued items to finish or clear them, then try again.</source>
+        <translation>%1 ausgewählt, aber in der Sendewarteschlange können höchstens %2 kopierte Dateien warten (%3 warten bereits). Warte, bis ausstehende Elemente fertig sind, oder leere die Warteschlange und versuche es erneut.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="507"/>
+        <source>The send queue already has %1 items waiting (limit %2). Wait for them to finish or clear them before sending more.</source>
+        <translation>In der Sendewarteschlange warten bereits %1 Elemente (Limit: %2). Warte, bis sie abgeschlossen sind, oder leere sie, bevor du mehr sendest.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="508"/>
+        <source>This clipboard image is %1, which exceeds the %2 offline queue limit.</source>
+        <translation>Dieses Bild aus der Zwischenablage ist %1 groß und überschreitet das Offline-Warteschlangenlimit von %2.</translation>
+    </message>
 </context>
 <context>
     <name>FeatureDeviceCards</name>

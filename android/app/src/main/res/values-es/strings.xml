@@ -1016,6 +1016,11 @@
     <string name="send_queue_offline_toast">%1$s está sin conexión. Se enviará cuando vuelva a conectarse.</string>
     <string name="send_queue_undo">Deshacer</string>
     <string name="send_queue_full">La cola de envíos está llena. Bórrala o espera a que terminen los elementos pendientes.</string>
+    <string name="send_queue_full_title">No se pudo añadir a la cola de envíos</string>
+    <string name="send_queue_full_bytes">Se seleccionaron %1$s, lo que supera el límite de %2$s para archivos copiados en la cola de envíos. Envíalos en grupos más pequeños.</string>
+    <string name="send_queue_full_bytes_with_used">Se seleccionaron %1$s, pero solo pueden esperar %2$s de archivos copiados en la cola de envíos (%3$s ya en espera). Espera a que terminen los elementos en cola o bórralos e inténtalo de nuevo.</string>
+    <string name="send_queue_full_items">La cola de envíos ya tiene %1$d elementos en espera (límite de %2$d). Espera a que terminen o bórralos antes de enviar más.</string>
+    <string name="send_queue_full_clipboard_image">Esta imagen del portapapeles pesa %1$s, lo que supera el límite de %2$s de la cola sin conexión.</string>
     <string name="send_queue_dropped_unpair">Se han eliminado %1$d elementos en cola para %2$s (dispositivo desemparejado).</string>
 
     <!-- Setup Walkthrough -->
@@ -2300,4 +2305,5 @@
     <string name="clipboard_startup_text">Cuando NectarLink se inicie o Elevated se vuelva a conectar, ¿enviar el último texto que copiaste a los PC emparejados que comparten el portapapeles? El texto marcado como confidencial se queda en este teléfono.</string>
     <string name="mirror_request_title_both">¿Compartir tu pantalla y el sonido con %1$s?</string>
     <string name="mirror_request_text_both">El PC recibe tu pantalla y el sonido que se reproduce en este teléfono, no tu micrófono. Toca Detener en la notificación para dejar de compartir.</string>
+    <string name="transfer_too_many_picked">Puedes elegir hasta %1$d archivos a la vez. Envíalos en grupos más pequeños o envía una carpeta.</string>
 </resources>

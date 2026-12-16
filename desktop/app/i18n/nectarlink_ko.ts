@@ -5608,6 +5608,26 @@
         <source>The phone is away from this PC. Bring it closer and try again.</source>
         <translation>휴대폰이 이 PC에서 멀리 있습니다. 가까이 가져온 후 다시 시도하세요.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="498"/>
+        <source>Selected %1, which exceeds the %2 limit for copied files in the send queue. Send them in smaller groups.</source>
+        <translation>%1을(를) 선택했지만 전송 대기열에 복사해 보관할 수 있는 한도(%2)를 초과합니다. 더 작은 묶음으로 나누어 보내세요.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="497"/>
+        <source>Selected %1, but only %2 of copied files can wait in the send queue (%3 already waiting). Wait for queued items to finish or clear them, then try again.</source>
+        <translation>%1을(를) 선택했지만 전송 대기열에 복사해 보관할 수 있는 파일은 최대 %2입니다(이미 %3 대기 중). 대기 중인 항목이 완료될 때까지 기다리거나 지운 다음 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="507"/>
+        <source>The send queue already has %1 items waiting (limit %2). Wait for them to finish or clear them before sending more.</source>
+        <translation>전송 대기열에 이미 %1개 항목이 대기 중입니다(한도 %2개). 더 보내기 전에 완료될 때까지 기다리거나 대기열을 지우세요.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="508"/>
+        <source>This clipboard image is %1, which exceeds the %2 offline queue limit.</source>
+        <translation>이 클립보드 이미지는 %1이며 오프라인 대기열 한도(%2)를 초과합니다.</translation>
+    </message>
 </context>
 <context>
     <name>FeatureDeviceCards</name>

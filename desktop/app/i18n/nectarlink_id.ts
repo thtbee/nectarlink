@@ -5625,6 +5625,26 @@
         <source>The phone is away from this PC. Bring it closer and try again.</source>
         <translation>Ponsel jauh dari PC ini. Dekatkan lalu coba lagi.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="498"/>
+        <source>Selected %1, which exceeds the %2 limit for copied files in the send queue. Send them in smaller groups.</source>
+        <translation>Dipilih %1, melebihi batas %2 untuk file yang disalin di antrean kirim. Kirim dalam kelompok yang lebih kecil.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="497"/>
+        <source>Selected %1, but only %2 of copied files can wait in the send queue (%3 already waiting). Wait for queued items to finish or clear them, then try again.</source>
+        <translation>Dipilih %1, tetapi hanya %2 file yang disalin yang dapat menunggu di antrean kirim (%3 sudah menunggu). Tunggu item antrean selesai atau bersihkan, lalu coba lagi.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="507"/>
+        <source>The send queue already has %1 items waiting (limit %2). Wait for them to finish or clear them before sending more.</source>
+        <translation>Antrean kirim sudah memiliki %1 item yang menunggu (batas %2). Tunggu sampai selesai atau bersihkan sebelum mengirim lagi.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="508"/>
+        <source>This clipboard image is %1, which exceeds the %2 offline queue limit.</source>
+        <translation>Gambar papan klip ini berukuran %1, melebihi batas antrean luring %2.</translation>
+    </message>
 </context>
 <context>
     <name>FeatureDeviceCards</name>

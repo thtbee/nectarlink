@@ -344,6 +344,14 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device doesn't share photos".into())
     }
 
+    /// Open a platform content reference (such as an Android `content://` URI
+    /// with a persisted read permission) as a seekable file so queued transfers
+    /// can read it at send time without copying it into `queue_staging` first.
+    /// `Err` (a reason for logs) when the reference is gone or can't be read.
+    fn open_uri(&self, _uri: &str) -> Result<std::fs::File, String> {
+        Err("this device doesn't open content URIs".into())
+    }
+
     /// Where a phone's screen (`session` 0, with its sound) or app window
     /// goes on this PC, when it starts streaming (after
     /// [`Node::mirror_start`](crate::Node::mirror_start)). `None` refuses

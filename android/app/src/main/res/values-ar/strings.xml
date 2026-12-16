@@ -974,6 +974,11 @@
     <string name="send_queue_offline_toast">\u200F%1$s غير متصل. سيتم الإرسال عند عودته.</string>
     <string name="send_queue_undo">تراجع</string>
     <string name="send_queue_full">قائمة انتظار الإرسال ممتلئة. امسحها أو انتظر حتى تكتمل العناصر المعلّقة.</string>
+    <string name="send_queue_full_title">تعذّرت الإضافة إلى قائمة انتظار الإرسال</string>
+    <string name="send_queue_full_bytes">تم تحديد %1$s، وهو ما يتجاوز حد %2$s للملفات المنسوخة في قائمة انتظار الإرسال. أرسلها في مجموعات أصغر.</string>
+    <string name="send_queue_full_bytes_with_used">تم تحديد %1$s، لكن يمكن انتظار %2$s فقط من الملفات المنسوخة في قائمة انتظار الإرسال (%3$s قيد الانتظار بالفعل). انتظر انتهاء العناصر المعلّقة أو امسحها، ثم حاول مرة أخرى.</string>
+    <string name="send_queue_full_items">تحتوي قائمة انتظار الإرسال بالفعل على %1$d عنصر قيد الانتظار (الحد الأقصى %2$d). انتظر انتهاءها أو امسحها قبل إرسال المزيد.</string>
+    <string name="send_queue_full_clipboard_image">حجم صورة الحافظة هذه هو %1$s، وهو يتجاوز حد %2$s لقائمة الانتظار دون اتصال.</string>
     <string name="send_queue_dropped_unpair">تمت إزالة العناصر المنتظرة لـ %2$s (تم إلغاء إقران الجهاز). عدد العناصر: %1$d.</string>
     <string name="walkthrough_step_progress">الخطوة %1$d من %2$d</string>
     <string name="walkthrough_stage_desc">مرحلة إعداد قرص العسل، الخطوة %1$d من %2$d</string>
@@ -2184,4 +2189,5 @@
     <string name="clipboard_startup_text">عند بدء NectarLink أو إعادة اتصال Elevated، هل تريد إرسال آخر نص نسخته إلى أجهزة الكمبيوتر المقترنة التي تفعّل مشاركة الحافظة؟ النص المعلَّم بأنه حساس يبقى على هذا الهاتف.</string>
     <string name="mirror_request_title_both">هل تريد مشاركة الشاشة والصوت مع %1$s؟</string>
     <string name="mirror_request_text_both">يتلقى جهاز الكمبيوتر شاشتك والصوت الذي يعمل على هذا الهاتف، وليس الميكروفون. انقر على إيقاف في الإشعار لإنهاء المشاركة.</string>
+    <string name="transfer_too_many_picked">يمكنك اختيار ما يصل إلى %1$d ملفًا في المرة الواحدة. أرسلها على دفعات أصغر، أو أرسل مجلدًا بدلًا منها.</string>
 </resources>

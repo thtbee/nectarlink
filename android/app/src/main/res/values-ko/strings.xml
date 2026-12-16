@@ -1004,6 +1004,11 @@
     <string name="send_queue_offline_toast">%1$s이(가) 오프라인 상태입니다. 다시 연결되면 전송합니다.</string>
     <string name="send_queue_undo">실행 취소</string>
     <string name="send_queue_full">전송 대기열이 가득 찼습니다. 대기열을 지우거나 대기 중인 항목이 완료될 때까지 기다리세요.</string>
+    <string name="send_queue_full_title">전송 대기열에 추가할 수 없습니다</string>
+    <string name="send_queue_full_bytes">%1$s을(를) 선택했지만 전송 대기열에 복사해 보관할 수 있는 한도(%2$s)를 초과합니다. 더 작은 묶음으로 나누어 보내세요.</string>
+    <string name="send_queue_full_bytes_with_used">%1$s을(를) 선택했지만 전송 대기열에 복사해 보관할 수 있는 파일은 최대 %2$s입니다(이미 %3$s 대기 중). 대기 중인 항목이 완료될 때까지 기다리거나 지운 다음 다시 시도하세요.</string>
+    <string name="send_queue_full_items">전송 대기열에 이미 %1$d개 항목이 대기 중입니다(한도 %2$d개). 더 보내기 전에 완료될 때까지 기다리거나 대기열을 지우세요.</string>
+    <string name="send_queue_full_clipboard_image">이 클립보드 이미지는 %1$s이며 오프라인 대기열 한도(%2$s)를 초과합니다.</string>
     <string name="send_queue_dropped_unpair">%2$s에 보낼 대기 항목 %1$d개를 삭제했습니다(기기 페어링 해제됨).</string>
 
     <!-- Setup Walkthrough -->
@@ -2273,4 +2278,5 @@
     <string name="clipboard_startup_text">NectarLink가 시작되거나 Elevated가 다시 연결될 때, 마지막으로 복사한 텍스트를 클립보드 공유가 켜진 페어링된 PC로 보낼까요? 민감한 정보로 표시된 텍스트는 이 휴대폰에 남습니다.</string>
     <string name="mirror_request_title_both">%1$s와(과) 화면과 소리를 공유할까요?</string>
     <string name="mirror_request_text_both">PC는 이 휴대폰의 화면과 재생 중인 소리를 받으며, 마이크는 사용하지 않습니다. 공유를 끝내려면 알림에서 중지를 탭하세요.</string>
+    <string name="transfer_too_many_picked">한 번에 최대 %1$d개 파일을 고를 수 있어요. 더 작은 묶음으로 보내거나 폴더를 보내세요.</string>
 </resources>

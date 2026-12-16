@@ -5693,6 +5693,26 @@
         <source>The phone is away from this PC. Bring it closer and try again.</source>
         <translation>スマートフォンがこのPCから離れています。近づけてもう一度お試しください。</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="498"/>
+        <source>Selected %1, which exceeds the %2 limit for copied files in the send queue. Send them in smaller groups.</source>
+        <translation>%1 が選択されましたが、送信キューでコピーして待機できる上限（%2）を超えています。小さいグループに分けて送信してください。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="497"/>
+        <source>Selected %1, but only %2 of copied files can wait in the send queue (%3 already waiting). Wait for queued items to finish or clear them, then try again.</source>
+        <translation>%1 が選択されましたが、送信キューでコピーして待機できるのは %2 までです（すでに %3 が待機中）。待機中の項目が終わるのを待つかクリアしてから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="507"/>
+        <source>The send queue already has %1 items waiting (limit %2). Wait for them to finish or clear them before sending more.</source>
+        <translation>送信キューにはすでに %1 件の項目が待機しています（上限 %2 件）。さらに送信する前に、完了を待つかクリアしてください。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="508"/>
+        <source>This clipboard image is %1, which exceeds the %2 offline queue limit.</source>
+        <translation>このクリップボード画像のサイズは %1 で、オフラインキューの上限（%2）を超えています。</translation>
+    </message>
 </context>
 <context>
     <name>FeatureDeviceCards</name>

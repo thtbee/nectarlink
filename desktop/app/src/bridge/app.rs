@@ -1350,8 +1350,40 @@ pub(crate) fn describe(error: &Error) -> String {
         Error::Denied | Error::Declined => tr!("Errors", "The device declined."),
         Error::PhoneAway => tr!("Errors", "The phone is away from this PC. Bring it closer and try again."),
         Error::Unsupported => tr!("Errors", "The device's app doesn't support that yet."),
-        Error::QueueFull(msg) => msg.clone(),
+        Error::QueueFull(q) => describe_queue_full(q),
         other => tr!("Errors", "Something went wrong: %1", other),
+    }
+}
+
+fn describe_queue_full(q: &nectarlink_core::QueueFullError) -> String {
+    use nectarlink_core::QueueFullKind;
+    let size = crate::phone_files::size_text;
+    match q.kind {
+        QueueFullKind::BytesLimit if q.used > 0 => tr!(
+            "Errors",
+            "Selected %1, but only %2 of copied files can wait in the send queue (%3 already waiting). Wait for queued items to finish or clear them, then try again.",
+            size(q.requested),
+            size(q.limit),
+            size(q.used)
+        ),
+        QueueFullKind::BytesLimit => tr!(
+            "Errors",
+            "Selected %1, which exceeds the %2 limit for copied files in the send queue. Send them in smaller groups.",
+            size(q.requested),
+            size(q.limit)
+        ),
+        QueueFullKind::TooManyItems => tr!(
+            "Errors",
+            "The send queue already has %1 items waiting (limit %2). Wait for them to finish or clear them before sending more.",
+            q.used,
+            q.limit
+        ),
+        QueueFullKind::ClipboardImageTooLarge => tr!(
+            "Errors",
+            "This clipboard image is %1, which exceeds the %2 offline queue limit.",
+            size(q.requested),
+            size(q.limit)
+        ),
     }
 }
 

@@ -14,7 +14,7 @@
 //! has no rule of its own), and points to the Connection Doctor.
 
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex},
     time::UNIX_EPOCH,
 };
@@ -99,8 +99,9 @@ pub fn start(files: Vec<PathBuf>, texts: Vec<String>, receive: bool) {
     // Ended outside the lock: ending reports the change, which reads the slot.
     drop(previous);
     changed();
+    let staging = staging_dir(receive_dir.as_deref());
     let config =
-        WebShareConfig { files, texts, receive_dir, staging_dir: staging_dir(), text: page_text(), port: 0 };
+        WebShareConfig { files, texts, receive_dir, staging_dir: staging, text: page_text(), port: 0 };
     core_host::spawn(async move {
         let (started, kept_out) = tokio::join!(
             WebShare::start(config, Arc::new(changed)),
@@ -130,10 +131,15 @@ pub fn start(files: Vec<PathBuf>, texts: Vec<String>, receive: bool) {
     });
 }
 
-/// Where files sent from a browser wait until they're complete: a folder of
-/// the app's own, beside the node's other partial transfers.
-fn staging_dir() -> PathBuf {
-    core_host::host().data_dir.join("incoming").join("web-share")
+/// Where files sent from a browser wait until they're complete: on the
+/// destination folder's own drive when writable, falling back to NectarLink's
+/// data folder.
+fn staging_dir(receive_dir: Option<&Path>) -> PathBuf {
+    let fallback = core_host::host().data_dir.join("incoming");
+    match receive_dir {
+        Some(dest) => nectarlink_core::incoming_staging_sub_dir(dest, &fallback, "web-share"),
+        None => fallback.join("web-share"),
+    }
 }
 
 /// Whether devices nearby may be kept out of the link (asks Windows; call

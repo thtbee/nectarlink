@@ -5694,6 +5694,26 @@
         <source>The phone is away from this PC. Bring it closer and try again.</source>
         <translation>Điện thoại đang ở xa PC này. Hãy mang lại gần rồi thử lại.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="498"/>
+        <source>Selected %1, which exceeds the %2 limit for copied files in the send queue. Send them in smaller groups.</source>
+        <translation>Đã chọn %1, vượt quá giới hạn %2 cho các tệp sao chép trong hàng đợi gửi. Hãy gửi thành các nhóm nhỏ hơn.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="497"/>
+        <source>Selected %1, but only %2 of copied files can wait in the send queue (%3 already waiting). Wait for queued items to finish or clear them, then try again.</source>
+        <translation>Đã chọn %1, nhưng hàng đợi gửi chỉ có thể giữ tối đa %2 tệp sao chép (đã có %3 đang chờ). Hãy chờ các mục đang chờ hoàn tất hoặc xóa chúng rồi thử lại.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="507"/>
+        <source>The send queue already has %1 items waiting (limit %2). Wait for them to finish or clear them before sending more.</source>
+        <translation>Hàng đợi gửi đã có %1 mục đang chờ (giới hạn %2). Hãy chờ hoàn tất hoặc xóa bớt trước khi gửi thêm.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="508"/>
+        <source>This clipboard image is %1, which exceeds the %2 offline queue limit.</source>
+        <translation>Hình ảnh bảng nhớ tạm này có dung lượng %1, vượt quá giới hạn %2 của hàng đợi ngoại tuyến.</translation>
+    </message>
 </context>
 <context>
     <name>FeatureDeviceCards</name>

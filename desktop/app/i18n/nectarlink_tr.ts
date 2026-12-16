@@ -5709,6 +5709,26 @@
         <source>The phone is away from this PC. Bring it closer and try again.</source>
         <translation>Telefon bu bilgisayardan uzakta. Yaklaştırıp yeniden dene.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="498"/>
+        <source>Selected %1, which exceeds the %2 limit for copied files in the send queue. Send them in smaller groups.</source>
+        <translation>%1 seçildi, bu da gönderim kuyruğundaki kopyalanan dosyalar için %2 sınırını aşıyor. Daha küçük gruplar halinde gönderin.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="497"/>
+        <source>Selected %1, but only %2 of copied files can wait in the send queue (%3 already waiting). Wait for queued items to finish or clear them, then try again.</source>
+        <translation>%1 seçildi, ancak gönderim kuyruğunda kopyalanan dosyalar için en fazla %2 bekleyebilir (%3 zaten bekliyor). Bekleyen öğelerin bitmesini bekleyin veya temizleyip tekrar deneyin.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="507"/>
+        <source>The send queue already has %1 items waiting (limit %2). Wait for them to finish or clear them before sending more.</source>
+        <translation>Gönderim kuyruğunda zaten %1 öğe bekliyor (sınır %2). Daha fazla göndermeden önce bitmelerini bekleyin veya temizleyin.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="508"/>
+        <source>This clipboard image is %1, which exceeds the %2 offline queue limit.</source>
+        <translation>Bu pano görüntüsü %1 boyutunda ve %2 çevrimdışı kuyruk sınırını aşıyor.</translation>
+    </message>
 </context>
 <context>
     <name>FeatureDeviceCards</name>

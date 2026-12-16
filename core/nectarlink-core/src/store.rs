@@ -16,7 +16,7 @@ use nectarlink_protocol::{
 use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::{
-    CameraCaptureMode, Error, RecordingMarker, Result, TaskNotify,
+    CameraCaptureMode, Error, QueueFullError, QueueFullKind, RecordingMarker, Result, TaskNotify,
     timeline::{
         DEFAULT_TIMELINE_PAGE_LIMIT, MAX_TIMELINE_PAGE_LIMIT, NewTimelineEntry, TimelineEntry, TimelineKind,
         TimelinePage, TimelineQuery, TimelineRetention,
@@ -175,7 +175,13 @@ impl QueueLane {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct QueuedFileSpec {
     /// Absolute path on disk (or staged path under `<data_dir>/queue_staging/<id>/` when `staged == true`).
+    /// Empty when `uri` is `Some(...)`.
     pub path: PathBuf,
+    /// Platform content URI (e.g. Android `content://` with a persisted read
+    /// permission), opened on demand via [`crate::Platform::open_uri`] so the
+    /// file is read directly at send time without copying it into `queue_staging`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub uri: Option<String>,
     /// Sanitized file name sent to the peer.
     pub name: String,
     /// Relative folder path inside a folder transfer (`None` for flat files).
@@ -203,6 +209,22 @@ impl QueuedFileSpec {
             return Err(format!("File was modified before sending: {}", self.name));
         }
         Ok(())
+    }
+
+    /// Like [`verify_integrity`](Self::verify_integrity), also supporting
+    /// by-reference platform URIs (`self.uri`) opened through `platform`.
+    pub fn verify_integrity_with(&self, platform: &dyn crate::Platform) -> std::result::Result<(), String> {
+        if let Some(uri) = self.uri.as_deref() {
+            let file = platform
+                .open_uri(uri)
+                .map_err(|_| format!("File was deleted before sending: {}", self.name))?;
+            let meta = file.metadata().map_err(|_| format!("Cannot read source file: {}", self.name))?;
+            if meta.len() != self.size || file_mtime_ms(&meta) != self.mtime_ms {
+                return Err(format!("File was modified before sending: {}", self.name));
+            }
+            return Ok(());
+        }
+        self.verify_integrity()
     }
 }
 
@@ -2267,6 +2289,54 @@ impl Store {
         })
     }
 
+    /// Checks whether adding one active item that stages `staged_bytes` fits
+    /// within [`MAX_QUEUE_ACTIVE_ITEMS`] and [`MAX_QUEUE_ACTIVE_BYTES`].
+    /// Returns the remaining staging byte budget on success, or records and
+    /// returns [`Error::QueueFull`] without copying anything first.
+    pub fn check_queue_capacity(&self, kind: QueueKind, staged_bytes: u64) -> Result<u64> {
+        let (active_count, current_bytes) = self.with(|c| {
+            let count: i64 = c.query_row(
+                "SELECT COUNT(*) FROM send_queue WHERE status IN ('waiting', 'sending')",
+                [],
+                |r| r.get(0),
+            )?;
+            let bytes: i64 = c.query_row(
+                "SELECT COALESCE(SUM(staged_bytes), 0) FROM send_queue
+                 WHERE status IN ('waiting', 'sending')
+                   AND kind IN ('files', 'folder', 'handoff_document', 'recording', 'clipboard_image')",
+                [],
+                |r| r.get(0),
+            )?;
+            Ok((
+                usize::try_from(count.max(0)).unwrap_or(usize::MAX),
+                u64::try_from(bytes.max(0)).unwrap_or(u64::MAX),
+            ))
+        })?;
+        if active_count >= MAX_QUEUE_ACTIVE_ITEMS {
+            return Err(record_queue_full(
+                kind,
+                QueueFullError {
+                    kind: QueueFullKind::TooManyItems,
+                    requested: 1,
+                    used: active_count as u64,
+                    limit: MAX_QUEUE_ACTIVE_ITEMS as u64,
+                },
+            ));
+        }
+        if staged_bytes > 0 && current_bytes.saturating_add(staged_bytes) > MAX_QUEUE_ACTIVE_BYTES {
+            return Err(record_queue_full(
+                kind,
+                QueueFullError {
+                    kind: QueueFullKind::BytesLimit,
+                    requested: staged_bytes,
+                    used: current_bytes,
+                    limit: MAX_QUEUE_ACTIVE_BYTES,
+                },
+            ));
+        }
+        Ok(MAX_QUEUE_ACTIVE_BYTES.saturating_sub(current_bytes))
+    }
+
     /// Enqueues a new outgoing item for `peer` in `send_queue`.
     ///
     /// - Enforces `MAX_QUEUE_ACTIVE_ITEMS` (200), `MAX_QUEUE_ACTIVE_BYTES` (10 GiB of copies; see
@@ -2290,8 +2360,14 @@ impl Store {
             if blob_len > MAX_QUEUE_CLIPBOARD_IMAGE_BYTES
                 || bytes_from_len(blob_len) > MAX_QUEUE_CLIPBOARD_IMAGE_BYTES as u64
             {
-                return Err(Error::QueueFull(
-                    "Clipboard image exceeds the 50 MB offline queue limit.".into(),
+                return Err(record_queue_full(
+                    kind,
+                    QueueFullError {
+                        kind: QueueFullKind::ClipboardImageTooLarge,
+                        requested: bytes_from_len(blob_len),
+                        used: 0,
+                        limit: MAX_QUEUE_CLIPBOARD_IMAGE_BYTES as u64,
+                    },
                 ));
             }
         }
@@ -2348,7 +2424,15 @@ impl Store {
                     )?;
                     let current_bytes = u64::try_from(active_file_bytes.max(0)).unwrap_or(u64::MAX);
                     if current_bytes.saturating_add(staged_bytes) > MAX_QUEUE_ACTIVE_BYTES {
-                        return Err(Error::QueueFull("Queue is full (10 GB of files waiting).".into()));
+                        return Err(record_queue_full(
+                            kind,
+                            QueueFullError {
+                                kind: QueueFullKind::BytesLimit,
+                                requested: staged_bytes,
+                                used: current_bytes,
+                                limit: MAX_QUEUE_ACTIVE_BYTES,
+                            },
+                        ));
                     }
                 }
                 let new_seq: i64 =
@@ -2403,10 +2487,17 @@ impl Store {
             [],
             |r| r.get(0),
         )?;
-        if usize::try_from(active_count.max(0)).unwrap_or(usize::MAX) >= MAX_QUEUE_ACTIVE_ITEMS {
-            return Err(Error::QueueFull(format!(
-                "Queue is full ({MAX_QUEUE_ACTIVE_ITEMS} items waiting). Send or clear existing queued items first."
-            )));
+        let active_count_usize = usize::try_from(active_count.max(0)).unwrap_or(usize::MAX);
+        if active_count_usize >= MAX_QUEUE_ACTIVE_ITEMS {
+            return Err(record_queue_full(
+                kind,
+                QueueFullError {
+                    kind: QueueFullKind::TooManyItems,
+                    requested: 1,
+                    used: active_count_usize as u64,
+                    limit: MAX_QUEUE_ACTIVE_ITEMS as u64,
+                },
+            ));
         }
 
         if staged_bytes > 0 {
@@ -2419,7 +2510,15 @@ impl Store {
             )?;
             let current_bytes = u64::try_from(active_file_bytes.max(0)).unwrap_or(u64::MAX);
             if current_bytes.saturating_add(staged_bytes) > MAX_QUEUE_ACTIVE_BYTES {
-                return Err(Error::QueueFull("Queue is full (10 GB of files waiting).".into()));
+                return Err(record_queue_full(
+                    kind,
+                    QueueFullError {
+                        kind: QueueFullKind::BytesLimit,
+                        requested: staged_bytes,
+                        used: current_bytes,
+                        limit: MAX_QUEUE_ACTIVE_BYTES,
+                    },
+                ));
             }
         }
 
@@ -2789,10 +2888,17 @@ impl Store {
             [],
             |r| r.get(0),
         )?;
-        if usize::try_from(active_count.max(0)).unwrap_or(usize::MAX) >= MAX_QUEUE_ACTIVE_ITEMS {
-            return Err(Error::QueueFull(format!(
-                "Queue is full ({MAX_QUEUE_ACTIVE_ITEMS} items waiting). Send or clear existing queued items first."
-            )));
+        let active_count_usize = usize::try_from(active_count.max(0)).unwrap_or(usize::MAX);
+        if active_count_usize >= MAX_QUEUE_ACTIVE_ITEMS {
+            return Err(record_queue_full(
+                kind,
+                QueueFullError {
+                    kind: QueueFullKind::TooManyItems,
+                    requested: 1,
+                    used: active_count_usize as u64,
+                    limit: MAX_QUEUE_ACTIVE_ITEMS as u64,
+                },
+            ));
         }
         if staged_bytes > 0 {
             let active_file_bytes: i64 = tx.query_row(
@@ -2804,9 +2910,14 @@ impl Store {
             )?;
             let current_bytes = u64::try_from(active_file_bytes.max(0)).unwrap_or(u64::MAX);
             if current_bytes.saturating_add(staged_bytes) > MAX_QUEUE_ACTIVE_BYTES {
-                return Err(Error::QueueFull(
-                    "Queue is full (10 GB of files waiting). Send or clear existing queued items first."
-                        .into(),
+                return Err(record_queue_full(
+                    kind,
+                    QueueFullError {
+                        kind: QueueFullKind::BytesLimit,
+                        requested: staged_bytes,
+                        used: current_bytes,
+                        limit: MAX_QUEUE_ACTIVE_BYTES,
+                    },
                 ));
             }
         }
@@ -2866,7 +2977,17 @@ impl Store {
                 [],
                 |r| r.get(0),
             )?;
+            let active_count_u64 = u64::try_from(active_count.max(0)).unwrap_or(u64::MAX);
             if usize::try_from(active_count.max(0)).unwrap_or(usize::MAX) >= MAX_QUEUE_ACTIVE_ITEMS {
+                let _ = record_queue_full(
+                    kind,
+                    QueueFullError {
+                        kind: QueueFullKind::TooManyItems,
+                        requested: 1,
+                        used: active_count_u64,
+                        limit: MAX_QUEUE_ACTIVE_ITEMS as u64,
+                    },
+                );
                 break;
             }
             if staged_bytes > 0 {
@@ -2879,6 +3000,15 @@ impl Store {
                 )?;
                 let current_bytes = u64::try_from(active_file_bytes.max(0)).unwrap_or(u64::MAX);
                 if current_bytes.saturating_add(staged_bytes) > MAX_QUEUE_ACTIVE_BYTES {
+                    let _ = record_queue_full(
+                        kind,
+                        QueueFullError {
+                            kind: QueueFullKind::BytesLimit,
+                            requested: staged_bytes,
+                            used: current_bytes,
+                            limit: MAX_QUEUE_ACTIVE_BYTES,
+                        },
+                    );
                     continue;
                 }
             }
@@ -2966,6 +3096,25 @@ impl Store {
         }
         dropped
     }
+}
+
+/// Records a send-queue refusal in health diagnostics and logs (without file
+/// names) and wraps it in [`Error::QueueFull`].
+pub(crate) fn record_queue_full(kind: QueueKind, err: QueueFullError) -> Error {
+    let feature = if kind.is_clipboard() {
+        crate::diag::health::Feature::Clipboard
+    } else {
+        crate::diag::health::Feature::Files
+    };
+    crate::diag::health::count(feature, crate::diag::health::Code::QueueFull);
+    tracing::warn!(
+        kind = ?err.kind,
+        requested = err.requested,
+        used = err.used,
+        limit = err.limit,
+        "send queue refused item"
+    );
+    Error::QueueFull(err)
 }
 
 const fn bytes_from_len(len: usize) -> u64 {
@@ -5353,6 +5502,7 @@ mod tests {
                     share_on_arrival: false,
                     files: vec![QueuedFileSpec {
                         path: PathBuf::from("/tmp/doc.pdf"),
+                        uri: None,
                         name: "doc.pdf".into(),
                         folder: None,
                         size: 1024,
@@ -5409,6 +5559,7 @@ mod tests {
             share_on_arrival: false,
             files: vec![QueuedFileSpec {
                 path: PathBuf::from("/tmp/huge.bin"),
+                uri: None,
                 name: "huge.bin".into(),
                 folder: None,
                 size: MAX_QUEUE_ACTIVE_BYTES + 1,
@@ -5466,6 +5617,7 @@ mod tests {
             let meta = std::fs::metadata(&path).unwrap();
             let spec = QueuedFileSpec {
                 path,
+                uri: None,
                 name: "doc.txt".into(),
                 folder: None,
                 size: meta.len(),
@@ -5511,6 +5663,7 @@ mod tests {
             let meta = std::fs::metadata(&path).unwrap();
             QueuedFileSpec {
                 path,
+                uri: None,
                 name: name.into(),
                 folder: None,
                 size: meta.len(),
@@ -5619,6 +5772,7 @@ mod tests {
         std::fs::write(&staged, b"x").unwrap();
         let spec = |path: PathBuf| QueuedFileSpec {
             path,
+            uri: None,
             name: "a.txt".into(),
             folder: None,
             size: 1,
@@ -5680,6 +5834,7 @@ mod tests {
         store.upsert_peer(&peer, &info("Pixel 9"), 100).unwrap();
         let file = QueuedFileSpec {
             path: PathBuf::from("big.mkv"),
+            uri: None,
             name: "big.mkv".into(),
             folder: None,
             size: 1 << 30,
@@ -5755,6 +5910,7 @@ mod tests {
                     share_on_arrival: false,
                     files: vec![QueuedFileSpec {
                         path: PathBuf::from("/tmp/big.bin"),
+                        uri: None,
                         name: "big.bin".into(),
                         folder: None,
                         size: MAX_QUEUE_ACTIVE_BYTES - 10,
@@ -6195,5 +6351,113 @@ mod tests {
 
         // Nothing that is a conversation: nothing written, nothing to report.
         assert_eq!(batched.upsert_chat_notifications_batch(&peer, &[(plain, None)], true).unwrap(), None);
+    }
+
+    #[test]
+    fn structured_queue_full_errors_report_kind_and_numbers_and_uri_items_bypass_copy_cap() {
+        let store = Store::in_memory().unwrap();
+        let peer = DeviceId([0x88; 32]);
+        store.upsert_peer(&peer, &info("Pixel 9"), 100).unwrap();
+        let now_ms = 1_760_000_000_000i64;
+
+        // 1. A >10 GiB by-reference content:// URI item (`staged: false`) queues without hitting the copy cap.
+        let uri_payload = QueuePayload::Files {
+            share_on_arrival: false,
+            files: vec![QueuedFileSpec {
+                path: PathBuf::new(),
+                uri: Some("content://com.android.providers.media.documents/document/video%3A1".into()),
+                name: "big-video.mp4".into(),
+                folder: None,
+                size: 32 * 1024 * 1024 * 1024,
+                mtime_ms: now_ms,
+                staged: false,
+                blake3: None,
+            }],
+        };
+        assert_eq!(uri_payload.staged_bytes(None), 0);
+        let item = store.enqueue_send_item("uri-32gb", &peer, &uri_payload, None, now_ms).unwrap();
+        assert_eq!(item.bytes_total, 32 * 1024 * 1024 * 1024);
+        assert_eq!(
+            item.files[0].uri.as_deref(),
+            Some("content://com.android.providers.media.documents/document/video%3A1")
+        );
+        assert!(store.remove_queue_item("uri-32gb").unwrap().is_some());
+
+        // 2. Staged bytes exceeding 10 GiB return structured BytesLimit with requested, used, and limit.
+        let four_gb = 4 * 1024 * 1024 * 1024u64;
+        let seven_gb = 7 * 1024 * 1024 * 1024u64;
+        store
+            .enqueue_send_item(
+                "staged-4gb",
+                &peer,
+                &QueuePayload::Files {
+                    share_on_arrival: false,
+                    files: vec![QueuedFileSpec {
+                        path: PathBuf::from("/tmp/4gb.bin"),
+                        uri: None,
+                        name: "4gb.bin".into(),
+                        folder: None,
+                        size: four_gb,
+                        mtime_ms: now_ms,
+                        staged: true,
+                        blake3: None,
+                    }],
+                },
+                None,
+                now_ms,
+            )
+            .unwrap();
+
+        let precheck = store.check_queue_capacity(QueueKind::Files, seven_gb);
+        assert!(
+            matches!(
+                precheck,
+                Err(Error::QueueFull(QueueFullError {
+                    kind: QueueFullKind::BytesLimit,
+                    requested,
+                    used,
+                    limit,
+                })) if requested == seven_gb && used == four_gb && limit == MAX_QUEUE_ACTIVE_BYTES
+            ),
+            "expected structured BytesLimit from check_queue_capacity, got {precheck:?}"
+        );
+
+        let diag_dir = tempfile::tempdir().unwrap();
+        let days = crate::diag::health::days(diag_dir.path());
+        let queue_full_count: u32 = days
+            .iter()
+            .filter_map(|d| d.counts.get("files").and_then(|c| c.get("queue_full")))
+            .copied()
+            .sum();
+        assert!(queue_full_count >= 1, "queue_full refusal must be counted in health diagnostics");
+
+        // 3. Oversized clipboard image returns structured ClipboardImageTooLarge.
+        let oversized = vec![0u8; MAX_QUEUE_CLIPBOARD_IMAGE_BYTES + 1];
+        let clip_err = store.enqueue_send_item(
+            "clip-big",
+            &peer,
+            &QueuePayload::ClipboardImage {
+                mime: "image/png".into(),
+                width: 10,
+                height: 10,
+                skip_history: false,
+                no_history: false,
+            },
+            Some(&oversized),
+            now_ms + 1,
+        );
+        assert!(
+            matches!(
+                clip_err,
+                Err(Error::QueueFull(QueueFullError {
+                    kind: QueueFullKind::ClipboardImageTooLarge,
+                    requested,
+                    used: 0,
+                    limit,
+                })) if requested == (MAX_QUEUE_CLIPBOARD_IMAGE_BYTES + 1) as u64
+                    && limit == MAX_QUEUE_CLIPBOARD_IMAGE_BYTES as u64
+            ),
+            "expected ClipboardImageTooLarge, got {clip_err:?}"
+        );
     }
 }

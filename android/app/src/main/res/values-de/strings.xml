@@ -1008,6 +1008,11 @@
     <string name="send_queue_offline_toast">%1$s ist offline. Wird gesendet, sobald das Gerät wieder erreichbar ist.</string>
     <string name="send_queue_undo">Rückgängig</string>
     <string name="send_queue_full">Die Sendewarteschlange ist voll. Leere sie oder warte, bis ausstehende Elemente abgeschlossen sind.</string>
+    <string name="send_queue_full_title">Konnte nicht zur Sendewarteschlange hinzugefügt werden</string>
+    <string name="send_queue_full_bytes">%1$s ausgewählt, das überschreitet das Limit von %2$s für kopierte Dateien in der Sendewarteschlange. Sende sie in kleineren Gruppen.</string>
+    <string name="send_queue_full_bytes_with_used">%1$s ausgewählt, aber in der Sendewarteschlange können höchstens %2$s kopierte Dateien warten (%3$s warten bereits). Warte, bis ausstehende Elemente fertig sind, oder leere die Warteschlange und versuche es erneut.</string>
+    <string name="send_queue_full_items">In der Sendewarteschlange warten bereits %1$d Elemente (Limit: %2$d). Warte, bis sie abgeschlossen sind, oder leere sie, bevor du mehr sendest.</string>
+    <string name="send_queue_full_clipboard_image">Dieses Bild aus der Zwischenablage ist %1$s groß und überschreitet das Offline-Warteschlangenlimit von %2$s.</string>
     <string name="send_queue_dropped_unpair">%1$d Element(e) in der Warteschlange für %2$s verworfen (Gerät entkoppelt).</string>
 
     <!-- Setup Walkthrough -->
@@ -2286,4 +2291,5 @@
     <string name="clipboard_startup_text">Wenn NectarLink startet oder Elevated sich neu verbindet, den zuletzt kopierten Text an gekoppelte PCs mit Zwischenablage-Freigabe senden? Als vertraulich markierter Text bleibt auf diesem Telefon.</string>
     <string name="mirror_request_title_both">Bildschirm und Ton mit %1$s teilen?</string>
     <string name="mirror_request_text_both">Der PC bekommt deinen Bildschirm und den Ton, der auf diesem Telefon läuft, nicht dein Mikrofon. Tippe in der Benachrichtigung auf Stopp, um das Teilen zu beenden.</string>
+    <string name="transfer_too_many_picked">Du kannst bis zu %1$d Dateien auf einmal auswählen. Sende sie in kleineren Gruppen oder sende stattdessen einen Ordner.</string>
 </resources>

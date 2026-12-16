@@ -1000,6 +1000,11 @@
     <string name="send_queue_offline_toast">%1$s はオフラインです。復帰次第送信します。</string>
     <string name="send_queue_undo">元に戻す</string>
     <string name="send_queue_full">送信キューがいっぱいです。クリアするか、保留中の項目の処理が終わるまでお待ちください。</string>
+    <string name="send_queue_full_title">送信キューに追加できませんでした</string>
+    <string name="send_queue_full_bytes">%1$s が選択されましたが、送信キューでコピーして待機できる上限（%2$s）を超えています。小さいグループに分けて送信してください。</string>
+    <string name="send_queue_full_bytes_with_used">%1$s が選択されましたが、送信キューでコピーして待機できるのは %2$s までです（すでに %3$s が待機中）。待機中の項目が終わるのを待つかクリアしてから、もう一度お試しください。</string>
+    <string name="send_queue_full_items">送信キューにはすでに %1$d 件の項目が待機しています（上限 %2$d 件）。さらに送信する前に、完了を待つかクリアしてください。</string>
+    <string name="send_queue_full_clipboard_image">このクリップボード画像のサイズは %1$s で、オフラインキューの上限（%2$s）を超えています。</string>
     <string name="send_queue_dropped_unpair">%2$s 宛てのキュー済み項目を %1$d 件破棄しました（デバイスのペアリングが解除されました）。</string>
 
     <!-- Setup Walkthrough -->
@@ -2272,4 +2277,5 @@
     <string name="clipboard_startup_text">NectarLink の起動時や Elevated の再接続時に、最後にコピーしたテキストをクリップボード共有がオンのペアリング済み PC に送りますか？機密として指定されたテキストはこのスマートフォンに残ります。</string>
     <string name="mirror_request_title_both">%1$s と画面と音声を共有しますか？</string>
     <string name="mirror_request_text_both">PC にはこのスマートフォンの画面と再生中の音声が送られます。マイクは使いません。共有を終えるには通知の「停止」をタップしてください。</string>
+    <string name="transfer_too_many_picked">一度に選べるファイルは %1$d 個までです。少しずつ分けて送るか、フォルダーごと送ってください。</string>
 </resources>

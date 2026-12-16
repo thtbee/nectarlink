@@ -834,22 +834,51 @@ async fn handle_post_send(body: &[u8]) -> (u16, &'static str, Value) {
     if let (Some(device), Some(node)) = (target, try_node()) {
         if !payload.paths.is_empty() {
             let paths: Vec<PathBuf> = payload.paths.iter().map(PathBuf::from).collect();
-            if let Ok(Ok(outgoing)) =
-                tokio::task::spawn_blocking(move || nectarlink_core::outgoing_paths(&paths)).await
-                && !outgoing.is_empty()
-            {
-                let _ = node.send_files(device, outgoing).await;
+            match tokio::task::spawn_blocking(move || nectarlink_core::outgoing_paths(&paths)).await {
+                Ok(Ok(outgoing)) if !outgoing.is_empty() => {
+                    if let Err(err) = node.send_files(device, outgoing).await {
+                        return core_send_error(err);
+                    }
+                }
+                Ok(Ok(_)) => {}
+                Ok(Err(err)) => return core_send_error(err),
+                Err(_) => {
+                    return (500, "Internal Server Error", json!({ "ok": false, "error": "send_failed" }));
+                }
             }
         }
         if let Some(url) = payload.url.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
             crate::links::send_to(device, url.to_owned());
         }
-        if let Some(text) = payload.text.as_deref().filter(|s| !s.is_empty()) {
-            let _ = node.send_clipboard(device, text.to_owned()).await;
+        if let Some(text) = payload.text.as_deref().filter(|s| !s.is_empty())
+            && let Err(err) = node.send_clipboard(device, text.to_owned()).await
+        {
+            return core_send_error(err);
         }
     }
 
     (200, "OK", json!({ "ok": true }))
+}
+
+fn core_send_error(err: nectarlink_core::Error) -> (u16, &'static str, Value) {
+    match err {
+        nectarlink_core::Error::QueueFull(q) => (
+            429,
+            "Too Many Requests",
+            json!({ "ok": false, "error": "queue_full", "message": q.to_string() }),
+        ),
+        nectarlink_core::Error::Denied => (403, "Forbidden", json!({ "ok": false, "error": "denied" })),
+        nectarlink_core::Error::TooLarge => {
+            (413, "Payload Too Large", json!({ "ok": false, "error": "too_large" }))
+        }
+        nectarlink_core::Error::NotFound => (404, "Not Found", json!({ "ok": false, "error": "not_found" })),
+        nectarlink_core::Error::Offline => (409, "Conflict", json!({ "ok": false, "error": "offline" })),
+        other => (
+            500,
+            "Internal Server Error",
+            json!({ "ok": false, "error": "send_failed", "message": other.to_string() }),
+        ),
+    }
 }
 
 fn handle_get_clipboard() -> (u16, &'static str, Value) {

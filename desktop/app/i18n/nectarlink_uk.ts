@@ -5635,6 +5635,26 @@
         <source>The phone is away from this PC. Bring it closer and try again.</source>
         <translation>Телефон далеко від цього ПК. Піднесіть його ближче й спробуйте ще раз.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="498"/>
+        <source>Selected %1, which exceeds the %2 limit for copied files in the send queue. Send them in smaller groups.</source>
+        <translation>Вибрано %1, що перевищує ліміт %2 для скопійованих файлів у черзі надсилання. Надішліть їх меншими групами.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="497"/>
+        <source>Selected %1, but only %2 of copied files can wait in the send queue (%3 already waiting). Wait for queued items to finish or clear them, then try again.</source>
+        <translation>Вибрано %1, але в черзі надсилання може очікувати лише %2 скопійованих файлів (%3 вже очікує). Дочекайтеся завершення або очистьте чергу й спробуйте знову.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="507"/>
+        <source>The send queue already has %1 items waiting (limit %2). Wait for them to finish or clear them before sending more.</source>
+        <translation>У черзі надсилання вже очікує %1 елементів (ліміт %2). Дочекайтеся їх завершення або очистьте чергу перед надсиланням нових.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="508"/>
+        <source>This clipboard image is %1, which exceeds the %2 offline queue limit.</source>
+        <translation>Розмір цього зображення з буфера обміну становить %1, що перевищує ліміт автономної черги %2.</translation>
+    </message>
 </context>
 <context>
     <name>FeatureDeviceCards</name>

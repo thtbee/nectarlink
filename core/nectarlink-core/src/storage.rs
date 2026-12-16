@@ -665,6 +665,7 @@ pub(crate) async fn serve_read(
 
     let offset = req.offset;
     let source = file.source;
+    let platform = shared.platform.clone();
     let (tx, mut rx) = tokio::sync::mpsc::channel::<std::result::Result<Bytes, String>>(8);
     tokio::task::spawn_blocking(move || {
         let mut std_file: std::fs::File = match source {
@@ -676,6 +677,13 @@ pub(crate) async fn serve_read(
                 }
             },
             FileSource::File(f) => f,
+            FileSource::Uri(uri) => match platform.open_uri(&uri) {
+                Ok(f) => f,
+                Err(e) => {
+                    let _ = tx.blocking_send(Err(e));
+                    return;
+                }
+            },
         };
         if offset > 0 && std_file.seek(SeekFrom::Start(offset)).is_err() {
             let _ = tx.blocking_send(Err("seek failed".into()));
@@ -1154,11 +1162,15 @@ pub(crate) async fn write_with_id(
         return Err(Error::Denied);
     }
 
+    let platform = shared.platform.clone();
     let (std_file, size, file_mtime, digest) =
         tokio::task::spawn_blocking(move || -> Result<(std::fs::File, u64, Option<i64>, String)> {
             let f = match source {
                 FileSource::Path(p) => std::fs::File::open(&p)?,
                 FileSource::File(f) => f,
+                FileSource::Uri(uri) => platform
+                    .open_uri(&uri)
+                    .map_err(|e| std::io::Error::new(std::io::ErrorKind::NotFound, e))?,
             };
             let meta = f.metadata()?;
             if !meta.is_file() {

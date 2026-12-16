@@ -652,7 +652,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } else {
                 emptyList()
             }
-            val initialQueue = runCatching { started.sendQueue(null).map { it.toUi() } }.getOrDefault(emptyList())
+            val epochBeforeRead = OutgoingFiles.currentGrantEpoch()
+            val initialRawQueue = runCatching { started.sendQueue(null) }.getOrNull()
+            if (initialRawQueue != null) {
+                val activeUris = initialRawQueue.flatMap { it.files }.mapNotNull { it.uri }.toSet()
+                OutgoingFiles.pruneUnusedGrants(context, activeUris, snapshotEpoch = epochBeforeRead)
+            }
+            val initialQueue = initialRawQueue?.map { it.toUi() }.orEmpty()
             updateLocalSendMulticast(lsEnabled)
             pruneOldTempCaches()
             _state.update {
@@ -1442,6 +1448,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         TransferPower.update(context, transfer, _state.value.device(transfer.deviceId)?.link)
         recordings.onTransferEvent(transfer, pcOnline)
         TransferNotifications.update(context, transfer, pc)
+        if (transfer.direction == TransferDirection.OUTGOING && transfer.isFinished()) {
+            if (OutgoingFiles.onOutgoingTransferFinished(transfer.id)) {
+                refreshSendQueue()
+            }
+        }
         val done = transfer.status as? TransferStatus.Done ?: return
         if (transfer.direction != TransferDirection.INCOMING) {
             scope.launch(Dispatchers.IO) { refreshDataRetention() }
@@ -1549,6 +1560,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     }
                     is NectarlinkException.Offline -> {
                         recordings.updateDelivery(recordingId, pcId, null, DeliveryState.Waiting)
+                    }
+                    is NectarlinkException.QueueFull -> {
+                        recordings.updateDelivery(recordingId, pcId, null, DeliveryState.Failed)
+                        reportQueueFull(e)
                     }
                     else -> {
                         recordings.updateDelivery(recordingId, pcId, null, DeliveryState.Failed)
@@ -2000,53 +2015,92 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         pcId: String,
         uris: List<Uri>,
         handoff: Boolean = false,
+        showOfflineToast: Boolean = false,
         onOpened: (() -> Unit)? = null,
     ) {
         scope.launch(Dispatchers.IO) {
-            val files = OutgoingFiles.openAndNotify(
-                open = { OutgoingFiles.open(context, uris) },
-                onTooMany = { _messages.tryEmit(context.getString(R.string.transfer_too_many)) },
-                onOpened = onOpened,
-            ) ?: return@launch
-            send(pcId, files, handoff)
+            val opened = try {
+                OutgoingFiles.openResultAndNotify(
+                    open = { OutgoingFiles.open(context, uris) },
+                    onTooMany = { err ->
+                        val msg = err.limit?.let { context.getString(R.string.transfer_too_many_picked, it) }
+                            ?: context.getString(R.string.transfer_too_many)
+                        _messages.tryEmit(msg)
+                        if (showOfflineToast) {
+                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    },
+                    onOpened = onOpened,
+                )
+            } catch (e: Exception) {
+                Log.w(TAG, "can't open outgoing files: ${e.javaClass.name}")
+                refreshSendQueue()
+                return@launch
+            } ?: run {
+                refreshSendQueue()
+                return@launch
+            }
+            send(pcId, opened.files, handoff, holdToken = opened.holdToken, showOfflineToast = showOfflineToast)
         }
     }
 
     /** Sends a folder the user picked, with everything in it. */
     fun sendFolder(pcId: String, tree: Uri) {
         scope.launch(Dispatchers.IO) {
-            val files = try {
+            val opened = try {
                 OutgoingFiles.openFolder(context, tree)
             } catch (_: OutgoingFiles.TooManyFiles) {
+                refreshSendQueue()
                 _messages.tryEmit(context.getString(R.string.transfer_too_many))
                 return@launch
             } catch (e: Exception) {
                 Log.w(TAG, "can't read a picked folder: ${e.javaClass.name}")
-                emptyList()
+                refreshSendQueue()
+                OutgoingFiles.OpenedFiles(emptyList(), null)
             }
-            send(pcId, files)
+            send(pcId, opened.files, holdToken = opened.holdToken)
         }
     }
 
-    private fun send(pcId: String, files: List<FileToSend>, handoff: Boolean = false) {
+    private fun send(
+        pcId: String,
+        files: List<FileToSend>,
+        handoff: Boolean = false,
+        holdToken: Long? = null,
+        showOfflineToast: Boolean = false,
+    ) {
         if (files.isEmpty()) {
-            _messages.tryEmit(context.getString(R.string.transfer_nothing))
+            if (holdToken != null) {
+                OutgoingFiles.releaseGrantHold(holdToken)
+            }
+            refreshSendQueue()
+            val msg = context.getString(R.string.transfer_nothing)
+            _messages.tryEmit(msg)
+            if (showOfflineToast) {
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
             return
         }
         scope.launch(Dispatchers.IO) {
             var handedToCore = false
+            var holdSettled = false
             try {
                 startJob?.join()
                 val node = node ?: return@launch
                 // A LocalSend device isn't paired, so it's never online here, but a
                 // send to it goes out at once rather than waiting for it.
-                val wasOnline = _state.value.device(pcId)?.online == true ||
-                    _state.value.localsendPeers.any { it.id == pcId }
+                val isLocalSend = _state.value.localsendPeers.any { it.id == pcId }
+                val wasOnline = _state.value.device(pcId)?.online == true || isLocalSend
                 try {
                     val singleFileName = if (files.size == 1) {
                         when (val f = files[0]) {
                             is FileToSend.Fd -> f.name.takeIf { f.folder == null }
                             is FileToSend.Path -> f.name.takeIf { f.folder == null }
+                            is FileToSend.Uri -> f.name.takeIf { f.folder == null }
                         }
                     } else {
                         null
@@ -2057,20 +2111,48 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     } else {
                         node.sendFiles(pcId, files)
                     }
+                    if (holdToken != null) {
+                        if (isLocalSend || returnedId.startsWith("ls_")) {
+                            OutgoingFiles.bindGrantHoldToTransfer(holdToken, returnedId)
+                        } else {
+                            OutgoingFiles.releaseGrantHold(holdToken)
+                        }
+                        holdSettled = true
+                    }
                     refreshSendQueue()
                     if (!wasOnline) {
                         val name = _state.value.nameOf(pcId).orEmpty()
                         val qid = runCatching { node.latestQueuedIdForPeer(pcId) }.getOrNull()
                             ?: returnedId.takeIf { it.isNotBlank() }
                         emitOfflineQueuedNotice(pcId, name, qid)
+                        if (showOfflineToast) {
+                            val displayName = name.ifBlank { context.getString(R.string.your_pc) }
+                            val msg = context.getString(R.string.send_queue_offline_toast, displayName)
+                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     }
                 } catch (e: NectarlinkException) {
-                    val name = _state.value.nameOf(pcId).orEmpty()
-                    _messages.tryEmit(
-                        if (e is NectarlinkException.Denied) context.getString(R.string.transfer_off_for, name) else describe(e),
-                    )
+                    if (holdToken != null && !holdSettled) {
+                        OutgoingFiles.releaseGrantHold(holdToken)
+                        holdSettled = true
+                    }
+                    refreshSendQueue()
+                    if (e is NectarlinkException.QueueFull) {
+                        reportQueueFull(e)
+                    } else {
+                        val name = _state.value.nameOf(pcId).orEmpty()
+                        _messages.tryEmit(
+                            if (e is NectarlinkException.Denied) context.getString(R.string.transfer_off_for, name) else describe(e),
+                        )
+                    }
                 }
             } finally {
+                if (holdToken != null && !holdSettled) {
+                    OutgoingFiles.releaseGrantHold(holdToken)
+                    refreshSendQueue()
+                }
                 if (!handedToCore) {
                     OutgoingFiles.closeAll(files)
                 }
@@ -2114,7 +2196,16 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             try {
                 while (refreshQueuePending.compareAndSet(true, false)) {
                     val currentNode = node ?: break
-                    val items = runCatching { currentNode.sendQueue(null).map { it.toUi() } }.getOrDefault(emptyList())
+                    val epochBeforeRead = OutgoingFiles.currentGrantEpoch()
+                    val rawItems = runCatching { currentNode.sendQueue(null) }.getOrNull()
+                    if (rawItems != null) {
+                        val activeUris = rawItems.flatMap { it.files }.mapNotNull { it.uri }.toSet()
+                        if (!OutgoingFiles.pruneUnusedGrants(context, activeUris, snapshotEpoch = epochBeforeRead)) {
+                            // A grant hold changed while reading send_queue; re-loop for a fresh snapshot.
+                            refreshQueuePending.set(true)
+                        }
+                    }
+                    val items = rawItems?.map { it.toUi() }.orEmpty()
                     _state.update { prev ->
                         val merged = items.map { item ->
                             if (item.kind.isFileBacked() && item.status is app.nectarlink.core.FfiQueueStatus.Sending) {
@@ -2173,9 +2264,25 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun retryQueueItem(id: String) {
         scope.launch(Dispatchers.IO) {
             startJob?.join()
-            runCatching { node?.retryQueueItem(id) }
+            try {
+                node?.retryQueueItem(id)
+            } catch (e: NectarlinkException.QueueFull) {
+                reportQueueFull(e)
+            } catch (_: Exception) {
+                // Handled by refresh below.
+            }
             refreshSendQueue()
         }
+    }
+
+    fun dismissQueueFullNotice() {
+        _state.update { if (it.queueFullNotice != null) it.copy(queueFullNotice = null) else it }
+    }
+
+    private fun reportQueueFull(e: NectarlinkException.QueueFull) {
+        val notice = app.nectarlink.android.files.QueueFullMessages.notice(context, e)
+        _state.update { it.copy(queueFullNotice = notice) }
+        TransferNotifications.queueRefused(context, notice.title, notice.message)
     }
 
     fun clearFinishedQueueItems(peerId: String? = null) {
@@ -3157,6 +3264,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     lastQueueId = runCatching { node.latestQueuedIdForPeer(pc.id) }.getOrNull()
                 }
             } catch (e: NectarlinkException) {
+                if (e is NectarlinkException.QueueFull) {
+                    reportQueueFull(e)
+                }
                 failure = when (e) {
                     is NectarlinkException.Denied -> context.getString(R.string.clip_off_for, pc.name)
                     is NectarlinkException.TooLarge -> context.getString(
@@ -3483,6 +3593,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             startJob?.join()
             listOf("received", ReceivedFiles.SHARE_CACHE).forEach { dirName ->
                 java.io.File(context.cacheDir, dirName).listFiles()?.forEach { file ->
+                    if (dirName == "received" && file.name == ".nectarlink-incoming") return@forEach
                     runCatching { file.deleteRecursively() }
                 }
             }
@@ -3504,6 +3615,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 .isFailure
             listOf("mms", "continuity_camera", "clipboard", "received", ReceivedFiles.SHARE_CACHE).forEach { dirName ->
                 java.io.File(context.cacheDir, dirName).listFiles()?.forEach { file ->
+                    if (dirName == "received" && file.name == ".nectarlink-incoming") return@forEach
                     runCatching { file.deleteRecursively() }
                 }
             }
@@ -3536,7 +3648,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                             emitOfflineQueuedNotice(entry.deviceId, pcName)
                         }
                     } catch (e: NectarlinkException) {
-                        _messages.tryEmit(describe(e))
+                        if (e is NectarlinkException.QueueFull) {
+                            reportQueueFull(e)
+                        } else {
+                            _messages.tryEmit(describe(e))
+                        }
                     }
                 }
                 TimelineKind.LINK -> {
@@ -3547,21 +3663,24 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     }
                 }
                 TimelineKind.FILE, TimelineKind.PHOTO -> {
-                    val target = entry.target
+                    val targets = entry.target.split('\n').map(String::trim).filter(String::isNotEmpty)
                     when {
-                        target.startsWith("content://") -> sendFiles(entry.deviceId, listOf(Uri.parse(target)))
-                        target.isNotEmpty() && java.io.File(target).exists() -> {
-                            val f = java.io.File(target)
-                            send(
-                                entry.deviceId,
-                                listOf(
-                                    FileToSend.Path(
-                                        path = f.absolutePath,
-                                        name = f.name,
-                                        folder = null,
-                                    ),
-                                ),
-                            )
+                        targets.isNotEmpty() && targets.all { it.startsWith("content://") } ->
+                            sendFiles(entry.deviceId, targets.map(Uri::parse))
+                        else -> {
+                            val existing = targets.map { java.io.File(it) }.filter { it.exists() }
+                            if (existing.isNotEmpty()) {
+                                send(
+                                    entry.deviceId,
+                                    existing.map { f ->
+                                        FileToSend.Path(
+                                            path = f.absolutePath,
+                                            name = f.name,
+                                            folder = null,
+                                        )
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -3576,7 +3695,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                                 emptyList(),
                             )
                         } catch (e: NectarlinkException) {
-                            _messages.tryEmit(describe(e))
+                            if (e is NectarlinkException.QueueFull) {
+                                reportQueueFull(e)
+                            } else {
+                                _messages.tryEmit(describe(e))
+                            }
                         }
                     }
                 }
@@ -4126,7 +4249,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 msg
             }
         } catch (e: NectarlinkException) {
-            if (e is NectarlinkException.Denied) context.getString(R.string.links_off_on_pc, name) else describe(e)
+            when (e) {
+                is NectarlinkException.QueueFull -> {
+                    reportQueueFull(e)
+                    describe(e)
+                }
+                is NectarlinkException.Denied -> context.getString(R.string.links_off_on_pc, name)
+                else -> describe(e)
+            }
         }
     }
 
@@ -4634,6 +4764,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     fun removeSafFolder(name: String) {
         PhoneStorage.removeSafFolder(context, name)
+        refreshSendQueue()
         refreshNotificationAccess()
     }
 
@@ -4766,6 +4897,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             val node = node ?: return@launch
             try {
                 block(node)
+            } catch (e: NectarlinkException.QueueFull) {
+                reportQueueFull(e)
             } catch (e: NectarlinkException) {
                 _messages.tryEmit(describe(e))
             }
@@ -4777,7 +4910,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         is NectarlinkException.NotPaired -> context.getString(R.string.error_not_paired)
         is NectarlinkException.Timeout -> context.getString(R.string.error_timed_out)
         is NectarlinkException.Unsupported -> context.getString(R.string.error_unsupported)
-        is NectarlinkException.QueueFull -> e.reason.ifBlank { context.getString(R.string.send_queue_full) }
+        is NectarlinkException.QueueFull -> app.nectarlink.android.files.QueueFullMessages.format(context, e)
         else -> context.getString(R.string.error_generic)
     }
 

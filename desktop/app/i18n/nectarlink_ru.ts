@@ -5704,6 +5704,26 @@
         <source>The phone is away from this PC. Bring it closer and try again.</source>
         <translation>Телефон далеко от этого ПК. Поднесите его ближе и попробуйте снова.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="498"/>
+        <source>Selected %1, which exceeds the %2 limit for copied files in the send queue. Send them in smaller groups.</source>
+        <translation>Выбрано %1, что превышает лимит %2 для скопированных файлов в очереди отправки. Отправьте их меньшими группами.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="497"/>
+        <source>Selected %1, but only %2 of copied files can wait in the send queue (%3 already waiting). Wait for queued items to finish or clear them, then try again.</source>
+        <translation>Выбрано %1, но в очереди отправки может ожидать не более %2 скопированных файлов (уже ожидает %3). Дождитесь завершения или очистите очередь и попробуйте снова.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="507"/>
+        <source>The send queue already has %1 items waiting (limit %2). Wait for them to finish or clear them before sending more.</source>
+        <translation>В очереди отправки уже ожидает %1 элементов (лимит %2). Дождитесь их завершения или очистите очередь перед отправкой новых.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="508"/>
+        <source>This clipboard image is %1, which exceeds the %2 offline queue limit.</source>
+        <translation>Размер этого изображения из буфера обмена составляет %1, что превышает лимит автономной очереди %2.</translation>
+    </message>
 </context>
 <context>
     <name>FeatureDeviceCards</name>

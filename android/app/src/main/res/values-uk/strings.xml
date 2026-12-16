@@ -1021,6 +1021,11 @@
     <string name="send_queue_offline_toast">%1$s не в мережі. Надішлеться, коли він повернеться.</string>
     <string name="send_queue_undo">Скасувати</string>
     <string name="send_queue_full">Черга надсилання заповнена. Очистьте її або дочекайтеся завершення.</string>
+    <string name="send_queue_full_title">Не вдалося додати до черги надсилання</string>
+    <string name="send_queue_full_bytes">Вибрано %1$s, що перевищує ліміт %2$s для скопійованих файлів у черзі надсилання. Надішліть їх меншими групами.</string>
+    <string name="send_queue_full_bytes_with_used">Вибрано %1$s, але в черзі надсилання може очікувати лише %2$s скопійованих файлів (%3$s вже очікує). Дочекайтеся завершення або очистьте чергу й спробуйте знову.</string>
+    <string name="send_queue_full_items">У черзі надсилання вже очікує %1$d елементів (ліміт %2$d). Дочекайтеся їх завершення або очистьте чергу перед надсиланням нових.</string>
+    <string name="send_queue_full_clipboard_image">Розмір цього зображення з буфера обміну становить %1$s, що перевищує ліміт автономної черги %2$s.</string>
     <string name="send_queue_dropped_unpair">Скасовано елементів у черзі для %2$s: %1$d (пристрій від\'єднано).</string>
 
     <!-- Setup Walkthrough -->
@@ -2309,4 +2314,5 @@
     <string name="clipboard_startup_text">Коли NectarLink запускається або Elevated знову підключається, надсилати останній скопійований текст на спряжені ПК зі спільним буфером обміну? Текст, позначений як конфіденційний, лишається на цьому телефоні.</string>
     <string name="mirror_request_title_both">Показати екран і звук на %1$s?</string>
     <string name="mirror_request_text_both">ПК отримує ваш екран і звук, що грає на цьому телефоні, але не мікрофон. Щоб завершити показ, натисніть «Стоп» у сповіщенні.</string>
+    <string name="transfer_too_many_picked">Можна вибрати до %1$d файлів за раз. Надішліть їх меншими групами або надішліть папку.</string>
 </resources>

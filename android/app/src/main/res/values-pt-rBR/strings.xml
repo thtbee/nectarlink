@@ -1008,6 +1008,11 @@
     <string name="send_queue_offline_toast">%1$s está offline. O envio sai quando ele voltar.</string>
     <string name="send_queue_undo">Desfazer</string>
     <string name="send_queue_full">A fila de envio está cheia. Limpe a fila ou espere os itens pendentes terminarem.</string>
+    <string name="send_queue_full_title">Não foi possível adicionar à fila de envio</string>
+    <string name="send_queue_full_bytes">Selecionado %1$s, o que excede o limite de %2$s para arquivos copiados na fila de envio. Envie em grupos menores.</string>
+    <string name="send_queue_full_bytes_with_used">Selecionado %1$s, mas apenas %2$s de arquivos copiados podem aguardar na fila de envio (%3$s já aguardando). Espere os itens na fila terminarem ou limpe-os e tente novamente.</string>
+    <string name="send_queue_full_items">A fila de envio já tem %1$d itens aguardando (limite de %2$d). Espere que terminem ou limpe-os antes de enviar mais.</string>
+    <string name="send_queue_full_clipboard_image">Esta imagem da área de transferência tem %1$s, o que excede o limite de %2$s da fila offline.</string>
     <string name="send_queue_dropped_unpair">%1$d item(ns) na fila para %2$s descartado(s) (dispositivo despareado).</string>
 
     <!-- Setup Walkthrough -->
@@ -2286,4 +2291,5 @@
     <string name="clipboard_startup_text">Quando o NectarLink iniciar ou o Elevated se reconectar, enviar o último texto copiado para os PCs pareados com o compartilhamento da área de transferência ativado? Texto marcado como confidencial fica neste celular.</string>
     <string name="mirror_request_title_both">Compartilhar sua tela e o som com %1$s?</string>
     <string name="mirror_request_text_both">O PC recebe sua tela e o som que toca neste celular, não o microfone. Toque em Parar na notificação para encerrar o compartilhamento.</string>
+    <string name="transfer_too_many_picked">Você pode escolher até %1$d arquivos de uma vez. Envie em grupos menores ou envie uma pasta.</string>
 </resources>

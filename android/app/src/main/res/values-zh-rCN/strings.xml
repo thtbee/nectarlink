@@ -946,6 +946,11 @@
     <string name="send_queue_offline_toast">%1$s 已离线。它恢复在线后将自动发送。</string>
     <string name="send_queue_undo">撤销</string>
     <string name="send_queue_full">发送队列已满。请清除或等待待处理项目完成。</string>
+    <string name="send_queue_full_title">无法加入发送队列</string>
+    <string name="send_queue_full_bytes">已选择 %1$s，超过了发送队列中复制文件的 %2$s 上限。请分批发送。</string>
+    <string name="send_queue_full_bytes_with_used">已选择 %1$s，但发送队列最多只能暂存 %2$s 的复制文件（已有 %3$s 在等待）。请等待队列中的项目完成或清除后再试。</string>
+    <string name="send_queue_full_items">发送队列中已有 %1$d 个项目在等待（上限 %2$d 个）。请等待完成或清除后再发送更多内容。</string>
+    <string name="send_queue_full_clipboard_image">此剪贴板图片大小为 %1$s，超过了 %2$s 的离线队列上限。</string>
     <string name="send_queue_dropped_unpair">已丢弃 %2$s 的 %1$d 个排队项目（设备已取消配对）。</string>
     <string name="walkthrough_step_progress">第 %1$d 步，共 %2$d 步</string>
     <string name="walkthrough_stage_desc">蜂巢设置阶段，第 %1$d 步，共 %2$d 步</string>
@@ -2145,4 +2150,5 @@
     <string name="clipboard_startup_text">在 NectarLink 启动或 Elevated 重新连接时，是否将最后复制的文本发送到已开启剪贴板共享的已配对电脑？标记为敏感的文本会留在这部手机上。</string>
     <string name="mirror_request_title_both">与 %1$s 共享屏幕和声音？</string>
     <string name="mirror_request_text_both">电脑会收到你的屏幕和这部手机正在播放的声音，不包括麦克风。点按通知中的“停止”即可结束共享。</string>
+    <string name="transfer_too_many_picked">一次最多可选 %1$d 个文件。请分成小批发送，或改为发送文件夹。</string>
 </resources>

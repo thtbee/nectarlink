@@ -955,20 +955,31 @@ class PhoneStorage(
             prefs.edit().putStringSet(KEY_TREES, current).apply()
         }
 
-        /** Removes a previously picked SAF folder. */
+        /**
+         * Removes a previously picked SAF folder. Releases write access right
+         * away and hands the read grant over to [OutgoingFiles] so an active or
+         * queued folder transfer referencing that tree can finish before read
+         * access is revoked.
+         */
         fun removeSafFolder(context: Context, name: String) {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val current = prefs.getStringSet(KEY_TREES, emptySet()).orEmpty().toMutableSet()
             val removed = current.filter { it.substringBefore('|') == name }
+            current.removeAll(removed.toSet())
+            prefs.edit().putStringSet(KEY_TREES, current).commit()
             for (entry in removed) {
-                val uri = runCatching { Uri.parse(entry.substringAfter('|')) }.getOrNull()
+                val rawUri = entry.substringAfter('|')
+                val uri = runCatching { Uri.parse(rawUri) }.getOrNull()
                 if (uri != null) {
-                    val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                    runCatching { context.contentResolver.releasePersistableUriPermission(uri, flags) }
+                    runCatching {
+                        context.contentResolver.releasePersistableUriPermission(
+                            uri,
+                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                        )
+                    }
+                    app.nectarlink.android.files.OutgoingFiles.adoptGrantForPruning(context, rawUri)
                 }
             }
-            current.removeAll(removed.toSet())
-            prefs.edit().putStringSet(KEY_TREES, current).apply()
         }
 
         /** Lists currently persisted SAF folders. */
@@ -985,6 +996,15 @@ class PhoneStorage(
                 persistedUris = persisted,
                 parseUri = { raw -> runCatching { Uri.parse(raw) }.getOrNull() },
             ).map { (name, uri) -> SafFolder(name, uri) }
+        }
+
+        /** Raw tree URI strings currently registered as Phone Storage SAF folders. */
+        internal fun safFolderUriStrings(context: Context): Set<String> {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            return prefs.getStringSet(KEY_TREES, emptySet()).orEmpty()
+                .mapNotNullTo(linkedSetOf()) { entry ->
+                    entry.substringAfter('|', "").takeIf { it.isNotEmpty() }
+                }
         }
 
         internal fun <U> filterPersistedSafEntries(

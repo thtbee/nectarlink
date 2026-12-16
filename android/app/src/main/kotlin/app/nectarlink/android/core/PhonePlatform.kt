@@ -170,6 +170,8 @@ internal class PhonePlatform(
 
     override fun openPhoto(id: String, shows: List<String>): FileToSend? = RecentPhotos.open(context, id, shows)
 
+    override fun openUri(uri: String): Int? = app.nectarlink.android.files.OutgoingFiles.openPersistedUri(context, uri)
+
     override fun photoAlbums(): List<PhotoAlbum> = RecentPhotos.albums(context)
 
     override fun photoList(album: String?, before: Long?, beforeId: String, limit: UInt): List<PhotoItem> =

@@ -1007,6 +1007,11 @@
     <string name="send_queue_offline_toast">%1$s çevrimdışı. Geri geldiğinde gönderilecek.</string>
     <string name="send_queue_undo">Geri al</string>
     <string name="send_queue_full">Gönderim kuyruğu dolu. Temizleyin veya bekleyen öğelerin bitmesini bekleyin.</string>
+    <string name="send_queue_full_title">Gönderim kuyruğuna eklenemedi</string>
+    <string name="send_queue_full_bytes">%1$s seçildi, bu da gönderim kuyruğundaki kopyalanan dosyalar için %2$s sınırını aşıyor. Daha küçük gruplar halinde gönderin.</string>
+    <string name="send_queue_full_bytes_with_used">%1$s seçildi, ancak gönderim kuyruğunda kopyalanan dosyalar için en fazla %2$s bekleyebilir (%3$s zaten bekliyor). Bekleyen öğelerin bitmesini bekleyin veya temizleyip tekrar deneyin.</string>
+    <string name="send_queue_full_items">Gönderim kuyruğunda zaten %1$d öğe bekliyor (sınır %2$d). Daha fazla göndermeden önce bitmelerini bekleyin veya temizleyin.</string>
+    <string name="send_queue_full_clipboard_image">Bu pano görüntüsü %1$s boyutunda ve %2$s çevrimdışı kuyruk sınırını aşıyor.</string>
     <string name="send_queue_dropped_unpair">%2$s için sıradaki %1$d öğe bırakıldı (cihaz eşleştirmesi kaldırıldı).</string>
 
     <!-- Setup Walkthrough -->
@@ -2285,4 +2290,5 @@
     <string name="clipboard_startup_text">NectarLink başladığında veya Elevated yeniden bağlandığında, son kopyaladığınız metin pano paylaşımı açık olan eşlenmiş bilgisayarlara gönderilsin mi? Hassas olarak işaretlenen metin bu telefonda kalır.</string>
     <string name="mirror_request_title_both">Ekranınız ve ses %1$s ile paylaşılsın mı?</string>
     <string name="mirror_request_text_both">Bilgisayar ekranınızı ve bu telefonda çalan sesi alır, mikrofonunuzu değil. Paylaşımı bitirmek için bildirimde Durdur\'a dokunun.</string>
+    <string name="transfer_too_many_picked">Bir seferde en fazla %1$d dosya seçebilirsiniz. Daha küçük gruplar halinde gönderin ya da bir klasör gönderin.</string>
 </resources>

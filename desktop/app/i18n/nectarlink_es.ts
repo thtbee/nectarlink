@@ -5699,6 +5699,26 @@
         <source>The phone is away from this PC. Bring it closer and try again.</source>
         <translation>El teléfono está lejos de este PC. Acércalo e inténtalo de nuevo.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="498"/>
+        <source>Selected %1, which exceeds the %2 limit for copied files in the send queue. Send them in smaller groups.</source>
+        <translation>Se seleccionaron %1, lo que supera el límite de %2 para archivos copiados en la cola de envíos. Envíalos en grupos más pequeños.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="497"/>
+        <source>Selected %1, but only %2 of copied files can wait in the send queue (%3 already waiting). Wait for queued items to finish or clear them, then try again.</source>
+        <translation>Se seleccionaron %1, pero solo pueden esperar %2 de archivos copiados en la cola de envíos (%3 ya en espera). Espera a que terminen los elementos en cola o bórralos e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="507"/>
+        <source>The send queue already has %1 items waiting (limit %2). Wait for them to finish or clear them before sending more.</source>
+        <translation>La cola de envíos ya tiene %1 elementos en espera (límite de %2). Espera a que terminen o bórralos antes de enviar más.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="508"/>
+        <source>This clipboard image is %1, which exceeds the %2 offline queue limit.</source>
+        <translation>Esta imagen del portapapeles pesa %1, lo que supera el límite de %2 de la cola sin conexión.</translation>
+    </message>
 </context>
 <context>
     <name>FeatureDeviceCards</name>

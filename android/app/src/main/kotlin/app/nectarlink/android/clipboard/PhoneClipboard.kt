@@ -178,7 +178,14 @@ object PhoneClipboard {
         val candidates = (0 until clip.itemCount).map { i ->
             val item = clip.getItemAt(i)
             val rawUri = item.uri
-            val uri = rawUri?.takeIf { OutgoingFiles.isAllowedShareUri(it.scheme, it.authority, context.packageName) }
+            val uri = rawUri?.takeIf {
+                OutgoingFiles.isAllowedShareUri(
+                    scheme = it.scheme,
+                    authority = it.authority,
+                    appPackage = context.packageName,
+                    allowOwnAuthority = true,
+                )
+            }
             ClipCandidate(
                 text = item.text,
                 uri = uri,
@@ -220,7 +227,13 @@ object PhoneClipboard {
      * PNG and JPEG go as they are; other formats are converted to PNG.
      */
     fun readImage(context: Context, uri: Uri): ImageResult = runCatching {
-        if (!OutgoingFiles.isAllowedShareUri(uri.scheme, uri.authority, context.packageName)) {
+        if (!OutgoingFiles.isAllowedShareUri(
+                scheme = uri.scheme,
+                authority = uri.authority,
+                appPackage = context.packageName,
+                allowOwnAuthority = true,
+            )
+        ) {
             return ImageResult.Unreadable
         }
         val resolver = context.contentResolver

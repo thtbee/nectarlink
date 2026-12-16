@@ -958,7 +958,7 @@ fn end_session(shared: &Shared, session: &Arc<Mutex<UploadSession>>, state: Tran
         (guard.transfer.clone(), guard.staging_dir.clone())
     };
     shared.unregister_transfer(&transfer.id);
-    let _ = fs::remove_dir_all(&staging_dir);
+    crate::transfer::remove_incoming_staging(&staging_dir);
     shared.emit(NodeEvent::Transfer(transfer));
 }
 
@@ -1427,7 +1427,10 @@ async fn handle_prepare_upload(
 
     let session_id = format!("lss_{}", random_token());
     let transfer_id = format!("ls_{}", random_token());
-    let staging_dir = shared.incoming_dir().join("localsend").join(&session_id);
+    // Read once: the files go where they started even if the folder changes meanwhile.
+    let downloads_dir = shared.downloads_dir();
+    let placeholder_staging_dir =
+        downloads_dir.join(crate::transfer::INCOMING_STAGING_DIR).join("localsend").join(&session_id);
 
     let mut sorted_files: Vec<FileDto> = req.files.into_values().collect();
     sorted_files.sort_by(|a, b| a.file_name.cmp(&b.file_name).then_with(|| a.id.cmp(&b.id)));
@@ -1460,19 +1463,18 @@ async fn handle_prepare_upload(
                 .sha256
                 .filter(|h| h.len() == 64 && h.bytes().all(|b| b.is_ascii_hexdigit()))
                 .map(|h| h.to_ascii_lowercase()),
-            part_path: staging_dir.join(format!("{idx}.part")),
+            part_path: placeholder_staging_dir.join(format!("{idx}.part")),
             uploaded: false,
             uploading: false,
         });
     }
 
-    let fits = |at: &Path| {
-        crate::transfer::free_space(at)
-            .is_none_or(|free| free >= total_bytes.saturating_add(crate::transfer::SPACE_MARGIN))
+    // Before approval (no disk writes yet): verify the destination drive has room.
+    let dest_free = {
+        let dir = downloads_dir.clone();
+        tokio::task::spawn_blocking(move || crate::transfer::free_space(&dir)).await.ok().flatten()
     };
-    // Read once: the files go where they started even if the folder changes meanwhile.
-    let downloads_dir = shared.downloads_dir();
-    if !fits(&shared.incoming_dir()) || !fits(&downloads_dir) {
+    if !crate::transfer::has_space_for_incoming(dest_free, dest_free, true, total_bytes) {
         let _ = write_http_response(stream, 507, "Insufficient Storage", None, &[]).await;
         return;
     }
@@ -1522,13 +1524,44 @@ async fn handle_prepare_upload(
         return;
     }
 
-    if tokio::fs::create_dir_all(&staging_dir).await.is_err() {
+    let staging = {
+        let save_to = downloads_dir.clone();
+        let fallback = shared.incoming_dir();
+        let sid = session_id.clone();
+        tokio::task::spawn_blocking(move || {
+            crate::transfer::choose_incoming_staging(&save_to, &fallback, "localsend", &sid)
+        })
+        .await
+        .ok()
+        .and_then(std::result::Result::ok)
+    };
+    let Some(staging) = staging else {
         shared.unregister_transfer(&transfer_id);
         let mut failed = transfer;
         failed.state = upload_failed("cannot create staging directory");
         shared.emit(NodeEvent::Transfer(failed));
         let _ = write_http_response(stream, 500, "Internal Server Error", None, &[]).await;
         return;
+    };
+    let staging_dir = staging.dir;
+    if !staging.on_destination {
+        let staging_free = {
+            let dir = staging_dir.clone();
+            tokio::task::spawn_blocking(move || crate::transfer::free_space(&dir)).await.ok().flatten()
+        };
+        if !crate::transfer::has_space_for_incoming(staging_free, dest_free, false, total_bytes) {
+            let dir = staging_dir.clone();
+            let _ = tokio::task::spawn_blocking(move || crate::transfer::remove_incoming_staging(&dir)).await;
+            shared.unregister_transfer(&transfer_id);
+            let mut failed = transfer;
+            failed.state = TransferState::Failed(TransferFailure::NoSpace);
+            shared.emit(NodeEvent::Transfer(failed));
+            let _ = write_http_response(stream, 507, "Insufficient Storage", None, &[]).await;
+            return;
+        }
+    }
+    for (idx, spec) in specs.iter_mut().enumerate() {
+        spec.part_path = staging_dir.join(format!("{idx}.part"));
     }
 
     let mut running_transfer = transfer;
@@ -1602,11 +1635,15 @@ async fn handle_upload(
         UploadLookup::Found(idx, p, sz, sha, c, tid) => (idx, p, sz, sha, c, tid),
     };
 
-    let Ok(mut out) = tokio::fs::File::create(&part_path).await else {
+    let part_for_open = part_path.clone();
+    let Ok(Ok(std_out)) =
+        tokio::task::spawn_blocking(move || crate::transfer::open_safe_part_file(&part_for_open, true)).await
+    else {
         session_arc.lock().unwrap_or_else(|e| e.into_inner()).files[spec_idx].uploading = false;
         let _ = write_http_response(stream, 500, "Internal Server Error", None, &[]).await;
         return;
     };
+    let mut out = tokio::fs::File::from_std(std_out);
 
     let stream_res = stream_body_to_file(stream, head, &mut out, expected_size, &cancel, |delta| {
         let mut guard = session_arc.lock().unwrap_or_else(|e| e.into_inner());
@@ -1656,7 +1693,17 @@ async fn handle_upload(
     // Move completed part file into downloads_dir.
     let finalize_res = finalize_uploaded_file(&session_arc, spec_idx).await;
     if finalize_res.is_err() {
-        // The part file is still there: the sender may try this file again.
+        // Remove the failed regular part file so a retry can create a fresh one safely.
+        let part_to_remove = part_path.clone();
+        let _ = tokio::task::spawn_blocking(move || {
+            if let Ok(meta) = std::fs::symlink_metadata(&part_to_remove)
+                && meta.is_file()
+                && !crate::transfer::is_symlink_or_redirect_path(&part_to_remove, &meta)
+            {
+                let _ = std::fs::remove_file(&part_to_remove);
+            }
+        })
+        .await;
         {
             let mut guard = session_arc.lock().unwrap_or_else(|e| e.into_inner());
             guard.files[spec_idx].uploading = false;
@@ -1696,7 +1743,8 @@ async fn handle_upload(
         shared.unregister_transfer(&transfer_id);
         // Lets the session's watcher go; the session is no longer in the map.
         cancel.cancel();
-        let _ = tokio::fs::remove_dir_all(&staging_dir).await;
+        let dir = staging_dir.clone();
+        let _ = tokio::task::spawn_blocking(move || crate::transfer::remove_incoming_staging(&dir)).await;
         let detail = if has_folder {
             match file_count {
                 1 => "Folder · 1 file (LocalSend)".into(),
@@ -1816,6 +1864,7 @@ async fn handle_cancel(
 enum OutgoingLocalSendSource {
     Path(PathBuf),
     File(tokio::fs::File),
+    Uri(String),
 }
 
 struct OutgoingLocalSendFile {
@@ -1864,6 +1913,22 @@ pub(crate) async fn send_files(
                     .await
                     .map_err(|e| Error::Internal(e.to_string()))??;
                 (size, OutgoingLocalSendSource::File(tokio::fs::File::from_std(handle)))
+            }
+            FileSource::Uri(uri) => {
+                if file.folder.is_none() && !source_targets.contains(&uri) {
+                    source_targets.push(uri.clone());
+                }
+                let platform = shared.platform.clone();
+                let uri_for_meta = uri.clone();
+                let size = tokio::task::spawn_blocking(move || -> std::io::Result<u64> {
+                    let f = platform
+                        .open_uri(&uri_for_meta)
+                        .map_err(|e| std::io::Error::new(std::io::ErrorKind::NotFound, e))?;
+                    Ok(f.metadata()?.len())
+                })
+                .await
+                .map_err(|e| Error::Internal(e.to_string()))??;
+                (size, OutgoingLocalSendSource::Uri(uri))
             }
         };
         let clean_name = safe_file_name(&file.name);
@@ -2075,6 +2140,16 @@ async fn run_outgoing_transfer(
                 &mut opened_path_file
             }
             OutgoingLocalSendSource::File(file) => file,
+            OutgoingLocalSendSource::Uri(uri) => {
+                let platform = shared.platform.clone();
+                let uri_owned = uri.clone();
+                let std_file = tokio::task::spawn_blocking(move || platform.open_uri(&uri_owned))
+                    .await
+                    .map_err(|e| TransferState::Failed(TransferFailure::Other(e.to_string())))?
+                    .map_err(|e| TransferState::Failed(TransferFailure::Other(e)))?;
+                opened_path_file = tokio::fs::File::from_std(std_file);
+                &mut opened_path_file
+            }
         };
         let mut remaining = f.size;
         let mut buf = vec![0u8; UPLOAD_CHUNK];

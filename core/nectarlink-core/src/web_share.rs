@@ -48,7 +48,10 @@ use tokio::{
 };
 use tokio_util::sync::CancellationToken;
 
-use crate::transfer::{SPACE_MARGIN, free_space, safe_file_name, save_received, storable_name};
+use crate::transfer::{
+    SPACE_MARGIN, create_web_share_part, free_space, is_real_dir, is_symlink_or_redirect_path,
+    remove_empty_staging_sub_dir, safe_file_name, save_received, storable_name,
+};
 
 mod zip;
 
@@ -479,6 +482,12 @@ impl WebShare {
     pub fn stop(&self) {
         self.inner.end(Ended::Stopped);
         self.inner.stop.cancel();
+        let staging_dir = self.inner.staging_dir.clone();
+        if let Ok(handle) = tokio::runtime::Handle::try_current() {
+            handle.spawn_blocking(move || remove_empty_staging_sub_dir(&staging_dir));
+        } else {
+            std::thread::spawn(move || remove_empty_staging_sub_dir(&staging_dir));
+        }
     }
 }
 
@@ -628,13 +637,7 @@ impl Inner {
     async fn reserve(&self, dir: &Path, len: u64) -> Result<Reservation<'_>, Refused> {
         let places = [self.staging_dir.clone(), dir.to_path_buf()];
         let free = tokio::task::spawn_blocking(move || {
-            places
-                .iter()
-                .map(|place| {
-                    let _ = std::fs::create_dir_all(place);
-                    free_space(place)
-                })
-                .collect::<Vec<_>>()
+            places.iter().map(|place| free_space(place.as_path())).collect::<Vec<_>>()
         })
         .await
         .unwrap_or_default();
@@ -731,17 +734,23 @@ async fn bind_each(
 /// mid-upload). Recent ones may still be written by a share that's ending,
 /// which removes its own.
 fn sweep_staging(dir: &Path) {
+    if !is_real_dir(dir) {
+        return;
+    }
     let Ok(entries) = std::fs::read_dir(dir) else { return };
     for entry in entries.flatten() {
-        let stale = entry
-            .metadata()
-            .and_then(|m| m.modified())
-            .is_ok_and(|t| t.elapsed().unwrap_or_default() > STALE_PART);
+        let path = entry.path();
+        let Ok(meta) = std::fs::symlink_metadata(&path) else { continue };
+        if is_symlink_or_redirect_path(&path, &meta) || !meta.is_file() {
+            continue;
+        }
+        let stale = meta.modified().is_ok_and(|t| t.elapsed().unwrap_or_default() > STALE_PART);
         let part = entry.file_name().to_string_lossy().ends_with(".part");
-        if part && stale && entry.file_type().is_ok_and(|t| t.is_file()) {
-            let _ = std::fs::remove_file(entry.path());
+        if part && stale {
+            let _ = std::fs::remove_file(&path);
         }
     }
+    remove_empty_staging_sub_dir(dir);
 }
 
 /// Looks at files and folders before they're offered: a file's size, and
@@ -1387,34 +1396,69 @@ async fn receive_into(
     name: &str,
     id: u64,
 ) -> std::io::Result<PathBuf> {
-    tokio::fs::create_dir_all(&inner.staging_dir).await?;
-    let partial = Partial(
-        inner
-            .staging_dir
-            .join(format!("{}.part", data_encoding::HEXLOWER.encode(&rand::random::<[u8; 8]>()))),
-    );
-    let mut out = File::create(&partial.0).await?;
-    let first = &already[..already.len().min(usize::try_from(len).unwrap_or(usize::MAX))];
-    out.write_all(first).await?;
-    let done = first.len() as u64;
-    inner.progress(id, done);
-    copy_counted(stream, &mut out, len - done, |more| inner.progress(id, done + more)).await?;
-    out.sync_all().await?;
+    let staging_dir = inner.staging_dir.clone();
+    let file_name = format!("{}.part", data_encoding::HEXLOWER.encode(&rand::random::<[u8; 8]>()));
+    let (part_path, std_out) =
+        tokio::task::spawn_blocking(move || create_web_share_part(&staging_dir, &file_name))
+            .await
+            .map_err(|e| std::io::Error::other(e.to_string()))??;
+    let mut partial = Partial(Some(part_path));
+    let mut out = File::from_std(std_out);
+    let write_res: std::io::Result<()> = async {
+        let first = &already[..already.len().min(usize::try_from(len).unwrap_or(usize::MAX))];
+        out.write_all(first).await?;
+        let done = first.len() as u64;
+        inner.progress(id, done);
+        copy_counted(stream, &mut out, len - done, |more| inner.progress(id, done + more)).await?;
+        out.sync_all().await
+    }
+    .await;
     drop(out);
-    let (dir, name, from) = (dir.to_path_buf(), name.to_owned(), partial.0.clone());
-    tokio::task::spawn_blocking(move || save_received(&dir, &name, &from))
-        .await
-        .map_err(|e| std::io::Error::other(e.to_string()))?
+    if let Err(e) = write_res {
+        if let Some(path) = partial.0.take() {
+            let _ = tokio::task::spawn_blocking(move || cleanup_partial_blocking(&path)).await;
+        }
+        return Err(e);
+    }
+    let from = partial.0.take().unwrap_or_default();
+    let (dir, name) = (dir.to_path_buf(), name.to_owned());
+    tokio::task::spawn_blocking(move || {
+        let res = save_received(&dir, &name, &from);
+        if res.is_err() {
+            let _ = std::fs::remove_file(&from);
+        }
+        if let Some(parent) = from.parent() {
+            remove_empty_staging_sub_dir(parent);
+        }
+        res
+    })
+    .await
+    .map_err(|e| std::io::Error::other(e.to_string()))?
 }
 
-/// A file being received, removed unless it was saved: on an error, and when
-/// stopping the share drops the transfer halfway. Once saved it's gone from
-/// here, and removing it does nothing.
-struct Partial(PathBuf);
+fn cleanup_partial_blocking(path: &Path) {
+    let _ = std::fs::remove_file(path);
+    if let Some(parent) = path.parent() {
+        remove_empty_staging_sub_dir(parent);
+    }
+}
+
+/// A file being received, removed if the upload task is cancelled mid-flight.
+/// Normal completion and I/O errors take ownership and clean up on a blocking
+/// thread so Tokio worker threads never block on staging locks.
+struct Partial(Option<PathBuf>);
 
 impl Drop for Partial {
     fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.0);
+        let Some(path) = self.0.take() else { return };
+        let _ = std::fs::remove_file(&path);
+        if let Some(parent) = path.parent().map(Path::to_path_buf) {
+            if let Ok(handle) = tokio::runtime::Handle::try_current() {
+                handle.spawn_blocking(move || remove_empty_staging_sub_dir(&parent));
+            } else {
+                std::thread::spawn(move || remove_empty_staging_sub_dir(&parent));
+            }
+        }
     }
 }
 

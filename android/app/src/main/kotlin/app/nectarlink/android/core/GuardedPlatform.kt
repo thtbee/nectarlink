@@ -160,6 +160,9 @@ internal class GuardedPlatform internal constructor(
     override fun openPhoto(id: String, shows: List<String>): FileToSend? =
         guard("openPhoto", null) { inner.openPhoto(id, shows) }
 
+    override fun openUri(uri: String): Int? =
+        guard("openUri", null) { inner.openUri(uri) }
+
     override fun photoAlbums(): List<PhotoAlbum> = guard("photoAlbums", emptyList()) { inner.photoAlbums() }
 
     override fun photoList(album: String?, before: Long?, beforeId: String, limit: UInt): List<PhotoItem> = guard("photoList", emptyList()) { inner.photoList(album, before, beforeId, limit) }

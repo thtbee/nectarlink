@@ -1805,6 +1805,11 @@
     <string name="send_queue_offline_toast">%1$s sedang luring. Akan dikirim saat tersambung kembali.</string>
     <string name="send_queue_undo">Urungkan</string>
     <string name="send_queue_full">Antrean kirim penuh. Bersihkan atau tunggu item yang tertunda selesai.</string>
+    <string name="send_queue_full_title">Tidak dapat menambahkan ke antrean kirim</string>
+    <string name="send_queue_full_bytes">Dipilih %1$s, melebihi batas %2$s untuk file yang disalin di antrean kirim. Kirim dalam kelompok yang lebih kecil.</string>
+    <string name="send_queue_full_bytes_with_used">Dipilih %1$s, tetapi hanya %2$s file yang disalin yang dapat menunggu di antrean kirim (%3$s sudah menunggu). Tunggu item antrean selesai atau bersihkan, lalu coba lagi.</string>
+    <string name="send_queue_full_items">Antrean kirim sudah memiliki %1$d item yang menunggu (batas %2$d). Tunggu sampai selesai atau bersihkan sebelum mengirim lagi.</string>
+    <string name="send_queue_full_clipboard_image">Gambar papan klip ini berukuran %1$s, melebihi batas antrean luring %2$s.</string>
     <string name="send_queue_dropped_unpair">%1$d item antrean untuk %2$s dibuang (perangkat diputus pasangannya).</string>
 
     <!-- Home -->
@@ -2193,4 +2198,5 @@
     <string name="clipboard_startup_text">Saat NectarLink mulai atau Elevated tersambung lagi, kirim teks terakhir yang Anda salin ke PC tersanding yang berbagi papan klip? Teks yang ditandai sensitif tetap di ponsel ini.</string>
     <string name="mirror_request_title_both">Bagikan layar dan suara dengan %1$s?</string>
     <string name="mirror_request_text_both">PC menerima layar Anda dan suara yang diputar di ponsel ini, bukan mikrofon Anda. Ketuk Hentikan di notifikasi untuk mengakhiri berbagi.</string>
+    <string name="transfer_too_many_picked">Kamu bisa memilih hingga %1$d file sekaligus. Kirim dalam kelompok lebih kecil, atau kirim folder saja.</string>
 </resources>

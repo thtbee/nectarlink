@@ -5709,6 +5709,26 @@
         <source>The phone is away from this PC. Bring it closer and try again.</source>
         <translation>手机离这台电脑太远。请靠近后重试。</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="498"/>
+        <source>Selected %1, which exceeds the %2 limit for copied files in the send queue. Send them in smaller groups.</source>
+        <translation>已选择 %1，超过了发送队列中复制文件的 %2 上限。请分批发送。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="497"/>
+        <source>Selected %1, but only %2 of copied files can wait in the send queue (%3 already waiting). Wait for queued items to finish or clear them, then try again.</source>
+        <translation>已选择 %1，但发送队列最多只能暂存 %2 的复制文件（已有 %3 在等待）。请等待队列中的项目完成或清除后再试。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="507"/>
+        <source>The send queue already has %1 items waiting (limit %2). Wait for them to finish or clear them before sending more.</source>
+        <translation>发送队列中已有 %1 个项目在等待（上限 %2 个）。请等待完成或清除后再发送更多内容。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="508"/>
+        <source>This clipboard image is %1, which exceeds the %2 offline queue limit.</source>
+        <translation>此剪贴板图片大小为 %1，超过了 %2 的离线队列上限。</translation>
+    </message>
 </context>
 <context>
     <name>FeatureDeviceCards</name>

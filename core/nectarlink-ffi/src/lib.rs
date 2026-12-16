@@ -612,6 +612,14 @@ pub enum FileToSend {
         path: String,
         folder: Option<String>,
     },
+    /// A platform content URI (Android `content://` with a persisted read
+    /// permission), opened on demand via `Platform::open_uri` at send time so
+    /// the core does not copy it into `queue_staging`.
+    Uri {
+        name: String,
+        uri: String,
+        folder: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -2509,6 +2517,7 @@ impl From<core::QueueStatus> for FfiQueueStatus {
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct FfiQueueFile {
     pub path: String,
+    pub uri: Option<String>,
     pub name: String,
     pub folder: Option<String>,
     pub size: u64,
@@ -2520,6 +2529,7 @@ impl From<core::QueuedFileSpec> for FfiQueueFile {
     fn from(f: core::QueuedFileSpec) -> Self {
         FfiQueueFile {
             path: f.path.to_string_lossy().into_owned(),
+            uri: f.uri,
             name: f.name,
             folder: f.folder,
             size: f.size,
@@ -2605,8 +2615,8 @@ pub enum NectarlinkError {
     NotFound,
     #[error("too large to send")]
     TooLarge,
-    #[error("send queue is full: {reason}")]
-    QueueFull { reason: String },
+    #[error("send queue is full ({kind:?}: requested={requested}, used={used}, limit={limit})")]
+    QueueFull { kind: QueueFullKind, requested: u64, used: u64, limit: u64 },
     #[error("no pairing in progress")]
     NotPairing,
     #[error("invalid pairing link")]
@@ -2623,6 +2633,24 @@ pub enum NectarlinkError {
     /// didn't ask (#981). A PC before 0.1.7 gives [`NectarlinkError::Denied`].
     #[error("can't unlock the PC: {reason:?}")]
     PcUnlockRefused { reason: PcUnlockRefusal },
+}
+
+/// Which limit refused an item from the persistent send queue.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum QueueFullKind {
+    TooManyItems,
+    BytesLimit,
+    ClipboardImageTooLarge,
+}
+
+impl From<core::QueueFullKind> for QueueFullKind {
+    fn from(kind: core::QueueFullKind) -> Self {
+        match kind {
+            core::QueueFullKind::TooManyItems => QueueFullKind::TooManyItems,
+            core::QueueFullKind::BytesLimit => QueueFullKind::BytesLimit,
+            core::QueueFullKind::ClipboardImageTooLarge => QueueFullKind::ClipboardImageTooLarge,
+        }
+    }
 }
 
 /// Why "Unlock PC" didn't start, for the phone to say.
@@ -2681,7 +2709,12 @@ impl From<core::Error> for NectarlinkError {
             core::Error::Unsupported => NectarlinkError::Unsupported,
             core::Error::NotFound => NectarlinkError::NotFound,
             core::Error::TooLarge => NectarlinkError::TooLarge,
-            core::Error::QueueFull(reason) => NectarlinkError::QueueFull { reason },
+            core::Error::QueueFull(err) => NectarlinkError::QueueFull {
+                kind: err.kind.into(),
+                requested: err.requested,
+                used: err.used,
+                limit: err.limit,
+            },
             core::Error::NotPairing => NectarlinkError::NotPairing,
             core::Error::InvalidPairingLink(_) => NectarlinkError::InvalidPairingLink,
             core::Error::Network(reason) => NectarlinkError::Network { reason },
@@ -3175,6 +3208,9 @@ fn file_to_send(file: FileToSend) -> Result<core::OutgoingFile> {
         FileToSend::Path { name, path, folder } => {
             core::OutgoingFile { name, folder, source: core::FileSource::Path(path.into()) }
         }
+        FileToSend::Uri { name, uri, folder } => {
+            core::OutgoingFile { name, folder, source: core::FileSource::Uri(uri) }
+        }
         #[cfg(unix)]
         FileToSend::Fd { name, fd, folder } => {
             use std::os::fd::FromRawFd;
@@ -3599,6 +3635,10 @@ pub trait Platform: Send + Sync {
     /// extensions). A photo in another one goes as a JPEG of it named
     /// `….jpg`, where the phone can make one; otherwise as it is.
     fn open_photo(&self, id: String, shows: Vec<String>) -> Option<FileToSend>;
+    /// Opens a persisted content URI (passed earlier via `FileToSend::Uri`) as
+    /// a detached readable file descriptor, or `null` when it can no longer be
+    /// opened. The core takes ownership and closes it.
+    fn open_uri(&self, uri: String) -> Option<i32>;
     /// A PC asked for this phone's photo albums (folders), Camera and
     /// Screenshots first, then by count.
     fn photo_albums(&self) -> Vec<PhotoAlbum>;
@@ -4439,6 +4479,25 @@ impl core::Platform for PlatformAdapter {
     fn open_photo(&self, id: &str, shows: &[String]) -> Result<core::OutgoingFile, String> {
         let file = self.0.open_photo(id.to_owned(), shows.to_vec()).ok_or("it's gone")?;
         file_to_send(file).map_err(|e| e.to_string())
+    }
+    fn open_uri(&self, uri: &str) -> Result<std::fs::File, String> {
+        #[cfg(unix)]
+        {
+            use std::os::fd::FromRawFd;
+            let fd = self.0.open_uri(uri.to_owned()).ok_or_else(|| "can't open URI".to_owned())?;
+            if fd < 0 {
+                return Err("invalid file descriptor".into());
+            }
+            // SAFETY: the platform hands over a detached descriptor it no
+            // longer uses (documented on `Platform::open_uri`); `File` closes it.
+            #[allow(unsafe_code)]
+            Ok(unsafe { std::fs::File::from_raw_fd(fd) })
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = uri;
+            Err("content URIs exist only on Android".into())
+        }
     }
     fn photo_albums(&self) -> Result<Vec<core::PhotoAlbum>, String> {
         Ok(self

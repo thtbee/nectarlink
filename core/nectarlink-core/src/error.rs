@@ -8,6 +8,55 @@ pub enum Side {
     Remote,
 }
 
+/// Which limit refused an item from the persistent send queue.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum QueueFullKind {
+    /// Active queued items reached [`crate::MAX_QUEUE_ACTIVE_ITEMS`].
+    TooManyItems,
+    /// Staged (copied) bytes for this item plus what is already waiting exceed
+    /// [`crate::MAX_QUEUE_ACTIVE_BYTES`].
+    BytesLimit,
+    /// A single clipboard image exceeds [`crate::MAX_QUEUE_CLIPBOARD_IMAGE_BYTES`].
+    ClipboardImageTooLarge,
+}
+
+/// Structured details when the persistent send queue refuses an item, so the UI
+/// can build a translated message instead of showing English text from the core.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct QueueFullError {
+    pub kind: QueueFullKind,
+    /// Size of the refused item (bytes for byte limits, `1` for item count).
+    pub requested: u64,
+    /// Amount currently waiting or sending in the queue (bytes or items).
+    pub used: u64,
+    /// Limit that was exceeded (bytes or items).
+    pub limit: u64,
+}
+
+impl std::fmt::Display for QueueFullError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self.kind {
+            QueueFullKind::TooManyItems => {
+                write!(f, "send queue is full ({} of {} items waiting)", self.used, self.limit)
+            }
+            QueueFullKind::BytesLimit => {
+                write!(
+                    f,
+                    "send queue is full ({} bytes picked, {} bytes waiting, {} bytes limit)",
+                    self.requested, self.used, self.limit
+                )
+            }
+            QueueFullKind::ClipboardImageTooLarge => {
+                write!(
+                    f,
+                    "clipboard image is too large for the send queue ({} bytes, {} bytes limit)",
+                    self.requested, self.limit
+                )
+            }
+        }
+    }
+}
+
 /// Errors returned by the core. Variants are chosen so the UI can act on
 /// them; details are for logs and never contain personal content.
 #[derive(Debug, thiserror::Error)]
@@ -39,7 +88,7 @@ pub enum Error {
     #[error("too large to send")]
     TooLarge,
     #[error("{0}")]
-    QueueFull(String),
+    QueueFull(QueueFullError),
     #[error("no pairing in progress")]
     NotPairing,
     #[error("invalid pairing link: {0}")]
