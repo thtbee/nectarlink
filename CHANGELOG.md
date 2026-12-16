@@ -40,6 +40,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Another try for the PC's mic in calls on MediaTek phones.** On some MediaTek phones, moving a
+  call to the PC let you hear the caller, but the phone dropped the PC's mic as soon as it started,
+  and the call went back to the phone. When the usual ways fail, NectarLink now tries two more ways
+  of sending the PC's mic into the call. Thanks to [@zSayf](https://github.com/zSayf) for the logs
+  ([#1492](https://github.com/thtbee/nectarlink/issues/1492)).
 - **The phone app no longer closes when a Bluetooth link drops as it opens.** If the PC's end
   of a Bluetooth link closed right as the phone set it up, the app closed
   ([#1498](https://github.com/thtbee/nectarlink/issues/1498)).

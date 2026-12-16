@@ -2,8 +2,11 @@
 package app.nectarlink.android.elevated
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.AudioTrack
 import java.io.IOException
@@ -97,10 +100,13 @@ internal object CallAudio {
 
     /**
      * Ways to play into the call, in order: `USAGE_CALL_ASSISTANT` in call
-     * redirection mode, then the same usage without it, which Android's audio
-     * policy routes to the call's uplink too.
+     * redirection mode, then the same usage without it, then the same usage
+     * pinned to the `TYPE_TELEPHONY` output (`AUDIO_DEVICE_OUT_TELEPHONY_TX`)
+     * via `setPreferredDevice`, then `USAGE_MEDIA` pinned to `TYPE_TELEPHONY`
+     * (which triggers Android's `AUDIO_OUTPUT_FLAG_INCALL_MUSIC` path on the
+     * `incall_music_uplink` mix port, #1492).
      */
-    enum class Uplink { REDIRECTED, ASSISTANT }
+    enum class Uplink { REDIRECTED, ASSISTANT, ASSISTANT_TELEPHONY, INCALL_MUSIC }
 
     /** What the helper does with what a read of the call's sound returned. */
     enum class Read {
@@ -533,11 +539,59 @@ internal object CallAudio {
         runCatching { audio.javaClass.getMethod("isPstnCallAudioInterceptable").invoke(audio) as Boolean }
             .getOrDefault(false)
 
+    /**
+     * Picks the telephony uplink sink (`AUDIO_DEVICE_OUT_TELEPHONY_TX`) from
+     * [devices], or null when none is there. Both the downlink input and the
+     * uplink output report [AudioDeviceInfo.TYPE_TELEPHONY], so only a sink
+     * matches.
+     */
+    fun <T> telephonyOutput(devices: Iterable<T>, typeOf: (T) -> Int, isSink: (T) -> Boolean): T? =
+        devices.firstOrNull { isSink(it) && typeOf(it) == AudioDeviceInfo.TYPE_TELEPHONY }
+
+    /**
+     * Whether a telephony-targeted track's [routedType] (from
+     * `AudioTrack.getRoutedDevice()`, null when not yet reported) didn't land
+     * on another output like the speaker or earpiece.
+     */
+    fun routedToTelephonyOrUnknown(routedType: Int?): Boolean =
+        routedType == null || routedType == AudioDeviceInfo.TYPE_TELEPHONY
+
+    /**
+     * Output audio devices from `AudioManager.getDevicesStatic(GET_DEVICES_OUTPUTS)`
+     * (no `Context` needed in the shell process), falling back to [ShellContext]'s
+     * `AudioManager` if that hidden static method isn't there.
+     */
+    @SuppressLint("PrivateApi", "DiscouragedPrivateApi", "SoonBlockedPrivateApi", "BlockedPrivateApi")
+    private fun outputDevices(): List<AudioDeviceInfo> {
+        val staticList = runCatching {
+            val method = AudioManager::class.java
+                .getDeclaredMethod("getDevicesStatic", Int::class.javaPrimitiveType)
+                .apply { isAccessible = true }
+            @Suppress("UNCHECKED_CAST")
+            (method.invoke(null, AudioManager.GET_DEVICES_OUTPUTS) as? Array<AudioDeviceInfo>)?.toList()
+        }.getOrNull()
+        if (staticList != null) return staticList
+        val manager = runCatching {
+            ShellContext.get().getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        }.getOrNull()
+        return manager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.toList().orEmpty()
+    }
+
     /** A track playing into the call the [way] given, already playing. */
     @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
     private fun uplinkTrack(way: Uplink): AudioTrack {
+        val telephony = if (way == Uplink.ASSISTANT_TELEPHONY || way == Uplink.INCALL_MUSIC) {
+            telephonyOutput(outputDevices(), AudioDeviceInfo::getType, AudioDeviceInfo::isSink)
+                ?: error("no telephony output device")
+        } else {
+            null
+        }
         val attrs = AudioAttributes.Builder().setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-        attrs.javaClass.getMethod("setSystemUsage", Int::class.javaPrimitiveType).invoke(attrs, USAGE_CALL_ASSISTANT)
+        if (way == Uplink.INCALL_MUSIC) {
+            attrs.setUsage(AudioAttributes.USAGE_MEDIA)
+        } else {
+            attrs.javaClass.getMethod("setSystemUsage", Int::class.javaPrimitiveType).invoke(attrs, USAGE_CALL_ASSISTANT)
+        }
         val builder = AudioTrack.Builder()
             .setAudioAttributes(attrs.build())
             .setAudioFormat(format(AudioFormat.CHANNEL_OUT_MONO))
@@ -549,8 +603,17 @@ internal object CallAudio {
         val track = builder.build()
         try {
             check(track.state == AudioTrack.STATE_INITIALIZED) { "not initialized" }
+            if (telephony != null) {
+                check(track.setPreferredDevice(telephony)) { "preferred telephony device refused" }
+            }
             track.play()
             check(track.playState == AudioTrack.PLAYSTATE_PLAYING) { "didn't start playing" }
+            if (telephony != null) {
+                val routed = track.routedDevice
+                check(routedToTelephonyOrUnknown(routed?.type)) {
+                    "routed to device type ${routed?.type}, not telephony"
+                }
+            }
         } catch (e: Exception) {
             release(track)
             throw e
