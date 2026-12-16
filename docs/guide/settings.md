@@ -155,7 +155,7 @@ Per paired device:
 | **Synced folders** | **Sync now**, **Add folder**, per-rule toggle, **Edit** & **Remove** | Configures automatic folder sync rules. The phone folder is a one-tap chip, a typed path, or one picked with **Browse the phone's folders**. Each rule syncs **Phone to PC**, **PC to phone** or **Both ways** (keeping conflict copies), with BLAKE3 integrity verification. See [Automatic Folder Sync](files-and-transfers.md#automatic-folder-sync). |
 | **Check synced folders every** | **1 min** (default); **15 s**, **30 s**, **5 min**, **15 min** | How often this PC checks synced folders while connected. Shorter intervals slow down to every 10 minutes while nothing changes, to save phone battery. |
 | **Sync on Wi-Fi only** | **Off** | Folder sync and photo backup wait while the phone is away, so they don't use its mobile data. |
-| **Your PC in your pocket** | **Off** (default) | Shares your PC's `Downloads`, `Documents`, `Desktop`, `Pictures`, and `NectarLink Shared` folders with paired phones that have **File Explorer integration** enabled. |
+| **Your PC in your pocket** | **Off** (default) | Shares your PC's `Downloads`, `Documents`, `Desktop`, `Pictures`, and `NectarLink Shared` folders with paired phones that have **Show the phone in File Explorer** enabled. |
 
 ---
 
@@ -589,7 +589,7 @@ The power level as one thing, with a bar of three steps lit up to where the phon
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
 | **Run in the background** | **On** | Keeps this phone reachable. Off, it connects only while the app is open. |
-| **Stay reachable in the background** | Off until allowed | Android's unrestricted battery use, with steps for your phone's maker (Samsung, Xiaomi, OnePlus, Oppo and Realme, Vivo, Huawei, Pixel) and **Battery settings** for the maker's own screen. |
+| **Stay reachable in the background** | Off until allowed | Android's unrestricted battery use, with steps for your phone's maker (Samsung, Xiaomi, OnePlus, Oppo and Realme, Vivo, Huawei, Infinix, Tecno and itel, Pixel) and **Battery settings** for the maker's own screen. |
 | **Hide from recent apps** | **Off** | Clearing recent apps can't close it by accident. |
 | **Wake when PC is nearby (Companion Device)** | Not set up | Associates your PC with Android's companion devices, so Android wakes NectarLink when your PC's Bluetooth beacon is in range. The PC broadcasts it only while a phone has this set up, and what it broadcasts changes every 15 minutes, so only your paired phones recognise it. See [Wake when PC is nearby](wake-when-nearby.md). |
 | **Charging › Battery limit alerts** | **Off** | A page of its own. Reminds you to unplug at an upper limit (70 to 95%, 80% by default) and to plug in at a lower one (10 to 30%, 20% by default), silent at night if you like, and on your PCs too. Android doesn't let apps stop charging, so these only remind. Details in [Charging limits](input-and-control.md#charging-limits). |
