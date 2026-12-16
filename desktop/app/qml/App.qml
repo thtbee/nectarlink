@@ -81,7 +81,7 @@ QtObject {
                     && pointerY >= rect.y && pointerY < rect.y + rect.height
             }
             inZone = contains(shelfEdgeZone)
-            inShelf = Boolean(shelfWindow && contains(shelfWindow))
+            inShelf = Boolean(shelfWindow && shelfWindow.visible && contains(shelfWindow))
             if (inZone && !shelfEdgeInside && !AppController.shelfOpen) {
                 openingShelfFromEdge = true
                 AppController.openShelfFromEdge()
@@ -93,7 +93,7 @@ QtObject {
             // Require a fresh entry after a fullscreen app or game.
             shelfEdgeInside = true
         }
-        if (!inZone && !inShelf && shelfWindow && shelfWindow.edgeCanDismiss)
+        if (!inZone && !inShelf && shelfWindow && shelfWindow.visible && shelfWindow.edgeCanDismiss)
             shelfWindow.dismiss()
     }
 
@@ -106,7 +106,7 @@ QtObject {
             if (!running) {
                 app.shelfEdgeZone = Qt.rect(0, 0, 0, 0)
                 app.shelfEdgeInside = true
-                if (app.shelfWindow && app.shelfWindow.edgeCanDismiss)
+                if (app.shelfWindow && app.shelfWindow.visible && app.shelfWindow.edgeCanDismiss)
                     app.shelfWindow.dismiss()
             }
         }
@@ -135,27 +135,49 @@ QtObject {
         besideZonePreview.show(side, opts.zonePosition || "whole", opts.zoneHeight || 50)
     }
 
+    // Keep the closed Shelf window warm for a short window so repeat opens skip
+    // QML instantiation and native window creation, then unload it when idle to
+    // keep tray working-set memory low (#1391).
+    readonly property Timer shelfUnloadTimer: Timer {
+        interval: 60000
+        repeat: false
+        onTriggered: {
+            if (!AppController.shelfOpen && app.shelfWindow) {
+                app.shelfWindow.destroy()
+                app.shelfWindow = null
+                if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.mediaFlyoutOpen && !AppController.edgeDropOpen
+                        && !Webcam.windowOpen)
+                    trayTrimTimer.restart()
+            }
+        }
+    }
+
     function syncShelfWindow() {
         if (AppController.shelfOpen) {
+            shelfUnloadTimer.stop()
             trayTrimTimer.stop()
+            const nextEdgeZone = app.openingShelfFromEdge ? app.shelfEdgeZone : Qt.rect(0, 0, 0, 0)
+            const nextEdgeOnLeft = Boolean(app.shelfControls.edgeLeft)
             if (!app.shelfWindow) {
                 const w = shelfWindowComponent.createObject(app, {
-                    edgeZone: app.openingShelfFromEdge ? app.shelfEdgeZone : Qt.rect(0, 0, 0, 0),
-                    edgeOnLeft: Boolean(app.shelfControls.edgeLeft)
+                    edgeZone: nextEdgeZone,
+                    edgeOnLeft: nextEdgeOnLeft
                 })
                 if (w) {
                     app.shelfWindow = w
                 } else {
                     console.warn("ShelfWindow createObject failed:", shelfWindowComponent.errorString())
                 }
+            } else {
+                app.shelfWindow.prepareReopen(nextEdgeZone, nextEdgeOnLeft)
             }
         } else {
             if (app.shelfWindow) {
-                app.shelfWindow.destroy()
-                app.shelfWindow = null
+                app.shelfWindow.hideForReuse()
+                shelfUnloadTimer.restart()
             }
             if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.mediaFlyoutOpen && !AppController.edgeDropOpen
-                    && !Webcam.windowOpen)
+                    && !Webcam.windowOpen && !app.shelfWindow)
                 trayTrimTimer.restart()
         }
     }
@@ -363,7 +385,6 @@ QtObject {
             if (window)
                 window.bringToFront()
         })
-        AppController.shelfOpenChanged.connect(app.syncShelfWindow)
         Preferences.nectarIslandChanged.connect(app.syncIslandWindow)
         Preferences.menuBarStatusChanged.connect(app.syncIslandWindow)
         Preferences.besideZonePreviewRequested.connect(app.showBesideZonePreview)
@@ -401,6 +422,10 @@ QtObject {
         function onQuitRequested() {
             if (mainLoader.active && mainLoader.item)
                 mainLoader.item.saveWindowState()
+            if (app.shelfWindow) {
+                app.shelfWindow.destroy()
+                app.shelfWindow = null
+            }
             Qt.quit()
         }
         function onRingingFromChanged() {

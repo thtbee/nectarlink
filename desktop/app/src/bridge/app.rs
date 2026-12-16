@@ -574,6 +574,9 @@ pub mod qobject {
         /// Edits the text of one saved clipboard item.
         #[qinvokable]
         fn edit_clipboard_history_text(self: &AppController, id: &QString, text: &QString);
+        /// Returns the full untruncated text of one saved clipboard item by ID.
+        #[qinvokable]
+        fn clipboard_history_text(self: &AppController, id: &QString) -> QString;
         /// Clears recent clipboard history while keeping pinned items.
         #[qinvokable]
         fn clear_clipboard_history_range(self: &AppController, minutes: i32);
@@ -929,6 +932,12 @@ pub struct AppControllerRust {
     shelf_open: bool,
     shelf_items: QString,
     shelf_no_activate: bool,
+    shelf_items_populated: bool,
+    shelf_items_dirty: bool,
+    shelf_media_dirty: bool,
+    shelf_items_device: i32,
+    shelf_media: ShelfMediaCache,
+    shelf_refresh: RetentionRefresh,
     /// When the Shelf last closed, so the tray click that took its focus away
     /// (and closed it) doesn't open it again on the way up.
     shelf_closed_at: Option<std::time::Instant>,
@@ -1543,16 +1552,19 @@ impl cxx_qt::Initialize for qobject::AppController {
             object.as_mut().set_update_checked_at(crate::updater::last_checked() as f64);
         });
         super::subscribe(qt.clone(), Changes::CLIPBOARD, |mut object| {
+            crate::clipboard::invalidate_history_cache();
             object.as_mut().refresh_clipboard_history_policy();
-            let json = crate::clipboard::history_json();
-            object.as_mut().set_clipboard_history(QString::from(&json));
+            let history_q = QString::from(&crate::clipboard::history_json());
+            if *object.clipboard_history() != history_q {
+                object.as_mut().set_clipboard_history(history_q);
+            }
             let preview_q = QString::from(&super::timeline::preview_json());
             if *object.timeline_preview() != preview_q {
                 object.as_mut().set_timeline_preview(preview_q);
             }
+            object.as_mut().rust_mut().shelf_items_dirty = true;
             if object.shelf_open {
-                let shelf = compute_shelf_items_json(object.current_device);
-                object.set_shelf_items(QString::from(&shelf));
+                object.as_mut().publish_shelf_items_fast();
             }
         });
         super::subscribe(
@@ -1563,24 +1575,39 @@ impl cxx_qt::Initialize for qobject::AppController {
                 if *object.timeline_preview() != preview_q {
                     object.as_mut().set_timeline_preview(preview_q);
                 }
+                {
+                    let mut rust = object.as_mut().rust_mut();
+                    rust.shelf_items_dirty = true;
+                    rust.shelf_media_dirty = true;
+                }
                 if object.shelf_open {
-                    let shelf = compute_shelf_items_json(object.current_device);
-                    object.set_shelf_items(QString::from(&shelf));
+                    object.as_mut().publish_shelf_items_fast();
+                    object.as_mut().schedule_shelf_media_refresh();
                 }
             },
         );
-        super::subscribe(qt.clone(), Changes::PHOTOS, |object| {
+        super::subscribe(qt.clone(), Changes::PHOTOS, |mut object| {
+            {
+                let mut rust = object.as_mut().rust_mut();
+                rust.shelf_items_dirty = true;
+                rust.shelf_media_dirty = true;
+            }
             if object.shelf_open {
-                let shelf = compute_shelf_items_json(object.current_device);
-                object.set_shelf_items(QString::from(&shelf));
+                object.as_mut().schedule_shelf_media_refresh();
             }
         });
         // Progress comes about five times a second per transfer, and each rebuild
         // lists the Downloads folder, so only a change the Shelf shows rebuilds it.
-        super::subscribe(qt.clone(), Changes::TRANSFERS, |object| {
-            if object.shelf_open && shelf_transfers_changed() {
-                let shelf = compute_shelf_items_json(object.current_device);
-                object.set_shelf_items(QString::from(&shelf));
+        super::subscribe(qt.clone(), Changes::TRANSFERS, |mut object| {
+            if shelf_transfers_changed() {
+                {
+                    let mut rust = object.as_mut().rust_mut();
+                    rust.shelf_items_dirty = true;
+                    rust.shelf_media_dirty = true;
+                }
+                if object.shelf_open {
+                    object.as_mut().schedule_shelf_media_refresh();
+                }
             }
         });
         super::subscribe(qt.clone(), Changes::CONTINUITY, Self::refresh_continuity);
@@ -2655,6 +2682,10 @@ impl qobject::AppController {
         crate::clipboard::edit_history_text(&String::from(id), &String::from(text));
     }
 
+    pub fn clipboard_history_text(&self, id: &QString) -> QString {
+        QString::from(&crate::clipboard::full_text(&String::from(id)))
+    }
+
     pub fn clear_clipboard_history_range(&self, minutes: i32) {
         crate::clipboard::clear_history_range(minutes);
     }
@@ -2666,6 +2697,8 @@ impl qobject::AppController {
         seconds: i32,
     ) {
         let Some(node) = core_host::node() else { return };
+        crate::clipboard::invalidate_history_cache();
+        super::native::ffi::clear_clip_thumb_cache();
         if let Err(error) =
             node.set_clipboard_history_policy(incognito, items.max(1) as usize, i64::from(seconds.max(0)))
         {
@@ -3682,16 +3715,67 @@ impl qobject::AppController {
         }
     }
 
+    fn publish_shelf_items_fast(mut self: Pin<&mut Self>) {
+        let current_device = self.current_device;
+        let json = build_shelf_items_json(current_device, &self.rust().shelf_media);
+        {
+            let mut rust = self.as_mut().rust_mut();
+            rust.shelf_items_populated = true;
+            rust.shelf_items_dirty = false;
+            rust.shelf_items_device = current_device;
+        }
+        let q = QString::from(&json);
+        if *self.shelf_items() != q {
+            self.as_mut().set_shelf_items(q);
+        }
+    }
+
+    fn schedule_shelf_media_refresh(mut self: Pin<&mut Self>) {
+        if !self.as_mut().rust_mut().shelf_refresh.start() {
+            return;
+        }
+        let current_device = self.current_device;
+        let qt = self.qt_thread();
+        core_host::spawn(async move {
+            let media = tokio::task::spawn_blocking(move || scan_shelf_media(current_device)).await;
+            let _ = qt.queue(move |mut object| {
+                if let Ok(media) = media {
+                    {
+                        let mut rust = object.as_mut().rust_mut();
+                        rust.shelf_media = media;
+                        rust.shelf_media_dirty = false;
+                    }
+                    if object.shelf_open {
+                        object.as_mut().publish_shelf_items_fast();
+                    } else {
+                        object.as_mut().rust_mut().shelf_items_dirty = true;
+                    }
+                }
+                if object.as_mut().rust_mut().shelf_refresh.finish() && object.shelf_open {
+                    object.as_mut().schedule_shelf_media_refresh();
+                }
+            });
+        });
+    }
+
     fn open_shelf(mut self: Pin<&mut Self>, no_activate: bool) {
         if self.rust().shelf_closed_at.is_some_and(|at| at.elapsed() < SHELF_REOPEN_GUARD) {
             return;
         }
         crate::paste::capture_shelf_target();
         SHELF_OPEN.store(true, Ordering::Relaxed);
-        let json = compute_shelf_items_json(self.current_device);
-        self.as_mut().set_shelf_items(QString::from(&json));
+        let device_changed = self.rust().shelf_items_device != self.current_device;
+        let need_fast = self.rust().shelf_items_dirty || device_changed || !self.rust().shelf_items_populated;
+        let need_media =
+            self.rust().shelf_media_dirty || device_changed || !self.rust().shelf_media.populated;
+        if need_fast {
+            self.as_mut().publish_shelf_items_fast();
+        }
         self.as_mut().set_shelf_no_activate(no_activate);
         self.as_mut().set_shelf_open(true);
+        if need_media {
+            self.as_mut().schedule_shelf_media_refresh();
+        }
     }
 
     pub fn shelf_work_area(&self, x: i32, y: i32, width: i32, height: i32) -> QString {
@@ -3718,7 +3802,6 @@ impl qobject::AppController {
         platform::tray::set_shelf_watching(&shelf_title(), false);
         self.as_mut().set_shelf_open(false);
         self.as_mut().set_shelf_no_activate(false);
-        self.as_mut().set_shelf_items(QString::default());
     }
 
     pub fn refresh_shelf(mut self: Pin<&mut Self>) {
@@ -3728,8 +3811,13 @@ impl qobject::AppController {
         if let (Some(dev), _, true) = resolve_shelf_device(self.current_device) {
             refresh_shelf_photo_if_needed(dev, true);
         }
-        let json = compute_shelf_items_json(self.current_device);
-        self.as_mut().set_shelf_items(QString::from(&json));
+        {
+            let mut rust = self.as_mut().rust_mut();
+            rust.shelf_items_dirty = true;
+            rust.shelf_media_dirty = true;
+        }
+        self.as_mut().publish_shelf_items_fast();
+        self.as_mut().schedule_shelf_media_refresh();
     }
 
     pub fn set_shelf_device(mut self: Pin<&mut Self>, device: &QString) {
@@ -3746,9 +3834,14 @@ impl qobject::AppController {
                 tracing::warn!(error = %e, "can't save the Shelf's device");
             }
         }
+        {
+            let mut rust = self.as_mut().rust_mut();
+            rust.shelf_items_dirty = true;
+            rust.shelf_media_dirty = true;
+        }
         if self.shelf_open {
-            let json = compute_shelf_items_json(self.current_device);
-            self.as_mut().set_shelf_items(QString::from(&json));
+            self.as_mut().publish_shelf_items_fast();
+            self.as_mut().schedule_shelf_media_refresh();
         }
     }
 
@@ -3938,32 +4031,40 @@ impl qobject::AppController {
                 return super::native::ffi::start_external_drag(&thumb.to_string_lossy(), &t);
             }
         }
-        if kind_str == "clip"
-            && !s.is_empty()
-            && t.is_empty()
-            && let Some(node) = core_host::node()
-            && let Some((mime, bytes)) = node.clipboard_history_image(&s)
-        {
-            // A file per drag: the app it's dropped on may read it later, after
-            // another drag. Ones from more than an hour ago go.
-            let cache = core_host::host().data_dir.join("cache");
-            let _ = std::fs::create_dir_all(&cache);
-            for old in std::fs::read_dir(&cache).into_iter().flatten().flatten() {
-                let stale = old
-                    .metadata()
-                    .and_then(|m| m.modified())
-                    .is_ok_and(|t| t.elapsed().unwrap_or_default() > std::time::Duration::from_secs(3600));
-                if stale && old.file_name().to_string_lossy().starts_with("shelf-clip") {
-                    let _ = std::fs::remove_file(old.path());
+        if kind_str == "clip" {
+            if !s.is_empty()
+                && let Some(node) = core_host::node()
+                && let Some(entry) = node.clipboard_history_entry(&s)
+            {
+                if entry.kind == nectarlink_core::ClipboardItemKind::Text {
+                    return super::native::ffi::start_external_drag("", &entry.text);
                 }
-            }
-            let nanos = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_or(0, |d| d.as_nanos());
-            let ext = shelf_clip_image_extension(&mime);
-            let tmp = cache.join(format!("shelf-clip-{nanos}.{ext}"));
-            if std::fs::write(&tmp, &bytes).is_ok() {
-                return super::native::ffi::start_external_drag(&tmp.to_string_lossy(), "");
+                if let Some((mime, bytes)) = node.clipboard_history_image(&s) {
+                    // A file per drag: the app it's dropped on may read it later, after
+                    // another drag. Ones from more than an hour ago go.
+                    let cache = core_host::host().data_dir.join("cache");
+                    let _ = std::fs::create_dir_all(&cache);
+                    for old in std::fs::read_dir(&cache).into_iter().flatten().flatten() {
+                        let stale = old.metadata().and_then(|m| m.modified()).is_ok_and(|t| {
+                            t.elapsed().unwrap_or_default() > std::time::Duration::from_secs(3600)
+                        });
+                        if stale && old.file_name().to_string_lossy().starts_with("shelf-clip") {
+                            let _ = std::fs::remove_file(old.path());
+                        }
+                    }
+                    let nanos = std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map_or(0, |d| d.as_nanos());
+                    let ext = shelf_clip_image_extension(&mime);
+                    let tmp = cache.join(format!("shelf-clip-{nanos}.{ext}"));
+                    if std::fs::write(&tmp, &bytes).is_ok() {
+                        return super::native::ffi::start_external_drag(&tmp.to_string_lossy(), "");
+                    }
+                }
+            } else if s.is_empty()
+                && let Some(live) = crate::platform::clipboard::peek_text()
+            {
+                return super::native::ffi::start_external_drag("", &live);
             }
         }
         super::native::ffi::start_external_drag("", &t)
@@ -4889,13 +4990,21 @@ fn shelf_clip_image_extension(mime: &str) -> &'static str {
     }
 }
 
-fn compute_shelf_items_json(current_device_idx: i32) -> String {
-    use nectarlink_core::{ClipboardItemKind, Direction, TimelineKind, TimelineQuery, TransferState};
+#[derive(Default)]
+struct ShelfMediaCache {
+    device: Option<DeviceId>,
+    latest_photo: Option<serde_json::Value>,
+    latest_screenshot: Option<serde_json::Value>,
+    recent_files: Vec<serde_json::Value>,
+    populated: bool,
+}
+
+/// Scans disk and SQLite for the Shelf's Files tab (latest photo/screenshot and
+/// recent received files). Always runs off the UI thread (`spawn_blocking`).
+fn scan_shelf_media(current_device_idx: i32) -> ShelfMediaCache {
+    use nectarlink_core::{Direction, TimelineKind, TimelineQuery, TransferState};
 
     let (device_opt, device_name, online) = resolve_shelf_device(current_device_idx);
-    // Another PC takes what's dropped as well (#731); the Shelf names it then.
-    let device_is_pc =
-        device_opt.is_some_and(|d| core_host::host().hub.read(|s| s.device(&d).is_some_and(|v| v.is_pc())));
     let node = core_host::node();
 
     let mut latest_photo: Option<serde_json::Value> = None;
@@ -5039,39 +5148,7 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
         }
     }
 
-    // 4. Current clip (from encrypted local clipboard history, or live Windows clipboard fallback).
-    let current_clip =
-        if let Some(entry) = node.as_ref().and_then(|n| n.clipboard_history(None).into_iter().next()) {
-            let (kind, image_data_url) = match entry.kind {
-                ClipboardItemKind::Text => ("text", String::new()),
-                ClipboardItemKind::Image => {
-                    ("image", crate::clipboard::thumb_for_clip(&entry.id).unwrap_or_default())
-                }
-            };
-            serde_json::json!({
-                "id": entry.id,
-                "kind": kind,
-                "text": entry.text,
-                "imageDataUrl": image_data_url,
-                "deviceName": entry.device_name,
-                "localPath": "",
-            })
-        } else {
-            // Text only, read again only once something new is copied (#688).
-            match crate::platform::clipboard::peek_text() {
-                Some(t) => serde_json::json!({
-                    "id": "",
-                    "kind": "text",
-                    "text": t,
-                    "imageDataUrl": "",
-                    "deviceName": tr!("App", "This PC"),
-                    "localPath": "",
-                }),
-                _ => serde_json::Value::Null,
-            }
-        };
-
-    // 5. Recent received files (up to 5 existing files on disk).
+    // 4. Recent received files (up to 5 existing files on disk).
     let mut recent_files: Vec<serde_json::Value> = Vec::new();
     let mut seen_paths: std::collections::HashSet<String> = std::collections::HashSet::new();
     let mut add_file =
@@ -5137,6 +5214,91 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
         add_file(&mut recent_files, p, if device_name.is_empty() { "Phone" } else { &device_name });
     }
 
+    ShelfMediaCache { device: device_opt, latest_photo, latest_screenshot, recent_files, populated: true }
+}
+
+/// Builds the Shelf's JSON snapshot purely from in-memory state (no disk scans,
+/// no SQLite queries, no image bytes, truncated text previews).
+fn build_shelf_items_json(current_device_idx: i32, media: &ShelfMediaCache) -> String {
+    use nectarlink_core::ClipboardItemKind;
+
+    let (device_opt, device_name, online) = resolve_shelf_device(current_device_idx);
+    // Another PC takes what's dropped as well (#731); the Shelf names it then.
+    let device_is_pc =
+        device_opt.is_some_and(|d| core_host::host().hub.read(|s| s.device(&d).is_some_and(|v| v.is_pc())));
+    let node = core_host::node();
+
+    let current_clip = if let Some(entry) = node.as_ref().and_then(|n| n.clipboard_history_first()) {
+        let kind = match entry.kind {
+            ClipboardItemKind::Text => "text",
+            ClipboardItemKind::Image => "image",
+        };
+        let clip_type = crate::clipboard::classify_clip_type(entry.kind, &entry.text);
+        let thumb_url = if entry.kind == ClipboardItemKind::Image {
+            crate::clipboard::clip_thumb_url(&entry.id)
+        } else {
+            String::new()
+        };
+        let (text, truncated) = if entry.kind == ClipboardItemKind::Text {
+            crate::clipboard::truncate_preview(&entry.text, crate::clipboard::MAX_PREVIEW_CHARS)
+        } else {
+            (String::new(), false)
+        };
+        let preview = if entry.kind == ClipboardItemKind::Text {
+            crate::clipboard::single_line_preview(&text, 180)
+        } else {
+            String::new()
+        };
+        serde_json::json!({
+            "id": entry.id,
+            "kind": kind,
+            "clipType": clip_type,
+            "text": text,
+            "preview": preview,
+            "truncated": truncated,
+            "thumbUrl": thumb_url,
+            "imageDataUrl": "",
+            "deviceName": entry.device_name,
+            "localPath": "",
+        })
+    } else {
+        // Text only, read again only once something new is copied (#688).
+        match crate::platform::clipboard::peek_text() {
+            Some(t) => {
+                let clip_type = crate::clipboard::classify_clip_type(ClipboardItemKind::Text, &t);
+                let (text, truncated) =
+                    crate::clipboard::truncate_preview(&t, crate::clipboard::MAX_PREVIEW_CHARS);
+                let preview = crate::clipboard::single_line_preview(&text, 180);
+                serde_json::json!({
+                    "id": "",
+                    "kind": "text",
+                    "clipType": clip_type,
+                    "text": text,
+                    "preview": preview,
+                    "truncated": truncated,
+                    "thumbUrl": "",
+                    "imageDataUrl": "",
+                    "deviceName": tr!("App", "This PC"),
+                    "localPath": "",
+                })
+            }
+            _ => serde_json::Value::Null,
+        }
+    };
+
+    let media_matches = media.populated && media.device == device_opt;
+    let latest_photo = if media_matches {
+        media.latest_photo.clone().unwrap_or(serde_json::Value::Null)
+    } else {
+        serde_json::Value::Null
+    };
+    let latest_screenshot = if media_matches {
+        media.latest_screenshot.clone().unwrap_or(serde_json::Value::Null)
+    } else {
+        serde_json::Value::Null
+    };
+    let recent_files = if media.populated { media.recent_files.as_slice() } else { &[] };
+
     serde_json::json!({
         "hasDevice": device_opt.is_some(),
         "deviceId": device_opt.map(|d| d.to_string()).unwrap_or_default(),
@@ -5144,8 +5306,8 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
         "deviceIsPc": device_is_pc,
         "online": online,
         "devices": shelf_devices_json(),
-        "latestPhoto": latest_photo.unwrap_or(serde_json::Value::Null),
-        "latestScreenshot": latest_screenshot.unwrap_or(serde_json::Value::Null),
+        "latestPhoto": latest_photo,
+        "latestScreenshot": latest_screenshot,
         "currentClip": current_clip,
         "recentFiles": recent_files,
     })
@@ -5266,9 +5428,13 @@ fn bump_home_summary() {
         let _ = qt.queue(|mut object| {
             let rev = object.home_summary_revision.wrapping_add(1);
             object.as_mut().set_home_summary_revision(rev);
+            {
+                let mut rust = object.as_mut().rust_mut();
+                rust.shelf_items_dirty = true;
+                rust.shelf_media_dirty = true;
+            }
             if object.shelf_open {
-                let shelf = compute_shelf_items_json(object.current_device);
-                object.set_shelf_items(QString::from(&shelf));
+                object.as_mut().schedule_shelf_media_refresh();
             }
         });
     }

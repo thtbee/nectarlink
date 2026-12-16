@@ -355,6 +355,113 @@ fn scale_50_large_clips_encrypted_history() {
 }
 
 #[ignore = "scale benchmark with timing limits; run with --ignored"]
+#[test]
+fn scale_50_mixed_clips_encrypted_history_with_large_images() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    struct CountingProtector {
+        inner: Arc<dyn nectarlink_core::KeyProtector>,
+        unprotects: AtomicUsize,
+    }
+
+    impl nectarlink_core::KeyProtector for CountingProtector {
+        fn id(&self) -> u8 {
+            self.inner.id()
+        }
+
+        fn protect(&self, plaintext: &[u8]) -> std::io::Result<Vec<u8>> {
+            self.inner.protect(plaintext)
+        }
+
+        fn unprotect(&self, sealed: &[u8]) -> std::io::Result<Vec<u8>> {
+            self.unprotects.fetch_add(1, Ordering::Relaxed);
+            self.inner.unprotect(sealed)
+        }
+    }
+
+    let dir = TempDir::new().expect("temp dir");
+    let protector = Arc::new(CountingProtector {
+        inner: nectarlink_core::default_protector(),
+        unprotects: AtomicUsize::new(0),
+    });
+
+    let store = ClipboardHistoryStore::open(dir.path(), protector.clone());
+    let write_start = Instant::now();
+    let mut image_ids = Vec::new();
+    for i in 0..50usize {
+        if i % 5 == 0 {
+            // 10 multi-MB screenshot payloads (~3 MiB each, ~30 MiB total).
+            let mut bytes = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
+            let target_len = 3 * 1024 * 1024;
+            bytes.resize(target_len, (i as u8).wrapping_mul(37).wrapping_add(11));
+            bytes[8..16].copy_from_slice(&(i as u64).to_le_bytes());
+            let (id, _) = store
+                .record_image_with_id("image/png", &bytes, "Scale Phone", true)
+                .expect("record large screenshot");
+            image_ids.push(id);
+        } else if i % 5 == 1 {
+            // 10 long text clips (64 KiB each).
+            let header = format!("long-clip-{i:04} ");
+            let body = "B".repeat(65_536 - header.len());
+            assert!(store.record_text(&format!("{header}{body}"), "Scale Phone", true));
+        } else if i % 5 == 2 {
+            // 10 link clips.
+            assert!(store.record_text(&format!("https://example.com/clip/{i}"), "Scale Phone", false));
+        } else {
+            // 20 short text clips.
+            assert!(store.record_text(&format!("Short note #{i}"), "Scale Phone", true));
+        }
+    }
+    let write_elapsed = write_start.elapsed();
+    assert_eq!(image_ids.len(), 10);
+
+    protector.unprotects.store(0, Ordering::Relaxed);
+    let open_start = Instant::now();
+    let reopened = ClipboardHistoryStore::open(dir.path(), protector.clone());
+    let open_elapsed = open_start.elapsed();
+    // Reopening decrypts only the index once; none of the 10 multi-MB images are decrypted.
+    assert_eq!(protector.unprotects.load(Ordering::Relaxed), 1);
+
+    let list_start = Instant::now();
+    let all = reopened.list(None);
+    let first = reopened.first();
+    let links = reopened.list(Some("https://example.com/clip/"));
+    let images = reopened.list(Some("image"));
+    let list_elapsed = list_start.elapsed();
+
+    assert_eq!(all.len(), 50);
+    assert!(first.is_some());
+    assert_eq!(links.len(), 10);
+    assert_eq!(images.len(), 10);
+    assert_eq!(
+        protector.unprotects.load(Ordering::Relaxed),
+        1,
+        "listing and filtering must never decrypt stored image payloads"
+    );
+
+    // Decrypting a single image on demand invokes unprotect exactly once.
+    let img_start = Instant::now();
+    let (mime, payload) = reopened.image_bytes(&image_ids[0]).expect("decrypt one image");
+    let img_elapsed = img_start.elapsed();
+    assert_eq!(mime, "image/png");
+    assert_eq!(payload.len(), 3 * 1024 * 1024);
+    assert_eq!(protector.unprotects.load(Ordering::Relaxed), 2);
+
+    println!(
+        "[SCALE] 50 mixed clips (10x3 MiB images, 10x64 KiB text, 30 short/links): write={:?}, reopen={:?}, list+filter={:?}, single_img={:?}",
+        write_elapsed, open_elapsed, list_elapsed, img_elapsed
+    );
+    let list_limit =
+        if cfg!(debug_assertions) { Duration::from_millis(120) } else { Duration::from_millis(30) };
+    assert!(
+        list_elapsed < list_limit,
+        "mixed-history list + filter took {:?}, expected < {:?}",
+        list_elapsed,
+        list_limit
+    );
+}
+
+#[ignore = "scale benchmark with timing limits; run with --ignored"]
 #[tokio::test(flavor = "multi_thread")]
 async fn scale_4gb_file_transfer_with_pause_resume_interruption_and_blake3() {
     const FOUR_GIB: u64 = 4 * 1024 * 1024 * 1024; // 4,294,967,296 bytes

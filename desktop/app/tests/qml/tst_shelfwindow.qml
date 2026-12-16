@@ -894,15 +894,15 @@ Item {
         // remembers its state across Shelf reopens, never expands on hover, and
         // respects reduced motion (#1386).
         function test_pinned_section_collapses_persists_and_ignores_hover() {
+            const list = root.named(shelf, "shelfHistoryList")
             const header = root.named(shelf, "shelfPinnedHeader")
             const title = root.named(shelf, "shelfPinnedTitle")
             const chevron = root.named(shelf, "shelfPinnedChevron")
-            const body = root.named(shelf, "shelfPinnedBody")
-            verify(header && title && chevron && body)
+            verify(list && header && title && chevron)
             waitForRendering(header)
 
             verify(!shelf.pinnedCollapsed, "expanded by default")
-            verify(body.visible && body.height > 0)
+            verify(root.named(shelf, "shelfClipPreview_p1"))
             compare(chevron.rotation, 0)
             compare(rowIds(), ["#Pinned", "p1", "p2", "p3", "#Recent", "r1", "r2", "r3"])
 
@@ -910,7 +910,7 @@ Item {
             mouseClick(title)
             verify(shelf.pinnedCollapsed)
             verify(JSON.parse(Preferences.shelfControls).pinnedCollapsed === true)
-            verify(!body.visible && body.height === 0)
+            verify(!root.named(shelf, "shelfClipPreview_p1"))
             compare(chevron.rotation, -90)
             compare(rowIds(), ["#Pinned", "#Recent", "r1", "r2", "r3"])
 
@@ -918,27 +918,33 @@ Item {
             mouseMove(header, header.width / 2, header.height / 2)
             wait(80)
             verify(shelf.pinnedCollapsed)
-            verify(!body.visible && body.height === 0)
+            verify(!root.named(shelf, "shelfClipPreview_p1"))
 
-            // Reopening the Shelf restores the collapsed state.
+            // Warm hide and reopen keeps the collapsed state.
+            shelf.hideForReuse()
+            shelf.prepareReopen(Qt.rect(0, 0, 0, 0), false)
+            shelf.keepOpen = true
+            verify(shelf.pinnedCollapsed)
+            verify(!root.named(shelf, "shelfClipPreview_p1"))
+
+            // Destroying and reopening the Shelf restores the collapsed state too.
             loader.active = false
             loader.active = true
             tryVerify(() => loader.item && loader.item.visible)
             shelf.keepOpen = true
             const reopenedHeader = root.named(shelf, "shelfPinnedHeader")
             const reopenedChevron = root.named(shelf, "shelfPinnedChevron")
-            const reopenedBody = root.named(shelf, "shelfPinnedBody")
-            verify(reopenedHeader && reopenedChevron && reopenedBody)
+            verify(reopenedHeader && reopenedChevron)
             waitForRendering(reopenedHeader)
             verify(shelf.pinnedCollapsed)
-            verify(!reopenedBody.visible && reopenedBody.height === 0)
+            verify(!root.named(shelf, "shelfClipPreview_p1"))
             compare(reopenedChevron.rotation, -90)
 
             // Clicking the chevron expands Pinned again and saves the expanded state.
             mouseClick(reopenedChevron)
             verify(!shelf.pinnedCollapsed)
             verify(JSON.parse(Preferences.shelfControls).pinnedCollapsed === false)
-            verify(reopenedBody.visible && reopenedBody.height > 0)
+            verify(root.named(shelf, "shelfClipPreview_p1"))
             compare(reopenedChevron.rotation, 0)
             compare(rowIds(), ["#Pinned", "p1", "p2", "p3", "#Recent", "r1", "r2", "r3"])
 
@@ -1030,6 +1036,148 @@ Item {
             shelf.draggingClip = null
             shelf.commitPendingSend()
             compare(root.calls("sendClipboardHistory").map(c => c.args), [["d2", "r2"], ["d1", "r2"]])
+        }
+
+        // Switching filters diffs the ListModel incrementally instead of rebuilding
+        // matching delegates, and switching to Files keeps the history delegates warm (#1391).
+        function test_filter_switching_keeps_matching_delegates() {
+            const list = root.named(shelf, "shelfHistoryList")
+            verify(list)
+            function delegateFor(clipId) {
+                for (let i = 0; i < list.count; i++) {
+                    const item = list.itemAtIndex(i)
+                    if (item && item.clipId === clipId)
+                        return item
+                }
+                return null
+            }
+
+            const p1Before = delegateFor("p1")
+            const r1Before = delegateFor("r1")
+            const r3Before = delegateFor("r3")
+            verify(p1Before && r1Before && r3Before)
+
+            // All -> Text: pinned and plain-text delegates stay the exact same objects.
+            shelf.filter = "text"
+            compare(delegateFor("p1"), p1Before)
+            compare(delegateFor("r1"), r1Before)
+
+            // Text -> All: those delegates are still kept while link/image rows re-enter.
+            shelf.filter = "all"
+            compare(delegateFor("p1"), p1Before)
+            compare(delegateFor("r1"), r1Before)
+            const r3AfterReturn = delegateFor("r3")
+            verify(r3AfterReturn)
+
+            // All -> Images: the image delegate stays the exact same object.
+            shelf.filter = "images"
+            compare(delegateFor("r3"), r3AfterReturn)
+
+            // Back to All, then Files -> All: switching to Files keeps every delegate intact.
+            shelf.filter = "all"
+            const p1BeforeFiles = delegateFor("p1")
+            const r1BeforeFiles = delegateFor("r1")
+            const r3BeforeFiles = delegateFor("r3")
+            verify(p1BeforeFiles && r1BeforeFiles && r3BeforeFiles)
+            shelf.filter = "files"
+            shelf.filter = "all"
+            compare(delegateFor("p1"), p1BeforeFiles)
+            compare(delegateFor("r1"), r1BeforeFiles)
+            compare(delegateFor("r3"), r3BeforeFiles)
+        }
+
+        // A new clip inserts one row without rebuilding existing delegates (#1391).
+        function test_new_clip_inserts_one_row_without_rebuilding_delegates() {
+            const list = root.named(shelf, "shelfHistoryList")
+            verify(list)
+            function delegateFor(clipId) {
+                for (let i = 0; i < list.count; i++) {
+                    const item = list.itemAtIndex(i)
+                    if (item && item.clipId === clipId)
+                        return item
+                }
+                return null
+            }
+
+            const p1Before = delegateFor("p1")
+            const r1Before = delegateFor("r1")
+            verify(p1Before && r1Before)
+
+            AppController.clipboardHistory = JSON.stringify([
+                root.clip("p1", "first pin", { pinned: true }),
+                root.clip("p2", "second pin", { pinned: true }),
+                root.clip("p3", "third pin", { pinned: true }),
+                root.clip("r0", "brand new clip"),
+                root.clip("r1", "a plain note"),
+                root.clip("r2", "https://example.com/page"),
+                root.clip("r3", "", { kind: "image" })
+            ])
+
+            verify(delegateFor("r0"))
+            compare(delegateFor("p1"), p1Before)
+            compare(delegateFor("r1"), r1Before)
+        }
+
+        // The Shelf list is a virtualized ListView and image thumbnails bound sourceSize (#1391).
+        function test_history_list_is_virtualized_for_large_mixed_history() {
+            const list = root.named(shelf, "shelfHistoryList")
+            verify(list && typeof list.itemAtIndex === "function", "history uses a ListView")
+
+            const mixed = []
+            for (let i = 0; i < 120; i++) {
+                if (i % 4 === 0) {
+                    mixed.push(root.clip("img_" + i, "", {
+                        kind: "image",
+                        clipType: "images",
+                        thumbUrl: ""
+                    }))
+                } else if (i % 4 === 1) {
+                    mixed.push(root.clip("lnk_" + i, "https://example.com/" + i, {
+                        clipType: "links",
+                        preview: "https://example.com/" + i
+                    }))
+                } else {
+                    mixed.push(root.clip("txt_" + i, "Clip #" + i + " truncated preview", {
+                        clipType: "text",
+                        preview: "Clip #" + i + " truncated preview",
+                        truncated: true
+                    }))
+                }
+            }
+            AppController.clipboardHistory = JSON.stringify(mixed)
+            compare(list.count, 121) // #Recent heading + 120 items
+
+            const instantiated = root.findAll(list, item => item.objectName.indexOf("shelfClipPreview_") === 0)
+            verify(instantiated.length > 0 && instantiated.length < 40,
+                "virtualized ListView creates only visible + cached delegates, got " + instantiated.length)
+
+            const thumbs = root.findAll(list, item => item.objectName === "shelfClipThumb")
+            verify(thumbs.length > 0, "image delegates include bounded thumbnail items")
+            for (let i = 0; i < thumbs.length; i++) {
+                verify(thumbs[i].sourceSize.width > 0 && thumbs[i].sourceSize.width <= 240)
+                verify(thumbs[i].sourceSize.height > 0 && thumbs[i].sourceSize.height <= 240)
+            }
+        }
+
+        // Hiding and reopening a warm Shelf resets transient filters, search and pin state (#1391).
+        function test_warm_hide_and_reopen_resets_transient_state() {
+            const field = root.named(shelf, "shelfSearch")
+            verify(field)
+            shelf.filter = "images"
+            field.text = "screenshot"
+            shelf.keepOpen = true
+
+            shelf.hideForReuse()
+            verify(!shelf.visible)
+            verify(shelf.closing)
+
+            shelf.prepareReopen(Qt.rect(0, 0, 0, 0), false)
+            verify(shelf.visible)
+            verify(!shelf.closing)
+            compare(shelf.filter, "all")
+            compare(field.text, "")
+            verify(!shelf.keepOpen)
+            shelf.keepOpen = true
         }
     }
 }

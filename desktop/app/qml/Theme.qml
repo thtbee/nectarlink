@@ -27,12 +27,14 @@ QtObject {
     // "combBlack") rather than the cool one above, with hairlines in place
     // of glow.
     readonly property bool hiveAmoled: hive && dark && Preferences.amoled
-    readonly property bool reduceMotion: AppController.reduceMotion
+    readonly property bool reduceEffects: Preferences.reduceEffects
+    readonly property bool reduceMotion: AppController.reduceMotion || reduceEffects
     // Whether the window asks Windows 11 for its backdrop. Glass is
     // translucent by design and always has its Acrylic, AMOLED included;
     // Fluent shows the one picked for it; Bloom and Graphite follow the Mica
     // switch unless pure black covers it; Hive keeps its own fixed colors.
-    readonly property bool backdropWanted: !hive
+    // Reduce effects disables all backdrops and animated effects (#1391).
+    readonly property bool backdropWanted: !reduceEffects && !hive
         && (glass || (fluent ? Preferences.fluentBackdrop !== "none" : (Preferences.backdrop && !amoled)))
     // The Mica switch in Settings: only for the themes it controls.
     readonly property bool micaSwitchShown: !hive && !glass && !fluent
@@ -87,7 +89,7 @@ QtObject {
         }
     }
     readonly property bool isArtworkSeed: Preferences.seed === "artwork"
-    readonly property bool ambientBlurActive: glass
+    readonly property bool ambientBlurActive: glass && !reduceEffects
     // Material You color schemes from paired phones (`[{ id, key, name, label, hasAccent, scheme }]`).
     readonly property var phoneSeeds: AppController.phoneColors !== ""
         ? JSON.parse(AppController.phoneColors) : []

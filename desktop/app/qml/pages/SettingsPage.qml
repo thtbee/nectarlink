@@ -4573,6 +4573,23 @@ Item {
                                 }
                             }
                         }
+
+                        Divider { width: parent.width }
+
+                        ListRow {
+                            objectName: "reduceEffectsRow"
+                            width: parent.width
+                            iconPath: Icons.sparkle
+                            lightIcon: true
+                            title: qsTr("Reduce effects")
+                            description: qsTr("Turn off window backdrops, honeycomb motion, and animations.")
+                            Toggle {
+                                objectName: "reduceEffectsToggle"
+                                label: qsTr("Reduce effects")
+                                checked: Preferences.reduceEffects
+                                onToggled: (on) => Preferences.reduceEffects = on
+                            }
+                        }
                     }
                 }
 

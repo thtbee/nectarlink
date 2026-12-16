@@ -4,6 +4,7 @@
 
 #include <QtCore/QBuffer>
 #include <QtCore/QByteArray>
+#include <QtCore/QCache>
 #include <QtCore/QCollator>
 #include <QtCore/QCoreApplication>
 #include <QtCore/QDateTime>
@@ -12,7 +13,10 @@
 #include <QtCore/QLibraryInfo>
 #include <QtCore/QLocale>
 #include <QtCore/QMimeData>
+#include <QtCore/QMutex>
+#include <QtCore/QMutexLocker>
 #include <QtCore/QPointer>
+#include <QtCore/QSet>
 #include <QtCore/QStorageInfo>
 #include <QtCore/QStringList>
 #include <QtCore/QThread>
@@ -38,9 +42,11 @@
 #include <QtGui/QWindow>
 #include <QtQml/QQmlApplicationEngine>
 #include <QtQml/QQmlEngine>
+#include <QtQuick/QQuickImageProvider>
 #include <QtQuick/QQuickWindow>
 #include <algorithm>
 #include <atomic>
+#include <cstddef>
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -244,6 +250,138 @@ void set_hide_from_screen_capture(bool hide)
 #endif
 }
 
+extern "C" {
+typedef void (*NectarlinkClipImageAcceptFn)(void *ctx, const uint8_t *data, std::size_t len);
+
+void nectarlink_read_clip_image(
+    const char *id,
+    std::size_t id_len,
+    void *ctx,
+    NectarlinkClipImageAcceptFn accept);
+
+static void nectarlink_accept_clip_image_bytes(void *ctx, const uint8_t *data, std::size_t len)
+{
+    if (data && len > 0) {
+        *static_cast<QByteArray *>(ctx) = QByteArray(
+            reinterpret_cast<const char *>(data),
+            static_cast<qsizetype>(len));
+    }
+}
+}
+
+namespace {
+struct ClipThumbCache {
+    QMutex mutex;
+    // Bounded in-memory LRU cache (16 MiB) of small <=240px clipboard image thumbnails.
+    // Nothing decrypted is written to disk.
+    QCache<QString, QImage> images { 16 * 1024 * 1024 };
+    QSet<QString> failed;
+};
+
+ClipThumbCache &clipThumbCache()
+{
+    static ClipThumbCache cache;
+    return cache;
+}
+
+class ClipThumbImageProvider final : public QQuickImageProvider {
+public:
+    ClipThumbImageProvider()
+        : QQuickImageProvider(
+            QQuickImageProvider::Image,
+            QQmlImageProviderBase::ForceAsynchronousImageLoading)
+    {
+    }
+
+    QImage requestImage(const QString &id, QSize *size, const QSize &requestedSize) override
+    {
+        const QString clipId = id.section(QLatin1Char('?'), 0, 0).trimmed();
+        if (clipId.isEmpty())
+            return QImage();
+
+        QImage image;
+        {
+            auto &cache = clipThumbCache();
+            QMutexLocker<QMutex> locker(&cache.mutex);
+            if (const QImage *cached = cache.images.object(clipId)) {
+                image = *cached;
+            } else if (cache.failed.contains(clipId)) {
+                return QImage();
+            }
+        }
+
+        if (image.isNull()) {
+            const QByteArray idUtf8 = clipId.toUtf8();
+            QByteArray raw;
+            nectarlink_read_clip_image(
+                idUtf8.constData(),
+                static_cast<std::size_t>(idUtf8.size()),
+                &raw,
+                &nectarlink_accept_clip_image_bytes);
+
+            if (!raw.isEmpty()) {
+                QBuffer input(&raw);
+                if (input.open(QIODevice::ReadOnly)) {
+                    QImageReader reader(&input);
+                    reader.setAutoTransform(true);
+                    constexpr qint64 kMaxPixels = 100000000;
+                    constexpr int kThumbMaxSide = 240;
+                    const QSize orig = reader.size();
+                    const bool withinLimit = !orig.isValid()
+                        || static_cast<qint64>(orig.width()) * orig.height() <= kMaxPixels;
+                    if (withinLimit) {
+                        if (orig.isValid() && (orig.width() > kThumbMaxSide || orig.height() > kThumbMaxSide))
+                            reader.setScaledSize(orig.scaled(kThumbMaxSide, kThumbMaxSide, Qt::KeepAspectRatio));
+                        image = reader.read();
+                        if (!image.isNull()
+                            && (image.width() > kThumbMaxSide || image.height() > kThumbMaxSide)) {
+                            image = image.scaled(
+                                kThumbMaxSide, kThumbMaxSide, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+                        }
+                    }
+                }
+            }
+
+            auto &cache = clipThumbCache();
+            QMutexLocker<QMutex> locker(&cache.mutex);
+            if (image.isNull()) {
+                cache.failed.insert(clipId);
+                return QImage();
+            }
+            const qsizetype cost = std::max<qsizetype>(1, image.sizeInBytes());
+            cache.images.insert(clipId, new QImage(image), cost);
+        }
+
+        if (requestedSize.isValid() && requestedSize.width() > 0 && requestedSize.height() > 0
+            && (image.width() > requestedSize.width() || image.height() > requestedSize.height())) {
+            image = image.scaled(requestedSize, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        }
+        if (size)
+            *size = image.size();
+        return image;
+    }
+};
+} // namespace
+
+void clear_clip_thumb_cache()
+{
+    auto &cache = clipThumbCache();
+    QMutexLocker<QMutex> locker(&cache.mutex);
+    cache.images.clear();
+    cache.failed.clear();
+}
+
+void evict_clip_thumb_cache(rust::Str id)
+{
+    const QString clipId = QString::fromUtf8(id.data(), static_cast<qsizetype>(id.size()));
+    if (clipId.isEmpty())
+        return;
+    auto &cache = clipThumbCache();
+    QMutexLocker<QMutex> locker(&cache.mutex);
+    cache.images.remove(clipId);
+    cache.failed.remove(clipId);
+}
+
 void register_qml_engine(QQmlEngine *engine)
 {
     if (engine) {
@@ -256,6 +394,8 @@ void register_qml_app_engine(QQmlApplicationEngine &engine)
 {
     qmlEngineRef() = &engine;
     remember(&engine);
+    if (!engine.imageProvider(QStringLiteral("clipthumb")))
+        engine.addImageProvider(QStringLiteral("clipthumb"), new ClipThumbImageProvider());
     installCaptureExclusionFilter();
 }
 
@@ -953,6 +1093,7 @@ bool font_family_installed(rust::Str family)
 void trim_memory_caches()
 {
     clear_idle_video_frames();
+    clear_clip_thumb_cache();
     QPixmapCache::clear();
     if (QQmlEngine *engine = qmlEngineRef().data()) {
         engine->collectGarbage();

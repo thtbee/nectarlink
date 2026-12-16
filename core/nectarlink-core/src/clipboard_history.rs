@@ -686,6 +686,13 @@ impl ClipboardHistoryStore {
             .collect()
     }
 
+    /// Returns the top entry (first pinned clip, or newest recent clip) without
+    /// cloning the entire history.
+    pub fn first(&self) -> Option<ClipboardHistoryEntry> {
+        let s = self.lock_state();
+        s.items.first().map(|i| i.entry.clone())
+    }
+
     /// Returns one entry by ID.
     pub fn entry(&self, id: &str) -> Option<ClipboardHistoryEntry> {
         let s = self.lock_state();

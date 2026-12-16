@@ -6,15 +6,11 @@
 //! Windows clipboard.
 
 use crate::i18n::tr;
-use std::{
-    collections::HashMap,
-    sync::{
-        Mutex,
-        atomic::{AtomicBool, Ordering},
-    },
+use std::sync::{
+    Mutex,
+    atomic::{AtomicBool, Ordering},
 };
 
-use data_encoding::BASE64;
 use nectarlink_core::{
     CLIP_MAX_IMAGE_BYTES, ClipKind, ClipSuggestion, ClipboardItemKind, DeviceId, Error, FeatureState,
     LinkState, Node, NodeEvent,
@@ -81,47 +77,148 @@ static SUGGEST_ACTIONS: AtomicBool = AtomicBool::new(true);
 /// Windows toast XML arguments never carry the copied text.
 static LAST_SUGGESTION: Mutex<Option<(DeviceId, ClipSuggestion)>> = Mutex::new(None);
 
-/// Small PNG previews of history images as data URLs, by entry ID. Made
-/// off the UI thread and kept only in memory, so nothing decrypted is
-/// written to disk.
-static THUMBS: Mutex<Option<HashMap<String, String>>> = Mutex::new(None);
-static MAKING_THUMBS: AtomicBool = AtomicBool::new(false);
-/// A preview was asked for while one was being made: the worker refreshes when
-/// it's done, so it's asked for again.
-static THUMBS_ASKED: AtomicBool = AtomicBool::new(false);
-/// Images whose preview couldn't be made this session: not tried again (#730).
-/// Kept apart from the previews, which forget images that leave the history,
-/// while the Timeline can still point at one.
-static NO_THUMB: Mutex<Option<std::collections::HashSet<String>>> = Mutex::new(None);
+/// URL scheme prefix handled asynchronously off the UI thread by Qt's
+/// `ClipThumbImageProvider` (`cpp/app_helpers.cpp`). Thumbnails live only in
+/// RAM (bounded LRU cache) so nothing decrypted is ever written to disk.
+pub const CLIP_THUMB_URL_PREFIX: &str = "image://clipthumb/";
 
-fn no_thumb<T>(f: impl FnOnce(&mut std::collections::HashSet<String>) -> T) -> T {
-    f(NO_THUMB.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(Default::default))
-}
-/// The longest side of a preview, in pixels (the sheet shows them at most
-/// 180 × 80, so this stays sharp at 150% scaling).
-const THUMB_SIZE: u32 = 240;
+/// Maximum Unicode scalar values sent per text clip in `history_json()` and
+/// Shelf snapshots so 64–512 KiB clips never bloat JSON or QML layout.
+pub const MAX_PREVIEW_CHARS: usize = 512;
 
-fn thumbs<T>(f: impl FnOnce(&mut HashMap<String, String>) -> T) -> T {
-    f(THUMBS.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(HashMap::new))
+/// Maximum Unicode scalar values in the pre-flattened single-line preview.
+const MAX_SINGLE_LINE_CHARS: usize = 180;
+
+/// Cached serialized `history_json()`, invalidated whenever clipboard history
+/// changes so reopening the Shelf or re-reading the property never re-encodes.
+static HISTORY_JSON_CACHE: Mutex<Option<String>> = Mutex::new(None);
+
+/// Returns the `image://clipthumb/<id>` URL for a clipboard history image clip.
+pub fn clip_thumb_url(id: &str) -> String {
+    format!("{CLIP_THUMB_URL_PREFIX}{id}")
 }
 
-/// Returns the cached scaled PNG data URL for a clipboard history image ID, or
-/// schedules background generation if not yet cached.
+/// Invalidates the cached clipboard history JSON snapshot.
+pub fn invalidate_history_cache() {
+    *HISTORY_JSON_CACHE.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
+/// Classifies a clip for Shelf filters (`"images"`, `"links"`, or `"text"`)
+/// from the full text before preview truncation.
+pub fn classify_clip_type(kind: ClipboardItemKind, text: &str) -> &'static str {
+    if kind == ClipboardItemKind::Image {
+        return "images";
+    }
+    let trimmed = text.trim();
+    let rest = if trimmed.get(..8).is_some_and(|p| p.eq_ignore_ascii_case("https://")) {
+        trimmed.get(8..)
+    } else if trimmed.get(..7).is_some_and(|p| p.eq_ignore_ascii_case("http://")) {
+        trimmed.get(7..)
+    } else {
+        None
+    };
+    match rest {
+        Some(after) if !after.is_empty() && !trimmed.chars().any(char::is_whitespace) => "links",
+        _ => "text",
+    }
+}
+
+/// Truncates `text` to at most `max_chars` Unicode scalar values, returning
+/// `(preview, was_truncated)`.
+pub fn truncate_preview(text: &str, max_chars: usize) -> (String, bool) {
+    match text.char_indices().nth(max_chars) {
+        Some((idx, _)) => (text[..idx].to_owned(), true),
+        None => (text.to_owned(), false),
+    }
+}
+
+/// Collapses runs of whitespace/newlines into single spaces and stops after
+/// `max_chars` Unicode scalar values so QML row titles never run regexes or
+/// lay out multi-kilobyte strings.
+pub fn single_line_preview(text: &str, max_chars: usize) -> String {
+    let mut out = String::new();
+    let mut count = 0usize;
+    let mut pending_space = false;
+    for ch in text.chars() {
+        if ch.is_whitespace() {
+            if count > 0 {
+                pending_space = true;
+            }
+            continue;
+        }
+        if pending_space {
+            if count >= max_chars {
+                break;
+            }
+            out.push(' ');
+            count += 1;
+            pending_space = false;
+        }
+        if count >= max_chars {
+            break;
+        }
+        out.push(ch);
+        count += 1;
+    }
+    out
+}
+
+/// Returns the lazy `image://clipthumb/<id>` URL for an image clip in history
+/// without decrypting or decoding it on the UI thread.
 pub fn thumb_for_clip(id: &str) -> Option<String> {
     if !HISTORY_ENABLED.load(Ordering::Relaxed) {
         return None;
     }
-    let cached = thumbs(|t| t.get(id).cloned());
-    if let Some(url) = cached {
-        return (!url.is_empty()).then_some(url);
+    let node = core_host::node()?;
+    let entry = node.clipboard_history_entry(id)?;
+    (entry.kind == ClipboardItemKind::Image).then(|| clip_thumb_url(id))
+}
+
+/// Returns the full, untruncated text of a saved clipboard history item by ID
+/// (for editing, dragging out, or handing off long clips).
+pub fn full_text(id: &str) -> String {
+    if !HISTORY_ENABLED.load(Ordering::Relaxed) || id.is_empty() {
+        return String::new();
     }
-    if no_thumb(|n| n.contains(id)) {
+    core_host::node()
+        .and_then(|node| node.clipboard_history_entry(id))
+        .map(|entry| entry.text)
+        .unwrap_or_default()
+}
+
+fn read_clip_image_bytes(id: &str) -> Option<(String, Vec<u8>)> {
+    if !HISTORY_ENABLED.load(Ordering::Relaxed) || id.is_empty() {
         return None;
     }
-    if let Some(node) = core_host::node() {
-        make_thumbs(node, vec![id.to_owned()]);
+    core_host::node()?.clipboard_history_image(id)
+}
+
+/// Called from Qt's asynchronous `ClipThumbImageProvider` (off the UI thread)
+/// to lazily decrypt a single visible clipboard history image on demand.
+///
+/// # Safety
+/// `id` must point to `id_len` valid UTF-8 bytes for the duration of the call,
+/// and `accept` (when present) must be safe to call with `ctx` and the image
+/// byte slice for the duration of the call.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn nectarlink_read_clip_image(
+    id: *const u8,
+    id_len: usize,
+    ctx: *mut std::ffi::c_void,
+    accept: Option<unsafe extern "C" fn(*mut std::ffi::c_void, *const u8, usize)>,
+) {
+    let Some(accept) = accept else { return };
+    if id.is_null() || id_len == 0 || id_len > 256 {
+        return;
     }
-    None
+    // SAFETY: C++ passes a live UTF-8 slice of `id_len` bytes for this call.
+    let id_bytes = unsafe { std::slice::from_raw_parts(id, id_len) };
+    let Ok(clip_id) = std::str::from_utf8(id_bytes) else { return };
+    if let Some((_, bytes)) = read_clip_image_bytes(clip_id) {
+        // SAFETY: `ctx` and `accept` stay valid for the duration of this call.
+        unsafe { accept(ctx, bytes.as_ptr(), bytes.len()) };
+    }
 }
 
 pub fn set_auto_send(on: bool) {
@@ -138,6 +235,10 @@ pub fn set_suggest_actions(on: bool) {
 
 pub fn set_history_enabled(on: bool) {
     HISTORY_ENABLED.store(on, Ordering::Relaxed);
+    invalidate_history_cache();
+    if !on {
+        crate::bridge::native::ffi::clear_clip_thumb_cache();
+    }
     if let Some(node) = core_host::node() {
         let _ = node.set_clipboard_history_enabled(on);
     }
@@ -165,104 +266,71 @@ pub fn apply_history_setting(node: &Node) {
     let policy =
         nectarlink_core::OfflineClipboardExpiry::from_atomic(OFFLINE_RETRY_MS.load(Ordering::Relaxed));
     let _ = node.set_offline_clipboard_expiry(policy);
+    invalidate_history_cache();
     core_host::host().hub.changed(Changes::CLIPBOARD);
 }
 
 /// Encrypted local clipboard history serialized as a JSON array for QML.
-/// Cheap enough for the UI thread: image previews come from memory, and
-/// missing ones are made in the background (which refreshes the list).
+/// Cached in memory and invalidated on history changes; never embeds image
+/// bytes (images reference `image://clipthumb/<id>`) and truncates long text
+/// previews so JSON serialization and QML parsing stay small and fast.
 pub fn history_json() -> String {
     if !HISTORY_ENABLED.load(Ordering::Relaxed) {
-        thumbs(HashMap::clear);
+        invalidate_history_cache();
+        crate::bridge::native::ffi::clear_clip_thumb_cache();
         return "[]".into();
+    }
+    if let Some(cached) = HISTORY_JSON_CACHE.lock().unwrap_or_else(|e| e.into_inner()).clone() {
+        return cached;
     }
     let Some(node) = core_host::node() else {
         return "[]".into();
     };
-    let entries = node.clipboard_history(None);
-    let (cached, missing) = thumbs(|t| {
-        t.retain(|id, _| entries.iter().any(|e| &e.id == id));
-        let missing: Vec<String> = entries
-            .iter()
-            .filter(|e| e.kind == ClipboardItemKind::Image && !t.contains_key(&e.id))
-            .filter(|e| !no_thumb(|n| n.contains(&e.id)))
-            .map(|e| e.id.clone())
-            .collect();
-        (t.clone(), missing)
-    });
-    if !missing.is_empty() {
-        make_thumbs(node, missing);
-    }
-    let items: Vec<serde_json::Value> = entries
-        .into_iter()
-        .map(|entry| {
-            let image_data_url = cached.get(&entry.id).cloned().unwrap_or_default();
-            history_item_json(entry, image_data_url)
-        })
-        .collect();
+    let json = history_json_from_entries(node.clipboard_history(None));
+    *HISTORY_JSON_CACHE.lock().unwrap_or_else(|e| e.into_inner()) = Some(json.clone());
+    json
+}
+
+/// Serializes clipboard history entries into the lightweight JSON array QML
+/// reads (truncated text previews, pre-computed filter types, lazy image URLs).
+pub fn history_json_from_entries(entries: Vec<nectarlink_core::ClipboardHistoryEntry>) -> String {
+    let items: Vec<serde_json::Value> = entries.into_iter().map(history_item_json).collect();
     serde_json::Value::Array(items).to_string()
 }
 
 /// One clip of the history, as QML reads it.
-fn history_item_json(
-    entry: nectarlink_core::ClipboardHistoryEntry,
-    image_data_url: String,
-) -> serde_json::Value {
+fn history_item_json(entry: nectarlink_core::ClipboardHistoryEntry) -> serde_json::Value {
     let kind = match entry.kind {
         ClipboardItemKind::Text => "text",
         ClipboardItemKind::Image => "image",
     };
+    let clip_type = classify_clip_type(entry.kind, &entry.text);
+    let thumb_url =
+        if entry.kind == ClipboardItemKind::Image { clip_thumb_url(&entry.id) } else { String::new() };
+    let (text, truncated) = if entry.kind == ClipboardItemKind::Text {
+        truncate_preview(&entry.text, MAX_PREVIEW_CHARS)
+    } else {
+        (String::new(), false)
+    };
+    let preview = if entry.kind == ClipboardItemKind::Text {
+        single_line_preview(&text, MAX_SINGLE_LINE_CHARS)
+    } else {
+        String::new()
+    };
     json!({
         "id": entry.id,
         "kind": kind,
-        "text": entry.text,
-        "imageDataUrl": image_data_url,
+        "clipType": clip_type,
+        "text": text,
+        "preview": preview,
+        "truncated": truncated,
+        "thumbUrl": thumb_url,
+        "imageDataUrl": "",
         "deviceName": entry.device_name,
         "incoming": entry.incoming,
         "timestamp": entry.timestamp,
         "pinned": entry.pinned,
     })
-}
-
-/// Decrypts and shrinks the given history images on a worker thread, then
-/// refreshes the list. An image that can't be read gets an empty preview
-/// (the sheet shows a plain image tile) so it isn't retried every refresh.
-fn make_thumbs(node: Node, ids: Vec<String>) {
-    if MAKING_THUMBS.swap(true, Ordering::AcqRel) {
-        // The running worker refreshes the list when it's done, which asks again.
-        THUMBS_ASKED.store(true, Ordering::Release);
-        return;
-    }
-    let spawned = nectarlink_core::threads::spawn("clipboard-thumbs", move || {
-        let mut made = false;
-        for id in ids {
-            let url = node
-                .clipboard_history_image(&id)
-                .and_then(|(_, bytes)| crate::platform::image::decode(&bytes).ok())
-                .and_then(|bitmap| {
-                    crate::platform::image::encode_png(&crate::platform::image::scale_to(&bitmap, THUMB_SIZE))
-                        .ok()
-                })
-                .map(|png| format!("data:image/png;base64,{}", BASE64.encode(&png)))
-                .unwrap_or_default();
-            if url.is_empty() {
-                no_thumb(|n| n.insert(id.clone()));
-            } else {
-                made = true;
-            }
-            thumbs(|t| t.insert(id, url));
-        }
-        MAKING_THUMBS.store(false, Ordering::Release);
-        // Only when there's a new preview to show: refreshing after one that
-        // couldn't be made asked for it again, over and over (#730).
-        if made || THUMBS_ASKED.swap(false, Ordering::AcqRel) {
-            core_host::host().hub.changed(Changes::CLIPBOARD | Changes::TIMELINE);
-        }
-    });
-    if spawned.is_none() {
-        // The next refresh asks again.
-        MAKING_THUMBS.store(false, Ordering::Release);
-    }
 }
 
 pub fn copy_history_item(id: &str) -> bool {
@@ -309,12 +377,14 @@ pub fn paste_history_item(id: &str) -> &'static str {
 
 pub fn pin_history_item(id: &str, pinned: bool) {
     if let Some(node) = core_host::node() {
+        invalidate_history_cache();
         let _ = node.pin_clipboard_history(id, pinned);
     }
 }
 
 pub fn move_pinned_history_item(id: &str, before_id: Option<&str>) {
     let Some(node) = core_host::node() else { return };
+    invalidate_history_cache();
     if let Err(error) = node.move_pinned_clipboard_history(id, before_id) {
         show_message(describe(&error));
     }
@@ -322,6 +392,7 @@ pub fn move_pinned_history_item(id: &str, before_id: Option<&str>) {
 
 pub fn edit_history_text(id: &str, text: &str) {
     let Some(node) = core_host::node() else { return };
+    invalidate_history_cache();
     if let Err(error) = node.edit_clipboard_history_text(id, text) {
         show_message(describe(&error));
     }
@@ -336,6 +407,8 @@ pub fn clear_history_range(minutes: i32) {
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |elapsed| elapsed.as_secs() as i64);
     let cutoff = now.saturating_sub(i64::from(minutes) * 60);
+    invalidate_history_cache();
+    crate::bridge::native::ffi::clear_clip_thumb_cache();
     if let Err(error) = node.clear_clipboard_history_since(Some(cutoff)) {
         show_message(describe(&error));
     }
@@ -343,15 +416,19 @@ pub fn clear_history_range(minutes: i32) {
 
 pub fn delete_history_item(id: &str) {
     if let Some(node) = core_host::node() {
+        invalidate_history_cache();
+        crate::bridge::native::ffi::evict_clip_thumb_cache(id);
         let _ = node.delete_clipboard_history(id);
     }
 }
 
 pub fn clear_history() {
-    if let Some(node) = core_host::node()
-        && let Err(error) = node.clear_clipboard_history()
-    {
-        show_message(describe(&error));
+    if let Some(node) = core_host::node() {
+        invalidate_history_cache();
+        crate::bridge::native::ffi::clear_clip_thumb_cache();
+        if let Err(error) = node.clear_clipboard_history() {
+            show_message(describe(&error));
+        }
     }
 }
 
@@ -359,10 +436,12 @@ pub fn clear_history() {
 /// does (Home, the Shelf, Settings). Pins go only when the Shelf's Clear all
 /// history is told to remove them too (#1303).
 pub fn clear_unpinned_history() {
-    if let Some(node) = core_host::node()
-        && let Err(error) = node.clear_recent_clipboard_history()
-    {
-        show_message(describe(&error));
+    if let Some(node) = core_host::node() {
+        invalidate_history_cache();
+        crate::bridge::native::ffi::clear_clip_thumb_cache();
+        if let Err(error) = node.clear_recent_clipboard_history() {
+            show_message(describe(&error));
+        }
     }
 }
 
@@ -684,15 +763,20 @@ mod tests {
     }
 
     // What Home's clipboard card and the history sheet read from
-    // AppController.clipboardHistory: field names and types stay put.
+    // AppController.clipboardHistory: field names and types stay put, while
+    // images reference `image://clipthumb/<id>` instead of inline base64.
     #[test]
     fn history_items_keep_the_shape_qml_reads() {
         assert_eq!(
-            history_item_json(entry("c1", ClipboardItemKind::Text, "hello", true, true), String::new()),
+            history_item_json(entry("c1", ClipboardItemKind::Text, "hello\n  world", true, true)),
             json!({
                 "id": "c1",
                 "kind": "text",
-                "text": "hello",
+                "clipType": "text",
+                "text": "hello\n  world",
+                "preview": "hello world",
+                "truncated": false,
+                "thumbUrl": "",
                 "imageDataUrl": "",
                 "deviceName": "Pixel 9",
                 "incoming": true,
@@ -701,21 +785,72 @@ mod tests {
             })
         );
         assert_eq!(
-            history_item_json(
-                entry("c2", ClipboardItemKind::Image, "", false, false),
-                "data:image/png;base64,AAAA".into()
-            ),
+            history_item_json(entry("c2", ClipboardItemKind::Image, "", false, false)),
             json!({
                 "id": "c2",
                 "kind": "image",
+                "clipType": "images",
                 "text": "",
-                "imageDataUrl": "data:image/png;base64,AAAA",
+                "preview": "",
+                "truncated": false,
+                "thumbUrl": "image://clipthumb/c2",
+                "imageDataUrl": "",
                 "deviceName": "Pixel 9",
                 "incoming": false,
                 "timestamp": 1_700_000_000,
                 "pinned": false,
             })
         );
+    }
+
+    #[test]
+    fn history_json_for_500_mixed_clips_has_no_image_bytes_and_stays_bounded() {
+        let mut entries = Vec::with_capacity(500);
+        for i in 0..500usize {
+            let e = match i % 5 {
+                0 => entry(&format!("clip_{i:04}"), ClipboardItemKind::Image, "", i % 2 == 0, i < 10),
+                1 => {
+                    // 64 KiB long text clip (100 of these = 6.4 MiB raw text).
+                    let long_text = format!("Long clip #{i}\n{}", "x".repeat(65_536));
+                    entry(&format!("clip_{i:04}"), ClipboardItemKind::Text, &long_text, true, false)
+                }
+                2 => {
+                    // Long URL (> MAX_PREVIEW_CHARS) must still classify as "links".
+                    let url = format!("https://example.com/item/{i}?q={}", "a".repeat(MAX_PREVIEW_CHARS));
+                    entry(&format!("clip_{i:04}"), ClipboardItemKind::Text, &url, false, false)
+                }
+                _ => entry(
+                    &format!("clip_{i:04}"),
+                    ClipboardItemKind::Text,
+                    &format!("Short note #{i}"),
+                    true,
+                    false,
+                ),
+            };
+            entries.push(e);
+        }
+
+        let start = std::time::Instant::now();
+        let json = history_json_from_entries(entries);
+        let elapsed = start.elapsed();
+
+        assert!(!json.contains("data:image/"), "clipboardHistory JSON must never inline base64 image data");
+        assert!(
+            json.len() < 400 * 1024,
+            "500 mixed clips serialized to {} bytes (expected < 400 KiB); elapsed={elapsed:?}",
+            json.len()
+        );
+
+        let parsed: Vec<serde_json::Value> = serde_json::from_str(&json).expect("valid JSON array");
+        assert_eq!(parsed.len(), 500);
+        assert_eq!(parsed[0]["thumbUrl"], "image://clipthumb/clip_0000");
+        assert_eq!(parsed[0]["imageDataUrl"], "");
+        assert_eq!(parsed[0]["clipType"], "images");
+        assert_eq!(parsed[1]["truncated"], true);
+        assert!(parsed[1]["text"].as_str().unwrap().chars().count() <= MAX_PREVIEW_CHARS);
+        assert!(parsed[1]["preview"].as_str().unwrap().chars().count() <= MAX_SINGLE_LINE_CHARS);
+        assert_eq!(parsed[2]["clipType"], "links");
+        assert_eq!(parsed[2]["truncated"], true);
     }
 
     #[test]
