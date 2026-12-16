@@ -77,6 +77,7 @@ class OemAndSignalTest {
         assertEquals(R.string.battery_guide_oppo_realme, BackgroundAccess.oemGuideResId(OemBrand.OPPO_REALME))
         assertEquals(R.string.battery_guide_vivo, BackgroundAccess.oemGuideResId(OemBrand.VIVO))
         assertEquals(R.string.battery_guide_huawei, BackgroundAccess.oemGuideResId(OemBrand.HUAWEI))
+        assertEquals(R.string.battery_guide_transsion, BackgroundAccess.oemGuideResId(OemBrand.TRANSSION))
         assertEquals(R.string.battery_guide_pixel, BackgroundAccess.oemGuideResId(OemBrand.PIXEL))
         assertNull(BackgroundAccess.oemGuideResId(OemBrand.OTHER))
     }

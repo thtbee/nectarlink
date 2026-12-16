@@ -43,6 +43,7 @@ Several Android manufacturers add their own proprietary background task killers 
 | **Oppo / Realme (ColorOS / Realme UI)** | Open **Android Settings › Apps › App management › NectarLink › Battery usage** and turn on both **Allow background activity** and **Allow auto-launch**. |
 | **Vivo / iQOO (Funtouch OS / OriginOS)** | Open **Android Settings › Apps › NectarLink › Battery**, select **Unrestricted** (or **High background power usage**), and enable **Autostart** in Background power consumption management. |
 | **Huawei / Honor (EMUI)** | Open **Phone Manager (or System Optimizer) › App launch**, turn **Off** **Manage automatically** for NectarLink, and keep all three toggles (**Auto-launch**, **Secondary launch**, and **Run in background**) turned **On**. |
+| **Infinix / Tecno / itel (XOS / HiOS / itel OS)** | 1. Open **Android Settings › Apps › NectarLink › Battery** and select **Unrestricted**.<br>2. Open **Android Settings › Battery › Power Consumption Ranking › NectarLink**, and under **Power Consumption Behavior Control** choose **No Restrictions** instead of **Intelligent Management**.<br>3. Turn on **Auto-start** in **Phone Master** if your phone has it (adding a NectarLink widget to your Home screen also keeps it from being frozen). |
 
 ## 3. Android Sideloading: Play Protect Blocks and Android 13+ "Restricted Settings"
 

@@ -38,6 +38,13 @@ change things that need a step from you, and its notes say so.
   offers 1440p, and 90 fps on phones whose screen runs at 90 Hz or more. The defaults stay as they
   were. Thanks to [@w-rakeeb](https://github.com/w-rakeeb) ([#1484](https://github.com/thtbee/nectarlink/pull/1484)).
 
+### Changed
+
+- **Updated background battery steps for Infinix, Tecno and itel phones.** Android Settings and the
+  PC's Connection Doctor now include the second battery switch on XOS and HiOS (**Settings › Battery
+  › Power Consumption Ranking › NectarLink › Power Consumption Behavior Control › No Restrictions**),
+  which keeps NectarLink connected after the screen turns off.
+
 ### Fixed
 
 - **The Mac virtual camera shows the phone's video, full-frame in portrait.** NectarLink Webcam on a
