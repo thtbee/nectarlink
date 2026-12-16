@@ -40,6 +40,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The Wireless debugging pairing notification stays on its own.** On ColorOS and other phones
+  that fold an app's notifications together, it went into a group with NectarLink's others, where
+  **Enter code** couldn't be reached
+  ([#1502](https://github.com/thtbee/nectarlink/issues/1502)).
 - **Another try for the PC's mic in calls on MediaTek phones.** On some MediaTek phones, moving a
   call to the PC let you hear the caller, but the phone dropped the PC's mic as soon as it started,
   and the call went back to the phone. When the usual ways fail, NectarLink now tries two more ways
