@@ -182,10 +182,12 @@ Item {
         return date.toLocaleDateString(Qt.locale(), Locale.ShortFormat)
     }
 
-    // Opened here: the Notifications badge stops counting it (#1104).
+    // Opened here: the Notifications badge stops counting it (#1104). A text
+    // or call opens in Messages or Calls when that's turned on, else the app.
     function openApp() {
         NotificationList.markSeen(item.deviceId, item.key)
-        item.openAppRequested()
+        if (!NotificationList.openInApp(item.deviceId, item.key))
+            item.openAppRequested()
     }
 
     function send() {

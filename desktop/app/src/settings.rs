@@ -1981,6 +1981,10 @@ pub struct Settings {
     /// Copy one-time codes from phone notifications and SMS automatically.
     #[serde(alias = "auto_copy_otp", alias = "smart_otp_auto_copy")]
     pub auto_copy_otp: bool,
+    /// Clicking a text or call notification in the app's own list opens its
+    /// conversation in Messages or the Calls page, not the phone's app in a
+    /// mirror window (off by default).
+    pub open_notifications_in_app: bool,
     /// Take an automatically copied one-time code off the clipboard after 45
     /// seconds, if it's still there (Discussion #744).
     #[serde(default = "default_true")]
@@ -2563,6 +2567,7 @@ impl Default for Settings {
             clipboard_move_to_top: true,
             suggest_clipboard_actions: true,
             auto_copy_otp: false,
+            open_notifications_in_app: false,
             clear_copied_otp: true,
             mark_read_on_phone: false,
             show_chat_apps_in_messages: true,
@@ -3235,6 +3240,7 @@ mod tests {
             clipboard_move_to_top: false,
             suggest_clipboard_actions: false,
             auto_copy_otp: true,
+            open_notifications_in_app: true,
             clear_copied_otp: false,
             mark_read_on_phone: true,
             show_chat_apps_in_messages: false,

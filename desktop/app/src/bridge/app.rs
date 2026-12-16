@@ -1173,6 +1173,19 @@ pub(crate) fn show_messages(device: DeviceId) {
     }
 }
 
+/// Brings up the Calls page for `device` (from any thread).
+pub(crate) fn show_calls(device: DeviceId) {
+    if let Some(qt) = controller() {
+        let _ = qt.queue(move |mut object| {
+            if let Some(idx) = core_host::host().hub.read(|s| s.devices.iter().position(|d| d.id == device)) {
+                object.as_mut().set_current_device(idx as i32);
+            }
+            object.as_mut().set_current_page(QString::from("calls"));
+            object.activate_requested();
+        });
+    }
+}
+
 /// Brings up the chat with `device` (from any thread).
 pub(crate) fn show_chat(device: DeviceId) {
     if let Some(qt) = controller() {

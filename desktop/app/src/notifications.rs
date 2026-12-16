@@ -27,6 +27,9 @@ pub const ACTION_COPY_OTP: &str = "copy_otp";
 
 /// Whether incoming one-time codes are copied to the PC clipboard automatically.
 static AUTO_COPY_OTP: AtomicBool = AtomicBool::new(false);
+/// Whether a text or call notification clicked in the app's list opens in the
+/// app (Messages, Calls) rather than in a window of the phone's app.
+static OPEN_IN_APP: AtomicBool = AtomicBool::new(false);
 
 /// Whether phone Do Not Disturb quiets phone notification pop-ups on the PC.
 static SYNC_DND: AtomicBool = AtomicBool::new(false);
@@ -98,6 +101,10 @@ fn otp_codes<T>(f: impl FnOnce(&mut HashMap<(DeviceId, String), String>) -> T) -
 
 pub fn set_auto_copy_otp(on: bool) {
     AUTO_COPY_OTP.store(on, Ordering::Relaxed);
+}
+
+pub fn set_open_in_app(on: bool) {
+    OPEN_IN_APP.store(on, Ordering::Relaxed);
 }
 
 pub fn auto_copy_otp_enabled() -> bool {
@@ -885,6 +892,21 @@ pub fn on_toast(event: ToastEvent) {
         ToastEvent::Reply { device, key, action, text } => run_action(&device, key, action, Some(text)),
         ToastEvent::Dismissed { device, key } => dismiss(&device, key),
     }
+}
+
+/// Opens a notification clicked in the app's list in the app itself, when
+/// that's turned on: a text in its conversation, a call's in the Calls page.
+/// False for any other notification, or when the phone can't show it here, so
+/// the caller opens the phone's app instead.
+pub fn open_in_app(device: DeviceId, key: &str) -> bool {
+    if !OPEN_IN_APP.load(Ordering::Relaxed) {
+        return false;
+    }
+    let Some(n) = text_notification(device, key) else { return false };
+    if crate::calls::is_dialer_app(&n.app) {
+        return crate::calls::open_from_notification(device);
+    }
+    crate::messages::open_from_notification(device, n)
 }
 
 /// What a phone notification says, for finding the text it is about.

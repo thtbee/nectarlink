@@ -224,6 +224,32 @@ pub fn can_dial(device: DeviceId) -> bool {
     })
 }
 
+/// Packages whose notifications are about a phone call: the phone's dialer,
+/// its in-call screen and the telephony services (missed, ringing and ongoing
+/// calls).
+const DIALER_APPS: &[&str] = &["com.android.server.telecom", "com.android.phone"];
+
+/// Whether `app` (a package) is the phone's dialer or its in-call screen,
+/// whichever vendor's.
+pub fn is_dialer_app(app: &str) -> bool {
+    DIALER_APPS.contains(&app) || app.contains("dialer") || app.contains("incallui")
+}
+
+/// Opens the Calls page on `device` for a call's notification (a call that
+/// is ringing, in progress or missed is at the top of its log). False when
+/// the phone's call log can't be shown here.
+pub fn open_from_notification(device: DeviceId) -> bool {
+    let available = core_host::host().hub.read(|s| {
+        s.matrices.get(&device).and_then(|m| m.state("calls.log")) == Some(FeatureState::Available)
+    });
+    if !available {
+        return false;
+    }
+    open_device(device);
+    crate::bridge::app::show_calls(device);
+    true
+}
+
 fn key(device: DeviceId, call: &str) -> String {
     format!("{device} {call}")
 }
@@ -1455,6 +1481,23 @@ mod tests {
         // Another call rings out loud.
         let next = CallState { id: "2".into(), ..rang };
         assert!(!ring_silenced(Some(&silenced), &next));
+    }
+
+    #[test]
+    fn dialers_and_in_call_screens_are_call_notifications_but_message_apps_are_not() {
+        for app in [
+            "com.google.android.dialer",
+            "com.android.dialer",
+            "com.samsung.android.dialer",
+            "com.android.server.telecom",
+            "com.android.phone",
+            "com.samsung.android.incallui",
+        ] {
+            assert!(is_dialer_app(app), "{app}");
+        }
+        for app in ["com.google.android.apps.messaging", "com.whatsapp", "com.android.systemui", ""] {
+            assert!(!is_dialer_app(app), "{app}");
+        }
     }
 
     #[test]

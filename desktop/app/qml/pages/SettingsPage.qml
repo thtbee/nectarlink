@@ -1858,6 +1858,18 @@ Item {
                                 onToggled: (on) => Preferences.syncDnd = on
                             }
                         }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: StrokeIcons.bell
+                            title: qsTr("Open texts and calls here")
+                            description: qsTr("Clicking a text or call in the Notifications list opens its conversation in Messages or Calls, not the phone's app in a window.")
+                            Toggle {
+                                label: qsTr("Open texts and calls here")
+                                checked: Preferences.openNotificationsInApp
+                                onToggled: (on) => Preferences.openNotificationsInApp = on
+                            }
+                        }
                         // What the rail's Notifications badge counts (#1104).
                         Divider { width: parent.width }
                         ListRow {

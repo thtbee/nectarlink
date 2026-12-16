@@ -33,6 +33,10 @@ QtObject {
     property var appRules: ({})
     property var removeAppCalls: []
     property var markSeenCalls: []
+    // Whether a notification opens in Messages or Calls (the setting on, and
+    // the phone able to show it there), and what was asked of it.
+    property bool opensInApp: false
+    property var openInAppCalls: []
 
     function reset() {
         count = 0
@@ -55,6 +59,8 @@ QtObject {
         appRules = ({})
         removeAppCalls = []
         markSeenCalls = []
+        opensInApp = false
+        openInAppCalls = []
     }
 
     function countFor(device) { return count }
@@ -75,6 +81,10 @@ QtObject {
         appRules = next
     }
     function markSeen(device, key) { markSeenCalls = markSeenCalls.concat([{ device: device, key: key }]) }
+    function openInApp(device, key) {
+        openInAppCalls = openInAppCalls.concat([{ device: device, key: key }])
+        return opensInApp
+    }
     function removeApp(app) { removeAppCalls = removeAppCalls.concat([app]) }
 
     // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
