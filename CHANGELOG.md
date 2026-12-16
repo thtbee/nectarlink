@@ -8,6 +8,14 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Reorder the page buttons in the sidebar.** Drag a page button (or press and hold it, then drag)
+  to put **Notifications**, **Messages**, **Calls**, **Photos**, **Apps**, **Deck** and **Guide**
+  in your own order; **Home** stays first and **Settings** stays last. The other buttons slide aside
+  and show where it will land. You can also move a focused button with `Alt+Up` and `Alt+Down`
+  (`Option` on a Mac), right-click a button in the rail, or open **Reorder pages** and **Reset
+  order** in **Settings › Appearance › Sidebar pages**. The order stays across restarts in every
+  theme. Thanks to [@jed84](https://github.com/jed84) for the idea
+  ([#1062](https://github.com/thtbee/nectarlink/issues/1062)).
 - **Use a controller attached to your phone on the PC, and hide on-screen controls.** A USB-C clip-on
   controller (such as a Backbone, Razer Kishi or Redragon) or Bluetooth gamepad plugged into your
   phone now works as the PC's Xbox controller in **Gamepad** and while viewing your PC's screen,

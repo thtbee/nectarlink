@@ -14,9 +14,27 @@ FocusScope {
     property int badge: 0
     // Tighter height for short windows so the rail stays clear of the pair button.
     property bool compact: false
+    // Drag, press-and-hold, and Alt+Up/Down move it (all pages except pinned ones).
+    property bool movable: false
+    // Lifted while being dragged to a new position.
+    property bool lifted: false
+    // Its context menu is open.
+    property bool menuActive: false
+    // Whether right-click, Shift+F10 and Menu open a context menu on this button.
+    property bool contextMenuEnabled: false
+    // How long to press-and-hold before lifting for a drag.
+    property int holdDelayMs: 280
     readonly property alias hovered: mouse.containsMouse
     property bool activeHover: mouse.containsMouse
     signal clicked
+    // A right click, Shift+F10 or the Menu key, at a point in this item.
+    signal menuRequested(real x, real y, bool byKeyboard)
+    signal moveRequested(int by)
+    // A drag, in scene coordinates: started by press-and-hold or past 8 px.
+    signal dragStarted(point scenePos)
+    signal dragMoved(point scenePos)
+    signal dragFinished(point scenePos)
+    signal dragCancelled
 
     implicitWidth: 84
     implicitHeight: compact ? (Theme.fluent ? 46 : 48) : (Theme.fluent ? 52 : 54)
@@ -24,27 +42,62 @@ FocusScope {
 
     Accessible.role: Accessible.PageTab
     Accessible.name: badge > 0 ? qsTr("%1, %n new", "", badge).arg(text) : text
+    Accessible.description: !movable ? ""
+        : (Qt.platform.os === "osx"
+            ? qsTr("Option+Up or Option+Down moves it.")
+            : qsTr("Alt+Up or Alt+Down moves it."))
     Accessible.selected: selected
     Accessible.onPressAction: item.clicked()
     Keys.onPressed: (event) => {
+        const altReorder = (event.modifiers & Qt.AltModifier)
+            && !(event.modifiers & (Qt.ControlModifier | Qt.ShiftModifier | Qt.MetaModifier))
+        const ctrlShiftReorder = (event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier)
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
             item.clicked()
             event.accepted = true
+        } else if ((altReorder || ctrlShiftReorder) && (event.key === Qt.Key_Up || event.key === Qt.Key_Down)) {
+            if (item.movable)
+                item.moveRequested(event.key === Qt.Key_Up ? -1 : 1)
+            event.accepted = true
+        } else if (event.key === Qt.Key_Escape && mouse.dragging) {
+            mouse.cancelDrag()
+            event.accepted = true
+        } else if ((item.contextMenuEnabled || item.movable)
+                && (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)))) {
+            item.menuRequested(pill.x + pill.width / 2, pill.y + pill.height / 2, true)
+            event.accepted = true
         }
+    }
+
+    // Lifted card backdrop while dragging to a new position (#1062).
+    Rectangle {
+        id: liftFrame
+        objectName: "navLiftFrame"
+        anchors.fill: parent
+        anchors.leftMargin: 2
+        anchors.rightMargin: 2
+        radius: Theme.fluent ? 4 : Theme.radiusMd
+        visible: item.lifted
+        color: Theme.glass
+            ? Qt.rgba(Theme.surfaceContainerHighest.r, Theme.surfaceContainerHighest.g, Theme.surfaceContainerHighest.b, Theme.dark ? 0.78 : 0.88)
+            : (Theme.graphite ? Theme.surface : Theme.surfaceContainerHighest)
+        border.width: 1
+        border.color: Theme.primary
+        opacity: item.lifted ? 0.96 : 0
     }
 
     // Fluent: the whole item gets a subtle fill on hover and when selected, and
     // the selected one an accent pill at its left edge, as Windows 11's own
     // apps draw their navigation.
     Rectangle {
-        visible: Theme.fluent
+        visible: Theme.fluent && !item.lifted
         anchors.fill: parent
         anchors.leftMargin: 2
         anchors.rightMargin: 2
         radius: 4
         color: item.selected
             ? (mouse.pressed ? Theme.subtleFillTertiary : Theme.subtleFillSecondary)
-            : (mouse.pressed ? Theme.subtleFillTertiary : (item.activeHover ? Theme.subtleFillSecondary : "transparent"))
+            : (mouse.pressed ? Theme.subtleFillTertiary : (item.activeHover || item.menuActive ? Theme.subtleFillSecondary : "transparent"))
         Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: 83 } }
         Rectangle {
             anchors.left: parent.left
@@ -66,14 +119,14 @@ FocusScope {
         width: 52; height: item.compact ? (Theme.fluent ? 24 : 28) : (Theme.fluent ? 24 : 32)
         radius: Theme.pill(height)
         color: "transparent"
-        scale: mouse.pressed ? Theme.pressScale : 1.0
+        scale: item.lifted ? 1.04 : (mouse.pressed ? Theme.pressScale : 1.0)
         Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
         Rectangle {
             id: pillFill
             anchors.centerIn: parent
             height: parent.height
-            width: item.selected ? parent.width : (item.activeHover ? 42 : 24)
+            width: item.selected ? parent.width : (item.activeHover || item.menuActive ? 42 : 24)
             radius: parent.radius
             visible: !Theme.fluent
             color: item.selected
@@ -81,7 +134,7 @@ FocusScope {
                     ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.16 : 0.78), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.26 : 0.18))
                     : Theme.indicator)
                 : (Theme.glass ? Qt.rgba(1, 1, 1, Theme.dark ? 0.12 : 0.42) : Theme.surfaceContent)
-            opacity: item.selected ? 1.0 : (item.activeHover ? (Theme.glass ? 0.85 : 0.08) : 0.0)
+            opacity: item.selected ? 1.0 : (item.activeHover || item.menuActive ? (Theme.glass ? 0.85 : 0.08) : 0.0)
             border.width: 0
             Behavior on width {
                 enabled: !Theme.reduceMotion
@@ -167,11 +220,94 @@ FocusScope {
         border.color: Theme.primary
         visible: Theme.focusVisible(item)
     }
+    Timer {
+        id: holdTimer
+        interval: item.holdDelayMs
+        onTriggered: {
+            if (mouse.pressed && (mouse.pressedButtons & Qt.LeftButton) && item.movable && !mouse.dragging)
+                mouse.beginDrag(mouse.pressAt)
+        }
+    }
     MouseArea {
         id: mouse
         anchors.fill: parent
         hoverEnabled: true
-        cursorShape: Theme.controlCursor
-        onClicked: item.clicked()
+        acceptedButtons: item.contextMenuEnabled || item.movable ? (Qt.LeftButton | Qt.RightButton) : Qt.LeftButton
+        cursorShape: item.lifted ? Qt.ClosedHandCursor : Theme.controlCursor
+        property point pressAt: Qt.point(0, 0)
+        property bool dragging: false
+        // The release that ends a drag is also a click (the item moved with
+        // the pointer); this skips that one.
+        property bool dragged: false
+
+        function beginDrag(scenePos) {
+            dragging = true
+            preventStealing = true
+            item.dragStarted(scenePos)
+        }
+        function cancelDrag() {
+            holdTimer.stop()
+            preventStealing = false
+            if (dragging) {
+                dragging = false
+                dragged = true
+                item.dragCancelled()
+            }
+        }
+
+        onPressed: (event) => {
+            holdTimer.stop()
+            dragging = false
+            dragged = false
+            pressAt = mapToItem(null, event.x, event.y)
+            if (item.movable && event.button === Qt.LeftButton) {
+                // Keep an enclosing scrolling Flickable from stealing a reorder
+                // drag before the 8 px threshold or press-and-hold timer fires.
+                preventStealing = true
+                holdTimer.restart()
+            } else {
+                preventStealing = false
+            }
+        }
+        onPositionChanged: (event) => {
+            if (!pressed || !(pressedButtons & Qt.LeftButton) || !item.movable)
+                return
+            const at = mapToItem(null, event.x, event.y)
+            if (!dragging && Math.abs(at.y - pressAt.y) > 8) {
+                holdTimer.stop()
+                beginDrag(pressAt)
+            }
+            if (dragging)
+                item.dragMoved(at)
+        }
+        onReleased: (event) => {
+            holdTimer.stop()
+            preventStealing = false
+            if (dragging) {
+                dragging = false
+                dragged = true
+                item.dragFinished(mapToItem(null, event.x, event.y))
+            }
+        }
+        onCanceled: {
+            holdTimer.stop()
+            preventStealing = false
+            if (dragging) {
+                dragging = false
+                item.dragCancelled()
+            }
+        }
+        onClicked: (event) => {
+            if (dragged) {
+                dragged = false
+                return
+            }
+            if (event.button === Qt.RightButton) {
+                if (item.contextMenuEnabled || item.movable)
+                    item.menuRequested(event.x, event.y, false)
+            } else {
+                item.clicked()
+            }
+        }
     }
 }

@@ -45,12 +45,15 @@ Item {
             Preferences.colorMode = "dark"
             Preferences.textSize = 100
             Preferences.railDevices = "[]"
+            Preferences.resetRailPages()
             DeviceList.clear()
             DeviceList.append({ deviceId: "p1", name: "Xiaomi 15", kind: "phone", online: true })
             DeviceList.revision++
             root.height = 740
             rail.page = "home"
             rail.railPinned = []
+            rail.hiddenPages = []
+            rail.holdDelayMs = 40
             pageSpy.clear()
             menuSpy.clear()
             pairSpy.clear()
@@ -61,6 +64,7 @@ Item {
             Preferences.colorMode = "light"
             Preferences.textSize = 100
             Preferences.railDevices = "[]"
+            Preferences.resetRailPages()
         }
 
         function test_unpinned_phone_stays_visible_at_every_allowed_height_in_all_themes() {
@@ -105,8 +109,8 @@ Item {
         function test_middle_destinations_compact_then_scroll_and_reveal_selection() {
             const flick = root.find(rail, "railNavFlick")
             const col = root.find(rail, "railNavColumn")
-            const settings = root.find(rail, "railNav_settings")
-            const home = root.find(rail, "railNav_home")
+            const settings = root.find(rail, "navItem_settings")
+            const home = root.find(rail, "navItem_home")
             verify(flick && col && settings && home)
 
             // Tall window: full items, no scrolling.
@@ -163,7 +167,7 @@ Item {
             waitForRendering(rail)
             const chip = root.find(rail, "railDeviceChip")
             const pair = root.find(rail, "railPairButton")
-            const home = root.find(rail, "railNav_home")
+            const home = root.find(rail, "navItem_home")
             mouseClick(chip)
             compare(menuSpy.count, 1)
             mouseClick(pair)
@@ -171,6 +175,95 @@ Item {
             mouseClick(home)
             compare(pageSpy.count, 1)
             compare(pageSpy.signalArguments[0][0], "home")
+        }
+
+        function test_drag_reorder_auto_scrolls_and_clamps_inside_scrolling_rail() {
+            root.height = Theme.layout.minWindow[1]
+            waitForRendering(rail)
+
+            const flick = root.find(rail, "railNavFlick")
+            const col = root.find(rail, "railNavColumn")
+            const indicator = root.find(rail, "navDropIndicator")
+            const chip = root.find(rail, "railDeviceChip")
+            const pair = root.find(rail, "railPairButton")
+            verify(flick && col && indicator && chip && pair)
+            verify(flick.overflows, "rail scrolls at minimum height")
+            compare(flick.contentY, 0)
+
+            const x = flick.width / 2
+            const notifY = col.pitch * 1 + col.itemHeight / 2
+
+            // Drag Notifications (slot 1) to the bottom edge of the scroll viewport:
+            // Flickable auto-scrolls down and clamps the drop indicator above Settings.
+            mousePress(flick, x, notifY)
+            mouseMove(flick, x, notifY + 14, -1, Qt.LeftButton)
+            compare(col.dragFrom, 1)
+            verify(indicator.visible)
+            mouseMove(flick, x, flick.height - 6, -1, Qt.LeftButton)
+            verify(col.autoScrollVelocity > 0, "near bottom edge triggers downward auto-scroll")
+            const maxScroll = flick.contentHeight - flick.height
+            tryVerify(() => flick.contentY >= maxScroll - 1, 2000, "auto-scroll reaches bottom")
+            compare(col.dragTo, col.itemCount - 2, "drop target clamped above Settings")
+            compare(indicator.y, (col.itemCount - 2) * col.pitch)
+            mouseRelease(flick, x, flick.height - 6)
+
+            tryCompare(col, "shownPages", [
+                "home", "messages", "calls", "photos", "apps", "deck", "guide", "notifications", "settings"
+            ])
+            compare(col.dragFrom, -1)
+            compare(col.autoScrollVelocity, 0)
+            verify(chip.visible, "phone chip stays visible after reorder")
+            verify(chip.y >= flick.y + flick.height + 7.5)
+
+            // Drag Notifications (now last movable, slot 7) near the top edge of
+            // the viewport: auto-scrolls back up and clamps below Home; dropping
+            // down onto the pair button outside the scroll viewport cancels.
+            flick.contentY = maxScroll
+            waitForRendering(rail)
+            const lastMovableViewportY = (col.itemCount - 2) * col.pitch + col.itemHeight / 2 - flick.contentY
+            mousePress(flick, x, lastMovableViewportY)
+            mouseMove(flick, x, lastMovableViewportY - 14, -1, Qt.LeftButton)
+            compare(col.dragFrom, col.itemCount - 2)
+            mouseMove(flick, x, 6, -1, Qt.LeftButton)
+            verify(col.autoScrollVelocity < 0, "near top edge triggers upward auto-scroll")
+            tryVerify(() => flick.contentY <= 1, 2000, "auto-scroll reaches top")
+            compare(col.dragTo, 1, "drop target clamped below Home")
+
+            // Release over pairButton (below the scroll area) -> cancels reorder.
+            const pairInFlick = flick.mapFromItem(pair, pair.width / 2, pair.height / 2)
+            mouseMove(flick, pairInFlick.x, pairInFlick.y, -1, Qt.LeftButton)
+            mouseRelease(flick, pairInFlick.x, pairInFlick.y)
+            compare(col.dragFrom, -1)
+            wait(40)
+            compare(col.shownPages, [
+                "home", "messages", "calls", "photos", "apps", "deck", "guide", "notifications", "settings"
+            ], "releasing over pair button cancels without changing order")
+        }
+
+        function test_keyboard_reorder_in_scrolling_rail_reveals_moved_item() {
+            root.height = Theme.layout.minWindow[1]
+            waitForRendering(rail)
+
+            const flick = root.find(rail, "railNavFlick")
+            const col = root.find(rail, "railNavColumn")
+            verify(flick && col && flick.overflows)
+
+            // Focus the bottom visible movable item and move it down past the fold.
+            const deck = root.find(rail, "navItem_deck")
+            verify(deck)
+            deck.forceActiveFocus(Qt.TabFocusReason)
+            tryVerify(() => deck.y + deck.height <= flick.contentY + flick.height + 0.5)
+
+            keyClick(Qt.Key_Down, Qt.AltModifier)
+            tryCompare(col, "shownPages", [
+                "home", "notifications", "messages", "calls", "photos", "apps", "guide", "deck", "settings"
+            ])
+            tryVerify(() => {
+                const moved = root.find(rail, "navItem_deck")
+                return moved !== null && moved.activeFocus
+                    && moved.y >= flick.contentY - 0.5
+                    && moved.y + moved.height <= flick.contentY + flick.height + 0.5
+            })
         }
     }
 }

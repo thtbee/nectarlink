@@ -871,6 +871,7 @@ NativeWindow {
         deviceBadges: window.deviceBadges
         deviceMenuOpen: deviceMenu.opened
         onPageSelected: (key) => window.page = key
+        onReorderSheetRequested: railPagesSheet.open()
         onDevicePicked: (row) => window.pickDevice(row)
         onDeviceMenuRequested: deviceMenu.open()
         onPairRequested: window.openPairing()
@@ -1343,6 +1344,12 @@ NativeWindow {
 
     // An AI agent asks the user to approve something (crate::agents).
     AgentConfirmSheet {}
+
+    // Accessible reorder dialog opened from the sidebar's context menu (#1062).
+    OnDemand {
+        id: railPagesSheet
+        RailPagesSheet {}
+    }
 
     Sheet {
         id: ringingSheet

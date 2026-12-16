@@ -1740,6 +1740,70 @@ pub fn unpin_rail_device(id: &str) -> bool {
     lock.len() != before
 }
 
+/// Default order of the movable pages in the navigation rail (#1062).
+/// Home stays first and Settings stays last; everything in between can be
+/// reordered by the user.
+pub const DEFAULT_RAIL_PAGES: &[&str] =
+    &["notifications", "messages", "calls", "photos", "apps", "deck", "guide"];
+
+static RAIL_PAGES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+/// The user's order of the movable pages in the sidebar (#1062); empty means
+/// [`DEFAULT_RAIL_PAGES`].
+pub fn rail_pages() -> Vec<String> {
+    RAIL_PAGES.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+pub fn set_rail_pages(pages: Vec<String>) {
+    *RAIL_PAGES.lock().unwrap_or_else(|e| e.into_inner()) = normalize_rail_pages(pages);
+}
+
+/// The full list of movable rail pages in the effective order: known keys from
+/// `pages` (each once, in order), followed by any missing keys from
+/// [`DEFAULT_RAIL_PAGES`] in their default order.
+pub fn effective_rail_pages(pages: &[String]) -> Vec<String> {
+    let mut kept: Vec<String> = Vec::with_capacity(DEFAULT_RAIL_PAGES.len());
+    for page in pages {
+        let key = page.trim().to_ascii_lowercase();
+        if let Some(&canonical) = DEFAULT_RAIL_PAGES.iter().find(|&&d| d == key)
+            && !kept.iter().any(|k| k == canonical)
+        {
+            kept.push(canonical.to_owned());
+        }
+    }
+    for &default_key in DEFAULT_RAIL_PAGES {
+        if !kept.iter().any(|k| k == default_key) {
+            kept.push(default_key.to_owned());
+        }
+    }
+    kept
+}
+
+/// Whether `pages` represents the default order (empty or equal to
+/// [`DEFAULT_RAIL_PAGES`]).
+pub fn is_default_rail_pages(pages: &[String]) -> bool {
+    pages.is_empty() || pages.iter().map(String::as_str).eq(DEFAULT_RAIL_PAGES.iter().copied())
+}
+
+/// The rail page order as it may be stored: empty when it equals
+/// [`DEFAULT_RAIL_PAGES`], otherwise all movable pages in order.
+pub fn normalize_rail_pages(pages: Vec<String>) -> Vec<String> {
+    let ordered = effective_rail_pages(&pages);
+    if is_default_rail_pages(&ordered) { Vec::new() } else { ordered }
+}
+
+/// `pages` with `page` moved to place `to` in the movable page list. Unknown
+/// or pinned keys (`"home"`, `"settings"`) change nothing.
+pub fn with_rail_page_moved(pages: Vec<String>, page: &str, to: usize) -> Vec<String> {
+    let mut ordered = effective_rail_pages(&pages);
+    if let Some(from) = ordered.iter().position(|p| p == page) {
+        let moved = ordered.remove(from);
+        let to = to.min(ordered.len());
+        ordered.insert(to, moved);
+    }
+    normalize_rail_pages(ordered)
+}
+
 static KEEP_SCREEN_OFF: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
 static OWN_NAME: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
@@ -2288,6 +2352,9 @@ pub struct Settings {
     /// Devices pinned to the sidebar (#873), by device ID, in the user's order.
     #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "rail_devices")]
     pub rail_devices: Vec<String>,
+    /// Order of the movable pages in the sidebar (#1062); empty for the default.
+    #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "rail_pages")]
+    pub rail_pages: Vec<String>,
     /// The device the Shelf sends to (#1167), by device ID; unset, the device
     /// the window shows.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2739,6 +2806,7 @@ impl Default for Settings {
             pinned_apps: std::collections::HashMap::new(),
             home_layouts: crate::home_layout::HomeLayouts::default(),
             rail_devices: Vec::new(),
+            rail_pages: Vec::new(),
             shelf_device: None,
             shelf_controls: ShelfControls::default(),
             shelf_geometry: None,
@@ -2906,6 +2974,7 @@ impl Settings {
         self.screen_edge_drop_side = normalize_edge_drop_side(&self.screen_edge_drop_side);
         self.walkthrough_step = self.walkthrough_step.min(6);
         self.rail_devices = normalize_rail_devices(std::mem::take(&mut self.rail_devices));
+        self.rail_pages = normalize_rail_pages(std::mem::take(&mut self.rail_pages));
         let (excluded, history_only) = normalize_clipboard_exclusion_lists(
             std::mem::take(&mut self.clipboard_excluded_apps),
             std::mem::take(&mut self.clipboard_history_excluded_apps),
@@ -3003,6 +3072,7 @@ impl Settings {
         set_pinned_apps_all(self.pinned_apps.clone());
         set_home_layouts_all(self.home_layouts.clone());
         set_rail_devices(self.rail_devices.clone());
+        set_rail_pages(self.rail_pages.clone());
         set_shelf_device(self.shelf_device.clone());
         set_window_geometry(
             self.window_screen.clone(),
@@ -3425,6 +3495,15 @@ mod tests {
                 layouts
             },
             rail_devices: vec!["def".to_owned(), "abc".to_owned()],
+            rail_pages: vec![
+                "messages".to_owned(),
+                "notifications".to_owned(),
+                "calls".to_owned(),
+                "photos".to_owned(),
+                "apps".to_owned(),
+                "deck".to_owned(),
+                "guide".to_owned(),
+            ],
             shelf_device: Some("ybndrfg8".to_owned()),
             shelf_controls: ShelfControls {
                 close_on_copy: true,
@@ -4147,6 +4226,56 @@ mod tests {
         let pinned = Settings { rail_devices: vec!["b".into(), "a".into()], ..Settings::default() };
         pinned.save(dir.path()).unwrap();
         assert_eq!(Settings::load(dir.path()).rail_devices, ["b", "a"], "order kept");
+    }
+
+    #[test]
+    fn rail_pages_order_is_normalized_moved_and_persisted() {
+        assert_eq!(effective_rail_pages(&[]), DEFAULT_RAIL_PAGES);
+        assert!(is_default_rail_pages(&[]));
+        assert!(
+            normalize_rail_pages(DEFAULT_RAIL_PAGES.iter().map(|s| (*s).to_owned()).collect()).is_empty()
+        );
+
+        // Unknown, duplicate, and pinned keys are stripped; missing defaults append in order.
+        let cleaned = normalize_rail_pages(vec![
+            "home".into(),
+            "Photos".into(),
+            "photos".into(),
+            "bogus".into(),
+            "settings".into(),
+            "messages".into(),
+        ]);
+        assert_eq!(cleaned, ["photos", "messages", "notifications", "calls", "apps", "deck", "guide"]);
+
+        // Moving a movable page reorders; moving it back restores default (empty).
+        let moved = with_rail_page_moved(Vec::new(), "photos", 0);
+        assert_eq!(moved, ["photos", "notifications", "messages", "calls", "apps", "deck", "guide"]);
+        assert!(!is_default_rail_pages(&moved));
+        let back = with_rail_page_moved(moved.clone(), "photos", 3);
+        assert!(back.is_empty(), "moving back to default stores empty");
+
+        // Pinned or unknown pages do not move.
+        assert_eq!(with_rail_page_moved(moved.clone(), "home", 4), moved);
+        assert_eq!(with_rail_page_moved(moved.clone(), "settings", 0), moved);
+        assert_eq!(with_rail_page_moved(moved.clone(), "unknown", 2), moved);
+
+        // Disk round-trip: default omits the key, custom order persists.
+        let dir = tempfile::tempdir().unwrap();
+        Settings::default().save(dir.path()).unwrap();
+        let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+        assert!(!text.contains("railPages"), "default order stays out of the file");
+
+        let custom = Settings { rail_pages: moved.clone(), ..Settings::default() };
+        custom.save(dir.path()).unwrap();
+        assert_eq!(Settings::load(dir.path()).rail_pages, moved, "custom order survives restart");
+
+        // Hand-edited partial list on disk fills in the rest without losing the user's order.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "railPages": ["deck", "home", "calls", "deck"] }"#)
+            .unwrap();
+        assert_eq!(
+            Settings::load(dir.path()).rail_pages,
+            ["deck", "calls", "notifications", "messages", "photos", "apps", "guide"]
+        );
     }
 
     #[test]

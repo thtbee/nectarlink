@@ -4612,6 +4612,37 @@ Item {
                         }
                     }
                 }
+
+                // #1062: reorder the sidebar's page buttons or put them back.
+                Card {
+                    width: parent.width
+                    ListRow {
+                        objectName: "railPagesRow"
+                        width: parent.width
+                        iconPath: Icons.listBullets
+                        lightIcon: true
+                        title: qsTr("Sidebar pages")
+                        description: qsTr("Drag page buttons in the sidebar to reorder them, or arrange them here.")
+                        Row {
+                            spacing: 8
+                            Button {
+                                objectName: "reorderRailPagesBtn"
+                                variant: "tonal"
+                                size: "sm"
+                                text: qsTr("Reorder pages")
+                                onClicked: railPagesSheet.open()
+                            }
+                            Button {
+                                objectName: "resetRailPagesBtn"
+                                variant: "text"
+                                size: "sm"
+                                enabled: Preferences.railPagesCustom
+                                text: qsTr("Reset order")
+                                onClicked: Preferences.resetRailPages()
+                            }
+                        }
+                    }
+                }
             }
             }
 
@@ -7886,6 +7917,13 @@ Item {
                 }
             }
         }
+    }
+
+    // Sidebar page order (#1062).
+    OnDemand {
+        id: railPagesSheet
+        objectName: "railPagesSheet"
+        RailPagesSheet {}
     }
 
     // A phone app's menu in Notifications: take it off the list (#1063).

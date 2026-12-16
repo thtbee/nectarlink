@@ -193,6 +193,12 @@ pub mod qobject {
         /// IDs, in the user's order. Changed with `setRailPinned` and
         /// `moveRailDevice`.
         #[qproperty(QString, rail_devices, cxx_name = "railDevices")]
+        /// The movable pages in the sidebar (#1062): a JSON list of page keys,
+        /// in the user's order. Changed with `moveRailPage` and
+        /// `resetRailPages`.
+        #[qproperty(QString, rail_pages, cxx_name = "railPages")]
+        /// Whether the sidebar page order differs from the default.
+        #[qproperty(bool, rail_pages_custom, cxx_name = "railPagesCustom")]
         /// How big the app draws, in percent. Takes effect after a restart.
         #[qproperty(i32, ui_scale)]
         /// How big text draws, in percent, on top of `ui_scale` (#733): 100, 112 or 125.
@@ -597,6 +603,14 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "maxRailDevices"]
         fn max_rail_devices(self: &Preferences) -> i32;
+        /// Moves a sidebar page to place `to` among the movable pages (#1062).
+        #[qinvokable]
+        #[cxx_name = "moveRailPage"]
+        fn move_rail_page(self: Pin<&mut Preferences>, page: &QString, to: i32);
+        /// Puts the sidebar pages back in their default order (#1062).
+        #[qinvokable]
+        #[cxx_name = "resetRailPages"]
+        fn reset_rail_pages(self: Pin<&mut Preferences>);
         /// Sets or clears a custom nickname for a device.
         #[qinvokable]
         fn set_nickname(self: Pin<&mut Preferences>, device_id: &QString, nickname: &QString);
@@ -837,6 +851,8 @@ pub struct PreferencesRust {
     /// What "Reset Home on all devices" reset, for its Undo.
     home_reset_backup: Option<crate::home_layout::HomeLayouts>,
     rail_devices: QString,
+    rail_pages: QString,
+    rail_pages_custom: bool,
     ui_scale: i32,
     text_size: i32,
     font_family: QString,
@@ -1074,6 +1090,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
         crate::phone_picture::set_mode(&settings.phone_picture);
         self.as_mut().set_system_font(QString::from(&crate::bridge::native::ffi::system_ui_font()));
         self.as_mut().set_rail_devices(rail_devices_json(&settings.rail_devices));
+        self.as_mut().set_rail_pages(rail_pages_json(&settings.rail_pages));
+        self.as_mut().set_rail_pages_custom(!crate::settings::is_default_rail_pages(&settings.rail_pages));
         let start_effective = crate::startup::effective(settings.start_with_windows);
         self.as_mut().set_start_with_windows(start_effective);
         self.as_mut().rust_mut().start_choice = settings.start_with_windows;
@@ -2209,6 +2227,36 @@ impl qobject::Preferences {
         }
     }
 
+    pub fn move_rail_page(self: Pin<&mut Self>, page: &QString, to: i32) {
+        let key = String::from(page);
+        let to = usize::try_from(to).unwrap_or(0);
+        let list = crate::settings::with_rail_page_moved(crate::settings::rail_pages(), &key, to);
+        self.apply_rail_pages(list);
+    }
+
+    pub fn reset_rail_pages(self: Pin<&mut Self>) {
+        self.apply_rail_pages(Vec::new());
+    }
+
+    fn apply_rail_pages(mut self: Pin<&mut Self>, list: Vec<String>) {
+        crate::settings::set_rail_pages(list);
+        let stored = crate::settings::rail_pages();
+        let json = rail_pages_json(&stored);
+        let custom = !crate::settings::is_default_rail_pages(&stored);
+        let mut changed = false;
+        if *self.rail_pages() != json {
+            self.as_mut().set_rail_pages(json);
+            changed = true;
+        }
+        if *self.rail_pages_custom() != custom {
+            self.as_mut().set_rail_pages_custom(custom);
+            changed = true;
+        }
+        if changed {
+            self.save();
+        }
+    }
+
     pub fn set_nickname(self: Pin<&mut Self>, device_id: &QString, nickname: &QString) {
         let dev = String::from(device_id);
         let nick = String::from(nickname);
@@ -2925,6 +2973,7 @@ impl qobject::Preferences {
             pinned_apps: crate::settings::pinned_apps_all(),
             home_layouts: crate::settings::home_layouts_all(),
             rail_devices: crate::settings::rail_devices(),
+            rail_pages: crate::settings::rail_pages(),
             shelf_device: crate::settings::shelf_device(),
             shelf_controls: serde_json::from_str(&String::from(&p.shelf_controls)).unwrap_or_default(),
             shelf_geometry: serde_json::from_str(&String::from(&p.shelf_geometry)).unwrap_or_default(),
@@ -3047,6 +3096,13 @@ impl qobject::Preferences {
 /// The pinned sidebar devices as QML reads them: a JSON list of IDs.
 fn rail_devices_json(devices: &[String]) -> QString {
     QString::from(&serde_json::to_string(devices).unwrap_or_else(|_| "[]".into()))
+}
+
+/// The sidebar's movable pages as QML reads them: always all movable page keys
+/// in the effective order.
+fn rail_pages_json(pages: &[String]) -> QString {
+    let full = crate::settings::effective_rail_pages(pages);
+    QString::from(&serde_json::to_string(&full).unwrap_or_else(|_| "[]".into()))
 }
 
 /// The excluded clipboard apps as QML reads them:

@@ -358,6 +358,41 @@ QtObject {
         railDevices = JSON.stringify(list)
     }
 
+    // Order of the movable pages in the sidebar (#1062).
+    readonly property var defaultRailPages: ["notifications", "messages", "calls", "photos", "apps", "deck", "guide"]
+    property string railPages: JSON.stringify(defaultRailPages)
+    readonly property bool railPagesCustom: railPages !== JSON.stringify(defaultRailPages)
+    function normalizeRailPages(list) {
+        const kept = []
+        if (Array.isArray(list)) {
+            for (const raw of list) {
+                const key = String(raw || "").trim().toLowerCase()
+                if (defaultRailPages.indexOf(key) >= 0 && kept.indexOf(key) < 0)
+                    kept.push(key)
+            }
+        }
+        for (const def of defaultRailPages) {
+            if (kept.indexOf(def) < 0)
+                kept.push(def)
+        }
+        return kept
+    }
+    function railPageList() {
+        try { return normalizeRailPages(JSON.parse(railPages)) } catch (e) { return defaultRailPages.slice() }
+    }
+    function moveRailPage(page, to) {
+        const list = railPageList()
+        const from = list.indexOf(page)
+        if (from < 0)
+            return
+        list.splice(from, 1)
+        list.splice(Math.max(0, Math.min(to, list.length)), 0, page)
+        railPages = JSON.stringify(normalizeRailPages(list))
+    }
+    function resetRailPages() {
+        railPages = JSON.stringify(defaultRailPages)
+    }
+
     // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
     function addAutomationRule(json) {}
     function addFolderSyncRule(phoneFolder, pcFolder, direction) {}

@@ -111,6 +111,7 @@ Item {
             Preferences.recordingsFolder = ""
             Preferences.textSize = 100
             Preferences.disconnectAlerts = false
+            Preferences.resetRailPages()
             Preferences.shelfControls = '{"closeOnCopy":false,"autoCloseSeconds":0,"showClipDevice":true,"edgeEnabled":false,"edgeLeft":false,"edgeOffset":50,"edgeHeight":25,"edgeThickness":4,"edgeIndicator":"off"}'
             Preferences.phoneBeside = ""
             Preferences.phoneBesideSide = ""
@@ -682,9 +683,9 @@ Item {
             addPhone()
             const page = make()
             const parts = onDemandParts(page)
-            // 14 sheets, 4 folder pickers, the ring sound picker, the webcam video picker
+            // 15 sheets, 4 folder pickers, the ring sound picker, the webcam video picker
             // and the texts and calls backup's save dialog (#755).
-            compare(parts.length, 21)
+            compare(parts.length, 22)
             for (let i = 0; i < parts.length; i++)
                 compare(parts[i].item, null, "nothing built when Settings opens")
             for (let i = 0; i < parts.length; i++) {
@@ -1185,6 +1186,27 @@ Item {
             compare(JSON.parse(Preferences.besideOptions)["phone-1"].dragToScroll, true)
             verify(dragToggle.checked)
             compare(JSON.parse(Preferences.besideOptions)["phone-1"].dwellMs, 2000, "keeps sibling options")
+        }
+
+        function test_sidebar_pages_row_reorders_and_resets_order() {
+            const page = make()
+            page.showSection("appearance")
+            tryVerify(() => page.sectionItem("appearance").loaded)
+            const reorderBtn = findChild(page, "reorderRailPagesBtn")
+            const resetBtn = findChild(page, "resetRailPagesBtn")
+            verify(reorderBtn !== null && resetBtn !== null)
+            verify(!resetBtn.enabled, "Reset order disabled when default")
+
+            reorderBtn.clicked()
+            const sheetLoader = findChild(page, "railPagesSheet")
+            verify(sheetLoader && sheetLoader.item && sheetLoader.item.opened)
+            sheetLoader.item.close()
+
+            Preferences.moveRailPage("photos", 0)
+            verify(resetBtn.enabled, "Reset order enabled after custom order")
+            resetBtn.clicked()
+            verify(!Preferences.railPagesCustom)
+            verify(!resetBtn.enabled)
         }
     }
 }

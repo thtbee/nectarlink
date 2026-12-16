@@ -21,16 +21,17 @@ Rectangle {
     property var railPinned: []
     property var deviceBadges: ({})
     property bool deviceMenuOpen: false
+    property var hiddenPages: []
+    property int holdDelayMs: 280
 
     signal pageSelected(string page)
+    signal reorderSheetRequested()
     signal devicePicked(int row)
     signal deviceMenuRequested()
     signal pairRequested()
 
     readonly property var shownPinnedIds: deviceStack.active ? deviceStack.shownIds : []
     readonly property var foldedPinnedIds: deviceStack.active ? deviceStack.foldedIds : []
-
-    property string hoveredNav: ""
 
     // Room between the logo mark and the bottom controls (device chip / pinned
     // stack + pair button). Keeping that reserve guarantees the phone entry is
@@ -55,13 +56,9 @@ Rectangle {
     }
 
     function revealSelectedNav() {
-        for (let i = 0; i < navColumn.children.length; i++) {
-            const child = navColumn.children[i]
-            if (child && child.selected) {
-                revealNav(child)
-                return
-            }
-        }
+        const item = navColumn.selectedItem()
+        if (item)
+            revealNav(item)
     }
 
     onPageChanged: Qt.callLater(revealSelectedNav)
@@ -98,7 +95,7 @@ Rectangle {
         contentHeight: navColumn.height
         readonly property bool overflows: contentHeight > height + 0.5
         clip: overflows
-        interactive: overflows
+        interactive: overflows && navColumn.dragFrom < 0
         boundsBehavior: Flickable.StopAtBounds
         onOverflowsChanged: {
             if (!overflows)
@@ -117,17 +114,18 @@ Rectangle {
                 contentY = maxY
         }
 
-        Column {
+        RailNavList {
             id: navColumn
             objectName: "railNavColumn"
             anchors.horizontalCenter: parent.horizontalCenter
+            scrollFlick: navFlick
             // Up to 8 px between the items in a tall window, down to 2 px in a
             // short one (#912), then compact items before navFlick scrolls so
             // the device entry below never disappears.
-            readonly property int gaps: Math.max(1, children.length - 1)
-            readonly property int fullItemHeight: Theme.fluent ? 52 : 54
-            readonly property bool compactItems: rail.navRoom < children.length * fullItemHeight + gaps * 2
-            readonly property int itemsHeight: children.length > 0 ? children.length * children[0].implicitHeight : 0
+            readonly property int gaps: Math.max(1, itemCount - 1)
+            readonly property bool compactItems: rail.navRoom < itemCount * fullItemHeight + gaps * 2
+            readonly property int itemsHeight: itemCount * itemHeight
+            compact: compactItems
             spacing: {
                 if (deviceStack.active) {
                     // Pinned devices (#873) come first: room for them with
@@ -146,135 +144,15 @@ Rectangle {
                 const room = Math.max(0, rail.navRoom - itemsHeight)
                 return Math.max(2, Math.min(8, Math.floor(room / gaps)))
             }
-            NavItem {
-                objectName: "railNav_home"
-                compact: navColumn.compactItems
-                iconPath: Icons.home
-                text: qsTranslate("MainWindow", "Home")
-                selected: rail.page === "home" || rail.page === "timeline" || rail.page === "chat"
-                activeHover: rail.hoveredNav === "home"
-                onHoveredChanged: {
-                    if (hovered) rail.hoveredNav = "home"
-                    else if (rail.hoveredNav === "home") rail.hoveredNav = ""
-                }
-                onActiveFocusChanged: if (activeFocus) rail.revealNav(this)
-                onClicked: rail.pageSelected("home")
-            }
-            NavItem {
-                objectName: "railNav_notifications"
-                compact: navColumn.compactItems
-                iconPath: Icons.bell
-                text: qsTranslate("MainWindow", "Notifications", "Side rail label; keep it short")
-                badge: rail.notificationsBadge
-                selected: rail.page === "notifications"
-                activeHover: rail.hoveredNav === "notifications"
-                onHoveredChanged: {
-                    if (hovered) rail.hoveredNav = "notifications"
-                    else if (rail.hoveredNav === "notifications") rail.hoveredNav = ""
-                }
-                onActiveFocusChanged: if (activeFocus) rail.revealNav(this)
-                onClicked: rail.pageSelected("notifications")
-            }
-            NavItem {
-                objectName: "railNav_messages"
-                compact: navColumn.compactItems
-                iconPath: Icons.messages
-                text: qsTranslate("MainWindow", "Messages")
-                badge: rail.messagesBadge
-                selected: rail.page === "messages"
-                activeHover: rail.hoveredNav === "messages"
-                onHoveredChanged: {
-                    if (hovered) rail.hoveredNav = "messages"
-                    else if (rail.hoveredNav === "messages") rail.hoveredNav = ""
-                }
-                onActiveFocusChanged: if (activeFocus) rail.revealNav(this)
-                onClicked: rail.pageSelected("messages")
-            }
-            NavItem {
-                objectName: "railNav_calls"
-                compact: navColumn.compactItems
-                iconPath: Icons.call
-                text: qsTranslate("MainWindow", "Calls")
-                badge: rail.callsBadge
-                selected: rail.page === "calls"
-                activeHover: rail.hoveredNav === "calls"
-                onHoveredChanged: {
-                    if (hovered) rail.hoveredNav = "calls"
-                    else if (rail.hoveredNav === "calls") rail.hoveredNav = ""
-                }
-                onActiveFocusChanged: if (activeFocus) rail.revealNav(this)
-                onClicked: rail.pageSelected("calls")
-            }
-            NavItem {
-                objectName: "railNav_photos"
-                compact: navColumn.compactItems
-                iconPath: Icons.photo
-                text: qsTranslate("MainWindow", "Photos")
-                selected: rail.page === "photos"
-                activeHover: rail.hoveredNav === "photos"
-                onHoveredChanged: {
-                    if (hovered) rail.hoveredNav = "photos"
-                    else if (rail.hoveredNav === "photos") rail.hoveredNav = ""
-                }
-                onActiveFocusChanged: if (activeFocus) rail.revealNav(this)
-                onClicked: rail.pageSelected("photos")
-            }
-            NavItem {
-                objectName: "railNav_apps"
-                compact: navColumn.compactItems
-                iconPath: Icons.apps
-                text: qsTranslate("MainWindow", "Apps")
-                selected: rail.page === "apps"
-                activeHover: rail.hoveredNav === "apps"
-                onHoveredChanged: {
-                    if (hovered) rail.hoveredNav = "apps"
-                    else if (rail.hoveredNav === "apps") rail.hoveredNav = ""
-                }
-                onActiveFocusChanged: if (activeFocus) rail.revealNav(this)
-                onClicked: rail.pageSelected("apps")
-            }
-            NavItem {
-                objectName: "railNav_deck"
-                compact: navColumn.compactItems
-                iconPath: Icons.deck
-                text: qsTranslate("MainWindow", "Deck")
-                selected: rail.page === "deck"
-                activeHover: rail.hoveredNav === "deck"
-                onHoveredChanged: {
-                    if (hovered) rail.hoveredNav = "deck"
-                    else if (rail.hoveredNav === "deck") rail.hoveredNav = ""
-                }
-                onActiveFocusChanged: if (activeFocus) rail.revealNav(this)
-                onClicked: rail.pageSelected("deck")
-            }
-            NavItem {
-                objectName: "railNav_guide"
-                compact: navColumn.compactItems
-                iconPath: Icons.book
-                text: qsTranslate("MainWindow", "Guide")
-                selected: rail.page === "guide"
-                activeHover: rail.hoveredNav === "guide"
-                onHoveredChanged: {
-                    if (hovered) rail.hoveredNav = "guide"
-                    else if (rail.hoveredNav === "guide") rail.hoveredNav = ""
-                }
-                onActiveFocusChanged: if (activeFocus) rail.revealNav(this)
-                onClicked: rail.pageSelected("guide")
-            }
-            NavItem {
-                objectName: "railNav_settings"
-                compact: navColumn.compactItems
-                iconPath: Icons.settings
-                text: qsTranslate("MainWindow", "Settings")
-                selected: rail.page === "settings"
-                activeHover: rail.hoveredNav === "settings"
-                onHoveredChanged: {
-                    if (hovered) rail.hoveredNav = "settings"
-                    else if (rail.hoveredNav === "settings") rail.hoveredNav = ""
-                }
-                onActiveFocusChanged: if (activeFocus) rail.revealNav(this)
-                onClicked: rail.pageSelected("settings")
-            }
+            currentPage: rail.page
+            notificationsBadge: rail.notificationsBadge
+            messagesBadge: rail.messagesBadge
+            callsBadge: rail.callsBadge
+            hiddenPages: rail.hiddenPages
+            holdDelayMs: rail.holdDelayMs
+            onPageSelected: (key) => rail.pageSelected(key)
+            onReorderSheetRequested: rail.reorderSheetRequested()
+            onItemFocused: (item) => rail.revealNav(item)
         }
     }
     ScrollRail {
