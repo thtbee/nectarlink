@@ -56,7 +56,7 @@ Window {
     readonly property bool pinnedCollapsed: Boolean(controls.pinnedCollapsed)
     readonly property bool pasteOnDoubleClick: controls.pasteOnDoubleClick !== false
     onPinnedCollapsedChanged: {
-        if (pinnedCollapsed) {
+        if (pinnedCollapsed && historyList) {
             historyList.draggingId = ""
             historyList.dropBeforeId = ""
         }
@@ -225,6 +225,12 @@ Window {
     property string filter: "all"
     property var selectedClip: null
     readonly property var visiblePinnedClips: filter === "files" ? [] : pinnedClips.filter(clipMatches)
+    onVisiblePinnedClipsChanged: {
+        if (historyList) {
+            historyList.draggingId = ""
+            historyList.dropBeforeId = ""
+        }
+    }
     readonly property var visibleRecentClips: filter === "files" ? [] : recentClips.filter(clipMatches)
     readonly property var visibleLiveClips: filter === "files" || !liveClip ? [] : [liveClip].filter(clipMatches)
     readonly property bool canReorder: visiblePinnedClips.length > 1
@@ -665,13 +671,22 @@ Window {
     onVisibleChanged: {
         if (visible) {
             Qt.callLater(() => AppController.styleShelfWindow())
-        } else if (undoPending) {
-            commitPendingSend()
+        } else {
+            if (historyList) {
+                historyList.draggingId = ""
+                historyList.dropBeforeId = ""
+            }
+            if (undoPending)
+                commitPendingSend()
         }
     }
 
     onFilterChanged: {
         cancelAutoClose()
+        if (historyList) {
+            historyList.draggingId = ""
+            historyList.dropBeforeId = ""
+        }
         if (contentFlick)
             contentFlick.contentY = 0
     }
@@ -1416,6 +1431,7 @@ Window {
 
                         Column {
                             id: historyList
+                            objectName: "shelfHistoryList"
                             property string draggingId: ""
                             property string dropBeforeId: ""
                             width: parent.width
@@ -1504,25 +1520,44 @@ Window {
                                                 id: pinDrag
                                                 target: null
                                                 xAxis.enabled: false
+                                                enabled: shelfWin.visible && !shelfWin.closing && !shelfWin.pinnedCollapsed
                                                 property bool cancelled: false
                                                 function updateDropPosition() {
+                                                    if (!historyList)
+                                                        return
                                                     const y = reorderHandle.mapToItem(pinnedColumn, centroid.position).y
                                                     historyList.dropBeforeId = historyList.beforeIdAt(y, historyList.draggingId)
                                                 }
-                                                onCentroidChanged: if (active) updateDropPosition()
+                                                onCentroidChanged: {
+                                                    if (active && historyList && historyRow.clip && historyList.draggingId === historyRow.clip.id)
+                                                        updateDropPosition()
+                                                }
                                                 onCanceled: cancelled = true
                                                 onActiveChanged: {
                                                     if (active) {
+                                                        if (!historyList || !historyRow.clip)
+                                                            return
                                                         cancelled = false
                                                         historyList.draggingId = historyRow.clip.id
                                                         updateDropPosition()
                                                     } else {
-                                                        const id = historyList.draggingId
-                                                        const before = historyList.dropBeforeId
-                                                        historyList.draggingId = ""
-                                                        historyList.dropBeforeId = ""
-                                                        if (!cancelled && id)
+                                                        const id = historyList ? historyList.draggingId : ""
+                                                        const before = historyList ? historyList.dropBeforeId : ""
+                                                        if (historyList) {
+                                                            historyList.draggingId = ""
+                                                            historyList.dropBeforeId = ""
+                                                        }
+                                                        if (!cancelled && id && shelfWin.visible && !shelfWin.closing && !shelfWin.pinnedCollapsed)
                                                             shelfWin.movePinnedBeforeVisible(id, before)
+                                                    }
+                                                }
+                                                Component.onDestruction: {
+                                                    if (active) {
+                                                        cancelled = true
+                                                        if (historyList && (!historyRow.clip || historyList.draggingId === historyRow.clip.id)) {
+                                                            historyList.draggingId = ""
+                                                            historyList.dropBeforeId = ""
+                                                        }
                                                     }
                                                 }
                                             }
