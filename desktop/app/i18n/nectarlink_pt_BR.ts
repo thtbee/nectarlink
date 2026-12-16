@@ -1129,7 +1129,8 @@
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="497"/>
-        <location filename="../qml/ShelfWindow.qml" line="219"/>
+        <location filename="../qml/ShelfWindow.qml" line="249"/>
+        <location filename="../qml/ShelfWindow.qml" line="1720"/>
         <source>Recent</source>
         <translation>Recentes</translation>
     </message>
@@ -9155,8 +9156,8 @@ O que precisa
         <location filename="../qml/pages/HomePage.qml" line="1985"/>
         <location filename="../qml/pages/HomePage.qml" line="2175"/>
         <location filename="../qml/pages/HomePage.qml" line="3089"/>
-        <location filename="../qml/ShelfWindow.qml" line="2076"/>
-        <location filename="../qml/ShelfWindow.qml" line="2118"/>
+        <location filename="../qml/ShelfWindow.qml" line="2312"/>
+        <location filename="../qml/ShelfWindow.qml" line="2354"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
@@ -9521,7 +9522,7 @@ O que precisa
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="3094"/>
-        <location filename="../qml/ShelfWindow.qml" line="2078"/>
+        <location filename="../qml/ShelfWindow.qml" line="2314"/>
         <source>Save</source>
         <translation>Salvar</translation>
     </message>
@@ -9685,7 +9686,7 @@ O que precisa
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="3272"/>
-        <location filename="../qml/ShelfWindow.qml" line="1526"/>
+        <location filename="../qml/ShelfWindow.qml" line="1751"/>
         <source>No shared clips yet.</source>
         <translation>Nenhum item compartilhado ainda.</translation>
     </message>
@@ -9697,38 +9698,40 @@ O que precisa
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="3344"/>
-        <location filename="../qml/ShelfWindow.qml" line="204"/>
+        <location filename="../qml/ShelfWindow.qml" line="228"/>
         <source>From %1</source>
         <translation>De %1</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="3344"/>
-        <location filename="../qml/ShelfWindow.qml" line="205"/>
+        <location filename="../qml/ShelfWindow.qml" line="229"/>
         <source>From phone</source>
         <translation>Do celular</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="3345"/>
-        <location filename="../qml/ShelfWindow.qml" line="206"/>
+        <location filename="../qml/ShelfWindow.qml" line="230"/>
         <source>Sent to %1</source>
         <translation>Enviado para %1</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="3345"/>
-        <location filename="../qml/ShelfWindow.qml" line="207"/>
+        <location filename="../qml/ShelfWindow.qml" line="231"/>
         <source>From this PC</source>
         <translation>Deste PC</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="3351"/>
-        <location filename="../qml/ShelfWindow.qml" line="246"/>
-        <location filename="../qml/ShelfWindow.qml" line="1416"/>
+        <location filename="../qml/ShelfWindow.qml" line="275"/>
+        <location filename="../qml/ShelfWindow.qml" line="1470"/>
         <source>Image</source>
         <translation>Imagem</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="3402"/>
-        <location filename="../qml/ShelfWindow.qml" line="218"/>
+        <location filename="../qml/ShelfWindow.qml" line="242"/>
+        <location filename="../qml/ShelfWindow.qml" line="1595"/>
+        <location filename="../qml/ShelfWindow.qml" line="1644"/>
         <source>Pinned</source>
         <translation>Fixado</translation>
     </message>
@@ -9749,19 +9752,19 @@ O que precisa
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="3470"/>
-        <location filename="../qml/ShelfWindow.qml" line="1496"/>
+        <location filename="../qml/ShelfWindow.qml" line="1557"/>
         <source>Unpin</source>
         <translation>Desafixar</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="3470"/>
-        <location filename="../qml/ShelfWindow.qml" line="1497"/>
+        <location filename="../qml/ShelfWindow.qml" line="1558"/>
         <source>Pin</source>
         <translation>Fixar</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="3475"/>
-        <location filename="../qml/ShelfWindow.qml" line="1507"/>
+        <location filename="../qml/ShelfWindow.qml" line="1568"/>
         <source>Delete</source>
         <translation>Excluir</translation>
     </message>
@@ -16733,13 +16736,13 @@ O que precisa
     <name>RailDeviceStack</name>
     <message>
         <location filename="../qml/components/RailDeviceStack.qml" line="180"/>
-        <location filename="../qml/ShelfWindow.qml" line="1501"/>
+        <location filename="../qml/ShelfWindow.qml" line="1562"/>
         <source>Move up</source>
         <translation>Mover para cima</translation>
     </message>
     <message>
         <location filename="../qml/components/RailDeviceStack.qml" line="182"/>
-        <location filename="../qml/ShelfWindow.qml" line="1502"/>
+        <location filename="../qml/ShelfWindow.qml" line="1563"/>
         <source>Move down</source>
         <translation>Mover para baixo</translation>
     </message>
@@ -21795,7 +21798,7 @@ O que precisa
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4142"/>
-        <location filename="../qml/ShelfWindow.qml" line="944"/>
+        <location filename="../qml/ShelfWindow.qml" line="994"/>
         <source>Text</source>
         <translation>Texto</translation>
     </message>
@@ -22690,178 +22693,178 @@ O que precisa
         <translation>NectarLink Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="385"/>
+        <location filename="../qml/ShelfWindow.qml" line="435"/>
         <source>phone</source>
         <translation>celular</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="499"/>
+        <location filename="../qml/ShelfWindow.qml" line="549"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="501"/>
+        <location filename="../qml/ShelfWindow.qml" line="551"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="503"/>
+        <location filename="../qml/ShelfWindow.qml" line="553"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="504"/>
+        <location filename="../qml/ShelfWindow.qml" line="554"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="783"/>
+        <location filename="../qml/ShelfWindow.qml" line="833"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="867"/>
+        <location filename="../qml/ShelfWindow.qml" line="917"/>
         <source>No phone connected</source>
         <translation>Nenhum celular conectado</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="794"/>
+        <location filename="../qml/ShelfWindow.qml" line="844"/>
         <source>Refresh Shelf</source>
         <translation>Atualizar o Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="803"/>
+        <location filename="../qml/ShelfWindow.qml" line="853"/>
         <source>Incognito mode</source>
         <translation>Modo anônimo</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="825"/>
+        <location filename="../qml/ShelfWindow.qml" line="875"/>
         <source>Close Shelf</source>
         <translation>Fechar o Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="847"/>
+        <location filename="../qml/ShelfWindow.qml" line="897"/>
         <source>Incognito is on. New clips aren&apos;t saved.</source>
         <translation>O modo anônimo está ativado. Novos itens não são salvos.</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1819"/>
+        <location filename="../qml/ShelfWindow.qml" line="2044"/>
         <source>Clear history</source>
         <translation>Limpar histórico</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1821"/>
+        <location filename="../qml/ShelfWindow.qml" line="2046"/>
         <source>Last 15 minutes</source>
         <translation>Últimos 15 minutos</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1822"/>
+        <location filename="../qml/ShelfWindow.qml" line="2047"/>
         <source>Last hour</source>
         <translation>Última hora</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1823"/>
+        <location filename="../qml/ShelfWindow.qml" line="2048"/>
         <source>Last 8 hours</source>
         <translation>Últimas 8 horas</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1824"/>
+        <location filename="../qml/ShelfWindow.qml" line="2049"/>
         <source>Last 24 hours</source>
         <translation>Últimas 24 horas</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1826"/>
-        <location filename="../qml/ShelfWindow.qml" line="2121"/>
+        <location filename="../qml/ShelfWindow.qml" line="2051"/>
+        <location filename="../qml/ShelfWindow.qml" line="2357"/>
         <source>Clear all history</source>
         <translation>Limpar todo o histórico</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1879"/>
+        <location filename="../qml/ShelfWindow.qml" line="2104"/>
         <source>Release to send to %1</source>
         <translation>Solte para enviar para %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1882"/>
+        <location filename="../qml/ShelfWindow.qml" line="2107"/>
         <source>Sent to %1</source>
         <translation>Enviado para %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1883"/>
+        <location filename="../qml/ShelfWindow.qml" line="2108"/>
         <source>Queued for %1</source>
         <translation>Na fila para %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1885"/>
+        <location filename="../qml/ShelfWindow.qml" line="2110"/>
         <source>Send cancelled</source>
         <translation>Envio cancelado</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1886"/>
+        <location filename="../qml/ShelfWindow.qml" line="2111"/>
         <source>Drop or flick items here to send</source>
         <translation>Solte ou deslize itens aqui para enviar</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1920"/>
+        <location filename="../qml/ShelfWindow.qml" line="2145"/>
         <source>Sending %1 to %2…</source>
         <translation>Enviando %1 para %2…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1921"/>
+        <location filename="../qml/ShelfWindow.qml" line="2146"/>
         <source>Sending to %1…</source>
         <translation>Enviando para %1…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1931"/>
+        <location filename="../qml/ShelfWindow.qml" line="2156"/>
         <source>Undo</source>
         <translation>Desfazer</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2096"/>
+        <location filename="../qml/ShelfWindow.qml" line="2332"/>
         <source>Clear all clipboard history?</source>
         <translation>Limpar todo o histórico da área de transferência?</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2101"/>
+        <location filename="../qml/ShelfWindow.qml" line="2337"/>
         <source>Deletes all the clips kept on this PC, pinned ones too. What&apos;s on the clipboard now and received files stay.</source>
         <translation>Exclui todos os itens guardados neste PC, inclusive os fixados. O que está na área de transferência agora e os arquivos recebidos ficam.</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2102"/>
+        <location filename="../qml/ShelfWindow.qml" line="2338"/>
         <source>Deletes the clips kept on this PC. Pinned clips, what&apos;s on the clipboard now and received files stay.</source>
         <translation>Exclui os itens guardados neste PC. Os itens fixados, o que está na área de transferência agora e os arquivos recebidos ficam.</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2108"/>
+        <location filename="../qml/ShelfWindow.qml" line="2344"/>
         <source>Also remove pinned clips</source>
         <translation>Remover também os itens fixados</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="991"/>
+        <location filename="../qml/ShelfWindow.qml" line="1041"/>
         <source>Latest photo</source>
         <translation>Foto mais recente</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="992"/>
+        <location filename="../qml/ShelfWindow.qml" line="1042"/>
         <source>No recent photo</source>
         <translation>Nenhuma foto recente</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="998"/>
+        <location filename="../qml/ShelfWindow.qml" line="1048"/>
         <source>Latest screenshot</source>
         <translation>Captura de tela mais recente</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="999"/>
+        <location filename="../qml/ShelfWindow.qml" line="1049"/>
         <source>No recent screenshot</source>
         <translation>Nenhuma captura de tela recente</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1241"/>
+        <location filename="../qml/ShelfWindow.qml" line="1291"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1253"/>
+        <location filename="../qml/ShelfWindow.qml" line="1303"/>
         <source>Open</source>
         <translation>Abrir</translation>
     </message>
@@ -22878,17 +22881,17 @@ O que precisa
         <translation type="vanished">Enviar item copiado para o celular</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2013"/>
+        <location filename="../qml/ShelfWindow.qml" line="2249"/>
         <source>the copied image</source>
         <translation>a imagem copiada</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2013"/>
+        <location filename="../qml/ShelfWindow.qml" line="2249"/>
         <source>the copied text</source>
         <translation>o texto copiado</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1467"/>
+        <location filename="../qml/ShelfWindow.qml" line="1528"/>
         <source>Copy clip</source>
         <translation>Copiar item</translation>
     </message>
@@ -22901,90 +22904,91 @@ O que precisa
         <translation type="vanished">Item copiado atual: %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1569"/>
+        <location filename="../qml/ShelfWindow.qml" line="1794"/>
         <source>Recent received files</source>
         <translation>Arquivos recebidos recentes</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1584"/>
+        <location filename="../qml/ShelfWindow.qml" line="1809"/>
         <source>No received files yet</source>
         <translation>Nenhum arquivo recebido ainda</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1492"/>
-        <location filename="../qml/ShelfWindow.qml" line="1768"/>
+        <location filename="../qml/ShelfWindow.qml" line="1553"/>
+        <location filename="../qml/ShelfWindow.qml" line="1993"/>
         <source>Send to %1</source>
         <translation>Enviar para %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1769"/>
+        <location filename="../qml/ShelfWindow.qml" line="1994"/>
         <source>Send to phone</source>
         <translation>Enviar para o celular</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1780"/>
+        <location filename="../qml/ShelfWindow.qml" line="2005"/>
         <source>Open file</source>
         <translation>Abrir arquivo</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1788"/>
+        <location filename="../qml/ShelfWindow.qml" line="2013"/>
         <source>Show in folder</source>
         <translation>Mostrar na pasta</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1806"/>
+        <location filename="../qml/ShelfWindow.qml" line="2031"/>
         <source>Flick any card up to send to %1, drag out to use, or drop files in</source>
         <translation>Deslize um cartão para cima para enviar para %1, arraste para fora para usar ou solte arquivos aqui</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1807"/>
+        <location filename="../qml/ShelfWindow.qml" line="2032"/>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation>Deslize um cartão para cima para enviar ao celular, arraste para fora para usar ou solte arquivos aqui</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="220"/>
+        <location filename="../qml/ShelfWindow.qml" line="254"/>
+        <location filename="../qml/ShelfWindow.qml" line="1736"/>
         <source>Current clipboard</source>
         <translation>Área de transferência atual</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="816"/>
+        <location filename="../qml/ShelfWindow.qml" line="866"/>
         <source>Unpin Shelf</source>
         <translation>Desafixar Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="816"/>
+        <location filename="../qml/ShelfWindow.qml" line="866"/>
         <source>Keep Shelf open</source>
         <translation>Manter Shelf aberto</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="909"/>
-        <location filename="../qml/ShelfWindow.qml" line="916"/>
+        <location filename="../qml/ShelfWindow.qml" line="959"/>
+        <location filename="../qml/ShelfWindow.qml" line="966"/>
         <source>Search Shelf</source>
         <translation>Buscar no Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="946"/>
+        <location filename="../qml/ShelfWindow.qml" line="996"/>
         <source>Images</source>
         <translation>Imagens</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1483"/>
+        <location filename="../qml/ShelfWindow.qml" line="1544"/>
         <source>Clip actions</source>
         <translation>Ações do item</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1499"/>
-        <location filename="../qml/ShelfWindow.qml" line="2033"/>
+        <location filename="../qml/ShelfWindow.qml" line="1560"/>
+        <location filename="../qml/ShelfWindow.qml" line="2269"/>
         <source>Edit clip</source>
         <translation>Editar item</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1527"/>
+        <location filename="../qml/ShelfWindow.qml" line="1752"/>
         <source>No matching clips</source>
         <translation>Nenhum item encontrado</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1584"/>
+        <location filename="../qml/ShelfWindow.qml" line="1809"/>
         <source>No matching files</source>
         <translation>Nenhum arquivo encontrado</translation>
     </message>
@@ -22993,7 +22997,7 @@ O que precisa
         <translation type="vanished">Limpar recentes</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2062"/>
+        <location filename="../qml/ShelfWindow.qml" line="2298"/>
         <source>Clip text</source>
         <translation>Texto do item</translation>
     </message>
@@ -23004,6 +23008,16 @@ O que precisa
     <message>
         <source>Remove unpinned clips from this PC. Pinned clips and received files stay on the Shelf.</source>
         <translation type="vanished">Remover deste PC os itens não fixados. Os itens fixados e os arquivos recebidos permanecem no Shelf.</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1597"/>
+        <source>Show pinned clips</source>
+        <translation>Mostrar itens fixados</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1597"/>
+        <source>Hide pinned clips</source>
+        <translation>Ocultar itens fixados</translation>
     </message>
 </context>
 <context>
@@ -23340,13 +23354,13 @@ O que precisa
     <name>TimelinePage</name>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="36"/>
-        <location filename="../qml/ShelfWindow.qml" line="943"/>
+        <location filename="../qml/ShelfWindow.qml" line="993"/>
         <source>All</source>
         <translation>Tudo</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="37"/>
-        <location filename="../qml/ShelfWindow.qml" line="947"/>
+        <location filename="../qml/ShelfWindow.qml" line="997"/>
         <source>Files</source>
         <translation>Arquivos</translation>
     </message>
@@ -23357,7 +23371,7 @@ O que precisa
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="39"/>
-        <location filename="../qml/ShelfWindow.qml" line="945"/>
+        <location filename="../qml/ShelfWindow.qml" line="995"/>
         <source>Links</source>
         <translation>Links</translation>
     </message>

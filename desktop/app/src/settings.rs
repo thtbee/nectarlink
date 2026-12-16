@@ -1946,6 +1946,7 @@ pub struct ShelfControls {
     pub close_on_copy: bool,
     pub auto_close_seconds: u32,
     pub show_clip_device: bool,
+    pub pinned_collapsed: bool,
     pub edge_enabled: bool,
     pub edge_left: bool,
     pub edge_offset: u8,
@@ -1960,6 +1961,7 @@ impl Default for ShelfControls {
             close_on_copy: false,
             auto_close_seconds: 0,
             show_clip_device: true,
+            pinned_collapsed: false,
             edge_enabled: false,
             edge_left: false,
             edge_offset: 50,
@@ -3432,6 +3434,7 @@ mod tests {
                 close_on_copy: true,
                 auto_close_seconds: 30,
                 show_clip_device: false,
+                pinned_collapsed: true,
                 ..ShelfControls::default()
             },
             shelf_geometry: Some([20, 100, 440, 600]),
@@ -4209,7 +4212,32 @@ mod tests {
             let loaded = Settings::load(dir.path());
             assert_eq!(loaded.shelf_controls.auto_close_seconds, 0, "unexpected delay {bogus}");
             assert!(loaded.shelf_controls.show_clip_device);
+            assert!(!loaded.shelf_controls.pinned_collapsed);
         }
+    }
+
+    #[test]
+    fn shelf_pinned_collapsed_defaults_false_and_round_trips() {
+        assert!(!ShelfControls::default().pinned_collapsed);
+
+        let dir = tempfile::tempdir().unwrap();
+        // Settings written before #1386 start with Pinned expanded.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "shelfControls": { "closeOnCopy": true } }"#).unwrap();
+        assert!(!Settings::load(dir.path()).shelf_controls.pinned_collapsed);
+
+        let collapsed = Settings {
+            shelf_controls: ShelfControls { pinned_collapsed: true, ..ShelfControls::default() },
+            ..Settings::default()
+        };
+        collapsed.save(dir.path()).unwrap();
+        assert!(Settings::load(dir.path()).shelf_controls.pinned_collapsed);
+
+        let expanded = Settings {
+            shelf_controls: ShelfControls { pinned_collapsed: false, ..ShelfControls::default() },
+            ..Settings::default()
+        };
+        expanded.save(dir.path()).unwrap();
+        assert!(!Settings::load(dir.path()).shelf_controls.pinned_collapsed);
     }
 
     #[test]

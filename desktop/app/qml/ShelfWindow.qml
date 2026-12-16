@@ -53,6 +53,27 @@ Window {
     property int autoCloseMs: Math.max(0, Number(controls.autoCloseSeconds) || 0) * 1000
     readonly property bool autoClosePending: autoCloseTimer.running
     readonly property bool showClipDevice: controls.showClipDevice !== false
+    readonly property bool pinnedCollapsed: Boolean(controls.pinnedCollapsed)
+    onPinnedCollapsedChanged: {
+        if (pinnedCollapsed) {
+            historyList.draggingId = ""
+            historyList.dropBeforeId = ""
+        }
+    }
+
+    function setPinnedCollapsed(collapsed) {
+        const nextValue = Boolean(collapsed)
+        if (nextValue === pinnedCollapsed)
+            return
+        pinnedBody.animateToggle = !Theme.reduceMotion
+        const next = Object.assign({}, controls)
+        next.pinnedCollapsed = nextValue
+        Preferences.saveShelfControls(JSON.stringify(next))
+    }
+
+    function togglePinnedCollapsed() {
+        setPinnedCollapsed(!pinnedCollapsed)
+    }
     onAutoCloseMsChanged: {
         if (!autoCloseTimer.running)
             return
@@ -183,7 +204,10 @@ Window {
     property bool keptByDrop: false
     property string filter: "all"
     property var selectedClip: null
-    readonly property bool canReorder: filter === "all" && search.query.length === 0
+    readonly property var visiblePinnedClips: filter === "files" ? [] : pinnedClips.filter(clipMatches)
+    readonly property var visibleRecentClips: filter === "files" ? [] : recentClips.filter(clipMatches)
+    readonly property var visibleLiveClips: filter === "files" || !liveClip ? [] : [liveClip].filter(clipMatches)
+    readonly property bool canReorder: visiblePinnedClips.length > 1
     readonly property var history: {
         try {
             return JSON.parse(AppController.clipboardHistory)
@@ -214,17 +238,22 @@ Window {
         if (filter === "files")
             return []
         const rows = []
-        for (const group of [
-            { title: qsTranslate("HomePage", "Pinned"), clips: pinnedClips },
-            { title: qsTranslate("AppsPage", "Recent"), clips: recentClips },
-            { title: qsTr("Current clipboard"), clips: liveClip ? [liveClip] : [] }
-        ]) {
-            const matching = group.clips.filter(clipMatches)
-            if (matching.length > 0) {
-                rows.push({ heading: group.title })
-                for (const clip of matching)
+        if (visiblePinnedClips.length > 0) {
+            rows.push({ heading: qsTranslate("HomePage", "Pinned") })
+            if (!pinnedCollapsed) {
+                for (const clip of visiblePinnedClips)
                     rows.push({ clip: clip })
             }
+        }
+        if (visibleRecentClips.length > 0) {
+            rows.push({ heading: qsTranslate("AppsPage", "Recent") })
+            for (const clip of visibleRecentClips)
+                rows.push({ clip: clip })
+        }
+        if (visibleLiveClips.length > 0) {
+            rows.push({ heading: qsTr("Current clipboard") })
+            for (const clip of visibleLiveClips)
+                rows.push({ clip: clip })
         }
         return rows
     }
@@ -355,15 +384,36 @@ Window {
         }
     }
 
+    // Maps a drop position among the currently visible pinned clips onto the
+    // single canonical pinned order, leaving hidden pins in their relative spots (#1393).
+    function movePinnedBeforeVisible(movedId, visibleBeforeId) {
+        const visible = visiblePinnedClips
+        const fromIndex = visible.findIndex(clip => clip.id === movedId)
+        if (fromIndex < 0)
+            return
+        const currentNext = visible[fromIndex + 1]
+        if (visibleBeforeId === (currentNext ? currentNext.id : ""))
+            return
+        if (visibleBeforeId.length > 0) {
+            AppController.movePinnedClipboardHistory(movedId, visibleBeforeId)
+            return
+        }
+        const lastVisible = visible[visible.length - 1]
+        const lastAllIndex = pinnedClips.findIndex(clip => clip.id === lastVisible.id)
+        const afterLast = lastAllIndex >= 0 ? pinnedClips[lastAllIndex + 1] : null
+        AppController.movePinnedClipboardHistory(movedId, afterLast ? afterLast.id : "")
+    }
+
     function moveClip(clipId, offset) {
-        const index = pinnedClips.findIndex(clip => clip.id === clipId)
+        const visible = visiblePinnedClips
+        const index = visible.findIndex(clip => clip.id === clipId)
         if (index < 0)
             return
         const destination = index + offset
-        if (destination < 0 || destination >= pinnedClips.length)
+        if (destination < 0 || destination >= visible.length)
             return
-        const before = pinnedClips[destination + (offset > 0 ? 1 : 0)]
-        AppController.movePinnedClipboardHistory(clipId, before ? before.id : "")
+        const before = visible[destination + (offset > 0 ? 1 : 0)]
+        movePinnedBeforeVisible(clipId, before ? before.id : "")
     }
 
     property bool justDropped: false
@@ -1272,25 +1322,23 @@ Window {
                             spacing: 6
                             visible: shelfWin.filter !== "files"
 
-                            // Only the unfiltered list exposes handles; all pinned clips then
-                            // have visible, stable drop positions.
+                            // Dragging works in any filter with 2+ visible pinned clips (#1393).
                             function beforeIdAt(y, movedId) {
-                                for (let i = 0; i < historyRepeater.count; i++) {
-                                    const row = historyRepeater.itemAt(i)
+                                for (let i = 0; i < pinnedRepeater.count; i++) {
+                                    const row = pinnedRepeater.itemAt(i)
                                     const clip = row ? row.clip : null
-                                    if (clip && clip.pinned && clip.id !== movedId && y < row.y + row.height / 2)
+                                    if (clip && clip.id !== movedId && y < row.y + row.height / 2)
                                         return clip.id
                                 }
                                 return ""
                             }
 
-                            Repeater {
-                                id: historyRepeater
-                                model: shelfWin.historyRows
-                                delegate: Item {
+                            Component {
+                                id: clipRowComponent
+                                Item {
                                     id: historyRow
                                     required property var modelData
-                                    readonly property var clip: modelData.clip || null
+                                    readonly property var clip: modelData
                                     readonly property string accessibleClipName: clip
                                         ? (clip.kind === "image" && clipDetails.text
                                             ? clipTitle.text + ", " + clipDetails.text : clipTitle.text)
@@ -1298,29 +1346,24 @@ Window {
                                         : ""
                                     readonly property bool dragTarget: Boolean(clip && clip.pinned && historyList.draggingId.length > 0
                                         && (clip.id === historyList.dropBeforeId
-                                            || (!historyList.dropBeforeId && shelfWin.pinnedClips.length > 0
-                                                && clip.id === shelfWin.pinnedClips[shelfWin.pinnedClips.length - 1].id)))
+                                            || (!historyList.dropBeforeId && shelfWin.visiblePinnedClips.length > 0
+                                                && clip.id === shelfWin.visiblePinnedClips[shelfWin.visiblePinnedClips.length - 1].id)))
                                     width: historyList.width
-                                    height: clip ? 54 : 23
-
-                                    Txt {
-                                        width: parent.width
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        visible: !historyRow.clip
-                                        role: "caption"
-                                        weight: 650
-                                        muted: true
-                                        text: historyRow.modelData.heading || ""
-                                    }
+                                    height: 54
 
                                     Rectangle {
                                         id: clipCard
                                         anchors.fill: parent
-                                        visible: Boolean(historyRow.clip)
                                         radius: Theme.radiusMd
                                         color: Theme.surfaceContainer
                                         border.width: pinDrag.active ? 2 : (Theme.graphite ? 1 : 0)
                                         border.color: pinDrag.active ? Theme.primary : Theme.outlineVariant
+
+                                        HoverHandler {
+                                            id: clipCardHover
+                                            cursorShape: historyList.draggingId.length > 0
+                                                ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                                        }
 
                                         Rectangle {
                                             visible: historyRow.dragTarget
@@ -1334,6 +1377,7 @@ Window {
 
                                         Item {
                                             id: reorderHandle
+                                            objectName: historyRow.clip ? ("shelfReorderHandle_" + historyRow.clip.id) : ""
                                             visible: Boolean(historyRow.clip && historyRow.clip.pinned && shelfWin.canReorder)
                                             width: visible ? 26 : 0
                                             anchors.left: parent.left
@@ -1345,14 +1389,24 @@ Window {
                                                 size: Theme.iconSm
                                                 color: Theme.surfaceContentVariant
                                             }
-                                            HoverHandler { cursorShape: Qt.SizeVerCursor }
+                                            PointHandler {
+                                                id: pinHold
+                                                acceptedButtons: Qt.LeftButton
+                                                target: null
+                                            }
+                                            HoverHandler {
+                                                id: reorderHover
+                                                objectName: historyRow.clip ? ("shelfReorderCursor_" + historyRow.clip.id) : ""
+                                                cursorShape: (pinHold.active || pinDrag.active || historyList.draggingId.length > 0)
+                                                    ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                                            }
                                             DragHandler {
                                                 id: pinDrag
                                                 target: null
                                                 xAxis.enabled: false
                                                 property bool cancelled: false
                                                 function updateDropPosition() {
-                                                    const y = reorderHandle.mapToItem(historyList, centroid.position).y
+                                                    const y = reorderHandle.mapToItem(pinnedColumn, centroid.position).y
                                                     historyList.dropBeforeId = historyList.beforeIdAt(y, historyList.draggingId)
                                                 }
                                                 onCentroidChanged: if (active) updateDropPosition()
@@ -1368,7 +1422,7 @@ Window {
                                                         historyList.draggingId = ""
                                                         historyList.dropBeforeId = ""
                                                         if (!cancelled && id)
-                                                            AppController.movePinnedClipboardHistory(id, before)
+                                                            shelfWin.movePinnedBeforeVisible(id, before)
                                                     }
                                                 }
                                             }
@@ -1453,7 +1507,14 @@ Window {
                                                         shelfWin.nativeDrag("clip", historyRow.clip.id, historyRow.clip.text)
                                                 }
                                             }
-                                            HoverHandler { cursorShape: Qt.OpenHandCursor }
+                                            HoverHandler {
+                                                id: clipHover
+                                                objectName: historyRow.clip
+                                                    ? ("shelfClipCursor_" + (historyRow.clip.id || "live"))
+                                                    : ""
+                                                cursorShape: historyList.draggingId.length > 0
+                                                    ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                                            }
                                         }
 
                                         Row {
@@ -1487,7 +1548,7 @@ Window {
                                                         return
                                                     const clip = historyRow.clip
                                                     shelfWin.selectedClip = clip
-                                                    const pinIndex = shelfWin.pinnedClips.findIndex(entry => entry.id === clip.id)
+                                                    const pinIndex = shelfWin.visiblePinnedClips.findIndex(entry => entry.id === clip.id)
                                                     const choices = [
                                                         { key: "send", label: qsTr("Send to %1").arg(shelfWin.targetPhoneName),
                                                             icon: Icons.send, enabled: Boolean(shelfWin.shelfData.hasDevice) }
@@ -1497,10 +1558,10 @@ Window {
                                                             : qsTranslate("HomePage", "Pin"), icon: Icons.pin })
                                                     if (clip.id && clip.kind === "text")
                                                         choices.push({ key: "edit", label: qsTr("Edit clip"), icon: Icons.edit })
-                                                    if (clip.pinned && shelfWin.canReorder && shelfWin.pinnedClips.length > 1) {
+                                                    if (clip.pinned && shelfWin.canReorder) {
                                                         choices.push({ key: "up", label: qsTranslate("RailDeviceStack", "Move up"), icon: Icons.chevronUp, enabled: pinIndex > 0 })
                                                         choices.push({ key: "down", label: qsTranslate("RailDeviceStack", "Move down"), icon: Icons.chevronDown,
-                                                            enabled: pinIndex + 1 < shelfWin.pinnedClips.length })
+                                                            enabled: pinIndex + 1 < shelfWin.visiblePinnedClips.length })
                                                     }
                                                     if (clip.id) {
                                                         choices.push({ separator: true })
@@ -1514,6 +1575,170 @@ Window {
                                         }
                                     }
                                 }
+                            }
+
+                            // Collapsible Pinned section (#1386): remembered across opens and restarts.
+                            Column {
+                                id: pinnedSection
+                                width: parent.width
+                                spacing: 0
+                                visible: shelfWin.visiblePinnedClips.length > 0
+
+                                Item {
+                                    id: pinnedHeader
+                                    objectName: "shelfPinnedHeader"
+                                    width: parent.width
+                                    height: 26
+                                    activeFocusOnTab: true
+
+                                    Accessible.role: Accessible.Button
+                                    Accessible.name: qsTranslate("HomePage", "Pinned")
+                                    Accessible.description: shelfWin.pinnedCollapsed
+                                        ? qsTr("Show pinned clips") : qsTr("Hide pinned clips")
+                                    Accessible.expandable: true
+                                    Accessible.expanded: !shelfWin.pinnedCollapsed
+                                    Accessible.onPressAction: shelfWin.togglePinnedCollapsed()
+
+                                    Keys.onPressed: (event) => {
+                                        const expandKey = LayoutMirroring.enabled ? Qt.Key_Left : Qt.Key_Right
+                                        const collapseKey = LayoutMirroring.enabled ? Qt.Key_Right : Qt.Key_Left
+                                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                                            shelfWin.togglePinnedCollapsed()
+                                            event.accepted = true
+                                        } else if (event.key === expandKey && shelfWin.pinnedCollapsed) {
+                                            shelfWin.setPinnedCollapsed(false)
+                                            event.accepted = true
+                                        } else if (event.key === collapseKey && !shelfWin.pinnedCollapsed) {
+                                            shelfWin.setPinnedCollapsed(true)
+                                            event.accepted = true
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        radius: Theme.radiusSm
+                                        color: pinnedHeaderHover.hovered
+                                            ? Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b,
+                                                      Theme.dark ? 0.08 : 0.05)
+                                            : "transparent"
+                                        border.width: Theme.focusVisible(pinnedHeader) ? 2 : 0
+                                        border.color: Theme.primary
+                                        Behavior on color {
+                                            enabled: !Theme.reduceMotion
+                                            ColorAnimation { duration: Theme.fadeFast }
+                                        }
+                                    }
+
+                                    Row {
+                                        anchors.left: parent.left
+                                        anchors.leftMargin: 2
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        spacing: 4
+
+                                        Txt {
+                                            objectName: "shelfPinnedTitle"
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            role: "caption"
+                                            weight: 650
+                                            muted: true
+                                            text: qsTranslate("HomePage", "Pinned")
+                                        }
+
+                                        Icon {
+                                            id: pinnedChevron
+                                            objectName: "shelfPinnedChevron"
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            size: Theme.iconXs
+                                            name: Icons.chevronDown
+                                            color: Theme.surfaceContentVariant
+                                            rotation: shelfWin.pinnedCollapsed
+                                                ? (LayoutMirroring.enabled ? 90 : -90)
+                                                : 0
+                                            Behavior on rotation {
+                                                enabled: !Theme.reduceMotion
+                                                NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic }
+                                            }
+                                        }
+                                    }
+
+                                    HoverHandler {
+                                        id: pinnedHeaderHover
+                                        cursorShape: historyList.draggingId.length > 0
+                                            ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                                    }
+                                    TapHandler {
+                                        onTapped: shelfWin.togglePinnedCollapsed()
+                                    }
+                                }
+
+                                Item {
+                                    id: pinnedBody
+                                    objectName: "shelfPinnedBody"
+                                    property bool animateToggle: false
+                                    width: parent.width
+                                    height: shelfWin.pinnedCollapsed ? 0 : pinnedColumn.implicitHeight
+                                    opacity: shelfWin.pinnedCollapsed ? 0 : 1
+                                    visible: height > 0
+                                    clip: shelfWin.pinnedCollapsed || height < pinnedColumn.implicitHeight
+
+                                    Behavior on height {
+                                        enabled: !Theme.reduceMotion && pinnedBody.animateToggle
+                                        NumberAnimation {
+                                            duration: Theme.fadeNormal
+                                            easing.type: Easing.OutCubic
+                                            onRunningChanged: if (!running) pinnedBody.animateToggle = false
+                                        }
+                                    }
+                                    Behavior on opacity {
+                                        enabled: !Theme.reduceMotion && pinnedBody.animateToggle
+                                        NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic }
+                                    }
+
+                                    Column {
+                                        id: pinnedColumn
+                                        width: parent.width
+                                        topPadding: 6
+                                        spacing: 6
+
+                                        Repeater {
+                                            id: pinnedRepeater
+                                            model: shelfWin.visiblePinnedClips
+                                            delegate: clipRowComponent
+                                        }
+                                    }
+                                }
+                            }
+
+                            Txt {
+                                width: parent.width
+                                height: 23
+                                verticalAlignment: Text.AlignVCenter
+                                visible: shelfWin.visibleRecentClips.length > 0
+                                role: "caption"
+                                weight: 650
+                                muted: true
+                                text: qsTranslate("AppsPage", "Recent")
+                            }
+
+                            Repeater {
+                                model: shelfWin.visibleRecentClips
+                                delegate: clipRowComponent
+                            }
+
+                            Txt {
+                                width: parent.width
+                                height: 23
+                                verticalAlignment: Text.AlignVCenter
+                                visible: shelfWin.visibleLiveClips.length > 0
+                                role: "caption"
+                                weight: 650
+                                muted: true
+                                text: qsTr("Current clipboard")
+                            }
+
+                            Repeater {
+                                model: shelfWin.visibleLiveClips
+                                delegate: clipRowComponent
                             }
 
                             Txt {
@@ -1980,6 +2205,17 @@ Window {
                         shelfWin.x = startX + startSize.width - shelfWin.width
                     shelfWin.height = Math.max(shelfWin.minimumHeight, Math.min(shelfWin.maximumHeight,
                         startSize.height + current.y - origin.y))
+                }
+            }
+
+            // Keep the closed-hand cursor across the whole Shelf while dragging a pinned clip (#1376).
+            Item {
+                anchors.fill: parent
+                z: 50
+                visible: historyList.draggingId.length > 0
+                HoverHandler {
+                    objectName: "shelfPinDragCursor"
+                    cursorShape: Qt.ClosedHandCursor
                 }
             }
 

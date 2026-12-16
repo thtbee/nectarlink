@@ -74,6 +74,22 @@ change things that need a step from you, and its notes say so.
 - **Share the PC's screen to the phone at 1440p and 90 fps.** The PC's screen on the phone now also
   offers 1440p, and 90 fps on phones whose screen runs at 90 Hz or more. The defaults stay as they
   were. Thanks to [@w-rakeeb](https://github.com/w-rakeeb) ([#1484](https://github.com/thtbee/nectarlink/pull/1484)).
+- **Reorder pinned clips in every Shelf filter.** Drag pinned clips by their handle, or use
+  **Move up** and **Move down**, in **Text**, **Links** and **Images** as well as **All**, keeping
+  one consistent pinned order across every view. Thanks to [@jed84](https://github.com/jed84) for
+  the idea ([#1393](https://github.com/thtbee/nectarlink/issues/1393)).
+- **Collapse and expand the Shelf's Pinned section.** Click the **Pinned** title or the chevron
+  beside it to fold pinned clips away and make more room for recent clips; the Shelf remembers
+  whether it is open or folded across reopens and restarts. Thanks to
+  [@jed84](https://github.com/jed84) for the idea
+  ([#1386](https://github.com/thtbee/nectarlink/issues/1386)).
+
+### Changed
+
+- **The Shelf uses pointing-hand and grab cursors for clips and pin handles.** Hovering over a clip
+  shows a pointing hand, hovering over a pinned clip's drag handle shows an open hand instead of a
+  resize arrow, and dragging it shows a closed hand. Thanks to [@jed84](https://github.com/jed84) for
+  the idea ([#1376](https://github.com/thtbee/nectarlink/issues/1376)).
 
 ### Changed
 

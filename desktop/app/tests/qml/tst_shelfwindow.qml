@@ -163,13 +163,16 @@ Item {
         function test_type_filters() {
             shelf.filter = "links"
             compare(rowIds(), ["#Recent", "r2"])
+            verify(!shelf.canReorder)
             shelf.filter = "images"
             compare(rowIds(), ["#Recent", "r3"])
+            verify(!shelf.canReorder)
             shelf.filter = "text"
             compare(rowIds(), ["#Pinned", "p1", "p2", "p3", "#Recent", "r1"])
-            verify(!shelf.canReorder)
+            verify(shelf.canReorder)
             shelf.filter = "files"
             compare(shelf.historyRows.length, 0)
+            verify(!shelf.canReorder)
         }
 
         function test_search_matches_text_and_hides_reordering() {
@@ -736,6 +739,180 @@ Item {
                 verify(textChip.selected && !allChip.selected)
                 verify(!Qt.colorEqual(textChip.color, allChip.color))
             }
+        }
+
+        // Clip items use the pointing hand cursor; pinned drag handles use open hand
+        // on hover and closed hand while held or dragging (#1376).
+        function test_clip_and_reorder_handle_cursors() {
+            const clipPreview = root.named(shelf, "shelfClipPreview_r1")
+            const handle = root.named(shelf, "shelfReorderHandle_p1")
+            verify(clipPreview && handle)
+            waitForRendering(handle)
+
+            const clipHover = findChild(clipPreview, "shelfClipCursor_r1")
+            const handleHover = findChild(handle, "shelfReorderCursor_p1")
+            const dragOverlay = findChild(shelf, "shelfPinDragCursor")
+            verify(clipHover && handleHover && dragOverlay)
+
+            compare(clipHover.cursorShape, Qt.PointingHandCursor)
+            compare(handleHover.cursorShape, Qt.OpenHandCursor)
+            verify(!dragOverlay.parent.visible)
+
+            // Holding and dragging the handle switches the cursor to ClosedHandCursor.
+            mousePress(handle, handle.width / 2, handle.height / 2, Qt.LeftButton)
+            tryCompare(handleHover, "cursorShape", Qt.ClosedHandCursor)
+            mouseMove(handle, handle.width / 2, handle.height / 2 + 40)
+            tryVerify(() => dragOverlay.parent.visible)
+            compare(dragOverlay.cursorShape, Qt.ClosedHandCursor)
+            compare(clipHover.cursorShape, Qt.ClosedHandCursor)
+            mouseRelease(handle, handle.width / 2, handle.height / 2 + 40, Qt.LeftButton)
+
+            tryCompare(handleHover, "cursorShape", Qt.OpenHandCursor)
+            compare(clipHover.cursorShape, Qt.PointingHandCursor)
+            verify(!dragOverlay.parent.visible)
+        }
+
+        // Drag-reordering and Move up/down work in every filter (Text, Links, Images)
+        // and keep one consistent pinned order without disturbing hidden pins (#1393).
+        function test_reorder_pinned_items_in_filtered_views() {
+            AppController.clipboardHistory = JSON.stringify([
+                root.clip("t1", "text one", { pinned: true }),
+                root.clip("l1", "https://one.example", { pinned: true }),
+                root.clip("i1", "", { kind: "image", pinned: true }),
+                root.clip("t2", "text two", { pinned: true }),
+                root.clip("l2", "https://two.example", { pinned: true }),
+                root.clip("t3", "text three", { pinned: true }),
+                root.clip("l3", "https://three.example", { pinned: true }),
+                root.clip("r1", "recent note")
+            ])
+
+            function applyMove(id, beforeId) {
+                const items = JSON.parse(AppController.clipboardHistory)
+                const from = items.findIndex(c => c.pinned && c.id === id)
+                if (from < 0)
+                    return
+                const moved = items.splice(from, 1)[0]
+                let to = beforeId
+                    ? items.findIndex(c => c.pinned && c.id === beforeId)
+                    : items.filter(c => c.pinned).length
+                if (to < 0)
+                    to = items.filter(c => c.pinned).length
+                items.splice(to, 0, moved)
+                AppController.clipboardHistory = JSON.stringify(items)
+            }
+
+            // Images has only 1 pin -> cannot reorder; Text and Links have 3 -> can reorder.
+            shelf.filter = "images"
+            verify(!shelf.canReorder)
+            shelf.filter = "text"
+            verify(shelf.canReorder)
+            const t1Handle = root.named(shelf, "shelfReorderHandle_t1")
+            verify(t1Handle && t1Handle.visible)
+
+            // Dropping in the item's own visible slot is a no-op (does not move past hidden l1).
+            AppController.shelfCalls = []
+            shelf.movePinnedBeforeVisible("t1", "t2")
+            compare(root.calls("movePinned").length, 0)
+
+            // Moving t1 after the last visible text pin (t3) lands right before trailing hidden l3.
+            shelf.movePinnedBeforeVisible("t1", "")
+            compare(root.calls("movePinned").map(c => c.args), [["t1", "l3"]])
+            applyMove("t1", "l3")
+            compare(rowIds(), ["#Pinned", "t2", "t3", "t1", "#Recent", "r1"])
+
+            // Hidden Links keep their exact order, and All reflects the single canonical order.
+            shelf.filter = "links"
+            verify(shelf.canReorder)
+            compare(rowIds(), ["#Pinned", "l1", "l2", "l3"])
+            shelf.filter = "all"
+            compare(rowIds(), ["#Pinned", "l1", "i1", "t2", "l2", "t3", "t1", "l3", "#Recent", "r1"])
+
+            // Move up/down in Links steps over hidden pins in one move.
+            shelf.filter = "links"
+            AppController.shelfCalls = []
+            shelf.moveClip("l1", 1)
+            compare(root.calls("movePinned").map(c => c.args), [["l1", "l3"]])
+            applyMove("l1", "l3")
+            compare(rowIds(), ["#Pinned", "l2", "l1", "l3"])
+
+            // Dragging l3 above l2 in Links reorders via the drag handle and updates All.
+            const l3Handle = root.named(shelf, "shelfReorderHandle_l3")
+            verify(l3Handle && l3Handle.visible)
+            waitForRendering(l3Handle)
+            AppController.shelfCalls = []
+            mousePress(l3Handle, l3Handle.width / 2, l3Handle.height / 2, Qt.LeftButton)
+            mouseMove(l3Handle, l3Handle.width / 2, l3Handle.height / 2 - 20)
+            mouseMove(l3Handle, l3Handle.width / 2, l3Handle.height / 2 - 135)
+            mouseRelease(l3Handle, l3Handle.width / 2, l3Handle.height / 2 - 135, Qt.LeftButton)
+            compare(root.calls("movePinned").map(c => c.args), [["l3", "l2"]])
+            applyMove("l3", "l2")
+            compare(rowIds(), ["#Pinned", "l3", "l2", "l1"])
+            shelf.filter = "all"
+            compare(rowIds(), ["#Pinned", "i1", "t2", "l3", "l2", "t3", "t1", "l1", "#Recent", "r1"])
+        }
+
+        // The Pinned section collapses and expands by clicking its title or chevron,
+        // remembers its state across Shelf reopens, never expands on hover, and
+        // respects reduced motion (#1386).
+        function test_pinned_section_collapses_persists_and_ignores_hover() {
+            const header = root.named(shelf, "shelfPinnedHeader")
+            const title = root.named(shelf, "shelfPinnedTitle")
+            const chevron = root.named(shelf, "shelfPinnedChevron")
+            const body = root.named(shelf, "shelfPinnedBody")
+            verify(header && title && chevron && body)
+            waitForRendering(header)
+
+            verify(!shelf.pinnedCollapsed, "expanded by default")
+            verify(body.visible && body.height > 0)
+            compare(chevron.rotation, 0)
+            compare(rowIds(), ["#Pinned", "p1", "p2", "p3", "#Recent", "r1", "r2", "r3"])
+
+            // Clicking the title collapses Pinned and persists in shelfControls.
+            mouseClick(title)
+            verify(shelf.pinnedCollapsed)
+            verify(JSON.parse(Preferences.shelfControls).pinnedCollapsed === true)
+            verify(!body.visible && body.height === 0)
+            compare(chevron.rotation, -90)
+            compare(rowIds(), ["#Pinned", "#Recent", "r1", "r2", "r3"])
+
+            // Hovering over the collapsed header does NOT expand it.
+            mouseMove(header, header.width / 2, header.height / 2)
+            wait(80)
+            verify(shelf.pinnedCollapsed)
+            verify(!body.visible && body.height === 0)
+
+            // Reopening the Shelf restores the collapsed state.
+            loader.active = false
+            loader.active = true
+            tryVerify(() => loader.item && loader.item.visible)
+            shelf.keepOpen = true
+            const reopenedHeader = root.named(shelf, "shelfPinnedHeader")
+            const reopenedChevron = root.named(shelf, "shelfPinnedChevron")
+            const reopenedBody = root.named(shelf, "shelfPinnedBody")
+            verify(reopenedHeader && reopenedChevron && reopenedBody)
+            waitForRendering(reopenedHeader)
+            verify(shelf.pinnedCollapsed)
+            verify(!reopenedBody.visible && reopenedBody.height === 0)
+            compare(reopenedChevron.rotation, -90)
+
+            // Clicking the chevron expands Pinned again and saves the expanded state.
+            mouseClick(reopenedChevron)
+            verify(!shelf.pinnedCollapsed)
+            verify(JSON.parse(Preferences.shelfControls).pinnedCollapsed === false)
+            verify(reopenedBody.visible && reopenedBody.height > 0)
+            compare(reopenedChevron.rotation, 0)
+            compare(rowIds(), ["#Pinned", "p1", "p2", "p3", "#Recent", "r1", "r2", "r3"])
+
+            // Keyboard activation (Space / Left / Right) toggles cleanly too.
+            reopenedHeader.forceActiveFocus()
+            keyClick(Qt.Key_Left)
+            verify(shelf.pinnedCollapsed)
+            keyClick(Qt.Key_Right)
+            verify(!shelf.pinnedCollapsed)
+            keyClick(Qt.Key_Space)
+            verify(shelf.pinnedCollapsed)
+            keyClick(Qt.Key_Return)
+            verify(!shelf.pinnedCollapsed)
         }
     }
 }
