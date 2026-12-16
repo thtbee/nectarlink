@@ -553,24 +553,19 @@ impl Session {
             })
     }
 
-    /// Whether iroh has a path selected other than the tunnel at `tunnel`, so
-    /// the session goes on without that tunnel.
+    /// Whether iroh can keep this session running without the tunnel at `tunnel`:
+    /// either a non-tunnel path is selected, or (when iroh has not marked any
+    /// path selected) the connection still has an open path other than `tunnel`.
     pub(crate) fn selected_path_avoids(&self, tunnel: std::net::SocketAddr) -> bool {
-        self.conn
-            .paths()
-            .iter()
-            .find(|p| p.is_selected())
-            .is_some_and(|p| !is_tunnel_path(p.remote_addr(), tunnel))
+        let paths = self.conn.paths();
+        paths_avoid_tunnel(paths.iter().map(|p| (is_tunnel_path(p.remote_addr(), tunnel), p.is_selected())))
     }
 
-    /// Whether iroh's selected path is the tunnel at `tunnel`. With none
-    /// selected it can't be told, and the answer is no.
+    /// Whether iroh's active path is the tunnel at `tunnel`: either `tunnel` is
+    /// selected, or no path is marked selected and `tunnel` is the only open path.
     pub(crate) fn selected_path_uses(&self, tunnel: std::net::SocketAddr) -> bool {
-        self.conn
-            .paths()
-            .iter()
-            .find(|p| p.is_selected())
-            .is_some_and(|p| is_tunnel_path(p.remote_addr(), tunnel))
+        let paths = self.conn.paths();
+        paths_use_tunnel(paths.iter().map(|p| (is_tunnel_path(p.remote_addr(), tunnel), p.is_selected())))
     }
 
     pub(crate) fn relay_url(&self) -> Option<iroh::RelayUrl> {
@@ -952,6 +947,47 @@ fn is_tunnel_path(addr: &iroh::TransportAddr, tunnel: std::net::SocketAddr) -> b
         }
         _ => false,
     }
+}
+
+/// Whether a connection's open paths avoid a tunnel: `true` if a non-tunnel
+/// path is selected, or if no path is marked selected and at least one open
+/// path is not the tunnel. Each item is `(is_tunnel, is_selected)`.
+///
+/// iroh 1.3 can report a non-empty path list with no selected entry on Windows
+/// after a local address change, or on the receiver after a second connection
+/// from the same peer (such as `Shared::probe_usb_tunnel`) shifts the
+/// per-remote selection to the tunnel and closes. Treating an unselected open
+/// LAN/relay path as avoiding the tunnel keeps that live session up instead of
+/// closing it and flashing offline.
+fn paths_avoid_tunnel(paths: impl IntoIterator<Item = (bool, bool)>) -> bool {
+    let mut has_other_path = false;
+    for (is_tunnel, is_selected) in paths {
+        if is_selected {
+            return !is_tunnel;
+        }
+        if !is_tunnel {
+            has_other_path = true;
+        }
+    }
+    has_other_path
+}
+
+/// Whether a connection's open paths run on a tunnel: `true` if the tunnel is
+/// selected, or if no path is marked selected and every open path is the
+/// tunnel. Each item is `(is_tunnel, is_selected)`.
+fn paths_use_tunnel(paths: impl IntoIterator<Item = (bool, bool)>) -> bool {
+    let mut saw_any = false;
+    let mut all_tunnel = true;
+    for (is_tunnel, is_selected) in paths {
+        saw_any = true;
+        if is_selected {
+            return is_tunnel;
+        }
+        if !is_tunnel {
+            all_tunnel = false;
+        }
+    }
+    saw_any && all_tunnel
 }
 
 fn direct_ip_addr(addr: &iroh::TransportAddr) -> Option<std::net::SocketAddr> {
@@ -1721,7 +1757,8 @@ mod tests {
         Gateway, address_kind, asks_when_unsure, bad_message_reply, encode_outgoing_into, gateway_at,
         is_background_rpc, is_current_gateway, is_lan_ip, is_lan_peer_ip, is_on_own_link, is_peer_router,
         is_private_lan_ip, is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip, is_tunnel_path, link_news,
-        outgoing_frame, path_changed, pcm_frame_ok, unsent_request_answer,
+        outgoing_frame, path_changed, paths_avoid_tunnel, paths_use_tunnel, pcm_frame_ok,
+        unsent_request_answer,
     };
     use crate::events::{ConnectionPath, LinkState};
     use std::net::{IpAddr, Ipv6Addr, SocketAddr};
@@ -1739,6 +1776,50 @@ mod tests {
         assert!(!is_tunnel_path(&ip("192.168.1.20:40100"), tunnel));
         let relay = iroh::TransportAddr::Relay("https://relay.example/".parse().unwrap());
         assert!(!is_tunnel_path(&relay, tunnel));
+    }
+
+    #[test]
+    fn paths_avoid_and_use_tunnel_handle_unselected_open_paths() {
+        let tunnel: SocketAddr = "127.0.0.1:40100".parse().unwrap();
+        let tunnel_v4 = iroh::TransportAddr::Ip(tunnel);
+        let tunnel_v6_mapped = iroh::TransportAddr::Ip("[::ffff:127.0.0.1]:40100".parse().unwrap());
+        let lan = iroh::TransportAddr::Ip("192.168.1.20:51234".parse().unwrap());
+        let relay = iroh::TransportAddr::Relay("https://relay.example/".parse().unwrap());
+        let avoids = |paths: &[(&iroh::TransportAddr, bool)]| {
+            paths_avoid_tunnel(paths.iter().map(|&(addr, selected)| (is_tunnel_path(addr, tunnel), selected)))
+        };
+        let uses = |paths: &[(&iroh::TransportAddr, bool)]| {
+            paths_use_tunnel(paths.iter().map(|&(addr, selected)| (is_tunnel_path(addr, tunnel), selected)))
+        };
+
+        // Selected non-tunnel path keeps the session.
+        assert!(avoids(&[(&lan, true)]));
+        assert!(!uses(&[(&lan, true)]));
+        assert!(avoids(&[(&lan, true), (&tunnel_v4, false)]));
+        assert!(!uses(&[(&lan, true), (&tunnel_v4, false)]));
+
+        // Non-empty open LAN or relay path with no selected entry (iroh 1.3 after
+        // a probe or Windows local address change) still avoids the tunnel.
+        assert!(avoids(&[(&lan, false)]));
+        assert!(!uses(&[(&lan, false)]));
+        assert!(avoids(&[(&relay, false)]));
+        assert!(avoids(&[(&tunnel_v4, false), (&lan, false)]));
+        assert!(!uses(&[(&tunnel_v4, false), (&lan, false)]));
+
+        // Dead tunnel only (selected or unselected) or empty paths do not avoid it,
+        // so real tunnel drops close promptly.
+        assert!(!avoids(&[(&tunnel_v4, true)]));
+        assert!(uses(&[(&tunnel_v4, true)]));
+        assert!(!avoids(&[(&tunnel_v4, false)]));
+        assert!(uses(&[(&tunnel_v4, false)]));
+        assert!(!avoids(&[(&tunnel_v6_mapped, false)]));
+        assert!(uses(&[(&tunnel_v6_mapped, false)]));
+        assert!(!avoids(&[]));
+        assert!(!uses(&[]));
+
+        // Explicitly selected tunnel path does not avoid it even with a backup path.
+        assert!(!avoids(&[(&tunnel_v4, true), (&lan, false)]));
+        assert!(uses(&[(&tunnel_v4, true), (&lan, false)]));
     }
 
     #[test]

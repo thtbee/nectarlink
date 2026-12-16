@@ -57,6 +57,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Unplugging a USB cable while on Wi-Fi keeps the connection up.** The phone could briefly drop
+  offline when the cable was unplugged even though the Wi-Fi link was still open.
 - **The Mac virtual camera shows the phone's video, full-frame in portrait.** NectarLink Webcam on a
   Mac stayed on its idle screen in other apps, and a portrait phone showed as a narrow strip.
   Frames now go straight to the camera, and it turns portrait when the phone is upright. If you set
