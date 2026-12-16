@@ -2384,14 +2384,20 @@ Item {
                                 width: parent.width
                                 Divider { width: parent.width }
                                 ListRow {
+                                    objectName: "syncRuleRow:" + syncRuleDelegate.rule.id
                                     width: parent.width
                                     iconPath: StrokeIcons.folder
                                     title: syncRuleDelegate.rule.phoneFolder + (syncRuleDelegate.rule.mode === "two_way" ? " ⇄ " : syncRuleDelegate.rule.mode === "one_way_pc_to_phone" ? " ← " : " → ") + syncRuleDelegate.rule.pcFolder
-                                    description: syncRuleDelegate.rule.mode === "two_way" && syncRuleDelegate.rule.removeDeleted ? qsTr("Two-way sync · conflict copies kept · deletions go across")
+                                    readonly property string baseDescription: syncRuleDelegate.rule.mode === "two_way" && syncRuleDelegate.rule.removeDeleted ? qsTr("Two-way sync · conflict copies kept · deletions go across")
                                         : syncRuleDelegate.rule.mode === "two_way" ? qsTr("Two-way sync · conflict copies kept")
                                         : syncRuleDelegate.rule.mode === "one_way_pc_to_phone" ? qsTr("One-way · PC to phone")
                                         : syncRuleDelegate.rule.removeDeleted ? qsTr("One-way · phone to PC · removes files deleted on the phone")
                                         : qsTr("One-way · phone to PC")
+                                    readonly property int ignoreCount: (syncRuleDelegate.rule.ignorePatterns || []).filter(p => String(p).trim().length > 0 && !String(p).trim().startsWith("#")).length
+                                    readonly property bool includesDotfiles: Boolean(syncRuleDelegate.rule.includeDotfiles)
+                                    description: baseDescription
+                                        + (ignoreCount > 0 ? " · " + qsTr("%1 ignore pattern(s)").arg(ignoreCount) : "")
+                                        + (includesDotfiles ? " · " + qsTr("dotfiles included") : "")
                                     Row {
                                         spacing: 8
                                         Button {
@@ -6937,6 +6943,43 @@ Item {
         property bool keepNames: true
         property string mode: "one_way_phone_to_pc"
         property bool removeDeleted: false
+        property string ignorePatternsText: ""
+        property bool includeDotfiles: false
+        readonly property string ignoreError: ignorePatternsText.trim().length > 0
+            ? Preferences.validateIgnorePatterns(ignorePatternsText)
+            : ""
+        readonly property var ignorePresets: [
+            { id: "build", label: qsTr("Build output"), patterns: ["build/", "dist/", "out/", "target/", "node_modules/", "__pycache__/"] },
+            { id: "temp", label: qsTr("Temp and caches"), patterns: ["*.tmp", "*.temp", "*.bak", "*.swp", "*.cache", "*.log"] },
+            { id: "os", label: qsTr("OS junk"), patterns: ["Thumbs.db", "desktop.ini", ".DS_Store", "._*"] },
+            { id: "vcs", label: qsTr("Version control"), patterns: [".git/", ".svn/", ".hg/"] }
+        ]
+        function ignoreLines() {
+            return ignorePatternsText.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0)
+        }
+        function hasPreset(patterns) {
+            const existing = ignoreLines()
+            return patterns.every(p => existing.indexOf(p) >= 0)
+        }
+        function togglePreset(patterns) {
+            const lines = ignorePatternsText.split(/\r?\n/).map(l => l.replace(/\r$/, ""))
+            if (hasPreset(patterns)) {
+                const kept = lines.filter(l => patterns.indexOf(l.trim()) < 0 && l.trim().length > 0)
+                setIgnorePatternsText(kept.join("\n"))
+            } else {
+                const existing = ignoreLines()
+                const base = lines.filter(l => l.trim().length > 0)
+                for (const p of patterns) {
+                    if (existing.indexOf(p) < 0) base.push(p)
+                }
+                setIgnorePatternsText(base.join("\n"))
+            }
+        }
+        function setIgnorePatternsText(text) {
+            ignorePatternsText = text
+            if (ignorePatternsInput.text !== text)
+                ignorePatternsInput.text = text
+        }
         readonly property var common: ["DCIM/Camera", "Pictures/Screenshots", "Download", "Documents", "Music", "Movies", "Recordings"]
         // The chips: the common folders, then any other picked (browsed to,
         // or the rule's own when editing), so each picked folder shows.
@@ -6963,6 +7006,7 @@ Item {
         readonly property bool ready: phoneFolders.length > 0
             && phoneFolders.every(f => pcFolderFor(f).length > 0)
             && (editId.length > 0 ? phoneFolders.length === 1 : true)
+            && ignoreError.length === 0
         cardWidth: 480
 
         function openFor(id) {
@@ -6971,6 +7015,8 @@ Item {
             editId = ""
             mode = "one_way_phone_to_pc"
             removeDeleted = false
+            setIgnorePatternsText("")
+            includeDotfiles = false
             pcBase = ""
             keepNames = true
             picked = ["DCIM/Camera"]
@@ -6984,6 +7030,8 @@ Item {
             editId = rule.id
             mode = rule.mode
             removeDeleted = Boolean(rule.removeDeleted)
+            setIgnorePatternsText((rule.ignorePatterns || []).join("\n"))
+            includeDotfiles = Boolean(rule.includeDotfiles)
             picked = [rule.phoneFolder]
             typed = ""
             phoneFolderInput.text = ""
@@ -7201,11 +7249,104 @@ Item {
                 }
             }
 
+            Txt { text: qsTr("Ignore patterns"); role: "label" }
+            Txt {
+                width: parent.width
+                wrapMode: Text.WordWrap
+                role: "caption"
+                muted: true
+                text: qsTr("One gitignore-style pattern per line, relative to this folder (e.g. build/, *.tmp, !keep.me). Ignored files stop syncing and are never deleted.")
+            }
+            Flow {
+                width: parent.width
+                spacing: 6
+                Repeater {
+                    model: sheet.ignorePresets
+                    delegate: Chip {
+                        required property var modelData
+                        objectName: "folderSyncPreset:" + modelData.id
+                        text: modelData.label
+                        interactive: true
+                        selected: sheet.hasPreset(modelData.patterns)
+                        onClicked: sheet.togglePreset(modelData.patterns)
+                    }
+                }
+            }
+            Rectangle {
+                width: parent.width
+                height: 96
+                radius: Theme.radiusMd
+                color: Theme.surfaceContainerHighest
+                border.width: ignorePatternsInput.activeFocus || sheet.ignoreError.length > 0 ? 2 : 1
+                border.color: sheet.ignoreError.length > 0 ? Theme.error
+                    : ignorePatternsInput.activeFocus ? Theme.primary : Theme.outlineVariant
+                Flickable {
+                    id: ignoreFlick
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    contentWidth: width
+                    contentHeight: Math.max(height, ignorePatternsInput.implicitHeight)
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollRail { flick: ignoreFlick; parent: ignoreFlick }
+                    TextEdit {
+                        id: ignorePatternsInput
+                        objectName: "folderSyncIgnoreInput"
+                        width: ignoreFlick.width
+                        height: Math.max(ignoreFlick.height, implicitHeight)
+                        color: Theme.surfaceContent
+                        selectionColor: Theme.primaryContainer
+                        selectedTextColor: Theme.primaryContainerContent
+                        font.family: Theme.fontMono
+                        font.pixelSize: Theme.textPx(13)
+                        renderType: Theme.textRenderType
+                        textFormat: TextEdit.PlainText
+                        wrapMode: TextEdit.Wrap
+                        selectByMouse: true
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.EditableText
+                        Accessible.name: qsTr("Ignore patterns")
+                        onTextChanged: if (sheet.ignorePatternsText !== text) sheet.ignorePatternsText = text
+                        Txt {
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            visible: Theme.hintShown(ignorePatternsInput)
+                            role: "body"
+                            muted: true
+                            text: "build/\n*.tmp\n!.env"
+                        }
+                    }
+                }
+            }
+            Txt {
+                objectName: "folderSyncIgnoreError"
+                width: parent.width
+                visible: sheet.ignoreError.length > 0
+                wrapMode: Text.WordWrap
+                role: "caption"
+                color: Theme.error
+                text: sheet.ignoreError
+            }
+
+            ListRow {
+                width: parent.width
+                title: qsTr("Include dotfiles")
+                description: qsTr("Sync files and folders whose names start with a dot, such as .env or .config. When off, you can still include specific dotfiles with ! patterns above (e.g. !.env).")
+                Toggle {
+                    objectName: "folderSyncIncludeDotfiles"
+                    label: qsTr("Include dotfiles")
+                    checked: sheet.includeDotfiles
+                    onToggled: (on) => sheet.includeDotfiles = on
+                }
+            }
+
             Row {
                 anchors.right: parent.right
                 spacing: 10
                     Button { variant: "text"; text: qsTr("Cancel"); onClicked: sheet.close() }
                 Button {
+                        objectName: "folderSyncSave"
                         text: sheet.editId.length > 0 ? qsTr("Save")
                             : sheet.phoneFolders.length > 1 ? qsTr("Add %1 folders").arg(sheet.phoneFolders.length)
                         : qsTr("Add")
@@ -7214,11 +7355,13 @@ Item {
                         if (sheet.editId.length > 0) {
                             const folder = sheet.phoneFolders[0]
                             Preferences.updateFolderSyncRule(sheet.editId, folder, sheet.pcFolderFor(folder),
-                                                             sheet.mode, sheet.removeDeleted)
+                                                             sheet.mode, sheet.removeDeleted,
+                                                             sheet.ignorePatternsText, sheet.includeDotfiles)
                         } else {
                             for (const folder of sheet.phoneFolders)
                                 Preferences.addFolderSyncRule(sheet.phoneId, folder, sheet.pcFolderFor(folder),
-                                                              sheet.mode, sheet.removeDeleted)
+                                                              sheet.mode, sheet.removeDeleted,
+                                                              sheet.ignorePatternsText, sheet.includeDotfiles)
                         }
                         sheet.close()
                     }

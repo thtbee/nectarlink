@@ -40,6 +40,246 @@ pub struct FolderSyncRule {
     /// Not for PC to phone.
     #[serde(default)]
     pub remove_deleted: bool,
+    /// Gitignore-style patterns (relative to the synced folder root) to skip on
+    /// both the phone and PC. Negation (`!pattern`) re-includes matching paths,
+    /// including specific dotfiles when [`include_dotfiles`](Self::include_dotfiles)
+    /// is false.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ignore_patterns: Vec<String>,
+    /// Sync dot-prefixed files and folders (such as `.env` or `.config`) unless
+    /// excluded by [`ignore_patterns`](Self::ignore_patterns). Off by default,
+    /// matching earlier releases.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub include_dotfiles: bool,
+}
+
+impl FolderSyncRule {
+    /// Compiles this rule's ignore patterns and dotfile setting into a matcher
+    /// evaluated identically on both the phone and PC listings.
+    pub fn ignore_matcher(&self) -> IgnoreMatcher {
+        IgnoreMatcher::new(&self.ignore_patterns, self.include_dotfiles)
+    }
+}
+
+/// Maximum number of ignore pattern lines stored per folder sync rule.
+pub const MAX_IGNORE_PATTERNS: usize = 500;
+/// Maximum byte length of a single ignore pattern line.
+pub const MAX_IGNORE_PATTERN_BYTES: usize = 512;
+
+/// Splits a multiline ignore-pattern string into saved pattern lines.
+/// Blank lines are dropped; `#` comments and pattern order are preserved.
+pub fn parse_ignore_patterns(raw: &str) -> Vec<String> {
+    raw.lines()
+        .map(|line| line.trim_end_matches('\r'))
+        .filter(|line| !line.trim().is_empty())
+        .take(MAX_IGNORE_PATTERNS)
+        .map(|line| {
+            if line.len() <= MAX_IGNORE_PATTERN_BYTES {
+                line.to_owned()
+            } else {
+                let mut end = MAX_IGNORE_PATTERN_BYTES;
+                while end > 0 && !line.is_char_boundary(end) {
+                    end -= 1;
+                }
+                line[..end].to_owned()
+            }
+        })
+        .collect()
+}
+
+/// Validates a multiline ignore-pattern string with `ignore::gitignore`,
+/// returning `(1-based line number, message)` for the first invalid pattern.
+pub fn validate_ignore_patterns(raw: &str) -> Option<(usize, String)> {
+    let mut builder = ignore::gitignore::GitignoreBuilder::new("");
+    let _ = builder.case_insensitive(cfg!(windows));
+    builder.allow_unclosed_class(false);
+    for (idx, raw_line) in raw.lines().enumerate() {
+        let line = raw_line.trim_end_matches('\r');
+        if line.trim().is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if let Err(err) = builder.add_line(None, line) {
+            return Some((idx + 1, err.to_string()));
+        }
+    }
+    if let Err(err) = builder.build() {
+        return Some((1, err.to_string()));
+    }
+    None
+}
+
+/// Names owned by NectarLink itself that are never synced regardless of user
+/// ignore patterns or `include_dotfiles`.
+fn is_internal_sync_name(name: &str) -> bool {
+    name.starts_with(".nectarlink")
+        || name.ends_with(".nectarlink.part")
+        || name.ends_with(".nectarlink-part")
+        || name.contains(" (conflict-")
+}
+
+/// Collects literal ancestor directory prefixes that contain a dot-prefixed
+/// segment from a negated (`!`) pattern, e.g. `!.config/settings.json` records
+/// `.config` so traversal enters `.config` without descending into unrelated
+/// dot-directories such as `.git`.
+fn collect_dot_ancestors(pattern: &str, case_insensitive: bool, out: &mut HashSet<String>) {
+    let trimmed = pattern.trim_start_matches('/').trim_end_matches('/');
+    let parts: Vec<&str> = trimmed.split('/').filter(|p| !p.is_empty()).collect();
+    if parts.len() < 2 {
+        return;
+    }
+    let mut prefix = String::new();
+    let mut saw_dot = false;
+    for part in &parts[..parts.len() - 1] {
+        if part.contains(['*', '?', '[', ']']) {
+            break;
+        }
+        if !prefix.is_empty() {
+            prefix.push('/');
+        }
+        prefix.push_str(part);
+        if part.starts_with('.') {
+            saw_dot = true;
+        }
+        if saw_dot {
+            let key = if case_insensitive { sync_key(&prefix) } else { prefix.clone() };
+            out.insert(key);
+        }
+    }
+}
+
+/// Compiled per-folder ignore and dotfile rules evaluated identically on both
+/// the phone and PC listings.
+#[derive(Debug, Clone)]
+pub struct IgnoreMatcher {
+    user: ignore::gitignore::Gitignore,
+    include_dotfiles: bool,
+    case_insensitive: bool,
+    whitelisted_dot_ancestors: HashSet<String>,
+}
+
+impl Default for IgnoreMatcher {
+    fn default() -> Self {
+        Self::new(&[], false)
+    }
+}
+
+impl IgnoreMatcher {
+    /// Builds a matcher using platform case sensitivity (`true` on Windows).
+    pub fn new(patterns: &[String], include_dotfiles: bool) -> Self {
+        Self::with_case_insensitive(patterns, include_dotfiles, cfg!(windows))
+    }
+
+    /// Builds a matcher with explicit case sensitivity.
+    pub fn with_case_insensitive(
+        patterns: &[String],
+        include_dotfiles: bool,
+        case_insensitive: bool,
+    ) -> Self {
+        let mut builder = ignore::gitignore::GitignoreBuilder::new("");
+        let _ = builder.case_insensitive(case_insensitive);
+        builder.allow_unclosed_class(false);
+        let mut whitelisted_dot_ancestors = HashSet::new();
+        for raw in patterns {
+            let line = raw.trim_end_matches('\r');
+            if line.trim().is_empty() || line.starts_with('#') {
+                continue;
+            }
+            if builder.add_line(None, line).is_ok()
+                && !include_dotfiles
+                && let Some(rest) = line.strip_prefix('!')
+            {
+                collect_dot_ancestors(rest, case_insensitive, &mut whitelisted_dot_ancestors);
+            }
+        }
+        let user = builder.build().unwrap_or_else(|_| ignore::gitignore::Gitignore::empty());
+        Self { user, include_dotfiles, case_insensitive, whitelisted_dot_ancestors }
+    }
+
+    /// Whether `rel_path` (slash-separated, relative to the synced folder root)
+    /// is excluded from synchronization.
+    pub fn is_ignored(&self, rel_path: &str, is_dir: bool) -> bool {
+        let parts: Vec<&str> = rel_path.split('/').filter(|p| !p.is_empty()).collect();
+        if parts.is_empty() {
+            return false;
+        }
+        // Gitignore invariant: once a user ignore rule excludes an ancestor
+        // directory (such as `build/` or `.git/`), nothing inside it can be
+        // re-included by a later `!` rule.
+        let mut prefix = String::new();
+        for part in &parts[..parts.len() - 1] {
+            if !prefix.is_empty() {
+                prefix.push('/');
+            }
+            prefix.push_str(part);
+            if self.user.matched(Path::new(&prefix), true).is_ignore() {
+                return true;
+            }
+        }
+        match self.user.matched(Path::new(rel_path), is_dir) {
+            ignore::Match::Ignore(_) => return true,
+            ignore::Match::Whitelist(_) => return false,
+            ignore::Match::None => {}
+        }
+        if self.include_dotfiles {
+            return false;
+        }
+        // Default dotfile rule: skip any dot-prefixed component unless that
+        // component (or the full path above) was explicitly whitelisted with `!`.
+        prefix.clear();
+        for (idx, part) in parts.iter().enumerate() {
+            if !prefix.is_empty() {
+                prefix.push('/');
+            }
+            prefix.push_str(part);
+            if part.starts_with('.') {
+                let seg_is_dir = is_dir || idx + 1 < parts.len();
+                if !self.user.matched(Path::new(&prefix), seg_is_dir).is_whitelist() {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    /// Whether directory traversal should descend into `rel_dir`.
+    /// Directories matched by a user ignore pattern (such as `build/` or `.git/`)
+    /// are pruned immediately; a dot-directory excluded only by the default
+    /// dotfile rule is entered only when a `!` pattern targets a path inside it.
+    pub fn should_descend_dir(&self, rel_dir: &str) -> bool {
+        if self.user.matched_path_or_any_parents(Path::new(rel_dir), true).is_ignore() {
+            return false;
+        }
+        if !self.is_ignored(rel_dir, true) {
+            return true;
+        }
+        let key = if self.case_insensitive { sync_key(rel_dir) } else { rel_dir.to_owned() };
+        self.whitelisted_dot_ancestors.contains(&key)
+    }
+}
+
+/// Sync keys of files and pruned directories excluded by [`IgnoreMatcher`] during
+/// a scan, so newly-ignored entries stop syncing without ever being deleted on
+/// the other side (even when casing differs across filesystems).
+#[derive(Debug, Default, Clone)]
+struct IgnoredEntries {
+    files: HashSet<String>,
+    dirs: HashSet<String>,
+}
+
+impl IgnoredEntries {
+    fn extend(&mut self, other: Self) {
+        self.files.extend(other.files);
+        self.dirs.extend(other.dirs);
+    }
+
+    fn covers_key(&self, key: &str, matcher: &IgnoreMatcher) -> bool {
+        if self.files.contains(key) || matcher.is_ignored(key, false) {
+            return true;
+        }
+        self.dirs
+            .iter()
+            .any(|dir| key == dir || key.strip_prefix(dir.as_str()).is_some_and(|rest| rest.starts_with('/')))
+    }
 }
 
 pub const MODE_PHONE_TO_PC: &str = "one_way_phone_to_pc";
@@ -521,6 +761,26 @@ fn filter_symlink_baseline(last_synced: &Baseline, skipped_symlinks: &[String]) 
         .collect()
 }
 
+fn filter_ignored_actions(
+    actions: Vec<SyncAction>,
+    ignored: &IgnoredEntries,
+    matcher: &IgnoreMatcher,
+) -> Vec<SyncAction> {
+    actions.into_iter().filter(|action| !ignored.covers_key(&action.key(), matcher)).collect()
+}
+
+fn filter_ignored_baseline(
+    last_synced: &Baseline,
+    ignored: &IgnoredEntries,
+    matcher: &IgnoreMatcher,
+) -> Baseline {
+    last_synced
+        .iter()
+        .filter(|(key, _)| !ignored.covers_key(key, matcher))
+        .map(|(key, synced)| (key.clone(), *synced))
+        .collect()
+}
+
 /// Prunes baseline entries gone from both sides and records files currently in
 /// sync across phone and PC. A file whose copies don't look alike keeps what
 /// was recorded: its dates may differ for good (see [`Synced`]). An
@@ -742,24 +1002,41 @@ pub const MAX_SUBFOLDER_DEPTH: usize = 3;
 
 const STREAM_CHUNK_SIZE: usize = 64 * 1024;
 
+#[cfg(test)]
 fn read_pc_entries(dir: &Path) -> Vec<SyncEntry> {
-    read_pc_entries_with_symlinks(dir).0
+    read_pc_entries_filtered(dir, &IgnoreMatcher::default())
 }
 
+fn read_pc_entries_filtered(dir: &Path, matcher: &IgnoreMatcher) -> Vec<SyncEntry> {
+    read_pc_entries_with_filter(dir, matcher).0
+}
+
+#[cfg(test)]
 fn read_pc_entries_with_symlinks(dir: &Path) -> (Vec<SyncEntry>, Vec<String>) {
+    let (entries, symlinks, _) = read_pc_entries_with_filter(dir, &IgnoreMatcher::default());
+    (entries, symlinks)
+}
+
+fn read_pc_entries_with_filter(
+    dir: &Path,
+    matcher: &IgnoreMatcher,
+) -> (Vec<SyncEntry>, Vec<String>, IgnoredEntries) {
     let mut out = Vec::new();
     let mut skipped_symlinks = Vec::new();
-    read_pc_entries_inner(dir, "", 0, &mut out, &mut skipped_symlinks);
+    let mut ignored = IgnoredEntries::default();
+    read_pc_entries_inner(dir, "", 0, matcher, &mut out, &mut skipped_symlinks, &mut ignored);
     out.sort_by(|a, b| a.rel_path.cmp(&b.rel_path));
-    (out, skipped_symlinks)
+    (out, skipped_symlinks, ignored)
 }
 
 fn read_pc_entries_inner(
     dir: &Path,
     prefix: &str,
     depth: usize,
+    matcher: &IgnoreMatcher,
     out: &mut Vec<SyncEntry>,
     skipped_symlinks: &mut Vec<String>,
+    ignored: &mut IgnoredEntries,
 ) {
     let Ok(rd) = std::fs::read_dir(dir) else {
         return;
@@ -768,7 +1045,7 @@ fn read_pc_entries_inner(
         let Ok(name) = item.file_name().into_string() else {
             continue;
         };
-        if name.starts_with('.') || name.ends_with(".nectarlink.part") || name.contains(" (conflict-") {
+        if is_internal_sync_name(&name) {
             continue;
         }
         let Ok(ft) = item.file_type() else {
@@ -786,12 +1063,28 @@ fn read_pc_entries_inner(
             continue;
         }
         if ft.is_dir() {
-            if depth < MAX_SUBFOLDER_DEPTH {
-                read_pc_entries_inner(&item.path(), &rel_path, depth + 1, out, skipped_symlinks);
+            if matcher.should_descend_dir(&rel_path) {
+                if depth < MAX_SUBFOLDER_DEPTH {
+                    read_pc_entries_inner(
+                        &item.path(),
+                        &rel_path,
+                        depth + 1,
+                        matcher,
+                        out,
+                        skipped_symlinks,
+                        ignored,
+                    );
+                }
+            } else {
+                ignored.dirs.insert(sync_key(&rel_path));
             }
             continue;
         }
         if !ft.is_file() {
+            continue;
+        }
+        if matcher.is_ignored(&rel_path, false) {
+            ignored.files.insert(sync_key(&rel_path));
             continue;
         }
         out.push(SyncEntry { rel_path, size: meta.len(), modified_ms: mtime_ms(&meta) });
@@ -975,14 +1268,17 @@ fn storable_here(name: &str) -> bool {
     !cfg!(windows) || nectarlink_core::storable_name(name) == name
 }
 
-/// A phone folder's files, and whether all of its subfolders could be read.
+/// A phone folder's files, whether all non-ignored subfolders could be read,
+/// and the sync keys skipped by `matcher`.
 async fn list_phone_entries(
     node: &Node,
     peer: DeviceId,
     base_folder: &str,
-) -> nectarlink_core::Result<(Vec<SyncEntry>, bool)> {
+    matcher: &IgnoreMatcher,
+) -> nectarlink_core::Result<(Vec<SyncEntry>, bool, IgnoredEntries)> {
     let mut complete = true;
     let mut out = Vec::new();
+    let mut ignored = IgnoredEntries::default();
     let mut queue = std::collections::VecDeque::new();
     queue.push_back((String::new(), 0usize));
 
@@ -997,19 +1293,21 @@ async fn list_phone_entries(
             }
         };
         for entry in entries {
-            if entry.name.starts_with('.')
-                || entry.name.ends_with(".nectarlink.part")
-                || entry.name.contains(" (conflict-")
-                || !storable_here(&entry.name)
-            {
+            if is_internal_sync_name(&entry.name) || !storable_here(&entry.name) {
                 continue;
             }
             let rel_path =
                 if rel_dir.is_empty() { entry.name.clone() } else { format!("{rel_dir}/{}", entry.name) };
             if entry.is_dir {
-                if depth < MAX_SUBFOLDER_DEPTH {
-                    queue.push_back((rel_path, depth + 1));
+                if matcher.should_descend_dir(&rel_path) {
+                    if depth < MAX_SUBFOLDER_DEPTH {
+                        queue.push_back((rel_path, depth + 1));
+                    }
+                } else {
+                    ignored.dirs.insert(sync_key(&rel_path));
                 }
+            } else if matcher.is_ignored(&rel_path, false) {
+                ignored.files.insert(sync_key(&rel_path));
             } else {
                 out.push(SyncEntry { rel_path, size: entry.size, modified_ms: entry.modified });
             }
@@ -1017,7 +1315,7 @@ async fn list_phone_entries(
     }
 
     out.sort_by(|a, b| a.rel_path.cmp(&b.rel_path));
-    Ok((out, complete))
+    Ok((out, complete, ignored))
 }
 
 fn temp_part_path(dest: &Path) -> Option<PathBuf> {
@@ -1600,6 +1898,207 @@ fn note_ambiguous(rule: &str, count: usize) {
     }
 }
 
+/// Executes one sync pass for a single [`FolderSyncRule`].
+///
+/// Both the phone listing (`storage.list`) and the PC scan are filtered by the
+/// same compiled [`IgnoreMatcher`]. Files that match an ignore pattern stop
+/// syncing and are stripped from the removal baseline so newly-ignored files
+/// stay on both sides and are never deleted.
+#[allow(clippy::too_many_arguments)]
+async fn sync_rule_pass<FAllow, FProgress>(
+    node: &Node,
+    peer: DeviceId,
+    rule: &FolderSyncRule,
+    pc_dir: &Path,
+    phone_folder: &str,
+    last_synced: Baseline,
+    pc_hostname: &str,
+    retry_failed: bool,
+    allow_continue: FAllow,
+    mut on_progress: FProgress,
+    remove_pc_file: fn(&Path) -> Result<(), String>,
+) -> (SyncReport, Option<Baseline>)
+where
+    FAllow: Fn() -> bool,
+    FProgress: FnMut(usize, usize, bool),
+{
+    let mut report = SyncReport::default();
+    let matcher = rule.ignore_matcher();
+    let (phone_files, listed_all, mut ignored) =
+        match list_phone_entries(node, peer, phone_folder, &matcher).await {
+            Ok(listed) => listed,
+            Err(nectarlink_core::Error::Denied) => {
+                report.refused += 1;
+                return (report, None);
+            }
+            Err(err) => {
+                // A warning: it's what the "Couldn't read the folder" message rests on (#1166).
+                tracing::warn!(rule = %rule.id, %err, "can't list the phone folder");
+                report.unreadable += 1;
+                return (report, None);
+            }
+        };
+    let Ok((pc_files, skipped_symlinks, pc_ignored)) = tokio::task::spawn_blocking({
+        let pc_dir = pc_dir.to_path_buf();
+        let matcher = matcher.clone();
+        move || read_pc_entries_with_filter(&pc_dir, &matcher)
+    })
+    .await
+    else {
+        report.unreadable += 1;
+        return (report, None);
+    };
+    ignored.extend(pc_ignored);
+
+    let actions = plan_two_way_sync(&phone_files, &pc_files, &last_synced, &rule.mode, pc_hostname);
+    // Skipped symlinks and ignored entries aren't deletions on either side and
+    // must neither cause removals nor inflate the `too_many_removals` threshold.
+    let removal_baseline = filter_ignored_baseline(
+        &filter_symlink_baseline(&last_synced, &skipped_symlinks),
+        &ignored,
+        &matcher,
+    );
+    // A subfolder that couldn't be read would look like its files were removed.
+    let (removals, phone_removals) = if !rule.remove_deleted || !listed_all {
+        (Vec::new(), Vec::new())
+    } else if rule.mode == MODE_TWO_WAY {
+        plan_two_way_removals(&phone_files, &pc_files, &removal_baseline)
+    } else if rule.mode == MODE_PHONE_TO_PC {
+        let removals = plan_removals(&phone_files, &pc_files, &removal_baseline);
+        if too_many_removals(removals.len(), removal_baseline.len()) {
+            (Vec::new(), Vec::new())
+        } else {
+            (removals, Vec::new())
+        }
+    } else {
+        (Vec::new(), Vec::new())
+    };
+    // What's being removed isn't copied back from the side it's leaving, and
+    // entries skipped by symlinks or ignore rules are never copied either.
+    let actions = filter_ignored_actions(
+        filter_symlink_actions(
+            filter_removed_actions(actions, &removals, &phone_removals),
+            &skipped_symlinks,
+        ),
+        &ignored,
+        &matcher,
+    );
+    let mut updated_baseline = filter_ignored_baseline(
+        &reconcile_baseline(last_synced, &phone_files, &pc_files),
+        &ignored,
+        &matcher,
+    );
+
+    let ambiguous = ambiguous_keys(&phone_files, &pc_files);
+    if !ambiguous.is_empty() {
+        note_ambiguous(&rule.id, ambiguous.len());
+    }
+    let phone_map = by_key(&phone_files, &ambiguous);
+    let pc_map = by_key(&pc_files, &ambiguous);
+    let now = Instant::now();
+    let actions: Vec<(String, FileStates, SyncAction)> = actions
+        .into_iter()
+        .map(|action| {
+            let key = action.key();
+            let states = (
+                phone_map.get(&key).map(|e| (e.size, e.modified_ms)),
+                pc_map.get(&key).map(|e| (e.size, e.modified_ms)),
+            );
+            (key, states, action)
+        })
+        .filter(|(key, states, _)| retry_failed || !backoff().waiting(&rule.id, key, *states, now))
+        .collect();
+
+    // A quiet notification with a bar while files go across (#491), from
+    // the first file that has: a pass whose copies all fail shows nothing.
+    let total = actions.len();
+    let mut toast_shown = false;
+    let mut unsure = Vec::new();
+    for (done, (key, states, action)) in actions.into_iter().enumerate() {
+        if !allow_continue() {
+            report.held_back += 1;
+            break;
+        }
+        match copy(node, peer, rule, pc_dir, action, states.1).await {
+            Ok(None) => {
+                // Being edited on the PC: the next pass looks again.
+                if toast_shown {
+                    on_progress(done + 1, total, false);
+                }
+            }
+            Ok(Some(copied)) => {
+                backoff().succeeded(&rule.id, &key);
+                updated_baseline.insert(key.clone(), copied.synced);
+                if let Some(window) = copied.unsure {
+                    unsure.push((key, window));
+                }
+                report.copied += 1;
+                on_progress(done + 1, total, !toast_shown);
+                toast_shown = true;
+            }
+            Err(error) => {
+                tracing::warn!(rule = %rule.id, %error, "can't copy a synced file");
+                backoff().failed(&rule.id, &key, states, Instant::now());
+                report.failed += 1;
+                if toast_shown {
+                    on_progress(done + 1, total, false);
+                }
+            }
+        }
+    }
+
+    // What a phone from before 0.1.6 really kept for what went to it.
+    if !unsure.is_empty()
+        && let Ok((fresh, _, _)) = list_phone_entries(node, peer, phone_folder, &matcher).await
+    {
+        keep_listed_phone_dates(&mut updated_baseline, &unsure, &fresh);
+    }
+
+    for rel_path in removals {
+        let Some(entry) = pc_map.get(&sync_key(&rel_path)) else { continue };
+        let listed = (entry.size, entry.modified_ms);
+        let pc_dir_for_remove = pc_dir.to_path_buf();
+        let rel_for_remove = rel_path.clone();
+        let recycled = tokio::task::spawn_blocking(move || {
+            let path =
+                resolve_inside_pc_dir(&pc_dir_for_remove, &rel_for_remove).map_err(|e| e.to_string())?;
+            if !still_as_listed(&path, Some(listed)).map_err(|e| e.to_string())? {
+                return Ok(false);
+            }
+            remove_pc_file(&path).map(|()| true)
+        })
+        .await;
+        match recycled {
+            Ok(Ok(false)) => continue,
+            Ok(Ok(true)) => {
+                updated_baseline.remove(&sync_key(&rel_path));
+                report.removed += 1;
+            }
+            Ok(Err(reason)) => tracing::warn!(reason, "can't remove a synced file"),
+            Err(error) => tracing::warn!(%error, "can't remove a synced file"),
+        }
+    }
+
+    for rel_path in phone_removals {
+        let remote = join_phone_path(&rule.phone_folder, &rel_path);
+        // A photo or video goes to the phone's trash without confirming. Anything
+        // else has to be confirmed, which turning on this folder's option did.
+        let removed = match node.storage_delete(peer, remote.clone(), false).await {
+            Err(nectarlink_core::Error::Denied) => node.storage_delete(peer, remote, true).await,
+            other => other,
+        };
+        match removed {
+            Ok(()) => {
+                updated_baseline.remove(&sync_key(&rel_path));
+                report.removed += 1;
+            }
+            Err(error) => tracing::warn!(%error, "can't remove a synced file on the phone"),
+        }
+    }
+
+    (report, Some(updated_baseline))
+}
+
 /// Runs all enabled [`FolderSyncRule`]s once against `node`. `retry_failed`:
 /// the user asked, so copies that failed lately are tried again too.
 pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
@@ -1632,31 +2131,10 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
             report.unreadable += 1;
             continue;
         };
-        let (phone_files, listed_all) = match list_phone_entries(node, peer, &phone_folder).await {
-            Ok(listed) => listed,
-            Err(nectarlink_core::Error::Denied) => {
-                report.refused += 1;
-                continue;
-            }
-            Err(err) => {
-                // A warning: it's what the "Couldn't read the folder" message rests on (#1166).
-                tracing::warn!(rule = %rule.id, %err, "can't list the phone folder");
-                report.unreadable += 1;
-                continue;
-            }
-        };
-        let Ok(((pc_files, skipped_symlinks), last_synced)) = tokio::task::spawn_blocking({
-            let pc_dir = pc_dir.clone();
+        let Ok(last_synced) = tokio::task::spawn_blocking({
             let id = rule.id.clone();
             move || {
-                let files = read_pc_entries_with_symlinks(&pc_dir);
-                let last = baselines()
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .get(&id)
-                    .cloned()
-                    .unwrap_or_default();
-                (files, last)
+                baselines().lock().unwrap_or_else(|e| e.into_inner()).get(&id).cloned().unwrap_or_default()
             }
         })
         .await
@@ -1665,148 +2143,37 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
             continue;
         };
 
-        let actions = plan_two_way_sync(&phone_files, &pc_files, &last_synced, &rule.mode, &pc_hostname);
-        // Skipped symlinks aren't deletions on the PC and must neither cause
-        // phone deletions nor inflate the `too_many_removals` safety threshold.
-        let removal_baseline = filter_symlink_baseline(&last_synced, &skipped_symlinks);
-        // A subfolder that couldn't be read would look like its files were removed.
-        let (removals, phone_removals) = if !rule.remove_deleted || !listed_all {
-            (Vec::new(), Vec::new())
-        } else if rule.mode == MODE_TWO_WAY {
-            plan_two_way_removals(&phone_files, &pc_files, &removal_baseline)
-        } else if rule.mode == MODE_PHONE_TO_PC {
-            let removals = plan_removals(&phone_files, &pc_files, &removal_baseline);
-            if too_many_removals(removals.len(), removal_baseline.len()) {
-                (Vec::new(), Vec::new())
-            } else {
-                (removals, Vec::new())
-            }
-        } else {
-            (Vec::new(), Vec::new())
-        };
-        // What's being removed isn't copied back from the side it's leaving.
-        let actions = filter_symlink_actions(
-            filter_removed_actions(actions, &removals, &phone_removals),
-            &skipped_symlinks,
-        );
-        let mut updated_baseline = reconcile_baseline(last_synced, &phone_files, &pc_files);
-
-        let ambiguous = ambiguous_keys(&phone_files, &pc_files);
-        if !ambiguous.is_empty() {
-            note_ambiguous(&rule.id, ambiguous.len());
-        }
-        let phone_map = by_key(&phone_files, &ambiguous);
-        let pc_map = by_key(&pc_files, &ambiguous);
-        let now = Instant::now();
-        let actions: Vec<(String, FileStates, SyncAction)> = actions
-            .into_iter()
-            .map(|action| {
-                let key = action.key();
-                let states = (
-                    phone_map.get(&key).map(|e| (e.size, e.modified_ms)),
-                    pc_map.get(&key).map(|e| (e.size, e.modified_ms)),
-                );
-                (key, states, action)
-            })
-            .filter(|(key, states, _)| retry_failed || !backoff().waiting(&rule.id, key, *states, now))
-            .collect();
-
-        // A quiet notification with a bar while files go across (#491), from
-        // the first file that has: a pass whose copies all fail shows nothing.
-        let total = actions.len();
         let phone_name = core_host::host().hub.read(|s| s.name_of(&peer)).unwrap_or_default();
-        let mut toast_shown = false;
-        let mut unsure = Vec::new();
-        for (done, (key, states, action)) in actions.into_iter().enumerate() {
-            if !sync_allowed(peer) {
-                report.held_back += 1;
-                break;
-            }
-            match copy(node, peer, &rule, &pc_dir, action, states.1).await {
-                Ok(None) => {
-                    // Being edited on the PC: the next pass looks again.
-                    if toast_shown {
-                        show_progress(&rule, &phone_name, done + 1, total, false);
-                    }
-                }
-                Ok(Some(copied)) => {
-                    backoff().succeeded(&rule.id, &key);
-                    updated_baseline.insert(key.clone(), copied.synced);
-                    if let Some(window) = copied.unsure {
-                        unsure.push((key, window));
-                    }
-                    report.copied += 1;
-                    show_progress(&rule, &phone_name, done + 1, total, !toast_shown);
-                    toast_shown = true;
-                }
-                Err(error) => {
-                    tracing::warn!(rule = %rule.id, %error, "can't copy a synced file");
-                    backoff().failed(&rule.id, &key, states, Instant::now());
-                    report.failed += 1;
-                    if toast_shown {
-                        show_progress(&rule, &phone_name, done + 1, total, false);
-                    }
-                }
-            }
-        }
+        let (rule_report, updated_baseline) = sync_rule_pass(
+            node,
+            peer,
+            &rule,
+            &pc_dir,
+            &phone_folder,
+            last_synced,
+            &pc_hostname,
+            retry_failed,
+            || sync_allowed(peer),
+            |done, total, first| show_progress(&rule, &phone_name, done, total, first),
+            crate::platform::shell::recycle_file,
+        )
+        .await;
+        report.copied += rule_report.copied;
+        report.removed += rule_report.removed;
+        report.failed += rule_report.failed;
+        report.refused += rule_report.refused;
+        report.unreadable += rule_report.unreadable;
+        report.held_back += rule_report.held_back;
 
-        // What a phone from before 0.1.6 really kept for what went to it.
-        if !unsure.is_empty()
-            && let Ok((fresh, _)) = list_phone_entries(node, peer, &phone_folder).await
-        {
-            keep_listed_phone_dates(&mut updated_baseline, &unsure, &fresh);
-        }
-
-        for rel_path in removals {
-            let Some(entry) = pc_map.get(&sync_key(&rel_path)) else { continue };
-            let listed = (entry.size, entry.modified_ms);
-            let pc_dir_for_remove = pc_dir.clone();
-            let rel_for_remove = rel_path.clone();
-            let recycled = tokio::task::spawn_blocking(move || {
-                let path =
-                    resolve_inside_pc_dir(&pc_dir_for_remove, &rel_for_remove).map_err(|e| e.to_string())?;
-                if !still_as_listed(&path, Some(listed)).map_err(|e| e.to_string())? {
-                    return Ok(false);
+        if let Some(updated_baseline) = updated_baseline
+            && let Err(error) = tokio::task::spawn_blocking(move || {
+                let mut map = baselines().lock().unwrap_or_else(|e| e.into_inner());
+                if still_syncing(&rule, &settings::folder_sync_rules()) {
+                    map.insert(rule.id, updated_baseline);
+                    save_baselines(&map);
                 }
-                crate::platform::shell::recycle_file(&path).map(|()| true)
             })
-            .await;
-            match recycled {
-                Ok(Ok(false)) => continue,
-                Ok(Ok(true)) => {
-                    updated_baseline.remove(&sync_key(&rel_path));
-                    report.removed += 1;
-                }
-                Ok(Err(reason)) => tracing::warn!(reason, "can't remove a synced file"),
-                Err(error) => tracing::warn!(%error, "can't remove a synced file"),
-            }
-        }
-
-        for rel_path in phone_removals {
-            let remote = join_phone_path(&rule.phone_folder, &rel_path);
-            // A photo or video goes to the phone's trash without confirming. Anything
-            // else has to be confirmed, which turning on this folder's option did.
-            let removed = match node.storage_delete(peer, remote.clone(), false).await {
-                Err(nectarlink_core::Error::Denied) => node.storage_delete(peer, remote, true).await,
-                other => other,
-            };
-            match removed {
-                Ok(()) => {
-                    updated_baseline.remove(&sync_key(&rel_path));
-                    report.removed += 1;
-                }
-                Err(error) => tracing::warn!(%error, "can't remove a synced file on the phone"),
-            }
-        }
-
-        if let Err(error) = tokio::task::spawn_blocking(move || {
-            let mut map = baselines().lock().unwrap_or_else(|e| e.into_inner());
-            if still_syncing(&rule, &settings::folder_sync_rules()) {
-                map.insert(rule.id, updated_baseline);
-                save_baselines(&map);
-            }
-        })
-        .await
+            .await
         {
             tracing::warn!(%error, "can't save the folder sync baseline");
         }
@@ -1922,7 +2289,8 @@ fn fingerprint_of(rules: &[FolderSyncRule]) -> u64 {
     let mut h = DefaultHasher::new();
     for rule in rules.iter().filter(|r| r.enabled) {
         rule.id.hash(&mut h);
-        for entry in read_pc_entries(Path::new(&rule.pc_folder)) {
+        let matcher = rule.ignore_matcher();
+        for entry in read_pc_entries_filtered(Path::new(&rule.pc_folder), &matcher) {
             (entry.rel_path, entry.size, entry.modified_ms).hash(&mut h);
         }
     }
@@ -2340,6 +2708,8 @@ mod tests {
             mode: MODE_PHONE_TO_PC.into(),
             enabled: true,
             remove_deleted: false,
+            ignore_patterns: Vec::new(),
+            include_dotfiles: false,
         };
         assert!(rule_covers(&rule, &phone, "DCIM/Camera"));
         assert!(rule_covers(&rule, &phone, "/DCIM/Camera/2026/"));
@@ -2365,6 +2735,8 @@ mod tests {
             mode: MODE_TWO_WAY.into(),
             enabled: true,
             remove_deleted: false,
+            ignore_patterns: Vec::new(),
+            include_dotfiles: false,
         };
         let rules = [rule.clone()];
         let before = fingerprint_of(&rules);
@@ -2478,6 +2850,8 @@ mod tests {
                 mode: MODE_TWO_WAY.into(),
                 enabled: true,
                 remove_deleted: true,
+                ignore_patterns: Vec::new(),
+                include_dotfiles: false,
             };
             assert!(!rule_covers(&rule, &phone, "Download"), "{saved}");
             assert!(!rule_covers(&rule, &phone, ""), "{saved}");
@@ -2510,6 +2884,8 @@ mod tests {
             mode: MODE_PHONE_TO_PC.into(),
             enabled: true,
             remove_deleted: false,
+            ignore_patterns: Vec::new(),
+            include_dotfiles: false,
         };
         // A change the phone reports in the folder brings the next pass forward.
         assert!(rule_covers(&rule, &phone, ACE_FOLDER));
@@ -3364,5 +3740,467 @@ mod tests {
             &skipped_symlinks,
         );
         assert_eq!(actions, vec![pull("other.txt")]);
+    }
+
+    fn pats(lines: &[&str]) -> Vec<String> {
+        lines.iter().map(|s| (*s).to_owned()).collect()
+    }
+
+    #[test]
+    fn ignore_matcher_handles_globs_directories_root_anchors_and_negation() {
+        let matcher = IgnoreMatcher::with_case_insensitive(
+            &pats(&[
+                "# Rime & general rules",
+                "*.tmp",
+                "!keep.tmp",
+                "node_modules/",
+                "/build",
+                "out/**",
+                "!out/keep.me",
+                "*.userdb",
+                "*.userdb.old*",
+            ]),
+            false,
+            false,
+        );
+
+        // Globs and negation.
+        assert!(matcher.is_ignored("scratch.tmp", false));
+        assert!(matcher.is_ignored("sub/scratch.tmp", false));
+        assert!(!matcher.is_ignored("keep.tmp", false));
+        assert!(!matcher.is_ignored("sub/keep.tmp", false));
+
+        // Directory-only rule matches directory and children, not a plain file with the same name.
+        assert!(matcher.is_ignored("node_modules", true));
+        assert!(!matcher.should_descend_dir("node_modules"));
+        assert!(matcher.is_ignored("node_modules/pkg/index.js", false));
+        assert!(matcher.is_ignored("sub/node_modules", true));
+        assert!(!matcher.is_ignored("node_modules", false));
+
+        // Root-anchored `/build` ignores root `build` (file or dir), not `sub/build`.
+        assert!(matcher.is_ignored("build", true));
+        assert!(!matcher.should_descend_dir("build"));
+        assert!(matcher.is_ignored("build/default.yaml", false));
+        assert!(!matcher.is_ignored("sub/build", true));
+        assert!(matcher.should_descend_dir("sub/build"));
+        assert!(!matcher.is_ignored("sub/build/default.yaml", false));
+
+        // `out/**` lets `out` be entered so `!out/keep.me` can re-include a file inside it.
+        assert!(matcher.should_descend_dir("out"));
+        assert!(matcher.is_ignored("out/artifact.o", false));
+        assert!(!matcher.is_ignored("out/keep.me", false));
+
+        // Rime userdb example from #1489: live db ignored, exported `.userdb.txt` synced.
+        assert!(matcher.is_ignored("luna_pinyin.userdb", true));
+        assert!(matcher.is_ignored("luna_pinyin.userdb/LOCK", false));
+        assert!(matcher.is_ignored("luna_pinyin.userdb.old.1", true));
+        assert!(!matcher.is_ignored("luna_pinyin.userdb.txt", false));
+        assert!(!matcher.is_ignored("default.custom.yaml", false));
+    }
+
+    #[test]
+    fn ignore_matcher_handles_dotfiles_default_explicit_opt_in_and_switch() {
+        // Default: dotfiles and dot-directories are ignored.
+        let default_matcher = IgnoreMatcher::with_case_insensitive(&[], false, false);
+        assert!(default_matcher.is_ignored(".env", false));
+        assert!(default_matcher.is_ignored("sub/.env", false));
+        assert!(default_matcher.is_ignored(".git", true));
+        assert!(!default_matcher.should_descend_dir(".git"));
+        assert!(default_matcher.is_ignored(".git/config", false));
+        assert!(!default_matcher.is_ignored("notes.txt", false));
+
+        // Default off, with explicit `!` opt-in for specific dotfiles and nested paths.
+        let opt_in = IgnoreMatcher::with_case_insensitive(
+            &pats(&["!.env", "!/.editorconfig", "!.config/settings.json", "!.rime/", ".rime/*.tmp"]),
+            false,
+            false,
+        );
+        assert!(!opt_in.is_ignored(".env", false));
+        assert!(!opt_in.is_ignored("sub/.env", false));
+        assert!(opt_in.is_ignored(".secret", false));
+        assert!(!opt_in.is_ignored(".editorconfig", false));
+        assert!(opt_in.is_ignored("sub/.editorconfig", false));
+
+        // `.config` is entered only because `!.config/settings.json` targets inside it;
+        // `.git` is still pruned and `.config/other.txt` stays ignored.
+        assert!(!opt_in.should_descend_dir(".git"));
+        assert!(opt_in.should_descend_dir(".config"));
+        assert!(!opt_in.is_ignored(".config/settings.json", false));
+        assert!(opt_in.is_ignored(".config/other.txt", false));
+        assert!(opt_in.is_ignored(".config/.hidden", false));
+
+        // `!.rime/` opts in the whole dot-directory, while still honoring later excludes
+        // and still skipping nested dotfiles inside it.
+        assert!(opt_in.should_descend_dir(".rime"));
+        assert!(!opt_in.is_ignored(".rime/default.yaml", false));
+        assert!(opt_in.is_ignored(".rime/cache.tmp", false));
+        assert!(opt_in.is_ignored(".rime/.local", false));
+
+        // Switch ON: all dotfiles sync unless excluded by a pattern.
+        let all_dots = IgnoreMatcher::with_case_insensitive(&pats(&[".git/", "*.tmp"]), true, false);
+        assert!(!all_dots.is_ignored(".env", false));
+        assert!(!all_dots.is_ignored(".config/settings.json", false));
+        assert!(all_dots.should_descend_dir(".config"));
+        assert!(all_dots.is_ignored(".git", true));
+        assert!(!all_dots.should_descend_dir(".git"));
+        assert!(all_dots.is_ignored(".git/HEAD", false));
+        assert!(all_dots.is_ignored(".scratch.tmp", false));
+    }
+
+    #[test]
+    fn ignore_matcher_respects_case_sensitivity_and_windows_default() {
+        let sensitive =
+            IgnoreMatcher::with_case_insensitive(&pats(&["*.tmp", "build/", "!.env"]), false, false);
+        assert!(sensitive.is_ignored("a.tmp", false));
+        assert!(!sensitive.is_ignored("A.TMP", false));
+        assert!(!sensitive.is_ignored("Build/out.o", false));
+        assert!(sensitive.is_ignored(".ENV", false));
+
+        let insensitive = IgnoreMatcher::with_case_insensitive(
+            &pats(&["*.tmp", "build/", "!.env", "!.Config/App.ini"]),
+            false,
+            true,
+        );
+        assert!(insensitive.is_ignored("A.TMP", false));
+        assert!(insensitive.is_ignored("BUILD", true));
+        assert!(insensitive.is_ignored("Build/out.o", false));
+        assert!(!insensitive.is_ignored(".ENV", false));
+        assert!(insensitive.should_descend_dir(".config"));
+        assert!(!insensitive.is_ignored(".config/app.ini", false));
+
+        let platform = IgnoreMatcher::new(&pats(&["*.tmp", "build/"]), false);
+        assert_eq!(platform.is_ignored("FILE.TMP", false), cfg!(windows));
+        assert_eq!(platform.is_ignored("BUILD/a.bin", false), cfg!(windows));
+    }
+
+    #[test]
+    fn rule_json_backward_compatibility_and_pattern_parsing_validation() {
+        // Older saved rules without ignorePatterns / includeDotfiles keep today's defaults.
+        let legacy: FolderSyncRule = serde_json::from_str(
+            r#"{"id":"r","phoneId":"p","phoneFolder":"Download","pcFolder":"d","mode":"two_way","enabled":true}"#,
+        )
+        .unwrap();
+        assert!(legacy.ignore_patterns.is_empty());
+        assert!(!legacy.include_dotfiles);
+        let serialized = serde_json::to_string(&legacy).unwrap();
+        assert!(!serialized.contains("ignorePatterns"));
+        assert!(!serialized.contains("includeDotfiles"));
+
+        let parsed = parse_ignore_patterns("build/\r\n\n  \n*.tmp\n!keep.tmp\n# comment\n");
+        assert_eq!(parsed, pats(&["build/", "*.tmp", "!keep.tmp", "# comment"]));
+        assert!(validate_ignore_patterns("build/\n*.tmp\n!keep.tmp\n# ok").is_none());
+        let err = validate_ignore_patterns("build/\n[unclosed\n*.tmp");
+        assert_eq!(err.map(|(line, _)| line), Some(2));
+    }
+
+    #[test]
+    fn pc_scan_and_fingerprint_apply_ignore_patterns_and_always_skip_internal_files() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("build")).unwrap();
+        std::fs::create_dir_all(dir.path().join(".config")).unwrap();
+        std::fs::create_dir_all(dir.path().join(".git")).unwrap();
+        std::fs::write(dir.path().join("keep.txt"), b"ok").unwrap();
+        std::fs::write(dir.path().join("scratch.tmp"), b"tmp").unwrap();
+        std::fs::write(dir.path().join("build/gen.bin"), b"gen").unwrap();
+        std::fs::write(dir.path().join(".env"), b"env").unwrap();
+        std::fs::write(dir.path().join(".config/settings.json"), b"{}").unwrap();
+        std::fs::write(dir.path().join(".config/other.txt"), b"x").unwrap();
+        std::fs::write(dir.path().join(".git/HEAD"), b"ref").unwrap();
+        std::fs::write(dir.path().join(".keep.txt.nectarlink.part"), b"part").unwrap();
+        std::fs::write(dir.path().join("keep (conflict-20261216-PC).txt"), b"c").unwrap();
+
+        let matcher =
+            IgnoreMatcher::new(&pats(&["build/", "*.tmp", "!.env", "!.config/settings.json"]), false);
+        let paths: Vec<String> =
+            read_pc_entries_filtered(dir.path(), &matcher).into_iter().map(|e| e.rel_path).collect();
+        assert_eq!(paths, vec![".config/settings.json", ".env", "keep.txt"]);
+
+        // Even with include_dotfiles = true, NectarLink temp and conflict files stay skipped.
+        let all_dots = IgnoreMatcher::new(&pats(&[".git/"]), true);
+        let paths: Vec<String> =
+            read_pc_entries_filtered(dir.path(), &all_dots).into_iter().map(|e| e.rel_path).collect();
+        assert_eq!(
+            paths,
+            vec![
+                ".config/other.txt",
+                ".config/settings.json",
+                ".env",
+                "build/gen.bin",
+                "keep.txt",
+                "scratch.tmp"
+            ]
+        );
+
+        // Changing an ignored file does not change the poller fingerprint; changing an included dotfile does.
+        let rule = FolderSyncRule {
+            id: "r".into(),
+            phone_id: DeviceId([6; 32]).to_string(),
+            phone_folder: "Rime".into(),
+            pc_folder: dir.path().to_string_lossy().into_owned(),
+            mode: MODE_TWO_WAY.into(),
+            enabled: true,
+            remove_deleted: false,
+            ignore_patterns: pats(&["build/", "*.tmp", "!.env"]),
+            include_dotfiles: false,
+        };
+        let before = fingerprint_of(std::slice::from_ref(&rule));
+        std::fs::write(dir.path().join("scratch.tmp"), b"changed ignored file").unwrap();
+        std::fs::write(dir.path().join("build/gen.bin"), b"changed build output").unwrap();
+        assert_eq!(fingerprint_of(std::slice::from_ref(&rule)), before, "ignored edits stay invisible");
+        std::fs::write(dir.path().join(".env"), b"updated env").unwrap();
+        assert_ne!(fingerprint_of(std::slice::from_ref(&rule)), before, "included dotfile edit wakes poller");
+    }
+
+    #[derive(Debug)]
+    struct TestStoragePlatform {
+        storage: Option<nectarlink_core::FolderStorage>,
+    }
+
+    impl nectarlink_core::Platform for TestStoragePlatform {
+        fn storage_list(
+            &self,
+            path: &str,
+        ) -> Result<Vec<nectarlink_core::StorageEntry>, nectarlink_core::StorageError> {
+            self.storage.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?.list(path)
+        }
+        fn storage_open_read(
+            &self,
+            path: &str,
+        ) -> Result<nectarlink_core::StorageReadFile, nectarlink_core::StorageError> {
+            self.storage.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?.open_read(path)
+        }
+        fn storage_write(
+            &self,
+            path: &str,
+            staged: &Path,
+            modified: Option<i64>,
+        ) -> Result<nectarlink_core::StorageWriteDone, nectarlink_core::StorageError> {
+            self.storage
+                .as_ref()
+                .ok_or(nectarlink_core::StorageError::Unsupported)?
+                .write(path, staged, modified)
+        }
+        fn storage_mkdir(&self, path: &str) -> Result<(), nectarlink_core::StorageError> {
+            self.storage.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?.mkdir(path)
+        }
+        fn storage_rename(
+            &self,
+            from: &str,
+            to: &str,
+            replace: bool,
+        ) -> Result<(), nectarlink_core::StorageError> {
+            self.storage.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?.rename(from, to, replace)
+        }
+        fn storage_delete(&self, path: &str, confirmed: bool) -> Result<(), nectarlink_core::StorageError> {
+            self.storage.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?.delete(path, confirmed)
+        }
+    }
+
+    async fn wait_online_peer(events: &mut tokio::sync::broadcast::Receiver<NodeEvent>, peer: DeviceId) {
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(20);
+        loop {
+            let left = deadline.saturating_duration_since(tokio::time::Instant::now());
+            assert!(!left.is_zero(), "timed out waiting for peer to come online");
+            if let Ok(Ok(NodeEvent::LinkChanged { device, link: LinkState::Online { .. } })) =
+                tokio::time::timeout(left, events.recv()).await
+                && device == peer
+            {
+                return;
+            }
+        }
+    }
+
+    /// End-to-end two-device sync over real QUIC storage streams: verifies
+    /// protocol compatibility with standard `storage.read`/`storage.write` peers,
+    /// ignored files are never sent either way, explicit dotfile opt-in works,
+    /// and a previously-synced file that becomes ignored is never deleted on
+    /// either side even when `remove_deleted` is enabled.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn two_device_folder_sync_skips_ignored_files_and_never_deletes_newly_ignored_files() {
+        use nectarlink_core::{
+            DeviceInfo, DeviceKind, FolderStorage, NodeConfig, PlainKeyProtector, STORAGE_READ, STORAGE_WRITE,
+        };
+        use std::sync::Arc;
+
+        let pc_state = tempfile::tempdir().unwrap();
+        let phone_state = tempfile::tempdir().unwrap();
+        let pc_sync = tempfile::tempdir().unwrap();
+        let phone_root = tempfile::tempdir().unwrap();
+        let phone_rime = phone_root.path().join("Rime");
+        std::fs::create_dir_all(&phone_rime).unwrap();
+
+        let make_info = |name: &str, kind: DeviceKind| DeviceInfo {
+            name: name.into(),
+            kind,
+            os: if kind == DeviceKind::Phone { "android" } else { "windows" }.into(),
+            os_ver: "test".into(),
+            model: None,
+            accent: None,
+            screen: None,
+            install_id: None,
+        };
+
+        let mut pc_cfg = NodeConfig::new(pc_state.path(), make_info("PC", DeviceKind::Desktop), "0.1.8-test");
+        pc_cfg.lan_discovery = false;
+        pc_cfg.away_mode = false;
+        pc_cfg.key_protector = Some(Arc::new(PlainKeyProtector));
+        let pc = Node::start(pc_cfg, Arc::new(TestStoragePlatform { storage: None })).await.unwrap();
+
+        // Phone advertises only the existing storage capabilities (compatible with older peers).
+        let mut phone_cfg =
+            NodeConfig::new(phone_state.path(), make_info("Phone", DeviceKind::Phone), "0.1.7-older");
+        phone_cfg.lan_discovery = false;
+        phone_cfg.away_mode = false;
+        phone_cfg.key_protector = Some(Arc::new(PlainKeyProtector));
+        phone_cfg.capabilities = vec![STORAGE_READ.into(), STORAGE_WRITE.into()];
+        let phone = Node::start(
+            phone_cfg,
+            Arc::new(TestStoragePlatform { storage: Some(FolderStorage::new(phone_root.path())) }),
+        )
+        .await
+        .unwrap();
+
+        let mut pc_events = pc.events();
+        let mut phone_events = phone.events();
+        let uri = pc.pairing_start_qr().await.unwrap();
+        tokio::time::timeout(Duration::from_secs(20), phone.pairing_join(&uri.to_uri()))
+            .await
+            .unwrap()
+            .unwrap();
+        let (pc_id, phone_id) = (pc.device_id(), phone.device_id());
+        wait_online_peer(&mut phone_events, pc_id).await;
+        wait_online_peer(&mut pc_events, phone_id).await;
+        phone.set_device_toggle(pc_id, "storage", true).unwrap();
+        pc.set_device_toggle(phone_id, "storage", true).unwrap();
+
+        // Initial files on both sides (Rime scenario from #1489 + later-ignored temp file).
+        std::fs::create_dir_all(pc_sync.path().join("build")).unwrap();
+        std::fs::create_dir_all(pc_sync.path().join("luna.userdb")).unwrap();
+        std::fs::write(pc_sync.path().join("default.custom.yaml"), b"pc scheme").unwrap();
+        std::fs::write(pc_sync.path().join("luna.userdb.txt"), b"snapshot").unwrap();
+        std::fs::write(pc_sync.path().join("build/compiled.bin"), b"pc build").unwrap();
+        std::fs::write(pc_sync.path().join("luna.userdb/LOCK"), b"pc lock").unwrap();
+        std::fs::write(pc_sync.path().join(".rime.yaml"), b"opted-in dotfile").unwrap();
+        std::fs::write(pc_sync.path().join(".secret"), b"pc secret").unwrap();
+        std::fs::write(pc_sync.path().join("will_ignore_untouched.tmp"), b"synced first").unwrap();
+        std::fs::write(pc_sync.path().join("will_ignore_edited.tmp"), b"before edit").unwrap();
+
+        std::fs::create_dir_all(phone_rime.join("build")).unwrap();
+        std::fs::write(phone_rime.join("phone_phrases.txt"), b"phone phrases").unwrap();
+        std::fs::write(phone_rime.join("build/phone.bin"), b"phone build").unwrap();
+        std::fs::write(phone_rime.join("phone.userdb.old.1"), b"old db").unwrap();
+        std::fs::write(phone_rime.join(".phone_hidden"), b"phone dot").unwrap();
+
+        let remove_file = |p: &Path| std::fs::remove_file(p).map_err(|e| e.to_string());
+        let mut rule = FolderSyncRule {
+            id: "rime".into(),
+            phone_id: phone_id.to_string(),
+            phone_folder: "Rime".into(),
+            pc_folder: pc_sync.path().to_string_lossy().into_owned(),
+            mode: MODE_TWO_WAY.into(),
+            enabled: true,
+            remove_deleted: true,
+            ignore_patterns: pats(&["/build", "*.userdb", "*.userdb.old*", "!.rime.yaml"]),
+            include_dotfiles: false,
+        };
+
+        // Pass 1: syncs eligible files and explicit dotfile, skips ignored and other dotfiles.
+        let (report, baseline) = sync_rule_pass(
+            &pc,
+            phone_id,
+            &rule,
+            pc_sync.path(),
+            "Rime",
+            Baseline::new(),
+            "TESTPC",
+            true,
+            || true,
+            |_, _, _| {},
+            remove_file,
+        )
+        .await;
+        let baseline = baseline.expect("pass 1 completes");
+        assert_eq!(report.failed, 0);
+        assert_eq!(report.copied, 6, "4 pc->phone + .rime.yaml + 1 phone->pc");
+
+        // Regular files and explicit dotfile synced both ways.
+        assert_eq!(std::fs::read(phone_rime.join("default.custom.yaml")).unwrap(), b"pc scheme");
+        assert_eq!(std::fs::read(phone_rime.join("luna.userdb.txt")).unwrap(), b"snapshot");
+        assert_eq!(std::fs::read(phone_rime.join(".rime.yaml")).unwrap(), b"opted-in dotfile");
+        assert_eq!(std::fs::read(phone_rime.join("will_ignore_untouched.tmp")).unwrap(), b"synced first");
+        assert_eq!(std::fs::read(phone_rime.join("will_ignore_edited.tmp")).unwrap(), b"before edit");
+        assert_eq!(std::fs::read(pc_sync.path().join("phone_phrases.txt")).unwrap(), b"phone phrases");
+
+        // Ignored files and non-opted-in dotfiles were never sent either way.
+        assert!(!phone_rime.join("build/compiled.bin").exists());
+        assert!(!phone_rime.join("luna.userdb/LOCK").exists());
+        assert!(!phone_rime.join(".secret").exists());
+        assert!(!pc_sync.path().join("build/phone.bin").exists());
+        assert!(!pc_sync.path().join("phone.userdb.old.1").exists());
+        assert!(!pc_sync.path().join(".phone_hidden").exists());
+
+        // Pass 2: `*.tmp` is added to ignore_patterns while `remove_deleted` is true.
+        // - `will_ignore_untouched.tmp` is deleted on the PC and left unchanged on the phone:
+        //   it must NOT be deleted on the phone (stays untouched, stops syncing).
+        // - `will_ignore_edited.tmp` is edited on the phone:
+        //   its edit must NOT be pulled to the PC.
+        rule.ignore_patterns.push("*.tmp".into());
+        std::fs::remove_file(pc_sync.path().join("will_ignore_untouched.tmp")).unwrap();
+        std::fs::write(phone_rime.join("will_ignore_edited.tmp"), b"edited on phone after ignore").unwrap();
+
+        let (report2, baseline2) = sync_rule_pass(
+            &pc,
+            phone_id,
+            &rule,
+            pc_sync.path(),
+            "Rime",
+            baseline,
+            "TESTPC",
+            true,
+            || true,
+            |_, _, _| {},
+            remove_file,
+        )
+        .await;
+        let baseline2 = baseline2.expect("pass 2 completes");
+        assert_eq!(report2.copied, 0);
+        assert_eq!(report2.removed, 0);
+        assert_eq!(report2.failed, 0);
+        assert_eq!(
+            std::fs::read(phone_rime.join("will_ignore_untouched.tmp")).unwrap(),
+            b"synced first",
+            "newly-ignored file is never deleted on the other device"
+        );
+        assert!(!pc_sync.path().join("will_ignore_untouched.tmp").exists());
+        assert_eq!(
+            std::fs::read(pc_sync.path().join("will_ignore_edited.tmp")).unwrap(),
+            b"before edit",
+            "newly-ignored file stops syncing edits"
+        );
+        assert!(!baseline2.contains_key("will_ignore_untouched.tmp"), "dropped from baseline once ignored");
+        assert!(!baseline2.contains_key("will_ignore_edited.tmp"), "dropped from baseline once ignored");
+
+        // Pass 3: turning `include_dotfiles` on syncs remaining dotfiles both ways.
+        rule.include_dotfiles = true;
+        let (report3, _) = sync_rule_pass(
+            &pc,
+            phone_id,
+            &rule,
+            pc_sync.path(),
+            "Rime",
+            baseline2,
+            "TESTPC",
+            true,
+            || true,
+            |_, _, _| {},
+            remove_file,
+        )
+        .await;
+        assert_eq!(report3.failed, 0);
+        assert_eq!(std::fs::read(phone_rime.join(".secret")).unwrap(), b"pc secret");
+        assert_eq!(std::fs::read(pc_sync.path().join(".phone_hidden")).unwrap(), b"phone dot");
+
+        pc.shutdown().await;
+        phone.shutdown().await;
     }
 }

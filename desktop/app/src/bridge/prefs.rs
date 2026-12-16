@@ -506,7 +506,14 @@ pub mod qobject {
             pc_folder: &QString,
             mode: &QString,
             remove_deleted: bool,
+            ignore_patterns: &QString,
+            include_dotfiles: bool,
         );
+        /// Validates newline-separated gitignore patterns, returning a localized
+        /// error message or empty string if every pattern is valid.
+        #[qinvokable]
+        #[cxx_name = "validateIgnorePatterns"]
+        fn validate_ignore_patterns(self: &Preferences, patterns: &QString) -> QString;
         /// Where a phone folder could go on this PC (the user's Pictures,
         /// Music, Videos or Documents), for the Add folder sheet.
         #[qinvokable]
@@ -523,7 +530,8 @@ pub mod qobject {
         /// Removes a folder sync rule by ID.
         #[qinvokable]
         fn remove_folder_sync_rule(self: Pin<&mut Preferences>, rule_id: &QString);
-        /// Changes a folder sync rule: its folders, direction and deletions (#491).
+        /// Changes a folder sync rule: its folders, direction, deletions, ignore
+        /// patterns, and dotfile inclusion (#491, #1489).
         #[qinvokable]
         #[cxx_name = "updateFolderSyncRule"]
         fn update_folder_sync_rule(
@@ -533,6 +541,8 @@ pub mod qobject {
             pc_folder: &QString,
             mode: &QString,
             remove_deleted: bool,
+            ignore_patterns: &QString,
+            include_dotfiles: bool,
         );
         /// `base` with the phone folder's name added, for "Keep each folder's name".
         #[qinvokable]
@@ -2563,6 +2573,8 @@ impl qobject::Preferences {
         pc_folder: &QString,
         mode: &QString,
         remove_deleted: bool,
+        ignore_patterns: &QString,
+        include_dotfiles: bool,
     ) {
         let raw_pc = QUrl::from(pc_folder)
             .to_local_file()
@@ -2591,6 +2603,7 @@ impl qobject::Preferences {
             m if m == crate::folder_sync::MODE_PC_TO_PHONE || m == crate::folder_sync::MODE_TWO_WAY => m,
             _ => crate::folder_sync::MODE_PHONE_TO_PC.to_owned(),
         };
+        let patterns = crate::folder_sync::parse_ignore_patterns(&String::from(ignore_patterns));
         rules.push(crate::folder_sync::FolderSyncRule {
             id: next_id,
             phone_id,
@@ -2599,11 +2612,20 @@ impl qobject::Preferences {
             remove_deleted: remove_deleted && mode != crate::folder_sync::MODE_PC_TO_PHONE,
             mode,
             enabled: true,
+            ignore_patterns: patterns,
+            include_dotfiles,
         });
         let json = serde_json::to_string(&rules).unwrap_or_else(|_| "[]".into());
         crate::settings::set_folder_sync_rules(rules);
         self.as_mut().set_folder_sync_rules_json(QString::from(&json));
         self.save();
+    }
+
+    pub fn validate_ignore_patterns(&self, patterns: &QString) -> QString {
+        match crate::folder_sync::validate_ignore_patterns(&String::from(patterns)) {
+            Some((line, _)) => QString::from(&tr!("FolderSync", "Invalid ignore pattern on line %1.", line)),
+            None => QString::default(),
+        }
     }
 
     pub fn suggested_sync_folder(&self, phone_folder: &QString) -> QString {
@@ -2629,6 +2651,8 @@ impl qobject::Preferences {
         pc_folder: &QString,
         mode: &QString,
         remove_deleted: bool,
+        ignore_patterns: &QString,
+        include_dotfiles: bool,
     ) {
         let id = String::from(rule_id);
         let raw_pc = QUrl::from(pc_folder)
@@ -2647,6 +2671,7 @@ impl qobject::Preferences {
             m if m == crate::folder_sync::MODE_PC_TO_PHONE || m == crate::folder_sync::MODE_TWO_WAY => m,
             _ => crate::folder_sync::MODE_PHONE_TO_PC.to_owned(),
         };
+        let patterns = crate::folder_sync::parse_ignore_patterns(&String::from(ignore_patterns));
         let mut rules = crate::settings::folder_sync_rules();
         let Some(rule) = rules.iter_mut().find(|r| r.id == id) else { return };
         // Other folders: what was synced before says nothing about them.
@@ -2655,6 +2680,8 @@ impl qobject::Preferences {
         rule.pc_folder = pc_trimmed;
         rule.remove_deleted = remove_deleted && mode != crate::folder_sync::MODE_PC_TO_PHONE;
         rule.mode = mode;
+        rule.ignore_patterns = patterns;
+        rule.include_dotfiles = include_dotfiles;
         let json = serde_json::to_string(&rules).unwrap_or_else(|_| "[]".into());
         if moved {
             crate::folder_sync::replace_rules(rules, &id);

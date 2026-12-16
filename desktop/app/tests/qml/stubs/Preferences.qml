@@ -395,7 +395,38 @@ QtObject {
 
     // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
     function addAutomationRule(json) {}
-    function addFolderSyncRule(phoneFolder, pcFolder, direction) {}
+    function parseIgnoreLines(raw) {
+        return String(raw || "").split(/\r?\n/).map((l) => l.replace(/\r$/, "")).filter((l) => l.trim().length > 0)
+    }
+    function validateIgnorePatterns(patterns) {
+        const lines = String(patterns || "").split(/\r?\n/)
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i].trim()
+            if (line.length === 0 || line.startsWith("#"))
+                continue
+            // Simple stand-in for glob syntax validation (unclosed bracket).
+            if (line.indexOf("[") >= 0 && line.indexOf("]") < line.indexOf("["))
+                return "Invalid ignore pattern on line " + (i + 1) + "."
+        }
+        return ""
+    }
+    function addFolderSyncRule(deviceId, phoneFolder, pcFolder, mode, removeDeleted, ignorePatterns, includeDotfiles) {
+        let list = []
+        try { list = JSON.parse(folderSyncRulesJson || "[]") } catch (e) {}
+        const id = "sync-" + (list.length + 1)
+        const rule = {
+            id: id,
+            phoneId: String(deviceId || ""),
+            phoneFolder: String(phoneFolder || ""),
+            pcFolder: String(pcFolder || ""),
+            mode: String(mode || "one_way_phone_to_pc"),
+            enabled: true,
+            removeDeleted: Boolean(removeDeleted),
+            ignorePatterns: parseIgnoreLines(ignorePatterns),
+            includeDotfiles: Boolean(includeDotfiles)
+        }
+        folderSyncRulesJson = JSON.stringify(list.concat([rule]))
+    }
     property bool agentAccessEnabled: false
     property bool agentReadOnly: false
     property bool autoClipboard: false
@@ -509,7 +540,7 @@ QtObject {
     property bool startWithWindows: false
     function stopRingSoundPreview() {}
     property bool suggestClipboardActions: false
-    function suggestedSyncFolder(phoneFolder) { return "" }
+    function suggestedSyncFolder(phoneFolder) { return phoneFolder ? "C:/Sync/" + String(phoneFolder).split("/").pop() : "" }
     property bool syncDnd: false
     function syncFoldersNow() {}
     property bool syncPasswords: false
@@ -574,7 +605,22 @@ QtObject {
     function undoResetAllHomeLayouts() { return false }
     property string updateChannel: "stable"
     property bool updateChannelShared: false
-    function updateFolderSyncRule(ruleId, phoneFolder, pcFolder, direction) {}
+    function updateFolderSyncRule(ruleId, phoneFolder, pcFolder, mode, removeDeleted, ignorePatterns, includeDotfiles) {
+        let list = []
+        try { list = JSON.parse(folderSyncRulesJson || "[]") } catch (e) {}
+        folderSyncRulesJson = JSON.stringify(list.map((r) => {
+            if (r.id !== ruleId)
+                return r
+            return Object.assign({}, r, {
+                phoneFolder: String(phoneFolder || r.phoneFolder),
+                pcFolder: String(pcFolder || r.pcFolder),
+                mode: String(mode || r.mode),
+                removeDeleted: Boolean(removeDeleted),
+                ignorePatterns: parseIgnoreLines(ignorePatterns),
+                includeDotfiles: Boolean(includeDotfiles)
+            })
+        }))
+    }
     property bool usbDebugging: false
     function usbDebuggingAtStart() { return false }
     property bool walkthroughCompleted: true

@@ -77,6 +77,15 @@ change things that need a step from you, and its notes say so.
   speaker. Calls are left alone. You can turn this off in the phone's **Settings › Sound and media
   › Pause when the sound stops playing on the PC** (on by default). Thanks to the report in
   [#1445](https://github.com/thtbee/nectarlink/issues/1445).
+- **Ignore patterns and dotfile control for synced folders.** Each folder sync rule in PC
+  **Settings › Files › Synced folders** now has an **Ignore patterns** box with gitignore-style
+  syntax (`build/`, `*.tmp`, `!keep.me`), one-click preset chips (**Build output**, **Temp and
+  caches**, **OS junk**, **Version control**), and an **Include dotfiles** switch (off by default,
+  keeping existing rules unchanged). Even with **Include dotfiles** off, you can opt specific
+  dotfiles or dot-folders back in using `!` patterns such as `!.env` or `!.rime/`. Both sides apply
+  the same rules without requiring a phone update, and a file that becomes ignored stays untouched
+  on both devices instead of being deleted. Thanks to [@Ocyss](https://github.com/Ocyss) for the
+  idea ([#1489](https://github.com/thtbee/nectarlink/issues/1489)).
 - **See your PC's webcam on your phone.** On a Linux PC with a webcam, the phone's **Webcam**
   screen now goes both ways: pick **PC → Phone** and tap **View PC webcam** to watch it over the
   same encrypted connection, at home or away. The PC asks the first time, and **Share PC webcam to

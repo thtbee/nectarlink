@@ -808,6 +808,84 @@ Item {
             Preferences.folderSyncIntervalSecs = 60
         }
 
+        function test_folder_sync_ignore_patterns_presets_validation_and_dotfiles() {
+            Preferences.folderSyncRulesJson = "[]"
+            const page = make()
+            waitForSections(page)
+            page.showSection("files")
+            const sheet = findChild(page, "folderSyncSheet").load()
+            sheet.openFor("phone-1")
+
+            const input = findChild(sheet, "folderSyncIgnoreInput")
+            const errTxt = findChild(sheet, "folderSyncIgnoreError")
+            const dotToggle = findChild(sheet, "folderSyncIncludeDotfiles")
+            const buildChip = findChild(sheet, "folderSyncPreset:build")
+            const osChip = findChild(sheet, "folderSyncPreset:os")
+            const saveBtn = findChild(sheet, "folderSyncSave")
+            verify(input && errTxt && dotToggle && buildChip && osChip && saveBtn)
+
+            // Defaults match previous behaviour: no patterns, dotfiles excluded.
+            compare(sheet.ignorePatternsText, "")
+            compare(sheet.includeDotfiles, false)
+            verify(!errTxt.visible)
+            verify(saveBtn.enabled)
+
+            // Preset chips add and toggle off their patterns.
+            verify(!buildChip.selected)
+            buildChip.clicked()
+            verify(buildChip.selected)
+            verify(sheet.ignorePatternsText.indexOf("build/") >= 0)
+            verify(sheet.ignorePatternsText.indexOf("node_modules/") >= 0)
+            osChip.clicked()
+            verify(osChip.selected)
+            verify(sheet.ignorePatternsText.indexOf("Thumbs.db") >= 0)
+            buildChip.clicked()
+            verify(!buildChip.selected)
+            verify(sheet.ignorePatternsText.indexOf("build/") < 0)
+            verify(sheet.ignorePatternsText.indexOf("Thumbs.db") >= 0, "other preset kept")
+
+            // Invalid glob syntax shows error and blocks saving.
+            input.text = "/build\n[unclosed"
+            verify(errTxt.visible)
+            verify(errTxt.text.indexOf("2") >= 0)
+            verify(!saveBtn.enabled)
+
+            // Valid Rime patterns + dotfiles toggle save cleanly.
+            input.text = "/build\n*.userdb\n!.rime.yaml"
+            verify(!errTxt.visible)
+            verify(saveBtn.enabled)
+            dotToggle.toggled(true)
+            compare(sheet.includeDotfiles, true)
+            saveBtn.clicked()
+
+            const saved = JSON.parse(Preferences.folderSyncRulesJson)
+            compare(saved.length, 1)
+            compare(saved[0].ignorePatterns, ["/build", "*.userdb", "!.rime.yaml"])
+            compare(saved[0].includeDotfiles, true)
+
+            // Row description summarizes ignore patterns and dotfile inclusion.
+            const row = findChild(page, "syncRuleRow:" + saved[0].id)
+            verify(row)
+            verify(row.description.indexOf("3 ignore pattern") >= 0)
+            verify(row.description.indexOf("dotfiles included") >= 0)
+
+            // Editing loads existing patterns and dotfile switch and updates them.
+            sheet.openToEdit(saved[0])
+            compare(sheet.ignorePatternsText, "/build\n*.userdb\n!.rime.yaml")
+            compare(sheet.includeDotfiles, true)
+            input.text = "*.tmp"
+            dotToggle.toggled(false)
+            saveBtn.clicked()
+
+            const updated = JSON.parse(Preferences.folderSyncRulesJson)
+            compare(updated[0].ignorePatterns, ["*.tmp"])
+            compare(updated[0].includeDotfiles, false)
+            verify(row.description.indexOf("1 ignore pattern") >= 0)
+            verify(row.description.indexOf("dotfiles included") < 0)
+
+            Preferences.folderSyncRulesJson = "[]"
+        }
+
         function test_smaller_copied_photo_png_toggle_is_linux_only_and_updates_preference() {
             Preferences.smallerCopiedPhotoPng = false
             const page = make()
