@@ -502,17 +502,17 @@ class MirrorService : Service() {
      * and media was playing through the PC session, #1445). Safe to call from any thread.
      */
     private fun pausePhoneMediaOnce(capture: SoundCapture?, replaced: Boolean): Boolean {
-        if (capture == null || !capture.claimEndPause()) return capture?.pausedOnEnd == true
-        val pcSpeakerPlaying = (application as? NectarlinkApplication)?.core?.isPcSpeakerPlaying == true
-        val paused = PhoneSoundPause.onSoundStopped(
-            context = this,
-            hadActiveSound = capture.sentSound,
-            lastSoundAtMs = capture.lastSoundAtMs,
-            replaced = replaced,
-            pcSpeakerPlaying = pcSpeakerPlaying,
-        )
-        capture.pausedOnEnd = paused
-        return paused
+        if (capture == null) return false
+        return capture.runEndPauseOnce {
+            val pcSpeakerPlaying = (application as? NectarlinkApplication)?.core?.isPcSpeakerPlaying == true
+            PhoneSoundPause.onSoundStopped(
+                context = this,
+                hadActiveSound = capture.sentSound,
+                lastSoundAtMs = capture.lastSoundAtMs,
+                replaced = replaced,
+                pcSpeakerPlaying = pcSpeakerPlaying,
+            )
+        }
     }
 
     private fun startAudioOutputWatch() {
@@ -600,7 +600,7 @@ class MirrorService : Service() {
                     if (sound === created) {
                         sound = null
                         stopAudioOutputWatch()
-                        endPhoneQuiet(this@MirrorService, delayForPause = ended?.pausedOnEnd == true)
+                        endPhoneQuiet(this@MirrorService, delayForPause = ended?.shouldDelayUnmute == true)
                         applyPower()
                     }
                 }
