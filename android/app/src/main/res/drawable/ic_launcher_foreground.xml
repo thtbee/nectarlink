@@ -5,7 +5,7 @@
      stay inside the 66dp safe zone of the 108dp canvas. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="100" android:viewportHeight="100">
-    <group android:pivotX="50" android:pivotY="50" android:scaleX="0.72" android:scaleY="0.72" android:rotation="-25">
+    <group android:pivotX="50" android:pivotY="50" android:scaleX="0.58" android:scaleY="0.58" android:rotation="-25">
         <path android:pathData="M41.5,42.5C26,24 13.5,31 13.5,50C13.5,69 26,76 41.5,57.5"
             android:strokeColor="#FFF8F3" android:strokeWidth="10.4" android:strokeLineCap="round"
             android:fillColor="#00000000" />

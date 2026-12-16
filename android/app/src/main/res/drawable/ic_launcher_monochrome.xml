@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Themed (monochrome) icon, Android 13+: Waggle Dance knockout C (drop 7, gap 5) at 0.68 safe-zone scale. -->
+<!-- Themed (monochrome) icon, Android 13+: Waggle Dance knockout C (drop 7, gap 5) at 0.55 safe-zone scale. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -9,8 +9,8 @@
     <group
         android:pivotX="50"
         android:pivotY="50"
-        android:scaleX="0.68"
-        android:scaleY="0.68"
+        android:scaleX="0.55"
+        android:scaleY="0.55"
         android:rotation="-25">
         <path
             android:fillColor="#FFFFFFFF"

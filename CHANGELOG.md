@@ -38,6 +38,10 @@ change things that need a step from you, and its notes say so.
   offers 1440p, and 90 fps on phones whose screen runs at 90 Hz or more. The defaults stay as they
   were. Thanks to [@w-rakeeb](https://github.com/w-rakeeb) ([#1484](https://github.com/thtbee/nectarlink/pull/1484)).
 
+### Changed
+
+- **The Android app icon has more room around the mark**, so it sits like other apps' icons on the home screen.
+
 ### Fixed
 
 - **The Mac virtual camera shows the phone's video, full-frame in portrait.** NectarLink Webcam on a

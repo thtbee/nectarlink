@@ -408,11 +408,20 @@ class NectarIconsTest {
     }
 
     @Test
+    fun `launcher foreground keeps mark scaled inside the Material keyline`() {
+        val fg = parseXml("res/drawable/ic_launcher_foreground.xml")
+        val fgGroup = fg.getElementsByTagName("group").item(0) as Element
+        assertEquals("0.58", fgGroup.getAttribute("android:scaleX"))
+        assertEquals("0.58", fgGroup.getAttribute("android:scaleY"))
+        assertEquals("-25", fgGroup.getAttribute("android:rotation"))
+    }
+
+    @Test
     fun `launcher monochrome and notification icons use knockout c filled paths and approved scales`() {
         val mono = parseXml("res/drawable/ic_launcher_monochrome.xml")
         val monoGroup = mono.getElementsByTagName("group").item(0) as Element
-        assertEquals("0.68", monoGroup.getAttribute("android:scaleX"))
-        assertEquals("0.68", monoGroup.getAttribute("android:scaleY"))
+        assertEquals("0.55", monoGroup.getAttribute("android:scaleX"))
+        assertEquals("0.55", monoGroup.getAttribute("android:scaleY"))
         val monoPaths = mono.getElementsByTagName("path")
         assertEquals(3, monoPaths.length)
         for (i in 0 until monoPaths.length) {
