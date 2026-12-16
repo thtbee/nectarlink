@@ -1757,5 +1757,109 @@ Item {
                 ring(false)
             }
         }
+
+        // #1507: if Windows or Qt displaces the Island during a phone call while
+        // music is playing, it snaps back to its configured edge and keeps its
+        // position bindings working.
+        function test_external_position_drift_during_a_call_snaps_back_without_breaking_bindings() {
+            if (island.onWayland)
+                skip("Wayland lets the user drag the Island")
+            player("phone", "spotify", "Song")
+            island.recomputeMedia()
+            tryVerify(() => island.visible)
+            const expectedX = island.targetX
+            const expectedY = island.targetY
+
+            ring(true)
+            try {
+                compare(island.mode, "call")
+                // Move via QWindow slots (like a native WM_MOVE, keeping bindings attached).
+                island.setX(12)
+                island.setY(Math.round(island.areaH / 3))
+                tryCompare(island, "x", expectedX, 1000)
+                tryCompare(island, "y", expectedY, 1000)
+
+                // Answer the call (flags toggle under step-aside) and displace again with motion on.
+                AppController.reduceMotion = false
+                PhoneCall.ringing = false
+                island.setX(8)
+                island.setY(Math.round(island.areaH / 3))
+                tryCompare(island, "x", expectedX, 1000)
+                tryCompare(island, "y", expectedY, 1000)
+
+                // Position and edge bindings still work after recovery.
+                AppController.reduceMotion = true
+                Preferences.nectarIslandPosition = "right"
+                compare(island.x, island.targetX)
+                Preferences.nectarIslandEdge = "bottom"
+                compare(island.y, island.targetY)
+            } finally {
+                AppController.reduceMotion = true
+                Preferences.nectarIslandPosition = "center"
+                Preferences.nectarIslandEdge = "top"
+                ring(false)
+            }
+        }
+
+        function test_work_area_refreshes_when_a_call_shows_the_island() {
+            if (island.onWayland)
+                skip("Wayland keeps the top edge")
+            Preferences.nectarIslandEdge = "bottom"
+            verify(!island.visible)
+            const dpr = island.dpr
+            AppController.workAreaForTest = {
+                x: 0,
+                y: 0,
+                width: Math.round(1920 * dpr),
+                height: Math.round(1032 * dpr)
+            }
+            ring(true)
+            try {
+                tryVerify(() => island.visible)
+                compare(island.y + island.height, 1032 - 8, "refreshed work area on show")
+            } finally {
+                ring(false)
+                AppController.workAreaForTest = null
+                island.refreshWorkArea()
+                Preferences.nectarIslandEdge = "top"
+            }
+        }
+
+        function test_answering_a_call_over_a_window_claims_when_pointer_is_on_pill_and_collapses_when_away() {
+            underAWindow()
+            const callsBefore = AppController.styleShelfWindowCalls
+            ring(true)
+            try {
+                verify(!island.yielding)
+                verify(island.expanded)
+                verify(!passesClicks())
+                if (!island.onWayland)
+                    tryVerify(() => AppController.styleShelfWindowCalls > callsBefore, 1000)
+
+                // Answered while pointer is away: steps aside and collapses.
+                AppController.pointerInsideForTest = false
+                PhoneCall.ringing = false
+                verify(!island.claimed)
+                verify(island.yielding)
+                verify(!island.expanded)
+                verify(passesClicks())
+
+                // Answered while pointer is on the call pill: stays claimed and clickable until pointer leaves.
+                PhoneCall.ringing = true
+                AppController.pointerInsideForTest = true
+                PhoneCall.ringing = false
+                verify(island.claimed, "pointer on call pill keeps controls interactive")
+                verify(!island.yielding)
+                verify(!passesClicks())
+                AppController.pointerInsideForTest = false
+                tryCompare(island, "claimed", false, 2000)
+                verify(island.yielding)
+                verify(!island.expanded)
+                verify(passesClicks())
+            } finally {
+                AppController.pointerInsideForTest = false
+                ring(false)
+            }
+        }
     }
 }
