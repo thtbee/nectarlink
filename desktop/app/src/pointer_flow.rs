@@ -43,6 +43,94 @@ impl Side {
     }
 }
 
+/// Which part of the screen edge sends the mouse over (#1462).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ZonePosition {
+    #[default]
+    Whole,
+    Top,
+    Middle,
+    Bottom,
+}
+
+impl ZonePosition {
+    pub fn parse(s: &str) -> Self {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "top" => Self::Top,
+            "middle" | "center" => Self::Middle,
+            "bottom" => Self::Bottom,
+            _ => Self::Whole,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Whole => "whole",
+            Self::Top => "top",
+            Self::Middle => "middle",
+            Self::Bottom => "bottom",
+        }
+    }
+}
+
+/// Default share of the edge height when the crossing zone isn't the whole edge.
+pub const DEFAULT_ZONE_HEIGHT: u8 = 50;
+pub const MIN_ZONE_HEIGHT: u8 = 15;
+pub const MAX_ZONE_HEIGHT: u8 = 75;
+
+/// The vertical crossing zone along the edge facing the device (#1462).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EdgeZone {
+    pub position: ZonePosition,
+    /// Share of the screen's edge height, in percent (`15..=75`). Ignored for [`ZonePosition::Whole`].
+    pub height_percent: u8,
+}
+
+impl Default for EdgeZone {
+    fn default() -> Self {
+        Self { position: ZonePosition::Whole, height_percent: DEFAULT_ZONE_HEIGHT }
+    }
+}
+
+impl EdgeZone {
+    /// The vertical range `[start, end)` in screen pixels on a monitor spanning `[top, bottom)`.
+    pub fn span(self, top: i32, bottom: i32) -> (i32, i32) {
+        if bottom <= top {
+            return (top, bottom);
+        }
+        if self.position == ZonePosition::Whole {
+            return (top, bottom);
+        }
+        let total = i64::from(bottom) - i64::from(top);
+        let pct = i64::from(self.height_percent.clamp(MIN_ZONE_HEIGHT, MAX_ZONE_HEIGHT));
+        let len = ((total * pct + 50) / 100).clamp(1, total) as i32;
+        match self.position {
+            ZonePosition::Whole => (top, bottom),
+            ZonePosition::Top => (top, top + len),
+            ZonePosition::Middle => {
+                let start = top + (total as i32 - len) / 2;
+                (start, start + len)
+            }
+            ZonePosition::Bottom => (bottom - len, bottom),
+        }
+    }
+
+    /// Whether `y` sits inside this crossing zone on a monitor spanning `[top, bottom)`.
+    /// Low-level hooks can report coordinates slightly past the screen's top or bottom;
+    /// clamping keeps the top and bottom zones reachable right at the corners.
+    pub fn contains(self, y: i32, top: i32, bottom: i32) -> bool {
+        if bottom <= top {
+            return false;
+        }
+        if self.position == ZonePosition::Whole {
+            return true;
+        }
+        let clamped = y.clamp(top, bottom - 1);
+        let (start, end) = self.span(top, bottom);
+        clamped >= start && clamped < end
+    }
+}
+
 /// The PC's screens together, in pixels: `right` and `bottom` are one past
 /// the last pixel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,11 +144,30 @@ pub struct Bounds {
 /// Moves pressed against the edge, in a row, before the mouse goes over: a
 /// deliberate push, not a pass along the edge to a corner.
 const PUSHES: u8 = 3;
+/// Moves pressed against the edge for an instant crossing after a deliberate
+/// fast horizontal approach into the edge (#1411).
+const INSTANT_PUSHES: u8 = 2;
 /// How far a move may go up or down and still count as a push.
 const PUSH_DRIFT: i32 = 3;
 /// How far back from the edge the mouse has to go, after coming back from the
 /// phone, before a push sends it over again.
 const REARM: i32 = 24;
+/// Longest gap between consecutive pushes against the edge before the streak
+/// resets, so resting at the edge and nudging once doesn't falsely cross (#1411).
+const MAX_PUSH_GAP_MS: u32 = 300;
+/// Default edge dwell delay in ms (#1411): matches a brief deliberate push.
+pub const DEFAULT_DWELL_MS: u32 = 200;
+/// Maximum configurable edge dwell delay in ms (2 seconds, #1411).
+pub const MAX_DWELL_MS: u32 = 2000;
+/// Tiny dwell fallback (ms) when `dwell_ms == 0` ("Instant") and the pointer
+/// crept slowly up to the edge rather than approaching with speed (#1411).
+const INSTANT_MIN_DWELL_MS: u32 = 35;
+/// Horizontal speed into the edge (px/s) that qualifies as a deliberate
+/// instant approach (#1411).
+const INSTANT_APPROACH_SPEED_PX_S: f32 = 400.0;
+/// Maximum time (ms) between the pre-edge move and first edge contact for a
+/// fast approach to count (#1411).
+const INSTANT_APPROACH_WINDOW_MS: u32 = 80;
 
 /// Watches the PC's mouse for a push against the edge facing the phone.
 #[derive(Debug)]
@@ -68,12 +175,23 @@ pub struct EdgeWatch {
     side: Side,
     pushes: u8,
     last: Option<(i32, i32)>,
+    last_ms: Option<u32>,
+    push_started_at: Option<u32>,
+    fast_approach: bool,
     armed: bool,
 }
 
 impl EdgeWatch {
     pub fn new(side: Side) -> Self {
-        EdgeWatch { side, pushes: 0, last: None, armed: true }
+        EdgeWatch {
+            side,
+            pushes: 0,
+            last: None,
+            last_ms: None,
+            push_started_at: None,
+            fast_approach: false,
+            armed: true,
+        }
     }
 
     /// The mouse came back from the phone at the edge: it has to leave the
@@ -87,11 +205,25 @@ impl EdgeWatch {
     pub fn clear_push(&mut self) {
         self.pushes = 0;
         self.last = None;
+        self.last_ms = None;
+        self.push_started_at = None;
+        self.fast_approach = false;
     }
 
-    /// The PC's mouse moved to (`x`, `y`). True when this move finishes a
-    /// push against the edge facing the phone.
-    pub fn moved(&mut self, x: i32, y: i32, bounds: Bounds) -> bool {
+    /// The PC's mouse moved to (`x`, `y`) at `ms` (hook clock) on `screen`
+    /// within virtual desktop `bounds`. True when this move finishes a push
+    /// against the configured crossing `zone` for at least `dwell_ms` (#1411, #1462).
+    #[allow(clippy::too_many_arguments)]
+    pub fn moved(
+        &mut self,
+        x: i32,
+        y: i32,
+        ms: u32,
+        bounds: Bounds,
+        screen: Bounds,
+        zone: EdgeZone,
+        dwell_ms: u32,
+    ) -> bool {
         let from_edge = match self.side {
             Side::Left => x - bounds.left,
             Side::Right => bounds.right - 1 - x,
@@ -101,25 +233,73 @@ impl EdgeWatch {
                 self.armed = true;
             }
             self.last = Some((x, y));
+            self.last_ms = Some(ms);
             return false;
         }
-        let at_edge = from_edge <= 0;
+        let at_edge = from_edge <= 0 && zone.contains(y, screen.top, screen.bottom);
+        if !at_edge {
+            self.pushes = 0;
+            self.push_started_at = None;
+            self.fast_approach = false;
+            self.last = Some((x, y));
+            self.last_ms = Some(ms);
+            return false;
+        }
         // A low-level hook can report a different overshoot on every push.
-        let steady = self.last.is_some_and(|(lx, ly)| {
+        let steady = self.last.zip(self.last_ms).is_some_and(|((lx, ly), lt)| {
             let was_at_edge = match self.side {
                 Side::Left => lx <= bounds.left,
                 Side::Right => lx >= bounds.right - 1,
             };
-            was_at_edge && (ly - y).abs() <= PUSH_DRIFT
+            was_at_edge
+                && zone.contains(ly, screen.top, screen.bottom)
+                && (ly - y).abs() <= PUSH_DRIFT
+                && ms.wrapping_sub(lt) <= MAX_PUSH_GAP_MS
         });
-        self.pushes = match (at_edge, steady) {
-            (true, true) => self.pushes.saturating_add(1),
-            (true, false) => 1,
-            (false, _) => 0,
-        };
+        if steady {
+            self.pushes = self.pushes.saturating_add(1);
+            if self.push_started_at.is_none() {
+                self.push_started_at = Some(ms);
+            }
+        } else {
+            self.pushes = 1;
+            self.push_started_at = Some(ms);
+            self.fast_approach = self.last.zip(self.last_ms).is_some_and(|((lx, ly), lt)| {
+                let was_away = match self.side {
+                    Side::Left => lx > bounds.left,
+                    Side::Right => lx < bounds.right - 1,
+                };
+                let dt = ms.wrapping_sub(lt);
+                if !was_away || dt == 0 || dt > INSTANT_APPROACH_WINDOW_MS {
+                    return false;
+                }
+                let into_edge = match self.side {
+                    Side::Left => lx - x,
+                    Side::Right => x - lx,
+                };
+                let dy = (y - ly).abs();
+                if into_edge <= 0 || into_edge < dy {
+                    return false;
+                }
+                let speed = into_edge as f32 * 1000.0 / dt as f32;
+                speed >= INSTANT_APPROACH_SPEED_PX_S
+            });
+        }
         self.last = Some((x, y));
-        if self.pushes >= PUSHES {
+        self.last_ms = Some(ms);
+
+        let elapsed = self.push_started_at.map_or(0, |t| ms.wrapping_sub(t));
+        let dwell = dwell_ms.min(MAX_DWELL_MS);
+        let ready = if dwell == 0 {
+            (self.fast_approach && self.pushes >= INSTANT_PUSHES)
+                || (self.pushes >= PUSHES && elapsed >= INSTANT_MIN_DWELL_MS)
+        } else {
+            self.pushes >= PUSHES && elapsed >= dwell
+        };
+        if ready {
             self.pushes = 0;
+            self.push_started_at = None;
+            self.fast_approach = false;
             return true;
         }
         false
@@ -505,6 +685,156 @@ impl OnPhone {
         let max_y = (self.screen.height.max(1) as f32 - 1.0).max(1.0);
         (self.y / max_y).clamp(0.0, 1.0)
     }
+
+    /// The pointer's tracked position on the phone, in phone pixels.
+    pub fn position(&self) -> (f32, f32) {
+        (self.x, self.y)
+    }
+
+    /// Normalizes a phone-pixel position into `[0.0, 1.0]` for `MirrorInput::Touch`.
+    pub fn normalized(&self, x: f32, y: f32) -> (f32, f32) {
+        let max_x = (self.screen.width.max(1) as f32 - 1.0).max(1.0);
+        let max_y = (self.screen.height.max(1) as f32 - 1.0).max(1.0);
+        ((x / max_x).clamp(0.0, 1.0), (y / max_y).clamp(0.0, 1.0))
+    }
+}
+
+/// Phone-pixel distance the pointer must move while the left button is held
+/// before drag-to-scroll starts injecting a finger swipe instead of a click (#1070).
+const DRAG_SCROLL_THRESHOLD_PX: f32 = 10.0;
+
+/// What [`DragScroll`] asks the flow to send to the phone (#1070).
+#[derive(Debug, Clone, PartialEq)]
+pub enum DragEvent {
+    /// A touchscreen finger event (`Down`, `Move`, or `Up`) on the phone's screen.
+    Touch(nectarlink_core::MirrorInput),
+    /// Moves the phone's virtual mouse pointer by these counts (left button up)
+    /// to keep it where the gesture ended.
+    SyncMove(i32, i32),
+    /// A normal left mouse click (press + release) when the button went up
+    /// before moving past [`DRAG_SCROLL_THRESHOLD_PX`].
+    Click,
+}
+
+#[derive(Debug, Default)]
+enum DragState {
+    #[default]
+    Idle,
+    Pending {
+        start: (f32, f32),
+        counts: (i32, i32),
+    },
+    Dragging {
+        last: (f32, f32),
+        counts: (i32, i32),
+    },
+}
+
+/// Turns a held left-button drag on the phone's real screen into a finger
+/// swipe (`MirrorInput::Touch`), while keeping taps as normal left-clicks (#1070).
+#[derive(Debug, Default)]
+pub struct DragScroll {
+    state: DragState,
+}
+
+impl DragScroll {
+    pub fn is_active(&self) -> bool {
+        !matches!(self.state, DragState::Idle)
+    }
+
+    /// Left button pressed while drag-to-scroll is enabled.
+    pub fn left_down(&mut self, at: (f32, f32)) {
+        self.state = DragState::Pending { start: at, counts: (0, 0) };
+    }
+
+    /// The mouse moved by `(dx_counts, dy_counts)` to `at` (phone pixels).
+    pub fn moved(&mut self, dx_counts: i32, dy_counts: i32, at: (f32, f32), track: &OnPhone) -> Vec<DragEvent> {
+        use nectarlink_core::{MirrorInput, TouchAction};
+        match &mut self.state {
+            DragState::Idle => Vec::new(),
+            DragState::Pending { start, counts } => {
+                counts.0 = counts.0.saturating_add(dx_counts);
+                counts.1 = counts.1.saturating_add(dy_counts);
+                if (at.0 - start.0).hypot(at.1 - start.1) >= DRAG_SCROLL_THRESHOLD_PX {
+                    let (sx, sy) = track.normalized(start.0, start.1);
+                    let (cx, cy) = track.normalized(at.0, at.1);
+                    let carried = *counts;
+                    self.state = DragState::Dragging { last: at, counts: carried };
+                    vec![
+                        DragEvent::Touch(MirrorInput::Touch {
+                            action: TouchAction::Down,
+                            x: sx,
+                            y: sy,
+                            pointer: 0,
+                        }),
+                        DragEvent::Touch(MirrorInput::Touch {
+                            action: TouchAction::Move,
+                            x: cx,
+                            y: cy,
+                            pointer: 0,
+                        }),
+                    ]
+                } else {
+                    Vec::new()
+                }
+            }
+            DragState::Dragging { last, counts } => {
+                counts.0 = counts.0.saturating_add(dx_counts);
+                counts.1 = counts.1.saturating_add(dy_counts);
+                *last = at;
+                let (cx, cy) = track.normalized(at.0, at.1);
+                vec![DragEvent::Touch(MirrorInput::Touch {
+                    action: TouchAction::Move,
+                    x: cx,
+                    y: cy,
+                    pointer: 0,
+                })]
+            }
+        }
+    }
+
+    /// Left button released: clicks if we never crossed the drag threshold, or
+    /// lifts the finger and syncs the phone's cursor if we were dragging.
+    pub fn left_up(&mut self, track: &OnPhone) -> Vec<DragEvent> {
+        use nectarlink_core::{MirrorInput, TouchAction};
+        match std::mem::take(&mut self.state) {
+            DragState::Idle => Vec::new(),
+            DragState::Pending { counts, .. } => {
+                let mut out = Vec::with_capacity(2);
+                if counts != (0, 0) {
+                    out.push(DragEvent::SyncMove(counts.0, counts.1));
+                }
+                out.push(DragEvent::Click);
+                out
+            }
+            DragState::Dragging { last, counts } => {
+                let (lx, ly) = track.normalized(last.0, last.1);
+                let mut out = vec![DragEvent::Touch(MirrorInput::Touch {
+                    action: TouchAction::Up,
+                    x: lx,
+                    y: ly,
+                    pointer: 0,
+                })];
+                if counts != (0, 0) {
+                    out.push(DragEvent::SyncMove(counts.0, counts.1));
+                }
+                out
+            }
+        }
+    }
+
+    /// Ends any active drag (for example when leaving the phone or losing it),
+    /// returning a `TouchAction::Up` if a finger was down.
+    pub fn cancel(&mut self, track: &OnPhone) -> Option<nectarlink_core::MirrorInput> {
+        use nectarlink_core::{MirrorInput, TouchAction};
+        match std::mem::take(&mut self.state) {
+            DragState::Dragging { last, .. } => {
+                let (lx, ly) = track.normalized(last.0, last.1);
+                Some(MirrorInput::Touch { action: TouchAction::Up, x: lx, y: ly, pointer: 0 })
+            }
+            DragState::Idle | DragState::Pending { .. } => None,
+        }
+    }
 }
 
 /// What a key pressed on the PC does while its mouse is on the phone.
@@ -822,58 +1152,259 @@ mod tests {
 
     #[test]
     fn a_push_against_the_edge_goes_over_and_a_pass_along_it_does_not() {
+        let whole = EdgeZone::default();
         let mut watch = EdgeWatch::new(Side::Right);
         // Moving towards the edge isn't a push yet.
-        assert!(!watch.moved(2500, 700, SCREEN));
-        assert!(!watch.moved(2559, 700, SCREEN));
-        assert!(!watch.moved(2559, 701, SCREEN));
-        assert!(watch.moved(2559, 701, SCREEN), "three moves pressed against it");
+        assert!(!watch.moved(2500, 700, 1000, SCREEN, SCREEN, whole, 200));
+        assert!(!watch.moved(2559, 700, 1020, SCREEN, SCREEN, whole, 200));
+        assert!(!watch.moved(2559, 701, 1120, SCREEN, SCREEN, whole, 200));
+        assert!(
+            watch.moved(2559, 701, 1220, SCREEN, SCREEN, whole, 200),
+            "three steady pushes reaching dwell delay"
+        );
 
         // Sliding down the edge to a corner isn't.
         let mut watch = EdgeWatch::new(Side::Right);
+        let mut t = 1000;
         for y in (0..400).step_by(20) {
-            assert!(!watch.moved(2559, y, SCREEN));
+            assert!(!watch.moved(2559, y, t, SCREEN, SCREEN, whole, 200));
+            t += 20;
         }
         // The left edge is the left of the leftmost screen.
         let mut watch = EdgeWatch::new(Side::Left);
-        assert!(!watch.moved(0, 300, SCREEN), "the main screen's left edge isn't the PC's");
-        assert!(!watch.moved(-1920, 300, SCREEN));
-        assert!(!watch.moved(-1920, 300, SCREEN));
-        assert!(watch.moved(-1920, 300, SCREEN));
+        assert!(!watch.moved(0, 300, 1000, SCREEN, SCREEN, whole, 200), "the main screen's left edge isn't the PC's");
+        assert!(!watch.moved(-1920, 300, 1050, SCREEN, SCREEN, whole, 200));
+        assert!(!watch.moved(-1920, 300, 1150, SCREEN, SCREEN, whole, 200));
+        assert!(watch.moved(-1920, 300, 1250, SCREEN, SCREEN, whole, 200));
     }
 
     #[test]
     fn three_steady_pushes_can_overshoot_by_different_amounts() {
+        let whole = EdgeZone::default();
         for (side, [a, b, c]) in [(Side::Right, [2559, 2565, 2561]), (Side::Left, [-1925, -1920, -1923])] {
             let mut watch = EdgeWatch::new(side);
-            assert!(!watch.moved(a, 300, SCREEN));
-            assert!(!watch.moved(b, 301, SCREEN));
-            assert!(watch.moved(c, 300, SCREEN));
+            assert!(!watch.moved(a, 300, 1000, SCREEN, SCREEN, whole, 200));
+            assert!(!watch.moved(b, 301, 1100, SCREEN, SCREEN, whole, 200));
+            assert!(watch.moved(c, 300, 1200, SCREEN, SCREEN, whole, 200));
         }
     }
 
     #[test]
     fn a_local_drag_interrupts_the_edge_push() {
+        let whole = EdgeZone::default();
         let mut watch = EdgeWatch::new(Side::Right);
-        assert!(!watch.moved(2559, 700, SCREEN));
-        assert!(!watch.moved(2559, 700, SCREEN));
+        assert!(!watch.moved(2559, 700, 1000, SCREEN, SCREEN, whole, 200));
+        assert!(!watch.moved(2559, 700, 1100, SCREEN, SCREEN, whole, 200));
         watch.clear_push();
-        assert!(!watch.moved(2559, 700, SCREEN));
-        assert!(!watch.moved(2559, 700, SCREEN));
-        assert!(watch.moved(2559, 700, SCREEN));
+        assert!(!watch.moved(2559, 700, 1200, SCREEN, SCREEN, whole, 200));
+        assert!(!watch.moved(2559, 700, 1300, SCREEN, SCREEN, whole, 200));
+        assert!(watch.moved(2559, 700, 1400, SCREEN, SCREEN, whole, 200));
     }
 
     #[test]
     fn back_from_the_phone_it_has_to_leave_the_edge_before_going_over_again() {
+        let whole = EdgeZone::default();
         let mut watch = EdgeWatch::new(Side::Right);
         watch.disarm();
-        for _ in 0..10 {
-            assert!(!watch.moved(2559, 700, SCREEN));
+        for i in 0..10 {
+            assert!(!watch.moved(2559, 700, 1000 + i * 50, SCREEN, SCREEN, whole, 200));
         }
-        assert!(!watch.moved(2559 - REARM, 700, SCREEN), "far enough back");
-        assert!(!watch.moved(2559, 700, SCREEN));
-        assert!(!watch.moved(2559, 700, SCREEN));
-        assert!(watch.moved(2559, 700, SCREEN));
+        assert!(!watch.moved(2559 - REARM, 700, 2000, SCREEN, SCREEN, whole, 200), "far enough back");
+        assert!(!watch.moved(2559, 700, 2100, SCREEN, SCREEN, whole, 200));
+        assert!(!watch.moved(2559, 700, 2200, SCREEN, SCREEN, whole, 200));
+        assert!(watch.moved(2559, 700, 2300, SCREEN, SCREEN, whole, 200));
+    }
+
+    #[test]
+    fn edge_zone_spans_and_contains_y() {
+        let whole = EdgeZone::default();
+        assert_eq!(whole.span(0, 1080), (0, 1080));
+        assert!(whole.contains(-10, 0, 1080));
+        assert!(whole.contains(1090, 0, 1080));
+
+        let top25 = EdgeZone { position: ZonePosition::Top, height_percent: 25 };
+        assert_eq!(top25.span(0, 1080), (0, 270));
+        assert!(top25.contains(-5, 0, 1080), "overshoot past top corner still hits top zone");
+        assert!(top25.contains(0, 0, 1080));
+        assert!(top25.contains(269, 0, 1080));
+        assert!(!top25.contains(270, 0, 1080));
+        assert!(!top25.contains(1079, 0, 1080));
+
+        let mid50 = EdgeZone { position: ZonePosition::Middle, height_percent: 50 };
+        assert_eq!(mid50.span(0, 1080), (270, 810));
+        assert!(!mid50.contains(269, 0, 1080));
+        assert!(mid50.contains(270, 0, 1080));
+        assert!(mid50.contains(809, 0, 1080));
+        assert!(!mid50.contains(810, 0, 1080));
+        assert!(!mid50.contains(-5, 0, 1080), "top corner stays outside middle zone");
+        assert!(!mid50.contains(1085, 0, 1080), "bottom corner stays outside middle zone");
+
+        let bot15 = EdgeZone { position: ZonePosition::Bottom, height_percent: 15 };
+        assert_eq!(bot15.span(100, 1100), (950, 1100));
+        assert!(!bot15.contains(949, 100, 1100));
+        assert!(bot15.contains(950, 100, 1100));
+        assert!(bot15.contains(1110, 100, 1100), "overshoot past bottom corner still hits bottom zone");
+
+        // Clamped height percent.
+        let clamped_low = EdgeZone { position: ZonePosition::Top, height_percent: 1 };
+        assert_eq!(clamped_low.span(0, 1000), (0, 150));
+        let clamped_high = EdgeZone { position: ZonePosition::Bottom, height_percent: 99 };
+        assert_eq!(clamped_high.span(0, 1000), (250, 1000));
+        // Empty bounds never match.
+        assert!(!top25.contains(0, 100, 100));
+    }
+
+    #[test]
+    fn edge_watch_only_crosses_inside_the_configured_zone() {
+        // Left monitor is shorter than the virtual desktop (1080 vs 1440):
+        // zone is measured on that monitor's own vertical bounds.
+        let left_monitor = Bounds { left: -1920, top: 0, right: 0, bottom: 1080 };
+        let mid50 = EdgeZone { position: ZonePosition::Middle, height_percent: 50 };
+        let mut watch = EdgeWatch::new(Side::Left);
+        // Pushes outside the middle 50% (270..810) never cross.
+        for i in 0..5 {
+            assert!(!watch.moved(-1920, 100, 1000 + i * 80, SCREEN, left_monitor, mid50, 200));
+        }
+        for i in 0..5 {
+            assert!(!watch.moved(-1920, 900, 2000 + i * 80, SCREEN, left_monitor, mid50, 200));
+        }
+        // Moving from just outside the zone into it starts fresh inside the zone.
+        assert!(!watch.moved(-1920, 269, 3000, SCREEN, left_monitor, mid50, 200));
+        assert!(!watch.moved(-1920, 270, 3050, SCREEN, left_monitor, mid50, 200));
+        assert!(!watch.moved(-1920, 270, 3150, SCREEN, left_monitor, mid50, 200));
+        assert!(watch.moved(-1920, 270, 3250, SCREEN, left_monitor, mid50, 200));
+    }
+
+    #[test]
+    fn dwell_delay_waits_for_continuous_push_and_rejects_pause_then_nudge() {
+        let whole = EdgeZone::default();
+        let mut watch = EdgeWatch::new(Side::Right);
+        // 500 ms dwell: rapid pushes before 500 ms stay on the PC.
+        for step in 0..24 {
+            assert!(!watch.moved(2559, 500, 1000 + step * 20, SCREEN, SCREEN, whole, 500));
+        }
+        // At 1500 ms (500 ms elapsed) it crosses.
+        assert!(watch.moved(2559, 500, 1500, SCREEN, SCREEN, whole, 500));
+
+        // Resting at the edge for 600 ms then nudging once resets the streak.
+        let mut watch = EdgeWatch::new(Side::Right);
+        assert!(!watch.moved(2559, 500, 1000, SCREEN, SCREEN, whole, 500));
+        assert!(!watch.moved(2559, 500, 1020, SCREEN, SCREEN, whole, 500));
+        // Long pause (> MAX_PUSH_GAP_MS): streak resets.
+        assert!(!watch.moved(2559, 500, 1700, SCREEN, SCREEN, whole, 500));
+        assert!(!watch.moved(2559, 500, 1800, SCREEN, SCREEN, whole, 500));
+        assert!(!watch.moved(2559, 500, 2100, SCREEN, SCREEN, whole, 500));
+        assert!(watch.moved(2559, 500, 2200, SCREEN, SCREEN, whole, 500));
+
+        // 2-second maximum dwell and u32 clock wraparound.
+        let mut watch = EdgeWatch::new(Side::Left);
+        let start = u32::MAX - 500;
+        for step in 0..19 {
+            let t = start.wrapping_add(step * 100);
+            assert!(!watch.moved(-1920, 500, t, SCREEN, SCREEN, whole, 2000));
+        }
+        assert!(watch.moved(-1920, 500, start.wrapping_add(2000), SCREEN, SCREEN, whole, 2000));
+    }
+
+    #[test]
+    fn instant_crossing_needs_deliberate_speed_or_tiny_dwell() {
+        let whole = EdgeZone::default();
+        // Deliberate fast horizontal approach into the edge: crosses on the 2nd edge move (~8 ms).
+        let mut watch = EdgeWatch::new(Side::Right);
+        assert!(!watch.moved(2500, 500, 1000, SCREEN, SCREEN, whole, 0));
+        assert!(!watch.moved(2559, 500, 1016, SCREEN, SCREEN, whole, 0), "first pixel touch doesn't cross");
+        assert!(watch.moved(2561, 500, 1024, SCREEN, SCREEN, whole, 0), "second push crosses right away");
+
+        // Diagonal fling (e.g. towards a corner close button): not treated as a fast horizontal approach.
+        let mut watch = EdgeWatch::new(Side::Right);
+        assert!(!watch.moved(2530, 600, 1000, SCREEN, SCREEN, whole, 0));
+        assert!(!watch.moved(2559, 500, 1016, SCREEN, SCREEN, whole, 0));
+        assert!(!watch.moved(2559, 500, 1024, SCREEN, SCREEN, whole, 0), "too brief without horizontal approach");
+
+        // Slow creep up to the edge: doesn't cross on 2 quick ticks, but a brief deliberate push crosses.
+        let mut watch = EdgeWatch::new(Side::Right);
+        assert!(!watch.moved(2555, 500, 1000, SCREEN, SCREEN, whole, 0));
+        assert!(!watch.moved(2559, 500, 1050, SCREEN, SCREEN, whole, 0));
+        assert!(!watch.moved(2559, 500, 1060, SCREEN, SCREEN, whole, 0));
+        assert!(!watch.moved(2559, 500, 1070, SCREEN, SCREEN, whole, 0));
+        assert!(
+            watch.moved(2559, 500, 1085, SCREEN, SCREEN, whole, 0),
+            "tiny dwell fallback lets slow deliberate push cross"
+        );
+    }
+
+    #[test]
+    fn drag_scroll_keeps_short_clicks_as_mouse_clicks() {
+        let mut on = OnPhone::new(phone(), PointerEdge::Left, 0.5);
+        on.resync(PointerAt { x: 540.0, y: 1200.0 });
+        let mut drag = DragScroll::default();
+        assert!(!drag.is_active());
+        drag.left_down(on.position());
+        assert!(drag.is_active());
+        // Small jitter below threshold stays pending.
+        let step = on.moved(2, -2, 100);
+        assert!(drag.moved(step.dx, step.dy, on.position(), &on).is_empty());
+        // Releasing emits the tiny move plus a normal left-click.
+        let up = drag.left_up(&on);
+        assert_eq!(up, vec![DragEvent::SyncMove(1, -1), DragEvent::Click]);
+        assert!(!drag.is_active());
+    }
+
+    #[test]
+    fn drag_scroll_injects_finger_swipe_past_threshold_and_lifts_on_release_or_cancel() {
+        use nectarlink_core::{MirrorInput, TouchAction};
+        let mut on = OnPhone::new(phone(), PointerEdge::Left, 0.5);
+        on.resync(PointerAt { x: 540.0, y: 1200.0 });
+        let mut drag = DragScroll::default();
+        drag.left_down(on.position());
+
+        // Move up 40 px (20 counts at scale 2.0): crosses threshold and starts swipe.
+        let step1 = on.moved(0, -40, 100);
+        let ev1 = drag.moved(step1.dx, step1.dy, on.position(), &on);
+        assert_eq!(ev1.len(), 2);
+        assert!(matches!(
+            ev1[0],
+            DragEvent::Touch(MirrorInput::Touch { action: TouchAction::Down, pointer: 0, .. })
+        ));
+        assert!(matches!(
+            ev1[1],
+            DragEvent::Touch(MirrorInput::Touch { action: TouchAction::Move, pointer: 0, .. })
+        ));
+        for e in &ev1 {
+            if let DragEvent::Touch(t) = e {
+                assert!(t.is_valid());
+            }
+        }
+
+        // Continue dragging up another 100 px.
+        let step2 = on.moved(0, -100, 116);
+        let ev2 = drag.moved(step2.dx, step2.dy, on.position(), &on);
+        assert_eq!(ev2.len(), 1);
+        assert!(matches!(
+            ev2[0],
+            DragEvent::Touch(MirrorInput::Touch { action: TouchAction::Move, pointer: 0, .. })
+        ));
+
+        // Release lifts the finger and syncs the cursor by the total counts dragged.
+        let up = drag.left_up(&on);
+        assert_eq!(up.len(), 2);
+        assert!(matches!(
+            up[0],
+            DragEvent::Touch(MirrorInput::Touch { action: TouchAction::Up, pointer: 0, .. })
+        ));
+        assert_eq!(up[1], DragEvent::SyncMove(0, -70));
+        assert!(!drag.is_active());
+
+        // Leaving mid-drag cancels cleanly with TouchAction::Up so no finger stays stuck.
+        drag.left_down(on.position());
+        let step3 = on.moved(0, 60, 200);
+        let _ = drag.moved(step3.dx, step3.dy, on.position(), &on);
+        let cancel = drag.cancel(&on);
+        assert!(matches!(
+            cancel,
+            Some(MirrorInput::Touch { action: TouchAction::Up, pointer: 0, .. })
+        ));
+        assert!(!drag.is_active());
     }
 
     #[test]

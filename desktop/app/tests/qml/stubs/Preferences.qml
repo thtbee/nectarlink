@@ -417,6 +417,21 @@ QtObject {
     property string phoneBeside: ""
     property string phoneBesideSide: ""
     property bool hideCursorOnPhone: true
+    property string besideOptions: "{}"
+    property int besidePreviewCalls: 0
+    signal besideZonePreviewRequested()
+    function saveBesideOption(deviceId, optionsJson) {
+        let all = {}
+        try { all = JSON.parse(besideOptions || "{}") } catch (e) {}
+        let parsed = {}
+        try { parsed = JSON.parse(optionsJson || "{}") } catch (e) {}
+        all[deviceId] = parsed
+        besideOptions = JSON.stringify(all)
+    }
+    function previewBesideZone() {
+        besidePreviewCalls += 1
+        besideZonePreviewRequested()
+    }
     property int phoneSoundBufferMs: 100
     function previewRingSound() {}
     property string receivedFolder: ""

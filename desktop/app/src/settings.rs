@@ -1363,6 +1363,75 @@ pub fn set_phone_beside(device: &str, side: &str) {
     let _ = target;
 }
 
+static BESIDE_OPTIONS: std::sync::Mutex<Option<std::collections::HashMap<String, BesideDeviceOptions>>> =
+    std::sync::Mutex::new(None);
+
+/// Per-device Beside this PC options (#1462), keyed by device ID.
+pub fn beside_options_all() -> std::collections::HashMap<String, BesideDeviceOptions> {
+    BESIDE_OPTIONS.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_default()
+}
+
+pub fn set_beside_options_all(options: std::collections::HashMap<String, BesideDeviceOptions>) {
+    *BESIDE_OPTIONS.lock().unwrap_or_else(|e| e.into_inner()) = Some(normalize_beside_options(options));
+}
+
+pub fn set_beside_options_for(device_id: &str, mut options: BesideDeviceOptions) {
+    let id = device_id.trim();
+    if id.is_empty() {
+        return;
+    }
+    options.normalize();
+    let mut guard = BESIDE_OPTIONS.lock().unwrap_or_else(|e| e.into_inner());
+    let map = guard.get_or_insert_with(std::collections::HashMap::new);
+    if options == BesideDeviceOptions::default() {
+        map.remove(id);
+    } else {
+        map.insert(id.to_owned(), options);
+    }
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn beside_options_for(device_id: &str) -> BesideDeviceOptions {
+    BESIDE_OPTIONS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .and_then(|map| map.get(device_id))
+        .cloned()
+        .unwrap_or_default()
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn beside_edge_zone(device: &nectarlink_core::DeviceId) -> crate::pointer_flow::EdgeZone {
+    beside_options_for(&device.to_string()).edge_zone()
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn beside_dwell_ms(device: &nectarlink_core::DeviceId) -> u32 {
+    beside_options_for(&device.to_string()).dwell_ms
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn beside_drag_to_scroll(device: &nectarlink_core::DeviceId) -> bool {
+    beside_options_for(&device.to_string()).drag_to_scroll
+}
+
+pub fn normalize_beside_options(
+    options: std::collections::HashMap<String, BesideDeviceOptions>,
+) -> std::collections::HashMap<String, BesideDeviceOptions> {
+    options
+        .into_iter()
+        .filter_map(|(id, mut opts)| {
+            let id = id.trim().to_owned();
+            if id.is_empty() {
+                return None;
+            }
+            opts.normalize();
+            (opts != BesideDeviceOptions::default()).then_some((id, opts))
+        })
+        .collect()
+}
+
 #[allow(dead_code)]
 pub fn away_mode() -> bool {
     AWAY_MODE.load(std::sync::atomic::Ordering::Relaxed)
@@ -1824,6 +1893,51 @@ pub fn set_window_geometry(
         height.clamp(MIN_WINDOW_HEIGHT, MAX_WINDOW_HEIGHT),
         maximized,
     );
+}
+
+/// Per-device options for Beside this PC (#1462, #1411, #1070).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct BesideDeviceOptions {
+    /// Which part of the screen edge sends the mouse over: "whole", "top", "middle", or "bottom".
+    pub zone_position: String,
+    /// Height of the crossing zone as a percentage of the screen edge (`15..=75`).
+    pub zone_height: u8,
+    /// How long to push against the edge before crossing, in milliseconds (`0..=2000`).
+    pub dwell_ms: u32,
+    /// While the mouse is on the phone's real screen, holding left button and dragging
+    /// scrolls like a finger swipe instead of mouse dragging (#1070).
+    pub drag_to_scroll: bool,
+}
+
+impl Default for BesideDeviceOptions {
+    fn default() -> Self {
+        Self {
+            zone_position: crate::pointer_flow::ZonePosition::Whole.as_str().into(),
+            zone_height: crate::pointer_flow::DEFAULT_ZONE_HEIGHT,
+            dwell_ms: crate::pointer_flow::DEFAULT_DWELL_MS,
+            drag_to_scroll: false,
+        }
+    }
+}
+
+impl BesideDeviceOptions {
+    pub fn normalize(&mut self) {
+        self.zone_position = crate::pointer_flow::ZonePosition::parse(&self.zone_position).as_str().into();
+        self.zone_height = self
+            .zone_height
+            .clamp(crate::pointer_flow::MIN_ZONE_HEIGHT, crate::pointer_flow::MAX_ZONE_HEIGHT);
+        self.dwell_ms = self.dwell_ms.min(crate::pointer_flow::MAX_DWELL_MS);
+    }
+
+    pub fn edge_zone(&self) -> crate::pointer_flow::EdgeZone {
+        crate::pointer_flow::EdgeZone {
+            position: crate::pointer_flow::ZonePosition::parse(&self.zone_position),
+            height_percent: self
+                .zone_height
+                .clamp(crate::pointer_flow::MIN_ZONE_HEIGHT, crate::pointer_flow::MAX_ZONE_HEIGHT),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -2333,6 +2447,13 @@ pub struct Settings {
     /// Hide the PC's cursor while its mouse is on the phone (or PC) beside it (#1329).
     #[serde(default = "default_true", alias = "hide_cursor_on_phone")]
     pub hide_cursor_on_phone: bool,
+    /// Per-device crossing zone and behaviour options for Beside this PC (#1462).
+    #[serde(
+        default,
+        skip_serializing_if = "std::collections::HashMap::is_empty",
+        alias = "beside_options"
+    )]
+    pub beside_options: std::collections::HashMap<String, BesideDeviceOptions>,
     /// Configured one-way / two-way folder synchronization rules.
     #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "folder_sync_rules")]
     pub folder_sync_rules: Vec<crate::folder_sync::FolderSyncRule>,
@@ -2671,6 +2792,7 @@ impl Default for Settings {
             phone_beside: String::new(),
             phone_beside_side: String::new(),
             hide_cursor_on_phone: true,
+            beside_options: std::collections::HashMap::new(),
             folder_sync_rules: Vec::new(),
             folder_sync_interval_secs: default_folder_sync_interval_secs(),
             nectar_island: false,
@@ -2794,6 +2916,7 @@ impl Settings {
         self.clipboard_history_excluded_apps = history_only;
         self.shelf_device = normalize_shelf_device(self.shelf_device.take());
         self.shelf_controls.normalize();
+        self.beside_options = normalize_beside_options(std::mem::take(&mut self.beside_options));
         self.window_screen = self.window_screen.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty());
         self.window_width = self.window_width.clamp(MIN_WINDOW_WIDTH, MAX_WINDOW_WIDTH);
         self.window_height = self.window_height.clamp(MIN_WINDOW_HEIGHT, MAX_WINDOW_HEIGHT);
@@ -2855,6 +2978,7 @@ impl Settings {
         set_pc_screen_quality(self.pc_screen_resolution, self.pc_screen_fps);
         set_flow_follow_clipboard(self.flow_follow_clipboard);
         set_hide_cursor_on_phone(self.hide_cursor_on_phone);
+        set_beside_options_all(self.beside_options.clone());
         set_phone_beside(&self.phone_beside, &self.phone_beside_side);
         set_folder_sync_rules(self.folder_sync_rules.clone());
         set_folder_sync_interval_secs(self.folder_sync_interval_secs);
@@ -3359,6 +3483,15 @@ mod tests {
             phone_beside: String::new(),
             phone_beside_side: String::new(),
             hide_cursor_on_phone: false,
+            beside_options: std::collections::HashMap::from([(
+                "abc".to_owned(),
+                BesideDeviceOptions {
+                    zone_position: "middle".into(),
+                    zone_height: 25,
+                    dwell_ms: 0,
+                    drag_to_scroll: true,
+                },
+            )]),
             folder_sync_rules: Vec::new(),
             folder_sync_interval_secs: 30,
             nectar_island: true,
@@ -4922,5 +5055,78 @@ mod tests {
 
         fs::write(dir.path().join(FILE_NAME), r#"{ "disconnect_alerts": true }"#).unwrap();
         assert!(Settings::load(dir.path()).disconnect_alerts, "snake_case alias loads");
+    }
+
+    #[test]
+    fn beside_options_default_whole_and_persist_per_device() {
+        let dir = tempfile::tempdir().unwrap();
+        // Legacy file without besideOptions keeps default whole-edge crossing.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "phoneBeside": "devA", "phoneBesideSide": "right" }"#)
+            .unwrap();
+        let legacy = Settings::load(dir.path());
+        assert!(legacy.beside_options.is_empty());
+        assert_eq!(
+            BesideDeviceOptions::default().edge_zone(),
+            crate::pointer_flow::EdgeZone::default()
+        );
+
+        let mut map = std::collections::HashMap::new();
+        map.insert(
+            "devA".to_owned(),
+            BesideDeviceOptions {
+                zone_position: "top".into(),
+                zone_height: 25,
+                dwell_ms: 0,
+                drag_to_scroll: true,
+            },
+        );
+        map.insert(
+            "devB".to_owned(),
+            BesideDeviceOptions {
+                zone_position: "bottom".into(),
+                zone_height: 99,
+                dwell_ms: 5000,
+                drag_to_scroll: false,
+            },
+        );
+        map.insert(
+            "devDefault".to_owned(),
+            BesideDeviceOptions {
+                zone_position: "unknown".into(),
+                zone_height: 50,
+                dwell_ms: 200,
+                drag_to_scroll: false,
+            },
+        );
+        let s = Settings { beside_options: map, ..Settings::default() }.sanitized();
+        s.save(dir.path()).unwrap();
+        let loaded = Settings::load(dir.path());
+        assert_eq!(loaded.beside_options.len(), 2, "default entries are omitted");
+        assert_eq!(
+            loaded.beside_options["devA"],
+            BesideDeviceOptions {
+                zone_position: "top".into(),
+                zone_height: 25,
+                dwell_ms: 0,
+                drag_to_scroll: true,
+            }
+        );
+        assert_eq!(
+            loaded.beside_options["devB"],
+            BesideDeviceOptions {
+                zone_position: "bottom".into(),
+                zone_height: 75,
+                dwell_ms: 2000,
+                drag_to_scroll: false,
+            }
+        );
+
+        set_beside_options_all(loaded.beside_options.clone());
+        assert_eq!(beside_options_for("devA").zone_position, "top");
+        assert_eq!(beside_options_for("devB").zone_height, 75);
+        assert_eq!(beside_options_for("other"), BesideDeviceOptions::default());
+        set_beside_options_for("devA", BesideDeviceOptions::default());
+        assert!(!beside_options_all().contains_key("devA"));
+        set_beside_options_all(std::collections::HashMap::new());
     }
 }

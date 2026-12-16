@@ -328,6 +328,8 @@ pub mod qobject {
         #[qproperty(QString, phone_beside_side)]
         /// Hide the PC's cursor while its mouse is on the device beside it (#1329).
         #[qproperty(bool, hide_cursor_on_phone, cxx_name = "hideCursorOnPhone")]
+        /// Per-device options for Beside this PC (#1462), as JSON object keyed by device ID.
+        #[qproperty(QString, beside_options, cxx_name = "besideOptions")]
         /// Stay connected over mobile data (LTE/5G) or relay when away from Wi-Fi.
         #[qproperty(bool, away_mode)]
         #[qproperty(QString, network_interface)]
@@ -425,6 +427,14 @@ pub mod qobject {
         );
         #[qinvokable]
         fn save_shelf_controls(self: Pin<&mut Preferences>, controls: &QString);
+        /// Saves per-device Beside this PC options (#1462).
+        #[qinvokable]
+        #[cxx_name = "saveBesideOption"]
+        fn save_beside_option(self: Pin<&mut Preferences>, device_id: &QString, options_json: &QString);
+        /// Briefly shows the active Beside this PC crossing zone on screen (#1462).
+        #[qinvokable]
+        #[cxx_name = "previewBesideZone"]
+        fn preview_beside_zone(self: Pin<&mut Preferences>);
         #[qinvokable]
         fn save_shelf_geometry(self: Pin<&mut Preferences>, x: i32, y: i32, width: i32, height: i32);
         /// How many chat notes keeping them `days` days would delete now, to
@@ -662,6 +672,9 @@ pub mod qobject {
         #[qsignal]
         #[cxx_name = "switchFailed"]
         fn switch_failed(self: Pin<&mut Preferences>, key: QString, reason: QString);
+        #[qsignal]
+        #[cxx_name = "besideZonePreviewRequested"]
+        fn beside_zone_preview_requested(self: Pin<&mut Preferences>);
 
         #[qobject]
         #[qml_element]
@@ -894,6 +907,7 @@ pub struct PreferencesRust {
     phone_beside: QString,
     phone_beside_side: QString,
     hide_cursor_on_phone: bool,
+    beside_options: QString,
     away_mode: bool,
     network_interface: QString,
     walkthrough_completed: bool,
@@ -1138,6 +1152,9 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_phone_beside(QString::from(&settings.phone_beside));
         self.as_mut().set_phone_beside_side(QString::from(&settings.phone_beside_side));
         self.as_mut().set_hide_cursor_on_phone(settings.hide_cursor_on_phone);
+        self.as_mut().set_beside_options(QString::from(
+            &serde_json::to_string(&settings.beside_options).unwrap_or_else(|_| "{}".into()),
+        ));
         self.as_mut().set_away_mode(settings.away_mode);
         self.as_mut().set_network_interface(QString::from(&settings.network_interface));
         self.as_mut().set_walkthrough_completed(settings.walkthrough_completed);
@@ -2071,6 +2088,27 @@ impl qobject::Preferences {
         self.save();
     }
 
+    pub fn save_beside_option(mut self: Pin<&mut Self>, device_id: &QString, options_json: &QString) {
+        let id = String::from(device_id);
+        let id = id.trim();
+        if id.is_empty() {
+            return;
+        }
+        let Ok(opts) = serde_json::from_str::<crate::settings::BesideDeviceOptions>(&String::from(options_json))
+        else {
+            return;
+        };
+        crate::settings::set_beside_options_for(id, opts);
+        let all = crate::settings::beside_options_all();
+        self.as_mut()
+            .set_beside_options(QString::from(&serde_json::to_string(&all).unwrap_or_else(|_| "{}".into())));
+        self.save();
+    }
+
+    pub fn preview_beside_zone(self: Pin<&mut Self>) {
+        self.beside_zone_preview_requested();
+    }
+
     pub fn save_shelf_geometry(mut self: Pin<&mut Self>, x: i32, y: i32, width: i32, height: i32) {
         let geometry = QString::from(&serde_json::to_string(&[x, y, width, height]).unwrap_or_default());
         if *self.shelf_geometry() != geometry {
@@ -2971,6 +3009,7 @@ impl qobject::Preferences {
             phone_beside: p.phone_beside.to_string(),
             phone_beside_side: p.phone_beside_side.to_string(),
             hide_cursor_on_phone: p.hide_cursor_on_phone,
+            beside_options: crate::settings::beside_options_all(),
             away_mode: p.away_mode,
             network_interface: p.network_interface.to_string(),
             walkthrough_completed: p.walkthrough_completed,

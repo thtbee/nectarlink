@@ -10848,240 +10848,240 @@ Qué necesitas
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../qml/MainWindow.qml" line="916"/>
-        <location filename="../qml/MainWindow.qml" line="1218"/>
+        <location filename="../qml/components/NavRail.qml" line="153"/>
+        <location filename="../qml/MainWindow.qml" line="954"/>
         <source>Home</source>
         <translation>Inicio</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="941"/>
-        <location filename="../qml/MainWindow.qml" line="1222"/>
+        <location filename="../qml/components/NavRail.qml" line="182"/>
+        <location filename="../qml/MainWindow.qml" line="958"/>
         <source>Messages</source>
         <translation>Mensajes</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="954"/>
-        <location filename="../qml/MainWindow.qml" line="1223"/>
+        <location filename="../qml/components/NavRail.qml" line="197"/>
+        <location filename="../qml/MainWindow.qml" line="959"/>
         <source>Calls</source>
         <translation>Llamadas</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="967"/>
-        <location filename="../qml/MainWindow.qml" line="1225"/>
+        <location filename="../qml/components/NavRail.qml" line="212"/>
+        <location filename="../qml/MainWindow.qml" line="961"/>
         <source>Photos</source>
         <translation>Fotos</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="979"/>
-        <location filename="../qml/MainWindow.qml" line="1226"/>
+        <location filename="../qml/components/NavRail.qml" line="226"/>
+        <location filename="../qml/MainWindow.qml" line="962"/>
         <source>Apps</source>
         <translation>Aplicaciones</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="991"/>
-        <location filename="../qml/MainWindow.qml" line="1227"/>
+        <location filename="../qml/components/NavRail.qml" line="240"/>
+        <location filename="../qml/MainWindow.qml" line="963"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1003"/>
+        <location filename="../qml/components/NavRail.qml" line="254"/>
         <source>Guide</source>
         <translation>Guía</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1015"/>
-        <location filename="../qml/MainWindow.qml" line="1229"/>
+        <location filename="../qml/components/NavRail.qml" line="268"/>
+        <location filename="../qml/MainWindow.qml" line="965"/>
         <source>Settings</source>
         <translation>Ajustes</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1137"/>
+        <location filename="../qml/components/NavRail.qml" line="403"/>
         <source>Pair a new device</source>
         <translation>Emparejar un nuevo dispositivo</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1209"/>
+        <location filename="../qml/MainWindow.qml" line="945"/>
         <source>Back to Home</source>
         <translation>Volver a Inicio</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1220"/>
-        <location filename="../qml/MainWindow.qml" line="1360"/>
+        <location filename="../qml/MainWindow.qml" line="956"/>
+        <location filename="../qml/MainWindow.qml" line="1096"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1225"/>
+        <location filename="../qml/MainWindow.qml" line="961"/>
         <source>Files</source>
         <translation>Archivos</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1228"/>
+        <location filename="../qml/MainWindow.qml" line="964"/>
         <source>Features guide</source>
         <translation>Guía de funciones</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1249"/>
+        <location filename="../qml/MainWindow.qml" line="985"/>
         <source>Sharing webcam with %1</source>
         <translation>Compartiendo cámara web con %1</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1250"/>
+        <location filename="../qml/MainWindow.qml" line="986"/>
         <source>Sharing webcam</source>
         <translation>Compartiendo cámara web</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1252"/>
+        <location filename="../qml/MainWindow.qml" line="988"/>
         <source>Sharing screen with %1</source>
         <translation>Compartiendo pantalla con %1</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1253"/>
+        <location filename="../qml/MainWindow.qml" line="989"/>
         <source>Sharing screen</source>
         <translation>Compartiendo pantalla</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1329"/>
+        <location filename="../qml/MainWindow.qml" line="1065"/>
         <source>Stop</source>
         <translation>Detener</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1331"/>
+        <location filename="../qml/MainWindow.qml" line="1067"/>
         <source>Stop sharing this PC&apos;s webcam</source>
         <translation>Dejar de compartir la cámara web de este PC</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1332"/>
+        <location filename="../qml/MainWindow.qml" line="1068"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>Dejar de compartir la pantalla de este PC</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1348"/>
+        <location filename="../qml/MainWindow.qml" line="1084"/>
         <source>Commands</source>
         <translation>Comandos</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1350"/>
+        <location filename="../qml/MainWindow.qml" line="1086"/>
         <source>Command palette (%1)</source>
         <translation>Paleta de comandos (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1351"/>
+        <location filename="../qml/MainWindow.qml" line="1087"/>
         <source>Command palette (Ctrl+K)</source>
         <translation>Paleta de comandos (Ctrl+K)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1362"/>
+        <location filename="../qml/MainWindow.qml" line="1098"/>
         <source>Files, clips, links, photos, recordings and sessions</source>
         <translation>Archivos, portapapeles, enlaces, fotos, grabaciones y sesiones</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1375"/>
+        <location filename="../qml/MainWindow.qml" line="1111"/>
         <source>Clear chat</source>
         <translation>Vaciar chat</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1389"/>
+        <location filename="../qml/MainWindow.qml" line="1125"/>
         <source>Customize</source>
         <translation>Personalizar</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1390"/>
+        <location filename="../qml/MainWindow.qml" line="1126"/>
         <source>Customize Home (Ctrl+E)</source>
         <translation>Personalizar Inicio (Ctrl+E)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1402"/>
+        <location filename="../qml/MainWindow.qml" line="1138"/>
         <source>Refresh</source>
         <translation>Actualizar</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1423"/>
+        <location filename="../qml/MainWindow.qml" line="1159"/>
         <source>What&apos;s new</source>
         <translation>Novedades</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1221"/>
+        <location filename="../qml/MainWindow.qml" line="957"/>
         <source>Chat with %1</source>
         <translation>Chat con %1</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1623"/>
+        <location filename="../qml/MainWindow.qml" line="1359"/>
         <source>%1 is ringing this PC</source>
         <translation>%1 está haciendo sonar este PC</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1629"/>
+        <location filename="../qml/MainWindow.qml" line="1365"/>
         <source>Stop ringing</source>
         <translation>Dejar de sonar</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1655"/>
+        <location filename="../qml/MainWindow.qml" line="1391"/>
         <source>Allow %1 to control this PC?</source>
         <translation>¿Permitir que %1 controle este PC?</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1662"/>
+        <location filename="../qml/MainWindow.qml" line="1398"/>
         <source>%1 wants to use this PC&apos;s mouse and keyboard. You can change this in Settings.</source>
         <translation>%1 quiere usar el ratón y el teclado de este PC. Puedes cambiarlo en Ajustes.</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1672"/>
-        <location filename="../qml/MainWindow.qml" line="1724"/>
-        <location filename="../qml/MainWindow.qml" line="1777"/>
+        <location filename="../qml/MainWindow.qml" line="1408"/>
+        <location filename="../qml/MainWindow.qml" line="1460"/>
+        <location filename="../qml/MainWindow.qml" line="1513"/>
         <source>Not now</source>
         <translation>Ahora no</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1676"/>
-        <location filename="../qml/MainWindow.qml" line="1729"/>
-        <location filename="../qml/MainWindow.qml" line="1782"/>
+        <location filename="../qml/MainWindow.qml" line="1412"/>
+        <location filename="../qml/MainWindow.qml" line="1465"/>
+        <location filename="../qml/MainWindow.qml" line="1518"/>
         <source>Allow</source>
         <translation>Permitir</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1704"/>
+        <location filename="../qml/MainWindow.qml" line="1440"/>
         <source>Allow %1 to view this PC&apos;s webcam?</source>
         <translation>¿Permitir que %1 vea la cámara web de este PC?</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1705"/>
+        <location filename="../qml/MainWindow.qml" line="1441"/>
         <source>Allow %1 to view this PC&apos;s screen?</source>
         <translation>¿Permitir que %1 vea la pantalla de este PC?</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1713"/>
+        <location filename="../qml/MainWindow.qml" line="1449"/>
         <source>%1 wants to see the video from this PC&apos;s webcam. It can only watch: no sound, no control.</source>
         <translation>%1 quiere ver el video de la cámara web de este PC. Solo puede mirar: sin sonido ni control.</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1714"/>
+        <location filename="../qml/MainWindow.qml" line="1450"/>
         <source>%1 wants to view this PC&apos;s screen. Control needs Remote mouse, keyboard &amp; Deck in Settings.</source>
         <translation>%1 quiere ver la pantalla de este PC. Para controlarlo, activa Ratón, teclado y Deck remotos en Ajustes.</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1733"/>
-        <location filename="../qml/MainWindow.qml" line="1786"/>
+        <location filename="../qml/MainWindow.qml" line="1469"/>
+        <location filename="../qml/MainWindow.qml" line="1522"/>
         <source>Allow for this device</source>
         <translation>Permitir para este dispositivo</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1815"/>
+        <location filename="../qml/MainWindow.qml" line="1551"/>
         <source>Photo ready on clipboard</source>
         <translation>Foto lista en el portapapeles</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1832"/>
+        <location filename="../qml/MainWindow.qml" line="1568"/>
         <source>Keep on clipboard</source>
         <translation>Mantener en el portapapeles</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1836"/>
+        <location filename="../qml/MainWindow.qml" line="1572"/>
         <source>Paste into active window</source>
         <translation>Pegar en ventana activa</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/MainWindow.qml" line="1040"/>
+        <location filename="../qml/components/NavRail.qml" line="301"/>
         <source>Device: %1. Switch device, %n new on the others</source>
         <translation>
             <numerusform>Dispositivo: %1. Cambiar de dispositivo, %n nuevo en los demás</numerusform>
@@ -11089,27 +11089,27 @@ Qué necesitas
         </translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1041"/>
+        <location filename="../qml/components/NavRail.qml" line="302"/>
         <source>Device: %1. Switch device</source>
         <translation>Dispositivo: %1. Cambiar de dispositivo</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1760"/>
+        <location filename="../qml/MainWindow.qml" line="1496"/>
         <source>Play this PC&apos;s sound on %1?</source>
         <translation>¿Reproducir el sonido de este PC en %1?</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1767"/>
+        <location filename="../qml/MainWindow.qml" line="1503"/>
         <source>%1 asked to play everything this PC plays, calls included, on itself.</source>
         <translation>%1 pidió reproducir en sí mismo todo lo que suena en este PC, también las llamadas.</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1219"/>
+        <location filename="../qml/MainWindow.qml" line="955"/>
         <source>Notifications</source>
         <translation>Notificaciones</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="928"/>
+        <location filename="../qml/components/NavRail.qml" line="167"/>
         <source>Notifications</source>
         <comment>Side rail label; keep it short</comment>
         <translation>Notificaciones</translation>
@@ -17592,7 +17592,7 @@ Qué necesitas
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7549"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7664"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
@@ -17603,12 +17603,12 @@ Qué necesitas
         <translation>Registro detallado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7503"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7618"/>
         <source>Live</source>
         <translation>En vivo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7463"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7578"/>
         <source>Log</source>
         <translation>Registro</translation>
     </message>
@@ -17618,22 +17618,22 @@ Qué necesitas
         <translation>Registra más sobre el cable USB, la conexión y el sonido de las llamadas, para encontrar qué falló. Nunca se registran nombres, números ni mensajes.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7528"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7643"/>
         <source>Nothing logged that matches.</source>
         <translation>No hay nada en el registro que coincida.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7496"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7611"/>
         <source>Only lines with…</source>
         <translation>Solo líneas con…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7543"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7658"/>
         <source>Open folder</source>
         <translation>Abrir carpeta</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7488"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7603"/>
         <source>Show only lines with</source>
         <translation>Mostrar solo líneas con</translation>
     </message>
@@ -18131,7 +18131,7 @@ Qué necesitas
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4644"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7231"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7346"/>
         <source>Language</source>
         <translation>Idioma</translation>
     </message>
@@ -18301,7 +18301,7 @@ Qué necesitas
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1226"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7675"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7790"/>
         <source>Unpair</source>
         <translation>Desemparejar</translation>
     </message>
@@ -18492,12 +18492,12 @@ Qué necesitas
         <translation>La duplicación y las ventanas de aplicaciones se inician con la pantalla del teléfono apagada. Requiere Elevated.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6662"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6692"/>
         <source>Beside this PC</source>
         <translation>Junto a este PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6666"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6696"/>
         <source>Move the mouse past that edge of the screen to use it on this phone, and type there. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.</source>
         <translation>Mueve el ratón más allá de ese borde de la pantalla para usarlo en este teléfono y escribir en él. Muévelo de vuelta o pulsa Ctrl+Alt+Esc para volver. Requiere Elevated.</translation>
     </message>
@@ -18506,21 +18506,21 @@ Qué necesitas
         <location filename="../qml/pages/SettingsPage.qml" line="4429"/>
         <location filename="../qml/pages/SettingsPage.qml" line="4783"/>
         <location filename="../qml/pages/SettingsPage.qml" line="5912"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6669"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6699"/>
         <source>Off</source>
         <translation>Desactivado</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2787"/>
         <location filename="../qml/pages/SettingsPage.qml" line="5038"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6670"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6700"/>
         <source>Left</source>
         <translation>Izquierda</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2788"/>
         <location filename="../qml/pages/SettingsPage.qml" line="5040"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6671"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6701"/>
         <source>Right</source>
         <translation>Derecha</translation>
     </message>
@@ -18607,6 +18607,7 @@ Qué necesitas
         <location filename="../qml/pages/SettingsPage.qml" line="2811"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3726"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3734"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6745"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
@@ -19399,7 +19400,7 @@ Qué necesitas
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3913"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7063"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7178"/>
         <source>Save</source>
         <translation>Guardar</translation>
     </message>
@@ -19447,7 +19448,7 @@ Qué necesitas
         <location filename="../qml/pages/SettingsPage.qml" line="5949"/>
         <location filename="../qml/pages/SettingsPage.qml" line="5981"/>
         <location filename="../qml/pages/SettingsPage.qml" line="6018"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7726"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7841"/>
         <source>Clear</source>
         <translation>Borrar</translation>
     </message>
@@ -19646,7 +19647,7 @@ Qué necesitas
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="6187"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7096"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7211"/>
         <source>Network interface</source>
         <translation>Interfaz de red</translation>
     </message>
@@ -19658,17 +19659,17 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1483"/>
         <location filename="../qml/pages/SettingsPage.qml" line="6192"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7103"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7218"/>
         <source>System default</source>
         <translation>Predeterminada del sistema</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7102"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7217"/>
         <source>%1 · Direct (without a VPN)</source>
         <translation>%1 · Directa (sin VPN)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7126"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7241"/>
         <source>Could not use this network interface.</source>
         <translation>No se pudo usar esta interfaz de red.</translation>
     </message>
@@ -19949,185 +19950,185 @@ Qué necesitas
         <translation type="vanished">Sincronizar una carpeta</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6898"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7013"/>
         <source>The phone asks once to let this PC in. NectarLink there also needs All files access, or this folder under Selected folders only.</source>
         <translation>El teléfono pide permiso una vez para permitir el acceso a este PC. NectarLink también necesita acceso a todos los archivos o a esta carpeta en Solo carpetas seleccionadas.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6901"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7016"/>
         <source>Folder on the phone</source>
         <translation>Carpeta del teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6935"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7050"/>
         <source>Another folder on the phone</source>
         <translation>Otra carpeta del teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6948"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7063"/>
         <source>Another folder, like WhatsApp/Media</source>
         <translation>Otra carpeta, como WhatsApp/Media</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6958"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7073"/>
         <source>Hide the phone&apos;s folders</source>
         <translation>Ocultar las carpetas del teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6958"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7073"/>
         <source>Browse the phone&apos;s folders</source>
         <translation>Explorar las carpetas del teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6972"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7087"/>
         <source>Folder on this PC</source>
         <translation>Carpeta de este PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6979"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7094"/>
         <source>A folder of its own for each, in Pictures, Music, Videos or Documents</source>
         <translation>Una carpeta propia para cada una, en Imágenes, Música, Vídeos o Documentos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6989"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7104"/>
         <source>Choose…</source>
         <translation>Elegir…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6996"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6999"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7111"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7114"/>
         <source>Keep each folder&apos;s name</source>
         <translation>Mantener el nombre de cada carpeta</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6997"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7112"/>
         <source>Each phone folder goes into a folder of its own name in the one you chose, instead of straight into it.</source>
         <translation>Cada carpeta del teléfono va a una carpeta con su nombre dentro de la que elegiste, en lugar de ir directamente a ella.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7025"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7140"/>
         <source>Phone to PC</source>
         <translation>Teléfono a PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7026"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7141"/>
         <source>PC to phone</source>
         <translation>PC a teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7027"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7142"/>
         <source>Both ways</source>
         <translation>En ambos sentidos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7038"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7153"/>
         <source>New and changed files on the PC are copied to the phone. Nothing on the phone comes to the PC, and nothing is deleted.</source>
         <translation>Los archivos nuevos y modificados en el PC se copian al teléfono. Nada del teléfono pasa al PC y no se elimina nada.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7040"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7155"/>
         <source>Changes on either side are copied to the other. When a file changed on both, both versions are kept.</source>
         <translation>Los cambios en cada lado se copian en el otro. Cuando un archivo cambia en ambos, se conservan ambas versiones.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7041"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7156"/>
         <source>New and changed files on the phone are copied to the PC. Nothing on the PC goes to the phone.</source>
         <translation>Los archivos nuevos y modificados del teléfono se copian al PC. Nada del PC pasa al teléfono.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7047"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7052"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7162"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7167"/>
         <source>Also remove from the PC</source>
         <translation>Eliminar también del PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7047"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7052"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7162"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7167"/>
         <source>Also remove deleted files</source>
         <translation>Eliminar también archivos eliminados</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7049"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7164"/>
         <source>A synced file you delete on one side leaves the other. On the PC it goes to the Recycle Bin. On the phone, photos and videos go to its trash where Android has one, and other files are gone for good.</source>
         <translation>Si eliminas un archivo sincronizado en un dispositivo, también se elimina del otro. En el PC se envía a la Papelera de reciclaje. En el teléfono, las fotos y los vídeos van a la papelera cuando Android dispone de ella; los demás archivos se eliminan definitivamente.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7050"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7165"/>
         <source>A synced file you delete on the phone goes to the PC&apos;s Recycle Bin.</source>
         <translation>Un archivo sincronizado que elimines en el teléfono va a la Papelera de reciclaje del PC.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7064"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7179"/>
         <source>Add %1 folders</source>
         <translation>Añadir %1 carpetas</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7065"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7180"/>
         <source>Add</source>
         <translation>Añadir</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7163"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7278"/>
         <source>Phone&apos;s hotspot network</source>
         <translation>Red del punto de acceso del teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7171"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7286"/>
         <source>Wi-Fi networks this PC has joined before. Your system keeps their passwords; NectarLink never sees them.</source>
         <translation>Redes Wi-Fi a las que se ha conectado este PC. El sistema conserva sus contraseñas; NectarLink nunca las ve.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7172"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7287"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from your system Wi-Fi list first.</source>
         <translation>Este PC aún no tiene redes Wi-Fi guardadas. Conéctate primero una vez al punto de acceso del teléfono desde la lista de redes del sistema.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7174"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7289"/>
         <source>Wi-Fi networks this PC has joined before. Windows keeps their passwords; NectarLink never sees them.</source>
         <translation>Redes Wi-Fi a las que se ha conectado este PC. Windows conserva sus contraseñas; NectarLink nunca las ve.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7175"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7290"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from Windows&apos; Wi-Fi list first.</source>
         <translation>Este PC aún no tiene redes Wi-Fi guardadas. Conéctate primero una vez al punto de acceso del teléfono desde la lista de redes de Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7208"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7323"/>
         <source>Don&apos;t join</source>
         <translation>No conectar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7128"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7217"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7248"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7426"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7552"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7592"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7615"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7646"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7243"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7332"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7363"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7541"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7667"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7707"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7730"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7761"/>
         <source>Close</source>
         <translation>Cerrar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7629"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7744"/>
         <source>Play the phone&apos;s microphone into</source>
         <translation>Reproducir el micrófono del teléfono en</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7662"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7777"/>
         <source>Unpair %1?</source>
         <translation>¿Desemparejar %1?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7668"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7783"/>
         <source>Both devices forget each other. You can pair them again any time.</source>
         <translation>Ambos dispositivos dejarán de estar emparejados. Puedes volver a emparejarlos cuando quieras.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7061"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7673"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7723"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7762"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7176"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7788"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7838"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7877"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
@@ -20205,12 +20206,14 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2799"/>
         <location filename="../qml/pages/SettingsPage.qml" line="5019"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6727"/>
         <source>Top</source>
         <translation>Arriba</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2801"/>
         <location filename="../qml/pages/SettingsPage.qml" line="5020"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6729"/>
         <source>Bottom</source>
         <translation>Abajo</translation>
     </message>
@@ -20284,73 +20287,73 @@ Qué necesitas
         <translation>Enviado. Termina en %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6739"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6854"/>
         <source>Try Settings on one page?</source>
         <translation>¿Probar Ajustes en una página?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6748"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6863"/>
         <source>Every section on one page, each opening where it is. You can switch back any time in Appearance.</source>
         <translation>Todas las secciones en una página, y cada una se abre donde está. Puedes volver cuando quieras en Apariencia.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6755"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6870"/>
         <source>Not now</source>
         <translation>Ahora no</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6762"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6877"/>
         <source>Try</source>
         <translation>Probar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6889"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7004"/>
         <source>Edit synced folder</source>
         <translation>Editar carpeta sincronizada</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6889"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7004"/>
         <source>Sync folders</source>
         <translation>Sincronizar carpetas</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7330"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7346"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7445"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7461"/>
         <source>Search fonts</source>
         <translation>Buscar fuentes</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7415"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7530"/>
         <source>No fonts match.</source>
         <translation>Ninguna fuente coincide.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7422"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7537"/>
         <source>Only fonts with the letters for %1 are listed.</source>
         <translation>Solo se muestran las fuentes con las letras de %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7568"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7683"/>
         <source>Talk on calls through</source>
         <translation>Hablar en llamadas con</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7587"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7702"/>
         <source>No microphone found on this PC.</source>
         <translation>No se encontró ningún micrófono en este PC.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7748"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7863"/>
         <source>Clear all local history &amp; caches?</source>
         <translation>¿Borrar todo el historial y los cachés locales?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7757"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7872"/>
         <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
         <translation>Elimina el historial del portapapeles, Timeline, el historial de notificaciones, los mensajes en caché, las miniaturas de fotos y el historial de transferencias de este PC. Se conservan los dispositivos emparejados, los ajustes y los archivos descargados.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7765"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7880"/>
         <source>Clear everything</source>
         <translation>Borrar todo</translation>
     </message>
@@ -20382,7 +20385,7 @@ Qué necesitas
         <translation>Los informes que enviaste, sus respuestas y un lugar para responder sin una cuenta de GitHub.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6665"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6695"/>
         <source>Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard &amp; Deck for this PC there.</source>
         <translation>Mueve el ratón más allá de ese borde de la pantalla para usarlo en ese PC y escribir allí con este teclado. Vuelve moviéndolo de nuevo o con Ctrl+Alt+Esc. Ese PC pregunta la primera vez, o activa allí Ratón, teclado y Deck remotos para este PC.</translation>
     </message>
@@ -21506,24 +21509,86 @@ Qué necesitas
         <translation>Busca una nueva compilación cada hora y avisa a tu teléfono.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6696"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6701"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6721"/>
+        <source>Crossing zone</source>
+        <translation>Zona de cruce</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="6722"/>
+        <source>Which part of the screen edge sends the mouse over.</source>
+        <translation>Qué parte del borde de la pantalla pasa el ratón al otro dispositivo.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="6726"/>
+        <source>Whole</source>
+        <translation>Todo</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="6728"/>
+        <source>Middle</source>
+        <translation>Medio</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="6742"/>
+        <source>Zone height</source>
+        <translation>Altura de la zona</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="6763"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6774"/>
+        <source>Edge delay</source>
+        <translation>Retraso en el borde</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="6765"/>
+        <source>Instant (requires a deliberate move into the edge)</source>
+        <translation>Instantáneo (requiere un movimiento deliberado hacia el borde)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="6766"/>
+        <source>Push against the edge for %1 s before moving over.</source>
+        <translation>Empuja contra el borde durante %1 s antes de pasar al otro dispositivo.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="6776"/>
+        <source>Instant</source>
+        <translation>Instantáneo</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="6777"/>
+        <source>%1 s</source>
+        <translation>%1 s</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="6791"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6795"/>
+        <source>Drag with left button to scroll</source>
+        <translation>Arrastrar con el botón izquierdo para desplazar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="6792"/>
+        <source>Hold the left button and drag on the phone to scroll like a finger swipe instead of dragging with the mouse.</source>
+        <translation>Mantén pulsado el botón izquierdo y arrastra en el teléfono para desplazar como con un dedo en lugar de arrastrar con el ratón.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="6811"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6816"/>
         <source>Hide this PC&apos;s pointer while it&apos;s on that PC</source>
         <translation>Ocultar el puntero de este PC mientras está en el otro PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6697"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6702"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6812"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6817"/>
         <source>Hide the PC pointer while it&apos;s on the phone</source>
         <translation>Ocultar el puntero del PC mientras está en el teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6698"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6813"/>
         <source>It comes back at the edge you return from, at the same height.</source>
         <translation>Vuelve a aparecer en el borde por el que regresas, a la misma altura.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7781"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7896"/>
         <source>Remove from list</source>
         <translation>Quitar de la lista</translation>
     </message>
@@ -21702,8 +21767,8 @@ Qué necesitas
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4109"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7297"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7366"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7412"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7481"/>
         <source>Font</source>
         <translation>Fuente</translation>
     </message>

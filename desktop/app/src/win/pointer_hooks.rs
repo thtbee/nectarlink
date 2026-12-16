@@ -76,13 +76,14 @@ use windows::core::w;
 
 use super::edge_drop;
 use crate::pointer_flow::{
-    self, Answer, Bounds, EdgeWatch, Held, KeyAction, OnPhone, PcKey, Report, Side, vk,
+    self, Answer, Bounds, DragEvent, DragScroll, EdgeWatch, Held, KeyAction, OnPhone, PcKey, Report, Side,
+    vk,
 };
 
 /// What the hooks saw, and what came back from the phone.
 enum Event {
-    /// The PC's mouse moved (while it's on the PC).
-    Moved(i32, i32, bool),
+    /// The PC's mouse moved (while it's on the PC), at `ms` (hook clock).
+    Moved(i32, i32, u32, bool),
     /// A shell drop accepted at the edge that faces the phone.
     FilesDropped {
         x: i32,
@@ -507,7 +508,7 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
                 // Leave gestures promoted from pen or touch on the PC.
                 let from_pen_or_touch = info.dwExtraInfo & 0xffff_ff00 == 0xff51_5700;
                 let can_push = HELD_BUTTONS.load(Ordering::Relaxed) == 0 && !from_pen_or_touch;
-                queue(Event::Moved(info.pt.x, info.pt.y, can_push));
+                queue(Event::Moved(info.pt.x, info.pt.y, info.time, can_push));
             }
         }
         // SAFETY: passing the event on, as every hook must.
@@ -690,7 +691,32 @@ fn sender(device: DeviceId, handoff: u32) -> tokio::sync::mpsc::UnboundedSender<
                     }
                     node.pointer_move(device, moved).await
                 }
-                Out::Input(input) => node.mirror_input(device, nectarlink_core::MIRROR_SCREEN, input).await,
+                Out::Input(mut input) => {
+                    if matches!(
+                        input,
+                        MirrorInput::Touch { action: nectarlink_core::TouchAction::Move, pointer: 0, .. }
+                    ) {
+                        loop {
+                            match rx.try_recv() {
+                                Ok(Out::Input(
+                                    next_touch @ MirrorInput::Touch {
+                                        action: nectarlink_core::TouchAction::Move,
+                                        pointer: 0,
+                                        ..
+                                    },
+                                )) => {
+                                    input = next_touch;
+                                }
+                                Ok(other) => {
+                                    held = Some(other);
+                                    break;
+                                }
+                                Err(_) => break,
+                            }
+                        }
+                    }
+                    node.mirror_input(device, nectarlink_core::MIRROR_SCREEN, input).await
+                }
                 Out::Remote(input) => node.remote_input(device, input).await,
                 Out::Leave => {
                     let _ = node.pointer_leave(device).await;
@@ -704,6 +730,27 @@ fn sender(device: DeviceId, handoff: u32) -> tokio::sync::mpsc::UnboundedSender<
         }
     });
     tx
+}
+
+fn send_drag_events(
+    out: &tokio::sync::mpsc::UnboundedSender<Out>,
+    buttons: u8,
+    events: Vec<DragEvent>,
+) {
+    for ev in events {
+        match ev {
+            DragEvent::Touch(input) => {
+                let _ = out.send(Out::Input(input));
+            }
+            DragEvent::SyncMove(dx, dy) => {
+                let _ = out.send(Out::Move(PointerMove { dx, dy, buttons, wheel: 0 }));
+            }
+            DragEvent::Click => {
+                let _ = out.send(Out::Move(PointerMove { dx: 0, dy: 0, buttons: buttons | 1, wheel: 0 }));
+                let _ = out.send(Out::Move(PointerMove { dx: 0, dy: 0, buttons, wheel: 0 }));
+            }
+        }
+    }
 }
 
 /// Modifier keys held, as the hooks saw them (they're swallowed, so Windows'
@@ -783,6 +830,7 @@ enum State {
         track: OnPhone,
         out: tokio::sync::mpsc::UnboundedSender<Out>,
         buttons: u8,
+        drag: DragScroll,
         asked_where: bool,
         /// The held cursor was found moved during this handoff (logged once).
         held_again: bool,
@@ -857,14 +905,20 @@ impl Flow {
 
     fn handle(&mut self, event: Event) {
         match (&mut self.state, event) {
-            (State::Watching(watch), Event::Moved(x, y, can_push)) => {
+            (State::Watching(watch), Event::Moved(x, y, ms, can_push)) => {
                 if !can_push {
                     watch.clear_push();
                     // Clears a release the hooks missed, for the next move.
                     let _ = buttons_held();
                     return;
                 }
-                if watch.moved(x, y, desktop()) {
+                let desk = desktop();
+                let clamped_x = x.clamp(desk.left, desk.right - 1);
+                let clamped_y = y.clamp(desk.top, desk.bottom - 1);
+                let screen = screen_at(clamped_x, clamped_y);
+                let zone = crate::settings::beside_edge_zone(&self.device);
+                let dwell_ms = crate::settings::beside_dwell_ms(&self.device);
+                if watch.moved(x, y, ms, desk, screen, zone, dwell_ms) {
                     if let Some(why) = pc_has_the_mouse() {
                         tracing::debug!(why, "the mouse stays: an app here has it");
                         watch.disarm();
@@ -913,6 +967,7 @@ impl Flow {
                     track: OnPhone::new(screen, edge, fraction),
                     out,
                     buttons: 0,
+                    drag: DragScroll::default(),
                     asked_where: false,
                     held_again: false,
                     entry_edge: Some((x - cx, py - cy)),
@@ -937,7 +992,7 @@ impl Flow {
                 self.state = State::Watching(watch);
             }
             (
-                State::OnPhone { track, out, buttons, asked_where, held_again, entry_edge },
+                State::OnPhone { track, out, buttons, drag, asked_where, held_again, entry_edge },
                 Event::Delta(dx, dy, ms),
             ) => {
                 // Moves are measured from where the cursor is held: one that
@@ -953,7 +1008,12 @@ impl Flow {
                     return;
                 }
                 let step = track.moved(dx, dy, ms);
-                if step.dx != 0 || step.dy != 0 {
+                if drag.is_active() {
+                    if step.dx != 0 || step.dy != 0 {
+                        let events = drag.moved(step.dx, step.dy, track.position(), track);
+                        send_drag_events(out, *buttons, events);
+                    }
+                } else if step.dx != 0 || step.dy != 0 {
                     let _ = out.send(Out::Move(PointerMove {
                         dx: step.dx,
                         dy: step.dy,
@@ -963,7 +1023,7 @@ impl Flow {
                 }
                 // At the edge facing the PC and pushing on: is the pointer
                 // really there? (Once at a time.)
-                if step.pushing_out && *buttons == 0 && !*asked_where {
+                if step.pushing_out && *buttons == 0 && !drag.is_active() && !*asked_where {
                     *asked_where = true;
                     let (device, handoff) = (self.device, self.handoff);
                     crate::core_host::spawn(async move {
@@ -1010,7 +1070,18 @@ impl Flow {
                     Report::Elsewhere => {}
                 }
             }
-            (State::OnPhone { out, buttons, .. }, Event::Button(bit, down)) => {
+            (State::OnPhone { track, out, buttons, drag, .. }, Event::Button(bit, down)) => {
+                if bit == 1 && !self.to_pc {
+                    if down && *buttons == 0 && crate::settings::beside_drag_to_scroll(&self.device) {
+                        drag.left_down(track.position());
+                        return;
+                    }
+                    if !down && drag.is_active() {
+                        let events = drag.left_up(track);
+                        send_drag_events(out, *buttons, events);
+                        return;
+                    }
+                }
                 *buttons = if down { *buttons | bit } else { *buttons & !bit };
                 let _ = out.send(Out::Move(PointerMove { dx: 0, dy: 0, buttons: *buttons, wheel: 0 }));
             }
@@ -1128,7 +1199,10 @@ impl Flow {
     /// `fraction` of the way down (or where it was held), for the reason `why`
     /// (logged).
     fn come_back(&mut self, fraction: Option<f32>, why: &'static str) {
-        if let State::OnPhone { out, buttons, .. } = &self.state {
+        if let State::OnPhone { track, out, buttons, drag, .. } = &mut self.state {
+            if let Some(up) = drag.cancel(track) {
+                let _ = out.send(Out::Input(up));
+            }
             // Nothing stays held on the phone.
             if *buttons != 0 {
                 let _ = out.send(Out::Move(PointerMove { dx: 0, dy: 0, buttons: 0, wheel: 0 }));

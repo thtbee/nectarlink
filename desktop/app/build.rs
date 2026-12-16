@@ -129,6 +129,7 @@ const QML: &[&str] = &[
     "qml/components/Sheet.qml",
     "qml/components/ShelfDevicePicker.qml",
     "qml/components/ShelfEdgeIndicator.qml",
+    "qml/components/BesideZonePreview.qml",
     "qml/components/Spinner.qml",
     "qml/components/SyncModel.qml",
     "qml/components/StarPrompt.qml",

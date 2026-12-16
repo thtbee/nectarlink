@@ -6643,6 +6643,36 @@ Item {
             readonly property string deviceId: parent ? parent.deviceId : ""
             readonly property bool isPc: parent ? parent.role === "pc" : false
             readonly property string deviceName: parent ? parent.deviceName : ""
+            readonly property bool isBeside: Preferences.phoneBeside === deviceCard.deviceId
+            readonly property var besideAll: {
+                try { return JSON.parse(Preferences.besideOptions || "{}") } catch (e) { return {} }
+            }
+            readonly property var besideOpts: besideAll[deviceCard.deviceId] || {}
+            readonly property string besideZonePosition: {
+                const pos = String(besideOpts.zonePosition || "whole")
+                return (pos === "top" || pos === "middle" || pos === "bottom") ? pos : "whole"
+            }
+            readonly property int besideZoneHeight: {
+                const h = Number(besideOpts.zoneHeight)
+                return (h === 15 || h === 25 || h === 50 || h === 75) ? h : 50
+            }
+            readonly property int besideDwellMs: {
+                const raw = besideOpts.dwellMs
+                if (raw === undefined || raw === null)
+                    return 200
+                const n = Math.round(Number(raw) / 100) * 100
+                return isFinite(n) ? Math.max(0, Math.min(2000, n)) : 200
+            }
+            readonly property bool besideDragToScroll: Boolean(besideOpts.dragToScroll)
+            function saveBeside(patch) {
+                const next = Object.assign({
+                    zonePosition: deviceCard.besideZonePosition,
+                    zoneHeight: deviceCard.besideZoneHeight,
+                    dwellMs: deviceCard.besideDwellMs,
+                    dragToScroll: deviceCard.besideDragToScroll
+                }, deviceCard.besideOpts, patch)
+                Preferences.saveBesideOption(deviceCard.deviceId, JSON.stringify(next))
+            }
             width: parent ? parent.width : 0
             // A HarmonyOS phone controlled through Huawei's HDC tool (#541):
             // shown only for phones that can't take this PC's input themselves.
@@ -6670,27 +6700,112 @@ Item {
                         { value: "left", label: qsTr("Left") },
                         { value: "right", label: qsTr("Right") }
                     ]
-                    value: Preferences.phoneBeside === deviceCard.deviceId ? Preferences.phoneBesideSide : ""
+                    value: deviceCard.isBeside ? Preferences.phoneBesideSide : ""
                     onPicked: (side) => {
                         if (side === "") {
-                            if (Preferences.phoneBeside === deviceCard.deviceId)
+                            if (deviceCard.isBeside)
                                 Preferences.phoneBeside = ""
                             return
                         }
                         Preferences.phoneBesideSide = side
                         Preferences.phoneBeside = deviceCard.deviceId
+                        Preferences.previewBesideZone()
                     }
+                }
+            }
+            // Configurable crossing zone along the edge facing the device (#1462).
+            ListRow {
+                width: parent.width
+                readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                visible: !platformExcluded && deviceCard.isBeside
+                title: qsTr("Crossing zone")
+                description: qsTr("Which part of the screen edge sends the mouse over.")
+                Segmented {
+                    objectName: "besideZonePosition"
+                    options: [
+                        { value: "whole", label: qsTr("Whole") },
+                        { value: "top", label: qsTr("Top") },
+                        { value: "middle", label: qsTr("Middle") },
+                        { value: "bottom", label: qsTr("Bottom") }
+                    ]
+                    value: deviceCard.besideZonePosition
+                    onPicked: (pos) => {
+                        deviceCard.saveBeside({ zonePosition: pos })
+                        Preferences.previewBesideZone()
+                    }
+                }
+            }
+            ListRow {
+                width: parent.width
+                readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                visible: !platformExcluded && deviceCard.isBeside && deviceCard.besideZonePosition !== "whole"
+                title: qsTr("Zone height")
+                Segmented {
+                    objectName: "besideZoneHeight"
+                    options: [15, 25, 50, 75].map(n => ({ value: String(n), label: qsTr("%1%").arg(n) }))
+                    value: String(deviceCard.besideZoneHeight)
+                    onPicked: (height) => {
+                        deviceCard.saveBeside({ zoneHeight: Number(height) })
+                        Preferences.previewBesideZone()
+                    }
+                }
+            }
+            // How long to push against the edge before the mouse crosses over (#1411).
+            Divider {
+                width: parent.width
+                visible: Qt.platform.os === "windows" && deviceCard.isBeside
+            }
+            ListRow {
+                width: parent.width
+                readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                visible: !platformExcluded && deviceCard.isBeside
+                iconPath: StrokeIcons.history
+                title: qsTr("Edge delay")
+                description: deviceCard.besideDwellMs === 0
+                    ? qsTr("Instant (requires a deliberate move into the edge)")
+                    : qsTr("Push against the edge for %1 s before moving over.").arg((deviceCard.besideDwellMs / 1000).toFixed(1))
+                ValueSlider {
+                    objectName: "besideDwellSlider"
+                    width: 200
+                    from: 0
+                    to: 2000
+                    step: 100
+                    value: deviceCard.besideDwellMs
+                    label: qsTr("Edge delay")
+                    valueText: deviceCard.besideDwellMs === 0
+                        ? qsTr("Instant")
+                        : qsTr("%1 s").arg((deviceCard.besideDwellMs / 1000).toFixed(1))
+                    onMoved: (v) => deviceCard.saveBeside({ dwellMs: v })
+                }
+            }
+            // Left-button drag scrolls like a finger swipe on the phone's screen (#1070).
+            Divider {
+                width: parent.width
+                visible: Qt.platform.os === "windows" && deviceCard.isBeside && !deviceCard.isPc
+            }
+            ListRow {
+                width: parent.width
+                readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                visible: !platformExcluded && deviceCard.isBeside && !deviceCard.isPc
+                iconPath: StrokeIcons.settingsPointer
+                title: qsTr("Drag with left button to scroll")
+                description: qsTr("Hold the left button and drag on the phone to scroll like a finger swipe instead of dragging with the mouse.")
+                Toggle {
+                    objectName: "besideDragToScrollToggle"
+                    label: qsTr("Drag with left button to scroll")
+                    checked: deviceCard.besideDragToScroll
+                    onToggled: (on) => deviceCard.saveBeside({ dragToScroll: on })
                 }
             }
             // The PC's cursor out of sight while the mouse is over there (#1329).
             Divider {
                 width: parent.width
-                visible: Qt.platform.os === "windows" && Preferences.phoneBeside === deviceCard.deviceId
+                visible: Qt.platform.os === "windows" && deviceCard.isBeside
             }
             ListRow {
                 width: parent.width
                 readonly property bool platformExcluded: Qt.platform.os !== "windows"
-                visible: !platformExcluded && Preferences.phoneBeside === deviceCard.deviceId
+                visible: !platformExcluded && deviceCard.isBeside
                 iconPath: StrokeIcons.eyeOff
                 title: deviceCard.isPc
                     ? qsTr("Hide this PC's pointer while it's on that PC")

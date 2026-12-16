@@ -112,6 +112,10 @@ Item {
             Preferences.textSize = 100
             Preferences.disconnectAlerts = false
             Preferences.shelfControls = '{"closeOnCopy":false,"autoCloseSeconds":0,"showClipDevice":true,"edgeEnabled":false,"edgeLeft":false,"edgeOffset":50,"edgeHeight":25,"edgeThickness":4,"edgeIndicator":"off"}'
+            Preferences.phoneBeside = ""
+            Preferences.phoneBesideSide = ""
+            Preferences.besideOptions = "{}"
+            Preferences.besidePreviewCalls = 0
             NotificationList.apps = "[]"
             NotificationList.reset()
         }
@@ -1129,6 +1133,58 @@ Item {
             const portEdit = findChild(page, "localApiPortEdit")
             verify(portEdit !== null)
             compare(portEdit.Accessible.name, "Local automation API port")
+        }
+
+        function test_beside_crossing_zone_settings_persist_per_device_and_preview() {
+            if (Qt.platform.os !== "windows")
+                skip("Beside this PC is Windows-only")
+            addPhone()
+            Preferences.phoneBeside = "phone-1"
+            Preferences.phoneBesideSide = "right"
+            Preferences.besideOptions = "{}"
+            Preferences.besidePreviewCalls = 0
+            const page = make()
+            page.showSection("control")
+            tryVerify(() => page.sectionItem("control").loaded)
+            const zonePos = findChild(page, "besideZonePosition")
+            const zoneHeight = findChild(page, "besideZoneHeight")
+            verify(zonePos, "Crossing zone picker is in Control")
+            verify(zoneHeight, "Zone height picker is in Control")
+            compare(zonePos.value, "whole", "defaults to whole edge")
+            verify(!zoneHeight.parent.visible, "zone height hidden while whole edge is chosen")
+
+            zonePos.picked("middle")
+            compare(JSON.parse(Preferences.besideOptions)["phone-1"].zonePosition, "middle")
+            compare(zonePos.value, "middle")
+            verify(zoneHeight.parent.visible, "zone height shows for top/middle/bottom")
+            compare(zoneHeight.value, "50")
+            verify(Preferences.besidePreviewCalls >= 1, "changing zone previews it on screen")
+
+            const beforeHeight = Preferences.besidePreviewCalls
+            zoneHeight.picked("25")
+            compare(JSON.parse(Preferences.besideOptions)["phone-1"].zoneHeight, 25)
+            compare(zoneHeight.value, "25")
+            compare(Preferences.besidePreviewCalls, beforeHeight + 1)
+
+            const dwell = findChild(page, "besideDwellSlider")
+            verify(dwell, "Edge delay slider is in Control")
+            compare(dwell.value, 200, "defaults to 0.2 s")
+            compare(dwell.valueText, "0.2 s")
+            dwell.moved(0)
+            compare(JSON.parse(Preferences.besideOptions)["phone-1"].dwellMs, 0)
+            compare(dwell.valueText, "Instant")
+            dwell.moved(2000)
+            compare(JSON.parse(Preferences.besideOptions)["phone-1"].dwellMs, 2000)
+            compare(dwell.valueText, "2.0 s")
+            compare(JSON.parse(Preferences.besideOptions)["phone-1"].zonePosition, "middle", "keeps zone options")
+
+            const dragToggle = findChild(page, "besideDragToScrollToggle")
+            verify(dragToggle, "Drag to scroll switch is on the phone card")
+            verify(!dragToggle.checked, "off by default")
+            dragToggle.toggled(true)
+            compare(JSON.parse(Preferences.besideOptions)["phone-1"].dragToScroll, true)
+            verify(dragToggle.checked)
+            compare(JSON.parse(Preferences.besideOptions)["phone-1"].dwellMs, 2000, "keeps sibling options")
         }
     }
 }

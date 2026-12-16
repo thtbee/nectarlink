@@ -27,6 +27,24 @@ change things that need a step from you, and its notes say so.
   NectarLink back if the phone closes it** (on by default once Elevated is set up). Thanks to
   [@yibanm](https://github.com/yibanm) for the idea
   ([#1165](https://github.com/thtbee/nectarlink/issues/1165)).
+- **Drag with the left mouse button to scroll the phone's screen.** Under **Settings › Control**,
+  turn on **Drag with left button to scroll** on a phone set to **Beside this PC** (off by default)
+  so holding the left button and dragging scrolls like a finger swipe while short clicks still work
+  as usual. Thanks to [@jed84](https://github.com/jed84) for the idea
+  ([#1070](https://github.com/thtbee/nectarlink/issues/1070)).
+- **Choose how long to push against the screen edge before the mouse moves over.** Under
+  **Settings › Control**, each device set to **Beside this PC** now has an **Edge delay** slider
+  from **Instant** (0 s) up to 2.0 s (default: 0.2 s). Instant crossing still requires a deliberate
+  move into the edge or a brief steady push so stray brushes along the border don't trigger it.
+  Thanks to [@hichamb1](https://github.com/hichamb1) for the idea
+  ([#1411](https://github.com/thtbee/nectarlink/issues/1411)).
+- **Choose where along the screen edge the mouse crosses to a device beside this PC.** Under
+  **Settings › Control**, each device set to **Beside this PC** now has **Crossing zone** (**Whole**,
+  **Top**, **Middle**, or **Bottom**, defaulting to **Whole**) and **Zone height** (15%, 25%, 50%, or
+  75%). Changing the side or zone briefly highlights that part of the screen edge so you can see
+  where it sits. Thanks to [@jed84](https://github.com/jed84) for the idea
+  ([#1462](https://github.com/thtbee/nectarlink/issues/1462)).
+
 - **See your PC's webcam on your phone.** On a Linux PC with a webcam, the phone's **Webcam**
   screen now goes both ways: pick **PC → Phone** and tap **View PC webcam** to watch it over the
   same encrypted connection, at home or away. The PC asks the first time, and **Share PC webcam to

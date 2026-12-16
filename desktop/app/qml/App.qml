@@ -118,6 +118,23 @@ QtObject {
         shelfOpen: AppController.shelfOpen
     }
 
+    readonly property BesideZonePreview besideZonePreview: BesideZonePreview {}
+
+    function showBesideZonePreview() {
+        if (Qt.platform.os !== "windows")
+            return
+        const deviceId = Preferences.phoneBeside
+        const side = Preferences.phoneBesideSide
+        if (!deviceId || (side !== "left" && side !== "right")) {
+            besideZonePreview.hide()
+            return
+        }
+        let all = {}
+        try { all = JSON.parse(Preferences.besideOptions || "{}") } catch (e) {}
+        const opts = all[deviceId] || {}
+        besideZonePreview.show(side, opts.zonePosition || "whole", opts.zoneHeight || 50)
+    }
+
     function syncShelfWindow() {
         if (AppController.shelfOpen) {
             trayTrimTimer.stop()
@@ -349,6 +366,11 @@ QtObject {
         AppController.shelfOpenChanged.connect(app.syncShelfWindow)
         Preferences.nectarIslandChanged.connect(app.syncIslandWindow)
         Preferences.menuBarStatusChanged.connect(app.syncIslandWindow)
+        Preferences.besideZonePreviewRequested.connect(app.showBesideZonePreview)
+        Preferences.phoneBesideChanged.connect(() => {
+            if (!Preferences.phoneBeside)
+                app.besideZonePreview.hide()
+        })
         app.syncMirrorWindows()
         app.syncShelfWindow()
         app.syncMediaFlyoutWindow()
