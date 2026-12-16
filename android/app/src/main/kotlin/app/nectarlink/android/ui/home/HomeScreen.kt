@@ -3150,6 +3150,7 @@ private fun PcFilesSheet(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val snackbarHostState = remember { SnackbarHostState() }
@@ -3283,7 +3284,7 @@ private fun PcFilesSheet(
                         copyFtpValue(context, label, text, sensitive)
                         scope.launch {
                             snackbarHostState.showSnackbar(
-                                context.getString(R.string.pc_ftp_copied, label),
+                                resources.getString(R.string.pc_ftp_copied, label),
                             )
                         }
                     },

@@ -2289,4 +2289,6 @@
     <string name="clipboard_startup_text">Quando o NectarLink iniciar ou o Elevated se reconectar, enviar o último texto copiado para os PCs pareados com o compartilhamento da área de transferência ativado? Texto marcado como confidencial fica neste celular.</string>
     <string name="mirror_request_title_both">Compartilhar sua tela e o som com %1$s?</string>
     <string name="mirror_request_text_both">O PC recebe sua tela e o som que toca neste celular, não o microfone. Toque em Parar na notificação para encerrar o compartilhamento.</string>
+    <string name="pc_ftp_cert_fingerprint">Certificado SHA-256</string>
+    <string name="pc_ftp_cert_verify_hint">Confira se esta impressão digital é igual quando o gerenciador de arquivos pedir para confiar no certificado.</string>
 </resources>

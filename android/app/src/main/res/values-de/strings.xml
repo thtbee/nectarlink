@@ -2289,4 +2289,6 @@
     <string name="clipboard_startup_text">Wenn NectarLink startet oder Elevated sich neu verbindet, den zuletzt kopierten Text an gekoppelte PCs mit Zwischenablage-Freigabe senden? Als vertraulich markierter Text bleibt auf diesem Telefon.</string>
     <string name="mirror_request_title_both">Bildschirm und Ton mit %1$s teilen?</string>
     <string name="mirror_request_text_both">Der PC bekommt deinen Bildschirm und den Ton, der auf diesem Telefon läuft, nicht dein Mikrofon. Tippe in der Benachrichtigung auf Stopp, um das Teilen zu beenden.</string>
+    <string name="pc_ftp_cert_fingerprint">Zertifikat SHA-256</string>
+    <string name="pc_ftp_cert_verify_hint">Prüfe, dass dieser Fingerabdruck übereinstimmt, wenn dein Dateimanager fragt, ob er dem Zertifikat vertrauen soll.</string>
 </resources>

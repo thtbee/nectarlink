@@ -865,19 +865,6 @@ pub(crate) fn lan_bind_context() -> (Vec<Ipv4Addr>, Vec<netdev::ipnet::IpNet>) {
     (addresses, own_nets)
 }
 
-/// Whether a peer at `ip` is on a local network or one of this device's own
-/// interface subnets (`100.64.0.0/10` only when this device is on a tailnet).
-pub(crate) fn is_admitted_lan_peer(ip: IpAddr, own_nets: &[netdev::ipnet::IpNet]) -> bool {
-    let ip = ip.to_canonical();
-    if ip.is_loopback() {
-        return false;
-    }
-    if ip.is_ipv4() && crate::session::is_tailnet_ip(ip) {
-        return own_nets.iter().any(|net| net.addr().is_ipv4() && crate::session::is_tailnet_ip(net.addr()));
-    }
-    crate::session::is_lan_ip(ip) || crate::session::is_on_own_link(ip, own_nets)
-}
-
 /// This device's IPv4 addresses a browser nearby can reach, best first: the
 /// one the default route leaves from, then other private ones, then
 /// Tailscale's, then any other non-link-local one. Link-local addresses

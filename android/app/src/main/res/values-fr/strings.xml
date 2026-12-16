@@ -2151,4 +2151,6 @@
     <string name="clipboard_startup_text">Quand NectarLink démarre ou qu\'Elevated se reconnecte, envoyer le dernier texte copié aux PC associés qui partagent le presse-papiers ? Le texte marqué comme sensible reste sur ce téléphone.</string>
     <string name="mirror_request_title_both">Partager votre écran et le son avec %1$s ?</string>
     <string name="mirror_request_text_both">Le PC reçoit votre écran et le son qui joue sur ce téléphone, pas votre micro. Touchez Arrêter dans la notification pour mettre fin au partage.</string>
+    <string name="pc_ftp_cert_fingerprint">Certificat SHA-256</string>
+    <string name="pc_ftp_cert_verify_hint">Vérifiez que cette empreinte correspond quand votre gestionnaire de fichiers demande de faire confiance au certificat.</string>
 </resources>

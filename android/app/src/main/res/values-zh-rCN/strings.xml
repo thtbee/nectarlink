@@ -2148,4 +2148,6 @@
     <string name="clipboard_startup_text">在 NectarLink 启动或 Elevated 重新连接时，是否将最后复制的文本发送到已开启剪贴板共享的已配对电脑？标记为敏感的文本会留在这部手机上。</string>
     <string name="mirror_request_title_both">与 %1$s 共享屏幕和声音？</string>
     <string name="mirror_request_text_both">电脑会收到你的屏幕和这部手机正在播放的声音，不包括麦克风。点按通知中的“停止”即可结束共享。</string>
+    <string name="pc_ftp_cert_fingerprint">证书 SHA-256</string>
+    <string name="pc_ftp_cert_verify_hint">文件管理器询问是否信任证书时，请确认此指纹一致。</string>
 </resources>

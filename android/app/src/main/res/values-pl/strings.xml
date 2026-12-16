@@ -2311,4 +2311,6 @@
     <string name="clipboard_startup_text">Gdy NectarLink się uruchomi lub Elevated połączy się ponownie, wysłać ostatnio skopiowany tekst do sparowanych komputerów z udostępnianiem schowka? Tekst oznaczony jako poufny zostaje na tym telefonie.</string>
     <string name="mirror_request_title_both">Udostępnić ekran i dźwięk komputerowi %1$s?</string>
     <string name="mirror_request_text_both">Komputer dostaje Twój ekran i dźwięk odtwarzany na tym telefonie, nie mikrofon. Dotknij Zatrzymaj w powiadomieniu, aby zakończyć udostępnianie.</string>
+    <string name="pc_ftp_cert_fingerprint">Certyfikat SHA-256</string>
+    <string name="pc_ftp_cert_verify_hint">Sprawdź, czy ten odcisk się zgadza, gdy menedżer plików zapyta o zaufanie certyfikatowi.</string>
 </resources>

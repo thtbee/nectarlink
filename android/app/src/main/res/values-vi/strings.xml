@@ -2215,4 +2215,6 @@
     <string name="clipboard_startup_text">Khi NectarLink khởi động hoặc Elevated kết nối lại, gửi văn bản bạn sao chép gần nhất đến các PC đã ghép nối có bật chia sẻ bảng nhớ tạm? Văn bản được đánh dấu là nhạy cảm sẽ ở lại trên điện thoại này.</string>
     <string name="mirror_request_title_both">Chia sẻ màn hình và âm thanh với %1$s?</string>
     <string name="mirror_request_text_both">PC nhận màn hình và âm thanh đang phát trên điện thoại này, không phải micrô của bạn. Chạm vào Dừng trong thông báo để ngừng chia sẻ.</string>
+    <string name="pc_ftp_cert_fingerprint">Chứng chỉ SHA-256</string>
+    <string name="pc_ftp_cert_verify_hint">Hãy kiểm tra dấu vân tay này khớp khi trình quản lý tệp hỏi có tin cậy chứng chỉ không.</string>
 </resources>

@@ -2303,4 +2303,6 @@
     <string name="clipboard_startup_text">Cuando NectarLink se inicie o Elevated se vuelva a conectar, ¿enviar el último texto que copiaste a los PC emparejados que comparten el portapapeles? El texto marcado como confidencial se queda en este teléfono.</string>
     <string name="mirror_request_title_both">¿Compartir tu pantalla y el sonido con %1$s?</string>
     <string name="mirror_request_text_both">El PC recibe tu pantalla y el sonido que se reproduce en este teléfono, no tu micrófono. Toca Detener en la notificación para dejar de compartir.</string>
+    <string name="pc_ftp_cert_fingerprint">Certificado SHA-256</string>
+    <string name="pc_ftp_cert_verify_hint">Comprueba que esta huella coincide cuando tu gestor de archivos pida confiar en el certificado.</string>
 </resources>

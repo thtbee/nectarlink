@@ -2288,4 +2288,6 @@
     <string name="clipboard_startup_text">NectarLink başladığında veya Elevated yeniden bağlandığında, son kopyaladığınız metin pano paylaşımı açık olan eşlenmiş bilgisayarlara gönderilsin mi? Hassas olarak işaretlenen metin bu telefonda kalır.</string>
     <string name="mirror_request_title_both">Ekranınız ve ses %1$s ile paylaşılsın mı?</string>
     <string name="mirror_request_text_both">Bilgisayar ekranınızı ve bu telefonda çalan sesi alır, mikrofonunuzu değil. Paylaşımı bitirmek için bildirimde Durdur\'a dokunun.</string>
+    <string name="pc_ftp_cert_fingerprint">Sertifika SHA-256</string>
+    <string name="pc_ftp_cert_verify_hint">Dosya yöneticiniz sertifikaya güvenmek isteyip istemediğinizi sorduğunda bu parmak izinin eşleştiğinden emin olun.</string>
 </resources>

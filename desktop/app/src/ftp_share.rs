@@ -118,7 +118,7 @@ pub fn start() {
         path: dir.join("ftp-tls.enc"),
         protector: nectarlink_core::default_protector(),
     });
-    let blocked_paths = data_dir.into_iter().collect();
+    let blocked_paths = data_dir.map(std::path::Path::to_path_buf).into_iter().collect();
 
     let config = FtpConfig {
         folders: to_core_folders(&configured),

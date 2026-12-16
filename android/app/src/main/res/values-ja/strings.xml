@@ -2275,4 +2275,6 @@
     <string name="clipboard_startup_text">NectarLink の起動時や Elevated の再接続時に、最後にコピーしたテキストをクリップボード共有がオンのペアリング済み PC に送りますか？機密として指定されたテキストはこのスマートフォンに残ります。</string>
     <string name="mirror_request_title_both">%1$s と画面と音声を共有しますか？</string>
     <string name="mirror_request_text_both">PC にはこのスマートフォンの画面と再生中の音声が送られます。マイクは使いません。共有を終えるには通知の「停止」をタップしてください。</string>
+    <string name="pc_ftp_cert_fingerprint">証明書 SHA-256</string>
+    <string name="pc_ftp_cert_verify_hint">ファイルマネージャーが証明書を信頼するか尋ねたら、このフィンガープリントが一致することを確認してください。</string>
 </resources>

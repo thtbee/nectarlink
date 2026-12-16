@@ -2170,4 +2170,6 @@
     <string name="clipboard_startup_text">Когда NectarLink запускается или Elevated снова подключается, отправлять последний скопированный текст на сопряжённые ПК с общим буфером обмена? Текст, отмеченный как конфиденциальный, остаётся на этом телефоне.</string>
     <string name="mirror_request_title_both">Показать экран и звук на %1$s?</string>
     <string name="mirror_request_text_both">ПК получает ваш экран и звук, который играет на этом телефоне, но не микрофон. Чтобы закончить показ, нажмите «Стоп» в уведомлении.</string>
+    <string name="pc_ftp_cert_fingerprint">Сертификат SHA-256</string>
+    <string name="pc_ftp_cert_verify_hint">Убедитесь, что этот отпечаток совпадает, когда файловый менеджер попросит доверять сертификату.</string>
 </resources>

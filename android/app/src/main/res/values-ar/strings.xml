@@ -2187,4 +2187,6 @@
     <string name="clipboard_startup_text">عند بدء NectarLink أو إعادة اتصال Elevated، هل تريد إرسال آخر نص نسخته إلى أجهزة الكمبيوتر المقترنة التي تفعّل مشاركة الحافظة؟ النص المعلَّم بأنه حساس يبقى على هذا الهاتف.</string>
     <string name="mirror_request_title_both">هل تريد مشاركة الشاشة والصوت مع %1$s؟</string>
     <string name="mirror_request_text_both">يتلقى جهاز الكمبيوتر شاشتك والصوت الذي يعمل على هذا الهاتف، وليس الميكروفون. انقر على إيقاف في الإشعار لإنهاء المشاركة.</string>
+    <string name="pc_ftp_cert_fingerprint">بصمة الشهادة SHA-256</string>
+    <string name="pc_ftp_cert_verify_hint">تأكد من تطابق هذه البصمة عندما يطلب مدير الملفات الوثوق بالشهادة.</string>
 </resources>
