@@ -40,6 +40,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The phone app no longer closes when a Bluetooth link drops as it opens.** If the PC's end
+  of a Bluetooth link closed right as the phone set it up, the app closed
+  ([#1498](https://github.com/thtbee/nectarlink/issues/1498)).
 - **Folder sync updates files on the phone again.** On some phones a file the PC changed never
   reached the phone, and sync kept retrying it with "can't put the copy in place". The phone now
   replaces the file that's there
