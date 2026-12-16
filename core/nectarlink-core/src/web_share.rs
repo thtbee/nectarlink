@@ -849,11 +849,43 @@ fn to_system_time(at: Instant) -> SystemTime {
     }
 }
 
+/// This device's IPv4 addresses a client nearby can reach, best first, along
+/// with its active interface subnets for LAN admission checks.
+pub(crate) fn lan_bind_context() -> (Vec<Ipv4Addr>, Vec<netdev::ipnet::IpNet>) {
+    let interfaces = netdev::get_interfaces();
+    let addresses = share_addresses(&interfaces, default_route_ipv4());
+    let own_nets = interfaces
+        .iter()
+        .filter(|nic| nic.is_up())
+        .flat_map(|nic| {
+            let v4 = nic.ipv4.iter().map(|n| netdev::ipnet::IpNet::V4(*n));
+            v4.chain(nic.ipv6.iter().map(|n| netdev::ipnet::IpNet::V6(*n))).collect::<Vec<_>>()
+        })
+        .collect();
+    (addresses, own_nets)
+}
+
+/// Whether a peer at `ip` is on a local network or one of this device's own
+/// interface subnets (`100.64.0.0/10` only when this device is on a tailnet).
+pub(crate) fn is_admitted_lan_peer(ip: IpAddr, own_nets: &[netdev::ipnet::IpNet]) -> bool {
+    let ip = ip.to_canonical();
+    if ip.is_loopback() {
+        return false;
+    }
+    if ip.is_ipv4() && crate::session::is_tailnet_ip(ip) {
+        return own_nets.iter().any(|net| net.addr().is_ipv4() && crate::session::is_tailnet_ip(net.addr()));
+    }
+    crate::session::is_lan_ip(ip) || crate::session::is_on_own_link(ip, own_nets)
+}
+
 /// This device's IPv4 addresses a browser nearby can reach, best first: the
 /// one the default route leaves from, then other private ones, then
 /// Tailscale's, then any other non-link-local one. Link-local addresses
 /// only when there's nothing else.
-fn share_addresses(interfaces: &[netdev::Interface], default_route: Option<Ipv4Addr>) -> Vec<Ipv4Addr> {
+pub(crate) fn share_addresses(
+    interfaces: &[netdev::Interface],
+    default_route: Option<Ipv4Addr>,
+) -> Vec<Ipv4Addr> {
     let mut all: Vec<Ipv4Addr> = interfaces
         .iter()
         .filter(|nic| nic.is_up() && !nic.is_loopback())

@@ -940,6 +940,22 @@
     <string name="pc_files_folder_documents">문서</string>
     <string name="pc_files_folder_desktop">바탕 화면</string>
     <string name="pc_files_folder_pictures">사진</string>
+    <string name="pc_ftp_chip">FTP (파일 관리자)</string>
+    <string name="pc_ftp_title">휴대폰 파일 관리자에서 열기 (FTP)</string>
+    <string name="pc_ftp_protocol_ftps">암호화된 FTPS(명시적 TLS). 같은 네트워크에서 MiXplorer, Solid Explorer, CX File Explorer 또는 다른 FTP 클라이언트에 이 세션 정보를 입력하세요.</string>
+    <string name="pc_ftp_protocol_plain_warning">일반 FTP(이 로컬 네트워크에서 암호화되지 않음). 신뢰할 수 있는 네트워크에서만 파일 관리자에 이 세션 정보를 입력하세요.</string>
+    <string name="pc_ftp_host">서버</string>
+    <string name="pc_ftp_port">포트</string>
+    <string name="pc_ftp_username">사용자 이름</string>
+    <string name="pc_ftp_password">비밀번호</string>
+    <string name="pc_ftp_url">FTP 링크</string>
+    <string name="pc_ftp_folders">공유 폴더: %1$s</string>
+    <string name="pc_ftp_copy_url">FTP 링크 복사</string>
+    <string name="pc_ftp_other_address">다른 주소</string>
+    <string name="pc_ftp_copied">%1$s 복사됨</string>
+    <string name="pc_ftp_not_enabled">%1$s의 NectarLink 설정 › 파일에서 “FTP로 폴더 공유”를 켜세요.</string>
+    <string name="pc_ftp_lan_only">FTP 폴더 공유는 휴대폰과 PC가 같은 로컬 네트워크에 있을 때만 작동합니다.</string>
+    <string name="pc_ftp_error">%1$s에서 FTP 정보를 읽을 수 없습니다. 다시 시도하세요.</string>
 
     <!-- Live streaming banners, remote input setup, collapsible permissions & clipboard privacy -->
     <string name="mirror_banner_subtitle_control_on">PC에서 탭, 스와이프, 입력 가능</string>

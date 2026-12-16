@@ -668,6 +668,22 @@
     <string name="pc_files_folder_documents">Dokumen</string>
     <string name="pc_files_folder_desktop">Desktop</string>
     <string name="pc_files_folder_pictures">Gambar</string>
+    <string name="pc_ftp_chip">FTP (pengelola file)</string>
+    <string name="pc_ftp_title">Buka di pengelola file ponsel (FTP)</string>
+    <string name="pc_ftp_protocol_ftps">FTPS terenkripsi (TLS eksplisit). Masukkan detail sesi ini di MiXplorer, Solid Explorer, CX File Explorer, atau klien FTP lain di jaringan yang sama.</string>
+    <string name="pc_ftp_protocol_plain_warning">FTP biasa (tidak terenkripsi di jaringan lokal ini). Masukkan detail sesi ini di pengelola file Anda hanya pada jaringan yang Anda percaya.</string>
+    <string name="pc_ftp_host">Server</string>
+    <string name="pc_ftp_port">Port</string>
+    <string name="pc_ftp_username">Nama pengguna</string>
+    <string name="pc_ftp_password">Kata sandi</string>
+    <string name="pc_ftp_url">Tautan FTP</string>
+    <string name="pc_ftp_folders">Folder yang dibagikan: %1$s</string>
+    <string name="pc_ftp_copy_url">Salin tautan FTP</string>
+    <string name="pc_ftp_other_address">Alamat lain</string>
+    <string name="pc_ftp_copied">%1$s disalin</string>
+    <string name="pc_ftp_not_enabled">Aktifkan “Bagikan folder melalui FTP” di Pengaturan › File NectarLink pada %1$s.</string>
+    <string name="pc_ftp_lan_only">Berbagi folder FTP hanya berfungsi saat ponsel dan PC berada di jaringan lokal yang sama.</string>
+    <string name="pc_ftp_error">Tidak dapat membaca detail FTP dari %1$s. Coba lagi.</string>
 
     <!-- Notification channels -->
     <string name="channel_links">Tautan dari PC Anda</string>

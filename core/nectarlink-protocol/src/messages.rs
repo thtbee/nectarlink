@@ -220,6 +220,9 @@ pub mod types {
     pub const STORAGE_CHANGED: &str = "storage.changed";
     pub const STORAGE_THUMB: &str = "storage.thumb";
     pub const STORAGE_THUMB_DATA: &str = "storage.thumb.data";
+    /// Requests a paired PC's current per-session LAN FTP/FTPS credentials (#1362).
+    pub const STORAGE_FTP_INFO: &str = "storage.ftp_info";
+    pub const STORAGE_FTP_INFO_REPLY: &str = "storage.ftp_info.reply";
     pub const ELEVATED_USB_START: &str = "elevated.usb.start";
     pub const ELEVATED_USB_READY: &str = "elevated.usb.ready";
     pub const MIC_START: &str = "mic.start";
@@ -6384,6 +6387,64 @@ impl StorageThumbData {
     }
 }
 
+/// Body of `storage.ftp_info`: empty request asking a paired PC for its
+/// active per-session LAN FTP/FTPS connection details (#1362).
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StorageFtpInfoRequest {}
+
+/// Body of `storage.ftp_info.reply`: active per-session LAN FTP/FTPS details
+/// from a paired PC so a paired phone can show/copy them into a third-party
+/// file manager.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StorageFtpInfo {
+    pub hosts: Vec<String>,
+    pub port: u16,
+    pub username: String,
+    pub password: String,
+    pub urls: Vec<String>,
+    pub require_tls: bool,
+    #[serde(default)]
+    pub cert_fingerprint: String,
+    #[serde(default)]
+    pub passive_start: u16,
+    #[serde(default)]
+    pub passive_end: u16,
+    #[serde(default)]
+    pub folders: Vec<String>,
+}
+
+/// Never prints session credentials or URLs (protocol v0 §11).
+impl std::fmt::Debug for StorageFtpInfo {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StorageFtpInfo")
+            .field("hosts", &self.hosts.len())
+            .field("port", &self.port)
+            .field("require_tls", &self.require_tls)
+            .field("folders", &self.folders.len())
+            .finish()
+    }
+}
+
+impl StorageFtpInfo {
+    pub fn is_valid(&self) -> bool {
+        self.port > 0
+            && !self.hosts.is_empty()
+            && self.hosts.len() <= 16
+            && self.hosts.iter().all(|h| !h.is_empty() && h.len() <= 64 && !h.chars().any(char::is_control))
+            && !self.username.is_empty()
+            && self.username.len() <= 64
+            && !self.username.chars().any(char::is_control)
+            && !self.password.is_empty()
+            && self.password.len() <= 128
+            && !self.password.chars().any(char::is_control)
+            && self.urls.len() <= 16
+            && self.urls.iter().all(|u| u.len() <= 512 && !u.chars().any(char::is_control))
+            && self.cert_fingerprint.len() <= 128
+            && self.folders.len() <= 64
+            && self.folders.iter().all(|f| f.len() <= 255 && !f.chars().any(char::is_control))
+    }
+}
+
 // ---- Problem reports (docs/protocol/diag.md) ----
 
 pub mod diag {
@@ -10980,5 +11041,51 @@ name"
         let back: StorageThumbData =
             Envelope::from_cbor(&reply.to_cbor()).unwrap().expect_body(types::STORAGE_THUMB_DATA).unwrap();
         assert_eq!(back, resp);
+    }
+
+    #[test]
+    fn storage_ftp_info_roundtrips_validates_and_redacts_debug() {
+        let req = StorageFtpInfoRequest {};
+        let env = Envelope::new(types::STORAGE_FTP_INFO, &req).unwrap().with_id(9);
+        let decoded_req: StorageFtpInfoRequest =
+            Envelope::from_cbor(&env.to_cbor()).unwrap().expect_body(types::STORAGE_FTP_INFO).unwrap();
+        assert_eq!(decoded_req, req);
+
+        let info = StorageFtpInfo {
+            hosts: vec!["192.168.1.15".into()],
+            port: 2121,
+            username: "nl_abc123".into(),
+            password: "SuperSecretPassword16".into(),
+            urls: vec!["ftpes://nl_abc123:SuperSecretPassword16@192.168.1.15:2121".into()],
+            require_tls: true,
+            cert_fingerprint: "abcdef0123456789".into(),
+            passive_start: 53330,
+            passive_end: 53345,
+            folders: vec!["Photos".into(), "Downloads".into()],
+        };
+        assert!(info.is_valid());
+        let dbg = format!("{info:?}");
+        assert!(!dbg.contains("SuperSecretPassword16"), "Debug must never print password");
+        assert!(!dbg.contains("nl_abc123"), "Debug must never print username");
+        assert!(!dbg.contains("192.168.1.15"), "Debug must never print host/url");
+
+        let mut bad_port = info.clone();
+        bad_port.port = 0;
+        assert!(!bad_port.is_valid());
+
+        let mut bad_empty_pass = info.clone();
+        bad_empty_pass.password.clear();
+        assert!(!bad_empty_pass.is_valid());
+
+        let mut bad_ctrl = info.clone();
+        bad_ctrl.username = "bad\nuser".into();
+        assert!(!bad_ctrl.is_valid());
+
+        let reply = Envelope::new(types::STORAGE_FTP_INFO_REPLY, &info).unwrap().reply_to(Some(9));
+        let back: StorageFtpInfo = Envelope::from_cbor(&reply.to_cbor())
+            .unwrap()
+            .expect_body(types::STORAGE_FTP_INFO_REPLY)
+            .unwrap();
+        assert_eq!(back, info);
     }
 }

@@ -156,6 +156,9 @@ Per paired device:
 | **Check synced folders every** | **1 min** (default); **15 s**, **30 s**, **5 min**, **15 min** | How often this PC checks synced folders while connected. Shorter intervals slow down to every 10 minutes while nothing changes, to save phone battery. |
 | **Sync on Wi-Fi only** | **Off** | Folder sync and photo backup wait while the phone is away, so they don't use its mobile data. |
 | **Your PC in your pocket** | **Off** (default) | Shares your PC's `Downloads`, `Documents`, `Desktop`, `Pictures`, and `NectarLink Shared` folders with paired phones that have **File Explorer integration** enabled. |
+| **Share folders over FTP** | **Off** (default); starts off on every launch | Exposes chosen PC folders over explicit FTPS (or optional plain FTP on trusted LANs) for third-party Android file managers such as MiXplorer, Solid Explorer or CX File Explorer. Each folder is **Read-only** by default with an optional editing switch, credentials are generated fresh per session and can also be viewed in the paired phone app under **PC files**, and sharing stops after 30 minutes of inactivity or when NectarLink quits. |
+| **Require encryption (FTPS)** | **On** (default) | Requires explicit TLS (`AUTH TLS` + `PROT P`) for FTP logins and transfers using an ephemeral per-session certificate. Turn off only on a trusted network for clients that do not support FTPS. |
+| **Only allow paired phones** | **Off** (default) | Accepts LAN FTP connections only from paired phones' current addresses on this network. |
 
 ---
 

@@ -72,6 +72,11 @@ pub fn has_online_device() -> bool {
         .is_some_and(|h| h.hub.read(|s| s.devices.iter().any(|d| matches!(d.link, LinkState::Online { .. }))))
 }
 
+/// Current non-loopback LAN IP addresses of all online paired devices.
+pub fn paired_lan_ips() -> Vec<std::net::IpAddr> {
+    HOST.get().and_then(|h| h.node.get()).map(Node::paired_lan_ips).unwrap_or_default()
+}
+
 /// Returns once `ready()` holds, looking again each time `wake` wakes its
 /// waiters. The wake-up is registered before each look, so a `notify_waiters`
 /// that comes between a look and the wait isn't lost.

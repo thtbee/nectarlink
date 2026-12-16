@@ -113,6 +113,7 @@ import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.core.LocalLinks
 import app.nectarlink.android.core.PcFolder
+import app.nectarlink.android.core.PcFtpResult
 import app.nectarlink.android.core.LocalNetwork
 import app.nectarlink.android.core.WakeState
 import app.nectarlink.android.core.isClipboard
@@ -273,6 +274,9 @@ fun HomeScreen(
     onStopKeyboardFromPc: (pcId: String) -> Unit = {},
     onListPcFiles: (pcId: String, path: String, onResult: (PcFolder) -> Unit) -> Unit = { _, _, onResult ->
         onResult(PcFolder(emptyList()))
+    },
+    onGetPcFtpInfo: (pcId: String, onResult: (PcFtpResult) -> Unit) -> Unit = { _, onResult ->
+        onResult(PcFtpResult(problem = R.string.pc_ftp_not_enabled))
     },
     onDownloadPcFile: (pcId: String, remotePath: String, fileName: String, onSaved: (Uri?) -> Unit) -> Unit = { _, _, _, onSaved ->
         onSaved(null)
@@ -870,6 +874,7 @@ fun HomeScreen(
         PcFilesSheet(
             device = browseDevice,
             onListFiles = { path, onResult -> onListPcFiles(browseDevice.id, path, onResult) },
+            onGetFtpInfo = { onResult -> onGetPcFtpInfo(browseDevice.id, onResult) },
             onDownloadFile = { remotePath, fileName, onSaved ->
                 onDownloadPcFile(browseDevice.id, remotePath, fileName, onSaved)
             },
@@ -3140,6 +3145,7 @@ private fun parentRemotePath(path: String): String {
 private fun PcFilesSheet(
     device: Device,
     onListFiles: (path: String, onResult: (PcFolder) -> Unit) -> Unit,
+    onGetFtpInfo: (onResult: (PcFtpResult) -> Unit) -> Unit,
     onDownloadFile: (remotePath: String, fileName: String, onSaved: (Uri?) -> Unit) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -3154,6 +3160,21 @@ private fun PcFilesSheet(
     var downloadingPath by remember(device.id) { mutableStateOf<String?>(null) }
     var refreshTick by remember(device.id) { mutableStateOf(0) }
     var problem by remember(device.id) { mutableStateOf<Int?>(null) }
+    var showFtpPanel by remember(device.id) { mutableStateOf(false) }
+    var ftpLoading by remember(device.id) { mutableStateOf(false) }
+    var ftpResult by remember(device.id) { mutableStateOf<PcFtpResult?>(null) }
+    var ftpHostIndex by remember(device.id) { mutableIntStateOf(0) }
+
+    LaunchedEffect(device.id, showFtpPanel, refreshTick) {
+        if (showFtpPanel) {
+            ftpLoading = true
+            onGetFtpInfo { res ->
+                ftpResult = res
+                ftpHostIndex = 0
+                ftpLoading = false
+            }
+        }
+    }
 
     LaunchedEffect(device.id, currentPath, refreshTick) {
         loading = true
@@ -3232,16 +3253,44 @@ private fun PcFilesSheet(
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                FilterChip(
+                    selected = showFtpPanel,
+                    onClick = { showFtpPanel = !showFtpPanel },
+                    label = { Text(stringResource(R.string.pc_ftp_chip)) },
+                )
                 quickFolders.forEach { (folderPath, label) ->
                     FilterChip(
-                        selected = currentPath.equals(folderPath, ignoreCase = true),
-                        onClick = { currentPath = folderPath },
+                        selected = !showFtpPanel && currentPath.equals(folderPath, ignoreCase = true),
+                        onClick = {
+                            showFtpPanel = false
+                            currentPath = folderPath
+                        },
                         label = { Text(label) },
                     )
                 }
             }
 
-            if (loading || downloadingPath != null) {
+            if (showFtpPanel) {
+                PcFtpDetailsCard(
+                    deviceName = device.name,
+                    loading = ftpLoading,
+                    result = ftpResult,
+                    hostIndex = ftpHostIndex,
+                    onCycleHost = { total ->
+                        if (total > 1) ftpHostIndex = (ftpHostIndex + 1) % total
+                    },
+                    onCopy = { label, text, sensitive ->
+                        copyFtpValue(context, label, text, sensitive)
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                context.getString(R.string.pc_ftp_copied, label),
+                            )
+                        }
+                    },
+                )
+            }
+
+            if (!showFtpPanel && (loading || downloadingPath != null)) {
                 if (LocalReducedMotion.current) {
                     LinearProgressIndicator(progress = { 0.5f }, modifier = Modifier.fillMaxWidth())
                 } else {
@@ -3249,7 +3298,7 @@ private fun PcFilesSheet(
                 }
             }
 
-            when {
+            if (!showFtpPanel) when {
                 problem != null && !loading -> {
                     Text(
                         stringResource(problem ?: R.string.pc_files_error, device.name),
@@ -3425,6 +3474,155 @@ private fun openSavedPcFile(context: android.content.Context, uri: Uri, fileName
             .setDataAndType(uri, mime)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(Intent.createChooser(view, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
+private fun copyFtpValue(
+    context: android.content.Context,
+    label: String,
+    value: String,
+    sensitive: Boolean,
+) {
+    val cm = context.getSystemService(android.content.ClipboardManager::class.java) ?: return
+    val clip = android.content.ClipData.newPlainText(label, value).apply {
+        if (sensitive && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            description.extras = android.os.PersistableBundle().apply {
+                putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true)
+            }
+        }
+    }
+    cm.setPrimaryClip(clip)
+}
+
+@Composable
+private fun PcFtpDetailsCard(
+    deviceName: String,
+    loading: Boolean,
+    result: PcFtpResult?,
+    hostIndex: Int,
+    onCycleHost: (Int) -> Unit,
+    onCopy: (label: String, text: String, sensitive: Boolean) -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                stringResource(R.string.pc_ftp_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            when {
+                loading -> {
+                    if (LocalReducedMotion.current) {
+                        LinearProgressIndicator(progress = { 0.5f }, modifier = Modifier.fillMaxWidth())
+                    } else {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                }
+                result?.info != null -> {
+                    val info = result.info
+                    val safeIdx = hostIndex.coerceIn(0, (info.hosts.size - 1).coerceAtLeast(0))
+                    val host = info.hosts.getOrElse(safeIdx) { "" }
+                    val url = info.urls.getOrElse(safeIdx) {
+                        val scheme = if (info.requireTls) "ftpes" else "ftp"
+                        "$scheme://${info.username}:${info.password}@$host:${info.port}"
+                    }
+                    Text(
+                        if (info.requireTls) {
+                            stringResource(R.string.pc_ftp_protocol_ftps)
+                        } else {
+                            stringResource(R.string.pc_ftp_protocol_plain_warning)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (info.requireTls) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        },
+                    )
+                    val hostLabel = stringResource(R.string.pc_ftp_host)
+                    val portLabel = stringResource(R.string.pc_ftp_port)
+                    val userLabel = stringResource(R.string.pc_ftp_username)
+                    val passLabel = stringResource(R.string.pc_ftp_password)
+                    val urlLabel = stringResource(R.string.pc_ftp_url)
+
+                    FtpFieldRow(hostLabel, host, onCopy = { onCopy(hostLabel, host, false) })
+                    FtpFieldRow(portLabel, info.port.toString(), onCopy = { onCopy(portLabel, info.port.toString(), false) })
+                    FtpFieldRow(userLabel, info.username, onCopy = { onCopy(userLabel, info.username, false) })
+                    FtpFieldRow(passLabel, info.password, onCopy = { onCopy(passLabel, info.password, true) })
+
+                    if (info.folders.isNotEmpty()) {
+                        Text(
+                            stringResource(R.string.pc_ftp_folders, info.folders.joinToString(", ")),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilledTonalButton(
+                            onClick = { onCopy(urlLabel, url, true) },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            ButtonLabel(stringResource(R.string.pc_ftp_copy_url))
+                        }
+                        if (info.hosts.size > 1) {
+                            OutlinedButton(onClick = { onCycleHost(info.hosts.size) }) {
+                                ButtonLabel(stringResource(R.string.pc_ftp_other_address))
+                            }
+                        }
+                    }
+                }
+                else -> {
+                    Text(
+                        stringResource(result?.problem ?: R.string.pc_ftp_not_enabled, deviceName),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FtpFieldRow(
+    label: String,
+    value: String,
+    onCopy: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                value,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        TextButton(onClick = onCopy) {
+            Text(stringResource(R.string.clipboard_history_copy))
+        }
     }
 }
 

@@ -923,6 +923,34 @@ pub struct RemoteStorageEntry {
     pub modified: i64,
 }
 
+/// Active per-session LAN FTP/FTPS details returned by `get_remote_ftp_info`
+/// (`storage.ftp_info`, #1362) so a paired phone can show/copy them into a
+/// third-party Android file manager.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct RemoteFtpInfo {
+    pub hosts: Vec<String>,
+    pub port: u16,
+    pub username: String,
+    pub password: String,
+    pub urls: Vec<String>,
+    pub require_tls: bool,
+    pub cert_fingerprint: String,
+    pub passive_start: u16,
+    pub passive_end: u16,
+    pub folders: Vec<String>,
+}
+
+impl std::fmt::Debug for RemoteFtpInfo {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RemoteFtpInfo")
+            .field("hosts", &self.hosts.len())
+            .field("port", &self.port)
+            .field("require_tls", &self.require_tls)
+            .field("folders", &self.folders.len())
+            .finish()
+    }
+}
+
 /// One tile on a PC's Deck (`docs/protocol/deck.md`).
 #[derive(Clone, PartialEq, Eq, uniffi::Record)]
 pub struct DeckTile {
@@ -6524,6 +6552,26 @@ impl NectarlinkNode {
                 modified: e.modified,
             })
             .collect())
+    }
+
+    /// Fetches a paired PC's active per-session LAN FTP/FTPS connection details
+    /// (`storage.ftp_info`, #1362).
+    pub fn get_remote_ftp_info(&self, peer: String) -> Result<RemoteFtpInfo, NectarlinkError> {
+        let peer_id = parse_id(&peer)?;
+        let node = self.node.clone();
+        let info = self.block_on_rt(async move { node.storage_ftp_info(peer_id).await })?;
+        Ok(RemoteFtpInfo {
+            hosts: info.hosts,
+            port: info.port,
+            username: info.username,
+            password: info.password,
+            urls: info.urls,
+            require_tls: info.require_tls,
+            cert_fingerprint: info.cert_fingerprint,
+            passive_start: info.passive_start,
+            passive_end: info.passive_end,
+            folders: info.folders,
+        })
     }
 
     /// Downloads a remote file from a connected paired device (`storage.read`) in

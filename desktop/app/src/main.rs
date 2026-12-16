@@ -38,6 +38,7 @@ mod doctor;
 mod feed;
 mod folder_sync;
 mod fonts;
+mod ftp_share;
 mod gamepad;
 mod hdc;
 mod home_layout;
@@ -465,6 +466,9 @@ impl Platform for DesktopPlatform {
     }
     fn storage_delete(&self, path: &str, confirmed: bool) -> Result<(), StorageError> {
         pc_storage::storage_delete(path, confirmed)
+    }
+    fn storage_ftp_info(&self) -> Option<nectarlink_core::StorageFtpInfo> {
+        ftp_share::storage_ftp_info()
     }
 }
 
@@ -1430,6 +1434,7 @@ fn main() -> ExitCode {
     mirror_drag::clean_up();
     quit.at(Step::LocalApi);
     local_api::stop();
+    ftp_share::stop();
     quit.at(Step::Agents);
     agents::stop();
     quit.at(Step::Beacon);

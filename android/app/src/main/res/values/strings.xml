@@ -959,6 +959,22 @@
     <string name="pc_files_folder_documents">Documents</string>
     <string name="pc_files_folder_desktop">Desktop</string>
     <string name="pc_files_folder_pictures">Pictures</string>
+    <string name="pc_ftp_chip">FTP (file manager)</string>
+    <string name="pc_ftp_title">Open in a phone file manager (FTP)</string>
+    <string name="pc_ftp_protocol_ftps">Encrypted FTPS (explicit TLS). Enter these per-session details in MiXplorer, Solid Explorer, CX File Explorer or another FTP client on the same network.</string>
+    <string name="pc_ftp_protocol_plain_warning">Plain FTP (unencrypted on this local network). Enter these per-session details in your file manager only on a network you trust.</string>
+    <string name="pc_ftp_host">Server</string>
+    <string name="pc_ftp_port">Port</string>
+    <string name="pc_ftp_username">Username</string>
+    <string name="pc_ftp_password">Password</string>
+    <string name="pc_ftp_url">FTP link</string>
+    <string name="pc_ftp_folders">Shared folders: %1$s</string>
+    <string name="pc_ftp_copy_url">Copy FTP link</string>
+    <string name="pc_ftp_other_address">Other address</string>
+    <string name="pc_ftp_copied">Copied %1$s</string>
+    <string name="pc_ftp_not_enabled">Turn on “Share folders over FTP” in NectarLink’s Settings › Files on %1$s.</string>
+    <string name="pc_ftp_lan_only">FTP folder sharing works only when your phone and PC are on the same local network.</string>
+    <string name="pc_ftp_error">Couldn’t read FTP details from %1$s. Try again.</string>
 
     <!-- Live streaming banners, remote input setup, collapsible permissions & clipboard privacy -->
     <string name="mirror_banner_subtitle_control_on">Tap, swipe and type from your PC</string>

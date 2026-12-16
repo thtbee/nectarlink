@@ -2476,6 +2476,10 @@ Item {
                         }
                     }
                 }
+
+                FtpShareCard {
+                    width: parent.width
+                }
             }
             }
 

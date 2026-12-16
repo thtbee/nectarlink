@@ -943,6 +943,22 @@
     <string name="pc_files_folder_documents">Belgeler</string>
     <string name="pc_files_folder_desktop">Masaüstü</string>
     <string name="pc_files_folder_pictures">Resimler</string>
+    <string name="pc_ftp_chip">FTP (dosya yöneticisi)</string>
+    <string name="pc_ftp_title">Telefon dosya yöneticisinde aç (FTP)</string>
+    <string name="pc_ftp_protocol_ftps">Şifreli FTPS (açık TLS). Bu oturum bilgilerini aynı ağdaki MiXplorer, Solid Explorer, CX File Explorer veya başka bir FTP istemcisine girin.</string>
+    <string name="pc_ftp_protocol_plain_warning">Düz FTP (bu yerel ağda şifresiz). Bu oturum bilgilerini dosya yöneticinize yalnızca güvendiğiniz bir ağda girin.</string>
+    <string name="pc_ftp_host">Sunucu</string>
+    <string name="pc_ftp_port">Bağlantı noktası</string>
+    <string name="pc_ftp_username">Kullanıcı adı</string>
+    <string name="pc_ftp_password">Parola</string>
+    <string name="pc_ftp_url">FTP bağlantısı</string>
+    <string name="pc_ftp_folders">Paylaşılan klasörler: %1$s</string>
+    <string name="pc_ftp_copy_url">FTP bağlantısını kopyala</string>
+    <string name="pc_ftp_other_address">Diğer adres</string>
+    <string name="pc_ftp_copied">%1$s kopyalandı</string>
+    <string name="pc_ftp_not_enabled">%1$s cihazındaki NectarLink Ayarlar › Dosyalar bölümünden “Klasörleri FTP ile paylaş” seçeneğini açın.</string>
+    <string name="pc_ftp_lan_only">FTP klasör paylaşımı yalnızca telefonunuz ve bilgisayarınız aynı yerel ağdayken çalışır.</string>
+    <string name="pc_ftp_error">%1$s cihazından FTP bilgileri okunamadı. Tekrar deneyin.</string>
 
     <!-- Live streaming banners, remote input setup, collapsible permissions & clipboard privacy -->
     <string name="mirror_banner_subtitle_control_on">Bilgisayarınızdan dokunun, kaydırın ve yazın</string>

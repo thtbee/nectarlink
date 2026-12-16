@@ -1373,6 +1373,7 @@ private fun App(
                                         onSetPcRadio = core::setPcRadio,
                                         onStopKeyboardFromPc = core::stopKeyboardFromPc,
                                         onListPcFiles = core::listPcFiles,
+                                        onGetPcFtpInfo = core::getPcFtpInfo,
                                         onDownloadPcFile = core::downloadPcFile,
                                         mirrorSession = mirrorSession,
                                         webcamSession = webcamSession,

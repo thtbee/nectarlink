@@ -957,6 +957,22 @@
     <string name="pc_files_folder_documents">Документи</string>
     <string name="pc_files_folder_desktop">Робочий стіл</string>
     <string name="pc_files_folder_pictures">Зображення</string>
+    <string name="pc_ftp_chip">FTP (менеджер)</string>
+    <string name="pc_ftp_title">Відкрити у файловому менеджері (FTP)</string>
+    <string name="pc_ftp_protocol_ftps">Зашифрований FTPS (явний TLS). Введіть ці дані сеансу в MiXplorer, Solid Explorer, CX File Explorer або іншому FTP-клієнті в тій самій мережі.</string>
+    <string name="pc_ftp_protocol_plain_warning">Звичайний FTP (без шифрування в цій локальній мережі). Вводьте ці дані сеансу у файловому менеджері лише в довіреній мережі.</string>
+    <string name="pc_ftp_host">Сервер</string>
+    <string name="pc_ftp_port">Порт</string>
+    <string name="pc_ftp_username">Ім’я користувача</string>
+    <string name="pc_ftp_password">Пароль</string>
+    <string name="pc_ftp_url">Посилання FTP</string>
+    <string name="pc_ftp_folders">Спільні папки: %1$s</string>
+    <string name="pc_ftp_copy_url">Копіювати посилання FTP</string>
+    <string name="pc_ftp_other_address">Інша адреса</string>
+    <string name="pc_ftp_copied">Скопійовано: %1$s</string>
+    <string name="pc_ftp_not_enabled">Увімкніть «Відкрити доступ до папок через FTP» у Налаштуваннях › Файли в NectarLink на %1$s.</string>
+    <string name="pc_ftp_lan_only">Доступ до папок через FTP працює лише тоді, коли телефон і ПК в одній локальній мережі.</string>
+    <string name="pc_ftp_error">Не вдалося отримати дані FTP із %1$s. Спробуйте ще раз.</string>
 
     <!-- Live streaming banners, remote input setup, collapsible permissions & clipboard privacy -->
     <string name="mirror_banner_subtitle_control_on">Торкайтеся, гортайте й друкуйте з ПК</string>

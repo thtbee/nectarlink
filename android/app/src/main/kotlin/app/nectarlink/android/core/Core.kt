@@ -66,6 +66,7 @@ import app.nectarlink.core.RelayEdit
 import app.nectarlink.core.RelayEditResult
 import app.nectarlink.core.RelayProbe
 import app.nectarlink.core.RelaySnapshot
+import app.nectarlink.core.RemoteFtpInfo
 import app.nectarlink.core.RemoteStorageEntry
 import app.nectarlink.core.TimelineEntry
 import app.nectarlink.core.TimelineKind
@@ -4483,6 +4484,38 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
+    /** Fetches a paired PC's active per-session LAN FTP/FTPS details (`storage.ftp_info`, #1362). */
+    fun getPcFtpInfo(
+        deviceId: String,
+        onResult: (PcFtpResult) -> Unit,
+    ) {
+        scope.launch(Dispatchers.IO) {
+            startJob?.join()
+            val result = try {
+                val info = node?.getRemoteFtpInfo(deviceId)
+                if (info != null) {
+                    PcFtpResult(info = info)
+                } else {
+                    PcFtpResult(problem = R.string.pc_ftp_not_enabled)
+                }
+            } catch (e: NectarlinkException) {
+                Log.i(TAG, "can't read a PC's FTP details: $e")
+                PcFtpResult(
+                    problem = when (e) {
+                        is NectarlinkException.NotFound -> R.string.pc_ftp_not_enabled
+                        is NectarlinkException.Denied -> R.string.pc_ftp_lan_only
+                        is NectarlinkException.Offline, is NectarlinkException.NotPaired -> R.string.pc_files_offline
+                        is NectarlinkException.Unsupported -> R.string.pc_files_update
+                        else -> R.string.pc_ftp_error
+                    },
+                )
+            }
+            withContext(Dispatchers.Main) {
+                onResult(result)
+            }
+        }
+    }
+
     /** Downloads `remotePath` from a paired PC (`storage.read`) and saves it into Downloads. */
     fun downloadPcFile(
         deviceId: String,
@@ -4641,6 +4674,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 /** A folder on a PC: its files, or why they can't be listed (a string resource). */
 data class PcFolder(
     val entries: List<RemoteStorageEntry>,
+    @androidx.annotation.StringRes val problem: Int? = null,
+)
+
+/** A paired PC's active LAN FTP/FTPS connection details, or why they aren't available. */
+data class PcFtpResult(
+    val info: RemoteFtpInfo? = null,
     @androidx.annotation.StringRes val problem: Int? = null,
 )
 

@@ -936,6 +936,22 @@
     <string name="pc_files_folder_documents">ドキュメント</string>
     <string name="pc_files_folder_desktop">デスクトップ</string>
     <string name="pc_files_folder_pictures">ピクチャ</string>
+    <string name="pc_ftp_chip">FTP (ファイル管理)</string>
+    <string name="pc_ftp_title">スマホのファイルマネージャーで開く (FTP)</string>
+    <string name="pc_ftp_protocol_ftps">暗号化FTPS (明示的TLS)。同じネットワーク上のMiXplorer、Solid Explorer、CX File ExplorerなどのFTPクライアントにこのセッション情報を入力してください。</string>
+    <string name="pc_ftp_protocol_plain_warning">平文FTP (このローカルネットワーク上で暗号化されません)。信頼できるネットワークでのみファイルマネージャーに入力してください。</string>
+    <string name="pc_ftp_host">サーバー</string>
+    <string name="pc_ftp_port">ポート</string>
+    <string name="pc_ftp_username">ユーザー名</string>
+    <string name="pc_ftp_password">パスワード</string>
+    <string name="pc_ftp_url">FTPリンク</string>
+    <string name="pc_ftp_folders">共有フォルダー: %1$s</string>
+    <string name="pc_ftp_copy_url">FTPリンクをコピー</string>
+    <string name="pc_ftp_other_address">別のアドレス</string>
+    <string name="pc_ftp_copied">%1$sをコピーしました</string>
+    <string name="pc_ftp_not_enabled">%1$sのNectarLink設定 › ファイルで「フォルダーをFTPで共有」をオンにしてください。</string>
+    <string name="pc_ftp_lan_only">FTPフォルダー共有は、スマホとPCが同じローカルネットワーク上にあるときのみ利用できます。</string>
+    <string name="pc_ftp_error">%1$sからFTP情報を読み取れませんでした。もう一度お試しください。</string>
 
     <!-- Live streaming banners, remote input setup, collapsible permissions & clipboard privacy -->
     <string name="mirror_banner_subtitle_control_on">PCからタップ、スワイプ、入力が可能</string>

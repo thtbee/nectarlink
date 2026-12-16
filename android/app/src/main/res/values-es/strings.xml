@@ -952,6 +952,22 @@
     <string name="pc_files_folder_documents">Documentos</string>
     <string name="pc_files_folder_desktop">Escritorio</string>
     <string name="pc_files_folder_pictures">Imágenes</string>
+    <string name="pc_ftp_chip">FTP (gestor)</string>
+    <string name="pc_ftp_title">Abrir en un gestor de archivos del teléfono (FTP)</string>
+    <string name="pc_ftp_protocol_ftps">FTPS cifrado (TLS explícito). Introduce estos datos de sesión en MiXplorer, Solid Explorer, CX File Explorer u otro cliente FTP en la misma red.</string>
+    <string name="pc_ftp_protocol_plain_warning">FTP sin cifrar en esta red local. Introduce estos datos de sesión en tu gestor de archivos solo en una red de confianza.</string>
+    <string name="pc_ftp_host">Servidor</string>
+    <string name="pc_ftp_port">Puerto</string>
+    <string name="pc_ftp_username">Usuario</string>
+    <string name="pc_ftp_password">Contraseña</string>
+    <string name="pc_ftp_url">Enlace FTP</string>
+    <string name="pc_ftp_folders">Carpetas compartidas: %1$s</string>
+    <string name="pc_ftp_copy_url">Copiar enlace FTP</string>
+    <string name="pc_ftp_other_address">Otra dirección</string>
+    <string name="pc_ftp_copied">%1$s copiado</string>
+    <string name="pc_ftp_not_enabled">Activa “Compartir carpetas por FTP” en Configuración › Archivos de NectarLink en %1$s.</string>
+    <string name="pc_ftp_lan_only">La compartición de carpetas por FTP solo funciona cuando tu teléfono y tu PC están en la misma red local.</string>
+    <string name="pc_ftp_error">No se pudieron leer los datos FTP de %1$s. Inténtalo de nuevo.</string>
 
     <!-- Live streaming banners, remote input setup, collapsible permissions & clipboard privacy -->
     <string name="mirror_banner_subtitle_control_on">Toca, desliza y escribe desde tu PC</string>

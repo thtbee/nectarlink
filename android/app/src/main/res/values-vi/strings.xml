@@ -917,6 +917,22 @@
 <string name="pc_files_folder_documents">Tài liệu</string>
 <string name="pc_files_folder_desktop">Màn hình nền</string>
 <string name="pc_files_folder_pictures">Ảnh</string>
+<string name="pc_ftp_chip">FTP (quản lý tệp)</string>
+<string name="pc_ftp_title">Mở bằng trình quản lý tệp trên điện thoại (FTP)</string>
+<string name="pc_ftp_protocol_ftps">FTPS mã hóa (TLS tường minh). Nhập thông tin phiên này vào MiXplorer, Solid Explorer, CX File Explorer hoặc ứng dụng FTP khác trong cùng mạng.</string>
+<string name="pc_ftp_protocol_plain_warning">FTP thường (không mã hóa trên mạng cục bộ này). Chỉ nhập thông tin phiên này vào trình quản lý tệp trên mạng bạn tin cậy.</string>
+<string name="pc_ftp_host">Máy chủ</string>
+<string name="pc_ftp_port">Cổng</string>
+<string name="pc_ftp_username">Tên đăng nhập</string>
+<string name="pc_ftp_password">Mật khẩu</string>
+<string name="pc_ftp_url">Liên kết FTP</string>
+<string name="pc_ftp_folders">Thư mục đã chia sẻ: %1$s</string>
+<string name="pc_ftp_copy_url">Sao chép liên kết FTP</string>
+<string name="pc_ftp_other_address">Địa chỉ khác</string>
+<string name="pc_ftp_copied">Đã sao chép %1$s</string>
+<string name="pc_ftp_not_enabled">Bật “Chia sẻ thư mục qua FTP” trong Cài đặt › Tệp của NectarLink trên %1$s.</string>
+<string name="pc_ftp_lan_only">Chia sẻ thư mục qua FTP chỉ hoạt động khi điện thoại và PC ở cùng mạng cục bộ.</string>
+<string name="pc_ftp_error">Không thể đọc thông tin FTP từ %1$s. Thử lại.</string>
 <!-- Live streaming banners, remote input setup, collapsible permissions & clipboard privacy -->
 <string name="mirror_banner_subtitle_control_on">Chạm, vuốt và gõ từ PC của bạn</string>
 <string name="mirror_banner_subtitle_audio">Màn hình và âm thanh · chạm Dừng bất cứ lúc nào</string>

@@ -1138,6 +1138,7 @@ fn is_background_rpc(t: &str) -> bool {
             | types::STORAGE_RENAME
             | types::STORAGE_DELETE
             | types::STORAGE_THUMB
+            | types::STORAGE_FTP_INFO
             | types::WAKE_RELAY
             // The phone's owner answers a biometric prompt.
             | types::UNLOCK_ENROLL
@@ -1343,6 +1344,7 @@ fn is_storage_rpc(t: &str) -> bool {
             | types::STORAGE_RENAME
             | types::STORAGE_DELETE
             | types::STORAGE_THUMB
+            | types::STORAGE_FTP_INFO
     )
 }
 

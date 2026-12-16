@@ -899,6 +899,13 @@ pub trait Platform: Send + Sync + 'static {
         Err(crate::StorageError::Unsupported)
     }
 
+    /// Return this PC's active per-session LAN FTP/FTPS details for a paired
+    /// phone on the same local network (`storage.ftp_info`, #1362), or `None`
+    /// when FTP sharing is off.
+    fn storage_ftp_info(&self) -> Option<crate::StorageFtpInfo> {
+        None
+    }
+
     /// Where a phone's webcam video stream goes on this PC when it starts
     /// streaming (`docs/protocol/webcam.md`). `None` refuses the stream.
     fn webcam_sink(

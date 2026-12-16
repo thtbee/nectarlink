@@ -17,10 +17,10 @@ use std::{
 use bytes::Bytes;
 use iroh::endpoint::{RecvStream, SendStream};
 pub use nectarlink_protocol::messages::{
-    StorageChanged, StorageDelete, StorageEntries, StorageEntry, StorageList, StorageMkdir, StorageRead,
-    StorageReadMeta, StorageRename, StorageThumb, StorageThumbData, StorageWriteAccept, StorageWriteDone,
-    StorageWriteOffer, is_valid_storage_dir_path, is_valid_storage_id, is_valid_storage_name,
-    is_valid_storage_path,
+    StorageChanged, StorageDelete, StorageEntries, StorageEntry, StorageFtpInfo, StorageFtpInfoRequest,
+    StorageList, StorageMkdir, StorageRead, StorageReadMeta, StorageRename, StorageThumb, StorageThumbData,
+    StorageWriteAccept, StorageWriteDone, StorageWriteOffer, is_valid_storage_dir_path, is_valid_storage_id,
+    is_valid_storage_name, is_valid_storage_path,
     storage::{MOUNT as STORAGE_MOUNT, READ as STORAGE_READ, THUMB as STORAGE_THUMB, WRITE as STORAGE_WRITE},
 };
 use nectarlink_protocol::{
@@ -576,6 +576,38 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             }
             Ok(true)
         }
+        types::STORAGE_FTP_INFO => {
+            // LAN FTP is only reachable on the local network; refuse over relay.
+            if session.path() == crate::ConnectionPath::Relay {
+                session
+                    .send(
+                        Envelope::error(
+                            ErrorCode::Denied,
+                            "FTP folder sharing is only available on your local network",
+                        )
+                        .reply_to(env.id),
+                    )
+                    .await?;
+                return Ok(true);
+            }
+            let platform = shared.platform.clone();
+            let info = tokio::task::spawn_blocking(move || platform.storage_ftp_info()).await.unwrap_or(None);
+            match info {
+                Some(info) if info.is_valid() => {
+                    let reply = Envelope::new(types::STORAGE_FTP_INFO_REPLY, &info)?.reply_to(env.id);
+                    session.send(reply).await?;
+                }
+                _ => {
+                    session
+                        .send(
+                            Envelope::error(ErrorCode::NotFound, "FTP folder sharing is turned off")
+                                .reply_to(env.id),
+                        )
+                        .await?;
+                }
+            }
+            Ok(true)
+        }
         types::STORAGE_CHANGED => {
             if let Ok(changed) = env.body::<StorageChanged>()
                 && changed.is_valid()
@@ -1090,6 +1122,17 @@ pub(crate) async fn thumb(shared: &Arc<Shared>, session: &Arc<Session>, path: St
         return Err(Error::Protocol("invalid storage thumbnail".into()));
     }
     Ok(thumb.data)
+}
+
+/// Fetches a paired PC's active per-session LAN FTP/FTPS details (`storage.ftp_info`).
+pub(crate) async fn ftp_info(session: &Arc<Session>) -> Result<StorageFtpInfo> {
+    let req = Envelope::new(types::STORAGE_FTP_INFO, &StorageFtpInfoRequest {})?;
+    let reply = session.request(req, REQUEST_TIMEOUT).await?;
+    let info: StorageFtpInfo = reply.expect_body(types::STORAGE_FTP_INFO_REPLY)?;
+    if !info.is_valid() {
+        return Err(Error::Protocol("invalid storage FTP info".into()));
+    }
+    Ok(info)
 }
 
 /// Opens a ranged read stream for `path` on `session`, returning the

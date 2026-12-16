@@ -822,8 +822,27 @@ static RING_SOUND: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(Non
 /// The folder the user chose for received files (`None` = `Downloads\Nectarlink`).
 static RECEIVED_FOLDER: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
 
+/// One PC folder configured for optional LAN FTP/FTPS sharing (#1362).
+/// Read-only by default (`writable: false`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FtpShareFolder {
+    pub name: String,
+    pub path: String,
+    #[serde(default)]
+    pub writable: bool,
+}
+
+fn default_ftp_port() -> u16 {
+    nectarlink_core::ftp::DEFAULT_PORT
+}
+
 static FOLDER_SYNC_RULES: std::sync::OnceLock<std::sync::Mutex<Vec<crate::folder_sync::FolderSyncRule>>> =
     std::sync::OnceLock::new();
+static FTP_FOLDERS: std::sync::OnceLock<std::sync::Mutex<Vec<FtpShareFolder>>> = std::sync::OnceLock::new();
+static FTP_REQUIRE_TLS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+static FTP_ONLY_PAIRED_IPS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static FTP_PORT: std::sync::atomic::AtomicU16 =
+    std::sync::atomic::AtomicU16::new(nectarlink_core::ftp::DEFAULT_PORT);
 static FOLDER_SYNC_INTERVAL_SECS: std::sync::atomic::AtomicU32 =
     std::sync::atomic::AtomicU32::new(crate::folder_sync::DEFAULT_INTERVAL_SECS);
 static AUTOMATION_RULES: std::sync::OnceLock<std::sync::Mutex<Vec<crate::automations::AutomationRule>>> =
@@ -1318,6 +1337,60 @@ pub fn share_pc_storage() -> bool {
 
 pub fn set_share_pc_storage(on: bool) {
     SHARE_PC_STORAGE.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn ftp_folders() -> Vec<FtpShareFolder> {
+    FTP_FOLDERS
+        .get_or_init(|| std::sync::Mutex::new(Vec::new()))
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+}
+
+pub fn set_ftp_folders(folders: Vec<FtpShareFolder>) {
+    *FTP_FOLDERS
+        .get_or_init(|| std::sync::Mutex::new(Vec::new()))
+        .lock()
+        .unwrap_or_else(|e| e.into_inner()) = folders;
+}
+
+pub fn ftp_require_tls() -> bool {
+    FTP_REQUIRE_TLS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_ftp_require_tls(on: bool) {
+    FTP_REQUIRE_TLS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn ftp_only_paired_ips() -> bool {
+    FTP_ONLY_PAIRED_IPS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_ftp_only_paired_ips(on: bool) {
+    FTP_ONLY_PAIRED_IPS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn ftp_port() -> u16 {
+    let p = FTP_PORT.load(std::sync::atomic::Ordering::Relaxed);
+    if p == 0 { nectarlink_core::ftp::DEFAULT_PORT } else { p }
+}
+
+pub fn set_ftp_port(port: u16) {
+    let p = if port == 0 { nectarlink_core::ftp::DEFAULT_PORT } else { port };
+    FTP_PORT.store(p, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Persists only the current in-memory FTP folder/security settings to
+/// `desktop-settings.json` without disturbing other fields.
+pub fn persist_ftp_settings(data_dir: &Path) {
+    let mut settings = Settings::load(data_dir);
+    settings.ftp_folders = ftp_folders();
+    settings.ftp_require_tls = ftp_require_tls();
+    settings.ftp_only_paired_ips = ftp_only_paired_ips();
+    settings.ftp_port = ftp_port();
+    if let Err(e) = settings.save(data_dir) {
+        tracing::warn!(error = %e, "failed to save FTP sharing settings");
+    }
 }
 
 pub fn forward_pc_notifications_to_phone() -> bool {
@@ -2401,6 +2474,18 @@ pub struct Settings {
     /// Expose PC user folders (`Downloads`, `Documents`, `Desktop`, `Pictures`) to paired phones.
     #[serde(default, alias = "share_pc_storage")]
     pub share_pc_storage: bool,
+    /// User-chosen PC folders for optional LAN FTP/FTPS sharing (#1362).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ftp_folders: Vec<FtpShareFolder>,
+    /// Require Explicit FTPS (TLS) on the LAN FTP server (default: true).
+    #[serde(default = "default_true")]
+    pub ftp_require_tls: bool,
+    /// Restrict LAN FTP connections to paired phones' current IP addresses (default: false).
+    #[serde(default)]
+    pub ftp_only_paired_ips: bool,
+    /// Preferred TCP control port for the LAN FTP server (default: 2121).
+    #[serde(default = "default_ftp_port")]
+    pub ftp_port: u16,
     /// Forward PC notifications to connected phones (privacy-first: off by default).
     #[serde(default, alias = "forward_pc_notifications_to_phone")]
     pub forward_pc_notifications_to_phone: bool,
@@ -2691,6 +2776,10 @@ impl Default for Settings {
             stream_pc_audio_to_phone: false,
             pc_audio_phones: Vec::new(),
             share_pc_storage: false,
+            ftp_folders: Vec::new(),
+            ftp_require_tls: true,
+            ftp_only_paired_ips: false,
+            ftp_port: default_ftp_port(),
             forward_pc_notifications_to_phone: false,
             away_mode: false,
             network_interface: String::new(),
@@ -2869,6 +2958,10 @@ impl Settings {
         set_pc_audio_phones(self.pc_audio_phones.clone());
         set_stream_pc_audio_to_phone(self.stream_pc_audio_to_phone);
         set_share_pc_storage(self.share_pc_storage);
+        set_ftp_folders(self.ftp_folders.clone());
+        set_ftp_require_tls(self.ftp_require_tls);
+        set_ftp_only_paired_ips(self.ftp_only_paired_ips);
+        set_ftp_port(self.ftp_port);
         set_forward_pc_notifications_to_phone(self.forward_pc_notifications_to_phone);
         set_away_mode(self.away_mode);
         set_battery_full_threshold(self.battery_full_threshold);
@@ -3379,6 +3472,10 @@ mod tests {
             stream_pc_audio_to_phone: true,
             pc_audio_phones: vec!["phone".into()],
             share_pc_storage: true,
+            ftp_folders: Vec::new(),
+            ftp_require_tls: true,
+            ftp_only_paired_ips: false,
+            ftp_port: default_ftp_port(),
             forward_pc_notifications_to_phone: true,
             away_mode: true,
             network_interface: "wlan0".into(),

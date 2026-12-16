@@ -88,6 +88,8 @@ impl Changes {
     pub const TEXTS_BACKUP: Changes = Changes(1 << 35);
     /// Laser pointer overlay position or visibility.
     pub const LASER: Changes = Changes(1 << 36);
+    /// LAN FTP/FTPS folder sharing state (kept by crate::ftp_share).
+    pub const FTP_SHARE: Changes = Changes(1 << 37);
 
     pub fn is_empty(self) -> bool {
         self.0 == 0

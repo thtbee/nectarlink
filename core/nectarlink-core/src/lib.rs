@@ -28,6 +28,7 @@ pub(crate) mod elevated_usb;
 mod error;
 mod events;
 pub mod features;
+pub mod ftp;
 pub mod handoff;
 mod identity;
 mod link_test;
@@ -141,9 +142,10 @@ pub use nectarlink_protocol::{
         PhoneToggleSet, PhoneToggleValue, PhoneToggles, PhotoAlbum, PhotoItem, PhotoNew as Photo, PhotoThumb,
         PointerAt, PointerEdge, PointerMove, PointerScreen, PowerLevel, ScreenCorners, ScreenRect,
         ScreenShape, SmsAttachment, SmsMessage, SmsPart, SmsThread, StorageChanged, StorageDelete,
-        StorageEntries, StorageEntry, StorageList, StorageMkdir, StorageRead, StorageReadMeta, StorageRename,
-        StorageThumb, StorageThumbData, StorageWriteAccept, StorageWriteDone, StorageWriteOffer, TaskNotify,
-        TouchAction, WatchFile, WebcamConfig, WebcamPicture, WebcamStart, app_key, app_manage,
+        StorageEntries, StorageEntry, StorageFtpInfo, StorageList, StorageMkdir, StorageRead,
+        StorageReadMeta, StorageRename, StorageThumb, StorageThumbData, StorageWriteAccept, StorageWriteDone,
+        StorageWriteOffer, TaskNotify, TouchAction, WatchFile, WebcamConfig, WebcamPicture, WebcamStart,
+        app_key, app_manage,
         calls::{
             AUDIO as CALLS_AUDIO, AUDIO_RATE as CALLS_AUDIO_RATE, AUDIO_TEST as CALLS_AUDIO_TEST,
             CONTROL as CALLS_CONTROL, DIAL as CALLS_DIAL, IN_CALL as CALLS_IN_CALL, LOG as CALLS_LOG,

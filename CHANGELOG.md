@@ -8,6 +8,16 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Open chosen PC folders in any Android file manager over FTPS or FTP.** Turn on **Share folders
+  over FTP** in PC **Settings › Files** (off by default) and pick the folders to share, each
+  read-only until you allow editing. NectarLink generates a fresh username and password for each
+  session, requires explicit FTPS encryption by default (with an option for plain FTP on trusted
+  networks if a client needs it), listens only on your local network, and can limit connections to
+  paired phones' current addresses. Scan the QR code on the PC, or view and copy the details on a
+  paired phone under **PC files › FTP (file manager)** to connect from MiXplorer, Solid Explorer,
+  CX File Explorer or similar apps. Sharing stops when you turn it off, after 30 minutes of
+  inactivity, or when NectarLink quits. Thanks to [@yibanm](https://github.com/yibanm) for asking
+  ([#1362](https://github.com/thtbee/nectarlink/issues/1362)).
 - **See your PC's webcam on your phone.** On a Linux PC with a webcam, the phone's **Webcam**
   screen now goes both ways: pick **PC → Phone** and tap **View PC webcam** to watch it over the
   same encrypted connection, at home or away. The PC asks the first time, and **Share PC webcam to

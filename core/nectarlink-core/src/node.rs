@@ -6391,6 +6391,29 @@ impl Node {
         crate::storage::thumb(&self.shared, &session, path.into()).await
     }
 
+    /// Fetches a paired PC's active per-session LAN FTP/FTPS connection details
+    /// (`storage.ftp_info`, #1362).
+    pub async fn storage_ftp_info(&self, peer: DeviceId) -> Result<crate::StorageFtpInfo> {
+        let session = self.connected(&peer)?;
+        crate::storage::ftp_info(&session).await
+    }
+
+    /// Returns the current non-loopback LAN IP addresses of all online paired
+    /// devices (used to restrict LAN FTP connections to paired phones).
+    pub fn paired_lan_ips(&self) -> Vec<std::net::IpAddr> {
+        let sessions: Vec<Arc<Session>> = lock(&self.shared.sessions).values().cloned().collect();
+        let mut ips = Vec::new();
+        for session in sessions {
+            for addr in session.remote_ip_addrs() {
+                let ip = addr.ip().to_canonical();
+                if !ip.is_loopback() && self.shared.is_lan_peer_ip(&session.peer, ip) && !ips.contains(&ip) {
+                    ips.push(ip);
+                }
+            }
+        }
+        ips
+    }
+
     /// Reads a byte range `[offset, offset + length)` (or to end of file if
     /// `length` is `None`) from `path` on a connected phone (`storage.read`).
     pub async fn storage_read(

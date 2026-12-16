@@ -1,0 +1,3274 @@
+// SPDX-License-Identifier: MPL-2.0
+//! Secure LAN FTPS (Explicit TLS) / FTP server for exposing user-selected PC
+//! folders to third-party Android file managers (#1362).
+//!
+//! Security model:
+//! - Off by default; runs only while explicitly started and stops on
+//!   [`FtpServer::stop`], drop, or idle timeout.
+//! - Binds only to local-network IPv4 interfaces (never `0.0.0.0` or public
+//!   routable interfaces), and rejects peers outside this host's LAN/tailnet
+//!   networks. Optionally restricts connections to paired phones' current IPs.
+//! - Per-session random username and high-entropy password generated in memory
+//!   (never fixed, never persisted to disk, never logged).
+//! - Explicit FTPS (`AUTH TLS` + `PBSZ 0` + `PROT P`) using an ephemeral
+//!   in-memory ECDSA P-256 certificate and [`crate::tls::provider`] is
+//!   required by default (`require_tls = true`). Plain FTP on the LAN is only
+//!   permitted when the user explicitly turns `require_tls` off.
+//! - Passive mode only (`PASV`/`EPSV`) over a small firewall-friendly port
+//!   range (`53330..=53345`), bound to the exact LAN interface of the control
+//!   connection and verifying that the data peer IP matches the control peer.
+//!   Active mode (`PORT`/`EPRT`) is refused to prevent FTP bounce / SSRF.
+//! - Virtual root `/` lists only the configured shared folders. Each folder is
+//!   read-only by default (`writable = false`). Path validation blocks `..`
+//!   traversal, backslashes, drive/ADS colons, control characters, Windows
+//!   reserved device names, symlinks, and Windows NTFS junctions/reparse
+//!   points that escape the shared folder.
+//! - Logs connection lifecycle events without file names, folder paths, or
+//!   credentials.
+
+use std::{
+    collections::{HashMap, VecDeque},
+    fmt,
+    io::{ErrorKind, SeekFrom},
+    net::{IpAddr, Ipv4Addr},
+    path::{Path, PathBuf},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicU16, AtomicUsize, Ordering},
+    },
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+};
+
+use nectarlink_protocol::messages::{is_valid_storage_name, is_valid_storage_path};
+use ring::constant_time::verify_slices_are_equal;
+use rustls::ServerConfig;
+use tokio::{
+    fs::File,
+    io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt},
+    net::{TcpListener, TcpStream},
+    sync::Semaphore,
+};
+use tokio_rustls::TlsAcceptor;
+use tokio_util::sync::CancellationToken;
+
+use crate::{
+    session::{address_kind, is_tailnet_ip},
+    tls::generate_self_signed_server_tls,
+    transfer::{SPACE_MARGIN, free_space, mark_from_elsewhere, storable_name},
+    web_share::{is_admitted_lan_peer, lan_bind_context},
+};
+
+/// Default TCP control port for the LAN FTP/FTPS server.
+pub const DEFAULT_PORT: u16 = 2121;
+/// Default inclusive passive data port range (16 firewall-friendly ports).
+pub const DEFAULT_PASSIVE_PORT_START: u16 = 53330;
+pub const DEFAULT_PASSIVE_PORT_END: u16 = 53345;
+/// Default per-connection control-channel idle timeout.
+pub const DEFAULT_IDLE_TIMEOUT: Duration = Duration::from_secs(5 * 60);
+/// Default server-wide idle timeout when no clients are connected.
+pub const DEFAULT_SERVER_IDLE_TIMEOUT: Duration = Duration::from_secs(30 * 60);
+
+/// Maximum concurrent control connections accepted across all interfaces.
+const MAX_CONNECTIONS: usize = 16;
+/// Maximum concurrent control connections from a single peer IP.
+const MAX_CONNECTIONS_PER_IP: usize = 8;
+/// Maximum FTP control command line length in bytes (prevents OOM).
+const MAX_CMD_LINE: usize = 4096;
+/// Timeout for writing a control reply.
+const CTRL_WRITE_TIMEOUT: Duration = Duration::from_secs(10);
+/// Timeout waiting for a client to connect to a passive data listener.
+const DATA_CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
+/// Timeout for a TLS handshake on control or data channel.
+const TLS_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
+/// Timeout for stalled reads/writes on a data transfer stream.
+const DATA_IO_TIMEOUT: Duration = Duration::from_secs(30);
+/// Chunk size for file transfers.
+const TRANSFER_CHUNK: usize = 128 * 1024;
+/// How often free disk space is re-checked during an upload.
+const SPACE_CHECK_INTERVAL: u64 = 4 * 1024 * 1024;
+/// Maximum wrong-peer connection attempts rejected on a single passive listener.
+const MAX_WRONG_DATA_PEERS: usize = 4;
+/// Failed login threshold before a peer IP is temporarily rate-limited.
+const MAX_AUTH_FAILURES: usize = 5;
+const AUTH_FAILURE_WINDOW: Duration = Duration::from_secs(60);
+const MAX_TRACKED_AUTH_IPS: usize = 256;
+/// Maximum entries returned in a single directory listing.
+const MAX_LIST_ENTRIES: usize = 100_000;
+
+/// Callback invoked whenever server status changes.
+pub type Notify = Arc<dyn Fn() + Send + Sync>;
+
+/// Callback returning the current LAN IP addresses of paired phones.
+pub type AllowedIps = Arc<dyn Fn() -> Vec<IpAddr> + Send + Sync>;
+
+/// One PC folder exposed as a top-level virtual directory under `/`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FtpFolder {
+    /// Virtual folder name shown under `/` (sanitized and unique).
+    pub name: String,
+    /// Local PC directory path.
+    pub path: PathBuf,
+    /// `false` (default) enforces strict read-only access; `true` allows
+    /// uploads, directory creation, rename, and delete inside this folder.
+    pub writable: bool,
+}
+
+/// Configuration for [`FtpServer::start`].
+pub struct FtpConfig {
+    pub folders: Vec<FtpFolder>,
+    /// TCP control port (`0` lets the OS pick an ephemeral port).
+    pub port: u16,
+    /// If `port != 0` is already in use, fall back to an ephemeral port.
+    pub fallback_ephemeral_port: bool,
+    /// Inclusive passive data port range. `(0, 0)` lets the OS pick ephemeral
+    /// passive ports (useful for parallel tests).
+    pub passive_port_range: (u16, u16),
+    /// Require Explicit FTPS (`AUTH TLS` + `PROT P`). Default: `true`.
+    pub require_tls: bool,
+    /// Only accept connections from IPs returned by `allowed_ips`.
+    pub only_paired_ips: bool,
+    /// Live provider of paired phones' current IP addresses.
+    pub allowed_ips: Option<AllowedIps>,
+    /// Per-connection idle timeout.
+    pub idle_timeout: Duration,
+    /// Optional server-wide idle timeout with zero active connections.
+    pub server_idle_timeout: Option<Duration>,
+    /// Explicit bind addresses (for tests). `None` discovers this host's LAN
+    /// IPv4 interfaces automatically and never binds public or loopback IPs.
+    pub bind_addresses: Option<Vec<Ipv4Addr>>,
+}
+
+impl Default for FtpConfig {
+    fn default() -> Self {
+        Self {
+            folders: Vec::new(),
+            port: DEFAULT_PORT,
+            fallback_ephemeral_port: true,
+            passive_port_range: (DEFAULT_PASSIVE_PORT_START, DEFAULT_PASSIVE_PORT_END),
+            require_tls: true,
+            only_paired_ips: false,
+            allowed_ips: None,
+            idle_timeout: DEFAULT_IDLE_TIMEOUT,
+            server_idle_timeout: Some(DEFAULT_SERVER_IDLE_TIMEOUT),
+            bind_addresses: None,
+        }
+    }
+}
+
+impl fmt::Debug for FtpConfig {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("FtpConfig")
+            .field("folders", &self.folders.len())
+            .field("port", &self.port)
+            .field("passive_port_range", &self.passive_port_range)
+            .field("require_tls", &self.require_tls)
+            .field("only_paired_ips", &self.only_paired_ips)
+            .field("idle_timeout", &self.idle_timeout)
+            .field("server_idle_timeout", &self.server_idle_timeout)
+            .finish()
+    }
+}
+
+/// Why an FTP server stopped.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FtpEnded {
+    Stopped,
+    IdleTimeout,
+}
+
+/// Why [`FtpServer::start`] failed.
+#[derive(Debug)]
+pub enum FtpStartError {
+    /// No local network interface is available.
+    NoNetwork,
+    Io(std::io::Error),
+    Tls(String),
+}
+
+impl fmt::Display for FtpStartError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NoNetwork => f.write_str("no local network"),
+            Self::Io(e) => write!(f, "{e}"),
+            Self::Tls(e) => f.write_str(e),
+        }
+    }
+}
+
+impl std::error::Error for FtpStartError {}
+
+/// Snapshot of the FTP server state for UI and paired phone display.
+/// Its `Debug` implementation redacts credentials and URLs.
+#[derive(Clone, PartialEq, Eq)]
+pub struct FtpStatus {
+    pub running: bool,
+    pub ended: Option<FtpEnded>,
+    pub addresses: Vec<Ipv4Addr>,
+    pub port: u16,
+    pub passive_port_range: (u16, u16),
+    pub username: String,
+    pub password: String,
+    pub urls: Vec<String>,
+    pub require_tls: bool,
+    pub only_paired_ips: bool,
+    pub cert_fingerprint: String,
+    pub active_connections: usize,
+    pub folders: Vec<FtpFolder>,
+}
+
+impl fmt::Debug for FtpStatus {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("FtpStatus")
+            .field("running", &self.running)
+            .field("ended", &self.ended)
+            .field("addresses", &self.addresses.len())
+            .field("port", &self.port)
+            .field("passive_port_range", &self.passive_port_range)
+            .field("require_tls", &self.require_tls)
+            .field("only_paired_ips", &self.only_paired_ips)
+            .field("active_connections", &self.active_connections)
+            .field("folders", &self.folders.len())
+            .finish()
+    }
+}
+
+/// A running LAN FTPS/FTP server. Stops cleanly when dropped.
+pub struct FtpServer {
+    inner: Arc<Inner>,
+}
+
+impl fmt::Debug for FtpServer {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(&self.status(), f)
+    }
+}
+
+struct DynamicState {
+    folders: Vec<FtpFolder>,
+    username: String,
+    password: String,
+    require_tls: bool,
+    only_paired_ips: bool,
+    ended: Option<FtpEnded>,
+    /// Token cancelled when credentials rotate or TLS becomes required,
+    /// forcing existing sessions to reconnect with new credentials/TLS.
+    session_epoch: CancellationToken,
+    last_activity: Instant,
+}
+
+struct AuthTracker {
+    failures: HashMap<IpAddr, VecDeque<Instant>>,
+}
+
+impl AuthTracker {
+    fn new() -> Self {
+        Self { failures: HashMap::new() }
+    }
+
+    fn is_blocked(&mut self, ip: IpAddr, now: Instant) -> bool {
+        let Some(times) = self.failures.get_mut(&ip) else {
+            return false;
+        };
+        while times.front().is_some_and(|t| now.saturating_duration_since(*t) > AUTH_FAILURE_WINDOW) {
+            times.pop_front();
+        }
+        let blocked = times.len() >= MAX_AUTH_FAILURES;
+        if times.is_empty() {
+            self.failures.remove(&ip);
+        }
+        blocked
+    }
+
+    fn record_failure(&mut self, ip: IpAddr, now: Instant) -> bool {
+        if !self.failures.contains_key(&ip) && self.failures.len() >= MAX_TRACKED_AUTH_IPS {
+            // Evict expired entries first, then one oldest entry.
+            self.failures.retain(|_, q| {
+                q.back().is_some_and(|t| now.saturating_duration_since(*t) <= AUTH_FAILURE_WINDOW)
+            });
+            if self.failures.len() >= MAX_TRACKED_AUTH_IPS
+                && let Some(evict) = self.failures.keys().next().copied()
+            {
+                self.failures.remove(&evict);
+            }
+        }
+        let q = self.failures.entry(ip).or_default();
+        while q.front().is_some_and(|t| now.saturating_duration_since(*t) > AUTH_FAILURE_WINDOW) {
+            q.pop_front();
+        }
+        q.push_back(now);
+        q.len() >= MAX_AUTH_FAILURES
+    }
+
+    fn clear_ip(&mut self, ip: IpAddr) {
+        self.failures.remove(&ip);
+    }
+}
+
+struct Inner {
+    addresses: Vec<Ipv4Addr>,
+    port: u16,
+    passive_port_range: (u16, u16),
+    passive_cursor: AtomicU16,
+    own_nets: Vec<netdev::ipnet::IpNet>,
+    allow_loopback_for_tests: bool,
+    allowed_ips: Option<AllowedIps>,
+    idle_timeout: Duration,
+    server_idle_timeout: Option<Duration>,
+    tls_config: Arc<ServerConfig>,
+    cert_fingerprint: String,
+    state: Mutex<DynamicState>,
+    auth_tracker: Mutex<AuthTracker>,
+    per_ip_conns: Mutex<HashMap<IpAddr, usize>>,
+    active_connections: AtomicUsize,
+    stop: CancellationToken,
+    notify: Notify,
+}
+
+/// Filters candidate IPv4 bind addresses strictly to local/private/tailnet
+/// interfaces (and link-local only if no private/tailnet address exists).
+/// Public routable addresses, loopback, multicast, unspecified, and broadcast
+/// are always excluded.
+pub fn filter_lan_bind_addresses(candidates: &[Ipv4Addr]) -> Vec<Ipv4Addr> {
+    let mut filtered: Vec<Ipv4Addr> = candidates
+        .iter()
+        .copied()
+        .filter(|ip| {
+            !ip.is_loopback()
+                && !ip.is_unspecified()
+                && !ip.is_multicast()
+                && !ip.is_broadcast()
+                && (ip.is_private() || is_tailnet_ip(IpAddr::V4(*ip)) || ip.is_link_local())
+        })
+        .collect();
+    let mut seen = Vec::with_capacity(filtered.len());
+    filtered.retain(|ip| {
+        if seen.contains(ip) {
+            false
+        } else {
+            seen.push(*ip);
+            true
+        }
+    });
+    if filtered.iter().any(|ip| !ip.is_link_local()) {
+        filtered.retain(|ip| !ip.is_link_local());
+    }
+    filtered
+}
+
+/// Generates a random per-session FTP username (`nl_` + 6 lowercase alphanumeric chars).
+pub fn generate_username() -> String {
+    const ALPHABET: &[u8] = b"abcdefghjkmnpqrstuvwxyz23456789";
+    let mut out = String::from("nl_");
+    for _ in 0..6 {
+        out.push(ALPHABET[rand::random_range(0..ALPHABET.len())] as char);
+    }
+    out
+}
+
+/// Generates a random per-session 16-character password (~82 bits of entropy)
+/// from an unambiguous URL-safe alphanumeric alphabet.
+pub fn generate_password() -> String {
+    const ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+    (0..16).map(|_| ALPHABET[rand::random_range(0..ALPHABET.len())] as char).collect()
+}
+
+/// Normalizes and deduplicates the configured virtual folder list.
+pub fn sanitize_folders(folders: Vec<FtpFolder>) -> Vec<FtpFolder> {
+    let mut out: Vec<FtpFolder> = Vec::with_capacity(folders.len());
+    for folder in folders {
+        let raw_name = if folder.name.trim().is_empty() {
+            folder
+                .path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| "Folder".into())
+        } else {
+            folder.name.trim().to_owned()
+        };
+        let mut base = storable_name(&raw_name);
+        base.retain(|c| c != '/' && c != '\\' && !c.is_control());
+        if base.is_empty() || base == "." || base == ".." {
+            base = "Folder".into();
+        }
+        let mut name = base.clone();
+        let mut suffix = 2u32;
+        while out.iter().any(|existing| existing.name.eq_ignore_ascii_case(&name)) {
+            name = format!("{base} ({suffix})");
+            suffix += 1;
+        }
+        out.push(FtpFolder { name, path: folder.path, writable: folder.writable });
+    }
+    out
+}
+
+impl FtpServer {
+    /// Starts the FTPS/FTP server on this machine's LAN interfaces.
+    pub async fn start(config: FtpConfig, notify: Notify) -> Result<Self, FtpStartError> {
+        let (addresses, own_nets, allow_loopback_for_tests) = match config.bind_addresses {
+            Some(addrs) => {
+                if addrs.is_empty() {
+                    return Err(FtpStartError::NoNetwork);
+                }
+                let allow_lo = addrs.iter().all(Ipv4Addr::is_loopback);
+                let (_, nets) = lan_bind_context();
+                (addrs, nets, allow_lo)
+            }
+            None => {
+                let (all_addrs, nets) = lan_bind_context();
+                let lan_addrs = filter_lan_bind_addresses(&all_addrs);
+                if lan_addrs.is_empty() {
+                    return Err(FtpStartError::NoNetwork);
+                }
+                (lan_addrs, nets, false)
+            }
+        };
+
+        let tls = generate_self_signed_server_tls("NectarLink FTP")
+            .map_err(|e| FtpStartError::Tls(e.to_string()))?;
+
+        let (listeners, port) =
+            bind_control_listeners(&addresses, config.port, config.fallback_ephemeral_port).await?;
+        let bound_addresses: Vec<Ipv4Addr> = listeners.iter().map(|(ip, _)| *ip).collect();
+        let passive_range = normalize_passive_range(config.passive_port_range);
+
+        let username = generate_username();
+        let password = generate_password();
+        let folders = sanitize_folders(config.folders);
+
+        let inner = Arc::new(Inner {
+            addresses: bound_addresses,
+            port,
+            passive_port_range: passive_range,
+            passive_cursor: AtomicU16::new(passive_range.0),
+            own_nets,
+            allow_loopback_for_tests,
+            allowed_ips: config.allowed_ips,
+            idle_timeout: config.idle_timeout,
+            server_idle_timeout: config.server_idle_timeout,
+            tls_config: tls.config,
+            cert_fingerprint: tls.fingerprint,
+            state: Mutex::new(DynamicState {
+                folders,
+                username,
+                password,
+                require_tls: config.require_tls,
+                only_paired_ips: config.only_paired_ips,
+                ended: None,
+                session_epoch: CancellationToken::new(),
+                last_activity: Instant::now(),
+            }),
+            auth_tracker: Mutex::new(AuthTracker::new()),
+            per_ip_conns: Mutex::new(HashMap::new()),
+            active_connections: AtomicUsize::new(0),
+            stop: CancellationToken::new(),
+            notify,
+        });
+
+        let slots = Arc::new(Semaphore::new(MAX_CONNECTIONS));
+        for (local_ip, listener) in listeners {
+            tokio::spawn(accept_loop(inner.clone(), local_ip, listener, slots.clone()));
+        }
+        if inner.server_idle_timeout.is_some() {
+            tokio::spawn(server_idle_watchdog(inner.clone()));
+        }
+
+        tracing::info!(
+            port,
+            require_tls = config.require_tls,
+            only_paired_ips = config.only_paired_ips,
+            interfaces = inner.addresses.len(),
+            "LAN FTP server started"
+        );
+        (inner.notify)();
+        Ok(Self { inner })
+    }
+
+    /// Returns the current server status snapshot.
+    pub fn status(&self) -> FtpStatus {
+        let state = self.inner.lock_state();
+        let scheme = if state.require_tls { "ftpes" } else { "ftp" };
+        let urls = self
+            .inner
+            .addresses
+            .iter()
+            .map(|ip| format!("{scheme}://{}:{}@{ip}:{}", state.username, state.password, self.inner.port))
+            .collect();
+        FtpStatus {
+            running: state.ended.is_none(),
+            ended: state.ended,
+            addresses: self.inner.addresses.clone(),
+            port: self.inner.port,
+            passive_port_range: self.inner.passive_port_range,
+            username: state.username.clone(),
+            password: state.password.clone(),
+            urls,
+            require_tls: state.require_tls,
+            only_paired_ips: state.only_paired_ips,
+            cert_fingerprint: self.inner.cert_fingerprint.clone(),
+            active_connections: self.inner.active_connections.load(Ordering::Relaxed),
+            folders: state.folders.clone(),
+        }
+    }
+
+    /// Replaces the shared folders list live without restarting the listener.
+    pub fn update_folders(&self, folders: Vec<FtpFolder>) {
+        {
+            let mut state = self.inner.lock_state();
+            state.folders = sanitize_folders(folders);
+            state.last_activity = Instant::now();
+        }
+        (self.inner.notify)();
+    }
+
+    /// Generates fresh per-session credentials and disconnects existing sessions.
+    pub fn rotate_credentials(&self) {
+        let old_epoch = {
+            let mut state = self.inner.lock_state();
+            state.username = generate_username();
+            state.password = generate_password();
+            state.last_activity = Instant::now();
+            std::mem::replace(&mut state.session_epoch, CancellationToken::new())
+        };
+        old_epoch.cancel();
+        tracing::info!("LAN FTP credentials rotated");
+        (self.inner.notify)();
+    }
+
+    /// Updates whether Explicit FTPS is required. Turning encryption ON
+    /// disconnects any existing sessions so no unencrypted session continues.
+    pub fn set_require_tls(&self, require_tls: bool) {
+        let disconnect = {
+            let mut state = self.inner.lock_state();
+            let changed = state.require_tls != require_tls;
+            state.require_tls = require_tls;
+            state.last_activity = Instant::now();
+            if changed && require_tls {
+                Some(std::mem::replace(&mut state.session_epoch, CancellationToken::new()))
+            } else {
+                None
+            }
+        };
+        if let Some(tok) = disconnect {
+            tok.cancel();
+        }
+        (self.inner.notify)();
+    }
+
+    /// Updates whether connections are restricted to paired phones' current IPs.
+    pub fn set_only_paired_ips(&self, only_paired_ips: bool) {
+        let disconnect = {
+            let mut state = self.inner.lock_state();
+            let changed = state.only_paired_ips != only_paired_ips;
+            state.only_paired_ips = only_paired_ips;
+            state.last_activity = Instant::now();
+            if changed && only_paired_ips {
+                Some(std::mem::replace(&mut state.session_epoch, CancellationToken::new()))
+            } else {
+                None
+            }
+        };
+        if let Some(tok) = disconnect {
+            tok.cancel();
+        }
+        (self.inner.notify)();
+    }
+
+    /// Stops the server and closes all listeners and active connections.
+    pub fn stop(&self) {
+        self.inner.end(FtpEnded::Stopped);
+    }
+}
+
+impl Drop for FtpServer {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+impl Inner {
+    fn lock_state(&self) -> std::sync::MutexGuard<'_, DynamicState> {
+        self.state.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn touch_activity(&self) {
+        self.lock_state().last_activity = Instant::now();
+    }
+
+    fn end(&self, why: FtpEnded) {
+        let changed = {
+            let mut state = self.lock_state();
+            if state.ended.is_none() {
+                state.ended = Some(why);
+                true
+            } else {
+                false
+            }
+        };
+        self.stop.cancel();
+        if changed {
+            tracing::info!(reason = ?why, "LAN FTP server stopped");
+            (self.notify)();
+        }
+    }
+
+    /// Checks whether `peer_ip` is allowed to connect right now.
+    fn admits_peer(&self, peer_ip: IpAddr) -> bool {
+        let peer = peer_ip.to_canonical();
+        let lan_ok = if self.allow_loopback_for_tests && peer.is_loopback() {
+            true
+        } else {
+            is_admitted_lan_peer(peer, &self.own_nets)
+        };
+        if !lan_ok {
+            return false;
+        }
+        let only_paired = self.lock_state().only_paired_ips;
+        if !only_paired {
+            return true;
+        }
+        let Some(provider) = &self.allowed_ips else {
+            return false;
+        };
+        provider().into_iter().any(|ip| ip.to_canonical() == peer)
+    }
+
+    fn verify_credentials(&self, user: &str, pass: &str) -> bool {
+        let state = self.lock_state();
+        let user_ok = verify_slices_are_equal(user.as_bytes(), state.username.as_bytes()).is_ok();
+        let pass_ok = verify_slices_are_equal(pass.as_bytes(), state.password.as_bytes()).is_ok();
+        user_ok && pass_ok
+    }
+
+    fn snapshot_folders(&self) -> Vec<FtpFolder> {
+        self.lock_state().folders.clone()
+    }
+
+    fn require_tls(&self) -> bool {
+        self.lock_state().require_tls
+    }
+
+    fn session_epoch(&self) -> CancellationToken {
+        self.lock_state().session_epoch.clone()
+    }
+
+    fn acquire_ip_slot(&self, ip: IpAddr) -> bool {
+        let mut map = self.per_ip_conns.lock().unwrap_or_else(|e| e.into_inner());
+        let count = map.entry(ip).or_insert(0);
+        if *count >= MAX_CONNECTIONS_PER_IP {
+            return false;
+        }
+        *count += 1;
+        true
+    }
+
+    fn release_ip_slot(&self, ip: IpAddr) {
+        let mut map = self.per_ip_conns.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(count) = map.get_mut(&ip) {
+            *count = count.saturating_sub(1);
+            if *count == 0 {
+                map.remove(&ip);
+            }
+        }
+    }
+
+    /// Binds a one-shot passive data listener on `local_ip` within the
+    /// configured passive port range.
+    async fn bind_passive(&self, local_ip: Ipv4Addr) -> std::io::Result<(TcpListener, u16)> {
+        let (start, end) = self.passive_port_range;
+        if start == 0 && end == 0 {
+            let listener = TcpListener::bind((local_ip, 0)).await?;
+            let port = listener.local_addr()?.port();
+            return Ok((listener, port));
+        }
+        let span = u32::from(end.saturating_sub(start)) + 1;
+        let base = self.passive_cursor.fetch_add(1, Ordering::Relaxed);
+        let mut last_err = None;
+        for offset in 0..span {
+            let port = start + ((u32::from(base.wrapping_sub(start)) + offset) % span) as u16;
+            match TcpListener::bind((local_ip, port)).await {
+                Ok(listener) => {
+                    self.passive_cursor
+                        .store(start + ((u32::from(port - start) + 1) % span) as u16, Ordering::Relaxed);
+                    return Ok((listener, port));
+                }
+                Err(e) => last_err = Some(e),
+            }
+        }
+        Err(last_err
+            .unwrap_or_else(|| std::io::Error::new(ErrorKind::AddrInUse, "no passive port available")))
+    }
+}
+
+fn normalize_passive_range(range: (u16, u16)) -> (u16, u16) {
+    if range == (0, 0) {
+        return (0, 0);
+    }
+    let start = range.0.max(1024);
+    let end = range.1.max(start);
+    (start, end)
+}
+
+async fn bind_control_listeners(
+    addresses: &[Ipv4Addr],
+    requested_port: u16,
+    fallback_ephemeral: bool,
+) -> Result<(Vec<(Ipv4Addr, TcpListener)>, u16), FtpStartError> {
+    match try_bind_each(addresses, requested_port).await {
+        Ok(bound) => Ok(bound),
+        Err(FtpStartError::Io(e))
+            if requested_port != 0 && fallback_ephemeral && e.kind() == ErrorKind::AddrInUse =>
+        {
+            tracing::info!(port = requested_port, "FTP control port busy, falling back to ephemeral port");
+            try_bind_each(addresses, 0).await
+        }
+        Err(e) => Err(e),
+    }
+}
+
+async fn try_bind_each(
+    addresses: &[Ipv4Addr],
+    mut port: u16,
+) -> Result<(Vec<(Ipv4Addr, TcpListener)>, u16), FtpStartError> {
+    let mut listeners = Vec::new();
+    let mut last_err = None;
+    for &ip in addresses {
+        match TcpListener::bind((ip, port)).await {
+            Ok(listener) => {
+                if port == 0 {
+                    port = listener.local_addr().map_err(FtpStartError::Io)?.port();
+                }
+                listeners.push((ip, listener));
+            }
+            Err(e) => {
+                tracing::info!(
+                    error = %e,
+                    kind = address_kind(IpAddr::V4(ip)),
+                    "can't bind LAN FTP listener on one address"
+                );
+                last_err = Some(e);
+            }
+        }
+    }
+    match (listeners.is_empty(), last_err) {
+        (true, Some(e)) => Err(FtpStartError::Io(e)),
+        (true, None) => Err(FtpStartError::NoNetwork),
+        (false, _) => Ok((listeners, port)),
+    }
+}
+
+async fn server_idle_watchdog(inner: Arc<Inner>) {
+    let Some(limit) = inner.server_idle_timeout else {
+        return;
+    };
+    let tick = (limit / 6).clamp(Duration::from_millis(50), Duration::from_secs(30));
+    loop {
+        tokio::select! {
+            _ = inner.stop.cancelled() => return,
+            _ = tokio::time::sleep(tick) => {}
+        }
+        if inner.active_connections.load(Ordering::Relaxed) > 0 {
+            inner.touch_activity();
+            continue;
+        }
+        let elapsed = inner.lock_state().last_activity.elapsed();
+        if elapsed >= limit {
+            inner.end(FtpEnded::IdleTimeout);
+            return;
+        }
+    }
+}
+
+struct ConnGuard {
+    inner: Arc<Inner>,
+    peer_ip: IpAddr,
+}
+
+impl Drop for ConnGuard {
+    fn drop(&mut self) {
+        self.inner.release_ip_slot(self.peer_ip);
+        self.inner.active_connections.fetch_sub(1, Ordering::Relaxed);
+        self.inner.touch_activity();
+        (self.inner.notify)();
+    }
+}
+
+async fn accept_loop(inner: Arc<Inner>, local_ip: Ipv4Addr, listener: TcpListener, slots: Arc<Semaphore>) {
+    loop {
+        let permit = tokio::select! {
+            _ = inner.stop.cancelled() => return,
+            permit = slots.clone().acquire_owned() => match permit {
+                Ok(p) => p,
+                Err(_) => return,
+            },
+        };
+        let accepted = tokio::select! {
+            _ = inner.stop.cancelled() => return,
+            res = listener.accept() => res,
+        };
+        let (stream, peer) = match accepted {
+            Ok(pair) => pair,
+            Err(_) => {
+                tokio::time::sleep(Duration::from_millis(100)).await;
+                continue;
+            }
+        };
+        let peer_ip = peer.ip().to_canonical();
+        if !inner.admits_peer(peer_ip) {
+            tracing::info!(kind = address_kind(peer_ip), "rejected FTP connection from disallowed peer");
+            drop(stream);
+            continue;
+        }
+        if !inner.acquire_ip_slot(peer_ip) {
+            tracing::info!(kind = address_kind(peer_ip), "rejected FTP connection: per-IP limit reached");
+            drop(stream);
+            continue;
+        }
+        let _ = stream.set_nodelay(true);
+        inner.active_connections.fetch_add(1, Ordering::Relaxed);
+        inner.touch_activity();
+        (inner.notify)();
+        let guard = ConnGuard { inner: inner.clone(), peer_ip };
+        let epoch = inner.session_epoch();
+        let inner_conn = inner.clone();
+        tokio::spawn(async move {
+            let _permit = permit;
+            let _guard = guard;
+            tracing::info!(kind = address_kind(peer_ip), "FTP client connected");
+            tokio::select! {
+                _ = inner_conn.stop.cancelled() => {}
+                _ = epoch.cancelled() => {}
+                _ = handle_connection(inner_conn.clone(), stream, local_ip, peer_ip) => {}
+            }
+            tracing::info!(kind = address_kind(peer_ip), "FTP client disconnected");
+        });
+    }
+}
+
+// ---- Control & Data stream wrappers ----
+
+enum ControlStream {
+    Plain(TcpStream),
+    Tls(Box<tokio_rustls::server::TlsStream<TcpStream>>),
+}
+
+impl ControlStream {
+    fn is_tls(&self) -> bool {
+        matches!(self, Self::Tls(_))
+    }
+
+    async fn read_buf_chunk(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        match self {
+            Self::Plain(s) => s.read(buf).await,
+            Self::Tls(s) => s.read(buf).await,
+        }
+    }
+
+    async fn write_all_bytes(&mut self, data: &[u8]) -> std::io::Result<()> {
+        match self {
+            Self::Plain(s) => {
+                s.write_all(data).await?;
+                s.flush().await
+            }
+            Self::Tls(s) => {
+                s.write_all(data).await?;
+                s.flush().await
+            }
+        }
+    }
+
+    async fn shutdown_clean(&mut self) {
+        let _ = match self {
+            Self::Plain(s) => s.shutdown().await,
+            Self::Tls(s) => s.shutdown().await,
+        };
+    }
+}
+
+enum DataStream {
+    Plain(TcpStream),
+    Tls(Box<tokio_rustls::server::TlsStream<TcpStream>>),
+}
+
+impl DataStream {
+    async fn read_chunk(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        match self {
+            Self::Plain(s) => s.read(buf).await,
+            Self::Tls(s) => s.read(buf).await,
+        }
+    }
+
+    async fn write_all_bytes(&mut self, data: &[u8]) -> std::io::Result<()> {
+        match self {
+            Self::Plain(s) => s.write_all(data).await,
+            Self::Tls(s) => s.write_all(data).await,
+        }
+    }
+
+    async fn finish(&mut self) -> std::io::Result<()> {
+        match self {
+            Self::Plain(s) => {
+                s.flush().await?;
+                s.shutdown().await
+            }
+            Self::Tls(s) => {
+                s.flush().await?;
+                s.shutdown().await
+            }
+        }
+    }
+}
+
+struct LineReader {
+    buf: Vec<u8>,
+}
+
+impl LineReader {
+    fn new() -> Self {
+        Self { buf: Vec::with_capacity(512) }
+    }
+
+    fn has_buffered_data(&self) -> bool {
+        !self.buf.is_empty()
+    }
+
+    /// Reads one CRLF/LF-terminated FTP command line up to [`MAX_CMD_LINE`].
+    async fn read_line(
+        &mut self,
+        stream: &mut ControlStream,
+        timeout: Duration,
+    ) -> Result<Option<String>, LineError> {
+        loop {
+            if let Some(pos) = self.buf.iter().position(|&b| b == b'\n') {
+                let mut line = self.buf.drain(..=pos).collect::<Vec<u8>>();
+                while line.last().is_some_and(|&b| b == b'\n' || b == b'\r') {
+                    line.pop();
+                }
+                let text = String::from_utf8(line).map_err(|_| LineError::InvalidUtf8)?;
+                return Ok(Some(text));
+            }
+            if self.buf.len() >= MAX_CMD_LINE {
+                return Err(LineError::TooLong);
+            }
+            let mut chunk = [0u8; 1024];
+            let max_read = (MAX_CMD_LINE - self.buf.len()).min(chunk.len());
+            let n = tokio::time::timeout(timeout, stream.read_buf_chunk(&mut chunk[..max_read]))
+                .await
+                .map_err(|_| LineError::Timeout)?
+                .map_err(|_| LineError::Io)?;
+            if n == 0 {
+                return Ok(None);
+            }
+            self.buf.extend_from_slice(&chunk[..n]);
+        }
+    }
+}
+
+enum LineError {
+    Timeout,
+    TooLong,
+    InvalidUtf8,
+    Io,
+}
+
+async fn send_reply(stream: &mut ControlStream, code: u16, msg: &str) -> std::io::Result<()> {
+    let line = format!("{code} {msg}\r\n");
+    tokio::time::timeout(CTRL_WRITE_TIMEOUT, stream.write_all_bytes(line.as_bytes()))
+        .await
+        .map_err(|_| std::io::Error::new(ErrorKind::TimedOut, "control write timed out"))?
+}
+
+async fn send_raw(stream: &mut ControlStream, raw: &str) -> std::io::Result<()> {
+    tokio::time::timeout(CTRL_WRITE_TIMEOUT, stream.write_all_bytes(raw.as_bytes()))
+        .await
+        .map_err(|_| std::io::Error::new(ErrorKind::TimedOut, "control write timed out"))?
+}
+
+struct SessionState {
+    peer_ip: IpAddr,
+    local_ip: Ipv4Addr,
+    pending_user: Option<String>,
+    authenticated: bool,
+    cwd: String,
+    pbsz_set: bool,
+    data_tls: bool,
+    rest_offset: u64,
+    rename_from: Option<String>,
+    passive: Option<TcpListener>,
+}
+
+impl SessionState {
+    fn new(local_ip: Ipv4Addr, peer_ip: IpAddr) -> Self {
+        Self {
+            peer_ip,
+            local_ip,
+            pending_user: None,
+            authenticated: false,
+            cwd: "/".to_owned(),
+            pbsz_set: false,
+            data_tls: false,
+            rest_offset: 0,
+            rename_from: None,
+            passive: None,
+        }
+    }
+
+    async fn open_data_channel(&mut self, inner: &Inner) -> Result<DataStream, (u16, &'static str)> {
+        if inner.require_tls() && !self.data_tls {
+            return Err((522, "Data connection must use TLS (send PBSZ 0 and PROT P)"));
+        }
+        let Some(listener) = self.passive.take() else {
+            return Err((425, "Use PASV or EPSV first"));
+        };
+        let expected_peer = self.peer_ip.to_canonical();
+        let deadline = Instant::now() + DATA_CONNECT_TIMEOUT;
+        let mut wrong_peers = 0usize;
+        let tcp = loop {
+            let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
+                return Err((425, "Data connection timed out"));
+            };
+            let accepted = match tokio::time::timeout(remaining, listener.accept()).await {
+                Ok(Ok(pair)) => pair,
+                Ok(Err(_)) => return Err((425, "Data connection failed")),
+                Err(_) => return Err((425, "Data connection timed out")),
+            };
+            let (stream, addr) = accepted;
+            if addr.ip().to_canonical() == expected_peer {
+                let _ = stream.set_nodelay(true);
+                break stream;
+            }
+            wrong_peers += 1;
+            tracing::warn!(
+                kind = address_kind(addr.ip()),
+                "rejected passive data connection from mismatched peer"
+            );
+            drop(stream);
+            if wrong_peers >= MAX_WRONG_DATA_PEERS {
+                return Err((425, "Data connection rejected"));
+            }
+        };
+        drop(listener);
+        if self.data_tls {
+            let acceptor = TlsAcceptor::from(inner.tls_config.clone());
+            let tls = tokio::time::timeout(TLS_HANDSHAKE_TIMEOUT, acceptor.accept(tcp))
+                .await
+                .map_err(|_| (425, "Data TLS handshake timed out"))?
+                .map_err(|_| (425, "Data TLS handshake failed"))?;
+            Ok(DataStream::Tls(Box::new(tls)))
+        } else {
+            Ok(DataStream::Plain(tcp))
+        }
+    }
+}
+
+async fn handle_connection(inner: Arc<Inner>, tcp: TcpStream, local_ip: Ipv4Addr, peer_ip: IpAddr) {
+    let mut stream = ControlStream::Plain(tcp);
+    let mut reader = LineReader::new();
+    let mut sess = SessionState::new(local_ip, peer_ip);
+
+    if send_reply(&mut stream, 220, "NectarLink FTP ready").await.is_err() {
+        return;
+    }
+
+    loop {
+        let line = match reader.read_line(&mut stream, inner.idle_timeout).await {
+            Ok(Some(line)) => line,
+            Ok(None) => break,
+            Err(LineError::Timeout) => {
+                let _ = send_reply(&mut stream, 421, "Connection timed out due to inactivity").await;
+                break;
+            }
+            Err(LineError::TooLong) => {
+                let _ = send_reply(&mut stream, 500, "Command line too long").await;
+                break;
+            }
+            Err(LineError::InvalidUtf8) => {
+                if send_reply(&mut stream, 501, "Invalid UTF-8 command").await.is_err() {
+                    break;
+                }
+                continue;
+            }
+            Err(LineError::Io) => break,
+        };
+
+        inner.touch_activity();
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let (cmd_raw, arg) = match trimmed.find(' ') {
+            Some(idx) => (&trimmed[..idx], trimmed[idx + 1..].trim_start()),
+            None => (trimmed, ""),
+        };
+        let cmd = cmd_raw.to_ascii_uppercase();
+
+        // Any command other than RNTO clears a pending RNFR.
+        if cmd != "RNTO" {
+            sess.rename_from = None;
+        }
+        // Any command other than RETR/APPE/STOR/REST clears a pending REST offset.
+        if !matches!(cmd.as_str(), "REST" | "RETR" | "STOR" | "APPE") {
+            sess.rest_offset = 0;
+        }
+
+        match cmd.as_str() {
+            "QUIT" => {
+                let _ = send_reply(&mut stream, 221, "Goodbye").await;
+                break;
+            }
+            "NOOP" => {
+                if send_reply(&mut stream, 200, "OK").await.is_err() {
+                    break;
+                }
+            }
+            "FEAT" => {
+                let feat = "211-Features:\r\n AUTH TLS\r\n PBSZ\r\n PROT\r\n UTF8\r\n SIZE\r\n MDTM\r\n MLST type*;size*;modify*;perm*;\r\n MLSD\r\n REST STREAM\r\n PASV\r\n EPSV\r\n TVFS\r\n211 End\r\n";
+                if send_raw(&mut stream, feat).await.is_err() {
+                    break;
+                }
+            }
+            "OPTS" => {
+                let upper = arg.to_ascii_uppercase();
+                if upper == "UTF8 ON" || upper == "UTF8" {
+                    if send_reply(&mut stream, 200, "UTF8 mode enabled").await.is_err() {
+                        break;
+                    }
+                } else if send_reply(&mut stream, 501, "Unsupported option").await.is_err() {
+                    break;
+                }
+            }
+            "SYST" => {
+                if send_reply(&mut stream, 215, "UNIX Type: L8").await.is_err() {
+                    break;
+                }
+            }
+            "AUTH" => {
+                let mech = arg.to_ascii_uppercase();
+                if mech != "TLS" && mech != "SSL" {
+                    if send_reply(&mut stream, 504, "Unsupported AUTH mechanism").await.is_err() {
+                        break;
+                    }
+                    continue;
+                }
+                if stream.is_tls() {
+                    if send_reply(&mut stream, 534, "Already using TLS").await.is_err() {
+                        break;
+                    }
+                    continue;
+                }
+                // Refuse pipelined bytes before STARTTLS (prevents CVE-2011-0411 injection).
+                if reader.has_buffered_data() {
+                    let _ = send_reply(&mut stream, 500, "Pipelined data before AUTH TLS rejected").await;
+                    break;
+                }
+                if send_reply(&mut stream, 234, "Proceed with negotiation").await.is_err() {
+                    break;
+                }
+                let tcp = match stream {
+                    ControlStream::Plain(s) => s,
+                    ControlStream::Tls(_) => break,
+                };
+                let acceptor = TlsAcceptor::from(inner.tls_config.clone());
+                match tokio::time::timeout(TLS_HANDSHAKE_TIMEOUT, acceptor.accept(tcp)).await {
+                    Ok(Ok(tls_stream)) => {
+                        stream = ControlStream::Tls(Box::new(tls_stream));
+                        // Reset pre-TLS state after upgrading.
+                        sess.pending_user = None;
+                        sess.authenticated = false;
+                        sess.pbsz_set = false;
+                        sess.data_tls = false;
+                        sess.passive = None;
+                        tracing::info!(kind = address_kind(peer_ip), "FTP control channel upgraded to TLS");
+                    }
+                    _ => {
+                        tracing::info!(kind = address_kind(peer_ip), "FTP control TLS handshake failed");
+                        break;
+                    }
+                }
+            }
+            "CCC" => {
+                if send_reply(&mut stream, 533, "Clear command channel not allowed").await.is_err() {
+                    break;
+                }
+            }
+            "PBSZ" => {
+                if !stream.is_tls() {
+                    if send_reply(&mut stream, 503, "AUTH TLS required before PBSZ").await.is_err() {
+                        break;
+                    }
+                } else if arg != "0" {
+                    if send_reply(&mut stream, 501, "Only PBSZ 0 is supported").await.is_err() {
+                        break;
+                    }
+                } else {
+                    sess.pbsz_set = true;
+                    if send_reply(&mut stream, 200, "PBSZ=0").await.is_err() {
+                        break;
+                    }
+                }
+            }
+            "PROT" => {
+                if !stream.is_tls() || !sess.pbsz_set {
+                    if send_reply(&mut stream, 503, "Send AUTH TLS and PBSZ 0 first").await.is_err() {
+                        break;
+                    }
+                    continue;
+                }
+                match arg.to_ascii_uppercase().as_str() {
+                    "P" => {
+                        sess.data_tls = true;
+                        if send_reply(&mut stream, 200, "Protection level set to Private").await.is_err() {
+                            break;
+                        }
+                    }
+                    "C" => {
+                        if inner.require_tls() {
+                            if send_reply(&mut stream, 534, "Data channel encryption required").await.is_err()
+                            {
+                                break;
+                            }
+                        } else {
+                            sess.data_tls = false;
+                            if send_reply(&mut stream, 200, "Protection level set to Clear").await.is_err() {
+                                break;
+                            }
+                        }
+                    }
+                    _ => {
+                        if send_reply(&mut stream, 536, "Unsupported protection level").await.is_err() {
+                            break;
+                        }
+                    }
+                }
+            }
+            "USER" => {
+                if inner.require_tls() && !stream.is_tls() {
+                    if send_reply(
+                        &mut stream,
+                        534,
+                        "Encryption required (connect with explicit FTPS / AUTH TLS)",
+                    )
+                    .await
+                    .is_err()
+                    {
+                        break;
+                    }
+                    continue;
+                }
+                if arg.is_empty() {
+                    if send_reply(&mut stream, 501, "Username required").await.is_err() {
+                        break;
+                    }
+                    continue;
+                }
+                sess.pending_user = Some(arg.to_owned());
+                sess.authenticated = false;
+                if send_reply(&mut stream, 331, "Password required").await.is_err() {
+                    break;
+                }
+            }
+            "PASS" => {
+                if inner.require_tls() && !stream.is_tls() {
+                    if send_reply(&mut stream, 534, "Encryption required").await.is_err() {
+                        break;
+                    }
+                    continue;
+                }
+                let Some(user) = sess.pending_user.take() else {
+                    if send_reply(&mut stream, 503, "Send USER first").await.is_err() {
+                        break;
+                    }
+                    continue;
+                };
+                let now = Instant::now();
+                let blocked =
+                    inner.auth_tracker.lock().unwrap_or_else(|e| e.into_inner()).is_blocked(peer_ip, now);
+                if blocked {
+                    let _ = send_reply(&mut stream, 421, "Too many failed login attempts").await;
+                    tracing::warn!(kind = address_kind(peer_ip), "FTP login rate-limited");
+                    break;
+                }
+                if inner.verify_credentials(&user, arg) {
+                    sess.authenticated = true;
+                    inner.auth_tracker.lock().unwrap_or_else(|e| e.into_inner()).clear_ip(peer_ip);
+                    tracing::info!(
+                        kind = address_kind(peer_ip),
+                        tls = stream.is_tls(),
+                        "FTP client authenticated"
+                    );
+                    if send_reply(&mut stream, 230, "Login successful").await.is_err() {
+                        break;
+                    }
+                } else {
+                    let now_blocked = inner
+                        .auth_tracker
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .record_failure(peer_ip, now);
+                    tracing::warn!(kind = address_kind(peer_ip), "FTP authentication failed");
+                    // Brief pause slows brute-force attempts without blocking other tasks.
+                    tokio::time::sleep(Duration::from_millis(250)).await;
+                    if now_blocked {
+                        let _ = send_reply(&mut stream, 421, "Too many failed login attempts").await;
+                        break;
+                    }
+                    if send_reply(&mut stream, 530, "Login incorrect").await.is_err() {
+                        break;
+                    }
+                }
+            }
+            // Everything below requires authentication!
+            _ if !sess.authenticated => {
+                if send_reply(&mut stream, 530, "Not logged in").await.is_err() {
+                    break;
+                }
+            }
+            "PORT" | "EPRT" => {
+                if send_reply(&mut stream, 502, "Active mode disabled; use PASV or EPSV").await.is_err() {
+                    break;
+                }
+            }
+            "TYPE" => {
+                let first = arg.split_whitespace().next().unwrap_or("").to_ascii_uppercase();
+                match first.as_str() {
+                    "I" | "A" => {
+                        if send_reply(&mut stream, 200, "Type set").await.is_err() {
+                            break;
+                        }
+                    }
+                    _ => {
+                        if send_reply(&mut stream, 504, "Unsupported TYPE").await.is_err() {
+                            break;
+                        }
+                    }
+                }
+            }
+            "MODE" => {
+                if arg.eq_ignore_ascii_case("S") {
+                    if send_reply(&mut stream, 200, "Mode set to Stream").await.is_err() {
+                        break;
+                    }
+                } else if send_reply(&mut stream, 504, "Only Stream mode is supported").await.is_err() {
+                    break;
+                }
+            }
+            "STRU" => {
+                if arg.eq_ignore_ascii_case("F") {
+                    if send_reply(&mut stream, 200, "Structure set to File").await.is_err() {
+                        break;
+                    }
+                } else if send_reply(&mut stream, 504, "Only File structure is supported").await.is_err() {
+                    break;
+                }
+            }
+            "PWD" | "XPWD" => {
+                let escaped = sess.cwd.replace('"', "\"\"");
+                if send_reply(&mut stream, 257, &format!("\"{escaped}\" is current directory")).await.is_err()
+                {
+                    break;
+                }
+            }
+            "CDUP" | "XCUP" => {
+                sess.cwd = parent_virtual_path(&sess.cwd);
+                if send_reply(&mut stream, 250, "Directory changed").await.is_err() {
+                    break;
+                }
+            }
+            "CWD" | "XCWD" => {
+                if arg == ".." {
+                    sess.cwd = parent_virtual_path(&sess.cwd);
+                    if send_reply(&mut stream, 250, "Directory changed").await.is_err() {
+                        break;
+                    }
+                    continue;
+                }
+                let folders = inner.snapshot_folders();
+                match resolve_virtual_path(&sess.cwd, arg) {
+                    Ok(vpath) => {
+                        let check = tokio::task::spawn_blocking(move || check_existing_dir(&folders, &vpath))
+                            .await
+                            .unwrap_or(Err(FsError::Io));
+                        match check {
+                            Ok(norm) => {
+                                sess.cwd = norm;
+                                if send_reply(&mut stream, 250, "Directory changed").await.is_err() {
+                                    break;
+                                }
+                            }
+                            Err(e) => {
+                                if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                    }
+                }
+            }
+            "PASV" => match inner.bind_passive(sess.local_ip).await {
+                Ok((listener, port)) => {
+                    sess.passive = Some(listener);
+                    let [a, b, c, d] = sess.local_ip.octets();
+                    let p1 = port >> 8;
+                    let p2 = port & 0xFF;
+                    let msg = format!("Entering Passive Mode ({a},{b},{c},{d},{p1},{p2})");
+                    if send_reply(&mut stream, 227, &msg).await.is_err() {
+                        break;
+                    }
+                }
+                Err(_) => {
+                    if send_reply(&mut stream, 425, "Cannot open passive connection").await.is_err() {
+                        break;
+                    }
+                }
+            },
+            "EPSV" => match inner.bind_passive(sess.local_ip).await {
+                Ok((listener, port)) => {
+                    sess.passive = Some(listener);
+                    let msg = format!("Entering Extended Passive Mode (|||{port}|)");
+                    if send_reply(&mut stream, 229, &msg).await.is_err() {
+                        break;
+                    }
+                }
+                Err(_) => {
+                    if send_reply(&mut stream, 425, "Cannot open passive connection").await.is_err() {
+                        break;
+                    }
+                }
+            },
+            "SIZE" => {
+                let folders = inner.snapshot_folders();
+                match resolve_virtual_path(&sess.cwd, arg) {
+                    Ok(vpath) => {
+                        let res = tokio::task::spawn_blocking(move || stat_entry(&folders, &vpath))
+                            .await
+                            .unwrap_or(Err(FsError::Io));
+                        match res {
+                            Ok(entry) if !entry.is_dir => {
+                                if send_reply(&mut stream, 213, &entry.size.to_string()).await.is_err() {
+                                    break;
+                                }
+                            }
+                            Ok(_) => {
+                                if send_reply(&mut stream, 550, "Not a regular file").await.is_err() {
+                                    break;
+                                }
+                            }
+                            Err(e) => {
+                                if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                    }
+                }
+            }
+            "MDTM" => {
+                let folders = inner.snapshot_folders();
+                match resolve_virtual_path(&sess.cwd, arg) {
+                    Ok(vpath) => {
+                        let res = tokio::task::spawn_blocking(move || stat_entry(&folders, &vpath))
+                            .await
+                            .unwrap_or(Err(FsError::Io));
+                        match res {
+                            Ok(entry) => {
+                                if send_reply(&mut stream, 213, &format_mlsx_time(entry.modified))
+                                    .await
+                                    .is_err()
+                                {
+                                    break;
+                                }
+                            }
+                            Err(e) => {
+                                if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                    }
+                }
+            }
+            "MLST" => {
+                let folders = inner.snapshot_folders();
+                let target = if arg.is_empty() { sess.cwd.clone() } else { arg.to_owned() };
+                match resolve_virtual_path(&sess.cwd, &target) {
+                    Ok(vpath) => {
+                        let vpath_reply = vpath.clone();
+                        let res = tokio::task::spawn_blocking(move || stat_entry(&folders, &vpath))
+                            .await
+                            .unwrap_or(Err(FsError::Io));
+                        match res {
+                            Ok(entry) => {
+                                let fact = format_mlst_line(&entry, &vpath_reply);
+                                let reply = format!("250-Listing\r\n {fact}\r\n250 End\r\n");
+                                if send_raw(&mut stream, &reply).await.is_err() {
+                                    break;
+                                }
+                            }
+                            Err(e) => {
+                                if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                    }
+                }
+            }
+            "STAT" => {
+                if arg.is_empty() {
+                    let reply = "211-NectarLink FTP status\r\n211 End\r\n";
+                    if send_raw(&mut stream, reply).await.is_err() {
+                        break;
+                    }
+                } else {
+                    let clean_arg = strip_list_flags(arg);
+                    let folders = inner.snapshot_folders();
+                    match resolve_virtual_path(&sess.cwd, clean_arg) {
+                        Ok(vpath) => {
+                            let res = tokio::task::spawn_blocking(move || list_entries(&folders, &vpath))
+                                .await
+                                .unwrap_or(Err(FsError::Io));
+                            match res {
+                                Ok(entries) => {
+                                    let now = SystemTime::now();
+                                    let mut body = String::from("213-Status:\r\n");
+                                    for e in &entries {
+                                        body.push(' ');
+                                        body.push_str(&format_unix_list_line(e, now));
+                                        body.push_str("\r\n");
+                                    }
+                                    body.push_str("213 End\r\n");
+                                    if send_raw(&mut stream, &body).await.is_err() {
+                                        break;
+                                    }
+                                }
+                                Err(e) => {
+                                    if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                        Err(e) => {
+                            if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            "LIST" | "NLST" | "MLSD" => {
+                let clean_arg = if cmd == "MLSD" { arg } else { strip_list_flags(arg) };
+                let target = if clean_arg.is_empty() { sess.cwd.clone() } else { clean_arg.to_owned() };
+                let vpath = match resolve_virtual_path(&sess.cwd, &target) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                        continue;
+                    }
+                };
+                let folders = inner.snapshot_folders();
+                let listed = tokio::task::spawn_blocking(move || list_entries(&folders, &vpath))
+                    .await
+                    .unwrap_or(Err(FsError::Io));
+                let entries = match listed {
+                    Ok(entries) => entries,
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                        continue;
+                    }
+                };
+                if send_reply(&mut stream, 150, "Opening data connection").await.is_err() {
+                    break;
+                }
+                let mut data = match sess.open_data_channel(&inner).await {
+                    Ok(d) => d,
+                    Err((code, msg)) => {
+                        if send_reply(&mut stream, code, msg).await.is_err() {
+                            break;
+                        }
+                        continue;
+                    }
+                };
+                let now = SystemTime::now();
+                let mut payload = Vec::new();
+                for e in &entries {
+                    let line = match cmd.as_str() {
+                        "NLST" => format!("{}\r\n", e.name),
+                        "MLSD" => format!("{}\r\n", format_mlsd_line(e)),
+                        _ => format!("{}\r\n", format_unix_list_line(e, now)),
+                    };
+                    payload.extend_from_slice(line.as_bytes());
+                }
+                let write_res = tokio::time::timeout(DATA_IO_TIMEOUT, async {
+                    data.write_all_bytes(&payload).await?;
+                    data.finish().await
+                })
+                .await;
+                match write_res {
+                    Ok(Ok(())) => {
+                        if send_reply(&mut stream, 226, "Transfer complete").await.is_err() {
+                            break;
+                        }
+                    }
+                    _ => {
+                        if send_reply(&mut stream, 426, "Transfer aborted").await.is_err() {
+                            break;
+                        }
+                    }
+                }
+            }
+            "REST" => match arg.parse::<u64>() {
+                Ok(off) => {
+                    sess.rest_offset = off;
+                    if send_reply(&mut stream, 350, "Restart position accepted").await.is_err() {
+                        break;
+                    }
+                }
+                Err(_) => {
+                    if send_reply(&mut stream, 501, "Invalid restart offset").await.is_err() {
+                        break;
+                    }
+                }
+            },
+            "RETR" => {
+                let offset = std::mem::take(&mut sess.rest_offset);
+                let vpath = match resolve_virtual_path(&sess.cwd, arg) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                        continue;
+                    }
+                };
+                let folders = inner.snapshot_folders();
+                let resolved = tokio::task::spawn_blocking(move || resolve_existing_file(&folders, &vpath))
+                    .await
+                    .unwrap_or(Err(FsError::Io));
+                let file_path = match resolved {
+                    Ok(p) => p,
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                        continue;
+                    }
+                };
+                let mut file = match File::open(&file_path).await {
+                    Ok(f) => f,
+                    Err(_) => {
+                        if send_reply(&mut stream, 550, "Cannot open file").await.is_err() {
+                            break;
+                        }
+                        continue;
+                    }
+                };
+                if offset > 0 && file.seek(SeekFrom::Start(offset)).await.is_err() {
+                    if send_reply(&mut stream, 550, "Cannot seek to offset").await.is_err() {
+                        break;
+                    }
+                    continue;
+                }
+                if send_reply(&mut stream, 150, "Opening data connection").await.is_err() {
+                    break;
+                }
+                let mut data = match sess.open_data_channel(&inner).await {
+                    Ok(d) => d,
+                    Err((code, msg)) => {
+                        if send_reply(&mut stream, code, msg).await.is_err() {
+                            break;
+                        }
+                        continue;
+                    }
+                };
+                let ok = stream_file_to_data(&mut file, &mut data, &inner).await;
+                if ok {
+                    if send_reply(&mut stream, 226, "Transfer complete").await.is_err() {
+                        break;
+                    }
+                } else if send_reply(&mut stream, 426, "Transfer aborted").await.is_err() {
+                    break;
+                }
+            }
+            "STOR" => {
+                sess.rest_offset = 0;
+                let vpath = match resolve_virtual_path(&sess.cwd, arg) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                        continue;
+                    }
+                };
+                let folders = inner.snapshot_folders();
+                let target = tokio::task::spawn_blocking(move || resolve_write_target(&folders, &vpath))
+                    .await
+                    .unwrap_or(Err(FsError::Io));
+                let target = match target {
+                    Ok(t) => t,
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                        continue;
+                    }
+                };
+                if send_reply(&mut stream, 150, "Opening data connection").await.is_err() {
+                    break;
+                }
+                let mut data = match sess.open_data_channel(&inner).await {
+                    Ok(d) => d,
+                    Err((code, msg)) => {
+                        if send_reply(&mut stream, code, msg).await.is_err() {
+                            break;
+                        }
+                        continue;
+                    }
+                };
+                match receive_upload_staged(&target, &mut data, &inner).await {
+                    Ok(()) => {
+                        if send_reply(&mut stream, 226, "Transfer complete").await.is_err() {
+                            break;
+                        }
+                    }
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                    }
+                }
+            }
+            "APPE" => {
+                sess.rest_offset = 0;
+                let vpath = match resolve_virtual_path(&sess.cwd, arg) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                        continue;
+                    }
+                };
+                let folders = inner.snapshot_folders();
+                let target = tokio::task::spawn_blocking(move || resolve_write_target(&folders, &vpath))
+                    .await
+                    .unwrap_or(Err(FsError::Io));
+                let target = match target {
+                    Ok(t) => t,
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                        continue;
+                    }
+                };
+                if send_reply(&mut stream, 150, "Opening data connection").await.is_err() {
+                    break;
+                }
+                let mut data = match sess.open_data_channel(&inner).await {
+                    Ok(d) => d,
+                    Err((code, msg)) => {
+                        if send_reply(&mut stream, code, msg).await.is_err() {
+                            break;
+                        }
+                        continue;
+                    }
+                };
+                match append_upload(&target, &mut data, &inner).await {
+                    Ok(()) => {
+                        if send_reply(&mut stream, 226, "Transfer complete").await.is_err() {
+                            break;
+                        }
+                    }
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                    }
+                }
+            }
+            "DELE" => {
+                let vpath = match resolve_virtual_path(&sess.cwd, arg) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                        continue;
+                    }
+                };
+                let folders = inner.snapshot_folders();
+                let res = tokio::task::spawn_blocking(move || delete_file(&folders, &vpath))
+                    .await
+                    .unwrap_or(Err(FsError::Io));
+                match res {
+                    Ok(()) => {
+                        if send_reply(&mut stream, 250, "File deleted").await.is_err() {
+                            break;
+                        }
+                    }
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                    }
+                }
+            }
+            "MKD" | "XMKD" => {
+                let vpath = match resolve_virtual_path(&sess.cwd, arg) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                        continue;
+                    }
+                };
+                let folders = inner.snapshot_folders();
+                let vpath_reply = vpath.clone();
+                let res = tokio::task::spawn_blocking(move || make_dir(&folders, &vpath))
+                    .await
+                    .unwrap_or(Err(FsError::Io));
+                match res {
+                    Ok(()) => {
+                        let escaped = vpath_reply.replace('"', "\"\"");
+                        if send_reply(&mut stream, 257, &format!("\"{escaped}\" created")).await.is_err() {
+                            break;
+                        }
+                    }
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                    }
+                }
+            }
+            "RMD" | "XRMD" => {
+                let vpath = match resolve_virtual_path(&sess.cwd, arg) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                        continue;
+                    }
+                };
+                let folders = inner.snapshot_folders();
+                let res = tokio::task::spawn_blocking(move || remove_dir(&folders, &vpath))
+                    .await
+                    .unwrap_or(Err(FsError::Io));
+                match res {
+                    Ok(()) => {
+                        if send_reply(&mut stream, 250, "Directory removed").await.is_err() {
+                            break;
+                        }
+                    }
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                    }
+                }
+            }
+            "RNFR" => {
+                let vpath = match resolve_virtual_path(&sess.cwd, arg) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                        continue;
+                    }
+                };
+                let folders = inner.snapshot_folders();
+                let vpath_check = vpath.clone();
+                let res = tokio::task::spawn_blocking(move || verify_rename_source(&folders, &vpath_check))
+                    .await
+                    .unwrap_or(Err(FsError::Io));
+                match res {
+                    Ok(()) => {
+                        sess.rename_from = Some(vpath);
+                        if send_reply(&mut stream, 350, "Ready for destination name").await.is_err() {
+                            break;
+                        }
+                    }
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                    }
+                }
+            }
+            "RNTO" => {
+                let Some(from_vpath) = sess.rename_from.take() else {
+                    if send_reply(&mut stream, 503, "Send RNFR first").await.is_err() {
+                        break;
+                    }
+                    continue;
+                };
+                let to_vpath = match resolve_virtual_path(&sess.cwd, arg) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                        continue;
+                    }
+                };
+                let folders = inner.snapshot_folders();
+                let res = tokio::task::spawn_blocking(move || rename_entry(&folders, &from_vpath, &to_vpath))
+                    .await
+                    .unwrap_or(Err(FsError::Io));
+                match res {
+                    Ok(()) => {
+                        if send_reply(&mut stream, 250, "Rename successful").await.is_err() {
+                            break;
+                        }
+                    }
+                    Err(e) => {
+                        if send_reply(&mut stream, e.code(), e.msg()).await.is_err() {
+                            break;
+                        }
+                    }
+                }
+            }
+            _ => {
+                if send_reply(&mut stream, 502, "Command not implemented").await.is_err() {
+                    break;
+                }
+            }
+        }
+    }
+
+    stream.shutdown_clean().await;
+}
+
+async fn stream_file_to_data(file: &mut File, data: &mut DataStream, inner: &Inner) -> bool {
+    let mut buf = vec![0u8; TRANSFER_CHUNK];
+    loop {
+        let n = match tokio::time::timeout(DATA_IO_TIMEOUT, file.read(&mut buf)).await {
+            Ok(Ok(0)) => break,
+            Ok(Ok(n)) => n,
+            _ => return false,
+        };
+        inner.touch_activity();
+        match tokio::time::timeout(DATA_IO_TIMEOUT, data.write_all_bytes(&buf[..n])).await {
+            Ok(Ok(())) => {}
+            _ => return false,
+        }
+    }
+    tokio::time::timeout(DATA_IO_TIMEOUT, data.finish()).await.is_ok_and(|r| r.is_ok())
+}
+
+struct WriteTarget {
+    canon_root: PathBuf,
+    parent: PathBuf,
+    dest: PathBuf,
+}
+
+struct TempCleanup {
+    path: PathBuf,
+    keep: bool,
+}
+
+impl Drop for TempCleanup {
+    fn drop(&mut self) {
+        if !self.keep {
+            let _ = std::fs::remove_file(&self.path);
+        }
+    }
+}
+
+async fn receive_upload_staged(
+    target: &WriteTarget,
+    data: &mut DataStream,
+    inner: &Inner,
+) -> Result<(), FsError> {
+    if !has_disk_room(&target.parent).await {
+        return Err(FsError::NoSpace);
+    }
+    let temp_name = format!(".nectarlink-ftp-part-{:016x}", rand::random::<u64>());
+    let temp_path = target.parent.join(temp_name);
+    let mut cleanup = TempCleanup { path: temp_path.clone(), keep: false };
+
+    let mut file = tokio::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&temp_path)
+        .await
+        .map_err(|_| FsError::Io)?;
+
+    let mut buf = vec![0u8; TRANSFER_CHUNK];
+    let mut since_space_check = 0u64;
+    loop {
+        let n = match tokio::time::timeout(DATA_IO_TIMEOUT, data.read_chunk(&mut buf)).await {
+            Ok(Ok(0)) => break,
+            Ok(Ok(n)) => n,
+            _ => return Err(FsError::Aborted),
+        };
+        inner.touch_activity();
+        since_space_check = since_space_check.saturating_add(n as u64);
+        if since_space_check >= SPACE_CHECK_INTERVAL {
+            since_space_check = 0;
+            if !has_disk_room(&target.parent).await {
+                return Err(FsError::NoSpace);
+            }
+        }
+        file.write_all(&buf[..n]).await.map_err(|_| FsError::Io)?;
+    }
+    file.flush().await.map_err(|_| FsError::Io)?;
+    file.sync_all().await.map_err(|_| FsError::Io)?;
+    drop(file);
+
+    // Re-verify containment and that the destination is not a symlink/junction right before committing.
+    let canon_root = target.canon_root.clone();
+    let parent = target.parent.clone();
+    let dest = target.dest.clone();
+    let temp_commit = temp_path.clone();
+    tokio::task::spawn_blocking(move || -> Result<(), FsError> {
+        let canon_parent = std::fs::canonicalize(&parent).map_err(|_| FsError::Denied)?;
+        if !canon_parent.starts_with(&canon_root) {
+            return Err(FsError::Denied);
+        }
+        if let Ok(meta) = std::fs::symlink_metadata(&dest)
+            && (is_symlink_or_reparse(&meta) || meta.is_dir())
+        {
+            return Err(FsError::Denied);
+        }
+        std::fs::rename(&temp_commit, &dest).map_err(|_| FsError::Io)?;
+        mark_from_elsewhere(&dest);
+        Ok(())
+    })
+    .await
+    .map_err(|_| FsError::Io)??;
+
+    cleanup.keep = true;
+    Ok(())
+}
+
+async fn append_upload(target: &WriteTarget, data: &mut DataStream, inner: &Inner) -> Result<(), FsError> {
+    if !has_disk_room(&target.parent).await {
+        return Err(FsError::NoSpace);
+    }
+    // Never follow a symlink/junction at destination.
+    let dest_check = target.dest.clone();
+    let canon_root = target.canon_root.clone();
+    let parent = target.parent.clone();
+    tokio::task::spawn_blocking(move || -> Result<(), FsError> {
+        let canon_parent = std::fs::canonicalize(&parent).map_err(|_| FsError::Denied)?;
+        if !canon_parent.starts_with(&canon_root) {
+            return Err(FsError::Denied);
+        }
+        if let Ok(meta) = std::fs::symlink_metadata(&dest_check)
+            && (is_symlink_or_reparse(&meta) || meta.is_dir())
+        {
+            return Err(FsError::Denied);
+        }
+        Ok(())
+    })
+    .await
+    .map_err(|_| FsError::Io)??;
+
+    let mut file = tokio::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&target.dest)
+        .await
+        .map_err(|_| FsError::Io)?;
+
+    let mut buf = vec![0u8; TRANSFER_CHUNK];
+    let mut since_space_check = 0u64;
+    loop {
+        let n = match tokio::time::timeout(DATA_IO_TIMEOUT, data.read_chunk(&mut buf)).await {
+            Ok(Ok(0)) => break,
+            Ok(Ok(n)) => n,
+            _ => return Err(FsError::Aborted),
+        };
+        inner.touch_activity();
+        since_space_check = since_space_check.saturating_add(n as u64);
+        if since_space_check >= SPACE_CHECK_INTERVAL {
+            since_space_check = 0;
+            if !has_disk_room(&target.parent).await {
+                return Err(FsError::NoSpace);
+            }
+        }
+        file.write_all(&buf[..n]).await.map_err(|_| FsError::Io)?;
+    }
+    file.flush().await.map_err(|_| FsError::Io)?;
+    let dest_mark = target.dest.clone();
+    let _ = tokio::task::spawn_blocking(move || mark_from_elsewhere(&dest_mark)).await;
+    Ok(())
+}
+
+async fn has_disk_room(dir: &Path) -> bool {
+    let dir = dir.to_path_buf();
+    tokio::task::spawn_blocking(move || free_space(&dir).is_none_or(|avail| avail >= SPACE_MARGIN))
+        .await
+        .unwrap_or(true)
+}
+
+// ---- Virtual path validation & filesystem containment ----
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum FsError {
+    InvalidPath,
+    Traversal,
+    NotFound,
+    Denied,
+    ReadOnly,
+    AlreadyExists,
+    NoSpace,
+    Aborted,
+    Io,
+}
+
+impl FsError {
+    fn code(self) -> u16 {
+        match self {
+            Self::InvalidPath
+            | Self::Traversal
+            | Self::NotFound
+            | Self::Denied
+            | Self::ReadOnly
+            | Self::AlreadyExists => 550,
+            Self::NoSpace => 552,
+            Self::Aborted => 426,
+            Self::Io => 451,
+        }
+    }
+
+    fn msg(self) -> &'static str {
+        match self {
+            Self::InvalidPath => "Invalid path",
+            Self::Traversal => "Path traversal not allowed",
+            Self::NotFound => "File or directory not found",
+            Self::Denied => "Access denied",
+            Self::ReadOnly => "Permission denied (read-only)",
+            Self::AlreadyExists => "File or directory already exists",
+            Self::NoSpace => "Not enough disk space",
+            Self::Aborted => "Transfer aborted",
+            Self::Io => "Local filesystem error",
+        }
+    }
+}
+
+/// Returns `true` if `meta` represents a symbolic link or (on Windows) an NTFS
+/// junction / volume mount point / reparse point.
+fn is_symlink_or_reparse(meta: &std::fs::Metadata) -> bool {
+    if meta.file_type().is_symlink() {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
+        if (meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) != 0 {
+            return true;
+        }
+    }
+    false
+}
+
+/// Checks if a single path segment is safe to store on Windows and POSIX:
+/// rejects control characters, backslashes, colons (drive prefixes / ADS),
+/// reserved Windows device names, and trailing dots/spaces.
+fn is_safe_segment(seg: &str) -> bool {
+    if !is_valid_storage_name(seg) {
+        return false;
+    }
+    if seg.contains('\\')
+        || seg.contains(':')
+        || seg.chars().any(|c| matches!(c, '<' | '>' | '"' | '|' | '?' | '*'))
+    {
+        return false;
+    }
+    if seg.ends_with(['.', ' ']) {
+        return false;
+    }
+    let stem = seg.split('.').next().unwrap_or("").trim_end().to_ascii_uppercase();
+    let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || (stem.len() == 4
+            && (stem.starts_with("COM") || stem.starts_with("LPT"))
+            && stem.as_bytes()[3].is_ascii_digit());
+    !reserved
+}
+
+/// Strips common leading `LIST` option flags such as `-a`, `-l`, `-la`, `-al`.
+fn strip_list_flags(arg: &str) -> &str {
+    let mut rest = arg.trim();
+    while rest.starts_with('-') {
+        let token = rest.split_whitespace().next().unwrap_or("");
+        if token.len() >= 2 && token[1..].chars().all(|c| c.is_ascii_alphabetic()) {
+            rest = rest[token.len()..].trim_start();
+        } else {
+            break;
+        }
+    }
+    rest
+}
+
+fn parent_virtual_path(cwd: &str) -> String {
+    let trimmed = cwd.trim_end_matches('/');
+    if trimmed.is_empty() {
+        return "/".to_owned();
+    }
+    match trimmed.rfind('/') {
+        Some(0) | None => "/".to_owned(),
+        Some(idx) => trimmed[..idx].to_owned(),
+    }
+}
+
+/// Resolves an FTP path argument relative to `cwd` into a normalized virtual
+/// path starting with `/`. Rejects `..` traversal, backslashes, colons,
+/// control characters, and Windows reserved names.
+fn resolve_virtual_path(cwd: &str, raw: &str) -> Result<String, FsError> {
+    if raw.contains('\\') || raw.contains(':') || raw.chars().any(char::is_control) {
+        return Err(FsError::InvalidPath);
+    }
+    let combined = if raw.is_empty() {
+        cwd.to_owned()
+    } else if raw.starts_with('/') {
+        raw.to_owned()
+    } else if cwd == "/" {
+        format!("/{raw}")
+    } else {
+        format!("{cwd}/{raw}")
+    };
+
+    let mut parts = Vec::new();
+    for seg in combined.split('/') {
+        if seg.is_empty() || seg == "." {
+            continue;
+        }
+        if seg == ".." {
+            return Err(FsError::Traversal);
+        }
+        if !is_safe_segment(seg) {
+            return Err(FsError::InvalidPath);
+        }
+        parts.push(seg);
+    }
+    if parts.is_empty() {
+        return Ok("/".to_owned());
+    }
+    let rel = parts.join("/");
+    if !is_valid_storage_path(&rel) {
+        return Err(FsError::InvalidPath);
+    }
+    Ok(format!("/{rel}"))
+}
+
+enum VirtualLookup<'a> {
+    Root,
+    Share { folder: &'a FtpFolder, rel: &'a str },
+}
+
+fn lookup_virtual<'a>(folders: &'a [FtpFolder], vpath: &'a str) -> Result<VirtualLookup<'a>, FsError> {
+    let trimmed = vpath.trim_start_matches('/');
+    if trimmed.is_empty() {
+        return Ok(VirtualLookup::Root);
+    }
+    let (top, rest) = match trimmed.find('/') {
+        Some(idx) => (&trimmed[..idx], &trimmed[idx + 1..]),
+        None => (trimmed, ""),
+    };
+    let folder = folders.iter().find(|f| f.name == top).ok_or(FsError::NotFound)?;
+    Ok(VirtualLookup::Share { folder, rel: rest })
+}
+
+/// Resolves an existing path inside `root`, walking every segment and verifying
+/// that no symlink or Windows NTFS junction/reparse point escapes `canon_root`.
+fn resolve_existing_in_root(root: &Path, rel: &str) -> Result<(PathBuf, PathBuf), FsError> {
+    let canon_root = std::fs::canonicalize(root).map_err(|_| FsError::NotFound)?;
+    if rel.is_empty() {
+        return Ok((canon_root.clone(), canon_root));
+    }
+    let mut cur = canon_root.clone();
+    for seg in rel.split('/') {
+        cur.push(seg);
+        let meta = std::fs::symlink_metadata(&cur).map_err(|_| FsError::NotFound)?;
+        if is_symlink_or_reparse(&meta) {
+            let target = std::fs::canonicalize(&cur).map_err(|_| FsError::Denied)?;
+            if !target.starts_with(&canon_root) {
+                return Err(FsError::Denied);
+            }
+        }
+    }
+    let canon = std::fs::canonicalize(&cur).map_err(|_| FsError::NotFound)?;
+    if !canon.starts_with(&canon_root) {
+        return Err(FsError::Denied);
+    }
+    Ok((canon_root, canon))
+}
+
+/// Resolves an existing entry without following a symlink/junction on the final
+/// segment. All intermediate directories must stay inside `canon_root`.
+fn resolve_entry_no_follow_leaf(
+    root: &Path,
+    rel: &str,
+) -> Result<(PathBuf, PathBuf, std::fs::Metadata), FsError> {
+    if rel.is_empty() {
+        return Err(FsError::Denied);
+    }
+    let (parent_rel, leaf) = match rel.rsplit_once('/') {
+        Some((p, l)) => (p, l),
+        None => ("", rel),
+    };
+    let (canon_root, parent) = resolve_existing_in_root(root, parent_rel)?;
+    let entry = parent.join(leaf);
+    let meta = std::fs::symlink_metadata(&entry).map_err(|_| FsError::NotFound)?;
+    if entry == canon_root {
+        return Err(FsError::Denied);
+    }
+    Ok((canon_root, entry, meta))
+}
+
+fn check_existing_dir(folders: &[FtpFolder], vpath: &str) -> Result<String, FsError> {
+    match lookup_virtual(folders, vpath)? {
+        VirtualLookup::Root => Ok("/".to_owned()),
+        VirtualLookup::Share { folder, rel } => {
+            let (_, resolved) = resolve_existing_in_root(&folder.path, rel)?;
+            let meta = std::fs::metadata(&resolved).map_err(|_| FsError::NotFound)?;
+            if !meta.is_dir() {
+                return Err(FsError::NotFound);
+            }
+            Ok(vpath.to_owned())
+        }
+    }
+}
+
+fn resolve_existing_file(folders: &[FtpFolder], vpath: &str) -> Result<PathBuf, FsError> {
+    match lookup_virtual(folders, vpath)? {
+        VirtualLookup::Root => Err(FsError::Denied),
+        VirtualLookup::Share { folder, rel } => {
+            if rel.is_empty() {
+                return Err(FsError::Denied);
+            }
+            let (_, resolved) = resolve_existing_in_root(&folder.path, rel)?;
+            let meta = std::fs::metadata(&resolved).map_err(|_| FsError::NotFound)?;
+            if !meta.is_file() {
+                return Err(FsError::NotFound);
+            }
+            Ok(resolved)
+        }
+    }
+}
+
+fn resolve_write_target(folders: &[FtpFolder], vpath: &str) -> Result<WriteTarget, FsError> {
+    let VirtualLookup::Share { folder, rel } = lookup_virtual(folders, vpath)? else {
+        return Err(FsError::ReadOnly);
+    };
+    if !folder.writable {
+        return Err(FsError::ReadOnly);
+    }
+    if rel.is_empty() {
+        return Err(FsError::Denied);
+    }
+    let (parent_rel, name) = match rel.rsplit_once('/') {
+        Some((p, n)) => (p, n),
+        None => ("", rel),
+    };
+    if name.starts_with(".nectarlink") {
+        return Err(FsError::Denied);
+    }
+    let (canon_root, parent) = resolve_existing_in_root(&folder.path, parent_rel)?;
+    let parent_meta = std::fs::metadata(&parent).map_err(|_| FsError::NotFound)?;
+    if !parent_meta.is_dir() {
+        return Err(FsError::NotFound);
+    }
+    let dest = parent.join(name);
+    if let Ok(existing) = std::fs::symlink_metadata(&dest)
+        && (is_symlink_or_reparse(&existing) || existing.is_dir())
+    {
+        return Err(FsError::Denied);
+    }
+    Ok(WriteTarget { canon_root, parent, dest })
+}
+
+fn delete_file(folders: &[FtpFolder], vpath: &str) -> Result<(), FsError> {
+    let VirtualLookup::Share { folder, rel } = lookup_virtual(folders, vpath)? else {
+        return Err(FsError::ReadOnly);
+    };
+    if !folder.writable {
+        return Err(FsError::ReadOnly);
+    }
+    let (_, entry, meta) = resolve_entry_no_follow_leaf(&folder.path, rel)?;
+    if is_symlink_or_reparse(&meta) || meta.is_dir() {
+        return Err(FsError::Denied);
+    }
+    std::fs::remove_file(&entry).map_err(|_| FsError::Io)
+}
+
+fn make_dir(folders: &[FtpFolder], vpath: &str) -> Result<(), FsError> {
+    let VirtualLookup::Share { folder, rel } = lookup_virtual(folders, vpath)? else {
+        return Err(FsError::ReadOnly);
+    };
+    if !folder.writable {
+        return Err(FsError::ReadOnly);
+    }
+    if rel.is_empty() {
+        return Err(FsError::AlreadyExists);
+    }
+    let (parent_rel, name) = match rel.rsplit_once('/') {
+        Some((p, n)) => (p, n),
+        None => ("", rel),
+    };
+    let (canon_root, parent) = resolve_existing_in_root(&folder.path, parent_rel)?;
+    let dest = parent.join(name);
+    if std::fs::symlink_metadata(&dest).is_ok() {
+        return Err(FsError::AlreadyExists);
+    }
+    std::fs::create_dir(&dest).map_err(|_| FsError::Io)?;
+    let canon = std::fs::canonicalize(&dest).map_err(|_| FsError::Denied)?;
+    if !canon.starts_with(&canon_root) {
+        let _ = std::fs::remove_dir(&dest);
+        return Err(FsError::Denied);
+    }
+    Ok(())
+}
+
+fn remove_dir(folders: &[FtpFolder], vpath: &str) -> Result<(), FsError> {
+    let VirtualLookup::Share { folder, rel } = lookup_virtual(folders, vpath)? else {
+        return Err(FsError::ReadOnly);
+    };
+    if !folder.writable {
+        return Err(FsError::ReadOnly);
+    }
+    let (_, entry, meta) = resolve_entry_no_follow_leaf(&folder.path, rel)?;
+    if is_symlink_or_reparse(&meta) || !meta.is_dir() {
+        return Err(FsError::Denied);
+    }
+    std::fs::remove_dir(&entry).map_err(|_| FsError::Denied)
+}
+
+fn verify_rename_source(folders: &[FtpFolder], vpath: &str) -> Result<(), FsError> {
+    let VirtualLookup::Share { folder, rel } = lookup_virtual(folders, vpath)? else {
+        return Err(FsError::ReadOnly);
+    };
+    if !folder.writable {
+        return Err(FsError::ReadOnly);
+    }
+    let (_, _, meta) = resolve_entry_no_follow_leaf(&folder.path, rel)?;
+    if is_symlink_or_reparse(&meta) {
+        return Err(FsError::Denied);
+    }
+    Ok(())
+}
+
+fn rename_entry(folders: &[FtpFolder], from_vpath: &str, to_vpath: &str) -> Result<(), FsError> {
+    let VirtualLookup::Share { folder: from_folder, rel: from_rel } = lookup_virtual(folders, from_vpath)?
+    else {
+        return Err(FsError::ReadOnly);
+    };
+    let VirtualLookup::Share { folder: to_folder, rel: to_rel } = lookup_virtual(folders, to_vpath)? else {
+        return Err(FsError::ReadOnly);
+    };
+    if !from_folder.writable || !to_folder.writable {
+        return Err(FsError::ReadOnly);
+    }
+    // Keep renames within the same shared folder so a rename never crosses
+    // share boundaries or moves a shared root itself.
+    if from_folder.name != to_folder.name || from_rel.is_empty() || to_rel.is_empty() {
+        return Err(FsError::Denied);
+    }
+    let (canon_root, src, src_meta) = resolve_entry_no_follow_leaf(&from_folder.path, from_rel)?;
+    if is_symlink_or_reparse(&src_meta) {
+        return Err(FsError::Denied);
+    }
+    let (dst_parent_rel, dst_name) = match to_rel.rsplit_once('/') {
+        Some((p, n)) => (p, n),
+        None => ("", to_rel),
+    };
+    let (_, dst_parent) = resolve_existing_in_root(&to_folder.path, dst_parent_rel)?;
+    if !dst_parent.starts_with(&canon_root) {
+        return Err(FsError::Denied);
+    }
+    let dst = dst_parent.join(dst_name);
+    if let Ok(existing) = std::fs::symlink_metadata(&dst)
+        && is_symlink_or_reparse(&existing)
+    {
+        return Err(FsError::Denied);
+    }
+    std::fs::rename(&src, &dst).map_err(|_| FsError::Io)
+}
+
+#[derive(Debug, Clone)]
+struct ListEntry {
+    name: String,
+    is_dir: bool,
+    size: u64,
+    modified: SystemTime,
+    writable: bool,
+}
+
+fn stat_entry(folders: &[FtpFolder], vpath: &str) -> Result<ListEntry, FsError> {
+    match lookup_virtual(folders, vpath)? {
+        VirtualLookup::Root => Ok(ListEntry {
+            name: "/".to_owned(),
+            is_dir: true,
+            size: 0,
+            modified: SystemTime::now(),
+            writable: false,
+        }),
+        VirtualLookup::Share { folder, rel } => {
+            let (_, resolved) = resolve_existing_in_root(&folder.path, rel)?;
+            let md = std::fs::metadata(&resolved).map_err(|_| FsError::NotFound)?;
+            let name = if rel.is_empty() {
+                folder.name.clone()
+            } else {
+                rel.rsplit('/').next().unwrap_or(rel).to_owned()
+            };
+            Ok(ListEntry {
+                name,
+                is_dir: md.is_dir(),
+                size: if md.is_dir() { 0 } else { md.len() },
+                modified: md.modified().unwrap_or(UNIX_EPOCH),
+                writable: folder.writable,
+            })
+        }
+    }
+}
+
+fn list_entries(folders: &[FtpFolder], vpath: &str) -> Result<Vec<ListEntry>, FsError> {
+    match lookup_virtual(folders, vpath)? {
+        VirtualLookup::Root => {
+            let mut out = Vec::with_capacity(folders.len());
+            for folder in folders {
+                if let Ok(md) = std::fs::metadata(&folder.path)
+                    && md.is_dir()
+                {
+                    out.push(ListEntry {
+                        name: folder.name.clone(),
+                        is_dir: true,
+                        size: 0,
+                        modified: md.modified().unwrap_or(UNIX_EPOCH),
+                        writable: folder.writable,
+                    });
+                }
+            }
+            Ok(out)
+        }
+        VirtualLookup::Share { folder, rel } => {
+            let (canon_root, resolved) = resolve_existing_in_root(&folder.path, rel)?;
+            let md = std::fs::metadata(&resolved).map_err(|_| FsError::NotFound)?;
+            if md.is_file() {
+                let name = rel.rsplit('/').next().unwrap_or(rel).to_owned();
+                return Ok(vec![ListEntry {
+                    name,
+                    is_dir: false,
+                    size: md.len(),
+                    modified: md.modified().unwrap_or(UNIX_EPOCH),
+                    writable: folder.writable,
+                }]);
+            }
+            let read_dir = std::fs::read_dir(&resolved).map_err(|_| FsError::Denied)?;
+            let mut out = Vec::new();
+            for item in read_dir.flatten() {
+                if out.len() >= MAX_LIST_ENTRIES {
+                    break;
+                }
+                let Ok(name) = item.file_name().into_string() else {
+                    continue;
+                };
+                if !is_safe_segment(&name) || name.starts_with(".nectarlink") {
+                    continue;
+                }
+                let item_path = item.path();
+                let Ok(lmeta) = std::fs::symlink_metadata(&item_path) else {
+                    continue;
+                };
+                let entry_md = if is_symlink_or_reparse(&lmeta) {
+                    let Ok(canon) = std::fs::canonicalize(&item_path) else {
+                        continue;
+                    };
+                    if !canon.starts_with(&canon_root) {
+                        continue;
+                    }
+                    let Ok(target_md) = std::fs::metadata(&canon) else {
+                        continue;
+                    };
+                    target_md
+                } else {
+                    lmeta
+                };
+                if !entry_md.is_dir() && !entry_md.is_file() {
+                    continue;
+                }
+                out.push(ListEntry {
+                    name,
+                    is_dir: entry_md.is_dir(),
+                    size: if entry_md.is_dir() { 0 } else { entry_md.len() },
+                    modified: entry_md.modified().unwrap_or(UNIX_EPOCH),
+                    writable: folder.writable,
+                });
+            }
+            out.sort_by(|a, b| {
+                b.is_dir
+                    .cmp(&a.is_dir)
+                    .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+                    .then_with(|| a.name.cmp(&b.name))
+            });
+            Ok(out)
+        }
+    }
+}
+
+// ---- Listing & UTC date formatting (zero extra crates) ----
+
+fn unix_secs(t: SystemTime) -> u64 {
+    t.duration_since(UNIX_EPOCH).unwrap_or_default().as_secs()
+}
+
+/// Converts Unix timestamp seconds (UTC) into `(year, month 1..=12, day 1..=31, hour, min, sec)`.
+fn utc_components(secs: u64) -> (i64, u32, u32, u32, u32, u32) {
+    let days = (secs / 86_400) as i64;
+    let rem = (secs % 86_400) as u32;
+    let hour = rem / 3600;
+    let min = (rem % 3600) / 60;
+    let sec = rem % 60;
+
+    // Howard Hinnant's civil_from_days algorithm.
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u32;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = i64::from(yoe) + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = y + i64::from(m <= 2);
+    (year, m, d, hour, min, sec)
+}
+
+fn format_mlsx_time(t: SystemTime) -> String {
+    let (y, m, d, h, min, s) = utc_components(unix_secs(t));
+    format!("{y:04}{m:02}{d:02}{h:02}{min:02}{s:02}")
+}
+
+fn format_unix_list_line(e: &ListEntry, now: SystemTime) -> String {
+    const MONTHS: [&str; 12] =
+        ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    let perms = match (e.is_dir, e.writable) {
+        (true, true) => "drwxr-xr-x",
+        (true, false) => "dr-xr-xr-x",
+        (false, true) => "-rw-r--r--",
+        (false, false) => "-r--r--r--",
+    };
+    let (y, m, d, h, min, _) = utc_components(unix_secs(e.modified));
+    let month = MONTHS.get((m.saturating_sub(1)) as usize).copied().unwrap_or("Jan");
+    let six_months = Duration::from_secs(180 * 86_400);
+    let recent = now.duration_since(e.modified).is_ok_and(|age| age < six_months)
+        && e.modified.duration_since(now).is_err();
+    let date_part =
+        if recent { format!("{month} {d:2} {h:02}:{min:02}") } else { format!("{month} {d:2}  {y:04}") };
+    format!("{perms} 1 owner group {:>12} {date_part} {}", e.size, e.name)
+}
+
+fn format_mlsd_line(e: &ListEntry) -> String {
+    let kind = if e.is_dir { "dir" } else { "file" };
+    let perm = match (e.is_dir, e.writable) {
+        (true, true) => "elcmpdf",
+        (true, false) => "el",
+        (false, true) => "radfw",
+        (false, false) => "r",
+    };
+    let modify = format_mlsx_time(e.modified);
+    if e.is_dir {
+        format!("type={kind};modify={modify};perm={perm}; {}", e.name)
+    } else {
+        format!("type={kind};size={};modify={modify};perm={perm}; {}", e.size, e.name)
+    }
+}
+
+fn format_mlst_line(e: &ListEntry, vpath: &str) -> String {
+    let kind = if e.is_dir { "dir" } else { "file" };
+    let perm = match (e.is_dir, e.writable) {
+        (true, true) => "elcmpdf",
+        (true, false) => "el",
+        (false, true) => "radfw",
+        (false, false) => "r",
+    };
+    let modify = format_mlsx_time(e.modified);
+    if e.is_dir {
+        format!("type={kind};modify={modify};perm={perm}; {vpath}")
+    } else {
+        format!("type={kind};size={};modify={modify};perm={perm}; {vpath}", e.size)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rustls::{
+        ClientConfig, DigitallySignedStruct, SignatureScheme,
+        client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier},
+        crypto::{CryptoProvider, verify_tls12_signature, verify_tls13_signature},
+    };
+    use rustls_pki_types::{CertificateDer, ServerName, UnixTime};
+    use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWrite, BufReader};
+    use tokio_rustls::TlsConnector;
+
+    #[derive(Debug)]
+    struct AcceptAnyCert(Arc<CryptoProvider>);
+
+    impl ServerCertVerifier for AcceptAnyCert {
+        fn verify_server_cert(
+            &self,
+            _end_entity: &CertificateDer<'_>,
+            _intermediates: &[CertificateDer<'_>],
+            _server_name: &ServerName<'_>,
+            _ocsp_response: &[u8],
+            _now: UnixTime,
+        ) -> Result<ServerCertVerified, rustls::Error> {
+            Ok(ServerCertVerified::assertion())
+        }
+
+        fn verify_tls12_signature(
+            &self,
+            message: &[u8],
+            cert: &CertificateDer<'_>,
+            dss: &DigitallySignedStruct,
+        ) -> Result<HandshakeSignatureValid, rustls::Error> {
+            verify_tls12_signature(message, cert, dss, &self.0.signature_verification_algorithms)
+        }
+
+        fn verify_tls13_signature(
+            &self,
+            message: &[u8],
+            cert: &CertificateDer<'_>,
+            dss: &DigitallySignedStruct,
+        ) -> Result<HandshakeSignatureValid, rustls::Error> {
+            verify_tls13_signature(message, cert, dss, &self.0.signature_verification_algorithms)
+        }
+
+        fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+            self.0.signature_verification_algorithms.supported_schemes()
+        }
+    }
+
+    fn test_tls_connector() -> TlsConnector {
+        let provider = crate::tls::provider();
+        let cfg = ClientConfig::builder_with_provider(provider.clone())
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .dangerous()
+            .with_custom_certificate_verifier(Arc::new(AcceptAnyCert(provider)))
+            .with_no_client_auth();
+        TlsConnector::from(Arc::new(cfg))
+    }
+
+    async fn read_reply<R: AsyncRead + Unpin>(reader: &mut BufReader<R>) -> String {
+        let mut out = String::new();
+        let mut line = String::new();
+        reader.read_line(&mut line).await.unwrap();
+        out.push_str(&line);
+        if line.len() >= 4 && line.as_bytes()[3] == b'-' {
+            let end_prefix = format!("{} ", &line[..3]);
+            loop {
+                line.clear();
+                reader.read_line(&mut line).await.unwrap();
+                out.push_str(&line);
+                if line.starts_with(&end_prefix) {
+                    break;
+                }
+            }
+        }
+        out
+    }
+
+    async fn send_cmd<S: AsyncRead + AsyncWrite + Unpin>(reader: &mut BufReader<S>, cmd: &str) -> String {
+        reader.get_mut().write_all(format!("{cmd}\r\n").as_bytes()).await.unwrap();
+        reader.get_mut().flush().await.unwrap();
+        read_reply(reader).await
+    }
+
+    fn parse_epsv_port(reply: &str) -> u16 {
+        let start = reply.find("(|||").expect("EPSV marker") + 4;
+        let end = reply[start..].find('|').expect("EPSV end") + start;
+        reply[start..end].parse().unwrap()
+    }
+
+    fn test_config(folders: Vec<FtpFolder>, require_tls: bool) -> FtpConfig {
+        FtpConfig {
+            folders,
+            port: 0,
+            fallback_ephemeral_port: true,
+            passive_port_range: (0, 0),
+            require_tls,
+            only_paired_ips: false,
+            allowed_ips: None,
+            idle_timeout: Duration::from_secs(10),
+            server_idle_timeout: None,
+            bind_addresses: Some(vec![Ipv4Addr::LOCALHOST]),
+        }
+    }
+
+    #[test]
+    fn lan_bind_filter_excludes_public_loopback_and_multicast_interfaces() {
+        let addrs = vec![
+            Ipv4Addr::new(127, 0, 0, 1),
+            Ipv4Addr::new(8, 8, 8, 8),
+            Ipv4Addr::new(203, 0, 113, 5),
+            Ipv4Addr::new(192, 168, 1, 20),
+            Ipv4Addr::new(10, 0, 0, 5),
+            Ipv4Addr::new(100, 64, 10, 2),
+            Ipv4Addr::new(169, 254, 1, 2),
+            Ipv4Addr::new(224, 0, 0, 167),
+            Ipv4Addr::new(0, 0, 0, 0),
+            Ipv4Addr::new(255, 255, 255, 255),
+        ];
+        let filtered = filter_lan_bind_addresses(&addrs);
+        assert_eq!(
+            filtered,
+            vec![Ipv4Addr::new(192, 168, 1, 20), Ipv4Addr::new(10, 0, 0, 5), Ipv4Addr::new(100, 64, 10, 2)]
+        );
+
+        // Link-local is kept only when no private/tailnet address exists.
+        assert_eq!(
+            filter_lan_bind_addresses(&[Ipv4Addr::new(203, 0, 113, 5), Ipv4Addr::new(169, 254, 4, 5)]),
+            vec![Ipv4Addr::new(169, 254, 4, 5)]
+        );
+        // Only public/loopback -> empty (refuses to start).
+        assert!(
+            filter_lan_bind_addresses(&[Ipv4Addr::new(127, 0, 0, 1), Ipv4Addr::new(1, 1, 1, 1)]).is_empty()
+        );
+    }
+
+    #[test]
+    fn random_session_credentials_differ_each_time_and_debug_redacts_secrets() {
+        let u1 = generate_username();
+        let u2 = generate_username();
+        let p1 = generate_password();
+        let p2 = generate_password();
+        assert!(u1.starts_with("nl_"));
+        assert_eq!(p1.len(), 16);
+        assert_ne!(p1, p2);
+        assert!(u1 != u2 || p1 != p2);
+
+        let status = FtpStatus {
+            running: true,
+            ended: None,
+            addresses: vec![Ipv4Addr::new(192, 168, 1, 5)],
+            port: 2121,
+            passive_port_range: (DEFAULT_PASSIVE_PORT_START, DEFAULT_PASSIVE_PORT_END),
+            username: u1.clone(),
+            password: p1.clone(),
+            urls: vec![format!("ftpes://{u1}:{p1}@192.168.1.5:2121")],
+            require_tls: true,
+            only_paired_ips: false,
+            cert_fingerprint: "deadbeef".into(),
+            active_connections: 0,
+            folders: Vec::new(),
+        };
+        let dbg = format!("{status:?}");
+        assert!(!dbg.contains(&p1), "Debug output must never contain password");
+        assert!(!dbg.contains(&u1), "Debug output must never contain username");
+    }
+
+    #[tokio::test]
+    async fn ftps_requires_tls_and_authenticates_and_transfers_encrypted() {
+        let dir = tempfile::tempdir().unwrap();
+        let ro = dir.path().join("Docs");
+        std::fs::create_dir_all(&ro).unwrap();
+        std::fs::write(ro.join("hello.txt"), b"secret-over-ftps").unwrap();
+
+        let server = FtpServer::start(
+            test_config(vec![FtpFolder { name: "Docs".into(), path: ro, writable: false }], true),
+            Arc::new(|| {}),
+        )
+        .await
+        .unwrap();
+        let status = server.status();
+        assert!(status.running);
+        assert!(status.urls[0].starts_with("ftpes://"));
+
+        // Plain USER before AUTH TLS must be rejected when require_tls is true.
+        let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut plain = BufReader::new(tcp);
+        assert!(read_reply(&mut plain).await.starts_with("220 "));
+        assert!(send_cmd(&mut plain, &format!("USER {}", status.username)).await.starts_with("534 "));
+
+        // Upgrade with AUTH TLS!
+        assert!(send_cmd(&mut plain, "AUTH TLS").await.starts_with("234 "));
+        let tcp = plain.into_inner();
+        let connector = test_tls_connector();
+        let tls =
+            connector.connect(ServerName::try_from("localhost").unwrap(), tcp).await.expect("TLS handshake");
+        let mut ctrl = BufReader::new(tls);
+
+        // Wrong password fails; right credentials succeed.
+        assert!(send_cmd(&mut ctrl, &format!("USER {}", status.username)).await.starts_with("331 "));
+        assert!(send_cmd(&mut ctrl, "PASS wrong-password").await.starts_with("530 "));
+        assert!(send_cmd(&mut ctrl, &format!("USER {}", status.username)).await.starts_with("331 "));
+        assert!(send_cmd(&mut ctrl, &format!("PASS {}", status.password)).await.starts_with("230 "));
+
+        // CCC (clear control channel) is always refused.
+        assert!(send_cmd(&mut ctrl, "CCC").await.starts_with("533 "));
+        // Active mode (PORT/EPRT) is always refused.
+        assert!(send_cmd(&mut ctrl, "PORT 127,0,0,1,20,21").await.starts_with("502 "));
+        assert!(send_cmd(&mut ctrl, "EPRT |1|127.0.0.1|5000|").await.starts_with("502 "));
+
+        // Data channel requires PBSZ 0 + PROT P.
+        let epsv = send_cmd(&mut ctrl, "EPSV").await;
+        assert!(epsv.starts_with("229 "));
+        assert!(send_cmd(&mut ctrl, "LIST").await.starts_with("522 "));
+
+        assert!(send_cmd(&mut ctrl, "PBSZ 0").await.starts_with("200 "));
+        assert!(send_cmd(&mut ctrl, "PROT C").await.starts_with("534 "));
+        assert!(send_cmd(&mut ctrl, "PROT P").await.starts_with("200 "));
+
+        // Download /Docs/hello.txt over encrypted passive data channel.
+        let epsv = send_cmd(&mut ctrl, "EPSV").await;
+        let data_port = parse_epsv_port(&epsv);
+        ctrl.get_mut().write_all(b"RETR /Docs/hello.txt\r\n").await.unwrap();
+        ctrl.get_mut().flush().await.unwrap();
+        let r150 = read_reply(&mut ctrl).await;
+        assert!(r150.starts_with("150 "), "expected 150, got {r150}");
+
+        let data_tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, data_port)).await.unwrap();
+        let mut data_tls =
+            connector.connect(ServerName::try_from("localhost").unwrap(), data_tcp).await.expect("data TLS");
+        let mut content = Vec::new();
+        data_tls.read_to_end(&mut content).await.unwrap();
+        assert_eq!(content, b"secret-over-ftps");
+        assert!(read_reply(&mut ctrl).await.starts_with("226 "));
+
+        assert!(send_cmd(&mut ctrl, "QUIT").await.starts_with("221 "));
+        server.stop();
+    }
+
+    #[tokio::test]
+    async fn read_only_enforcement_and_writable_folder_operations() {
+        let dir = tempfile::tempdir().unwrap();
+        let ro_dir = dir.path().join("ReadOnly");
+        let rw_dir = dir.path().join("Writable");
+        std::fs::create_dir_all(&ro_dir).unwrap();
+        std::fs::create_dir_all(&rw_dir).unwrap();
+        std::fs::write(ro_dir.join("keep.txt"), b"original").unwrap();
+
+        let server = FtpServer::start(
+            test_config(
+                vec![
+                    FtpFolder { name: "ReadOnly".into(), path: ro_dir.clone(), writable: false },
+                    FtpFolder { name: "Writable".into(), path: rw_dir.clone(), writable: true },
+                ],
+                false,
+            ),
+            Arc::new(|| {}),
+        )
+        .await
+        .unwrap();
+        let status = server.status();
+
+        let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut ctrl = BufReader::new(tcp);
+        assert!(read_reply(&mut ctrl).await.starts_with("220 "));
+        assert!(send_cmd(&mut ctrl, &format!("USER {}", status.username)).await.starts_with("331 "));
+        assert!(send_cmd(&mut ctrl, &format!("PASS {}", status.password)).await.starts_with("230 "));
+
+        // Every mutating command on ReadOnly folder or `/` must fail with 550.
+        assert!(send_cmd(&mut ctrl, "MKD /top").await.starts_with("550 "));
+        assert!(send_cmd(&mut ctrl, "MKD /ReadOnly/sub").await.starts_with("550 "));
+        assert!(send_cmd(&mut ctrl, "DELE /ReadOnly/keep.txt").await.starts_with("550 "));
+        assert!(send_cmd(&mut ctrl, "RNFR /ReadOnly/keep.txt").await.starts_with("550 "));
+        assert!(send_cmd(&mut ctrl, "STOR /ReadOnly/new.txt").await.starts_with("550 "));
+        assert!(send_cmd(&mut ctrl, "APPE /ReadOnly/keep.txt").await.starts_with("550 "));
+        assert!(ro_dir.join("keep.txt").exists());
+        assert!(!ro_dir.join("new.txt").exists());
+
+        // Writable folder allows MKD, STOR, RNFR/RNTO, DELE, RMD.
+        assert!(send_cmd(&mut ctrl, "MKD /Writable/sub").await.starts_with("257 "));
+        assert!(rw_dir.join("sub").is_dir());
+
+        let epsv = send_cmd(&mut ctrl, "EPSV").await;
+        let data_port = parse_epsv_port(&epsv);
+        ctrl.get_mut().write_all(b"STOR /Writable/sub/up.txt\r\n").await.unwrap();
+        ctrl.get_mut().flush().await.unwrap();
+        assert!(read_reply(&mut ctrl).await.starts_with("150 "));
+        let mut data = TcpStream::connect((Ipv4Addr::LOCALHOST, data_port)).await.unwrap();
+        data.write_all(b"uploaded-bytes").await.unwrap();
+        data.shutdown().await.unwrap();
+        drop(data);
+        assert!(read_reply(&mut ctrl).await.starts_with("226 "));
+        assert_eq!(std::fs::read(rw_dir.join("sub/up.txt")).unwrap(), b"uploaded-bytes");
+
+        // Rename inside Writable succeeds; rename into ReadOnly fails.
+        assert!(send_cmd(&mut ctrl, "RNFR /Writable/sub/up.txt").await.starts_with("350 "));
+        assert!(send_cmd(&mut ctrl, "RNTO /ReadOnly/up.txt").await.starts_with("550 "));
+        assert!(send_cmd(&mut ctrl, "RNFR /Writable/sub/up.txt").await.starts_with("350 "));
+        assert!(send_cmd(&mut ctrl, "RNTO /Writable/sub/renamed.txt").await.starts_with("250 "));
+        assert!(rw_dir.join("sub/renamed.txt").exists());
+
+        // Delete file & remove empty directory.
+        assert!(send_cmd(&mut ctrl, "DELE /Writable/sub/renamed.txt").await.starts_with("250 "));
+        assert!(send_cmd(&mut ctrl, "RMD /Writable/sub").await.starts_with("250 "));
+        // Cannot delete the shared root itself!
+        assert!(send_cmd(&mut ctrl, "RMD /Writable").await.starts_with("550 "));
+        assert!(rw_dir.is_dir());
+
+        server.stop();
+    }
+
+    #[tokio::test]
+    async fn path_traversal_and_reserved_names_are_rejected() {
+        let dir = tempfile::tempdir().unwrap();
+        let shared = dir.path().join("Shared");
+        std::fs::create_dir_all(&shared).unwrap();
+        std::fs::write(dir.path().join("outside.txt"), b"top-secret").unwrap();
+        std::fs::write(shared.join("ok.txt"), b"ok").unwrap();
+
+        let server = FtpServer::start(
+            test_config(vec![FtpFolder { name: "Shared".into(), path: shared, writable: true }], false),
+            Arc::new(|| {}),
+        )
+        .await
+        .unwrap();
+        let status = server.status();
+
+        let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut ctrl = BufReader::new(tcp);
+        assert!(read_reply(&mut ctrl).await.starts_with("220 "));
+        assert!(send_cmd(&mut ctrl, &format!("USER {}", status.username)).await.starts_with("331 "));
+        assert!(send_cmd(&mut ctrl, &format!("PASS {}", status.password)).await.starts_with("230 "));
+
+        for bad in [
+            "RETR /Shared/../outside.txt",
+            "RETR /../outside.txt",
+            "RETR /Shared/../../Windows/win.ini",
+            "RETR /Shared\\ok.txt",
+            "RETR C:/Windows/win.ini",
+            "RETR /Shared/ok.txt:stream",
+            "STOR /Shared/CON.txt",
+            "STOR /Shared/NUL",
+            "STOR /Shared/COM1",
+            "STOR /Shared/trailing.",
+            "CWD /Shared/../",
+            "MKD /Shared/../evil",
+            "DELE /Shared/../outside.txt",
+        ] {
+            let reply = send_cmd(&mut ctrl, bad).await;
+            assert!(reply.starts_with("550 "), "expected 550 for `{bad}`, got `{reply}`");
+        }
+        // CWD .. and CDUP clamp safely at `/`.
+        assert!(send_cmd(&mut ctrl, "CWD /Shared").await.starts_with("250 "));
+        assert!(send_cmd(&mut ctrl, "CWD ..").await.starts_with("250 "));
+        assert!(send_cmd(&mut ctrl, "PWD").await.contains("\"/\""));
+        assert!(send_cmd(&mut ctrl, "CDUP").await.starts_with("250 "));
+        assert!(send_cmd(&mut ctrl, "PWD").await.contains("\"/\""));
+        assert!(dir.path().join("outside.txt").exists());
+
+        server.stop();
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn windows_ntfs_junction_escape_outside_shared_folder_is_blocked() {
+        let dir = tempfile::tempdir().unwrap();
+        let shared = dir.path().join("Shared");
+        let outside = dir.path().join("OutsideSecret");
+        std::fs::create_dir_all(&shared).unwrap();
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::write(outside.join("secret.txt"), b"do-not-leak").unwrap();
+
+        let junction = shared.join("escape_junction");
+        let status_cmd = std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(&junction)
+            .arg(&outside)
+            .output()
+            .expect("mklink /J");
+        assert!(
+            status_cmd.status.success(),
+            "mklink /J failed: {}",
+            String::from_utf8_lossy(&status_cmd.stderr)
+        );
+
+        let server = FtpServer::start(
+            test_config(
+                vec![FtpFolder { name: "Shared".into(), path: shared.clone(), writable: true }],
+                false,
+            ),
+            Arc::new(|| {}),
+        )
+        .await
+        .unwrap();
+        let status = server.status();
+
+        let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut ctrl = BufReader::new(tcp);
+        assert!(read_reply(&mut ctrl).await.starts_with("220 "));
+        assert!(send_cmd(&mut ctrl, &format!("USER {}", status.username)).await.starts_with("331 "));
+        assert!(send_cmd(&mut ctrl, &format!("PASS {}", status.password)).await.starts_with("230 "));
+
+        // Reading, listing, changing dir, writing, mkdir, deleting through the junction MUST fail!
+        assert!(send_cmd(&mut ctrl, "CWD /Shared/escape_junction").await.starts_with("550 "));
+        assert!(send_cmd(&mut ctrl, "RETR /Shared/escape_junction/secret.txt").await.starts_with("550 "));
+        assert!(send_cmd(&mut ctrl, "SIZE /Shared/escape_junction/secret.txt").await.starts_with("550 "));
+        assert!(send_cmd(&mut ctrl, "STOR /Shared/escape_junction/pwn.txt").await.starts_with("550 "));
+        assert!(send_cmd(&mut ctrl, "MKD /Shared/escape_junction/pwn_dir").await.starts_with("550 "));
+        assert!(send_cmd(&mut ctrl, "DELE /Shared/escape_junction/secret.txt").await.starts_with("550 "));
+        assert!(send_cmd(&mut ctrl, "RMD /Shared/escape_junction").await.starts_with("550 "));
+
+        // Listing /Shared must hide the escaping junction!
+        let epsv = send_cmd(&mut ctrl, "EPSV").await;
+        let data_port = parse_epsv_port(&epsv);
+        ctrl.get_mut().write_all(b"NLST /Shared\r\n").await.unwrap();
+        ctrl.get_mut().flush().await.unwrap();
+        assert!(read_reply(&mut ctrl).await.starts_with("150 "));
+        let mut data = TcpStream::connect((Ipv4Addr::LOCALHOST, data_port)).await.unwrap();
+        let mut listing = String::new();
+        data.read_to_string(&mut listing).await.unwrap();
+        assert!(!listing.contains("escape_junction"), "escaping junction must not be listed: {listing}");
+        assert!(read_reply(&mut ctrl).await.starts_with("226 "));
+
+        assert!(outside.join("secret.txt").exists());
+        assert!(!outside.join("pwn.txt").exists());
+
+        server.stop();
+        // Clean up junction before tempdir drops.
+        let _ = std::fs::remove_dir(&junction);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn unix_symlink_escape_outside_shared_folder_is_blocked() {
+        let dir = tempfile::tempdir().unwrap();
+        let shared = dir.path().join("Shared");
+        let outside = dir.path().join("OutsideSecret");
+        std::fs::create_dir_all(&shared).unwrap();
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::write(outside.join("secret.txt"), b"do-not-leak").unwrap();
+
+        std::os::unix::fs::symlink(&outside, shared.join("escape_dir")).unwrap();
+        std::os::unix::fs::symlink(outside.join("secret.txt"), shared.join("escape_file.txt")).unwrap();
+
+        let server = FtpServer::start(
+            test_config(vec![FtpFolder { name: "Shared".into(), path: shared, writable: true }], false),
+            Arc::new(|| {}),
+        )
+        .await
+        .unwrap();
+        let status = server.status();
+
+        let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut ctrl = BufReader::new(tcp);
+        assert!(read_reply(&mut ctrl).await.starts_with("220 "));
+        assert!(send_cmd(&mut ctrl, &format!("USER {}", status.username)).await.starts_with("331 "));
+        assert!(send_cmd(&mut ctrl, &format!("PASS {}", status.password)).await.starts_with("230 "));
+
+        assert!(send_cmd(&mut ctrl, "CWD /Shared/escape_dir").await.starts_with("550 "));
+        assert!(send_cmd(&mut ctrl, "RETR /Shared/escape_dir/secret.txt").await.starts_with("550 "));
+        assert!(send_cmd(&mut ctrl, "RETR /Shared/escape_file.txt").await.starts_with("550 "));
+        assert!(send_cmd(&mut ctrl, "STOR /Shared/escape_dir/pwn.txt").await.starts_with("550 "));
+        assert!(send_cmd(&mut ctrl, "DELE /Shared/escape_file.txt").await.starts_with("550 "));
+
+        server.stop();
+    }
+
+    #[tokio::test]
+    async fn only_paired_ips_gates_connections_and_idle_timeout_stops_server() {
+        let dir = tempfile::tempdir().unwrap();
+        let shared = dir.path().join("Shared");
+        std::fs::create_dir_all(&shared).unwrap();
+
+        let allowed = Arc::new(Mutex::new(Vec::<IpAddr>::new()));
+        let allowed_cb = allowed.clone();
+        let cfg = FtpConfig {
+            folders: vec![FtpFolder { name: "Shared".into(), path: shared, writable: false }],
+            port: 0,
+            fallback_ephemeral_port: true,
+            passive_port_range: (0, 0),
+            require_tls: false,
+            only_paired_ips: true,
+            allowed_ips: Some(Arc::new(move || allowed_cb.lock().unwrap().clone())),
+            idle_timeout: Duration::from_secs(5),
+            server_idle_timeout: Some(Duration::from_millis(250)),
+            bind_addresses: Some(vec![Ipv4Addr::LOCALHOST]),
+        };
+
+        let server = FtpServer::start(cfg, Arc::new(|| {})).await.unwrap();
+        let status = server.status();
+
+        // Localhost not in allowed_ips -> server immediately closes socket without 220 greeting.
+        let mut rejected = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut buf = [0u8; 64];
+        let n = tokio::time::timeout(Duration::from_secs(2), rejected.read(&mut buf))
+            .await
+            .expect("read should not hang")
+            .unwrap_or(0);
+        assert_eq!(n, 0, "unlisted IP must be closed immediately");
+
+        // Add localhost to paired IPs -> greeting arrives!
+        allowed.lock().unwrap().push(IpAddr::V4(Ipv4Addr::LOCALHOST));
+        let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut ctrl = BufReader::new(tcp);
+        assert!(read_reply(&mut ctrl).await.starts_with("220 "));
+        drop(ctrl);
+
+        // Wait for server idle timeout to stop the server automatically.
+        let mut stopped = false;
+        for _ in 0..30 {
+            if !server.status().running {
+                stopped = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        assert!(stopped, "server must auto-stop on idle timeout");
+        assert_eq!(server.status().ended, Some(FtpEnded::IdleTimeout));
+    }
+
+    #[tokio::test]
+    async fn brute_force_auth_failures_rate_limit_peer() {
+        let dir = tempfile::tempdir().unwrap();
+        let shared = dir.path().join("Shared");
+        std::fs::create_dir_all(&shared).unwrap();
+
+        let server = FtpServer::start(
+            test_config(vec![FtpFolder { name: "Shared".into(), path: shared, writable: false }], false),
+            Arc::new(|| {}),
+        )
+        .await
+        .unwrap();
+        let status = server.status();
+
+        let tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, status.port)).await.unwrap();
+        let mut ctrl = BufReader::new(tcp);
+        assert!(read_reply(&mut ctrl).await.starts_with("220 "));
+        for i in 0..MAX_AUTH_FAILURES {
+            assert!(send_cmd(&mut ctrl, "USER wrong").await.starts_with("331 "));
+            let r = send_cmd(&mut ctrl, "PASS wrong").await;
+            if i + 1 < MAX_AUTH_FAILURES {
+                assert!(r.starts_with("530 "), "attempt {i}: expected 530, got {r}");
+            } else {
+                assert!(r.starts_with("421 "), "final attempt: expected 421 lockout, got {r}");
+            }
+        }
+        server.stop();
+    }
+}

@@ -944,6 +944,22 @@
     <string name="pc_files_folder_documents">Dokumente</string>
     <string name="pc_files_folder_desktop">Desktop</string>
     <string name="pc_files_folder_pictures">Bilder</string>
+    <string name="pc_ftp_chip">FTP (Dateimanager)</string>
+    <string name="pc_ftp_title">In einem Handy-Dateimanager öffnen (FTP)</string>
+    <string name="pc_ftp_protocol_ftps">Verschlüsseltes FTPS (explizites TLS). Gib diese Sitzungsdaten in MiXplorer, Solid Explorer, CX File Explorer oder einem anderen FTP-Client im selben Netzwerk ein.</string>
+    <string name="pc_ftp_protocol_plain_warning">Unverschlüsseltes FTP in diesem lokalen Netzwerk. Gib diese Sitzungsdaten nur in einem vertrauenswürdigen Netzwerk in deinem Dateimanager ein.</string>
+    <string name="pc_ftp_host">Server</string>
+    <string name="pc_ftp_port">Port</string>
+    <string name="pc_ftp_username">Benutzername</string>
+    <string name="pc_ftp_password">Passwort</string>
+    <string name="pc_ftp_url">FTP-Link</string>
+    <string name="pc_ftp_folders">Freigegebene Ordner: %1$s</string>
+    <string name="pc_ftp_copy_url">FTP-Link kopieren</string>
+    <string name="pc_ftp_other_address">Andere Adresse</string>
+    <string name="pc_ftp_copied">%1$s kopiert</string>
+    <string name="pc_ftp_not_enabled">Schalte „Ordner über FTP freigeben“ in den NectarLink-Einstellungen › Dateien auf %1$s ein.</string>
+    <string name="pc_ftp_lan_only">Die FTP-Ordnerfreigabe funktioniert nur, wenn Handy und PC im selben lokalen Netzwerk sind.</string>
+    <string name="pc_ftp_error">FTP-Daten von %1$s konnten nicht gelesen werden. Versuche es erneut.</string>
 
     <!-- Live streaming banners, remote input setup, collapsible permissions & clipboard privacy -->
     <string name="mirror_banner_subtitle_control_on">Tippe, wische und schreibe von deinem PC aus</string>

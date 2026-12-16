@@ -957,6 +957,22 @@
     <string name="pc_files_folder_documents">Dokumenty</string>
     <string name="pc_files_folder_desktop">Pulpit</string>
     <string name="pc_files_folder_pictures">Obrazy</string>
+    <string name="pc_ftp_chip">FTP (menedżer)</string>
+    <string name="pc_ftp_title">Otwórz w menedżerze plików (FTP)</string>
+    <string name="pc_ftp_protocol_ftps">Szyfrowany FTPS (jawny TLS). Wpisz te dane sesji w MiXplorer, Solid Explorer, CX File Explorer lub innym kliencie FTP w tej samej sieci.</string>
+    <string name="pc_ftp_protocol_plain_warning">Zwykły FTP (bez szyfrowania w tej sieci lokalnej). Wpisuj te dane sesji w menedżerze plików tylko w zaufanej sieci.</string>
+    <string name="pc_ftp_host">Serwer</string>
+    <string name="pc_ftp_port">Port</string>
+    <string name="pc_ftp_username">Nazwa użytkownika</string>
+    <string name="pc_ftp_password">Hasło</string>
+    <string name="pc_ftp_url">Link FTP</string>
+    <string name="pc_ftp_folders">Udostępnione foldery: %1$s</string>
+    <string name="pc_ftp_copy_url">Kopiuj link FTP</string>
+    <string name="pc_ftp_other_address">Inny adres</string>
+    <string name="pc_ftp_copied">Skopiowano: %1$s</string>
+    <string name="pc_ftp_not_enabled">Włącz „Udostępniaj foldery przez FTP” w Ustawieniach › Pliki w NectarLink na %1$s.</string>
+    <string name="pc_ftp_lan_only">Udostępnianie folderów przez FTP działa tylko wtedy, gdy telefon i komputer są w tej samej sieci lokalnej.</string>
+    <string name="pc_ftp_error">Nie udało się odczytać danych FTP z %1$s. Spróbuj ponownie.</string>
 
     <!-- Live streaming banners, remote input setup, collapsible permissions & clipboard privacy -->
     <string name="mirror_banner_subtitle_control_on">Dotykaj, przesuwaj i pisz za pomocą komputera</string>
