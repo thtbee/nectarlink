@@ -1666,7 +1666,7 @@ object InputServer {
         }
     }
 
-    /** Forgets the brightness and backlight readings taken before the screen went dark; they are only for the relight when it comes back. */
+    /** Forgets the backlight reading taken before the screen went dark; it is only for the relight when it comes back. */
     private fun clearBrightnessSnapshots() {
         backlightLitBefore = null
     }
@@ -1797,7 +1797,7 @@ object InputServer {
             val minimum = runCatching { info.javaClass.getField("brightnessMinimum").getFloat(info) }.getOrDefault(0f)
             val maximum = runCatching { info.javaClass.getField("brightnessMaximum").getFloat(info) }
                 .recoverCatching { info.javaClass.getField("brightnessMax").getFloat(info) }.getOrNull()
-            check(brightness.isFinite() && minimum.isFinite() && (maximum == null || maximum.isFinite()))
+            check(minimum.isFinite() && (maximum == null || maximum.isFinite()))
             check(maximum == null || maximum >= minimum)
             ScreenDark.Reading(brightness, minimum, maximum)
         }.getOrNull()
@@ -1818,6 +1818,7 @@ object InputServer {
     }
 
     /** Whether this release has IDisplayManager.setBrightness(int, float): some ROMs the relight meets don't. */
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
     private fun hasSetDisplayBrightness(): Boolean = runCatching {
         displayManager().javaClass.getMethod("setBrightness", Int::class.javaPrimitiveType, Float::class.javaPrimitiveType)
         true

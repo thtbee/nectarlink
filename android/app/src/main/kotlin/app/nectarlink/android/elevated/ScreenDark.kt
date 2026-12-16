@@ -270,9 +270,10 @@ internal object ScreenDark {
     /**
      * Whether backlight nodes reading [values] are lit: null when none could be read.
      * Any non-zero value counts as lit, including the floor of 28 seen after the old
-     * NaN release. That floor came from an old release path, not from this relight:
-     * on Android 13 and newer this chain never sends NaN. Do not replace this with a
-     * threshold probe; brightness 28 is still a lit backlight.
+     * NaN release. That floor came from an old release path, not from [RawRelight]:
+     * [RawRelight] never sends NaN (0..1 displays on Android 13 and newer still use
+     * the legacy [nudge] path). Do not replace this with a threshold probe;
+     * brightness 28 is still a lit backlight.
      */
     fun lit(values: List<Int>): Boolean? = if (values.isEmpty()) null else values.any { it > 0 }
 
@@ -297,23 +298,25 @@ internal object ScreenDark {
     data class NodeReading(val lit: Boolean?, val detail: String?)
 
     /**
-     * The brightness A sets: 2% of [minimum]..[maximum] below [brightness]
-     * when that stays at or above [minimum], otherwise the same step above;
-     * the result is clamped to the range. Stepping down first is the
-     * direction that does not push an auto-brightness curve up; stepping up
-     * is only for a brightness already at the bottom. A brightness at 0 on a
-     * 0..1 scale, one above the reported maximum (HBM or a thermal cap), and
-     * a flat min == max range are clamped rather than rejected. Null only
-     * when a value is not finite, or the range itself is invalid (negative
-     * minimum, maximum below minimum, or a non-finite step).
+     * The brightness A sets: [brightness] clamped into [minimum]..[maximum],
+     * then 2% of [minimum]..[maximum] below it when that stays at or above
+     * [minimum], otherwise the same step above; the result is clamped to the
+     * range. Stepping down first is the direction that does not push an
+     * auto-brightness curve up; stepping up is only for a brightness already
+     * at the bottom. A brightness at 0 on a 0..1 scale, one above the reported
+     * maximum (HBM or a thermal cap), and a flat min == max range are clamped
+     * rather than rejected. Null only when a value is not finite, or the range
+     * itself is invalid (negative minimum, maximum below minimum, or a
+     * non-finite step).
      */
     fun temporaryNear(brightness: Float, minimum: Float, maximum: Float?): Float? {
         if (!brightness.isFinite() || !minimum.isFinite() || maximum == null || !maximum.isFinite()) return null
         if (minimum < 0f || maximum < minimum) return null
         val step = (maximum - minimum) * TEMPORARY_STEP
         if (!step.isFinite()) return null
-        val down = brightness - step
-        val near = if (down < minimum) brightness + step else down
+        val clamped = brightness.coerceIn(minimum, maximum)
+        val down = clamped - step
+        val near = if (down < minimum) clamped + step else down
         return near.coerceIn(minimum, maximum)
     }
 
@@ -332,13 +335,25 @@ internal object ScreenDark {
     /**
      * Asks the display back on, with one second try after a failed first ask.
      * The caller hands the still-off display to the next attempt and keeps the
-     * persistent recovery record when this returns false.
+     * persistent recovery record when this returns false. An exception from
+     * [sleep] (including [InterruptedException]) is logged and does not skip
+     * the retry; an interrupt is restored afterwards.
      */
     fun bringBack(on: () -> Boolean, sleep: (Long) -> Unit, log: (String) -> Unit): Boolean {
         if (on()) return true
         log("relight: the display didn't come back; retrying")
-        sleep(POWER_CYCLE_MS)
-        return on()
+        var interrupted = false
+        try {
+            sleep(POWER_CYCLE_MS)
+        } catch (t: Throwable) {
+            if (t is InterruptedException) interrupted = true
+            log("relight: retry wait: $t")
+        }
+        return try {
+            on()
+        } finally {
+            if (interrupted) Thread.currentThread().interrupt()
+        }
     }
 
     /**
@@ -552,9 +567,12 @@ internal object ScreenDark {
 
         /**
          * The last step: the display's power off, [POWER_CYCLE_MS], and on
-         * again when [powerCycleAllowed] says the proofs are there. Power-on is
-         * sent even when power-off failed or threw. Still dark afterwards is
-         * logged and given up on.
+         * again when [powerCycleAllowed] says the proofs are there. A clean
+         * false from power-off means the display was never turned off, so
+         * power-on is skipped; if power-off succeeded or threw, power-on
+         * always runs in the finally block. A failed or throwing power-on
+         * returns at once without polling. Still dark afterwards is logged and
+         * given up on.
          */
         private fun cycle(): Boolean {
             if (!ScreenDark.powerCycleAllowed(sdk, wasWay, backlightLitBefore)) {
@@ -562,23 +580,41 @@ internal object ScreenDark {
                 return false
             }
             log("relight: power cycle: off, " + ScreenDark.POWER_CYCLE_MS + " ms, on")
-            var down = false
+            var needsPowerOn = false
+            var up: Boolean? = null
             try {
-                down = try {
+                val down = try {
                     power(false)
                 } catch (t: Throwable) {
+                    needsPowerOn = true
                     log("relight: power off: $t")
-                    false
+                    null
                 }
-                if (down) sleep(ScreenDark.POWER_CYCLE_MS)
-            } catch (t: Throwable) {
-                log("relight: power cycle: $t")
+                if (down == false) {
+                    log("relight: power off didn't take: giving up" + nodeValues())
+                    return false
+                }
+                needsPowerOn = true
+                if (down == true) {
+                    try {
+                        sleep(ScreenDark.POWER_CYCLE_MS)
+                    } catch (t: Throwable) {
+                        log("relight: power cycle: $t")
+                    }
+                }
             } finally {
-                try {
-                    power(true)
-                } catch (t: Throwable) {
-                    log("relight: power on: $t")
+                if (needsPowerOn) {
+                    up = try {
+                        power(true)
+                    } catch (t: Throwable) {
+                        log("relight: power on: $t")
+                        null
+                    }
                 }
+            }
+            if (up != true) {
+                if (up == false) log("relight: power on didn't take: giving up" + nodeValues())
+                return false
             }
             return when (awaitLit()) {
                 true -> {

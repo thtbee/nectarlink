@@ -43,7 +43,11 @@ change things that need a step from you, and its notes say so.
 - **The phone app no longer closes when a Bluetooth link drops as it opens.** If the PC's end
   of a Bluetooth link closed right as the phone set it up, the app closed
   ([#1498](https://github.com/thtbee/nectarlink/issues/1498)).
-- **The screen comes back at its brightness on ColorOS after Turn phone screen off.** On ColorOS phones whose brightness uses the panel's own range, the screen could come back stuck at its dimmest until you moved the slider. Thanks to [@CeChang256](https://github.com/CeChang256) ([#1501](https://github.com/thtbee/nectarlink/pull/1501), [#1314](https://github.com/thtbee/nectarlink/issues/1314)).
+- **The screen comes back at its brightness on ColorOS after Turn phone screen off.** On ColorOS
+  phones whose brightness uses the panel's own range, the screen could come back stuck at its
+  dimmest until you moved the slider. Thanks to [@CeChang256](https://github.com/CeChang256)
+  ([#1501](https://github.com/thtbee/nectarlink/pull/1501),
+  [#1314](https://github.com/thtbee/nectarlink/issues/1314)).
 - **Folder sync updates files on the phone again.** On some phones a file the PC changed never
   reached the phone, and sync kept retrying it with "can't put the copy in place". The phone now
   replaces the file that's there

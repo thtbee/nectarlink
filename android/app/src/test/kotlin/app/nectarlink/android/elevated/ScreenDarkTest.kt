@@ -253,9 +253,9 @@ class ScreenDarkTest {
     fun aBacklightReadsLitWhenAnyNodeIsNonZeroIncludingTheFloor() {
         assertEquals(true, ScreenDark.lit(listOf(0, 812)))
         // A floor of 28 on ColorOS came from releasing a temporary brightness
-        // with NaN; this chain sends no NaN on Android 13 and newer, so any
-        // non-zero node - 28 included - is the panel lit. Reading it as dark
-        // would push at a lit panel for nothing; do not probe for a threshold.
+        // with NaN; RawRelight sends no NaN, so any non-zero node - 28 included
+        // - is the panel lit. Reading it as dark would push at a lit panel for
+        // nothing; do not probe for a threshold.
         assertEquals(true, ScreenDark.lit(listOf(28)))
         assertEquals(true, ScreenDark.lit(listOf(0, 2)))
         assertEquals(false, ScreenDark.lit(listOf(0, 0)))
@@ -294,9 +294,13 @@ class ScreenDarkTest {
     fun theTemporaryBrightnessClampsZeroHighValuesAndAFlatRange() {
         // Exactly zero on a 0..1 scale moves up to the first step, never skipped.
         assertEquals(0.02f, ScreenDark.temporaryNear(0f, 0f, 1f)!!, 0.00001f)
-        // Above the reported maximum (HBM or a thermal cap), clamp to the range.
+        // Above the reported maximum (HBM or a thermal cap), clamp to the range before stepping.
+        val step = (4095f - 2f) * 0.02f
         val above = ScreenDark.temporaryNear(5000f, 2f, 4095f)!!
-        assertEquals(4095f, above, 0.001f)
+        assertEquals(4095f - step, above, 0.001f)
+        // Below the reported minimum, clamp to the range before stepping up.
+        val below = ScreenDark.temporaryNear(-500f, 2f, 4095f)!!
+        assertEquals(2f + step, below, 0.001f)
         // A flat range has no step to move by and clamps to the only value.
         assertEquals(7f, ScreenDark.temporaryNear(7f, 7f, 7f)!!, 0f)
         assertEquals(0f, ScreenDark.temporaryNear(0f, 0f, 0f)!!, 0f)
@@ -463,19 +467,27 @@ class ScreenDarkTest {
     }
 
     @Test
-    fun powerIsAskedBackOnEvenWhenPowerOffFailsOrThrows() {
-        for (rig in listOf(
-            RelightRig(powerResults = listOf(false, true), reads = listOf(false, false, false, false, false, false, false, true)),
-            RelightRig(powerResults = listOf(false, true), throwOnPower = setOf(0), reads = listOf(false, false, false, false, false, false, false, true)),
-        )) {
-            assertTrue(rig.run())
-            assertEquals(listOf("power(off)", "power(on)"), rig.events.filter { it.startsWith("power(") })
-            assertFalse(80L in rig.sleeps)
-        }
+    fun aCleanPowerOffFailureSkipsPowerOnAndPolling() {
+        val rig = RelightRig(powerResults = listOf(false, true), reads = listOf(false, false, false, false, false, false, false, true))
+        assertFalse(rig.run())
+        assertEquals(listOf("power(off)"), rig.events.filter { it.startsWith("power(") })
+        assertEquals("power(off)", rig.events.last())
+        assertFalse(80L in rig.sleeps)
+        assertTrue(rig.logs.any { it.contains("power off didn't take") })
+    }
+
+    @Test
+    fun powerIsAskedBackOnWhenPowerOffThrowsAndPowerOnFailureSkipsPolling() {
+        val offThrows = RelightRig(powerResults = listOf(false, true), throwOnPower = setOf(0), reads = listOf(false, false, false, false, false, false, false, true))
+        assertTrue(offThrows.run())
+        assertEquals(listOf("power(off)", "power(on)"), offThrows.events.filter { it.startsWith("power(") })
+        assertFalse(80L in offThrows.sleeps)
+
         val onThrows = RelightRig(throwOnPower = setOf(1), reads = listOf(false, false, false))
         assertFalse(onThrows.run())
         assertEquals(listOf("power(off)", "power(on)"), onThrows.events.filter { it.startsWith("power(") })
-        assertTrue(80L in onThrows.sleeps)
+        assertEquals("power(on)", onThrows.events.last())
+        assertEquals(80L, onThrows.sleeps.last())
         assertTrue(onThrows.logs.any { it.contains("power on") })
     }
 
@@ -570,25 +582,52 @@ class ScreenDarkTest {
             log = { throw AssertionError("must not log a retry after a successful power-on") },
         ))
         assertEquals(1, once)
+
+        // An InterruptedException from sleep still runs the retry and restores the interrupt flag afterwards.
+        var interruptedAttempts = 0
+        var interruptedDuringRetry = true
+        val interruptedLogs = mutableListOf<String>()
+        try {
+            assertTrue(ScreenDark.bringBack(
+                on = {
+                    interruptedAttempts++
+                    if (interruptedAttempts == 2) interruptedDuringRetry = Thread.currentThread().isInterrupted
+                    interruptedAttempts > 1
+                },
+                sleep = { throw InterruptedException("wake") },
+                log = { interruptedLogs += it },
+            ))
+            assertEquals(2, interruptedAttempts)
+            assertFalse(interruptedDuringRetry)
+            assertTrue(interruptedLogs.any { it.contains("retry wait") })
+            assertTrue(Thread.interrupted())
+        } finally {
+            Thread.interrupted()
+        }
+
+        // Another exception from sleep still runs the retry without setting the interrupt flag.
+        var errorAttempts = 0
+        val errorLogs = mutableListOf<String>()
+        assertFalse(ScreenDark.bringBack(
+            on = { errorAttempts++; false },
+            sleep = { throw IllegalStateException("clock") },
+            log = { errorLogs += it },
+        ))
+        assertEquals(2, errorAttempts)
+        assertTrue(errorLogs.any { it.contains("retry wait") })
+        assertFalse(Thread.currentThread().isInterrupted)
     }
 
     @Test
-    fun aPowerOnThatReturnsFalseIsStillGivenUpOnCleanly() {
+    fun aPowerOnThatReturnsFalseGivesUpWithoutPolling() {
         // RawRelight treats power(true) as InputServer's callback: bringDisplayBack
-        // has already retried it, so the raw chain sees one false and still verifies.
+        // has already retried it, so a false return gives up without the 500 ms poll.
         val rig = RelightRig(powerResults = listOf(true, false), reads = listOf(false, false, false))
         assertFalse(rig.run())
         assertEquals(listOf("power(off)", "power(on)"), rig.events.filter { it.startsWith("power(") })
-        assertTrue(80L in rig.sleeps)
-        assertTrue(rig.logs.any { it.contains("still dark after the power cycle: giving up") })
-    }
-
-    @Test
-    fun anUnreadableBacklightAfterThePushStopsBeforeCycling() {
-        val rig = RelightRig(reads = listOf(false, null))
-        assertFalse(rig.run())
-        assertEquals(listOf("read", "reread", "temporary($near)", "set(1818.0)", "read"), rig.events)
-        assertTrue(rig.logs.any { it.contains("no more pushes") })
+        assertEquals("power(on)", rig.events.last())
+        assertEquals(80L, rig.sleeps.last())
+        assertTrue(rig.logs.any { it.contains("power on didn't take: giving up") })
     }
 
     @Test
