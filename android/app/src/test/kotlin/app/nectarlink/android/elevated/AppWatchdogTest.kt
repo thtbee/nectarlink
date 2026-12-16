@@ -387,6 +387,46 @@ class AppWatchdogTest {
         assertTrue(AppWatchdog.isPackageForceStopped(uninstalled))
 
         assertFalse(AppWatchdog.isPackageForceStopped("Unable to find package: app.nectarlink"))
+
+        val withEarlierUserZeroSections = """
+            Preferred Activities:
+              User 0:
+                app.nectarlink/.ui.MainActivity
+            Domain verification status:
+              User 0:
+                Verification link handling allowed: false
+                Selection state:
+                  Disabled:
+                    nectarlink.org
+            Packages:
+              Package [app.nectarlink] (abc123):
+                appId=10312
+                User 0: ceDataInode=42 deDataInode=43 installed=true hidden=false stopped=true notLaunched=false enabled=0
+        """.trimIndent()
+        assertTrue(AppWatchdog.isPackageForceStopped(withEarlierUserZeroSections))
+
+        val withEarlierUserZeroNotStopped = withEarlierUserZeroSections.replace("stopped=true", "stopped=false")
+        assertFalse(AppWatchdog.isPackageForceStopped(withEarlierUserZeroNotStopped))
+
+        // Synthetic snippet without a Packages: header still falls back cleanly and skips header-only User 0: lines.
+        val withoutPackagesHeader = """
+            Domain verification status:
+              User 0:
+                Verification link handling allowed: false
+              User 0: ceDataInode=42 installed=true stopped=true
+        """.trimIndent()
+        assertTrue(AppWatchdog.isPackageForceStopped(withoutPackagesHeader))
+
+        // An indented "  Packages:" sub-header in an earlier section is ignored in favour of top-level "Packages:".
+        val withIndentedPackagesSubheader = """
+            Domain verification status:
+              Packages:
+                User 0: stopped=false
+            Packages:
+              Package [app.nectarlink] (abc123):
+                User 0: ceDataInode=42 installed=true stopped=true
+        """.trimIndent()
+        assertTrue(AppWatchdog.isPackageForceStopped(withIndentedPackagesSubheader))
     }
 
     @Test

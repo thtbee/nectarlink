@@ -96,16 +96,33 @@ internal object AppWatchdog {
         }
     }
 
+    private val WHITESPACE = Regex("\\s+")
+
     /**
      * Whether `dumpsys package <pkg>` shows User 0's package as force-stopped (`stopped=true`)
-     * or not installed (`installed=false`). Returns false if no User 0 state line is found.
+     * or not installed (`installed=false`). Skips earlier sections such as
+     * `Preferred Activities:` and `Domain verification status:` that also print `User 0:` headers.
+     * Returns false if no User 0 package-state line is found.
      */
     fun isPackageForceStopped(dumpsysPackageOutput: String): Boolean {
-        val userZero = dumpsysPackageOutput.lineSequence()
+        val afterPackages = dumpsysPackageOutput.lineSequence()
+            .dropWhile { it.trimEnd() != "Packages:" }
+            .drop(1)
+        val candidateLines = if (afterPackages.any()) {
+            dumpsysPackageOutput.lineSequence()
+                .dropWhile { it.trimEnd() != "Packages:" }
+                .drop(1)
+        } else {
+            dumpsysPackageOutput.lineSequence()
+        }
+        val tokens = candidateLines
             .map(String::trim)
-            .firstOrNull { it.startsWith("User 0:") }
+            .filter { it.startsWith("User 0:") }
+            .map { it.split(WHITESPACE) }
+            .firstOrNull { lineTokens ->
+                lineTokens.any { it.startsWith("stopped=") || it.startsWith("installed=") }
+            }
             ?: return false
-        val tokens = userZero.split(Regex("\\s+"))
         return "stopped=true" in tokens || "installed=false" in tokens
     }
 
