@@ -273,6 +273,8 @@
     <string name="settings_pc_media_notification_hint">Tampilkan yang sedang diputar di PC Anda pada notifikasi dan kontrol media ponsel. “Sedang diputar” di aplikasi dan widget tetap berfungsi saat dimatikan.</string>
     <string name="settings_volume_keys_control_pc">Tombol volume mengendalikan PC Anda</string>
     <string name="settings_volume_keys_control_pc_hint">Saat PC Anda memutar musik atau video, tombol volume ponsel mengubah volume PC.</string>
+    <string name="settings_pause_media_on_pc_sound_stop">Jeda saat suara berhenti diputar di PC</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">Jeda media yang sedang diputar di ponsel ini saat suaranya berhenti diputar di PC atau koneksi terputus, agar tidak terus berbunyi dari speaker ponsel.</string>
     <string name="settings_pc_sound_buffer">Buffer suara PC</string>
     <string name="settings_pc_sound_buffer_hint">Jika suara PC terputus-putus di Wi-Fi yang padat, buffer yang lebih besar membuatnya lebih mulus, dengan sedikit tambahan jeda.</string>
     <string name="settings_buffer_low">Rendah</string>

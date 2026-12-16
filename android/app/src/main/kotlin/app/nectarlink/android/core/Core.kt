@@ -121,6 +121,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         it.bufferMs = app.nectarlink.android.ui.Preferences.pcSoundBufferMs(context)
     }
 
+    /** Whether PC audio is currently playing through this phone's speaker ("Phone as speaker"). */
+    val isPcSpeakerPlaying: Boolean
+        get() = pcSpeakerPlayer.playing.value
+
     /** How much of the PC's sound to hold before playing it (#321). */
     fun setPcSoundBufferMs(ms: Int) {
         pcSpeakerPlayer.bufferMs = ms
@@ -866,6 +870,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 bluetoothLink.stop()
                 proximityMonitor?.stop()
                 proximityMonitor = null
+                MirrorService.stopCurrent(app.nectarlink.core.MirrorEndReason.STOPPED)
                 activeNode?.let { shutdownAndCloseNode(it) }
                 storage.stopWatching()
                 _state.value.devices.forEach { pcMedia.update(it.id, "", emptyList()) }
@@ -1277,6 +1282,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     pcSpeakerPlayer.stopForPc(event.id)
                     // A call heard on that PC is back on the phone now, not after QUIC gives up.
                     CallAudioService.linkLost(event.id)
+                    // Sound or screen shared with that PC stops at once on a link drop (#1445).
+                    MirrorService.linkLost(event.id)
                     if (_pcMirrorConfig.value?.pcId == event.id) {
                         _pcMirrorConfig.value = null
                     }

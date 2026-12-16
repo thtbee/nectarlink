@@ -244,6 +244,7 @@ internal enum class SettingRow(
     // Sound and media
     PC_MEDIA("sound.media", sec(SettingsSection.SOUND), R.string.settings_pc_media_notification, R.string.settings_pc_media_notification_hint),
     VOLUME_KEYS("sound.vol", sec(SettingsSection.SOUND), R.string.settings_volume_keys_control_pc, R.string.settings_volume_keys_control_pc_hint),
+    PAUSE_ON_PC_SOUND_STOP("sound.pauseOnStop", sec(SettingsSection.SOUND), R.string.settings_pause_media_on_pc_sound_stop, R.string.settings_pause_media_on_pc_sound_stop_hint),
     SOUND_BUFFER("sound.buffer", sec(SettingsSection.SOUND), R.string.settings_pc_sound_buffer, R.string.settings_pc_sound_buffer_hint),
     RING_SOUND("sound.ring", sec(SettingsSection.SOUND), R.string.settings_ring_sound, R.string.settings_ring_sound_picker),
 

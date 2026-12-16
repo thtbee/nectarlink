@@ -63,6 +63,12 @@ change things that need a step from you, and its notes say so.
   notice, and screenshots sent by **Copy screenshots to PC** aren't sent twice. Thanks to
   [@vchina0909-max](https://github.com/vchina0909-max) for the idea
   ([#1499](https://github.com/thtbee/nectarlink/issues/1499)).
+- **Pause phone media when its sound stops playing on the PC.** When your phone's sound stops
+  playing on the PC, whether you turn it off on the PC or the phone or the connection drops,
+  NectarLink pauses what was playing on the phone so it doesn't suddenly play from the phone's
+  speaker. Calls are left alone. You can turn this off in the phone's **Settings › Sound and media
+  › Pause when the sound stops playing on the PC** (on by default). Thanks to the report in
+  [#1445](https://github.com/thtbee/nectarlink/issues/1445).
 - **See your PC's webcam on your phone.** On a Linux PC with a webcam, the phone's **Webcam**
   screen now goes both ways: pick **PC → Phone** and tap **View PC webcam** to watch it over the
   same encrypted connection, at home or away. The PC asks the first time, and **Share PC webcam to

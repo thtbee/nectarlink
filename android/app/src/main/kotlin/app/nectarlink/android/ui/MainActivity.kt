@@ -1222,6 +1222,7 @@ private fun App(
                     val showNowPlaying by preferences.showNowPlaying.collectAsStateWithLifecycle()
                     val pcMediaNotification by preferences.pcMediaNotification.collectAsStateWithLifecycle()
                     val volumeKeysControlPc by preferences.volumeKeysControlPc.collectAsStateWithLifecycle()
+                    val pauseMediaOnPcSoundStop by preferences.pauseMediaOnPcSoundStop.collectAsStateWithLifecycle()
                     val pcSoundBufferMs by preferences.pcSoundBufferMs.collectAsStateWithLifecycle()
                     val quietWhileUsingPc by preferences.quietWhileUsingPc.collectAsStateWithLifecycle()
                     val hideFromRecents by preferences.hideFromRecents.collectAsStateWithLifecycle()
@@ -1539,6 +1540,8 @@ private fun App(
                                     onSetPcMediaNotification = preferences::updatePcMediaNotification,
                                     volumeKeysControlPc = volumeKeysControlPc,
                                     onSetVolumeKeysControlPc = preferences::updateVolumeKeysControlPc,
+                                    pauseMediaOnPcSoundStop = pauseMediaOnPcSoundStop,
+                                    onSetPauseMediaOnPcSoundStop = preferences::updatePauseMediaOnPcSoundStop,
                                     pcSoundBufferMs = pcSoundBufferMs,
                                     onSetPcSoundBufferMs = preferences::updatePcSoundBufferMs,
                                     quietWhileUsingPc = quietWhileUsingPc,

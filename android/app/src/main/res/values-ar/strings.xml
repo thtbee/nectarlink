@@ -424,6 +424,8 @@
     <string name="settings_pc_media_notification_hint">اعرض ما يُشغَّل على الكمبيوتر في إشعارات هاتفك وعناصر التحكم في الوسائط. تظل بطاقة قيد التشغيل الآن في التطبيق والأدوات تعمل عند إيقافه.</string>
     <string name="settings_volume_keys_control_pc">أزرار مستوى الصوت تتحكم في الكمبيوتر</string>
     <string name="settings_volume_keys_control_pc_hint">أثناء تشغيل الكمبيوتر للموسيقى أو الفيديو، تغيّر أزرار مستوى الصوت في هاتفك مستوى صوت الكمبيوتر.</string>
+    <string name="settings_pause_media_on_pc_sound_stop">إيقاف التشغيل مؤقتًا عند توقف الصوت على الكمبيوتر</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">يوقف ما يعمل على هذا الهاتف مؤقتًا عند توقف تشغيل صوته على الكمبيوتر أو انقطاع الاتصال، حتى لا يستمر التشغيل من مكبّر صوت الهاتف.</string>
     <string name="settings_pc_sound_buffer">المخزن المؤقت لصوت الكمبيوتر</string>
     <string name="settings_pc_sound_buffer_hint">إذا تقطّع صوت الكمبيوتر على شبكة Wi-Fi مزدحمة، فإن مخزنًا مؤقتًا أكبر يجعله أكثر سلاسة، مع تأخير أكبر قليلاً.</string>
     <string name="settings_buffer_low">منخفض</string>

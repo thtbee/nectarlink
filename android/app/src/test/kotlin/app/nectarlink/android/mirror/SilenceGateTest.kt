@@ -29,10 +29,14 @@ class SilenceGateTest {
     fun sound_is_sent_then_half_a_second_of_silence_after_it_then_nothing() {
         val gate = SilenceGate()
         assertTrue(gate.shouldSend(sound))
+        assertTrue(gate.lastPacketAudible)
         val sent = (1..200).count { gate.shouldSend(silent) }
+        assertFalse(gate.lastPacketAudible)
         assertEquals(SilenceGate.TAIL_PACKETS, sent)
         assertTrue("sound coming back goes out at once", gate.shouldSend(sound))
+        assertTrue(gate.lastPacketAudible)
         assertTrue("and its tail starts again", gate.shouldSend(silent))
+        assertFalse(gate.lastPacketAudible)
     }
 
     @Test

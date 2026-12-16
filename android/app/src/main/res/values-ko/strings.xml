@@ -415,6 +415,8 @@
     <string name="settings_pc_media_notification_hint">PC에서 재생 중인 미디어를 휴대폰의 알림과 미디어 컨트롤에 표시합니다. 꺼도 앱의 지금 재생 중과 위젯은 계속 작동합니다.</string>
     <string name="settings_volume_keys_control_pc">음량 버튼으로 PC 제어</string>
     <string name="settings_volume_keys_control_pc_hint">PC에서 음악이나 동영상을 재생하는 동안 휴대폰의 음량 버튼으로 PC 음량을 조절합니다.</string>
+    <string name="settings_pause_media_on_pc_sound_stop">PC에서 소리 재생이 멈추면 일시정지</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">휴대폰 소리가 PC에서 더 이상 재생되지 않거나 연결이 끊기면 재생 중인 미디어를 일시정지해 휴대폰 스피커로 갑자기 나오지 않게 합니다.</string>
     <string name="settings_pc_sound_buffer">PC 소리 버퍼</string>
     <string name="settings_pc_sound_buffer_hint">Wi-Fi가 혼잡해 PC 소리가 끊기면 버퍼를 크게 하세요. 지연은 조금 늘어나지만 소리가 부드러워집니다.</string>
     <string name="settings_buffer_low">낮음</string>

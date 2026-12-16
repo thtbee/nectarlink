@@ -443,6 +443,13 @@ private fun SoundPage(env: SettingsEnv) {
             enabled = env.pcMediaNotification,
             onCheckedChange = env.onSetVolumeKeysControlPc,
         )
+        SwitchRow(
+            key = SettingRow.PAUSE_ON_PC_SOUND_STOP.key,
+            title = stringResource(R.string.settings_pause_media_on_pc_sound_stop),
+            hint = stringResource(R.string.settings_pause_media_on_pc_sound_stop_hint),
+            checked = env.pauseMediaOnPcSoundStop,
+            onCheckedChange = env.onSetPauseMediaOnPcSoundStop,
+        )
         // #321: more buffer survives a busy Wi-Fi, less is closer to live.
         SegmentRow(
             key = SettingRow.SOUND_BUFFER.key,

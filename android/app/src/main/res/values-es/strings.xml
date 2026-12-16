@@ -423,6 +423,8 @@
     <string name="settings_pc_media_notification_hint">Muestra lo que se reproduce en tu PC en las notificaciones y los controles multimedia del teléfono. «Reproduciendo» en la aplicación y los widgets siguen funcionando al desactivarlo.</string>
     <string name="settings_volume_keys_control_pc">Los botones de volumen controlan tu PC</string>
     <string name="settings_volume_keys_control_pc_hint">Mientras tu PC reproduce música o vídeo, los botones de volumen del teléfono cambian el volumen del PC.</string>
+    <string name="settings_pause_media_on_pc_sound_stop">Pausar cuando el sonido deje de reproducirse en el PC</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">Pausa lo que se esté reproduciendo en este teléfono cuando su sonido deje de sonar en el PC o se pierda la conexión, para que no siga sonando por el altavoz del teléfono.</string>
     <string name="settings_pc_sound_buffer">Búfer del sonido del PC</string>
     <string name="settings_pc_sound_buffer_hint">Si el sonido del PC se corta con una Wi-Fi saturada, un búfer mayor lo suaviza, con algo más de retraso.</string>
     <string name="settings_buffer_low">Bajo</string>

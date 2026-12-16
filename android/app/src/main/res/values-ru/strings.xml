@@ -413,6 +413,8 @@
     <string name="settings_pc_media_notification_hint">Показывает, что играет на ПК, в уведомлениях и элементах управления медиа на телефоне. «Сейчас играет» в приложении и виджеты продолжат работать при отключении.</string>
     <string name="settings_volume_keys_control_pc">Кнопки громкости управляют ПК</string>
     <string name="settings_volume_keys_control_pc_hint">Пока на ПК играет музыка или видео, кнопки громкости телефона меняют громкость ПК.</string>
+    <string name="settings_pause_media_on_pc_sound_stop">Ставить на паузу, когда звук перестаёт играть на ПК</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">Ставит на паузу воспроизведение на телефоне, когда его звук перестаёт играть на ПК или связь обрывается, чтобы звук не заиграл из динамика телефона.</string>
     <string name="settings_pc_sound_buffer">Буфер звука с ПК</string>
     <string name="settings_pc_sound_buffer_hint">Если звук с ПК прерывается в загруженной Wi-Fi, больший буфер сгладит его ценой небольшой задержки.</string>
     <string name="settings_buffer_low">Низкий</string>

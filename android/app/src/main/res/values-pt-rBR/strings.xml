@@ -417,6 +417,8 @@
     <string name="settings_pc_media_notification_hint">Mostra o que está tocando no seu PC nas notificações e nos controles de mídia do celular. “Tocando agora” no app e os widgets continuam funcionando quando desativado.</string>
     <string name="settings_volume_keys_control_pc">Botões de volume controlam o PC</string>
     <string name="settings_volume_keys_control_pc_hint">Enquanto o PC toca música ou vídeo, os botões de volume do celular mudam o volume do PC.</string>
+    <string name="settings_pause_media_on_pc_sound_stop">Pausar quando o som parar de tocar no PC</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">Pausa o que estiver tocando neste celular quando o som parar de tocar no PC ou a conexão cair, para não continuar tocando no alto-falante do celular.</string>
     <string name="settings_pc_sound_buffer">Buffer do som do PC</string>
     <string name="settings_pc_sound_buffer_hint">Se o som do PC falha numa Wi-Fi congestionada, um buffer maior o suaviza, com um pouco mais de atraso.</string>
     <string name="settings_buffer_low">Baixo</string>

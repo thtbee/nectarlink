@@ -122,6 +122,7 @@ To hear what your phone plays (music, videos, app sounds) through your PC's spea
 - The sound goes compressed (Opus), about 16 KB/s instead of 190 KB/s, when both apps are 0.1.7 or later and the phone runs Android 10 or later. That keeps it smooth over a slow connection or the relay. With an older app on either side, it goes uncompressed as before.
 - On Linux, the PC plays it with `pacat`, `pw-play` or `aplay` (in `pulseaudio-utils`, `pipewire-bin` or `alsa-utils`). With none of them, the PC says so and stops, rather than leave the phone sharing into nothing.
 - Your phone goes quiet while its sound plays on the PC. Without `Elevated` it turns its media volume down to 0 and back up when you turn this off (if you turned the volume up yourself meanwhile, yours stays).
+- When your phone's sound stops playing on the PC (turned off on the PC or the phone, or if the connection drops), NectarLink pauses media that was playing on the phone so it doesn't suddenly play from the phone's speaker, like unplugging headphones. Calls are not paused. Turn off **Pause when the sound stops playing on the PC** in the phone's **Settings › Sound and media** to let playback continue on the phone instead.
 - Use **Volume** next to **Stop** in the phone's sharing banner to change the PC playback level. The chevron folds the slider, and the banner follows the PC's **Phone sound volume** slider and Android's cast volume.
 - Opening the phone's mirror window takes over, since that brings the sound with the picture. Turn it off on the PC, or tap **Stop** on the phone.
 
@@ -152,6 +153,7 @@ Use your phone's microphone to record voice notes, interviews, or meeting memos 
 ## What the Options Do
 
 - **Stream PC audio to phone** (`Settings › Sound and media` on PC, default: **Off**): Streams real-time Windows system audio to your connected phone.
+- **Pause when the sound stops playing on the PC** (`Settings › Sound and media` on phone, default: **On**): Pauses media playing on your phone when its sound stops playing on the PC or the connection drops, so it doesn't keep playing from the phone's speaker. Calls are not paused.
 - **Mute this PC while a phone plays its sound** (`Settings › Sound and media` on PC, Windows and Linux, default: **On**): Mutes the PC's speakers while a phone plays its sound and puts them back afterwards. On Linux it applies to **Play on phone** and **Sound on phone**, not to **Phone as speaker**.
 - **Media during calls** (`Settings › Calls` on PC, default: **Pause**): Pauses PC media, lowers this PC's volume, or does nothing while your phone rings or is in a call, and puts it back when the call ends. **Not for calls my phone keeps quiet** (default: **On**) leaves it alone while a call rings that Do Not Disturb, vibrate or silent keeps quiet on the phone.
 - **Phone as microphone** (`Settings › Sound and media` on PC): **Start** asks the phone for its microphone. **Output** picks where its sound plays: a virtual audio cable's input (picked by itself when there is one), or speakers to listen in.

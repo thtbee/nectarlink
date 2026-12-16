@@ -426,6 +426,8 @@
     <string name="settings_pc_media_notification_hint">Показує, що грає на ПК, у сповіщеннях і елементах керування медіа на телефоні. «Зараз грає» в застосунку та віджети продовжать працювати, якщо вимкнути.</string>
     <string name="settings_volume_keys_control_pc">Кнопки гучності керують ПК</string>
     <string name="settings_volume_keys_control_pc_hint">Поки на ПК грає музика чи відео, кнопки гучності телефона змінюють гучність ПК.</string>
+    <string name="settings_pause_media_on_pc_sound_stop">Ставити на паузу, коли звук припиняє грати на ПК</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">Ставить на паузу відтворення на телефоні, коли його звук припиняє грати на ПК або зникає зв\'язок, щоб звук не продовжував грати з динаміка телефона.</string>
     <string name="settings_pc_sound_buffer">Буфер звуку ПК</string>
     <string name="settings_pc_sound_buffer_hint">Якщо звук ПК переривається в завантаженій мережі Wi-Fi, більший буфер згладить його ціною трохи більшої затримки.</string>
     <string name="settings_buffer_low">Низький</string>

@@ -402,6 +402,8 @@
     <string name="settings_pc_media_notification_hint">在手機的通知和媒體控制中顯示電腦正在播放的內容。關閉後，應用程式內的「正在播放」和小工具仍可正常使用。</string>
     <string name="settings_volume_keys_control_pc">音量鍵控制電腦</string>
     <string name="settings_volume_keys_control_pc_hint">電腦播放音樂或影片時，手機的音量鍵會調整電腦的音量。</string>
+    <string name="settings_pause_media_on_pc_sound_stop">聲音停止在電腦上播放時暫停</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">手機聲音停止在電腦上播放或連線中斷時，暫停手機上正在播放的媒體，避免突然從手機揚聲器播放出來。</string>
     <string name="settings_pc_sound_buffer">電腦聲音緩衝</string>
     <string name="settings_pc_sound_buffer_hint">如果 Wi-Fi 壅塞時電腦的聲音斷斷續續，增加緩衝可以讓它更流暢，但延遲會稍長一些。</string>
     <string name="settings_buffer_low">低</string>

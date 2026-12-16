@@ -427,6 +427,8 @@
     <string name="settings_pc_media_notification_hint">Show what\'s playing on your PC in your phone\'s notifications and media controls. Now playing in the app and widgets still work when off.</string>
     <string name="settings_volume_keys_control_pc">Volume buttons control your PC</string>
     <string name="settings_volume_keys_control_pc_hint">While your PC plays music or video, your phone\'s volume buttons change the PC\'s volume.</string>
+    <string name="settings_pause_media_on_pc_sound_stop">Pause when the sound stops playing on the PC</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">Pause what\'s playing on this phone when its sound stops playing on the PC or the connection drops, so it doesn\'t keep playing from the phone\'s speaker.</string>
     <string name="settings_pc_sound_buffer">PC sound buffer</string>
     <string name="settings_pc_sound_buffer_hint">If the PC\'s sound skips on a busy Wi-Fi, a bigger buffer smooths it out, with a little more delay.</string>
     <string name="settings_buffer_low">Low</string>
