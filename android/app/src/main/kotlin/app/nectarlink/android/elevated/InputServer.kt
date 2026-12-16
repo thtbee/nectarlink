@@ -1406,7 +1406,7 @@ object InputServer {
         if (current == ScreenDark.Way.DISPLAY) {
             // A mirror of the screen opened while its display was off for app windows.
             System.err.println("the phone's screen is mirrored now: its display goes back on, dark another way")
-            requestDisplayPower(true)
+            if (!bringDisplayBack()) return
         }
         if (current == null) backlightLitBefore = backlightLit()
         darkWay = null
@@ -1589,20 +1589,46 @@ object InputServer {
     }
 
     /**
+     * The whole display asked to come back, once more after a failed try
+     * ([ScreenDark.bringBack]); a second failure hands the still-off display to
+     * the next screen-on attempt and keeps its recovery record. Under [panelLock].
+     */
+    private fun bringDisplayBack(): Boolean {
+        val back = ScreenDark.bringBack(
+            on = { requestDisplayPower(true) },
+            sleep = { Thread.sleep(it) },
+            log = { System.err.println(it) },
+        )
+        if (back) return true
+        handOffDisplayOff()
+        return false
+    }
+
+    /**
      * The screen back on the way it went dark, and the panel too either way.
      * Then, when it was turned dark and is to be lit ([relight]) and the phone
      * is awake, its brightness is pushed to the panel again ([pushBrightnessAgain]): Android
      * never saw a panel turned off on its own, so the panel came back with its
      * backlight still at 0 until the brightness slider moved (#1314, ColorOS
-     * 16). Under [panelLock].
+     * 16). A whole display that doesn't come back is asked once more; if it
+     * still doesn't, the off state is kept for the next attempt. Under [panelLock].
      */
     private fun screenOn(relight: Boolean) {
-        val current = darkWay
+        val wasWay = darkWay
         darkWay = null
         heldDark = false
         stopPickupWatch()
         val panel = setPanelPowerMode(true)
-        val display = current == ScreenDark.Way.DISPLAY && requestDisplayPower(true)
+        var display = false
+        if (wasWay == ScreenDark.Way.DISPLAY) {
+            display = bringDisplayBack()
+            if (!display) {
+                // The display is still off: restoring the backlight or writing
+                // the setting here is skipped, because neither reaches a panel
+                // that has no display.
+                return
+            }
+        }
         // Any node turned off is put back, whichever way the screen went dark.
         val light = runCatching { backlight.restore() }.getOrDefault(false)
         val saved = savedBrightness
@@ -1620,33 +1646,79 @@ object InputServer {
             else -> null
         }
         System.err.println(if (how != null) "screen on through ${ScreenDark.label(how)}" else "can't turn the phone's screen on")
-        // Back on: nothing left for a helper after this one to light.
-        dropDarkRecord()
-        if (!relight) return
-        if (phoneInteractive?.invoke() == false) {
-            System.err.println("the phone isn't awake: its brightness is left as it is")
+        if (!relight) {
+            dropDarkRecord()
+            clearBrightnessSnapshots()
             return
         }
-        if (pushBrightnessAgain()) System.err.println("pushed the screen's brightness to the panel again")
+        if (phoneInteractive?.invoke() == false) {
+            System.err.println("the phone isn't awake: its brightness is left as it is")
+            dropDarkRecord()
+            clearBrightnessSnapshots()
+            return
+        }
+        pushBrightnessAgain(wasWay)
+        // Keep the record until the screen is really back: a failed power-on
+        // during the push leaves it for the next helper.
+        if (!displayTurnedOff) {
+            dropDarkRecord()
+            clearBrightnessSnapshots()
+        }
+    }
+
+    /** Forgets the brightness and backlight readings taken before the screen went dark; they are only for the relight when it comes back. */
+    private fun clearBrightnessSnapshots() {
+        backlightLitBefore = null
     }
 
     /**
-     * The screen's brightness sent to its panel again, without touching the
-     * display's power, so a mirror keeps moving (#683). Android sends a
-     * brightness only when it changes, so a temporary one a step away
-     * ([ScreenDark.nudge]) is held for a moment, as the brightness slider does
-     * while it's dragged, then let go: the screen's own brightness, set or
-     * adaptive, comes back and reaches the panel. Nothing is saved and
-     * adaptive brightness learns nothing from it.
-     *
-     * A nudge let go is no promise the panel lit: on ColorOS 16 the backlight
-     * stayed at 0 after it (#1314). So a backlight that read lit before the
-     * screen went dark is read back, and when it's still at 0 the display's
-     * power is cycled, so Android sends its brightness down afresh. Still dark
-     * after that, it's logged and left. False when nothing could be done or the
-     * backlight still reads 0.
+     * Pushes the brightness again on the path the display's own scale selects:
+     * BrightnessInfo maximum above 1.5 on Android 13 and newer goes through
+     * [ScreenDark.RawRelight]; Android 12 and older and a 0..1 or unreadable
+     * range keep the legacy nudge path unchanged.
      */
-    private fun pushBrightnessAgain(): Boolean {
+    private fun pushBrightnessAgain(wasWay: ScreenDark.Way?) {
+        val sdk = android.os.Build.VERSION.SDK_INT
+        val reading = if (sdk >= 33) brightnessInfo(android.view.Display.DEFAULT_DISPLAY) else null
+        if (!ScreenDark.usesRawScale(sdk, reading?.maximum)) {
+            if (pushBrightnessAgainLegacy()) System.err.println("pushed the screen's brightness to the panel again")
+            return
+        }
+        pushBrightnessAgainRaw(wasWay)
+    }
+
+    /**
+     * The raw-scale relight: settle, read the panel, temporary brightness A,
+     * equal-value setBrightness B, poll for lit, then the proven power cycle.
+     * [ScreenDark.RawRelight] has the chain and why each step is what it is.
+     * Its power callback goes through [bringDisplayBack], so a failed on is
+     * retried and, if it still fails, leaves the display handed off with its
+     * persistent recovery record. [wasWay] is how the screen went dark.
+     */
+    private fun pushBrightnessAgainRaw(wasWay: ScreenDark.Way?) {
+        val display = android.view.Display.DEFAULT_DISPLAY
+        ScreenDark.RawRelight(
+            sdk = android.os.Build.VERSION.SDK_INT,
+            backlightLitBefore = backlightLitBefore,
+            wasWay = wasWay,
+            probe = { backlightProbe() },
+            reread = { brightnessInfo(display) },
+            temporary = { value -> setTemporaryBrightness(display, value) },
+            hasSetBrightness = hasSetDisplayBrightness(),
+            setBrightness = { value -> setDisplayBrightness(display, value) },
+            power = { on -> if (on) bringDisplayBack() else requestDisplayPower(on) },
+            sleep = { Thread.sleep(it) },
+            log = { System.err.println(it) },
+        ).run()
+    }
+
+    /**
+     * The legacy 0..1 push, unchanged from main: nudge the temporary
+     * brightness and release it, then cycle the display's power when the
+     * backlight was seen lit before and reads dark now. Android 10 to 12 keep
+     * their own setTemporaryBrightness signatures through [ScreenDark.temporaryArgs].
+     */
+    private fun pushBrightnessAgainLegacy(): Boolean {
         var pushed = nudgeBrightness()
         var done = ScreenDark.Relight.NUDGE
         val before = backlightLitBefore
@@ -1675,9 +1747,97 @@ object InputServer {
         return pushed
     }
 
+    /**
+     * Leaves the whole display recorded off when a power-on failed: [displayTurnedOff]
+     * stays true and [darkWay] becomes DISPLAY, so the next [setDisplayPower] true
+     * (session end or disconnect, window wake) asks for it again. The on-disk
+     * recovery record is kept too, for a helper after this one if the process
+     * exits first. Under [panelLock].
+     */
+    private fun handOffDisplayOff() {
+        System.err.println("relight: the display wouldn't come back")
+        displayTurnedOff = true
+        darkWay = ScreenDark.Way.DISPLAY
+        keepDarkRecord(ScreenDark.Way.DISPLAY)
+    }
+
+    /**
+     * One look at the backlight nodes for a relight check: whether they read
+     * lit ([ScreenDark.lit]) and every node path with the value it read, for
+     * the log only. Null when the look itself fails. The same single
+     * backlight.nodes() look gives both, so the logged values are the ones
+     * the decision was made on.
+     */
+    private fun backlightProbe(): ScreenDark.NodeReading? =
+        runCatching {
+            val nodes = backlight.nodes()
+            ScreenDark.NodeReading(
+                lit = ScreenDark.lit(nodes.map { it.value }),
+                detail = nodes.takeIf { it.isNotEmpty() }
+                    ?.joinToString(", ") { "${it.dir}=${it.value}" },
+            )
+        }.getOrNull()
+
     /** Whether the backlight reads lit ([ScreenDark.lit]); null when no node could be read. */
-    private fun backlightLit(): Boolean? =
-        runCatching { ScreenDark.lit(backlight.nodes().map { it.value }) }.getOrNull()
+    private fun backlightLit(): Boolean? = backlightProbe()?.lit
+
+    /**
+     * The brightness BrightnessInfo reports for [display] now: its brightness
+     * and the range it is on. Null when it can't be read. This is the
+     * relight's only source for S; getBrightness is never used (on this
+     * ColorOS in automatic mode it returns a third value that would move the
+     * slider if written back).
+     */
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
+    private fun brightnessInfo(display: Int): ScreenDark.Reading? {
+        val manager = runCatching { displayManager() }.getOrNull() ?: return null
+        return runCatching {
+            val info = manager.javaClass.getMethod("getBrightnessInfo", Int::class.javaPrimitiveType).invoke(manager, display) ?: return null
+            val brightness = info.javaClass.getField("brightness").getFloat(info)
+            val minimum = runCatching { info.javaClass.getField("brightnessMinimum").getFloat(info) }.getOrDefault(0f)
+            val maximum = runCatching { info.javaClass.getField("brightnessMaximum").getFloat(info) }
+                .recoverCatching { info.javaClass.getField("brightnessMax").getFloat(info) }.getOrNull()
+            check(brightness.isFinite() && minimum.isFinite() && (maximum == null || maximum.isFinite()))
+            check(maximum == null || maximum >= minimum)
+            ScreenDark.Reading(brightness, minimum, maximum)
+        }.getOrNull()
+    }
+
+    /**
+     * Sets [display]'s brightness to [value] through the display manager's
+     * setBrightness; [value] is on the display's own scale (2..4095 here), not
+     * Android's 0..1. Throws when the method is missing or the call fails;
+     * [ScreenDark.RawRelight] catches it and logs the target and cause.
+     */
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
+    private fun setDisplayBrightness(display: Int, value: Float): Boolean {
+        val manager = displayManager()
+        manager.javaClass.getMethod("setBrightness", Int::class.javaPrimitiveType, Float::class.javaPrimitiveType)
+            .invoke(manager, display, value)
+        return true
+    }
+
+    /** Whether this release has IDisplayManager.setBrightness(int, float): some ROMs the relight meets don't. */
+    private fun hasSetDisplayBrightness(): Boolean = runCatching {
+        displayManager().javaClass.getMethod("setBrightness", Int::class.javaPrimitiveType, Float::class.javaPrimitiveType)
+        true
+    }.getOrDefault(false)
+
+    /**
+     * The relight's temporary brightness A: `IDisplayManager.setTemporaryBrightness(int, float)`
+     * on [display], on the same display-own scale as setBrightness and the
+     * brightness BrightnessInfo reports (raw 2..4095 on ColorOS 16, not 0..1).
+     * Throws when the method is missing or the call fails; [ScreenDark.RawRelight]
+     * catches it and logs the temporary value and cause. A is never let go
+     * with NaN: B's equal-value setBrightness clears the temporary layer instead.
+     */
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
+    private fun setTemporaryBrightness(display: Int, value: Float): Boolean {
+        val manager = displayManager()
+        manager.javaClass.getMethod("setTemporaryBrightness", Int::class.javaPrimitiveType, Float::class.javaPrimitiveType)
+            .invoke(manager, display, value)
+        return true
+    }
 
     /**
      * A temporary brightness a step away ([ScreenDark.nudge]) held for a moment,
