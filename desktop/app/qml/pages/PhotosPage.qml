@@ -183,12 +183,34 @@ Item {
         else
             photoMenu.openAt(source || page, x || 0, y || 0, entries, false)
     }
+    function viewerRotationTurns(ids) {
+        if (viewerIndex < 0 || !viewedItem || viewedItem.isVideo)
+            return 0
+        if (ids.length === 1 && ids[0] === viewedItem.id)
+            return stageImage.rotationTurns
+        return 0
+    }
+    function savePhotoIds(ids, folderUrl, rotationTurns) {
+        const turns = rotationTurns !== undefined ? rotationTurns : viewerRotationTurns(ids)
+        if (turns !== 0 && ids.length === 1)
+            Photos.saveRotated(ids[0], folderUrl, turns)
+        else
+            Photos.saveItems(ids, folderUrl)
+    }
+    function copyPhotoIds(ids) {
+        const turns = viewerRotationTurns(ids)
+        if (turns !== 0 && ids.length === 1)
+            Photos.copyRotated(ids[0], turns)
+        else
+            Photos.copyItems(ids)
+    }
+
     function photoMenuChosen(key) {
         const ids = page.menuIds
         switch (key) {
         case "open": Photos.openItem(ids[0]); break
-        case "copy": Photos.copyItems(ids); break
-        case "save": Photos.saveItems(ids, ""); break
+        case "copy": page.copyPhotoIds(ids); break
+        case "save": page.savePhotoIds(ids, ""); break
         case "move": moveSheet.ask(ids); break
         case "saveToFolder": saveToFolderPicker.ask(ids); break
         case "share": Photos.shareItems(ids); break
@@ -563,7 +585,27 @@ Item {
         onActivated: {
             page.confirmDelete = false
             page.confirmViewerDelete = false
-            Photos.copyItems(page.actionIds)
+            page.copyPhotoIds(page.actionIds)
+        }
+    }
+    Shortcut {
+        id: rotateLeftShortcut
+        sequences: ["Ctrl+L", "["]
+        enabled: page.photosActive && viewer.opened && stage.zoomable
+            && !page.actionDialogOpen && !ModalStack.top(page.Window.window)
+        onActivated: {
+            page.confirmViewerDelete = false
+            stageImage.rotateLeft()
+        }
+    }
+    Shortcut {
+        id: rotateRightShortcut
+        sequences: ["Ctrl+R", "]"]
+        enabled: page.photosActive && viewer.opened && stage.zoomable
+            && !page.actionDialogOpen && !ModalStack.top(page.Window.window)
+        onActivated: {
+            page.confirmViewerDelete = false
+            stageImage.rotateRight()
         }
     }
     Shortcut {
@@ -617,15 +659,17 @@ Item {
         id: saveToFolderPicker
         property var pendingIds: []
         property string phone: ""
+        property int pendingRotationTurns: 0
         function ask(ids) {
             pendingIds = ids.slice()
             phone = page.deviceId
+            pendingRotationTurns = page.viewerRotationTurns(pendingIds)
             open()
         }
         title: qsTr("Save to folder")
         onAccepted: {
             if (pendingIds.length > 0 && phone === page.deviceId) {
-                Photos.saveItems(pendingIds, selectedFolder.toString())
+                page.savePhotoIds(pendingIds, selectedFolder.toString(), pendingRotationTurns)
                 if (page.viewerIndex < 0)
                     page.clearSelection()
             }
@@ -1694,7 +1738,32 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(naturalWidth, viewerBar.width - 132)
 
+                ToolbarIconButton {
+                    id: viewerRotateLeft
+                    objectName: "viewerRotateLeft"
+                    visible: stage.zoomable
+                    iconPath: Icons.rotateLeft
+                    label: qsTr("Rotate left")
+                    onClicked: {
+                        page.confirmViewerDelete = false
+                        stageImage.rotateLeft()
+                    }
+                }
+
+                ToolbarIconButton {
+                    id: viewerRotateRight
+                    objectName: "viewerRotateRight"
+                    visible: stage.zoomable
+                    iconPath: Icons.rotateRight
+                    label: qsTr("Rotate right")
+                    onClicked: {
+                        page.confirmViewerDelete = false
+                        stageImage.rotateRight()
+                    }
+                }
+
                 Button {
+                    objectName: "viewerCopy"
                     visible: page.viewedItem !== null && (page.fileClipboard || !page.viewedItem.isVideo)
                     variant: "tonal"
                     size: "sm"
@@ -1703,7 +1772,7 @@ Item {
                     enabled: !Photos.saving
                     onClicked: {
                         page.confirmViewerDelete = false
-                        if (page.viewedItem) Photos.copyItems([page.viewedItem.id])
+                        if (page.viewedItem) page.copyPhotoIds([page.viewedItem.id])
                     }
                 }
 
@@ -1733,6 +1802,7 @@ Item {
                 }
 
                 Button {
+                    objectName: "viewerSave"
                     variant: "fill"
                     size: "sm"
                     iconPath: Icons.download
@@ -1741,7 +1811,7 @@ Item {
                     text: qsTr("Save")
                     onClicked: {
                         page.confirmViewerDelete = false
-                        if (page.viewedItem) Photos.saveItems([page.viewedItem.id], "")
+                        if (page.viewedItem) page.savePhotoIds([page.viewedItem.id], "")
                     }
                 }
 
@@ -1798,9 +1868,11 @@ Item {
             }
             readonly property bool zoomable: page.viewedItem !== null && !page.viewedItem.isVideo
 
-            // Zoom (#587), in ZoomImage: the wheel, a double click and dragging.
+            // Zoom (#587) and rotate (#1503), in ZoomImage: the wheel, a double click,
+            // dragging, and 90° turns.
             ZoomImage {
                 id: stageImage
+                objectName: "stageImage"
                 anchors.fill: parent
                 zoomable: stage.zoomable
                 // Each photo opens fitted.

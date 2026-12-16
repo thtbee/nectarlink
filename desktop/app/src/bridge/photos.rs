@@ -142,6 +142,9 @@ pub mod qobject {
         #[cxx_name = "copyItems"]
         fn copy_items(self: &Photos, ids: &QStringList);
         #[qinvokable]
+        #[cxx_name = "copyRotated"]
+        fn copy_rotated(self: &Photos, id: &QString, quarter_turns: i32);
+        #[qinvokable]
         #[cxx_name = "shareItems"]
         fn share_items(self: &Photos, ids: &QStringList);
         #[qinvokable]
@@ -150,6 +153,9 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "saveItems"]
         fn save_items(self: &Photos, ids: &QStringList, folder_url: &QString);
+        #[qinvokable]
+        #[cxx_name = "saveRotated"]
+        fn save_rotated(self: &Photos, id: &QString, folder_url: &QString, quarter_turns: i32);
         #[qinvokable]
         #[cxx_name = "moveItems"]
         fn move_items(self: &Photos, ids: &QStringList, phone: &QString) -> bool;
@@ -471,6 +477,10 @@ impl qobject::Photos {
         }
     }
 
+    pub fn copy_rotated(&self, id: &QString, quarter_turns: i32) {
+        photos::copy_rotated(String::from(id), quarter_turns);
+    }
+
     pub fn share_items(&self, ids: &QStringList) {
         let list: Vec<String> =
             QList::<QString>::from(ids).iter().map(String::from).filter(|id| !id.is_empty()).collect();
@@ -488,6 +498,11 @@ impl qobject::Photos {
             QList::<QString>::from(ids).iter().map(String::from).filter(|id| !id.is_empty()).collect();
         let folder = folder_from_url(folder_url);
         photos::save_items(list, folder);
+    }
+
+    pub fn save_rotated(&self, id: &QString, folder_url: &QString, quarter_turns: i32) {
+        let folder = folder_from_url(folder_url);
+        photos::save_rotated(String::from(id), folder, quarter_turns);
     }
 
     pub fn move_items(&self, ids: &QStringList, phone: &QString) -> bool {

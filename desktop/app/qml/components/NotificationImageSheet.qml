@@ -51,6 +51,7 @@ Sheet {
             clip: true
             Image {
                 id: previewImg
+                autoTransform: true
                 anchors.fill: parent
                 anchors.margins: 8
                 source: imagePreviewSheet.visible ? imagePreviewSheet.imageUrl : ""

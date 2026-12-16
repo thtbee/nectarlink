@@ -45,6 +45,12 @@ change things that need a step from you, and its notes say so.
   where it sits. Thanks to [@jed84](https://github.com/jed84) for the idea
   ([#1462](https://github.com/thtbee/nectarlink/issues/1462)).
 
+- **Rotate photos in the PC photo viewer.** The **Photos** viewer toolbar now has **Rotate left**
+  (`Ctrl+L` or `[`) and **Rotate right** (`Ctrl+R` or `]`) buttons to turn still photos in 90°
+  steps, keeping zoom and pan aligned and resetting when you move to another photo. Files on the
+  phone are never modified; saving or copying a rotated JPEG to the PC applies the rotation
+  losslessly through its EXIF orientation tag. Thanks to the report in
+  [#1503](https://github.com/thtbee/nectarlink/issues/1503).
 - **See your PC's webcam on your phone.** On a Linux PC with a webcam, the phone's **Webcam**
   screen now goes both ways: pick **PC → Phone** and tap **View PC webcam** to watch it over the
   same encrypted connection, at home or away. The PC asks the first time, and **Share PC webcam to

@@ -48,7 +48,7 @@ enum Intent {
     /// Opened in its default app (Windows Photos or video player).
     Open { item_id: Option<String> },
     /// Put on the clipboard; not kept in Downloads.
-    Copy { item_id: Option<String>, notify_ui: bool },
+    Copy { item_id: Option<String>, notify_ui: bool, rotation_quarter_turns: u8 },
     #[cfg(windows)]
     GalleryClipboard(ClipboardTransfer),
     /// Downloaded for the in-app viewer (moved into the gallery cache).
@@ -265,7 +265,9 @@ pub fn on_toast(key: &str, action: Option<&str>) {
     let intent = match action {
         None => Intent::Open { item_id: Some(photo_id.to_owned()) },
         Some(ACTION_SAVE) => Intent::ToastSave,
-        Some(ACTION_COPY) => Intent::Copy { item_id: Some(photo_id.to_owned()), notify_ui: false },
+        Some(ACTION_COPY) => {
+            Intent::Copy { item_id: Some(photo_id.to_owned()), notify_ui: false, rotation_quarter_turns: 0 }
+        }
         Some(_) => return,
     };
     let Some(node) = core_host::node() else { return };
@@ -415,7 +417,7 @@ fn deliver(transfer_id: &str, device: DeviceId, intent: Intent, ended: &Ended) {
             }
             crate::transfers::open(first);
         }
-        Intent::Copy { item_id: _, notify_ui } => {
+        Intent::Copy { item_id: _, notify_ui, rotation_quarter_turns } => {
             if let Some(node) = core_host::node() {
                 node.delete_timeline_by_ref(transfer_id);
             }
@@ -424,7 +426,7 @@ fn deliver(transfer_id: &str, device: DeviceId, intent: Intent, ended: &Ended) {
                 g.busy_item = None;
             });
             gallery_changed();
-            copy_file_to_clipboard(first, true, notify_ui);
+            copy_file_to_clipboard(first, true, notify_ui, rotation_quarter_turns);
         }
         Intent::View { device, item_id, to_show } => {
             if let Some(node) = core_host::node() {
@@ -544,6 +546,11 @@ fn complete_gallery_batch(
             received_label.clone()
         }
     };
+    if !job.rotation_quarter_turns.is_multiple_of(4) {
+        for path in &final_paths {
+            crate::photo_exif::apply_jpeg_rotation_to_file(path, job.rotation_quarter_turns);
+        }
+    }
     core_host::host().hub.update(|s| s.update_transfer_saved(transfer_id, final_paths.clone()));
     if let Some(node) = core_host::node() {
         let target =
@@ -564,7 +571,7 @@ fn complete_gallery_batch(
     }
     let end = job.processed + batch_size;
     gallery_state(|g| {
-        if whole && g.device == Some(job.phone) {
+        if whole && g.device == Some(job.phone) && job.rotation_quarter_turns.is_multiple_of(4) {
             for (id, path) in job.ids[job.processed..end].iter().zip(&final_paths) {
                 g.full_files.insert(id.clone(), path.clone());
             }
@@ -674,14 +681,31 @@ pub(crate) fn free_path(dir: &Path, name: &str) -> PathBuf {
     }
 }
 
-fn copy_file_to_clipboard(path: &Path, remove_after: bool, notify_ui: bool) {
+fn copy_file_to_clipboard(path: &Path, remove_after: bool, notify_ui: bool, rotation_quarter_turns: u8) {
     let mime = match path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
         Some("png") => "image/png",
         _ => "image/jpeg",
     };
-    let copied = std::fs::read(path)
-        .map_err(|e| e.to_string())
-        .and_then(|bytes| crate::platform::clipboard::write_image(mime, &bytes));
+    let copied = std::fs::read(path).map_err(|e| e.to_string()).and_then(|bytes| {
+        let turns = rotation_quarter_turns % 4;
+        let orientation = crate::photo_exif::rotate_orientation_cw(
+            crate::photo_exif::read_jpeg_orientation(&bytes).unwrap_or(1),
+            turns,
+        );
+        if turns == 0 && orientation == 1 {
+            return crate::platform::clipboard::write_image(mime, &bytes);
+        }
+        if let Ok(bitmap) = crate::platform::image::decode(&bytes)
+            && let Some((width, height, bgra)) =
+                crate::photo_exif::transform_bgra(bitmap.width, bitmap.height, &bitmap.bgra, orientation)
+            && let Ok(png) =
+                crate::platform::image::encode_png(&crate::platform::image::Bitmap { width, height, bgra })
+        {
+            return crate::platform::clipboard::write_image("image/png", &png);
+        }
+        let payload = crate::photo_exif::rotate_jpeg_bytes(&bytes, turns).unwrap_or(bytes);
+        crate::platform::clipboard::write_image(mime, &payload)
+    });
     match copied {
         Ok(()) => {
             if remove_after {
@@ -2087,6 +2111,7 @@ struct ClipboardTransfer {
     phone: DeviceId,
     ids: Vec<String>,
     downloaded: Vec<PathBuf>,
+    rotation_quarter_turns: u8,
 }
 
 #[cfg(windows)]
@@ -2100,6 +2125,19 @@ impl ClipboardTransfer {
 
 #[cfg(windows)]
 pub fn copy_items(ids: Vec<String>) {
+    copy_items_with_rotation(ids, 0);
+}
+
+#[cfg(windows)]
+pub fn copy_rotated(id: String, quarter_turns: i32) {
+    if id.is_empty() {
+        return;
+    }
+    copy_items_with_rotation(vec![id], crate::photo_exif::normalize_quarter_turns(quarter_turns));
+}
+
+#[cfg(windows)]
+fn copy_items_with_rotation(ids: Vec<String>, rotation_quarter_turns: u8) {
     let mut unique = HashSet::new();
     if ids.is_empty()
         || ids.len() > GALLERY_SELECTION_LIMIT
@@ -2117,7 +2155,12 @@ pub fn copy_items(ids: Vec<String>) {
         return;
     };
     gallery_changed();
-    fetch_clipboard_batch(ClipboardTransfer { phone, ids, downloaded: Vec::new() });
+    fetch_clipboard_batch(ClipboardTransfer {
+        phone,
+        ids,
+        downloaded: Vec::new(),
+        rotation_quarter_turns: rotation_quarter_turns % 4,
+    });
 }
 
 #[cfg(windows)]
@@ -2149,7 +2192,7 @@ fn complete_clipboard_batch(mut transfer: ClipboardTransfer, device: DeviceId, s
         fetch_clipboard_batch(transfer);
         return;
     }
-    let staged = stage_clipboard_files(&transfer.downloaded);
+    let staged = stage_clipboard_files(&transfer.downloaded, transfer.rotation_quarter_turns);
     gallery_state(|g| {
         if g.device == Some(phone) {
             g.saving = false;
@@ -2167,14 +2210,19 @@ fn complete_clipboard_batch(mut transfer: ClipboardTransfer, device: DeviceId, s
 }
 
 #[cfg(windows)]
-fn stage_clipboard_files(files: &[PathBuf]) -> Option<(tempfile::TempDir, Vec<PathBuf>, Option<Vec<u8>>)> {
+fn stage_clipboard_files(
+    files: &[PathBuf],
+    rotation_quarter_turns: u8,
+) -> Option<(tempfile::TempDir, Vec<PathBuf>, Option<Vec<u8>>)> {
+    let turns = rotation_quarter_turns % 4;
     let result = (|| -> std::io::Result<_> {
         let directory = tempfile::Builder::new().prefix("nectarlink-photos-").tempdir()?;
         let mut paths = Vec::with_capacity(files.len());
         // Leave Downloads intact until every file is staged successfully.
         for source in files {
             let target = free_path(directory.path(), &file_name_of(source));
-            if std::fs::hard_link(source, &target).is_err() {
+            let linked = turns == 0 && std::fs::hard_link(source, &target).is_ok();
+            if !linked {
                 if crate::platform::free_space(directory.path()).is_some_and(|available| {
                     std::fs::metadata(source).is_ok_and(|file| file.len() > available)
                 }) {
@@ -2182,14 +2230,32 @@ fn stage_clipboard_files(files: &[PathBuf]) -> Option<(tempfile::TempDir, Vec<Pa
                 }
                 std::fs::copy(source, &target)?;
             }
+            if turns != 0 {
+                crate::photo_exif::apply_jpeg_rotation_to_file(&target, turns);
+            }
             paths.push(target);
         }
         let image = match paths.as_slice() {
             [single] if std::fs::metadata(single)?.len() <= 32 * 1024 * 1024 => {
                 std::fs::read(single).ok().and_then(|bytes| {
-                    crate::platform::image::decode(&bytes)
-                        .ok()
-                        .map(|bitmap| crate::platform::image::dibv5(&bitmap))
+                    let mut bitmap = crate::platform::image::decode(&bytes).ok()?;
+                    let orientation = if turns != 0 {
+                        crate::photo_exif::read_jpeg_orientation(&bytes)
+                            .unwrap_or_else(|| crate::photo_exif::rotate_orientation_cw(1, turns))
+                    } else {
+                        crate::photo_exif::read_jpeg_orientation(&bytes).unwrap_or(1)
+                    };
+                    if orientation != 1
+                        && let Some((width, height, bgra)) = crate::photo_exif::transform_bgra(
+                            bitmap.width,
+                            bitmap.height,
+                            &bitmap.bgra,
+                            orientation,
+                        )
+                    {
+                        bitmap = crate::platform::image::Bitmap { width, height, bgra };
+                    }
+                    Some(crate::platform::image::dibv5(&bitmap))
                 })
             }
             _ => None,
@@ -2230,11 +2296,22 @@ pub fn publish_clipboard() {
 /// Copies one image `id` to the PC clipboard, downloading it first if needed.
 #[cfg(not(windows))]
 pub fn copy_item(id: String) {
+    copy_item_with_rotation(id, 0);
+}
+
+#[cfg(not(windows))]
+pub fn copy_rotated(id: String, quarter_turns: i32) {
+    copy_item_with_rotation(id, crate::photo_exif::normalize_quarter_turns(quarter_turns));
+}
+
+#[cfg(not(windows))]
+fn copy_item_with_rotation(id: String, rotation_quarter_turns: u8) {
+    let turns = rotation_quarter_turns % 4;
     if id.is_empty() {
         return;
     }
     if let Some(existing) = gallery_state(|s| s.full_files.get(&id).filter(|p| p.exists()).cloned()) {
-        copy_file_to_clipboard(&existing, false, true);
+        copy_file_to_clipboard(&existing, false, true, turns);
         return;
     }
     let Some(device) = gallery_state(|s| {
@@ -2248,7 +2325,10 @@ pub fn copy_item(id: String) {
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
         match node.fetch_photo(device, id.clone()).await {
-            Ok(transfer) => asked(transfer, Intent::Copy { item_id: Some(id), notify_ui: true }),
+            Ok(transfer) => asked(
+                transfer,
+                Intent::Copy { item_id: Some(id), notify_ui: true, rotation_quarter_turns: turns },
+            ),
             Err(e) => {
                 gallery_state(|s| {
                     s.saving = false;
@@ -2309,7 +2389,17 @@ fn remove_trashed_from_gallery(phone: DeviceId, ids: &[String]) {
 
 /// Saves to the chosen folder, the remembered folder, or the receive folder.
 pub fn save_items(ids: Vec<String>, folder: Option<PathBuf>) {
-    download_items(ids, folder, None);
+    download_items(ids, folder, None, 0);
+}
+
+/// Saves a single photo viewed with a rotation (`quarter_turns` clockwise 90°
+/// steps), applying the rotation losslessly via EXIF orientation on the saved
+/// PC copy when possible (never modifying the phone original).
+pub fn save_rotated(id: String, folder: Option<PathBuf>, quarter_turns: i32) {
+    if id.is_empty() {
+        return;
+    }
+    download_items(vec![id], folder, None, crate::photo_exif::normalize_quarter_turns(quarter_turns));
 }
 
 pub fn move_items(ids: Vec<String>, phone: DeviceId) -> bool {
@@ -2332,7 +2422,7 @@ pub fn move_items(ids: Vec<String>, phone: DeviceId) -> bool {
         ));
         return false;
     }
-    download_items(ids, None, Some(phone))
+    download_items(ids, None, Some(phone), 0)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2344,6 +2434,7 @@ struct GalleryDownload {
     folder: Option<PathBuf>,
     moving: bool,
     saved_paths: Vec<PathBuf>,
+    rotation_quarter_turns: u8,
 }
 
 impl GalleryDownload {
@@ -2396,7 +2487,12 @@ impl GalleryDownload {
     }
 }
 
-fn download_items(ids: Vec<String>, folder: Option<PathBuf>, move_from: Option<DeviceId>) -> bool {
+fn download_items(
+    ids: Vec<String>,
+    folder: Option<PathBuf>,
+    move_from: Option<DeviceId>,
+    rotation_quarter_turns: u8,
+) -> bool {
     if ids.len() > GALLERY_SELECTION_LIMIT {
         show_message(tr!("Photos", "Select at most %1 items at once.", GALLERY_SELECTION_LIMIT));
         return false;
@@ -2422,6 +2518,7 @@ fn download_items(ids: Vec<String>, folder: Option<PathBuf>, move_from: Option<D
             folder: folder.or_else(|| s.save_folder.clone()),
             moving: move_from.is_some(),
             saved_paths: Vec::new(),
+            rotation_quarter_turns: rotation_quarter_turns % 4,
         };
         s.finished_download = None;
         s.download = Some(job.progress(""));
@@ -2874,6 +2971,7 @@ mod tests {
             folder: None,
             moving: false,
             saved_paths: Vec::new(),
+            rotation_quarter_turns: 0,
         };
         assert_eq!(job.next_batch(), &job.ids[..200]);
         // A failed placement does not change the next request's starting point.
@@ -3511,6 +3609,7 @@ mod tests {
             folder: Some(dir.clone()),
             moving: false,
             saved_paths: saved.clone(),
+            rotation_quarter_turns: 0,
         };
 
         // While running, the download is active and cannot be dismissed.
@@ -3539,5 +3638,47 @@ mod tests {
         assert!(state.download.is_none());
         assert!(state.finished_download.is_none());
         assert!(!dismiss_finished_download(&mut state));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn rotated_clipboard_staging_leaves_source_intact_and_rotates_bitmap() {
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("wide.png");
+        let wide = crate::platform::image::Bitmap { width: 4, height: 2, bgra: [255, 0, 0, 255].repeat(8) };
+        let png = crate::platform::image::encode_png(&wide).unwrap();
+        std::fs::write(&src, &png).unwrap();
+
+        let (_tmp, paths, dib) = stage_clipboard_files(std::slice::from_ref(&src), 1).expect("staged");
+        assert_eq!(paths.len(), 1);
+        // Non-JPEG file bytes stay untouched.
+        assert_eq!(std::fs::read(&paths[0]).unwrap(), png);
+        assert_eq!(std::fs::read(&src).unwrap(), png);
+        // Clipboard DIBv5 bitmap is rotated 90° CW: 4x2 -> 2x4.
+        let dib = dib.expect("dibv5");
+        let decoded =
+            crate::platform::image::decode(&crate::platform::image::bmp_from_dib(&dib).unwrap()).unwrap();
+        assert_eq!((decoded.width, decoded.height), (2, 4));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn rotated_clipboard_staging_patches_jpeg_exif_without_touching_source() {
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("photo.jpg");
+        // Minimal JPEG (SOI + SOS + dummy scan + EOI); WIC won't decode pixels,
+        // but file staging still copies (not hard-links) and patches EXIF cleanly.
+        let bare_jpeg = [
+            0xFF, 0xD8, 0xFF, 0xDA, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3F, 0x00, 0xAA, 0xBB, 0xFF, 0xD9,
+        ];
+        std::fs::write(&src, bare_jpeg).unwrap();
+
+        let (_tmp, paths, _dib) = stage_clipboard_files(std::slice::from_ref(&src), 1).expect("staged");
+        assert_eq!(paths.len(), 1);
+        assert_eq!(std::fs::read(&src).unwrap(), bare_jpeg, "source file must remain untouched");
+        assert_eq!(
+            crate::photo_exif::read_jpeg_orientation(&std::fs::read(&paths[0]).unwrap()),
+            Some(6)
+        );
     }
 }

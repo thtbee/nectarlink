@@ -11823,27 +11823,27 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>閉じる</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2562"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2563"/>
         <source>Open externally</source>
         <translation>外部で開く</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2556"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2557"/>
         <source>Done</source>
         <translation>完了</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2627"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2628"/>
         <source>Attach from</source>
         <translation>添付元</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2641"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2642"/>
         <source>From this computer</source>
         <translation>このコンピューターから</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2642"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2643"/>
         <source>From the phone</source>
         <translation>スマートフォンから</translation>
     </message>
@@ -11901,7 +11901,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/pages/MessagesPage.qml" line="412"/>
         <location filename="../qml/pages/MessagesPage.qml" line="862"/>
         <location filename="../qml/pages/MessagesPage.qml" line="1341"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="2773"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2774"/>
         <source>Delete</source>
         <translation>削除</translation>
     </message>
@@ -11969,71 +11969,71 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>グループメッセージ (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2571"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2572"/>
         <source>Share</source>
         <translation>共有</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2578"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2579"/>
         <source>Save as…</source>
         <translation>名前を付けて保存…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2588"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2589"/>
         <source>Copy image</source>
         <translation>画像をコピー</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="2713"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2714"/>
         <source>Delete %n conversation(s)?</source>
         <translation>
             <numerusform>%n 件の会話を削除しますか？</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="2714"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2715"/>
         <source>Delete %n message(s)?</source>
         <translation>
             <numerusform>%n 件のメッセージを削除しますか？</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2721"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2722"/>
         <source>Choose where to delete. Deleting on the phone can&apos;t be undone.</source>
         <translation>削除する場所を選んでください。スマートフォン側の削除は元に戻せません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2722"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2723"/>
         <source>Removes them from this PC. They stay on your phone.</source>
         <translation>この PC から削除します。スマートフォンには残ります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2723"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2724"/>
         <source>Removes it from this PC. It stays on your phone.</source>
         <translation>この PC から削除します。スマートフォンには残ります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2734"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2735"/>
         <source>Delete here and on the phone</source>
         <translation>こことスマートフォンで削除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2743"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2744"/>
         <source>Also deletes it from your phone&apos;s messages. This can&apos;t be undone.</source>
         <translation>スマートフォンのメッセージからも削除します。元に戻せません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2750"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2751"/>
         <source>Remove from this PC only</source>
         <translation>このPCからのみ削除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2758"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2759"/>
         <source>It stays on your phone.</source>
         <translation>スマートフォンには残ります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2767"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2768"/>
         <source>Cancel</source>
         <translation>キャンセル</translation>
     </message>
@@ -13007,12 +13007,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>閉じる</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationImageSheet.qml" line="70"/>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="71"/>
         <source>Open externally</source>
         <translation>外部で開く</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationImageSheet.qml" line="74"/>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="75"/>
         <source>Done</source>
         <translation>完了</translation>
     </message>
@@ -15880,66 +15880,66 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>PhotosPage</name>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="211"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="776"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="233"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="820"/>
         <source>All photos</source>
         <translation>すべての写真</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="215"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="237"/>
         <source>Album</source>
         <translation>アルバム</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="240"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="255"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="262"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="277"/>
         <source>Today</source>
         <translation>今日</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="241"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="256"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="263"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="278"/>
         <source>Yesterday</source>
         <translation>昨日</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="279"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="301"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="280"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="302"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="280"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="302"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="280"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="302"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="280"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="302"/>
         <source>%1 TB</source>
         <translation>%1 TB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="612"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="654"/>
         <source>Choose default folder for saved photos</source>
         <translation>保存した写真のデフォルトフォルダーを選択</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="625"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="669"/>
         <source>Save to folder</source>
         <translation>フォルダーに保存</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="32"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="701"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="745"/>
         <source>Photos</source>
         <translation>写真</translation>
     </message>
@@ -15949,101 +15949,101 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>ファイル</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="702"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1108"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="746"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1152"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 は接続されていません</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="711"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="755"/>
         <source>Pair your phone to browse photos and albums.</source>
         <translation>スマートフォンをペアリングして、写真やアルバムを閲覧しましょう。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="712"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1122"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="756"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1166"/>
         <source>Connect %1 to view photos.</source>
         <translation>%1に接続して写真を表示します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="735"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="779"/>
         <source>Albums</source>
         <translation>アルバム</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="752"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="796"/>
         <source>Refresh</source>
         <translation>更新</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="852"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="896"/>
         <source>%1+ items</source>
         <translation>%1+ 件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="853"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="897"/>
         <source>1 item</source>
         <translation>1件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="853"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="897"/>
         <source>%1 items</source>
         <translation>%1件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="594"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="666"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="879"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="636"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="710"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="923"/>
         <source>Cancel</source>
         <translation>キャンセル</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="889"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="933"/>
         <source>Photo</source>
         <translation>写真</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="889"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="933"/>
         <source>Take photo</source>
         <translation>写真を撮る</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="899"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="943"/>
         <source>Scan</source>
         <translation>スキャン</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="899"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="943"/>
         <source>Scan document</source>
         <translation>ドキュメントをスキャン</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="924"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="968"/>
         <source>Select</source>
         <translation>選択</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="944"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="988"/>
         <source>Cancel selection</source>
         <translation>選択を解除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="954"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="998"/>
         <source>%1 selected</source>
         <translation>%1 選択済み</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="955"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="999"/>
         <source>Select items</source>
         <translation>項目を選択</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="955"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="999"/>
         <source>Click items to select</source>
         <translation>項目をクリックして選択します</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="963"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1007"/>
         <source>Select all</source>
         <translation>すべて選択</translation>
     </message>
@@ -16053,41 +16053,41 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="171"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="981"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1702"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1025"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1771"/>
         <source>Copy</source>
         <translation>コピー</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="177"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1032"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1762"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1076"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1832"/>
         <source>Share</source>
         <translation>共有</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="169"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="994"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1038"/>
         <source>Open</source>
         <translation>開く</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="179"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="596"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1045"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1729"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="638"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1089"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1798"/>
         <source>Delete</source>
         <translation>削除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1009"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1053"/>
         <source>Save (%1)</source>
         <translation>保存 (%1)</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="174"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1010"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1741"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1054"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1811"/>
         <source>Save</source>
         <translation>保存</translation>
     </message>
@@ -16097,9 +16097,9 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>フォルダーに保存…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="583"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1045"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1729"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="625"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1089"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1798"/>
         <source>Move to the phone&apos;s trash?</source>
         <translation>スマートフォンのゴミ箱に移動しますか？</translation>
     </message>
@@ -16116,294 +16116,304 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="175"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="651"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="668"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1022"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1752"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="695"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="712"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1066"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1822"/>
         <source>Move</source>
         <translation>移動</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="588"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="630"/>
         <source>Move the selected item to the phone&apos;s trash.</source>
         <translation>選択した項目をスマートフォンのゴミ箱に移動します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="589"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="631"/>
         <source>Move %1 selected items to the phone&apos;s trash.</source>
         <translation>選択した %1 件をスマートフォンのゴミ箱に移動します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="658"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="702"/>
         <source>Save the selected item to %1, then move the original to the phone&apos;s trash.</source>
         <translation>選択した項目を %1 に保存してから、元のファイルをスマートフォンのゴミ箱に移動します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="660"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="704"/>
         <source>Save %1 selected items to %2, then move the originals to the phone&apos;s trash.</source>
         <translation>選択した %1 件を %2 に保存してから、元のファイルをスマートフォンのゴミ箱に移動します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="953"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="997"/>
         <source>%1 selected · limit reached</source>
         <translation>%1 件を選択済み · 上限に達しました</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="962"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1006"/>
         <source>Select first %1</source>
         <translation>先頭の %1 件を選択</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="963"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1007"/>
         <source>Select loaded (%1)</source>
         <translation>読み込み済みを選択（%1 件）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1064"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1776"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1108"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1846"/>
         <source>More</source>
         <translation>その他</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1106"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1150"/>
         <source>Photos are off for %1</source>
         <translation>%1 の写真はオフになっています</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1107"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1151"/>
         <source>Allow photos on %1</source>
         <translation>%1で写真を許可する</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1109"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1153"/>
         <source>Couldn&apos;t load photos</source>
         <translation>写真を読み込めませんでした</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1118"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1162"/>
         <source>Enable Photos in Settings.</source>
         <translation>設定で写真を有効にしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1120"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1164"/>
         <source>Grant photos permission on %1.</source>
         <translation>%1 で写真へのアクセス権限を許可してください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1123"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1167"/>
         <source>Unable to load photos.</source>
         <translation>写真を読み込めません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1135"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1179"/>
         <source>Try again</source>
         <translation>もう一度お試しください</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1158"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1202"/>
         <source>No photos or videos</source>
         <translation>写真・動画なし</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1363"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1411"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1407"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1455"/>
         <source>Transfers</source>
         <translation>転送</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1419"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1463"/>
         <source>Moved 1 of %1 photos</source>
         <translation>%1 枚中 1 枚の写真を移動しました</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1420"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1464"/>
         <source>Moved %1 of %2 photos</source>
         <translation>%2 枚中 %1 枚の写真を移動しました</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1423"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1467"/>
         <source>Copied 1 of %1 photos</source>
         <translation>%1 枚中 1 枚の写真をコピーしました</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1424"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1468"/>
         <source>Copied %1 of %2 photos</source>
         <translation>%2 枚中 %1 枚の写真をコピーしました</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1426"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1470"/>
         <source>Move stopped</source>
         <translation>移動を停止しました</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1426"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1470"/>
         <source>Copy stopped</source>
         <translation>コピーを停止しました</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1430"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1474"/>
         <source>Moved 1 photo</source>
         <translation>1 枚の写真を移動しました</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1431"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1475"/>
         <source>Moved %1 photos</source>
         <translation>%1 枚の写真を移動しました</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1434"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1478"/>
         <source>Copied 1 photo</source>
         <translation>1 枚の写真をコピーしました</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1435"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1479"/>
         <source>Copied %1 photos</source>
         <translation>%1 枚の写真をコピーしました</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1438"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1482"/>
         <source>Moving 1 item</source>
         <translation>1 件を移動中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1438"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1482"/>
         <source>Saving 1 item</source>
         <translation>1 件を保存中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1439"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1483"/>
         <source>Moving %1 items</source>
         <translation>%1 件を移動中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1440"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1484"/>
         <source>Saving %1 items</source>
         <translation>%1 件を保存中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1411"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1455"/>
         <source>Transfers · %1</source>
         <translation>転送 · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1450"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1494"/>
         <source>To %1</source>
         <translation>保存先: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1485"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1529"/>
         <source>Close</source>
         <translation>閉じる</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1516"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1560"/>
         <source>Show files</source>
         <translation>ファイルを表示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1527"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1571"/>
         <source>Batch %1/%2 · %3 saved · %4 queued</source>
         <translation>バッチ %1/%2 · %3 件保存済み · %4 件待機中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1538"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1582"/>
         <source>Preparing or finishing photos…</source>
         <translation>写真を準備中または処理を完了しています…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1567"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1611"/>
         <source>Paused</source>
         <translation>一時停止中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1568"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1612"/>
         <source>Waiting for %1</source>
         <translation>%1 を待機中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1569"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1613"/>
         <source>%1% · %2 / %3</source>
         <translation>%1% · %2 / %3</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1570"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1570"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1614"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1614"/>
         <source>0 B</source>
         <translation>0 B</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1571"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1615"/>
         <source>%1/s</source>
         <translation>%1/s</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1580"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1624"/>
         <source>Resume</source>
         <translation>再開</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1580"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1624"/>
         <source>Pause</source>
         <translation>一時停止</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1587"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1631"/>
         <source>Cancel transfer</source>
         <translation>転送をキャンセル</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1598"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1642"/>
         <source>Transfer progress</source>
         <translation>転送の進行状況</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1599"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1643"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1650"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1694"/>
         <source>Back to gallery</source>
         <translation>ギャラリーに戻る</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1714"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1888"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1746"/>
+        <source>Rotate left</source>
+        <translation>左に回転</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1758"/>
+        <source>Rotate right</source>
+        <translation>右に回転</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1783"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1960"/>
         <source>Play video</source>
         <translation>動画を再生</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1714"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1783"/>
         <source>Open in Photos</source>
         <translation>写真で開く</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1839"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1911"/>
         <source>This photo&apos;s format can&apos;t be shown here at full size. Open in Photos shows it.</source>
         <translation>この写真の形式はここでは原寸で表示できません。「写真で開く」で表示できます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1866"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1938"/>
         <source>Loading full resolution…</source>
         <translation>フル解像度を読み込み中…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1939"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="2011"/>
         <source>Previous photo</source>
         <translation>前の写真</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1952"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="2024"/>
         <source>Next photo</source>
         <translation>次の写真</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="2041"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="2113"/>
         <source>%1</source>
         <translation>%1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="2238"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="2310"/>
         <source>Select photo</source>
         <translation>写真を選択</translation>
     </message>

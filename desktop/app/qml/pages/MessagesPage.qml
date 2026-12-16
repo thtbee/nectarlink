@@ -2537,6 +2537,7 @@ Item {
                 clip: true
                 Image {
                     id: msgPreviewImg
+                    autoTransform: true
                     anchors.fill: parent
                     anchors.margins: 8
                     source: msgImagePreviewSheet.visible ? msgImagePreviewSheet.imageUrl : ""

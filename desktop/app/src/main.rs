@@ -91,6 +91,7 @@ mod phone_picker;
 mod phone_picture;
 mod phone_sound;
 mod photo_backup;
+mod photo_exif;
 mod photos;
 mod play_on_phone;
 mod pointer_in;

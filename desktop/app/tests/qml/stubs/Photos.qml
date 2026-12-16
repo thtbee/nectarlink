@@ -18,12 +18,20 @@ ListModel {
     property string busyItem: ""
     property string downloadProgress: "{}"
     property var deleted: []
+    property var savedCalls: []
+    property var savedRotatedCalls: []
+    property var copiedCalls: []
+    property var copiedRotatedCalls: []
     property int dismissedCount: 0
     property int showFilesCount: 0
 
     function fill(n) {
         clear()
         deleted = []
+        savedCalls = []
+        savedRotatedCalls = []
+        copiedCalls = []
+        copiedRotatedCalls = []
         for (let i = 0; i < n; i++) {
             append({
                 kind: "photo", itemId: "p" + i, name: "IMG_" + i + ".jpg",
@@ -80,9 +88,15 @@ ListModel {
     function ensureShown(id) {}
     function setColumns(columns) {}
     function selectAlbum(id) {}
-    function saveItems(ids, folder) {}
+    function saveItems(ids, folder) { savedCalls = savedCalls.concat([{ ids: ids, folder: folder }]) }
+    function saveRotated(id, folder, quarterTurns) {
+        savedRotatedCalls = savedRotatedCalls.concat([{ id: id, folder: folder, quarterTurns: quarterTurns }])
+    }
     function shareItems(ids) {}
-    function copyItems(ids) {}
+    function copyItems(ids) { copiedCalls = copiedCalls.concat([ids]) }
+    function copyRotated(id, quarterTurns) {
+        copiedRotatedCalls = copiedRotatedCalls.concat([{ id: id, quarterTurns: quarterTurns }])
+    }
     function moveItems(ids, phone) { return true }
     function selectionLimit() { return 500 }
     function openItem(id) {}
