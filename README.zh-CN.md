@@ -10,14 +10,14 @@
 
 通知、消息、通话、剪贴板、文件、照片、屏幕镜像，以及把手机应用放进窗口——在 Android 与 Windows 10 (2004+)、Windows 11、Linux 或 Mac（预览版）之间。免费开源。本地优先，端到端加密，无需账号、不进云端。
 
-你好，我是 Bee。是的，一只蜜蜂做了个叫 NectarLink 的应用。我在 [𝕏 @thtbee_](https://x.com/thtbee_) 上公开做一些有趣的东西，欢迎来看看接下来有什么。想提反馈、报 bug 或出主意？可以直接私信我，或者来 [Discord 蜂巢（Hive）](https://discord.gg/nectarlink) 一起玩。
+你好，我是 Bee。是的，一只蜜蜂做了个叫 NectarLink 的应用。我在 [𝕏 @thtbee_](https://x.com/thtbee_) 上公开做一些有趣的东西，欢迎来看看接下来有什么。想提反馈、报 bug 或出主意？可以直接私信我，或者来 [Discord 蜂巢（Hive）](https://nectarlink.org/discord) 一起玩。
 
 [![Website: nectarlink.org](https://img.shields.io/badge/website-nectarlink.org-F5A623)](https://nectarlink.org)
 [![Latest release](https://img.shields.io/github/v/release/thtbee/nectarlink?label=download)](https://github.com/thtbee/nectarlink/releases/latest)
 [![CI](https://github.com/thtbee/nectarlink/actions/workflows/ci.yml/badge.svg)](https://github.com/thtbee/nectarlink/actions/workflows/ci.yml)
 [![Apps: GPL-3.0-or-later](https://img.shields.io/badge/apps-GPL--3.0--or--later-blue)](LICENSE)
 [![Core: MPL-2.0](https://img.shields.io/badge/core-MPL--2.0-blue)](LICENSE)
-[![Discord](https://img.shields.io/badge/Discord-the%20Hive-5865F2?logo=discord&logoColor=white)](https://discord.gg/nectarlink)
+[![Discord](https://img.shields.io/badge/Discord-the%20Hive-5865F2?logo=discord&logoColor=white)](https://nectarlink.org/discord)
 
 <a href="https://buymeacoffee.com/thtbee_"><img src="https://img.buymeacoffee.com/button-api/?text=Buy%20me%20some%20honey&emoji=%F0%9F%8D%AF&slug=thtbee_&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff&v=2" alt="Buy me some honey" height="40"></a>
 
@@ -300,7 +300,7 @@ x86_64 Linux 的稳定版和近期 Nightly 会预构建并放在 [`nectarlink` C
 
 ## 问题与想法
 
-在 [Discussions](https://github.com/thtbee/nectarlink/discussions) 提问、分享想法、展示你的配置。Bug 和已确定的功能工作开 Issue。快速求助和闲聊请来 [Discord 蜂巢（Hive）](https://discord.gg/nectarlink)。
+在 [Discussions](https://github.com/thtbee/nectarlink/discussions) 提问、分享想法、展示你的配置。Bug 和已确定的功能工作开 Issue。快速求助和闲聊请来 [Discord 蜂巢（Hive）](https://nectarlink.org/discord)。
 
 ## 参与贡献
 
