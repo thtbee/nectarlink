@@ -3424,7 +3424,7 @@ Item {
                                     Image {
                                         anchors.fill: parent
                                         anchors.margins: 4
-                                        source: clipRow.modelData.imageDataUrl || ""
+                                        source: clipRow.modelData.thumbUrl || clipRow.modelData.imageDataUrl || ""
                                         sourceSize: Qt.size(360, 176)
                                         fillMode: Image.PreserveAspectFit
                                         asynchronous: true
@@ -3447,7 +3447,11 @@ Item {
                                     label: qsTr("Open on phone")
                                     onClicked: {
                                         clipboardSheet.close()
-                                        AppController.openLinkOn(page.currentDeviceId, clipRow.modelData.text)
+                                        const full = (clipRow.modelData.truncated && clipRow.modelData.id
+                                            && typeof AppController.clipboardHistoryText === "function")
+                                            ? (AppController.clipboardHistoryText(clipRow.modelData.id) || clipRow.modelData.text)
+                                            : clipRow.modelData.text
+                                        AppController.openLinkOn(page.currentDeviceId, full)
                                     }
                                 }
                                 IconButton {

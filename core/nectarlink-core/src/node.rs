@@ -4606,6 +4606,16 @@ impl Node {
         self.shared.clipboard_history.list(query)
     }
 
+    /// Returns the first entry in local clipboard history without cloning the rest.
+    pub fn clipboard_history_first(&self) -> Option<crate::ClipboardHistoryEntry> {
+        self.shared.clipboard_history.first()
+    }
+
+    /// Returns one clipboard history entry by ID without cloning the rest.
+    pub fn clipboard_history_entry(&self, id: &str) -> Option<crate::ClipboardHistoryEntry> {
+        self.shared.clipboard_history.entry(id)
+    }
+
     /// Decrypts and returns `(mime, bytes)` for an image entry in the
     /// clipboard history.
     pub fn clipboard_history_image(&self, id: &str) -> Option<(String, Vec<u8>)> {

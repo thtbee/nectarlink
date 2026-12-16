@@ -44,6 +44,9 @@ Item {
             Preferences.amoled = false
             Preferences.fluentBackdrop = "mica"
             Preferences.backdrop = true
+            Preferences.combMotion = false
+            Preferences.reduceEffects = false
+            AppController.reduceMotion = true
         }
 
         // Glass is translucent by design: turning the Mica switch off (in
@@ -261,6 +264,33 @@ Item {
             verify(Theme.cardColor.a < 1.0 && Theme.cardColor.a >= 0.45, "Glass light card stays luminous and translucent: " + Theme.cardColor.a)
             verify(Theme.tileColor.a < 1.0 && Theme.tileColor.a >= 0.40, "Glass light tile stays luminous and translucent: " + Theme.tileColor.a)
             verify(Theme.cardBorder.a >= 0.50, "Glass light specular hairline is crisp: " + Theme.cardBorder.a)
+        }
+
+        function test_reduce_effects_disables_backdrops_and_motion() {
+            AppController.reduceMotion = false
+            Preferences.combMotion = true
+            Preferences.theme = "hive"
+            verify(Theme.combMotion)
+
+            Preferences.theme = "glass"
+            verify(Theme.backdropWanted)
+            verify(Theme.ambientBlurActive)
+
+            Preferences.reduceEffects = true
+            verify(Theme.reduceMotion, "Reduce effects turns on reduced motion")
+            verify(!Theme.backdropWanted, "Reduce effects turns off Glass backdrop")
+            verify(!Theme.ambientBlurActive, "Reduce effects turns off ambient blur")
+
+            Preferences.theme = "fluent"
+            Preferences.fluentBackdrop = "acrylic"
+            verify(!Theme.backdropWanted, "Reduce effects turns off Fluent backdrop")
+
+            Preferences.theme = "bloom"
+            Preferences.backdrop = true
+            verify(!Theme.backdropWanted, "Reduce effects turns off Mica backdrop")
+
+            Preferences.theme = "hive"
+            verify(!Theme.combMotion, "Reduce effects stops honeycomb motion")
         }
     }
 }

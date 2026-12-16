@@ -95,6 +95,10 @@ pub mod ffi {
         fn font_family_installed(family: &str) -> bool;
         /// Clears Qt pixmap caches and trims the process working set.
         fn trim_memory_caches();
+        /// Clears all cached in-memory clipboard history thumbnails.
+        fn clear_clip_thumb_cache();
+        /// Evicts one clip ID from the in-memory clipboard history thumbnail cache.
+        fn evict_clip_thumb_cache(id: &str);
         /// Records the active QML engine so `trim_memory_caches` can run GC and
         /// clear component caches.
         fn register_qml_app_engine(engine: Pin<&mut QQmlApplicationEngine>);

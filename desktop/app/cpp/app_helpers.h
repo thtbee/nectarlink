@@ -77,6 +77,11 @@ void apply_capture_exclusion(QWindow *window);
 // pages from the process working set after windows are destroyed (tray mode).
 void trim_memory_caches();
 
+// Clears all cached in-memory clipboard history thumbnails (never written to disk).
+void clear_clip_thumb_cache();
+// Evicts one clip ID from the in-memory clipboard history thumbnail cache.
+void evict_clip_thumb_cache(rust::Str id);
+
 // Records the active QML engine so trim_memory_caches can run GC and clear
 // component caches when windows are unloaded.
 void register_qml_engine(QQmlEngine *engine);

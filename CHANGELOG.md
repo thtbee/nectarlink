@@ -40,6 +40,13 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The Shelf opens faster and switches filters without a pause.** Opening the Shelf with a long
+  mixed history of text, long clips and screenshots no longer rescans Downloads on the UI thread,
+  inline-encodes image previews into JSON, or rebuilds every row on filter switches. Clip rows now
+  load lazily in a virtualized list, image thumbnails decode off the UI thread into a small
+  in-memory cache, and **Settings › Appearance** adds a **Reduce effects** switch to turn off
+  window backdrops, honeycomb motion and animations. Thanks to [@jed84](https://github.com/jed84)
+  ([#1391](https://github.com/thtbee/nectarlink/issues/1391)).
 - **The Mac virtual camera shows the phone's video, full-frame in portrait.** NectarLink Webcam on a
   Mac stayed on its idle screen in other apps, and a portrait phone showed as a narrow strip.
   Frames now go straight to the camera, and it turns portrait when the phone is upright. If you set

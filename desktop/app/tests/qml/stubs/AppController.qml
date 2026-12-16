@@ -302,6 +302,8 @@ QtObject {
     function clearPhotoThumbnails() {}
     function clearReceivedFileHistory() {}
     property string clipboardHistory: "[]"
+    property var clipFullTexts: ({})
+    function clipboardHistoryText(id) { return clipFullTexts[id] || "" }
     property bool shelfCopySucceeds: true
     function copyClipboardHistory(id) {
         recordShelfCall("copyClip", [id])

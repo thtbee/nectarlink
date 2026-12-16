@@ -101,7 +101,7 @@ pub fn read_snapshot_file(data_dir: &Path) -> WidgetState {
 /// Captures the current primary phone state from [`core_host`] and writes `widget-state.json`.
 pub fn write_state_snapshot(data_dir: &Path) {
     let last_clip_preview = core_host::node()
-        .and_then(|n| n.clipboard_history(None).into_iter().next())
+        .and_then(|n| n.clipboard_history_first())
         .map(|c| truncate_preview(&c.text, 120))
         .unwrap_or_default();
     let state = core_host::host().hub.read(|s| {

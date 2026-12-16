@@ -1893,6 +1893,10 @@ pub struct Settings {
     /// reduced motion or battery saver whatever this says).
     #[serde(default = "default_true", alias = "comb_motion")]
     pub comb_motion: bool,
+    /// Disables window backdrops (Glass/Acrylic/Mica), honeycomb motion, and
+    /// slide/spring animations to reduce GPU and CPU load on lighter machines (#1391).
+    #[serde(default, alias = "reduce_effects")]
+    pub reduce_effects: bool,
     /// Closing the window keeps NectarLink running in the tray.
     #[serde(default = "default_close_to_tray", alias = "close_to_tray")]
     pub close_to_tray: bool,
@@ -2539,6 +2543,7 @@ impl Default for Settings {
             backdrop: true,
             fluent_backdrop: default_fluent_backdrop(),
             comb_motion: true,
+            reduce_effects: false,
             close_to_tray: default_close_to_tray(),
             close_choice_made: false,
             tray_one_colour: default_tray_one_colour(),
@@ -3211,6 +3216,7 @@ mod tests {
             backdrop: false,
             fluent_backdrop: "mica_alt".into(),
             comb_motion: false,
+            reduce_effects: true,
             close_to_tray: false,
             close_choice_made: true,
             tray_one_colour: true,
