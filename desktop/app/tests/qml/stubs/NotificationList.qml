@@ -10,6 +10,8 @@ QtObject {
     property string latestApp: ""
     property string latestTitle: ""
     property string latestIcon: ""
+    property string latestDevice: ""
+    property string latestKey: ""
     property string undoLabel: ""
     property bool historyEnabled: false
     property string apps: "[]"
@@ -41,6 +43,8 @@ QtObject {
         latestApp = ""
         latestTitle = ""
         latestIcon = ""
+        latestDevice = ""
+        latestKey = ""
         undoLabel = ""
         dismissCalls = []
         dismissGroupCalls = []

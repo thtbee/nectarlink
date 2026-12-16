@@ -33,6 +33,7 @@ pub enum TrayEvent {
     FindPhone,
     OpenLinkOnPhone,
     ToggleNotificationsPause,
+    ShowIsland,
     Quit,
     Resumed,
     AppearanceChanged,
@@ -64,6 +65,7 @@ pub struct MenuLabels {
     pub open_link: String,
     pub pause_notifications: String,
     pub resume_notifications: String,
+    pub show_island: String,
     pub quit: String,
 }
 
@@ -158,6 +160,7 @@ fn parse_tray_action(action: &str) -> Option<TrayEvent> {
         "FIND_PHONE" => Some(TrayEvent::FindPhone),
         "OPEN_LINK" => Some(TrayEvent::OpenLinkOnPhone),
         "PAUSE_NOTIFICATIONS" => Some(TrayEvent::ToggleNotificationsPause),
+        "SHOW_ISLAND" => Some(TrayEvent::ShowIsland),
         "QUIT" => Some(TrayEvent::Quit),
         _ => None,
     }
@@ -184,6 +187,7 @@ impl Tray {
             &labels.find_phone,
             &labels.open_link,
             &labels.pause_notifications,
+            &labels.show_island,
             &labels.quit,
         );
         apply_icon();
@@ -214,6 +218,10 @@ impl Tray {
 
     pub fn set_find_phone_enabled(&self, enabled: bool) {
         ffi::linux_tray_set_find_phone_enabled(enabled);
+    }
+
+    pub fn set_island_hidden(&self, hidden: bool) {
+        ffi::linux_tray_set_island_hidden(hidden);
     }
 }
 
@@ -365,6 +373,7 @@ mod tests {
         assert_eq!(parse_tray_action("FIND_PHONE"), Some(TrayEvent::FindPhone));
         assert_eq!(parse_tray_action("OPEN_LINK"), Some(TrayEvent::OpenLinkOnPhone));
         assert_eq!(parse_tray_action("PAUSE_NOTIFICATIONS"), Some(TrayEvent::ToggleNotificationsPause));
+        assert_eq!(parse_tray_action("SHOW_ISLAND"), Some(TrayEvent::ShowIsland));
         assert_eq!(parse_tray_action("QUIT"), Some(TrayEvent::Quit));
         assert_eq!(parse_tray_action(""), None);
         assert_eq!(parse_tray_action("unknown"), None);

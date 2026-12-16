@@ -18,16 +18,24 @@ Item {
     property point origin: Qt.point(0, 0)
     // Where focus goes back to when it closes without a pick.
     property Item returnFocus: null
+    property int edgeMargin: 8
+    readonly property real cardWidth: card.width
+    readonly property real cardHeight: card.height
+    readonly property Item cardItem: card
     signal chosen(string key)
+
+    function focusCard(fromKeyboard) {
+        card.forceActiveFocus(Qt.PopupFocusReason)
+        if (fromKeyboard)
+            Qt.callLater(() => menu.focusEntry(0, 1))
+    }
 
     function openAt(source, x, y, list, fromKeyboard) {
         entries = list
         origin = source.mapToItem(menu, x, y)
         returnFocus = fromKeyboard ? source : null
         opened = true
-        card.forceActiveFocus(Qt.PopupFocusReason)
-        if (fromKeyboard)
-            Qt.callLater(() => menu.focusEntry(0, 1))
+        focusCard(fromKeyboard)
     }
     function close() {
         opened = false
@@ -81,8 +89,8 @@ Item {
         objectName: "contextMenuCard"
         // Below and right of the point (left in a right-to-left language),
         // moved back inside the page where there's no room.
-        x: Math.max(8, Math.min(LayoutMirroring.enabled ? menu.origin.x - width : menu.origin.x, menu.width - width - 8))
-        y: Math.max(8, Math.min(menu.origin.y, menu.height - height - 8))
+        x: Math.max(menu.edgeMargin, Math.min(LayoutMirroring.enabled ? menu.origin.x - width : menu.origin.x, menu.width - width - menu.edgeMargin))
+        y: Math.max(menu.edgeMargin, Math.min(menu.origin.y, menu.height - height - menu.edgeMargin))
         width: 280
         height: column.height + 10
         radius: Theme.radiusMd
@@ -91,6 +99,22 @@ Item {
         border.color: Theme.outlineVariant
         Accessible.role: Accessible.PopupMenu
         Accessible.name: qsTr("Actions")
+        Keys.onDownPressed: (event) => {
+            menu.focusEntry(0, 1)
+            event.accepted = true
+        }
+        Keys.onUpPressed: (event) => {
+            menu.focusEntry(entryRepeater.count - 1, -1)
+            event.accepted = true
+        }
+        Keys.onEscapePressed: (event) => {
+            if (!menu.topModal || menu.topModal.inside(menu)) {
+                menu.close()
+                if (menu.returnFocus)
+                    menu.returnFocus.forceActiveFocus(Qt.TabFocusReason)
+                event.accepted = true
+            }
+        }
         // Clicks on the card are its own.
         MouseArea { anchors.fill: parent }
 

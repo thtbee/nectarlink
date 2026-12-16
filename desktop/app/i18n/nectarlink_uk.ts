@@ -605,89 +605,94 @@
         <translation>Знайти телефон</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="28"/>
+        <location filename="rust_strings.h" line="27"/>
         <source>My phone&apos;s colors</source>
         <translation>Кольори мого телефона</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="29"/>
+        <location filename="rust_strings.h" line="28"/>
         <source>My phone&apos;s colors (%1)</source>
         <translation>Кольори мого телефона (%1)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="30"/>
+        <location filename="rust_strings.h" line="29"/>
         <source>NectarLink · %1</source>
         <translation>NectarLink · %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="31"/>
+        <location filename="rust_strings.h" line="30"/>
         <source>NectarLink · %1 devices connected</source>
         <translation>NectarLink · підключено пристроїв: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="32"/>
+        <location filename="rust_strings.h" line="31"/>
         <source>NectarLink · 1 device connected</source>
         <translation>NectarLink · підключено 1 пристрій</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="33"/>
+        <location filename="rust_strings.h" line="32"/>
         <source>NectarLink · no devices paired</source>
         <translation>NectarLink · немає спарених пристроїв</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="34"/>
+        <location filename="rust_strings.h" line="33"/>
         <source>NectarLink · not connected</source>
         <translation>NectarLink · не підключено</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="36"/>
+        <location filename="rust_strings.h" line="35"/>
         <source>No phone is paired yet.</source>
         <translation>Жоден телефон ще не спарено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="38"/>
+        <location filename="rust_strings.h" line="37"/>
         <source>Open NectarLink</source>
         <translation>Відкрити NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="39"/>
+        <location filename="rust_strings.h" line="38"/>
         <source>Open copied link on phone</source>
         <translation>Відкрити скопійоване посилання на телефоні</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="40"/>
+        <location filename="rust_strings.h" line="39"/>
         <source>Pause phone notifications</source>
         <translation>Призупинити сповіщення телефона</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="41"/>
+        <location filename="rust_strings.h" line="40"/>
         <source>Quit NectarLink</source>
         <translation>Вийти з NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="42"/>
+        <location filename="rust_strings.h" line="41"/>
         <source>Resume phone notifications</source>
         <translation>Відновити сповіщення телефона</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="43"/>
+        <location filename="rust_strings.h" line="42"/>
         <source>Scan document with phone</source>
         <translation>Відсканувати документ телефоном</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="44"/>
+        <location filename="rust_strings.h" line="43"/>
         <source>Send cancelled</source>
         <translation>Надсилання скасовано</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="45"/>
+        <location filename="rust_strings.h" line="44"/>
         <source>Sending to %1…</source>
         <translation>Надсилання на %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="46"/>
+        <location filename="rust_strings.h" line="45"/>
         <source>Sent text to %1.</source>
         <translation>Текст надіслано на %1.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="46"/>
+        <source>Show Nectar Island</source>
+        <translation>Показати Nectar Island</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="47"/>
@@ -740,7 +745,7 @@
         <translation>Ваш телефон</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="37"/>
+        <location filename="rust_strings.h" line="36"/>
         <source>Now playing</source>
         <translation>Зараз грає</translation>
     </message>
@@ -765,7 +770,7 @@
         <translation>Встановлення. NectarLink відкриється знову сам.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="35"/>
+        <location filename="rust_strings.h" line="34"/>
         <source>No paired phone is connected.</source>
         <translation>Немає підключених спарених телефонів.</translation>
     </message>
@@ -775,9 +780,8 @@
         <translation>Цей ПК</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="27"/>
         <source>Island settings</source>
-        <translation>Налаштування Island</translation>
+        <translation type="vanished">Налаштування Island</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="16"/>
@@ -3750,7 +3754,7 @@
 <context>
     <name>ContextMenu</name>
     <message>
-        <location filename="../qml/components/ContextMenu.qml" line="93"/>
+        <location filename="../qml/components/ContextMenu.qml" line="101"/>
         <source>Actions</source>
         <translation>Дії</translation>
     </message>
@@ -9976,85 +9980,163 @@ What it needs
         <translation>Nectar Island</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1169"/>
+        <location filename="../qml/IslandWindow.qml" line="744"/>
+        <source>Open Now playing</source>
+        <translation>Відкрити «Зараз грає»</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="751"/>
+        <source>Phone as speaker</source>
+        <translation>Телефон як динамік</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="764"/>
+        <source>Phone sound on this PC</source>
+        <translation>Звук телефона на цьому ПК</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="774"/>
+        <source>Hide until the next song</source>
+        <translation>Приховати до наступної пісні</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="833"/>
+        <source>Hide during this call</source>
+        <translation>Приховати під час цього дзвінка</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="843"/>
+        <location filename="../qml/IslandWindow.qml" line="879"/>
+        <source>Open</source>
+        <translation>Відкрити</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="848"/>
+        <source>Show in folder</source>
+        <translation>Показати в папці</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="855"/>
+        <location filename="../qml/IslandWindow.qml" line="869"/>
+        <source>Hide</source>
+        <translation>Приховати</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="862"/>
+        <source>Cancel transfer</source>
+        <translation>Скасувати передавання</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="884"/>
+        <source>Dismiss</source>
+        <translation>Закрити</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="891"/>
+        <source>Open NectarLink</source>
+        <translation>Відкрити NectarLink</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="898"/>
+        <source>Resume phone notifications</source>
+        <translation>Відновити сповіщення телефона</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="899"/>
+        <source>Pause phone notifications</source>
+        <translation>Призупинити сповіщення телефона</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="909"/>
+        <source>Hide for 1 hour</source>
+        <translation>Приховати на 1 годину</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="915"/>
+        <source>Island settings…</source>
+        <translation>Налаштування Island…</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1601"/>
         <source>Phone call</source>
         <translation>Телефонний дзвінок</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1172"/>
+        <location filename="../qml/IslandWindow.qml" line="1604"/>
         <source>Transfer complete</source>
         <translation>Передачу завершено</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1172"/>
+        <location filename="../qml/IslandWindow.qml" line="1604"/>
         <source>Transfer failed</source>
         <translation>Не вдалося передати</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1175"/>
+        <location filename="../qml/IslandWindow.qml" line="1607"/>
         <source>Transferring %1 file(s)…</source>
         <translation>Передача файлів (%1)…</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1178"/>
+        <location filename="../qml/IslandWindow.qml" line="1610"/>
         <source>Now playing</source>
         <translation>Зараз грає</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1184"/>
+        <location filename="../qml/IslandWindow.qml" line="1616"/>
         <source>%1 phone notification(s)</source>
         <translation>Сповіщення телефона: %1</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1186"/>
-        <location filename="../qml/IslandWindow.qml" line="1230"/>
-        <location filename="../qml/IslandWindow.qml" line="1239"/>
+        <location filename="../qml/IslandWindow.qml" line="1618"/>
+        <location filename="../qml/IslandWindow.qml" line="1662"/>
+        <location filename="../qml/IslandWindow.qml" line="1671"/>
         <source>%1 waiting</source>
         <translation>Очікує: %1</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1188"/>
+        <location filename="../qml/IslandWindow.qml" line="1620"/>
         <source>Nectar Island · %1</source>
         <translation>Nectar Island · %1</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1189"/>
+        <location filename="../qml/IslandWindow.qml" line="1621"/>
         <source>Nectar Island · Ready</source>
         <translation>Nectar Island · Готово</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1213"/>
+        <location filename="../qml/IslandWindow.qml" line="1645"/>
         <source>Incoming call</source>
         <translation>Вхідний дзвінок</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1217"/>
+        <location filename="../qml/IslandWindow.qml" line="1649"/>
         <source>On hold</source>
         <translation>На утриманні</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1219"/>
-        <location filename="../qml/IslandWindow.qml" line="2057"/>
+        <location filename="../qml/IslandWindow.qml" line="815"/>
+        <location filename="../qml/IslandWindow.qml" line="1651"/>
+        <location filename="../qml/IslandWindow.qml" line="2499"/>
         <source>On PC</source>
         <translation>На ПК</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1219"/>
+        <location filename="../qml/IslandWindow.qml" line="1651"/>
         <source>On phone</source>
         <translation>На телефоні</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1220"/>
+        <location filename="../qml/IslandWindow.qml" line="1652"/>
         <source>Mic off</source>
         <translation>Мікрофон вимкнено</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1220"/>
+        <location filename="../qml/IslandWindow.qml" line="1652"/>
         <source>Mic on</source>
         <translation>Мікрофон увімкнено</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="1246"/>
+        <location filename="../qml/IslandWindow.qml" line="1678"/>
         <source>%1 · %n notification(s)</source>
         <translation>
             <numerusform>%1 · %n сповіщення</numerusform>
@@ -10063,105 +10145,115 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1651"/>
-        <location filename="../qml/IslandWindow.qml" line="2155"/>
+        <location filename="../qml/IslandWindow.qml" line="731"/>
+        <location filename="../qml/IslandWindow.qml" line="2093"/>
+        <location filename="../qml/IslandWindow.qml" line="2597"/>
         <source>Pause</source>
         <translation>Призупинити</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1651"/>
-        <location filename="../qml/IslandWindow.qml" line="2155"/>
+        <location filename="../qml/IslandWindow.qml" line="731"/>
+        <location filename="../qml/IslandWindow.qml" line="2093"/>
+        <location filename="../qml/IslandWindow.qml" line="2597"/>
         <source>Play</source>
         <translation>Відтворити</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1690"/>
-        <location filename="../qml/IslandWindow.qml" line="2194"/>
+        <location filename="../qml/IslandWindow.qml" line="738"/>
+        <location filename="../qml/IslandWindow.qml" line="2132"/>
+        <location filename="../qml/IslandWindow.qml" line="2636"/>
         <source>Next track</source>
         <translation>Наступний трек</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1984"/>
+        <location filename="../qml/IslandWindow.qml" line="785"/>
+        <location filename="../qml/IslandWindow.qml" line="2426"/>
         <source>Answer call</source>
         <translation>Відповісти на дзвінок</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2009"/>
+        <location filename="../qml/IslandWindow.qml" line="792"/>
+        <location filename="../qml/IslandWindow.qml" line="2451"/>
         <source>Silence</source>
         <translation>Без звуку</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2032"/>
+        <location filename="../qml/IslandWindow.qml" line="808"/>
+        <location filename="../qml/IslandWindow.qml" line="2474"/>
         <source>Unmute microphone</source>
         <translation>Увімкнути мікрофон</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2032"/>
+        <location filename="../qml/IslandWindow.qml" line="808"/>
+        <location filename="../qml/IslandWindow.qml" line="2474"/>
         <source>Mute microphone</source>
         <translation>Вимкнути мікрофон</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2057"/>
+        <location filename="../qml/IslandWindow.qml" line="815"/>
+        <location filename="../qml/IslandWindow.qml" line="2499"/>
         <source>Back to phone</source>
         <translation>Повернути на телефон</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2081"/>
+        <location filename="../qml/IslandWindow.qml" line="799"/>
+        <location filename="../qml/IslandWindow.qml" line="2523"/>
         <source>Decline call</source>
         <translation>Відхилити дзвінок</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2081"/>
+        <location filename="../qml/IslandWindow.qml" line="822"/>
+        <location filename="../qml/IslandWindow.qml" line="2523"/>
         <source>End call</source>
         <translation>Завершити дзвінок</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2106"/>
+        <location filename="../qml/IslandWindow.qml" line="2548"/>
         <source>Switch to the next player</source>
         <translation>Перейти до наступного плеєра</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1234"/>
+        <location filename="../qml/IslandWindow.qml" line="1666"/>
         <source>This PC</source>
         <translation>Цей ПК</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1234"/>
+        <location filename="../qml/IslandWindow.qml" line="1666"/>
         <source>Phone</source>
         <translation>Телефон</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1244"/>
+        <location filename="../qml/IslandWindow.qml" line="1676"/>
         <source>Click to view in NectarLink</source>
         <translation>Клацніть, щоб переглянути в NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1251"/>
+        <location filename="../qml/IslandWindow.qml" line="1683"/>
         <source>Will send when %1 is back</source>
         <translation>Надішлеться, коли %1 повернеться</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1252"/>
+        <location filename="../qml/IslandWindow.qml" line="1684"/>
         <source>Will send when connected</source>
         <translation>Надішлеться після підключення</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1254"/>
+        <location filename="../qml/IslandWindow.qml" line="1686"/>
         <source>Live calls, transfers &amp; media</source>
         <translation>Дзвінки, передачі й медіа наживо</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2129"/>
+        <location filename="../qml/IslandWindow.qml" line="2571"/>
         <source>Previous track</source>
         <translation>Попередній трек</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2220"/>
+        <location filename="../qml/IslandWindow.qml" line="2662"/>
         <source>Hide media</source>
         <translation>Сховати медіа</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2245"/>
+        <location filename="../qml/IslandWindow.qml" line="2687"/>
         <source>Transfer options</source>
         <translation>Параметри передачі</translation>
     </message>

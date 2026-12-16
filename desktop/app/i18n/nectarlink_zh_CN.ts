@@ -673,89 +673,94 @@
         <translation>查找我的手机</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="28"/>
+        <location filename="rust_strings.h" line="27"/>
         <source>My phone&apos;s colors</source>
         <translation>我的手机配色</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="29"/>
+        <location filename="rust_strings.h" line="28"/>
         <source>My phone&apos;s colors (%1)</source>
         <translation>我的手机配色（%1）</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="30"/>
+        <location filename="rust_strings.h" line="29"/>
         <source>NectarLink · %1</source>
         <translation>NectarLink · %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="31"/>
+        <location filename="rust_strings.h" line="30"/>
         <source>NectarLink · %1 devices connected</source>
         <translation>NectarLink · 已连接 %1 台设备</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="32"/>
+        <location filename="rust_strings.h" line="31"/>
         <source>NectarLink · 1 device connected</source>
         <translation>NectarLink · 已连接 1 台设备</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="33"/>
+        <location filename="rust_strings.h" line="32"/>
         <source>NectarLink · no devices paired</source>
         <translation>NectarLink · 未配对设备</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="34"/>
+        <location filename="rust_strings.h" line="33"/>
         <source>NectarLink · not connected</source>
         <translation>NectarLink · 未连接</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="36"/>
+        <location filename="rust_strings.h" line="35"/>
         <source>No phone is paired yet.</source>
         <translation>尚未配对手机。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="38"/>
+        <location filename="rust_strings.h" line="37"/>
         <source>Open NectarLink</source>
         <translation>打开 NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="39"/>
+        <location filename="rust_strings.h" line="38"/>
         <source>Open copied link on phone</source>
         <translation>在手机上打开复制的链接</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="40"/>
+        <location filename="rust_strings.h" line="39"/>
         <source>Pause phone notifications</source>
         <translation>暂停手机通知</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="41"/>
+        <location filename="rust_strings.h" line="40"/>
         <source>Quit NectarLink</source>
         <translation>退出 NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="42"/>
+        <location filename="rust_strings.h" line="41"/>
         <source>Resume phone notifications</source>
         <translation>恢复手机通知</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="43"/>
+        <location filename="rust_strings.h" line="42"/>
         <source>Scan document with phone</source>
         <translation>用手机扫描文档</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="44"/>
+        <location filename="rust_strings.h" line="43"/>
         <source>Send cancelled</source>
         <translation>已取消发送</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="45"/>
+        <location filename="rust_strings.h" line="44"/>
         <source>Sending to %1…</source>
         <translation>正在发送到 %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="46"/>
+        <location filename="rust_strings.h" line="45"/>
         <source>Sent text to %1.</source>
         <translation>已将文本发送到 %1。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="46"/>
+        <source>Show Nectar Island</source>
+        <translation>显示 Nectar Island</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="47"/>
@@ -808,7 +813,7 @@
         <translation>你的手机</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="37"/>
+        <location filename="rust_strings.h" line="36"/>
         <source>Now playing</source>
         <translation>正在播放</translation>
     </message>
@@ -833,7 +838,7 @@
         <translation>正在安装。NectarLink 会自动重新打开。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="35"/>
+        <location filename="rust_strings.h" line="34"/>
         <source>No paired phone is connected.</source>
         <translation>没有已配对的手机处于连接状态。</translation>
     </message>
@@ -843,9 +848,8 @@
         <translation>本机</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="27"/>
         <source>Island settings</source>
-        <translation>Island 设置</translation>
+        <translation type="vanished">Island 设置</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="16"/>
@@ -3829,7 +3833,7 @@
 <context>
     <name>ContextMenu</name>
     <message>
-        <location filename="../qml/components/ContextMenu.qml" line="93"/>
+        <location filename="../qml/components/ContextMenu.qml" line="101"/>
         <source>Actions</source>
         <translation>操作</translation>
     </message>
@@ -10044,145 +10048,233 @@ What it needs
         <translation>Nectar Island</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1169"/>
+        <location filename="../qml/IslandWindow.qml" line="744"/>
+        <source>Open Now playing</source>
+        <translation>打开“正在播放”</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="751"/>
+        <source>Phone as speaker</source>
+        <translation>手机作为扬声器</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="764"/>
+        <source>Phone sound on this PC</source>
+        <translation>在此电脑上播放手机声音</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="774"/>
+        <source>Hide until the next song</source>
+        <translation>隐藏直到下一首歌曲</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="833"/>
+        <source>Hide during this call</source>
+        <translation>在此通话期间隐藏</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="843"/>
+        <location filename="../qml/IslandWindow.qml" line="879"/>
+        <source>Open</source>
+        <translation>打开</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="848"/>
+        <source>Show in folder</source>
+        <translation>在文件夹中显示</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="855"/>
+        <location filename="../qml/IslandWindow.qml" line="869"/>
+        <source>Hide</source>
+        <translation>隐藏</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="862"/>
+        <source>Cancel transfer</source>
+        <translation>取消传输</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="884"/>
+        <source>Dismiss</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="891"/>
+        <source>Open NectarLink</source>
+        <translation>打开 NectarLink</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="898"/>
+        <source>Resume phone notifications</source>
+        <translation>恢复手机通知</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="899"/>
+        <source>Pause phone notifications</source>
+        <translation>暂停手机通知</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="909"/>
+        <source>Hide for 1 hour</source>
+        <translation>隐藏 1 小时</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="915"/>
+        <source>Island settings…</source>
+        <translation>Island 设置…</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1601"/>
         <source>Phone call</source>
         <translation>手机通话</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1172"/>
+        <location filename="../qml/IslandWindow.qml" line="1604"/>
         <source>Transfer complete</source>
         <translation>传输完成</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1172"/>
+        <location filename="../qml/IslandWindow.qml" line="1604"/>
         <source>Transfer failed</source>
         <translation>传输失败</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1175"/>
+        <location filename="../qml/IslandWindow.qml" line="1607"/>
         <source>Transferring %1 file(s)…</source>
         <translation>正在传输 %1 个文件…</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1178"/>
+        <location filename="../qml/IslandWindow.qml" line="1610"/>
         <source>Now playing</source>
         <translation>正在播放</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1184"/>
+        <location filename="../qml/IslandWindow.qml" line="1616"/>
         <source>%1 phone notification(s)</source>
         <translation>%1 条手机通知</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1186"/>
-        <location filename="../qml/IslandWindow.qml" line="1230"/>
-        <location filename="../qml/IslandWindow.qml" line="1239"/>
+        <location filename="../qml/IslandWindow.qml" line="1618"/>
+        <location filename="../qml/IslandWindow.qml" line="1662"/>
+        <location filename="../qml/IslandWindow.qml" line="1671"/>
         <source>%1 waiting</source>
         <translation>%1 个等待中</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1188"/>
+        <location filename="../qml/IslandWindow.qml" line="1620"/>
         <source>Nectar Island · %1</source>
         <translation>Nectar Island · %1</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1189"/>
+        <location filename="../qml/IslandWindow.qml" line="1621"/>
         <source>Nectar Island · Ready</source>
         <translation>Nectar Island · 就绪</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1213"/>
+        <location filename="../qml/IslandWindow.qml" line="1645"/>
         <source>Incoming call</source>
         <translation>来电</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1217"/>
+        <location filename="../qml/IslandWindow.qml" line="1649"/>
         <source>On hold</source>
         <translation>已保持</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1219"/>
-        <location filename="../qml/IslandWindow.qml" line="2057"/>
+        <location filename="../qml/IslandWindow.qml" line="815"/>
+        <location filename="../qml/IslandWindow.qml" line="1651"/>
+        <location filename="../qml/IslandWindow.qml" line="2499"/>
         <source>On PC</source>
         <translation>电脑</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1219"/>
+        <location filename="../qml/IslandWindow.qml" line="1651"/>
         <source>On phone</source>
         <translation>手机</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1220"/>
+        <location filename="../qml/IslandWindow.qml" line="1652"/>
         <source>Mic off</source>
         <translation>麦克风已关</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1220"/>
+        <location filename="../qml/IslandWindow.qml" line="1652"/>
         <source>Mic on</source>
         <translation>麦克风已开</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="1246"/>
+        <location filename="../qml/IslandWindow.qml" line="1678"/>
         <source>%1 · %n notification(s)</source>
         <translation>
             <numerusform>%1 · %n 条通知</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1651"/>
-        <location filename="../qml/IslandWindow.qml" line="2155"/>
+        <location filename="../qml/IslandWindow.qml" line="731"/>
+        <location filename="../qml/IslandWindow.qml" line="2093"/>
+        <location filename="../qml/IslandWindow.qml" line="2597"/>
         <source>Pause</source>
         <translation>暂停</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1651"/>
-        <location filename="../qml/IslandWindow.qml" line="2155"/>
+        <location filename="../qml/IslandWindow.qml" line="731"/>
+        <location filename="../qml/IslandWindow.qml" line="2093"/>
+        <location filename="../qml/IslandWindow.qml" line="2597"/>
         <source>Play</source>
         <translation>播放</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1690"/>
-        <location filename="../qml/IslandWindow.qml" line="2194"/>
+        <location filename="../qml/IslandWindow.qml" line="738"/>
+        <location filename="../qml/IslandWindow.qml" line="2132"/>
+        <location filename="../qml/IslandWindow.qml" line="2636"/>
         <source>Next track</source>
         <translation>下一曲</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1984"/>
+        <location filename="../qml/IslandWindow.qml" line="785"/>
+        <location filename="../qml/IslandWindow.qml" line="2426"/>
         <source>Answer call</source>
         <translation>接听来电</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2009"/>
+        <location filename="../qml/IslandWindow.qml" line="792"/>
+        <location filename="../qml/IslandWindow.qml" line="2451"/>
         <source>Silence</source>
         <translation>关闭铃声</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2032"/>
+        <location filename="../qml/IslandWindow.qml" line="808"/>
+        <location filename="../qml/IslandWindow.qml" line="2474"/>
         <source>Unmute microphone</source>
         <translation>取消麦克风静音</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2032"/>
+        <location filename="../qml/IslandWindow.qml" line="808"/>
+        <location filename="../qml/IslandWindow.qml" line="2474"/>
         <source>Mute microphone</source>
         <translation>麦克风静音</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2057"/>
+        <location filename="../qml/IslandWindow.qml" line="815"/>
+        <location filename="../qml/IslandWindow.qml" line="2499"/>
         <source>Back to phone</source>
         <translation>切回手机</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2081"/>
+        <location filename="../qml/IslandWindow.qml" line="799"/>
+        <location filename="../qml/IslandWindow.qml" line="2523"/>
         <source>Decline call</source>
         <translation>拒接来电</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2081"/>
+        <location filename="../qml/IslandWindow.qml" line="822"/>
+        <location filename="../qml/IslandWindow.qml" line="2523"/>
         <source>End call</source>
         <translation>结束通话</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2106"/>
+        <location filename="../qml/IslandWindow.qml" line="2548"/>
         <source>Switch to the next player</source>
         <translation>切换到下一个播放器</translation>
     </message>
@@ -10191,47 +10283,47 @@ What it needs
         <translation type="vanished">通话中</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1234"/>
+        <location filename="../qml/IslandWindow.qml" line="1666"/>
         <source>This PC</source>
         <translation>本机</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1234"/>
+        <location filename="../qml/IslandWindow.qml" line="1666"/>
         <source>Phone</source>
         <translation>手机</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1244"/>
+        <location filename="../qml/IslandWindow.qml" line="1676"/>
         <source>Click to view in NectarLink</source>
         <translation>点击在 NectarLink 中查看</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1251"/>
+        <location filename="../qml/IslandWindow.qml" line="1683"/>
         <source>Will send when %1 is back</source>
         <translation>%1 恢复后发送</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1252"/>
+        <location filename="../qml/IslandWindow.qml" line="1684"/>
         <source>Will send when connected</source>
         <translation>连接后发送</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1254"/>
+        <location filename="../qml/IslandWindow.qml" line="1686"/>
         <source>Live calls, transfers &amp; media</source>
         <translation>实时通话、传输与媒体</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2129"/>
+        <location filename="../qml/IslandWindow.qml" line="2571"/>
         <source>Previous track</source>
         <translation>上一曲</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2220"/>
+        <location filename="../qml/IslandWindow.qml" line="2662"/>
         <source>Hide media</source>
         <translation>隐藏媒体</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2245"/>
+        <location filename="../qml/IslandWindow.qml" line="2687"/>
         <source>Transfer options</source>
         <translation>传输选项</translation>
     </message>

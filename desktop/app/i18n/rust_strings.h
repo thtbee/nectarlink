@@ -24,7 +24,6 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("App", "Find my phone"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Hide from Island"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Installing. NectarLink reopens by itself."), // desktop/app/src/bridge/app.rs
-    QT_TRANSLATE_NOOP("App", "Island settings"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "My phone's colors"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "My phone's colors (%1)"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "NectarLink · %1"), // desktop/app/src/bridge/app.rs
@@ -44,6 +43,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("App", "Send cancelled"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Sending to %1…"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Sent text to %1."), // desktop/app/src/bridge/app.rs
+    QT_TRANSLATE_NOOP("App", "Show Nectar Island"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Some history couldn't be cleared. Try again."), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Some messages couldn't be cleared. Try again."), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Take photo with phone"), // desktop/app/src/bridge/app.rs

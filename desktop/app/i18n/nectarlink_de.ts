@@ -673,89 +673,94 @@
         <translation>Mein Gerät finden</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="28"/>
+        <location filename="rust_strings.h" line="27"/>
         <source>My phone&apos;s colors</source>
         <translation>Farben meines Geräts</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="29"/>
+        <location filename="rust_strings.h" line="28"/>
         <source>My phone&apos;s colors (%1)</source>
         <translation>Farben meines Geräts (%1)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="30"/>
+        <location filename="rust_strings.h" line="29"/>
         <source>NectarLink · %1</source>
         <translation>NectarLink · %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="31"/>
+        <location filename="rust_strings.h" line="30"/>
         <source>NectarLink · %1 devices connected</source>
         <translation>NectarLink · %1 Geräte verbunden</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="32"/>
+        <location filename="rust_strings.h" line="31"/>
         <source>NectarLink · 1 device connected</source>
         <translation>NectarLink · 1 Gerät verbunden</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="33"/>
+        <location filename="rust_strings.h" line="32"/>
         <source>NectarLink · no devices paired</source>
         <translation>NectarLink · keine Geräte gekoppelt</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="34"/>
+        <location filename="rust_strings.h" line="33"/>
         <source>NectarLink · not connected</source>
         <translation>NectarLink · nicht verbunden</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="36"/>
+        <location filename="rust_strings.h" line="35"/>
         <source>No phone is paired yet.</source>
         <translation>Noch kein Gerät gekoppelt.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="38"/>
+        <location filename="rust_strings.h" line="37"/>
         <source>Open NectarLink</source>
         <translation>NectarLink öffnen</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="39"/>
+        <location filename="rust_strings.h" line="38"/>
         <source>Open copied link on phone</source>
         <translation>Kopierten Link auf dem Gerät öffnen</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="40"/>
+        <location filename="rust_strings.h" line="39"/>
         <source>Pause phone notifications</source>
         <translation>Telefonbenachrichtigungen pausieren</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="41"/>
+        <location filename="rust_strings.h" line="40"/>
         <source>Quit NectarLink</source>
         <translation>NectarLink beenden</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="42"/>
+        <location filename="rust_strings.h" line="41"/>
         <source>Resume phone notifications</source>
         <translation>Telefonbenachrichtigungen fortsetzen</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="43"/>
+        <location filename="rust_strings.h" line="42"/>
         <source>Scan document with phone</source>
         <translation>Dokument mit dem Gerät scannen</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="44"/>
+        <location filename="rust_strings.h" line="43"/>
         <source>Send cancelled</source>
         <translation>Senden abgebrochen</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="45"/>
+        <location filename="rust_strings.h" line="44"/>
         <source>Sending to %1…</source>
         <translation>Wird an %1 gesendet…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="46"/>
+        <location filename="rust_strings.h" line="45"/>
         <source>Sent text to %1.</source>
         <translation>Text an %1 gesendet.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="46"/>
+        <source>Show Nectar Island</source>
+        <translation>Nectar Island anzeigen</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="47"/>
@@ -808,7 +813,7 @@
         <translation>Dein Gerät</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="37"/>
+        <location filename="rust_strings.h" line="36"/>
         <source>Now playing</source>
         <translation>Aktuelle Wiedergabe</translation>
     </message>
@@ -833,7 +838,7 @@
         <translation>Wird installiert. NectarLink öffnet sich danach von selbst.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="35"/>
+        <location filename="rust_strings.h" line="34"/>
         <source>No paired phone is connected.</source>
         <translation>Kein gekoppeltes Telefon ist verbunden.</translation>
     </message>
@@ -843,9 +848,8 @@
         <translation>Dieser PC</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="27"/>
         <source>Island settings</source>
-        <translation>Island-Einstellungen</translation>
+        <translation type="vanished">Island-Einstellungen</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="16"/>
@@ -3831,7 +3835,7 @@
 <context>
     <name>ContextMenu</name>
     <message>
-        <location filename="../qml/components/ContextMenu.qml" line="93"/>
+        <location filename="../qml/components/ContextMenu.qml" line="101"/>
         <source>Actions</source>
         <translation>Aktionen</translation>
     </message>
@@ -10054,85 +10058,163 @@ Voraussetzungen
         <translation>Nectar Island</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1169"/>
+        <location filename="../qml/IslandWindow.qml" line="744"/>
+        <source>Open Now playing</source>
+        <translation>Aktuelle Wiedergabe öffnen</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="751"/>
+        <source>Phone as speaker</source>
+        <translation>Gerät als Lautsprecher</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="764"/>
+        <source>Phone sound on this PC</source>
+        <translation>Telefonton auf diesem PC</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="774"/>
+        <source>Hide until the next song</source>
+        <translation>Bis zum nächsten Titel ausblenden</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="833"/>
+        <source>Hide during this call</source>
+        <translation>Während dieses Anrufs ausblenden</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="843"/>
+        <location filename="../qml/IslandWindow.qml" line="879"/>
+        <source>Open</source>
+        <translation>Öffnen</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="848"/>
+        <source>Show in folder</source>
+        <translation>Im Ordner anzeigen</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="855"/>
+        <location filename="../qml/IslandWindow.qml" line="869"/>
+        <source>Hide</source>
+        <translation>Ausblenden</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="862"/>
+        <source>Cancel transfer</source>
+        <translation>Übertragung abbrechen</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="884"/>
+        <source>Dismiss</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="891"/>
+        <source>Open NectarLink</source>
+        <translation>NectarLink öffnen</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="898"/>
+        <source>Resume phone notifications</source>
+        <translation>Telefonbenachrichtigungen fortsetzen</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="899"/>
+        <source>Pause phone notifications</source>
+        <translation>Telefonbenachrichtigungen pausieren</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="909"/>
+        <source>Hide for 1 hour</source>
+        <translation>Für 1 Stunde ausblenden</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="915"/>
+        <source>Island settings…</source>
+        <translation>Island-Einstellungen…</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1601"/>
         <source>Phone call</source>
         <translation>Telefonanruf</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1172"/>
+        <location filename="../qml/IslandWindow.qml" line="1604"/>
         <source>Transfer complete</source>
         <translation>Übertragung abgeschlossen</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1172"/>
+        <location filename="../qml/IslandWindow.qml" line="1604"/>
         <source>Transfer failed</source>
         <translation>Übertragung fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1175"/>
+        <location filename="../qml/IslandWindow.qml" line="1607"/>
         <source>Transferring %1 file(s)…</source>
         <translation>%1 Datei(en) werden übertragen…</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1178"/>
+        <location filename="../qml/IslandWindow.qml" line="1610"/>
         <source>Now playing</source>
         <translation>Aktuelle Wiedergabe</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1184"/>
+        <location filename="../qml/IslandWindow.qml" line="1616"/>
         <source>%1 phone notification(s)</source>
         <translation>%1 Gerätebenachrichtigung(en)</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1186"/>
-        <location filename="../qml/IslandWindow.qml" line="1230"/>
-        <location filename="../qml/IslandWindow.qml" line="1239"/>
+        <location filename="../qml/IslandWindow.qml" line="1618"/>
+        <location filename="../qml/IslandWindow.qml" line="1662"/>
+        <location filename="../qml/IslandWindow.qml" line="1671"/>
         <source>%1 waiting</source>
         <translation>%1 ausstehend</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1188"/>
+        <location filename="../qml/IslandWindow.qml" line="1620"/>
         <source>Nectar Island · %1</source>
         <translation>Nectar Island · %1</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1189"/>
+        <location filename="../qml/IslandWindow.qml" line="1621"/>
         <source>Nectar Island · Ready</source>
         <translation>Nectar Island · Bereit</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1213"/>
+        <location filename="../qml/IslandWindow.qml" line="1645"/>
         <source>Incoming call</source>
         <translation>Eingehender Anruf</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1217"/>
+        <location filename="../qml/IslandWindow.qml" line="1649"/>
         <source>On hold</source>
         <translation>Gehalten</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1219"/>
-        <location filename="../qml/IslandWindow.qml" line="2057"/>
+        <location filename="../qml/IslandWindow.qml" line="815"/>
+        <location filename="../qml/IslandWindow.qml" line="1651"/>
+        <location filename="../qml/IslandWindow.qml" line="2499"/>
         <source>On PC</source>
         <translation>Am PC</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1219"/>
+        <location filename="../qml/IslandWindow.qml" line="1651"/>
         <source>On phone</source>
         <translation>Am Telefon</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1220"/>
+        <location filename="../qml/IslandWindow.qml" line="1652"/>
         <source>Mic off</source>
         <translation>Mikro aus</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1220"/>
+        <location filename="../qml/IslandWindow.qml" line="1652"/>
         <source>Mic on</source>
         <translation>Mikro an</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="1246"/>
+        <location filename="../qml/IslandWindow.qml" line="1678"/>
         <source>%1 · %n notification(s)</source>
         <translation>
             <numerusform>%1 · %n Benachrichtigung</numerusform>
@@ -10140,60 +10222,70 @@ Voraussetzungen
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1651"/>
-        <location filename="../qml/IslandWindow.qml" line="2155"/>
+        <location filename="../qml/IslandWindow.qml" line="731"/>
+        <location filename="../qml/IslandWindow.qml" line="2093"/>
+        <location filename="../qml/IslandWindow.qml" line="2597"/>
         <source>Pause</source>
         <translation>Pausieren</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1651"/>
-        <location filename="../qml/IslandWindow.qml" line="2155"/>
+        <location filename="../qml/IslandWindow.qml" line="731"/>
+        <location filename="../qml/IslandWindow.qml" line="2093"/>
+        <location filename="../qml/IslandWindow.qml" line="2597"/>
         <source>Play</source>
         <translation>Abspielen</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1690"/>
-        <location filename="../qml/IslandWindow.qml" line="2194"/>
+        <location filename="../qml/IslandWindow.qml" line="738"/>
+        <location filename="../qml/IslandWindow.qml" line="2132"/>
+        <location filename="../qml/IslandWindow.qml" line="2636"/>
         <source>Next track</source>
         <translation>Nächster Titel</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1984"/>
+        <location filename="../qml/IslandWindow.qml" line="785"/>
+        <location filename="../qml/IslandWindow.qml" line="2426"/>
         <source>Answer call</source>
         <translation>Anruf annehmen</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2009"/>
+        <location filename="../qml/IslandWindow.qml" line="792"/>
+        <location filename="../qml/IslandWindow.qml" line="2451"/>
         <source>Silence</source>
         <translation>Lautlos</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2032"/>
+        <location filename="../qml/IslandWindow.qml" line="808"/>
+        <location filename="../qml/IslandWindow.qml" line="2474"/>
         <source>Unmute microphone</source>
         <translation>Stummschaltung des Mikrofons aufheben</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2032"/>
+        <location filename="../qml/IslandWindow.qml" line="808"/>
+        <location filename="../qml/IslandWindow.qml" line="2474"/>
         <source>Mute microphone</source>
         <translation>Mikrofon stummschalten</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2057"/>
+        <location filename="../qml/IslandWindow.qml" line="815"/>
+        <location filename="../qml/IslandWindow.qml" line="2499"/>
         <source>Back to phone</source>
         <translation>Zurück zum Telefon</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2081"/>
+        <location filename="../qml/IslandWindow.qml" line="799"/>
+        <location filename="../qml/IslandWindow.qml" line="2523"/>
         <source>Decline call</source>
         <translation>Anruf ablehnen</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2081"/>
+        <location filename="../qml/IslandWindow.qml" line="822"/>
+        <location filename="../qml/IslandWindow.qml" line="2523"/>
         <source>End call</source>
         <translation>Anruf beenden</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2106"/>
+        <location filename="../qml/IslandWindow.qml" line="2548"/>
         <source>Switch to the next player</source>
         <translation>Zum nächsten Player wechseln</translation>
     </message>
@@ -10202,47 +10294,47 @@ Voraussetzungen
         <translation type="vanished">Laufender Anruf</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1234"/>
+        <location filename="../qml/IslandWindow.qml" line="1666"/>
         <source>This PC</source>
         <translation>Dieser PC</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1234"/>
+        <location filename="../qml/IslandWindow.qml" line="1666"/>
         <source>Phone</source>
         <translation>Gerät</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1244"/>
+        <location filename="../qml/IslandWindow.qml" line="1676"/>
         <source>Click to view in NectarLink</source>
         <translation>Klicken, um in NectarLink anzuzeigen</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1251"/>
+        <location filename="../qml/IslandWindow.qml" line="1683"/>
         <source>Will send when %1 is back</source>
         <translation>Wird gesendet, sobald %1 wieder da ist</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1252"/>
+        <location filename="../qml/IslandWindow.qml" line="1684"/>
         <source>Will send when connected</source>
         <translation>Wird gesendet, sobald verbunden</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1254"/>
+        <location filename="../qml/IslandWindow.qml" line="1686"/>
         <source>Live calls, transfers &amp; media</source>
         <translation>Aktive Anrufe, Übertragungen &amp; Medien</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2129"/>
+        <location filename="../qml/IslandWindow.qml" line="2571"/>
         <source>Previous track</source>
         <translation>Vorheriger Titel</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2220"/>
+        <location filename="../qml/IslandWindow.qml" line="2662"/>
         <source>Hide media</source>
         <translation>Medien ausblenden</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2245"/>
+        <location filename="../qml/IslandWindow.qml" line="2687"/>
         <source>Transfer options</source>
         <translation>Übertragungsoptionen</translation>
     </message>

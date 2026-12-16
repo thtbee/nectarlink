@@ -170,6 +170,7 @@ pub mod ffi {
             find_phone_label: &str,
             open_link_label: &str,
             pause_notifications_label: &str,
+            show_island_label: &str,
             quit_label: &str,
         );
 
@@ -186,6 +187,9 @@ pub mod ffi {
 
         #[allow(dead_code)]
         fn linux_tray_set_find_phone_enabled(enabled: bool);
+
+        #[allow(dead_code)]
+        fn linux_tray_set_island_hidden(hidden: bool);
 
         #[allow(dead_code)]
         fn linux_tray_teardown();

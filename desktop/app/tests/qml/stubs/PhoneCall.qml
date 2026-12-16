@@ -30,12 +30,16 @@ QtObject {
     property bool dialing: false
     function ensureContacts(device) {}
     function dial(number) {}
-    function answer() {}
-    function end() {}
+    property int answers: 0
+    property int ends: 0
+    function answer() { answers++ }
+    function end() { ends++ }
     // How often Silence was pressed (tst_islandwindow).
     property int silences: 0
     function silence() { silences++ }
-    function setMute(on) {}
+    property var lastMuteSet: null
+    property var lastCallAudioSet: null
+    function setMute(on) { lastMuteSet = on; muted = on }
 
     // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
     property bool callAudioTestAvailable: false
@@ -49,7 +53,7 @@ QtObject {
     property bool hfpAvailable: false
     property bool hfpConnected: false
     property string hfpDetail: ""
-    function moveCallAudio(here) {}
+    function moveCallAudio(here) { lastCallAudioSet = here; callAudio = here }
     function openBluetoothSettings() {}
     function press(key) {}
     function refreshCallMics() {}

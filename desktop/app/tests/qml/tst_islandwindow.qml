@@ -52,9 +52,15 @@ Item {
             return n
         }
 
-        function start(id, title) {
+        function start(id, title, incoming, savedPath) {
             TransferList.append({
-                transferId: id, title: title, progress: 0.5, rate: 1000, incoming: false, status: "running"
+                transferId: id,
+                title: title,
+                progress: 0.5,
+                rate: 1000,
+                incoming: Boolean(incoming),
+                status: "running",
+                savedPath: savedPath || ""
             })
             TransferList.active = unfinished()
             return TransferList.count - 1
@@ -66,26 +72,39 @@ Item {
         }
 
         function init() {
+            island.contextMenuWindow.close()
+            island.hideDurationMs = 60 * 60 * 1000
+            island.unhideIsland()
             // Going active and back clears a banner and its timer from the last test.
             TransferList.active = 1
             TransferList.clear()
             island.transferJustFinished = false
             island.transferFailed = false
             island.finishedTransferTitle = ""
+            island.finishedTransferId = ""
+            island.finishedTransferIncoming = false
+            island.finishedTransferSavedPath = ""
             TransferList.active = 0
+            TransferList.waitingCount = 0
+            TransferList.openedIds = []
+            TransferList.shownInFolderIds = []
             MediaList.clear()
             MediaList.lastCommands = []
+            MediaList.phoneSoundStates = ({})
+            MediaList.lastPhoneSound = null
             island.mediaPick = ""
             island.pausedKeepMs = 5 * 60 * 1000
             island.dismissedMedia = ({})
+            island.hiddenMediaTrack = null
             island.recomputeMedia()
             Preferences.nectarIslandPcMedia = false
-            NotificationList.alertCount = 0
-            NotificationList.count = 0
-            NotificationList.alertRevision = 0
-            NotificationList.latestApp = ""
-            NotificationList.latestTitle = ""
+            Preferences.streamPcAudioToPhone = false
+            NotificationList.reset()
             island.lastNotificationAlertRevision = 0
+            AppController.highlightTarget = ""
+            AppController.openNowPlayingCalls = 0
+            AppController.featureStates = ({})
+            AppController.notificationsPaused = false
             Preferences.nectarIslandEdge = "top"
             Preferences.nectarIslandPosition = "center"
             Preferences.nectarIslandSize = 100
@@ -128,7 +147,20 @@ Item {
             AppController.menuBarPanelAt = ({ x: 1030, y: 39 })
             PhoneCall.caller = ""
             PhoneCall.since = 0
+            PhoneCall.answers = 0
+            PhoneCall.ends = 0
+            PhoneCall.silences = 0
+            PhoneCall.lastMuteSet = null
+            PhoneCall.lastCallAudioSet = null
+            PhoneCall.controls = false
+            PhoneCall.callAudio = false
+            PhoneCall.callAudioAvailable = false
+            PhoneCall.canEnd = false
+            PhoneCall.muted = false
+            PhoneCall.silenced = false
+            PhoneCall.app = ""
             AppController.menuBarLive = null
+            AppController.islandHiddenForTray = false
         }
 
         // The Island in the macOS menu bar: the item shows what's live, and
@@ -347,7 +379,7 @@ Item {
 
         function test_an_old_failure_in_the_list_does_not_colour_a_new_transfer() {
             TransferList.append({
-                transferId: "old", title: "old.bin", progress: 0, rate: 0, incoming: false, status: "failed"
+                transferId: "old", title: "old.bin", progress: 0, rate: 0, incoming: false, status: "failed", savedPath: ""
             })
             setStatus(start("a", "holiday.mp4"), "done")
             compare(island.primaryLabel, "Transfer complete")
@@ -1021,15 +1053,16 @@ Item {
                 waitForRendering(island.contentItem)
                 const pill = root.findByObjectName(island.contentItem, "islandPill")
                 verify(pill !== null)
-                AppController.islandMenuAt = null
+                verify(!island.contextMenuWindow.opened)
                 mouseClick(pill, pill.width / 2, pill.height / 2, Qt.RightButton)
-                verify(AppController.islandMenuAt !== null, "the menu opens")
+                verify(island.contextMenuWindow.opened, "the menu opens")
                 const at = pill.mapToItem(island.contentItem, pill.width / 2, pill.height / 2)
-                compare(AppController.islandMenuAt.x, Math.round(at.x))
-                compare(AppController.islandMenuAt.y, Math.round(at.y))
+                compare(island.contextMenuWindow.anchorScene.x, Math.round(at.x))
+                compare(island.contextMenuWindow.anchorScene.y, Math.round(at.y))
                 compare(island.mode, "media", "it doesn't dismiss the media")
                 compare(activateSpy.count, 0, "nor open the app")
             } finally {
+                island.contextMenuWindow.close()
                 mouseMove(island.contentItem, 0, 0)
             }
         }
@@ -1859,6 +1892,377 @@ Item {
             } finally {
                 AppController.pointerInsideForTest = false
                 ring(false)
+            }
+        }
+
+        function entryKeys(list) {
+            return list.filter(e => !e.separator).map(e => e.key)
+        }
+
+        function test_context_menu_entries_and_actions_in_media_mode() {
+            AppController.featureStates = { "phone1:mirroring.sound": { state: "available" } }
+            player("phone1", "spotify", "Song One")
+            compare(island.mode, "media")
+            compare(entryKeys(island.menuEntries()), [
+                "media:playPause",
+                "media:next",
+                "media:openNowPlaying",
+                "media:phoneSoundOnPc",
+                "media:hideUntilNext",
+                "island:hideHour",
+                "island:settings"
+            ])
+
+            island.runMenuAction("media:playPause")
+            compare(MediaList.lastCommands[0].action, "pause")
+            island.runMenuAction("media:next")
+            compare(MediaList.lastCommands[1].action, "next")
+            island.runMenuAction("media:openNowPlaying")
+            compare(AppController.openNowPlayingCalls, 1)
+            island.runMenuAction("media:phoneSoundOnPc")
+            compare(MediaList.lastPhoneSound.device, "phone1")
+            compare(MediaList.lastPhoneSound.on, true)
+            island.runMenuAction("island:settings")
+            compare(AppController.highlightTarget, "settings:general:island")
+            compare(activateSpy.count, 1)
+
+            // Hide until the next song hides the current track, survives a pause/resume
+            // of the same track, and re-shows as soon as the next song starts.
+            island.runMenuAction("media:hideUntilNext")
+            compare(island.mode, "idle")
+            verify(AppController.islandHiddenForTray)
+            MediaList.setProperty(0, "playing", false)
+            MediaList.setProperty(0, "playing", true)
+            compare(island.mode, "idle", "same song stays hidden")
+            MediaList.setProperty(0, "title", "Song Two")
+            compare(island.mode, "media", "next song shows again")
+            compare(island.primaryLabel, "Song Two")
+            verify(!AppController.islandHiddenForTray)
+
+            // PC media offers Phone as speaker when a phone is paired.
+            MediaList.clear()
+            DeviceList.append({ deviceId: "phone1", name: "Pixel 9" })
+            try {
+                Preferences.nectarIslandPcMedia = true
+                player("local", "firefox", "PC Video")
+                compare(island.mode, "media")
+                verify(entryKeys(island.menuEntries()).indexOf("media:phoneAsSpeaker") >= 0)
+                verify(!Preferences.streamPcAudioToPhone)
+                island.runMenuAction("media:phoneAsSpeaker")
+                verify(Preferences.streamPcAudioToPhone)
+            } finally {
+                DeviceList.clear()
+            }
+        }
+
+        function test_context_menu_entries_and_actions_in_call_and_ringing_modes() {
+            PhoneCall.caller = "Ana"
+            PhoneCall.canEnd = true
+            ring(true)
+            try {
+                compare(island.mode, "call")
+                compare(entryKeys(island.menuEntries()), [
+                    "call:answer",
+                    "call:silence",
+                    "call:end",
+                    "call:hide",
+                    "island:hideHour",
+                    "island:settings"
+                ])
+                island.runMenuAction("call:answer")
+                compare(PhoneCall.answers, 1)
+                island.runMenuAction("call:silence")
+                compare(PhoneCall.silences, 1)
+                island.runMenuAction("call:end")
+                compare(PhoneCall.ends, 1)
+
+                // Active call: Mute, On PC, End call, Hide during this call.
+                PhoneCall.ringing = false
+                PhoneCall.controls = true
+                PhoneCall.callAudioAvailable = true
+                compare(entryKeys(island.menuEntries()), [
+                    "call:mute",
+                    "call:audio",
+                    "call:end",
+                    "call:hide",
+                    "island:hideHour",
+                    "island:settings"
+                ])
+                island.runMenuAction("call:mute")
+                verify(PhoneCall.muted)
+                island.runMenuAction("call:audio")
+                verify(PhoneCall.callAudio)
+
+                // Hide during this call hides the pill and offers Show Nectar Island in the tray.
+                island.runMenuAction("call:hide")
+                compare(island.mode, "idle")
+                verify(AppController.islandHiddenForTray)
+                AppController.islandShowRequested()
+                compare(island.mode, "call", "tray brings the hidden call pill back")
+                verify(!AppController.islandHiddenForTray)
+
+                // Hiding during this call clears automatically once the call ends.
+                island.runMenuAction("call:hide")
+                compare(island.mode, "idle")
+                PhoneCall.active = false
+                verify(!island.callHidden)
+                ring(true)
+                compare(island.mode, "call", "next call shows again")
+            } finally {
+                ring(false)
+            }
+        }
+
+        function test_context_menu_entries_and_actions_in_transfer_mode() {
+            const row = start("t1", "report.pdf", true, "/tmp/report.pdf")
+            compare(island.mode, "transfer")
+            compare(entryKeys(island.menuEntries()), [
+                "transfer:cancel",
+                "transfer:hide",
+                "island:hideHour",
+                "island:settings"
+            ])
+            island.runMenuAction("transfer:hide")
+            compare(island.mode, "idle")
+            verify(AppController.islandHiddenForTray)
+            AppController.islandShowRequested()
+            compare(island.mode, "transfer")
+
+            island.runMenuAction("transfer:cancel")
+            compare(TransferList.cancelledIds, ["t1"])
+
+            // Finished incoming transfer offers Open and Show in folder.
+            setStatus(row, "done")
+            compare(island.mode, "transfer")
+            verify(island.transferJustFinished)
+            compare(entryKeys(island.menuEntries()), [
+                "transfer:open",
+                "transfer:showInFolder",
+                "transfer:hideDone",
+                "island:hideHour",
+                "island:settings"
+            ])
+            island.runMenuAction("transfer:open")
+            compare(TransferList.openedIds, ["t1"])
+            island.runMenuAction("transfer:showInFolder")
+            compare(TransferList.shownInFolderIds, ["t1"])
+            island.runMenuAction("transfer:hideDone")
+            compare(island.mode, "idle")
+
+            // If savedPath arrives right after status flips to "done" in the same update batch,
+            // Open and Show in folder still appear.
+            const lateRow = start("t2", "photo.jpg", true, "")
+            setStatus(lateRow, "done")
+            TransferList.setProperty(lateRow, "savedPath", "/tmp/photo.jpg")
+            compare(island.finishedTransferSavedPath, "/tmp/photo.jpg")
+            verify(entryKeys(island.menuEntries()).indexOf("transfer:open") >= 0)
+            verify(entryKeys(island.menuEntries()).indexOf("transfer:showInFolder") >= 0)
+        }
+
+        function test_context_menu_entries_and_actions_in_notification_mode() {
+            NotificationList.latestDevice = "phone1"
+            NotificationList.latestKey = "notif-42"
+            postAlert("Signal", "Lunch?", 1, 1)
+            compare(island.mode, "notification")
+            compare(entryKeys(island.menuEntries()), [
+                "notification:open",
+                "notification:dismiss",
+                "island:hideHour",
+                "island:settings"
+            ])
+            island.runMenuAction("notification:open")
+            compare(NotificationList.markSeenCalls.length, 1)
+            compare(NotificationList.markSeenCalls[0].key, "notif-42")
+            compare(AppController.highlightTarget, "notifications:main")
+            compare(activateSpy.count, 1)
+            compare(island.mode, "idle")
+
+            // Dismiss forwards to NotificationList and closes the toast.
+            postAlert("Signal", "Dinner?", 1, 1)
+            compare(island.mode, "notification")
+            island.runMenuAction("notification:dismiss")
+            compare(NotificationList.dismissCalls.length, 1)
+            compare(NotificationList.dismissCalls[0].device, "phone1")
+            compare(NotificationList.dismissCalls[0].key, "notif-42")
+            compare(island.mode, "idle")
+        }
+
+        function test_context_menu_entries_in_ready_and_waiting_modes() {
+            Preferences.nectarIslandShow = "always"
+            compare(island.mode, "ready")
+            compare(entryKeys(island.menuEntries()), [
+                "app:open",
+                "app:toggleNotifications",
+                "island:hideHour",
+                "island:settings"
+            ])
+            island.runMenuAction("app:toggleNotifications")
+            verify(AppController.notificationsPaused)
+
+            Preferences.nectarIslandShow = "activity"
+            TransferList.waitingCount = 2
+            compare(island.mode, "waiting")
+            compare(entryKeys(island.menuEntries()), [
+                "app:open",
+                "island:hideHour",
+                "island:settings"
+            ])
+        }
+
+        function test_hide_for_one_hour_timer_tray_unhide_and_ringing_call_reshow() {
+            island.hideDurationMs = 80
+            player("phone1", "spotify", "Focus Track")
+            tryVerify(() => island.visible)
+
+            // Hide for 1 hour hides the pill, sets tray state, and returns when timer fires.
+            island.runMenuAction("island:hideHour")
+            verify(island.islandHidden)
+            if (!island.keepsPlace)
+                verify(!island.visible)
+            verify(AppController.islandHiddenForTray)
+            tryVerify(() => !island.islandHidden, 1000)
+            tryVerify(() => island.visible, 1000)
+            verify(!AppController.islandHiddenForTray)
+
+            // Tray "Show Nectar Island" brings it back before the hour is up.
+            island.hideDurationMs = 60 * 60 * 1000
+            island.runMenuAction("island:hideHour")
+            verify(island.islandHidden)
+            if (!island.keepsPlace)
+                verify(!island.visible)
+            AppController.islandShowRequested()
+            verify(!island.islandHidden)
+            tryVerify(() => island.visible, 1000)
+
+            // Hiding must never lose a ringing call silently: a new incoming call always shows again.
+            island.runMenuAction("island:hideHour")
+            verify(island.islandHidden)
+            if (!island.keepsPlace)
+                verify(!island.visible)
+            PhoneCall.caller = "Sam"
+            ring(true)
+            try {
+                verify(!island.islandHidden, "ringing call breaks through timed hide")
+                compare(island.mode, "call")
+                tryVerify(() => island.visible, 1000)
+                verify(island.expanded)
+                // Answering keeps the call shown until it ends.
+                PhoneCall.ringing = false
+                verify(!island.islandHidden)
+                verify(island.visible)
+                // Hiding this call still lets a second incoming ringing call break through.
+                island.runMenuAction("call:hide")
+                verify(island.callHidden)
+                PhoneCall.ringing = true
+                PhoneCall.caller = "Taylor"
+                verify(!island.callHidden, "new ringing call clears callHidden")
+                verify(!island.islandHidden)
+                compare(island.mode, "call")
+            } finally {
+                ring(false)
+            }
+            // Once the call ends, the remaining 1-hour hide resumes.
+            verify(island.islandHidden)
+            if (!island.keepsPlace)
+                verify(!island.visible)
+
+            // On macOS, while hidden, the Island does not swallow notification banners.
+            island.onMac = true
+            verify(!island.takesAlerts)
+            // In macOS menu bar mode, hide entries are omitted so the menu bar item is left alone.
+            Preferences.nectarIsland = false
+            verify(island.inMenuBar)
+            PhoneCall.caller = "Jordan"
+            PhoneCall.canEnd = true
+            ring(true)
+            try {
+                const macKeys = entryKeys(island.menuEntries())
+                verify(macKeys.indexOf("call:hide") < 0, "menu bar mode omits Hide during this call")
+                verify(macKeys.indexOf("island:hideHour") < 0, "menu bar mode omits Hide for 1 hour")
+                verify(macKeys.indexOf("island:settings") >= 0)
+                island.hideForCurrentCall()
+                verify(!island.callHidden, "menu bar mode ignores call hide")
+            } finally {
+                ring(false)
+                Preferences.nectarIsland = true
+                island.onMac = false
+            }
+        }
+
+        function test_keyboard_shift_f10_opens_context_menu() {
+            player("phone1", "spotify", "Keyboard Track")
+            try {
+                tryVerify(() => island.visible)
+                waitForRendering(island.contentItem)
+                const pill = root.findByObjectName(island.contentItem, "islandPill")
+                verify(pill !== null)
+                verify(pill.focus, "pill accepts keyboard focus when focus is possible")
+                verify(!island.handlePillKey(Qt.Key_A, Qt.NoModifier), "unrelated key ignored")
+                verify(!island.contextMenuWindow.opened)
+                verify(island.handlePillKey(Qt.Key_F10, Qt.ShiftModifier), "Shift+F10 handled")
+                verify(island.contextMenuWindow.opened, "Shift+F10 opens the context menu")
+            } finally {
+                island.contextMenuWindow.close()
+            }
+        }
+
+        function test_keyboard_menu_key_opens_context_menu() {
+            player("phone1", "spotify", "Keyboard Track")
+            try {
+                tryVerify(() => island.visible)
+                waitForRendering(island.contentItem)
+                const pill = root.findByObjectName(island.contentItem, "islandPill")
+                verify(pill !== null)
+                verify(pill.focus)
+                verify(island.handlePillKey(Qt.Key_Menu, Qt.NoModifier), "Menu key handled")
+                verify(island.contextMenuWindow.opened, "Menu key opens the context menu")
+            } finally {
+                island.contextMenuWindow.close()
+            }
+        }
+
+        function test_context_menu_positions_above_bottom_pill_and_relative_on_wayland() {
+            const menu = island.contextMenuWindow
+            const dpr = island.dpr
+            AppController.workAreaForTest = {
+                x: 0,
+                y: 0,
+                width: Math.round(1920 * dpr),
+                height: Math.round(1080 * dpr)
+            }
+            island.refreshWorkArea()
+            try {
+                // Top edge: opens below the anchor point.
+                const topPos = menu.computePositionAt(760, 8, 400, 200, 30, 280, 220, false, false, false)
+                compare(topPos.x, 960)
+                compare(topPos.y, 44, "top pill opens menu below anchor")
+
+                // Bottom edge: opens above the anchor point inside the work area.
+                const botPos = menu.computePositionAt(760, 968, 400, 200, 80, 280, 220, true, false, false)
+                compare(botPos.y + 220, 968 + 80 - 6, "bottom pill opens menu above anchor")
+                verify(botPos.y >= 8, "clamped inside work area top")
+
+                // Clamps inside the right edge of the work area.
+                const edgePos = menu.computePositionAt(1514, 8, 400, 350, 30, 280, 220, false, false, false)
+                compare(edgePos.x, 1920 - 280 - 8, "clamped inside work area right edge")
+
+                // Right-to-left opens to the left of the anchor point.
+                const rtlPos = menu.computePositionAt(760, 8, 400, 200, 30, 280, 220, false, false, true)
+                compare(rtlPos.x, 760 + 200 - 280)
+
+                // Wayland: positions relative to owner window so xdg_positioner anchors it,
+                // clamping relX within the owner window's span for right-edge layer-shell pills.
+                const wlTop = menu.computePositionAt(100, 20, 400, 80, 40, 280, 220, false, true, false)
+                compare(wlTop.x, 180)
+                compare(wlTop.y, 66)
+                const wlRightEdge = menu.computePositionAt(100, 20, 400, 350, 40, 280, 220, false, true, false)
+                compare(wlRightEdge.x, 100 + (400 - 280), "right-side click stays within owner width on Wayland")
+                const wlBot = menu.computePositionAt(100, 20, 400, 80, 40, 280, 220, true, true, false)
+                compare(wlBot.x, 180)
+                compare(wlBot.y, 20 + 40 - 220 - 6)
+            } finally {
+                AppController.workAreaForTest = null
+                island.refreshWorkArea()
             }
         }
     }

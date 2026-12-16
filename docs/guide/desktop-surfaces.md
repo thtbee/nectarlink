@@ -87,6 +87,16 @@ To put the media pill away without pausing playback, hover it and click **×**, 
 
 Clicking **×** on an expanded transfer pill opens a menu to either **Hide from Island** (keeping the transfer running) or **Cancel transfer**.
 
+Right-click the pill (or press **`Shift+F10`** or the **`Menu`** key when focused) for quick actions matched to what it's showing, plus **Hide for 1 hour** and **Island settings…**:
+
+- **Media**: **Play** / **Pause**, **Next track**, **Open Now playing**, **Phone sound on this PC** or **Phone as speaker** when available, and **Hide until the next song**.
+- **Calls**: **Answer call**, **Silence**, **Decline call**, **Mute microphone** / **Unmute microphone**, **On PC** / **Back to phone**, **End call** (as applicable), and **Hide during this call**.
+- **Transfers**: **Cancel transfer** and **Hide** while running, or **Open**, **Show in folder**, and **Hide** when an incoming transfer finishes.
+- **Alerts**: **Open** (opens **Notifications**) and **Dismiss**.
+- **Idle / Ready** (when set to **Always**): **Open NectarLink** and **Pause** / **Resume phone notifications**.
+
+While Nectar Island is hidden, right-click the tray icon and pick **Show Nectar Island** to bring it back early (or wait for the next song, call, or timer to finish). A new incoming call always shows again even while the Island is hidden, so a ringing call is never missed.
+
 #### On a Mac: in the menu bar
 
 On a Mac, `Nectar Island` lives in the menu bar, the way macOS shows its own Live Activities, and it's on by default. NectarLink's menu bar icon shows what's live: a phone and the call's time (with the caller's name when there's room), a transfer's percentage, or a small note while something plays. Nothing more; with nothing live it's the usual icon.

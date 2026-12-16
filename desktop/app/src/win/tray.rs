@@ -99,6 +99,7 @@ pub enum TrayEvent {
     /// Open the link on the clipboard on the phone.
     OpenLinkOnPhone,
     ToggleNotificationsPause,
+    ShowIsland,
     Quit,
     /// The PC woke from sleep.
     Resumed,
@@ -129,6 +130,7 @@ pub struct MenuLabels {
     pub open_link: String,
     pub pause_notifications: String,
     pub resume_notifications: String,
+    pub show_island: String,
     pub quit: String,
 }
 
@@ -164,6 +166,7 @@ const CMD_COMMAND_PALETTE: u32 = 7;
 const CMD_SHELF: u32 = 8;
 const CMD_PAUSE_NOTIFICATIONS: u32 = 9;
 const CMD_NOW_PLAYING: u32 = 10;
+const CMD_SHOW_ISLAND: u32 = 11;
 const PBT_APMRESUMEAUTOMATIC: usize = 0x12;
 const PBT_APMPOWERSTATUSCHANGE: usize = 0x0A;
 /// NIN_SELECT | NINF_KEY (shellapi.h): the icon was activated with the keyboard.
@@ -188,6 +191,7 @@ thread_local! {
     static HANDLER: RefCell<Option<Handler>> = RefCell::new(None);
     static LABELS: RefCell<Option<MenuLabels>> = const { RefCell::new(None) };
     static CAN_FIND_PHONE: Cell<bool> = const { Cell::new(false) };
+    static ISLAND_HIDDEN: Cell<bool> = const { Cell::new(false) };
     static TOOLTIP: RefCell<String> = const { RefCell::new(String::new()) };
     static ICON: Cell<HICON> = Cell::new(HICON::default());
     /// What the icon in `ICON` was drawn for, so a redraw that would draw
@@ -909,6 +913,11 @@ impl Tray {
     pub fn set_find_phone_enabled(&self, enabled: bool) {
         CAN_FIND_PHONE.with(|c| c.set(enabled));
     }
+
+    /// Whether "Show Nectar Island" is shown in the tray menu (while the Island is hidden).
+    pub fn set_island_hidden(&self, hidden: bool) {
+        ISLAND_HIDDEN.with(|c| c.set(hidden));
+    }
 }
 
 impl Drop for Tray {
@@ -1291,6 +1300,7 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
     let now_playing = to_wide(&labels.now_playing);
     let palette = to_wide(&labels.command_palette);
     let shelf = to_wide(&labels.shelf);
+    let show_island = to_wide(&labels.show_island);
     let take_photo = to_wide(&labels.take_photo);
     let scan_doc = to_wide(&labels.scan_document);
     let link = to_wide(&labels.open_link);
@@ -1313,6 +1323,9 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
         let _ = AppendMenuW(menu, MF_STRING, CMD_NOW_PLAYING as usize, PCWSTR(now_playing.as_ptr()));
         let _ = AppendMenuW(menu, MF_STRING, CMD_COMMAND_PALETTE as usize, PCWSTR(palette.as_ptr()));
         let _ = AppendMenuW(menu, MF_STRING, CMD_SHELF as usize, PCWSTR(shelf.as_ptr()));
+        if ISLAND_HIDDEN.with(Cell::get) {
+            let _ = AppendMenuW(menu, MF_STRING, CMD_SHOW_ISLAND as usize, PCWSTR(show_island.as_ptr()));
+        }
         let _ = AppendMenuW(menu, find_flags, CMD_FIND_PHONE as usize, PCWSTR(find.as_ptr()));
         let _ = AppendMenuW(menu, find_flags, CMD_OPEN_LINK as usize, PCWSTR(link.as_ptr()));
         let _ = AppendMenuW(menu, MF_STRING, CMD_PAUSE_NOTIFICATIONS as usize, PCWSTR(pause.as_ptr()));
@@ -1332,6 +1345,7 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
         CMD_NOW_PLAYING => emit(TrayEvent::NowPlaying),
         CMD_COMMAND_PALETTE => emit(TrayEvent::CommandPalette),
         CMD_SHELF => emit(TrayEvent::Shelf),
+        CMD_SHOW_ISLAND => emit(TrayEvent::ShowIsland),
         CMD_FIND_PHONE => emit(TrayEvent::FindPhone),
         CMD_OPEN_LINK => emit(TrayEvent::OpenLinkOnPhone),
         CMD_PAUSE_NOTIFICATIONS => emit(TrayEvent::ToggleNotificationsPause),

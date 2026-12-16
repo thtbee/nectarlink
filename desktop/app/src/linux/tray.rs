@@ -45,6 +45,7 @@ pub enum TrayEvent {
     /// Open the link on the clipboard on the phone.
     OpenLinkOnPhone,
     ToggleNotificationsPause,
+    ShowIsland,
     Quit,
     /// The PC woke from sleep.
     Resumed,
@@ -75,6 +76,7 @@ pub struct MenuLabels {
     pub open_link: String,
     pub pause_notifications: String,
     pub resume_notifications: String,
+    pub show_island: String,
     pub quit: String,
 }
 
@@ -1576,6 +1578,7 @@ pub(crate) fn parse_tray_helper_action(line: &str) -> Option<TrayEvent> {
         "FIND_PHONE" => Some(TrayEvent::FindPhone),
         "OPEN_LINK" => Some(TrayEvent::OpenLinkOnPhone),
         "PAUSE_NOTIFICATIONS" => Some(TrayEvent::ToggleNotificationsPause),
+        "SHOW_ISLAND" => Some(TrayEvent::ShowIsland),
         "QUIT" => Some(TrayEvent::Quit),
         _ => None,
     }
@@ -1677,6 +1680,7 @@ impl Tray {
                 &labels.find_phone,
                 &labels.open_link,
                 &labels.pause_notifications,
+                &labels.show_island,
                 &labels.quit,
             );
             if ONE_COLOUR.load(Ordering::Acquire) {
@@ -1775,6 +1779,13 @@ impl Tray {
         }
         if !cfg!(test) {
             crate::bridge::native::ffi::linux_tray_set_find_phone_enabled(enabled);
+        }
+    }
+
+    /// Whether "Show Nectar Island" is shown in the tray menu (while the Island is hidden).
+    pub fn set_island_hidden(&self, hidden: bool) {
+        if !cfg!(test) {
+            crate::bridge::native::ffi::linux_tray_set_island_hidden(hidden);
         }
     }
 }
@@ -1939,6 +1950,7 @@ mod tests {
             open_link: "Open link".into(),
             pause_notifications: "Pause".into(),
             resume_notifications: "Resume".into(),
+            show_island: "Show Nectar Island".into(),
             quit: "Quit".into(),
         };
         let tray = Tray::create("NectarLink", labels, |_| {}).expect("create tray");
@@ -2000,6 +2012,7 @@ mod tests {
         assert_eq!(parse_tray_helper_action("SCAN_DOCUMENT"), Some(TrayEvent::ScanDocument));
         assert_eq!(parse_tray_helper_action("FIND_PHONE"), Some(TrayEvent::FindPhone));
         assert_eq!(parse_tray_helper_action("OPEN_LINK"), Some(TrayEvent::OpenLinkOnPhone));
+        assert_eq!(parse_tray_helper_action("SHOW_ISLAND"), Some(TrayEvent::ShowIsland));
         assert_eq!(parse_tray_helper_action("QUIT"), Some(TrayEvent::Quit));
         assert_eq!(parse_tray_helper_action("UNKNOWN"), None);
     }

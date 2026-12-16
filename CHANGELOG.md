@@ -51,6 +51,12 @@ change things that need a step from you, and its notes say so.
   phone are never modified; saving or copying a rotated JPEG to the PC applies the rotation
   losslessly through its EXIF orientation tag. Thanks to the report in
   [#1503](https://github.com/thtbee/nectarlink/issues/1503).
+- **A right-click menu on Nectar Island.** Right-click the pill for actions matched to what it's
+  showing (playback and sound controls for media, call controls, open or cancel for transfers, open
+  or dismiss for alerts), **Hide for 1 hour**, or **Island settings…**, and bring a hidden Island
+  back from **Show Nectar Island** in the tray menu; a new incoming call always shows again. Thanks
+  to [@jed84](https://github.com/jed84) for the idea
+  ([#1507](https://github.com/thtbee/nectarlink/issues/1507)).
 - **See your PC's webcam on your phone.** On a Linux PC with a webcam, the phone's **Webcam**
   screen now goes both ways: pick **PC → Phone** and tap **View PC webcam** to watch it over the
   same encrypted connection, at home or away. The PC asks the first time, and **Share PC webcam to

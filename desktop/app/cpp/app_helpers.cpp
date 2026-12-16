@@ -1648,7 +1648,9 @@ struct LinuxTrayState {
     QPointer<QAction> findPhoneAction;
     QPointer<QAction> openLinkAction;
     QPointer<QAction> pauseAction;
+    QPointer<QAction> showIslandAction;
     bool phoneActionsEnabled = false;
+    bool islandHidden = false;
 #ifdef __APPLE__
     // The menu bar item is the native one (mac_status_item.mm), not `icon`.
     bool nativeItem = false;
@@ -2086,6 +2088,7 @@ void linux_tray_setup(
     rust::Str find_phone_label,
     rust::Str open_link_label,
     rust::Str pause_notifications_label,
+    rust::Str show_island_label,
     rust::Str quit_label)
 {
 #if defined(__linux__) || defined(__APPLE__)
@@ -2100,6 +2103,7 @@ void linux_tray_setup(
     const QString findPhoneStr = QString::fromUtf8(find_phone_label.data(), static_cast<qsizetype>(find_phone_label.size()));
     const QString openLinkStr = QString::fromUtf8(open_link_label.data(), static_cast<qsizetype>(open_link_label.size()));
     const QString pauseStr = QString::fromUtf8(pause_notifications_label.data(), static_cast<qsizetype>(pause_notifications_label.size()));
+    const QString showIslandStr = QString::fromUtf8(show_island_label.data(), static_cast<qsizetype>(show_island_label.size()));
     const QString quitStr = QString::fromUtf8(quit_label.data(), static_cast<qsizetype>(quit_label.size()));
 
     runOnQtMainThread([=]() {
@@ -2145,6 +2149,10 @@ void linux_tray_setup(
         QObject::connect(menu->addAction(paletteStr), &QAction::triggered, menu, []() { pushTrayAction("COMMAND_PALETTE"); });
         QObject::connect(menu->addAction(shelfStr), &QAction::triggered, menu, []() { pushTrayAction("SHELF"); });
 
+        QAction *showIsland = menu->addAction(showIslandStr);
+        showIsland->setVisible(st.islandHidden);
+        QObject::connect(showIsland, &QAction::triggered, menu, []() { pushTrayAction("SHOW_ISLAND"); });
+
         QAction *findPhone = menu->addAction(findPhoneStr);
         findPhone->setEnabled(enabled);
         QObject::connect(findPhone, &QAction::triggered, menu, []() { pushTrayAction("FIND_PHONE"); });
@@ -2165,6 +2173,7 @@ void linux_tray_setup(
         st.findPhoneAction = findPhone;
         st.openLinkAction = openLink;
         st.pauseAction = pause;
+        st.showIslandAction = showIsland;
 
 #ifdef __APPLE__
         // The native menu bar item with this menu; Qt's tray icon only when it can't be made.
@@ -2227,6 +2236,7 @@ void linux_tray_setup(
     (void)find_phone_label;
     (void)open_link_label;
     (void)pause_notifications_label;
+    (void)show_island_label;
     (void)quit_label;
 #endif
 }
@@ -2338,6 +2348,20 @@ void linux_tray_set_find_phone_enabled(bool enabled)
 #endif
 }
 
+void linux_tray_set_island_hidden(bool hidden)
+{
+#if defined(__linux__) || defined(__APPLE__)
+    runOnQtMainThread([hidden]() {
+        auto &st = linuxTray();
+        st.islandHidden = hidden;
+        if (auto *act = st.showIslandAction.data())
+            act->setVisible(hidden);
+    });
+#else
+    (void)hidden;
+#endif
+}
+
 void linux_tray_teardown()
 {
 #if defined(__linux__) || defined(__APPLE__)
@@ -2363,6 +2387,8 @@ void linux_tray_teardown()
         s.scanDocumentAction = nullptr;
         s.findPhoneAction = nullptr;
         s.openLinkAction = nullptr;
+        s.pauseAction = nullptr;
+        s.showIslandAction = nullptr;
     });
 #endif
 }

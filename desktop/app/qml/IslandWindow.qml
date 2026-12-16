@@ -23,9 +23,9 @@ Window {
     // extension does it for windows titled like this, for those who have it.
     title: onWayland && !layerShellActive ? qsTr("Nectar Island") + " - PiP" : qsTr("Nectar Island")
     // Clicks pass through while it's waiting with nothing to show (see keptForMinutes),
-    // and while it makes way for a window under it (see yielding).
+    // while hidden, and while it makes way for a window under it (see yielding).
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
-        | (hasActivity && !yielding && !briefHidden ? 0 : Qt.WindowTransparentForInput)
+        | (hasActivity && !yielding && !briefHidden && !islandHidden ? 0 : Qt.WindowTransparentForInput)
     color: "transparent"
 
     readonly property bool anchoredPosition: !inMenuBar && !onWayland
@@ -110,9 +110,12 @@ Window {
     // ---- Track active file transfer ----
     property string activeTransferId: ""
     property string activeTransferTitle: ""
-    // The last one's title, kept for "Transfer complete": its row can go
-    // before the count of active transfers drops.
+    // The last one's title and saved file, kept for "Transfer complete": its row
+    // can go before the count of active transfers drops.
     property string finishedTransferTitle: ""
+    property string finishedTransferId: ""
+    property bool finishedTransferIncoming: false
+    property string finishedTransferSavedPath: ""
     property real activeTransferProgress: 0
     property real activeTransferRate: 0
     property bool activeTransferIncoming: false
@@ -132,8 +135,9 @@ Window {
     property int toastLeaveMs: 400
     property bool notificationToastExpired: false
     property bool transferDoneExpired: false
-    // Pointer is on the Island: hovered, claimed over a window, or resting to claim it.
+    // Pointer is on the Island: hovered, menu open, claimed over a window, or resting to claim it.
     readonly property bool pointerOnPill: pillHover.hovered
+        || islandMenu.opened
         || (claimed && awayMs === 0)
         || (yielding && restedMs > 0)
     // Taken once, not bound: a binding could catch up before onAlertRevisionChanged
@@ -257,7 +261,7 @@ Window {
     // bindings on this clock, so music playing doesn't keep the Island presenting
     // at the display's rate. It stops while the pill is hidden (behind a
     // full-screen app, say) or open.
-    readonly property bool eqRunning: visible && !briefHidden && mode === "media" && !expanded && mediaPlaying
+    readonly property bool eqRunning: visible && !briefHidden && !islandHidden && mode === "media" && !expanded && mediaPlaying
         && !Theme.reduceMotion
     // Milliseconds since the bars started rising.
     property real eqTime: 0
@@ -293,6 +297,9 @@ Window {
         transferJustFinished = false
         transferFailed = false
         finishedTransferTitle = ""
+        finishedTransferId = ""
+        finishedTransferIncoming = false
+        finishedTransferSavedPath = ""
     }
 
     Timer {
@@ -325,14 +332,20 @@ Window {
         }
     }
 
-    function noteTransferEnded(id, status, title) {
+    function noteTransferEnded(id, status, title, incoming, savedPath) {
         if (id && dismissedTransfers[id])
             return
         if (status === "failed") {
             transferFailed = true
             finishedTransferTitle = title
+            finishedTransferId = id || ""
+            finishedTransferIncoming = Boolean(incoming)
+            finishedTransferSavedPath = savedPath || ""
         } else if (status === "done" && !transferFailed) {
             finishedTransferTitle = title
+            finishedTransferId = id || ""
+            finishedTransferIncoming = Boolean(incoming)
+            finishedTransferSavedPath = savedPath || ""
         }
     }
 
@@ -366,7 +379,17 @@ Window {
     // kept hidden through brief pauses until they leave MediaList or play
     // again after `pausedKeepMs` (#876).
     property var dismissedMedia: ({})
+    // Track hidden from the Island until the song or player changes (#1507):
+    // `{ key, title, artist }` or null.
+    property var hiddenMediaTrack: null
     property int pausedKeepMs: 5 * 60 * 1000
+
+    function isHiddenTrack(item) {
+        return hiddenMediaTrack !== null
+            && mediaKey(item) === hiddenMediaTrack.key
+            && item.title === hiddenMediaTrack.title
+            && item.artist === hiddenMediaTrack.artist
+    }
 
     // Playing players: phones', and this PC's own when that's on (#472).
     function playingMedia() {
@@ -384,7 +407,20 @@ Window {
 
     function visiblePlayingMedia(allPlaying) {
         const list = allPlaying !== undefined ? allPlaying : playingMedia()
-        return list.filter(item => !dismissedMedia[mediaKey(item)])
+        return list.filter(item => !dismissedMedia[mediaKey(item)] && !isHiddenTrack(item))
+    }
+
+    // Hides only the current song until the next song plays or another player starts (#1507).
+    function hideUntilNextSong() {
+        if (mode !== "media" || inMenuBar) return
+        const key = mediaDeviceId + "|" + mediaPlayerId
+        hiddenMediaTrack = { key: key, title: mediaTitle, artist: mediaArtist }
+        if (mediaPick === key)
+            mediaPick = ""
+        pausedKeep.stop()
+        mediaTitle = ""
+        mediaPlaying = false
+        recomputeMedia()
     }
 
     // Hides only the current media session from the Island without pausing it (#876).
@@ -440,6 +476,12 @@ Window {
             if (!item) continue
             byKey[mediaKey(item)] = item
         }
+        if (hiddenMediaTrack !== null) {
+            const hiddenItem = byKey[hiddenMediaTrack.key]
+            if (!hiddenItem || hiddenItem.title !== hiddenMediaTrack.title || hiddenItem.artist !== hiddenMediaTrack.artist) {
+                hiddenMediaTrack = null
+            }
+        }
         let changed = false
         let nextExpiryMs = null
         const kept = {}
@@ -493,7 +535,7 @@ Window {
         } else if (mediaTitle.length > 0) {
             // Nothing plays: the song that was showing, paused, if it's still there.
             const paused = pausedMedia(mediaDeviceId + "|" + mediaPlayerId)
-            if (paused && (mediaPlaying || pausedKeep.running)) {
+            if (paused && !isHiddenTrack(paused) && (mediaPlaying || pausedKeep.running)) {
                 if (mediaPlaying)
                     pausedKeep.restart()
                 best = paused
@@ -580,7 +622,7 @@ Window {
 
     readonly property bool hasMediaCandidate: mediaTitle.length > 0 && (mediaPlaying || pausedKeep.running)
     readonly property string mode: {
-        if (Preferences.nectarIslandCalls && PhoneCall.active) return "call"
+        if (Preferences.nectarIslandCalls && PhoneCall.active && !callHidden) return "call"
         if (Preferences.nectarIslandTransfers && ((TransferList.active > 0 && !allTransfersDismissed) || transferJustFinished)) return "transfer"
         if (Preferences.nectarIslandMedia && hasMediaCandidate) return "media"
         // In the menu bar notifications stay banners.
@@ -591,6 +633,385 @@ Window {
         return "idle"
     }
 
+    // ---- Hiding from the context menu (#1507) ----
+    // In-memory hides: "Hide during this call" suppresses the active call;
+    // "Hide for 1 hour" hides the whole Island until the timer runs out or
+    // "Show Nectar Island" is picked from the tray. A new incoming ringing
+    // call always shows again so a call is never lost silently.
+    property bool callHidden: false
+    property bool timedHidden: false
+    property bool ringingOverride: false
+    property int hideDurationMs: 60 * 60 * 1000
+    property bool menuHeldExpanded: false
+    readonly property bool islandHidden: !inMenuBar && timedHidden && !ringingOverride
+    readonly property bool canUnhide: !inMenuBar && Preferences.nectarIsland
+        && (timedHidden || callHidden || hiddenMediaTrack !== null
+            || Object.keys(dismissedMedia).length > 0
+            || Object.keys(dismissedTransfers).length > 0)
+    onCanUnhideChanged: AppController.setIslandHidden(canUnhide)
+
+    Timer {
+        id: hideTimer
+        interval: islandWin.hideDurationMs
+        repeat: false
+        onTriggered: {
+            islandWin.timedHidden = false
+            islandWin.ringingOverride = false
+            if (islandWin.hasActivity)
+                islandWin.peek()
+        }
+    }
+
+    function hideForCurrentCall() {
+        if (!PhoneCall.active || inMenuBar)
+            return
+        callHidden = true
+        ringingOverride = false
+    }
+
+    function hideForOneHour() {
+        if (inMenuBar)
+            return
+        timedHidden = true
+        ringingOverride = false
+        if (PhoneCall.active)
+            callHidden = true
+        hideTimer.restart()
+    }
+
+    function unhideIsland() {
+        hideTimer.stop()
+        timedHidden = false
+        callHidden = false
+        ringingOverride = false
+        hiddenMediaTrack = null
+        dismissedMedia = ({})
+        dismissedTransfers = ({})
+        allTransfersDismissed = false
+        recomputeMedia()
+        recomputeTransfer()
+        if (hasActivity)
+            peek()
+    }
+
+    Connections {
+        target: PhoneCall
+        function onActiveChanged() {
+            if (!PhoneCall.active) {
+                islandWin.callHidden = false
+                islandWin.ringingOverride = false
+            }
+        }
+        function onCallerChanged() {
+            if (islandWin.ringing && PhoneCall.caller.length > 0) {
+                islandWin.callHidden = false
+                if (islandWin.timedHidden)
+                    islandWin.ringingOverride = true
+            }
+        }
+    }
+    Connections {
+        target: AppController
+        function onIslandShowRequested() {
+            islandWin.unhideIsland()
+        }
+    }
+
+    function openIslandSettings() {
+        closePanel()
+        AppController.activateRequested()
+        AppController.triggerHighlight("settings:general:island")
+    }
+
+    function menuEntries() {
+        const items = []
+        if (mode === "media") {
+            items.push({
+                key: "media:playPause",
+                label: mediaPlaying ? qsTr("Pause") : qsTr("Play"),
+                icon: mediaPlaying ? Icons.pause : Icons.play,
+                enabled: mediaPlaying ? mediaCanPause : mediaCanPlay
+            })
+            if (mediaCanNext) {
+                items.push({
+                    key: "media:next",
+                    label: qsTr("Next track"),
+                    icon: Icons.skipNext
+                })
+            }
+            items.push({
+                key: "media:openNowPlaying",
+                label: qsTr("Open Now playing"),
+                icon: Icons.music
+            })
+            if (mediaDeviceId === "local") {
+                if (DeviceList.count > 0 || Preferences.streamPcAudioToPhone) {
+                    items.push({
+                        key: "media:phoneAsSpeaker",
+                        label: qsTr("Phone as speaker"),
+                        icon: Icons.speaker,
+                        checked: Preferences.streamPcAudioToPhone
+                    })
+                }
+            } else if (mediaDeviceId.length > 0) {
+                const soundState = MediaList.revision >= 0 ? MediaList.phoneSoundState(mediaDeviceId) : "off"
+                const soundAvail = soundState !== "off"
+                    || (AppController.capsRevision >= 0
+                        && AppController.featureState(mediaDeviceId, "mirroring.sound").state === "available")
+                if (soundAvail) {
+                    items.push({
+                        key: "media:phoneSoundOnPc",
+                        label: qsTr("Phone sound on this PC"),
+                        icon: Icons.speaker,
+                        checked: soundState !== "off"
+                    })
+                }
+            }
+            if (!inMenuBar) {
+                items.push({ separator: true })
+                items.push({
+                    key: "media:hideUntilNext",
+                    label: qsTr("Hide until the next song"),
+                    icon: Icons.eyeOff
+                })
+            } else if (items.length > 0) {
+                items.push({ separator: true })
+            }
+        } else if (mode === "call") {
+            if (PhoneCall.ringing) {
+                if (PhoneCall.canEnd) {
+                    items.push({
+                        key: "call:answer",
+                        label: qsTr("Answer call"),
+                        icon: Icons.call
+                    })
+                }
+                if (!PhoneCall.silenced && PhoneCall.app.length === 0) {
+                    items.push({
+                        key: "call:silence",
+                        label: qsTr("Silence"),
+                        icon: Icons.soundOff
+                    })
+                }
+                if (PhoneCall.canEnd) {
+                    items.push({
+                        key: "call:end",
+                        label: qsTr("Decline call"),
+                        icon: Icons.callEnd,
+                        danger: true
+                    })
+                }
+            } else {
+                if (PhoneCall.controls) {
+                    items.push({
+                        key: "call:mute",
+                        label: PhoneCall.muted ? qsTr("Unmute microphone") : qsTr("Mute microphone"),
+                        icon: PhoneCall.muted ? Icons.micOff : Icons.mic
+                    })
+                }
+                if (PhoneCall.callAudioAvailable) {
+                    items.push({
+                        key: "call:audio",
+                        label: PhoneCall.callAudio ? qsTr("Back to phone") : qsTr("On PC"),
+                        icon: PhoneCall.callAudio ? Icons.phone : Icons.desktop
+                    })
+                }
+                if (PhoneCall.canEnd) {
+                    items.push({
+                        key: "call:end",
+                        label: qsTr("End call"),
+                        icon: Icons.callEnd,
+                        danger: true
+                    })
+                }
+            }
+            if (items.length > 0)
+                items.push({ separator: true })
+            if (!inMenuBar) {
+                items.push({
+                    key: "call:hide",
+                    label: qsTr("Hide during this call"),
+                    icon: Icons.eyeOff
+                })
+            }
+        } else if (mode === "transfer") {
+            if (transferJustFinished && TransferList.active === 0) {
+                if (!transferFailed && finishedTransferIncoming && finishedTransferSavedPath.length > 0
+                        && finishedTransferId.length > 0) {
+                    items.push({
+                        key: "transfer:open",
+                        label: qsTr("Open"),
+                        icon: Icons.openExternal
+                    })
+                    items.push({
+                        key: "transfer:showInFolder",
+                        label: qsTr("Show in folder"),
+                        icon: Icons.folder
+                    })
+                }
+                if (!inMenuBar) {
+                    items.push({
+                        key: "transfer:hideDone",
+                        label: qsTr("Hide"),
+                        icon: Icons.eyeOff
+                    })
+                }
+            } else if (activeTransferId.length > 0) {
+                items.push({
+                    key: "transfer:cancel",
+                    label: qsTr("Cancel transfer"),
+                    icon: Icons.close,
+                    danger: true
+                })
+                if (!inMenuBar) {
+                    items.push({
+                        key: "transfer:hide",
+                        label: qsTr("Hide"),
+                        icon: Icons.eyeOff
+                    })
+                }
+            }
+            if (items.length > 0)
+                items.push({ separator: true })
+        } else if (mode === "notification") {
+            items.push({
+                key: "notification:open",
+                label: qsTr("Open"),
+                icon: Icons.bell
+            })
+            items.push({
+                key: "notification:dismiss",
+                label: qsTr("Dismiss"),
+                icon: Icons.close
+            })
+            items.push({ separator: true })
+        } else {
+            items.push({
+                key: "app:open",
+                label: qsTr("Open NectarLink"),
+                icon: Icons.openExternal
+            })
+            if (mode === "ready") {
+                items.push({
+                    key: "app:toggleNotifications",
+                    label: AppController.notificationsPaused
+                        ? qsTr("Resume phone notifications")
+                        : qsTr("Pause phone notifications"),
+                    icon: AppController.notificationsPaused ? Icons.bell : Icons.soundOff
+                })
+            }
+            items.push({ separator: true })
+        }
+
+        if (!inMenuBar) {
+            items.push({
+                key: "island:hideHour",
+                label: qsTr("Hide for 1 hour"),
+                icon: Icons.eyeOff
+            })
+        }
+        items.push({
+            key: "island:settings",
+            label: qsTr("Island settings…"),
+            icon: Icons.settings
+        })
+        return items
+    }
+
+    function runMenuAction(key) {
+        if (key === "media:playPause") {
+            MediaList.command(mediaDeviceId, mediaPlayerId, mediaPlaying ? "pause" : "play", 0)
+        } else if (key === "media:next") {
+            MediaList.command(mediaDeviceId, mediaPlayerId, "next", 0)
+        } else if (key === "media:openNowPlaying") {
+            closePanel()
+            AppController.openNowPlaying()
+        } else if (key === "media:phoneAsSpeaker") {
+            Preferences.streamPcAudioToPhone = !Preferences.streamPcAudioToPhone
+        } else if (key === "media:phoneSoundOnPc") {
+            const soundState = MediaList.phoneSoundState(mediaDeviceId)
+            MediaList.setPhoneSound(mediaDeviceId, soundState === "off")
+        } else if (key === "media:hideUntilNext") {
+            hideUntilNextSong()
+        } else if (key === "call:answer") {
+            PhoneCall.answer()
+        } else if (key === "call:silence") {
+            PhoneCall.silence()
+        } else if (key === "call:mute") {
+            PhoneCall.setMute(!PhoneCall.muted)
+        } else if (key === "call:audio") {
+            PhoneCall.moveCallAudio(!PhoneCall.callAudio)
+        } else if (key === "call:end") {
+            PhoneCall.end()
+        } else if (key === "call:hide") {
+            hideForCurrentCall()
+        } else if (key === "transfer:open") {
+            if (finishedTransferId.length > 0)
+                TransferList.open(finishedTransferId)
+        } else if (key === "transfer:showInFolder") {
+            if (finishedTransferId.length > 0)
+                TransferList.showInFolder(finishedTransferId)
+        } else if (key === "transfer:cancel") {
+            if (activeTransferId.length > 0)
+                TransferList.cancel(activeTransferId)
+        } else if (key === "transfer:hide") {
+            dismissTransfer()
+        } else if (key === "transfer:hideDone") {
+            clearTransferDone()
+        } else if (key === "notification:open") {
+            if (NotificationList.latestDevice.length > 0 && NotificationList.latestKey.length > 0)
+                NotificationList.markSeen(NotificationList.latestDevice, NotificationList.latestKey)
+            notificationToastActive = false
+            closePanel()
+            AppController.activateRequested()
+            AppController.triggerHighlight("notifications:main")
+        } else if (key === "notification:dismiss") {
+            if (NotificationList.latestDevice.length > 0 && NotificationList.latestKey.length > 0)
+                NotificationList.dismiss(NotificationList.latestDevice, NotificationList.latestKey)
+            notificationToastActive = false
+        } else if (key === "app:open") {
+            closePanel()
+            AppController.activateRequested()
+        } else if (key === "app:toggleNotifications") {
+            AppController.toggleNotificationsPaused()
+        } else if (key === "island:hideHour") {
+            hideForOneHour()
+        } else if (key === "island:settings") {
+            openIslandSettings()
+        }
+    }
+
+    function openContextMenu(sceneX, sceneY, fromKeyboard) {
+        if (!hasActivity || islandHidden)
+            return
+        menuHeldExpanded = expanded
+        islandMenu.openAt(sceneX, sceneY, menuEntries(), Boolean(fromKeyboard))
+    }
+
+    function handlePillKey(key, modifiers) {
+        if (key === Qt.Key_Menu || (key === Qt.Key_F10 && (modifiers & Qt.ShiftModifier))) {
+            const pt = pillBg.mapToItem(null, pillBg.width / 2, atBottom ? 0 : pillBg.height)
+            openContextMenu(pt.x, pt.y, true)
+            return true
+        }
+        return false
+    }
+
+    readonly property alias contextMenuWindow: islandMenu
+    IslandMenu {
+        id: islandMenu
+        objectName: "islandMenu"
+        ownerWindow: islandWin
+        atBottom: islandWin.atBottom
+        onWayland: islandWin.onWayland
+        areaX: islandWin.areaX
+        areaY: islandWin.areaY
+        areaW: islandWin.areaW
+        areaH: islandWin.areaH
+        onOpenedChanged: if (!opened) islandWin.menuHeldExpanded = false
+        onChosen: (key) => islandWin.runMenuAction(key)
+    }
+
     readonly property bool hasActivity: mode !== "idle"
     // Set by the QML tests, which run on any system.
     property bool onMac: Qt.platform.os === "osx"
@@ -598,12 +1019,14 @@ Window {
     // One surface per notification (macOS): while a new phone notification
     // would show here, its banner is left out. Calls, transfers and media
     // come first, so then the banner still shows.
-    readonly property bool takesAlerts: onMac && Preferences.nectarIsland
+    readonly property bool takesAlerts: onMac && Preferences.nectarIsland && !islandHidden
         && Preferences.nectarIslandNotifications
         && (mode === "idle" || mode === "ready" || mode === "notification" || mode === "waiting")
     onTakesAlertsChanged: AppController.setIslandTakesAlerts(takesAlerts)
     Component.onDestruction: {
+        islandMenu.close()
         AppController.setIslandTakesAlerts(false)
+        AppController.setIslandHidden(false)
         if (onMac) {
             AppController.setMenuBarLive("idle", "", -1, 0, false, "")
             AppController.setMenuBarPanelShown(false)
@@ -682,6 +1105,12 @@ Window {
     }
     onInMenuBarChanged: closePanel()
     onRingingChanged: {
+        if (ringing) {
+            // A new incoming call always shows again, even while hidden (#1507).
+            callHidden = false
+            if (timedHidden)
+                ringingOverride = true
+        }
         if (inMenuBar) {
             if (!ringing) {
                 panelForRing = false
@@ -784,10 +1213,11 @@ Window {
     visible: inMenuBar
         ? hasActivity && (panelOpen || panelForRing)
         : Preferences.nectarIsland && (hasActivity || keptForMinutes) && !behindFullScreen
-            && (!briefHidden || keepsPlace)
+            && (!briefHidden || keepsPlace) && (!islandHidden || keepsPlace)
 
     onVisibleChanged: {
         if (!visible) {
+            islandMenu.close()
             keepTimer.stop()
             keptForMinutes = false
             dropInAnim.stop()
@@ -914,7 +1344,7 @@ Window {
         triggeredOnStart: true
         // Not tied to `visible`: hidden behind a full-screen app, it still has to
         // notice when that app goes.
-        running: islandWin.stepAside && Preferences.nectarIsland && !islandWin.briefHidden
+        running: islandWin.stepAside && Preferences.nectarIsland && !islandWin.briefHidden && !islandWin.islandHidden
             && (islandWin.hasActivity || islandWin.keptForMinutes)
         // Keep the last cover for peek() until the first fresh answer.
         onRunningChanged: if (!running && !islandWin.briefHidden) islandWin.cover = 0
@@ -960,7 +1390,7 @@ Window {
             restedMs = 0
             // The open pill's place and a little more, so a quick move to its
             // buttons doesn't let go of it.
-            awayMs = pointerIn(toWindow(pillInputRect(position, baseSize.width, baseSize.height, true, atBottom)), 12)
+            awayMs = (islandMenu.opened || pointerIn(toWindow(pillInputRect(position, baseSize.width, baseSize.height, true, atBottom)), 12))
                 ? 0 : awayMs + step
             if (awayMs >= awayToYieldMs) {
                 awayMs = 0
@@ -985,6 +1415,8 @@ Window {
         onTriggered: islandWin.peeking = false
     }
     onModeChanged: {
+        if (islandMenu.opened)
+            islandMenu.close()
         if (mode !== "idle" && mode !== "ready")
             peek()
         if (islandReady && visible && anchoredPosition) {
@@ -1005,7 +1437,7 @@ Window {
 
     // A click-through yielding pill cannot take hover events; gate pillHover.hovered
     // so toggling WindowTransparentForInput while hovered never leaves it stuck open (#1507).
-    readonly property bool expanded: (pillHover.hovered && !yielding) || ringing || inMenuBar
+    readonly property bool expanded: ((pillHover.hovered || (islandMenu.opened && menuHeldExpanded)) && !yielding) || ringing || inMenuBar
     readonly property size closedPill: Qt.size(340, 40)
     readonly property size openPill: Qt.size(380, 88)
     // Small while it makes way: what's on, without the words and buttons.
@@ -1260,7 +1692,7 @@ Window {
         // transform below).
         width: islandWin.baseSize.width
         height: islandWin.baseSize.height
-        visible: islandWin.hasActivity && !islandWin.briefHidden
+        visible: islandWin.hasActivity && !islandWin.briefHidden && !islandWin.islandHidden
 
         // Hidden repeaters inside Item scope so QtQuick instantiates delegates cleanly
         Repeater {
@@ -1312,14 +1744,19 @@ Window {
                 required property real rate
                 required property bool incoming
                 required property string status
+                required property string savedPath
                 visible: false
                 // Creating a row sets its status too, and an old row says nothing new.
                 property bool created: false
                 Component.onCompleted: created = true
                 onStatusChanged: {
                     if (created)
-                        islandWin.noteTransferEnded(transferId, status, title)
+                        islandWin.noteTransferEnded(transferId, status, title, incoming, savedPath)
                     islandWin.recomputeTransfer()
+                }
+                onSavedPathChanged: {
+                    if (created && savedPath.length > 0 && transferId === islandWin.finishedTransferId)
+                        islandWin.finishedTransferSavedPath = savedPath
                 }
                 onProgressChanged: islandWin.recomputeTransfer()
                 onRateChanged: islandWin.recomputeTransfer()
@@ -1434,13 +1871,18 @@ Window {
                 onTapped: islandWin.dismissMedia()
             }
 
-            // Right-click: a native menu (a QML one would be clipped by this
-            // small window), with Quit NectarLink last (#814).
+            // Right-click (or Shift+F10 / Menu key when focused): styled context
+            // menu tailored to what the pill is showing (#1507).
+            focus: true
+            Keys.onPressed: (event) => {
+                if (islandWin.handlePillKey(event.key, event.modifiers))
+                    event.accepted = true
+            }
             TapHandler {
                 acceptedButtons: Qt.RightButton
                 gesturePolicy: TapHandler.ReleaseWithinBounds
-                onTapped: (eventPoint) => AppController.showIslandMenu(
-                    Math.round(eventPoint.scenePosition.x), Math.round(eventPoint.scenePosition.y))
+                onTapped: (eventPoint) => islandWin.openContextMenu(
+                    eventPoint.scenePosition.x, eventPoint.scenePosition.y, false)
             }
 
             // ================================================================
