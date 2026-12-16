@@ -6596,180 +6596,195 @@
 <context>
     <name>FtpShareCard</name>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="27"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="28"/>
         <source>Choose a folder to share over FTP</source>
         <translation>Виберіть папку для доступу через FTP</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="36"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="40"/>
         <source>Third-party file managers (FTP)</source>
         <translation>Сторонні файлові менеджери (FTP)</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="46"/>
-        <location filename="../qml/components/FtpShareCard.qml" line="54"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="50"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="58"/>
         <source>Share folders over FTP</source>
         <translation>Відкрити доступ до папок через FTP</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="49"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="53"/>
         <source>Running over encrypted FTPS on your local network. Stops after 30 minutes of inactivity or when NectarLink quits.</source>
         <translation>Працює через зашифрований FTPS у локальній мережі. Зупиняється після 30 хвилин бездіяльності або під час виходу з NectarLink.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="50"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="54"/>
         <source>Running over plain FTP on your local network. Stops after 30 minutes of inactivity or when NectarLink quits.</source>
         <translation>Працює через звичайний FTP у локальній мережі. Зупиняється після 30 хвилин бездіяльності або під час виходу з NectarLink.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="51"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="55"/>
         <source>Let Android file managers such as MiXplorer, Solid Explorer or CX File Explorer open chosen folders on your local network.</source>
         <translation>Дозволяє файловим менеджерам Android, як-от MiXplorer, Solid Explorer або CX File Explorer, відкривати вибрані папки в локальній мережі.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="74"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="79"/>
         <source>Add at least one folder below before turning FTP sharing on.</source>
         <translation>Додайте нижче хоча б одну папку, перш ніж вмикати доступ через FTP.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="76"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="81"/>
         <source>Connect this PC to a local network first.</source>
         <translation>Спочатку підключіть цей ПК до локальної мережі.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="78"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="83"/>
         <source>Couldn&apos;t start the FTP server on this PC.</source>
         <translation>Не вдалося запустити FTP-сервер на цьому ПК.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="79"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="84"/>
         <source>Stopped automatically after 30 minutes of inactivity.</source>
         <translation>Автоматично зупинено після 30 хвилин бездіяльності.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="100"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="105"/>
         <source>Shared folders</source>
         <translation>Спільні папки</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="107"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="112"/>
         <source>Folders are read-only by default. Allow editing only for folders you want a phone file manager to write to.</source>
         <translation>Папки за замовчуванням доступні лише для читання. Дозволяйте редагування лише для папок, у які файловий менеджер на телефоні може записувати.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="118"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="123"/>
         <source>Add folder</source>
         <translation>Додати папку</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="130"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="135"/>
         <source>No folders shared yet.</source>
         <translation>Спільних папок ще немає.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="180"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="185"/>
         <source>Can edit</source>
         <translation>Можна редагувати</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="180"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="185"/>
         <source>Read-only</source>
         <translation>Лише читання</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="185"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="190"/>
         <source>Allow editing %1</source>
         <translation>Дозволити редагування %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="194"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="199"/>
         <source>Remove</source>
         <translation>Видалити</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="209"/>
-        <location filename="../qml/components/FtpShareCard.qml" line="213"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="214"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="218"/>
         <source>Require encryption (FTPS)</source>
         <translation>Вимагати шифрування (FTPS)</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="210"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="215"/>
         <source>Encrypts the password and files with explicit TLS. Turn off only for file managers that don&apos;t support FTPS.</source>
         <translation>Шифрує пароль і файли за допомогою явного TLS. Вимикайте лише для файлових менеджерів без підтримки FTPS.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="227"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="232"/>
         <source>Plain FTP sends your password and files without encryption on your local network. Use it only on a network you trust.</source>
         <translation>Звичайний FTP надсилає пароль і файли в локальній мережі без шифрування. Використовуйте його лише в довіреній мережі.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="236"/>
-        <location filename="../qml/components/FtpShareCard.qml" line="240"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="241"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="245"/>
         <source>Only allow paired phones</source>
         <translation>Дозволити лише спарені телефони</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="237"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="242"/>
         <source>Accept connections only from paired phones&apos; current addresses on this network.</source>
         <translation>Приймати підключення лише з поточних адрес спарених телефонів у цій мережі.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="268"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="273"/>
         <source>QR code for the FTP address</source>
         <translation>QR-код адреси FTP</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="284"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="289"/>
         <source>Per-session credentials. You can also view and copy them in NectarLink on a paired phone under PC files.</source>
         <translation>Облікові дані на один сеанс. Їх також можна переглянути й скопіювати в NectarLink на спареному телефоні в розділі «Файли ПК».</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="292"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="297"/>
         <source>Address: %1:%2</source>
         <translation>Адреса: %1:%2</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="299"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="304"/>
         <source>Username: %1</source>
         <translation>Ім&apos;я користувача: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="306"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="311"/>
         <source>Password: %1</source>
         <translation>Пароль: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="313"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="319"/>
+        <source>Certificate SHA-256: %1</source>
+        <translation>Сертифікат SHA-256: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FtpShareCard.qml" line="328"/>
+        <source>Confirm this fingerprint matches when your file manager asks to trust the certificate.</source>
+        <translation>Переконайтеся, що цей відбиток збігається, коли файловий менеджер попросить довіряти сертифікату.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FtpShareCard.qml" line="335"/>
         <source>Passive ports %1 to %2. Active connections: %3.</source>
         <translation>Пасивні порти від %1 до %2. Активних підключень: %3.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="328"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="350"/>
         <source>Copy link</source>
         <translation>Копіювати посилання</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="335"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="357"/>
         <source>Copy password</source>
         <translation>Копіювати пароль</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="342"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="365"/>
+        <source>Copy fingerprint</source>
+        <translation>Копіювати відбиток</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FtpShareCard.qml" line="372"/>
         <source>New password</source>
         <translation>Новий пароль</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="350"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="380"/>
         <source>Try another address</source>
         <translation>Спробувати іншу адресу</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="372"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="402"/>
         <source>Your phone may not be able to reach FTP: Windows treats this network as public, or its firewall doesn&apos;t let NectarLink in.</source>
         <translation>Телефон може не підключитися до FTP: Windows вважає цю мережу публічною або брандмауер блокує NectarLink.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="381"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="411"/>
         <source>Connection Doctor</source>
         <translation>Діагностика підключення</translation>
     </message>

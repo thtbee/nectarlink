@@ -6586,180 +6586,195 @@
 <context>
     <name>FtpShareCard</name>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="27"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="28"/>
         <source>Choose a folder to share over FTP</source>
         <translation>Pilih folder untuk dibagikan melalui FTP</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="36"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="40"/>
         <source>Third-party file managers (FTP)</source>
         <translation>Pengelola file pihak ketiga (FTP)</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="46"/>
-        <location filename="../qml/components/FtpShareCard.qml" line="54"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="50"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="58"/>
         <source>Share folders over FTP</source>
         <translation>Bagikan folder melalui FTP</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="49"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="53"/>
         <source>Running over encrypted FTPS on your local network. Stops after 30 minutes of inactivity or when NectarLink quits.</source>
         <translation>Berjalan melalui FTPS terenkripsi di jaringan lokal Anda. Berhenti setelah 30 menit tidak aktif atau saat NectarLink ditutup.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="50"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="54"/>
         <source>Running over plain FTP on your local network. Stops after 30 minutes of inactivity or when NectarLink quits.</source>
         <translation>Berjalan melalui FTP biasa di jaringan lokal Anda. Berhenti setelah 30 menit tidak aktif atau saat NectarLink ditutup.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="51"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="55"/>
         <source>Let Android file managers such as MiXplorer, Solid Explorer or CX File Explorer open chosen folders on your local network.</source>
         <translation>Memungkinkan pengelola file Android seperti MiXplorer, Solid Explorer, atau CX File Explorer membuka folder pilihan di jaringan lokal Anda.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="74"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="79"/>
         <source>Add at least one folder below before turning FTP sharing on.</source>
         <translation>Tambahkan setidaknya satu folder di bawah sebelum mengaktifkan berbagi FTP.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="76"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="81"/>
         <source>Connect this PC to a local network first.</source>
         <translation>Hubungkan PC ini ke jaringan lokal terlebih dahulu.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="78"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="83"/>
         <source>Couldn&apos;t start the FTP server on this PC.</source>
         <translation>Tidak dapat memulai server FTP di PC ini.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="79"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="84"/>
         <source>Stopped automatically after 30 minutes of inactivity.</source>
         <translation>Dihentikan otomatis setelah 30 menit tidak aktif.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="100"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="105"/>
         <source>Shared folders</source>
         <translation>Folder yang dibagikan</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="107"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="112"/>
         <source>Folders are read-only by default. Allow editing only for folders you want a phone file manager to write to.</source>
         <translation>Folder bersifat hanya-baca secara default. Izinkan pengeditan hanya untuk folder yang ingin ditulis oleh pengelola file ponsel.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="118"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="123"/>
         <source>Add folder</source>
         <translation>Tambah folder</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="130"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="135"/>
         <source>No folders shared yet.</source>
         <translation>Belum ada folder yang dibagikan.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="180"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="185"/>
         <source>Can edit</source>
         <translation>Dapat diedit</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="180"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="185"/>
         <source>Read-only</source>
         <translation>Hanya-baca</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="185"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="190"/>
         <source>Allow editing %1</source>
         <translation>Izinkan mengedit %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="194"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="199"/>
         <source>Remove</source>
         <translation>Hapus</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="209"/>
-        <location filename="../qml/components/FtpShareCard.qml" line="213"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="214"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="218"/>
         <source>Require encryption (FTPS)</source>
         <translation>Wajibkan enkripsi (FTPS)</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="210"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="215"/>
         <source>Encrypts the password and files with explicit TLS. Turn off only for file managers that don&apos;t support FTPS.</source>
         <translation>Mengenkripsi kata sandi dan file dengan TLS eksplisit. Matikan hanya untuk pengelola file yang tidak mendukung FTPS.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="227"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="232"/>
         <source>Plain FTP sends your password and files without encryption on your local network. Use it only on a network you trust.</source>
         <translation>FTP biasa mengirim kata sandi dan file tanpa enkripsi di jaringan lokal Anda. Gunakan hanya di jaringan yang Anda percaya.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="236"/>
-        <location filename="../qml/components/FtpShareCard.qml" line="240"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="241"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="245"/>
         <source>Only allow paired phones</source>
         <translation>Hanya izinkan ponsel yang dipasangkan</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="237"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="242"/>
         <source>Accept connections only from paired phones&apos; current addresses on this network.</source>
         <translation>Terima koneksi hanya dari alamat saat ini ponsel yang dipasangkan di jaringan ini.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="268"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="273"/>
         <source>QR code for the FTP address</source>
         <translation>Kode QR untuk alamat FTP</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="284"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="289"/>
         <source>Per-session credentials. You can also view and copy them in NectarLink on a paired phone under PC files.</source>
         <translation>Kredensial per sesi. Anda juga dapat melihat dan menyalinnya di NectarLink pada ponsel yang dipasangkan di bagian File PC.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="292"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="297"/>
         <source>Address: %1:%2</source>
         <translation>Alamat: %1:%2</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="299"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="304"/>
         <source>Username: %1</source>
         <translation>Nama pengguna: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="306"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="311"/>
         <source>Password: %1</source>
         <translation>Kata sandi: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="313"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="319"/>
+        <source>Certificate SHA-256: %1</source>
+        <translation>Sertifikat SHA-256: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FtpShareCard.qml" line="328"/>
+        <source>Confirm this fingerprint matches when your file manager asks to trust the certificate.</source>
+        <translation>Pastikan sidik jari ini cocok saat pengelola file meminta untuk memercayai sertifikat.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FtpShareCard.qml" line="335"/>
         <source>Passive ports %1 to %2. Active connections: %3.</source>
         <translation>Port pasif %1 hingga %2. Koneksi aktif: %3.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="328"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="350"/>
         <source>Copy link</source>
         <translation>Salin tautan</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="335"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="357"/>
         <source>Copy password</source>
         <translation>Salin kata sandi</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="342"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="365"/>
+        <source>Copy fingerprint</source>
+        <translation>Salin sidik jari</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FtpShareCard.qml" line="372"/>
         <source>New password</source>
         <translation>Kata sandi baru</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="350"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="380"/>
         <source>Try another address</source>
         <translation>Coba alamat lain</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="372"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="402"/>
         <source>Your phone may not be able to reach FTP: Windows treats this network as public, or its firewall doesn&apos;t let NectarLink in.</source>
         <translation>Ponsel Anda mungkin tidak dapat menjangkau FTP: Windows menganggap jaringan ini publik, atau firewall tidak mengizinkan NectarLink masuk.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="381"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="411"/>
         <source>Connection Doctor</source>
         <translation>Dokter Koneksi</translation>
     </message>

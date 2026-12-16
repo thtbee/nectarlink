@@ -6660,180 +6660,195 @@
 <context>
     <name>FtpShareCard</name>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="27"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="28"/>
         <source>Choose a folder to share over FTP</source>
         <translation>Elegir una carpeta para compartir por FTP</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="36"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="40"/>
         <source>Third-party file managers (FTP)</source>
         <translation>Gestores de archivos de terceros (FTP)</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="46"/>
-        <location filename="../qml/components/FtpShareCard.qml" line="54"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="50"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="58"/>
         <source>Share folders over FTP</source>
         <translation>Compartir carpetas por FTP</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="49"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="53"/>
         <source>Running over encrypted FTPS on your local network. Stops after 30 minutes of inactivity or when NectarLink quits.</source>
         <translation>En ejecución por FTPS cifrado en tu red local. Se detiene tras 30 minutos de inactividad o al cerrar NectarLink.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="50"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="54"/>
         <source>Running over plain FTP on your local network. Stops after 30 minutes of inactivity or when NectarLink quits.</source>
         <translation>En ejecución por FTP sin cifrar en tu red local. Se detiene tras 30 minutos de inactividad o al cerrar NectarLink.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="51"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="55"/>
         <source>Let Android file managers such as MiXplorer, Solid Explorer or CX File Explorer open chosen folders on your local network.</source>
         <translation>Permite que gestores de archivos de Android como MiXplorer, Solid Explorer o CX File Explorer abran las carpetas elegidas en tu red local.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="74"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="79"/>
         <source>Add at least one folder below before turning FTP sharing on.</source>
         <translation>Añade al menos una carpeta abajo antes de activar la compartición por FTP.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="76"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="81"/>
         <source>Connect this PC to a local network first.</source>
         <translation>Conecta primero este PC a una red local.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="78"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="83"/>
         <source>Couldn&apos;t start the FTP server on this PC.</source>
         <translation>No se pudo iniciar el servidor FTP en este PC.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="79"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="84"/>
         <source>Stopped automatically after 30 minutes of inactivity.</source>
         <translation>Detenido automáticamente tras 30 minutos de inactividad.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="100"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="105"/>
         <source>Shared folders</source>
         <translation>Carpetas compartidas</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="107"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="112"/>
         <source>Folders are read-only by default. Allow editing only for folders you want a phone file manager to write to.</source>
         <translation>Las carpetas son de solo lectura por defecto. Permite la edición solo en las carpetas donde quieras que el gestor del teléfono pueda escribir.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="118"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="123"/>
         <source>Add folder</source>
         <translation>Añadir carpeta</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="130"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="135"/>
         <source>No folders shared yet.</source>
         <translation>Todavía no hay carpetas compartidas.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="180"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="185"/>
         <source>Can edit</source>
         <translation>Puede editar</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="180"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="185"/>
         <source>Read-only</source>
         <translation>Solo lectura</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="185"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="190"/>
         <source>Allow editing %1</source>
         <translation>Permitir editar %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="194"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="199"/>
         <source>Remove</source>
         <translation>Quitar</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="209"/>
-        <location filename="../qml/components/FtpShareCard.qml" line="213"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="214"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="218"/>
         <source>Require encryption (FTPS)</source>
         <translation>Exigir cifrado (FTPS)</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="210"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="215"/>
         <source>Encrypts the password and files with explicit TLS. Turn off only for file managers that don&apos;t support FTPS.</source>
         <translation>Cifra la contraseña y los archivos con TLS explícito. Desactívalo solo para gestores de archivos que no admitan FTPS.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="227"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="232"/>
         <source>Plain FTP sends your password and files without encryption on your local network. Use it only on a network you trust.</source>
         <translation>FTP sin cifrar envía tu contraseña y archivos en claro por tu red local. Úsalo solo en una red de confianza.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="236"/>
-        <location filename="../qml/components/FtpShareCard.qml" line="240"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="241"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="245"/>
         <source>Only allow paired phones</source>
         <translation>Permitir solo teléfonos vinculados</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="237"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="242"/>
         <source>Accept connections only from paired phones&apos; current addresses on this network.</source>
         <translation>Acepta conexiones solo desde las direcciones actuales de teléfonos vinculados en esta red.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="268"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="273"/>
         <source>QR code for the FTP address</source>
         <translation>Código QR de la dirección FTP</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="284"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="289"/>
         <source>Per-session credentials. You can also view and copy them in NectarLink on a paired phone under PC files.</source>
         <translation>Credenciales por sesión. También puedes verlas y copiarlas en NectarLink en un teléfono vinculado dentro de Archivos del PC.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="292"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="297"/>
         <source>Address: %1:%2</source>
         <translation>Dirección: %1:%2</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="299"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="304"/>
         <source>Username: %1</source>
         <translation>Usuario: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="306"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="311"/>
         <source>Password: %1</source>
         <translation>Contraseña: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="313"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="319"/>
+        <source>Certificate SHA-256: %1</source>
+        <translation>Certificado SHA-256: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FtpShareCard.qml" line="328"/>
+        <source>Confirm this fingerprint matches when your file manager asks to trust the certificate.</source>
+        <translation>Comprueba que esta huella coincide cuando tu gestor de archivos pida confiar en el certificado.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FtpShareCard.qml" line="335"/>
         <source>Passive ports %1 to %2. Active connections: %3.</source>
         <translation>Puertos pasivos del %1 al %2. Conexiones activas: %3.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="328"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="350"/>
         <source>Copy link</source>
         <translation>Copiar enlace</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="335"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="357"/>
         <source>Copy password</source>
         <translation>Copiar contraseña</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="342"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="365"/>
+        <source>Copy fingerprint</source>
+        <translation>Copiar huella</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FtpShareCard.qml" line="372"/>
         <source>New password</source>
         <translation>Nueva contraseña</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="350"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="380"/>
         <source>Try another address</source>
         <translation>Probar otra dirección</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="372"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="402"/>
         <source>Your phone may not be able to reach FTP: Windows treats this network as public, or its firewall doesn&apos;t let NectarLink in.</source>
         <translation>Puede que tu teléfono no alcance el servidor FTP: Windows considera esta red como pública o su cortafuegos bloquea a NectarLink.</translation>
     </message>
     <message>
-        <location filename="../qml/components/FtpShareCard.qml" line="381"/>
+        <location filename="../qml/components/FtpShareCard.qml" line="411"/>
         <source>Connection Doctor</source>
         <translation>Doctor de conexión</translation>
     </message>
