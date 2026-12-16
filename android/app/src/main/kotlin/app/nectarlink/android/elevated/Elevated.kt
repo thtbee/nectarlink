@@ -1995,7 +1995,7 @@ object Elevated {
             val line = StringBuilder()
             while (true) {
                 val b = socket.getInputStream().read()
-                if (b < 0 || b == '\n'.code || line.length > 256) break
+                if (b < 0 || b == '\n'.code || line.length > CallAudio.MAX_LINE_CHARS) break
                 line.append(b.toChar())
             }
             line.toString()
