@@ -748,7 +748,13 @@ impl DragScroll {
     }
 
     /// The mouse moved by `(dx_counts, dy_counts)` to `at` (phone pixels).
-    pub fn moved(&mut self, dx_counts: i32, dy_counts: i32, at: (f32, f32), track: &OnPhone) -> Vec<DragEvent> {
+    pub fn moved(
+        &mut self,
+        dx_counts: i32,
+        dy_counts: i32,
+        at: (f32, f32),
+        track: &OnPhone,
+    ) -> Vec<DragEvent> {
         use nectarlink_core::{MirrorInput, TouchAction};
         match &mut self.state {
             DragState::Idle => Vec::new(),
@@ -1172,7 +1178,10 @@ mod tests {
         }
         // The left edge is the left of the leftmost screen.
         let mut watch = EdgeWatch::new(Side::Left);
-        assert!(!watch.moved(0, 300, 1000, SCREEN, SCREEN, whole, 200), "the main screen's left edge isn't the PC's");
+        assert!(
+            !watch.moved(0, 300, 1000, SCREEN, SCREEN, whole, 200),
+            "the main screen's left edge isn't the PC's"
+        );
         assert!(!watch.moved(-1920, 300, 1050, SCREEN, SCREEN, whole, 200));
         assert!(!watch.moved(-1920, 300, 1150, SCREEN, SCREEN, whole, 200));
         assert!(watch.moved(-1920, 300, 1250, SCREEN, SCREEN, whole, 200));
@@ -1319,7 +1328,10 @@ mod tests {
         let mut watch = EdgeWatch::new(Side::Right);
         assert!(!watch.moved(2530, 600, 1000, SCREEN, SCREEN, whole, 0));
         assert!(!watch.moved(2559, 500, 1016, SCREEN, SCREEN, whole, 0));
-        assert!(!watch.moved(2559, 500, 1024, SCREEN, SCREEN, whole, 0), "too brief without horizontal approach");
+        assert!(
+            !watch.moved(2559, 500, 1024, SCREEN, SCREEN, whole, 0),
+            "too brief without horizontal approach"
+        );
 
         // Slow creep up to the edge: doesn't cross on 2 quick ticks, but a brief deliberate push crosses.
         let mut watch = EdgeWatch::new(Side::Right);
@@ -1400,10 +1412,7 @@ mod tests {
         let step3 = on.moved(0, 60, 200);
         let _ = drag.moved(step3.dx, step3.dy, on.position(), &on);
         let cancel = drag.cancel(&on);
-        assert!(matches!(
-            cancel,
-            Some(MirrorInput::Touch { action: TouchAction::Up, pointer: 0, .. })
-        ));
+        assert!(matches!(cancel, Some(MirrorInput::Touch { action: TouchAction::Up, pointer: 0, .. })));
         assert!(!drag.is_active());
     }
 

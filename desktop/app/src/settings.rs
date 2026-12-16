@@ -2450,11 +2450,7 @@ pub struct Settings {
     #[serde(default = "default_true", alias = "hide_cursor_on_phone")]
     pub hide_cursor_on_phone: bool,
     /// Per-device crossing zone and behaviour options for Beside this PC (#1462).
-    #[serde(
-        default,
-        skip_serializing_if = "std::collections::HashMap::is_empty",
-        alias = "beside_options"
-    )]
+    #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty", alias = "beside_options")]
     pub beside_options: std::collections::HashMap<String, BesideDeviceOptions>,
     /// Configured one-way / two-way folder synchronization rules.
     #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "folder_sync_rules")]
@@ -5093,10 +5089,7 @@ mod tests {
             .unwrap();
         let legacy = Settings::load(dir.path());
         assert!(legacy.beside_options.is_empty());
-        assert_eq!(
-            BesideDeviceOptions::default().edge_zone(),
-            crate::pointer_flow::EdgeZone::default()
-        );
+        assert_eq!(BesideDeviceOptions::default().edge_zone(), crate::pointer_flow::EdgeZone::default());
 
         let mut map = std::collections::HashMap::new();
         map.insert(

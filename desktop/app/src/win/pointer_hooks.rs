@@ -76,8 +76,7 @@ use windows::core::w;
 
 use super::edge_drop;
 use crate::pointer_flow::{
-    self, Answer, Bounds, DragEvent, DragScroll, EdgeWatch, Held, KeyAction, OnPhone, PcKey, Report, Side,
-    vk,
+    self, Answer, Bounds, DragEvent, DragScroll, EdgeWatch, Held, KeyAction, OnPhone, PcKey, Report, Side, vk,
 };
 
 /// What the hooks saw, and what came back from the phone.
@@ -732,11 +731,7 @@ fn sender(device: DeviceId, handoff: u32) -> tokio::sync::mpsc::UnboundedSender<
     tx
 }
 
-fn send_drag_events(
-    out: &tokio::sync::mpsc::UnboundedSender<Out>,
-    buttons: u8,
-    events: Vec<DragEvent>,
-) {
+fn send_drag_events(out: &tokio::sync::mpsc::UnboundedSender<Out>, buttons: u8, events: Vec<DragEvent>) {
     for ev in events {
         match ev {
             DragEvent::Touch(input) => {

@@ -2094,7 +2094,8 @@ impl qobject::Preferences {
         if id.is_empty() {
             return;
         }
-        let Ok(opts) = serde_json::from_str::<crate::settings::BesideDeviceOptions>(&String::from(options_json))
+        let Ok(opts) =
+            serde_json::from_str::<crate::settings::BesideDeviceOptions>(&String::from(options_json))
         else {
             return;
         };

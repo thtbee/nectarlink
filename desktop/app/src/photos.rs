@@ -3668,17 +3668,13 @@ mod tests {
         let src = dir.path().join("photo.jpg");
         // Minimal JPEG (SOI + SOS + dummy scan + EOI); WIC won't decode pixels,
         // but file staging still copies (not hard-links) and patches EXIF cleanly.
-        let bare_jpeg = [
-            0xFF, 0xD8, 0xFF, 0xDA, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3F, 0x00, 0xAA, 0xBB, 0xFF, 0xD9,
-        ];
+        let bare_jpeg =
+            [0xFF, 0xD8, 0xFF, 0xDA, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3F, 0x00, 0xAA, 0xBB, 0xFF, 0xD9];
         std::fs::write(&src, bare_jpeg).unwrap();
 
         let (_tmp, paths, _dib) = stage_clipboard_files(std::slice::from_ref(&src), 1).expect("staged");
         assert_eq!(paths.len(), 1);
         assert_eq!(std::fs::read(&src).unwrap(), bare_jpeg, "source file must remain untouched");
-        assert_eq!(
-            crate::photo_exif::read_jpeg_orientation(&std::fs::read(&paths[0]).unwrap()),
-            Some(6)
-        );
+        assert_eq!(crate::photo_exif::read_jpeg_orientation(&std::fs::read(&paths[0]).unwrap()), Some(6));
     }
 }
