@@ -219,6 +219,14 @@ QtObject {
         togglesRevision++
     }
     function peerPermissions(device) { return JSON.stringify(peerPermissionsFor[device] || {}) }
+    property var pointerPeers: ({})
+    function peerTakesPointer(device) {
+        return pointerPeers[device] !== undefined ? Boolean(pointerPeers[device]) : true
+    }
+    property bool accessibilityGrantedForTest: true
+    property int openAccessibilitySettingsCalls: 0
+    function accessibilityGranted() { return accessibilityGrantedForTest }
+    function openAccessibilitySettings() { openAccessibilitySettingsCalls++ }
     // The section chips as section_status.rs works them out, from the
     // feature states, switches and permissions above.
     function sectionStatuses(devicesJson, rowsJson) {

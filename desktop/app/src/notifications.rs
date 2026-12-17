@@ -827,6 +827,15 @@ pub fn on_toast(event: ToastEvent) {
         {
             return crate::chat::on_toast(&event);
         }
+        // macOS Accessibility permission notice: opening or clicking the action opens System Settings.
+        ToastEvent::Opened { device, .. } | ToastEvent::Action { device, .. }
+            if device == crate::remote::TOAST_GROUP =>
+        {
+            #[cfg(target_os = "macos")]
+            crate::platform::open_accessibility_settings();
+            return;
+        }
+        ToastEvent::Dismissed { device, .. } if device == crate::remote::TOAST_GROUP => return,
         _ => {}
     }
     match event {

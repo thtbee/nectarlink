@@ -46,6 +46,14 @@ pub const MAGNIFIER_UNAVAILABLE: &str = "screen magnifier unavailable";
 /// isn't installed.
 pub const PAD_DRIVER_MISSING: &str = "gamepad driver missing";
 
+/// What a Mac answers when Accessibility permission hasn't been granted yet,
+/// so it cannot move the pointer or inject keys from another device.
+pub const ACCESSIBILITY_REQUIRED: &str = "accessibility permission required";
+
+/// Wire error code sent alongside [`ACCESSIBILITY_REQUIRED`] so the sender
+/// keeps its mouse and gets the specific reason.
+pub const ERR_ACCESSIBILITY_REQUIRED: &str = "ACCESSIBILITY_REQUIRED";
+
 fn is_pad(event: &RemoteInput) -> bool {
     matches!(event, RemoteInput::Pad { .. } | RemoteInput::PadOff)
 }
@@ -151,24 +159,43 @@ fn peer_offers(shared: &Shared, peer: &DeviceId, cap: &str) -> Result<bool> {
     shared.store.peer_has_cap(peer, cap)
 }
 
+fn is_local_desktop(shared: &Shared) -> bool {
+    let local = shared.local.read().unwrap_or_else(|e| e.into_inner());
+    matches!(crate::features::role_of(&local.device), Some(crate::features::Role::Desktop))
+}
+
+/// Checks the per-device `remote_input` toggle for `peer`. When it is off
+/// and `ask` is true, emits [`NodeEvent::RemoteInputRequested`] once per peer.
+pub(crate) fn check_toggle(
+    shared: &Shared,
+    peer: &DeviceId,
+    ask: bool,
+) -> std::result::Result<(), (ErrorCode, &'static str)> {
+    if !shared.toggle_on(peer, TOGGLE) {
+        if ask {
+            let first_time = shared.remote.lock().unwrap_or_else(|e| e.into_inner()).mark_prompted(*peer);
+            if first_time {
+                shared.emit(NodeEvent::RemoteInputRequested { device: *peer });
+            }
+        }
+        return Err((ErrorCode::Denied, "remote input is turned off for this device"));
+    }
+    Ok(())
+}
+
 fn check_allowed_with(
     shared: &Shared,
     peer: &DeviceId,
     allow_deck: bool,
 ) -> std::result::Result<(), (ErrorCode, &'static str)> {
-    let supported =
-        shared.we_offer(INPUT_INJECT) || (allow_deck && shared.we_offer(crate::deck::DECK_ACTIONS));
+    let supported = shared.we_offer(INPUT_INJECT)
+        || (allow_deck
+            && (shared.we_offer(crate::deck::DECK_ACTIONS)
+                || (is_local_desktop(shared) && shared.we_offer(crate::MIRROR_POINTER))));
     if !supported {
         return Err((ErrorCode::Unsupported, "remote input is not supported here"));
     }
-    if !shared.toggle_on(peer, TOGGLE) {
-        let first_time = shared.remote.lock().unwrap_or_else(|e| e.into_inner()).mark_prompted(*peer);
-        if first_time {
-            shared.emit(NodeEvent::RemoteInputRequested { device: *peer });
-        }
-        return Err((ErrorCode::Denied, "remote input is turned off for this device"));
-    }
-    Ok(())
+    check_toggle(shared, peer, true)
 }
 
 pub(crate) fn check_allowed(
@@ -203,6 +230,7 @@ fn inject(
 pub(crate) async fn check(shared: &Arc<Shared>, session: &Arc<Session>) -> Result<()> {
     if !peer_offers(shared, &session.peer, INPUT_INJECT)?
         && !peer_offers(shared, &session.peer, crate::deck::DECK_ACTIONS)?
+        && !(shared.is_desktop(&session.peer) && peer_offers(shared, &session.peer, crate::MIRROR_POINTER)?)
     {
         return Err(Error::Unsupported);
     }
@@ -377,6 +405,9 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                             Ok(Ok(())) => Envelope::empty(types::OK),
                             Ok(Err(e)) if e == PAD_DRIVER_MISSING || e == MAGNIFIER_UNAVAILABLE => {
                                 Envelope::error(ErrorCode::Unsupported, e)
+                            }
+                            Ok(Err(e)) if e == ACCESSIBILITY_REQUIRED => {
+                                Envelope::error(ErrorCode::Other(ERR_ACCESSIBILITY_REQUIRED.into()), e)
                             }
                             Ok(Err(e)) => Envelope::error(ErrorCode::Internal, e),
                             Err(_) => Envelope::error(ErrorCode::Internal, "input task failed"),

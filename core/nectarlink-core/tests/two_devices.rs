@@ -119,6 +119,8 @@ struct RecordingPlatform {
     pad_driver_missing: std::sync::atomic::AtomicBool,
     /// Answers magnifier steps as if this PC couldn't zoom right now.
     magnifier_unavailable: std::sync::atomic::AtomicBool,
+    /// Optional error returned by `pointer_enter` (e.g. missing macOS Accessibility).
+    pointer_enter_error: Mutex<Option<String>>,
     /// A stand-in for the phone's Keystore (ADR 0009): what it was asked, how
     /// it answers, and what it was told to forget.
     unlock_asks: Mutex<Vec<nectarlink_core::unlock::Ask>>,
@@ -421,6 +423,9 @@ impl Platform for RecordingPlatform {
         edge: nectarlink_core::PointerEdge,
         y: f32,
     ) -> Result<nectarlink_core::PointerScreen, String> {
+        if let Some(err) = self.pointer_enter_error.lock().unwrap().clone() {
+            return Err(err);
+        }
         self.mirror_asks.lock().unwrap().push(format!("pointer in {edge:?} {y}"));
         Ok(nectarlink_core::PointerScreen { width: 1080, height: 2400, scale: 2.0 })
     }
@@ -4207,6 +4212,48 @@ async fn a_pcs_mouse_goes_over_to_another_pc_with_remote_input_on() {
         tokio::time::sleep(std::time::Duration::from_millis(20)).await;
     };
     assert_eq!(asks, ["pointer in Left 0.25", "pointer 7,3 b1 w0", "pointer out"]);
+}
+
+/// A Mac (or PC before `remote_input` is enabled for any device) advertises
+/// `mirror.pointer` without `input.inject`: it still refuses `pointer.enter`
+/// with `Denied` and prompts once, and once allowed, refuses with a clear
+/// Accessibility reason until Accessibility trust is granted.
+#[tokio::test(flavor = "multi_thread")]
+async fn pointer_enter_prompts_without_input_inject_and_reports_accessibility_refusal() {
+    use nectarlink_core::{ACCESSIBILITY_REQUIRED, ERR_ACCESSIBILITY_REQUIRED, PointerEdge};
+    let mut sender = device_with("Windows", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut mac = device_with(
+        "Mac",
+        DeviceKind::Laptop,
+        &[nectarlink_core::MIRROR_VIEW, nectarlink_core::MIRROR_POINTER],
+    )
+    .await;
+    pair_qr(&mut sender, &mut mac).await;
+    let (sender_id, mac_id) = (sender.node.device_id(), mac.node.device_id());
+
+    // Even before `input.inject` is advertised, `remote_input` off denies and prompts once.
+    assert!(matches!(sender.node.pointer_enter(mac_id, PointerEdge::Left, 0.5).await, Err(Error::Denied)));
+    wait_for(&mut mac, "the remote input prompt", |e| match e {
+        NodeEvent::RemoteInputRequested { device } if *device == sender_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    // User turns on remote_input, but macOS Accessibility is not granted yet.
+    mac.node.set_device_toggle(sender_id, "remote_input", true).unwrap();
+    *mac.platform.pointer_enter_error.lock().unwrap() = Some(ACCESSIBILITY_REQUIRED.into());
+    match sender.node.pointer_enter(mac_id, PointerEdge::Left, 0.5).await {
+        Err(Error::Protocol(msg)) => {
+            assert!(msg.contains(ERR_ACCESSIBILITY_REQUIRED), "missing error code in {msg:?}");
+            assert!(msg.contains(ACCESSIBILITY_REQUIRED), "missing reason in {msg:?}");
+        }
+        other => panic!("expected accessibility refusal, got {other:?}"),
+    }
+
+    // Once Accessibility is granted, pointer.enter succeeds.
+    *mac.platform.pointer_enter_error.lock().unwrap() = None;
+    let screen = sender.node.pointer_enter(mac_id, PointerEdge::Left, 0.5).await.unwrap();
+    assert_eq!((screen.width, screen.height), (1080, 2400));
 }
 
 #[tokio::test(flavor = "multi_thread")]

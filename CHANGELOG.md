@@ -8,6 +8,10 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Your PC's mouse and keyboard can go over to a Mac.** Set a paired Mac to **Beside this PC** in
+  a Windows PC's **Settings › Control**, push the mouse past that edge, and it moves, clicks and
+  types on the Mac. The first time, the Mac asks you to allow NectarLink under **System Settings ›
+  Privacy & Security › Accessibility**, with a button that opens it.
 - **Reorder the page buttons in the sidebar.** Drag a page button (or press and hold it, then drag)
   to put **Notifications**, **Messages**, **Calls**, **Photos**, **Apps**, **Deck** and **Guide**
   in your own order; **Home** stays first and **Settings** stays last. The other buttons slide aside

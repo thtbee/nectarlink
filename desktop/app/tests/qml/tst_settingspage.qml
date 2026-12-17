@@ -97,6 +97,7 @@ Item {
             Preferences.clipboardExcludedAppsSupported = true
             Preferences.clipboardExcludedApps = "[]"
             AppController.featureStates = ({})
+            AppController.pointerPeers = ({})
             AppController.capsRevision += 1
         }
 
@@ -117,6 +118,7 @@ Item {
             Preferences.phoneBesideSide = ""
             Preferences.besideOptions = "{}"
             Preferences.besidePreviewCalls = 0
+            AppController.pointerPeers = ({})
             NotificationList.apps = "[]"
             NotificationList.reset()
         }
@@ -335,7 +337,7 @@ Item {
             const rows = JSON.parse(page.chipRows)
             const supported = ["windows", "linux"].includes(Qt.platform.os)
             compare(rows.screen.some(r => r.toggle === "pc_mirror"), supported)
-            compare(rows.control.some(r => r.toggle === "remote_input"), supported)
+            verify(rows.control.some(r => r.toggle === "remote_input"))
             compare(rows.control.some(r => r.toggle === "commands"), supported)
             verify(rows.control.some(r => r.toggle === "toggles"))
         }
@@ -1264,6 +1266,34 @@ Item {
             compare(JSON.parse(Preferences.besideOptions)["phone-1"].dragToScroll, true)
             verify(dragToggle.checked)
             compare(JSON.parse(Preferences.besideOptions)["phone-1"].dwellMs, 2000, "keeps sibling options")
+        }
+
+        function test_beside_pc_peer_follows_mirror_pointer_capability() {
+            if (Qt.platform.os !== "windows")
+                skip("Beside this PC is Windows-only")
+            DeviceList.append({
+                deviceId: "mac-1", name: "MacBook Pro", rawName: "MacBook Pro", hasNickname: false,
+                kind: "laptop", os: "macos", osVersion: "15.0", model: "", online: true,
+                path: "lan", rttMs: 5, battery: 90, charging: false, batteryPlugged: "",
+                batteryFullIn: -1, cellBars: -1, cellType: "", wifiBars: 3, power: "n/a",
+                lastSeen: 0, pairedAt: 0, accent: "", screen: "", reconnect: true,
+                proximity: "", proximityReason: "", notifyHeldAway: false, awayNotify: true,
+                awayControl: true, proximityLevel: "room", proximityRssi: -999
+            })
+            DeviceList.revision += 1
+            AppController.pointerPeers = ({ "mac-1": false })
+            AppController.capsRevision += 1
+
+            const page = make()
+            page.showSection("control")
+            tryVerify(() => page.sectionItem("control").loaded)
+            const besideRow = findChild(page, "besideThisPcRow")
+            verify(besideRow !== null)
+            verify(!besideRow.visible, "older Mac without mirror.pointer stays hidden")
+
+            AppController.pointerPeers = ({ "mac-1": true })
+            AppController.capsRevision += 1
+            verify(besideRow.visible, "Mac offering mirror.pointer shows Beside this PC")
         }
 
         function test_sidebar_pages_row_reorders_and_resets_order() {

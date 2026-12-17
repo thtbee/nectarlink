@@ -203,12 +203,23 @@ pub fn start(data_dir: PathBuf, platform: Arc<dyn Platform>) -> std::io::Result<
 const _: () =
     assert!(nectarlink_core::PLAYS_OPUS, "the desktop app offers mirror.audio.opus without the decoder");
 
+/// Appends macOS remote-input capabilities: `mirror.pointer` is always offered
+/// so another PC can move its mouse across the screen edge (D432), while
+/// `input.inject` is offered once `remote_input` is enabled for at least one
+/// paired device. Gestures, gamepad, magnifier, Deck actions and reverse screen
+/// mirroring stay omitted on macOS.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn append_macos_input_capabilities(caps: &mut Vec<String>, remote_input_enabled: bool) {
+    caps.push(nectarlink_core::MIRROR_POINTER.into());
+    if remote_input_enabled {
+        caps.push(nectarlink_core::INPUT_INJECT.into());
+    }
+}
+
 /// Computes the PC's advertised capabilities, advertising capture (`mirror.capture`)
 /// and input injection (`mirror.input`, `input.inject`) only when enabled for at
 /// least one paired device (or actively sharing).
-pub fn compute_capabilities(
-    #[cfg_attr(not(any(windows, target_os = "linux")), allow(unused_variables))] node: Option<&Node>,
-) -> Vec<String> {
+pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
     let mut caps = vec![
         "pc.power".into(),
         // Another PC's clipboard lands here (#432); phones already send theirs.
@@ -304,15 +315,14 @@ pub fn compute_capabilities(
     #[cfg(any(windows, target_os = "linux"))]
     // A phone viewing only the webcam doesn't make the screen on offer.
     let mut pc_mirror_enabled = crate::pc_mirror::is_active() && !crate::pc_mirror::is_camera_active();
-    #[cfg(any(windows, target_os = "linux"))]
     let mut remote_input_enabled = false;
-    #[cfg(any(windows, target_os = "linux"))]
     if let Some(node) = node
         && let Ok(devices) = node.paired_devices()
     {
         for d in devices {
             if let Ok(toggles) = node.device_toggles(d.id) {
                 for (name, on) in toggles {
+                    #[cfg(any(windows, target_os = "linux"))]
                     if on && name == nectarlink_core::PC_MIRROR_TOGGLE {
                         pc_mirror_enabled = true;
                     }
@@ -323,6 +333,8 @@ pub fn compute_capabilities(
             }
         }
     }
+    #[cfg(target_os = "macos")]
+    append_macos_input_capabilities(&mut caps, remote_input_enabled);
     #[cfg(any(windows, target_os = "linux"))]
     if pc_mirror_enabled && crate::pc_mirror::is_capture_available() {
         caps.push(nectarlink_core::MIRROR_CAPTURE.into());
@@ -1154,6 +1166,26 @@ mod pc_active_tests {
             Some(false)
         );
     }
+
+    #[test]
+    fn macos_input_capabilities_mirror_pointer_always_and_inject_when_enabled() {
+        let mut caps_off = Vec::new();
+        append_macos_input_capabilities(&mut caps_off, false);
+        assert!(caps_off.contains(&nectarlink_core::MIRROR_POINTER.into()));
+        assert!(!caps_off.contains(&nectarlink_core::INPUT_INJECT.into()));
+        assert!(!caps_off.contains(&nectarlink_core::INPUT_GESTURES.into()));
+        assert!(!caps_off.contains(&nectarlink_core::DECK_ACTIONS.into()));
+
+        let mut caps_on = Vec::new();
+        append_macos_input_capabilities(&mut caps_on, true);
+        assert!(caps_on.contains(&nectarlink_core::MIRROR_POINTER.into()));
+        assert!(caps_on.contains(&nectarlink_core::INPUT_INJECT.into()));
+        assert!(!caps_on.contains(&nectarlink_core::MIRROR_INPUT.into()));
+        assert!(!caps_on.contains(&nectarlink_core::INPUT_GESTURES.into()));
+        assert!(!caps_on.contains(&nectarlink_core::INPUT_GAMEPAD.into()));
+        assert!(!caps_on.contains(&nectarlink_core::INPUT_MAGNIFIER.into()));
+        assert!(!caps_on.contains(&nectarlink_core::DECK_ACTIONS.into()));
+    }
 }
 
 #[cfg(all(test, target_os = "macos"))]
@@ -1229,5 +1261,17 @@ mod tests {
         assert!(caps.contains(&nectarlink_core::STORAGE_MOUNT.into()));
         assert!(caps.contains(&nectarlink_core::STORAGE_READ.into()));
         assert!(caps.contains(&nectarlink_core::STORAGE_WRITE.into()));
+        assert!(
+            caps.contains(&nectarlink_core::MIRROR_POINTER.into()),
+            "macOS must advertise mirror.pointer"
+        );
+        assert!(
+            !caps.contains(&nectarlink_core::INPUT_INJECT.into()),
+            "macOS must not advertise input.inject until remote_input is enabled for a device"
+        );
+        assert!(
+            !caps.contains(&nectarlink_core::INPUT_GESTURES.into()),
+            "macOS must not advertise input.gestures"
+        );
     }
 }

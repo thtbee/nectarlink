@@ -930,6 +930,9 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Recordings", "Open"), // desktop/app/src/recordings.rs
     QT_TRANSLATE_NOOP("Recordings", "Recording from %1 saved"), // desktop/app/src/recordings.rs
     QT_TRANSLATE_NOOP("Recordings", "Show in folder"), // desktop/app/src/recordings.rs
+    QT_TRANSLATE_NOOP("Remote", "Allow NectarLink in Accessibility"), // desktop/app/src/remote.rs
+    QT_TRANSLATE_NOOP("Remote", "Another device tried to use this Mac's mouse or keyboard. Turn on NectarLink in System Settings › Privacy & Security › Accessibility."), // desktop/app/src/remote.rs
+    QT_TRANSLATE_NOOP("Remote", "Open System Settings"), // desktop/app/src/remote.rs
     QT_TRANSLATE_NOOP("ReportRequests", "%1 asks for this PC's log"), // desktop/app/src/report_requests.rs
     QT_TRANSLATE_NOOP("ReportRequests", "Check the connection, then send it again from Your reports."), // desktop/app/src/report_requests.rs
     QT_TRANSLATE_NOOP("ReportRequests", "Don't share"), // desktop/app/src/report_requests.rs

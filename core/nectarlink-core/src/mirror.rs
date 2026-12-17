@@ -1238,6 +1238,13 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 {
                     Ok(screen) if screen.is_valid() => Envelope::new(types::POINTER_ENTER, &screen)?,
                     Ok(_) => Envelope::error(ErrorCode::Internal, "the phone couldn't measure its pointer"),
+                    Err(reason) if reason == crate::remote::ACCESSIBILITY_REQUIRED => {
+                        tracing::info!(reason, "the PC's mouse can't come over");
+                        Envelope::error(
+                            ErrorCode::Other(crate::remote::ERR_ACCESSIBILITY_REQUIRED.into()),
+                            reason,
+                        )
+                    }
                     Err(reason) => {
                         tracing::info!(reason, "the PC's mouse can't come over");
                         Envelope::error(ErrorCode::Unsupported, "the phone can't show a pointer right now")
@@ -1330,15 +1337,11 @@ fn pointer_taken(
     // Only a PC taking another PC's mouse. A phone with Elevated offers
     // `input.inject` too, for another phone's touchpad (#651), but a PC's mouse
     // beside it goes by its mirroring switch, as before (#895).
-    if we_are_desktop(shared) && shared.is_desktop(peer) && shared.we_offer(crate::remote::INPUT_INJECT) {
-        if ask {
-            return crate::remote::check_allowed(shared, peer);
-        }
-        return if shared.toggle_on(peer, crate::remote::TOGGLE) {
-            Ok(())
-        } else {
-            Err((ErrorCode::Denied, "remote input is turned off for this device"))
-        };
+    // A PC advertises `input.inject` only once `remote_input` is on for at least
+    // one device, so desktop-to-desktop checks `remote_input` directly whenever
+    // `mirror.pointer` is offered.
+    if we_are_desktop(shared) && shared.is_desktop(peer) {
+        return crate::remote::check_toggle(shared, peer, ask);
     }
     if !we_are_desktop(shared) && !shared.proximity_allows_now(peer) {
         // The pointer crossing over is control from the PC (#862).

@@ -482,6 +482,21 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "peerPermissions"]
         fn peer_permissions(self: &AppController, device: &QString) -> QString;
+        /// Whether a paired device offers `mirror.pointer` (can take this PC's
+        /// mouse across the screen edge).
+        #[qinvokable]
+        #[cxx_name = "peerTakesPointer"]
+        fn peer_takes_pointer(self: &AppController, device: &QString) -> bool;
+        /// Whether macOS Accessibility permission is granted for remote mouse
+        /// and keyboard injection (always true on other platforms).
+        #[qinvokable]
+        #[cxx_name = "accessibilityGranted"]
+        fn accessibility_granted(self: &AppController) -> bool;
+        /// Prompts macOS for Accessibility trust and opens System Settings ›
+        /// Privacy & Security › Accessibility (no-op on other platforms).
+        #[qinvokable]
+        #[cxx_name = "openAccessibilitySettings"]
+        fn open_accessibility_settings(self: &AppController);
         /// Settings' section chips (#293), all at once: for each section of
         /// `rows`, JSON `{ section: [{ toggle, kinds, feature, pcFeature }] }`,
         /// "need" when a switch that's on can't work on one of `devices`
@@ -3214,6 +3229,22 @@ impl qobject::AppController {
         };
         let Ok(p) = node.peer_permissions(id) else { return QString::from("{}") };
         QString::from(&peer_permissions_json(&p).to_string())
+    }
+
+    pub fn peer_takes_pointer(&self, device: &QString) -> bool {
+        let (Some(id), Some(node)) = (super::parse_device(device), core_host::node()) else {
+            return false;
+        };
+        node.peer_offers(id, nectarlink_core::MIRROR_POINTER)
+    }
+
+    pub fn accessibility_granted(&self) -> bool {
+        crate::remote::input_permission_ready()
+    }
+
+    pub fn open_accessibility_settings(&self) {
+        #[cfg(target_os = "macos")]
+        crate::platform::open_accessibility_settings();
     }
 
     pub fn section_statuses(&self, devices: &QString, rows: &QString) -> QMap<QMapPair_QString_QVariant> {
