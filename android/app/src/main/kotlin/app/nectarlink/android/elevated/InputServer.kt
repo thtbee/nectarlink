@@ -1186,11 +1186,19 @@ object InputServer {
             val uri = clip.getItemAt(i).uri ?: continue
             val uriString = uri.toString()
             if (!isSafeShellContentUri(uriString, uri.scheme, uri.authority, PKG)) continue
+            // Past the probe cap, stop: a null probe reads as "image/*" when
+            // the clip says image/*, which would take a non-image for one.
+            var capped = false
             val mime = resolveImageClipMime(descMimes) {
-                if (probes >= MAX_IMAGE_CLIP_PROBES) return@resolveImageClipMime null
+                if (probes >= MAX_IMAGE_CLIP_PROBES) {
+                    capped = true
+                    return@resolveImageClipMime null
+                }
                 probes += 1
                 queryContentType(uriString)
-            } ?: continue
+            }
+            if (capped) break
+            if (mime == null) continue
             val dedupKey = "img\u0000$uriString\u0000$timestampMs"
             if (dedupKey == lastSentClipKey) return
             when (val read = readContentUriBytes(uriString, MAX_AUTO_CLIP_IMAGE_BYTES)) {
