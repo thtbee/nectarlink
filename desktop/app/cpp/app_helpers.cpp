@@ -1651,6 +1651,13 @@ struct LinuxTrayState {
     QPointer<QAction> showIslandAction;
     bool phoneActionsEnabled = false;
     bool islandHidden = false;
+#ifdef __linux__
+    // How the icon looks, kept to draw it again when one part changes.
+    bool oneColour = false;
+    bool badge = false;
+    QString themeName;
+    QString iconPath;
+#endif
 #ifdef __APPLE__
     // The menu bar item is the native one (mac_status_item.mm), not `icon`.
     bool nativeItem = false;
@@ -1665,6 +1672,40 @@ LinuxTrayState &linuxTray()
     static LinuxTrayState *state = new LinuxTrayState();
     return *state;
 }
+
+#ifdef __linux__
+// The tray icon as asked for: the theme's one-colour icon when that's chosen and
+// the theme has it, else the app's own, with a red dot in its corner while
+// something is waiting. A panel can't recolour the icon once it has the dot.
+QIcon linuxTrayIcon(const LinuxTrayState &st)
+{
+    // A theme icon goes to the panel by name, so a panel that recolors
+    // icons (KDE Plasma) matches it to its own colors (#555).
+    QIcon icon = st.oneColour ? QIcon::fromTheme(st.themeName) : QIcon();
+    if (icon.isNull())
+        icon = appIcon();
+    if (icon.isNull() && !st.iconPath.isEmpty())
+        icon = QIcon(st.iconPath);
+    if (!st.badge || icon.isNull())
+        return icon;
+    QIcon marked;
+    for (const int side : { 16, 22, 24, 32, 48, 64 }) {
+        QPixmap pixmap = icon.pixmap(side, side);
+        if (pixmap.isNull())
+            continue;
+        const qreal radius = pixmap.width() * 0.22;
+        const qreal edge = radius + pixmap.width() * 0.04;
+        QPainter painter(&pixmap);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(QColor(0xE5, 0x39, 0x35));
+        painter.drawEllipse(QPointF(pixmap.width() - edge, edge), radius, radius);
+        painter.end();
+        marked.addPixmap(pixmap);
+    }
+    return marked.isNull() ? icon : marked;
+}
+#endif
 
 void pushTrayAction(const char *action)
 {
@@ -2279,17 +2320,12 @@ void linux_tray_set_one_colour(bool one_colour, rust::Str icon_name, rust::Str i
     const QString name = QString::fromUtf8(icon_name.data(), static_cast<qsizetype>(icon_name.size()));
     const QString path = QString::fromUtf8(icon_path.data(), static_cast<qsizetype>(icon_path.size()));
     runOnQtMainThread([one_colour, name, path]() {
-        auto *tray = linuxTray().icon.data();
-        if (!tray)
-            return;
-        // A theme icon goes to the panel by name, so a panel that recolors
-        // icons (KDE Plasma) matches it to its own colors (#555).
-        QIcon icon = one_colour ? QIcon::fromTheme(name) : QIcon();
-        if (icon.isNull())
-            icon = appIcon();
-        if (icon.isNull() && !path.isEmpty())
-            icon = QIcon(path);
-        tray->setIcon(icon);
+        auto &st = linuxTray();
+        st.oneColour = one_colour;
+        st.themeName = name;
+        st.iconPath = path;
+        if (auto *tray = st.icon.data())
+            tray->setIcon(linuxTrayIcon(st));
     });
 #elif defined(__APPLE__)
     (void)icon_name;
@@ -2325,6 +2361,21 @@ void linux_tray_set_one_colour(bool one_colour, rust::Str icon_name, rust::Str i
     (void)one_colour;
     (void)icon_name;
     (void)icon_path;
+#endif
+}
+
+void linux_tray_set_badge(bool waiting)
+{
+#if defined(__linux__)
+    runOnQtMainThread([waiting]() {
+        auto &st = linuxTray();
+        st.badge = waiting;
+        if (auto *tray = st.icon.data())
+            tray->setIcon(linuxTrayIcon(st));
+    });
+#else
+    // macOS and Windows draw theirs elsewhere (mac_status_item.mm, win/tray.rs).
+    (void)waiting;
 #endif
 }
 

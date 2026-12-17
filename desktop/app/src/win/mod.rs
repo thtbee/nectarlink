@@ -8,6 +8,7 @@ pub mod audio;
 pub mod audio_in;
 pub mod audio_out;
 pub mod autostart;
+pub mod badge;
 pub mod ble_beacon;
 pub mod bluetooth_link;
 pub mod browser;

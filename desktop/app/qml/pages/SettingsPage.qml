@@ -1876,6 +1876,22 @@ Item {
                                 onPicked: (val) => Preferences.notificationBadgeAll = val === "all"
                             }
                         }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: StrokeIcons.bell
+                            title: qsTr("Badge on the app icon")
+                            description: Qt.platform.os === "windows"
+                                ? qsTr("Shows that texts or missed calls are waiting on the taskbar button and the tray icon.")
+                                : Qt.platform.os === "osx"
+                                    ? qsTr("Shows how many texts and missed calls are waiting on the Dock icon and the menu bar icon.")
+                                    : qsTr("Shows how many texts and missed calls are waiting on the launcher icon and the tray icon, where the desktop has them.")
+                            Toggle {
+                                label: qsTr("Badge on the app icon")
+                                checked: Preferences.appIconBadge
+                                onToggled: (on) => Preferences.appIconBadge = on
+                            }
+                        }
                         Divider { width: parent.width; visible: Qt.platform.os === "windows" }
                         ListRow {
                             width: parent.width

@@ -9,6 +9,8 @@
 //! texts of a conversation, not those the phone still calls unread after they
 //! were read here: only its own messaging app can clear its count, so using
 //! it would keep a number up that nothing here could take away.
+//! The app's icons (Dock, taskbar, tray) show the total for every phone
+//! (`app_badge`).
 //! Notifications count the same way (#1104): those that came since the
 //! Notifications page was last open, or a notification was opened here, not
 //! everything still on the phone. Settings can count everything instead.
@@ -566,6 +568,7 @@ pub fn publish() {
     let mut totals = serde_json::Map::new();
     let mut totals_devices = std::collections::HashSet::new();
     let mut shown = (0, 0);
+    let mut waiting = 0;
     for device in devices {
         let (texts, missed) = counts(device, watched == Some(device));
         if watched == Some(device) {
@@ -574,8 +577,11 @@ pub fn publish() {
         if texts + missed > 0 {
             totals.insert(device.to_string(), (texts + missed).into());
             totals_devices.insert(device);
+            waiting += texts + missed;
         }
     }
+    // The app's own icons, with every phone's texts and missed calls.
+    crate::app_badge::set_count(waiting);
     let notifications = active_notifications();
     let all = serde_json::Value::Object(totals).to_string();
     let changed = state(|b| {

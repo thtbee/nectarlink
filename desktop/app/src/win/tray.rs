@@ -1046,12 +1046,35 @@ pub fn set_one_colour(on: bool) {
     }
 }
 
-/// What the tray icon looks like: its size in pixels, and the ink of the
-/// one-colour glyph (`None`: the coloured tile).
+/// Whether something is waiting on the phones: the tray icon wears a dot.
+static BADGE: AtomicBool = AtomicBool::new(false);
+
+/// Puts the unread dot on the tray icon, or takes it off, and redraws the icon
+/// on the tray thread if the tray is up, along with the taskbar button's badge.
+pub(super) fn set_badge(waiting: bool) {
+    BADGE.store(waiting, Ordering::Release);
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    if raw != 0 {
+        // SAFETY: as in `set_one_colour`.
+        unsafe {
+            let _ = PostMessageW(Some(HWND(raw as *mut _)), WM_REFRESH_ICON, WPARAM(0), LPARAM(0));
+        }
+    }
+}
+
+/// The main window, when it's up: the one the taskbar button is for.
+pub(super) fn main_window() -> Option<HWND> {
+    find_own_window_by_title("NectarLink")
+}
+
+/// What the tray icon looks like: its size in pixels, the ink of the
+/// one-colour glyph (`None`: the coloured tile), and whether it wears the
+/// unread dot.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct IconLook {
     size: usize,
     ink: Option<[u8; 3]>,
+    badge: bool,
 }
 
 impl IconLook {
@@ -1059,7 +1082,7 @@ impl IconLook {
     /// glyph in the theme's text colour, whichever style is picked.
     fn current() -> Self {
         let ink = super::high_contrast_ink().or_else(|| ONE_COLOUR.load(Ordering::Acquire).then(taskbar_ink));
-        IconLook { size: tray_icon_size(), ink }
+        IconLook { size: tray_icon_size(), ink, badge: BADGE.load(Ordering::Acquire) }
     }
 }
 
@@ -1114,10 +1137,13 @@ fn refresh_icon() {
 /// Builds an HICON from the mark rendered for `look`, and remembers the look.
 fn create_icon(look: IconLook) -> windows::core::Result<HICON> {
     let size = look.size;
-    let rgba = match look.ink {
+    let mut rgba = match look.ink {
         Some(ink) => crate::mark::render_glyph(size, ink),
         None => crate::mark::render(size),
     };
+    if look.badge {
+        crate::mark::draw_badge_dot(&mut rgba, size);
+    }
     ICON_LOOK.with(|l| l.set(Some(look)));
     icon_from_rgba(&rgba, size)
 }
@@ -1611,6 +1637,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
         }
         WM_REFRESH_ICON => {
             refresh_icon();
+            super::badge::apply_overlay();
             LRESULT(0)
         }
         WM_HOTKEY => {

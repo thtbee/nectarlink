@@ -182,6 +182,10 @@ pub mod ffi {
         #[allow(dead_code)]
         fn linux_tray_set_one_colour(one_colour: bool, icon_name: &str, icon_path: &str);
 
+        /// Puts the unread dot on the tray icon, or takes it off.
+        #[allow(dead_code)]
+        fn linux_tray_set_badge(waiting: bool);
+
         #[allow(dead_code)]
         fn linux_tray_set_pause_label(label: &str);
 
