@@ -4001,6 +4001,15 @@ mod imp {
             }
             return;
         }
+        #[cfg(target_os = "linux")]
+        if options.camera {
+            if let Err(error) = run_camera_session(&node, peer, &options, &stop, &force_keyframe) {
+                finish_failed_capture(peer, &stop, &error);
+            } else {
+                cleanup_session(&stop);
+            }
+            return;
+        }
         let result = capture_once(
             &node,
             peer,
@@ -4016,6 +4025,37 @@ mod imp {
             }
             Err(error) => finish_failed_capture(peer, &stop, &error),
         }
+    }
+
+    #[cfg(target_os = "linux")]
+    fn run_serialized_capture<T>(
+        gate: &Mutex<()>,
+        stop: &AtomicBool,
+        run: impl FnOnce() -> anyhow::Result<T>,
+    ) -> anyhow::Result<Option<T>> {
+        let _guard = gate.lock().unwrap_or_else(|e| e.into_inner());
+        if stop.load(Ordering::Acquire) {
+            return Ok(None);
+        }
+        run().map(Some)
+    }
+
+    #[cfg(target_os = "linux")]
+    fn run_camera_session(
+        node: &Node,
+        peer: DeviceId,
+        options: &MirrorStart,
+        stop: &Arc<AtomicBool>,
+        force_keyframe: &AtomicBool,
+    ) -> anyhow::Result<()> {
+        // A viewer can reconnect or be replaced while the previous webcam
+        // worker is still stopping GStreamer. Wait until the old capture has
+        // released the V4L2 device before opening it again.
+        static CAMERA_CAPTURE: Mutex<()> = Mutex::new(());
+        run_serialized_capture(&CAMERA_CAPTURE, stop, || {
+            capture_once(node, peer, options, stop, force_keyframe, None)
+        })?;
+        Ok(())
     }
 
     #[cfg(target_os = "linux")]
@@ -6746,6 +6786,82 @@ mod imp {
                 std::thread::sleep(Duration::from_millis(1));
             }
             assert!(!busy.load(Ordering::Acquire), "free once nothing holds it");
+        }
+
+        #[cfg(target_os = "linux")]
+        #[test]
+        fn camera_capture_gate_serializes_restarts_and_skips_superseded_workers() {
+            let gate = Arc::new(Mutex::new(()));
+            let active = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+            let max_active = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+            let first_entered = Arc::new(std::sync::Barrier::new(2));
+            let release_first = Arc::new(std::sync::Barrier::new(2));
+            let waiters_ready = Arc::new(std::sync::Barrier::new(3));
+
+            let stop1 = Arc::new(AtomicBool::new(false));
+            let g1 = Arc::clone(&gate);
+            let a1 = Arc::clone(&active);
+            let m1 = Arc::clone(&max_active);
+            let fe = Arc::clone(&first_entered);
+            let rf = Arc::clone(&release_first);
+            let s1 = Arc::clone(&stop1);
+            let first = std::thread::spawn(move || {
+                run_serialized_capture(&g1, &s1, || {
+                    let cur = a1.fetch_add(1, Ordering::SeqCst) + 1;
+                    m1.fetch_max(cur, Ordering::SeqCst);
+                    fe.wait();
+                    rf.wait();
+                    a1.fetch_sub(1, Ordering::SeqCst);
+                    Ok(())
+                })
+                .unwrap()
+            });
+
+            // Wait until the first worker owns the gate, then start a waiter whose
+            // stop flips while blocked on the gate and a live replacement worker.
+            first_entered.wait();
+            let stop_superseded = Arc::new(AtomicBool::new(false));
+            let g_sup = Arc::clone(&gate);
+            let s_sup = Arc::clone(&stop_superseded);
+            let wr_sup = Arc::clone(&waiters_ready);
+            let superseded_ran = Arc::new(AtomicBool::new(false));
+            let sr = Arc::clone(&superseded_ran);
+            let superseded = std::thread::spawn(move || {
+                wr_sup.wait();
+                run_serialized_capture(&g_sup, &s_sup, || {
+                    sr.store(true, Ordering::SeqCst);
+                    Ok(())
+                })
+                .unwrap()
+            });
+
+            let stop2 = Arc::new(AtomicBool::new(false));
+            let g2 = Arc::clone(&gate);
+            let a2 = Arc::clone(&active);
+            let m2 = Arc::clone(&max_active);
+            let wr2 = Arc::clone(&waiters_ready);
+            let s2 = Arc::clone(&stop2);
+            let second = std::thread::spawn(move || {
+                wr2.wait();
+                run_serialized_capture(&g2, &s2, || {
+                    let cur = a2.fetch_add(1, Ordering::SeqCst) + 1;
+                    m2.fetch_max(cur, Ordering::SeqCst);
+                    a2.fetch_sub(1, Ordering::SeqCst);
+                    Ok(())
+                })
+                .unwrap()
+            });
+
+            waiters_ready.wait();
+            std::thread::sleep(Duration::from_millis(20));
+            stop_superseded.store(true, Ordering::Release);
+            release_first.wait();
+
+            assert_eq!(first.join().unwrap(), Some(()));
+            assert_eq!(superseded.join().unwrap(), None);
+            assert_eq!(second.join().unwrap(), Some(()));
+            assert!(!superseded_ran.load(Ordering::SeqCst));
+            assert_eq!(max_active.load(Ordering::SeqCst), 1);
         }
     }
 }
