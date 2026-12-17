@@ -655,13 +655,14 @@ internal class PhonePlatform(
         var done = false
         for (sbn in listener.active()) {
             if (sbn.packageName != smsApp) continue
-            val n = sbn.notification
+            val n = sbn.notification ?: continue
             if (n.category != Notification.CATEGORY_MESSAGE) continue
-            val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: continue
+            val title = (n.extras ?: continue).getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: continue
             if (!SmsNotificationMatch.titleMatches(title, people)) continue
             val buttonIndex = n.actions.orEmpty().indexOfFirst { action ->
-                action.actionIntent != null &&
-                    !action.remoteInputs.orEmpty().any { it.allowFreeFormInput } &&
+                action != null &&
+                    action.actionIntent != null &&
+                    !action.remoteInputs.orEmpty().any { it != null && it.allowFreeFormInput } &&
                     NotificationActions.isMarkAsRead(
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) action.semanticAction else 0,
                         action.title,

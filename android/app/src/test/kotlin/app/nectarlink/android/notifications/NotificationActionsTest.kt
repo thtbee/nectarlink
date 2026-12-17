@@ -372,4 +372,18 @@ class NotificationActionsTest {
 
         assertEquals("On my way", receivedReply)
     }
+
+    @Test
+    fun resolveMatchesSparseActionsByOriginalIndex() {
+        val actions = listOf(
+            entry(index = 1, title = "Archive"),
+            entry(index = 2, title = "Mark as read", semantic = NotificationActions.SEMANTIC_MARK_AS_READ),
+            entry(index = 3, title = "Reply", freeForm = true),
+        )
+
+        assertNull("skipped null slot 0 must not match list element at position 0", NotificationActions.resolve(actions, "0", null))
+        assertEquals("Archive", NotificationActions.resolve(actions, "1", null)?.title)
+        assertEquals("Mark as read", NotificationActions.resolve(actions, "2:read", null)?.title)
+        assertEquals("Reply", NotificationActions.resolve(actions, "3:reply", "On my way")?.title)
+    }
 }

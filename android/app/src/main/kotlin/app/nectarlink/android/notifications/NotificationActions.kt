@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.service.notification.StatusBarNotification
 import app.nectarlink.android.sms.SmsNotificationMatch
 import app.nectarlink.core.NotificationFailure
 
@@ -92,7 +93,7 @@ internal object NotificationActions {
      */
     internal fun resolve(actions: List<Entry>, action: String, reply: String?): Entry? {
         val parsed = parseId(action) ?: return null
-        val atIndex = actions.getOrNull(parsed.index)?.takeIf { it.hasIntent }
+        val atIndex = actions.firstOrNull { it.index == parsed.index }?.takeIf { it.hasIntent }
         if (reply != null) {
             return when (parsed.kind) {
                 Kind.READ -> null
@@ -161,9 +162,15 @@ internal object NotificationActions {
 
     private fun lookup(context: Context, listener: NotificationListener, key: String): Target? {
         val sbn = listener.find(key) ?: return null
-        val entries = sbn.notification.actions.orEmpty().mapIndexed { index, action ->
+        return targetFrom(context, sbn)
+    }
+
+    internal fun targetFrom(context: Context, sbn: StatusBarNotification): Target? {
+        val notification = sbn.notification ?: return null
+        val entries = notification.actions.orEmpty().mapIndexedNotNull { index, action ->
+            if (action == null) return@mapIndexedNotNull null
             val intent = action.actionIntent
-            val freeFormInputs = action.remoteInputs.orEmpty().filter { it.allowFreeFormInput }
+            val freeFormInputs = action.remoteInputs.orEmpty().filterNotNull().filter { it.allowFreeFormInput }
             val semantic = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) action.semanticAction else 0
             Entry(
                 index = index,
