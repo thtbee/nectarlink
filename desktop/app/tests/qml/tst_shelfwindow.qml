@@ -1031,5 +1031,81 @@ Item {
             shelf.commitPendingSend()
             compare(root.calls("sendClipboardHistory").map(c => c.args), [["d2", "r2"], ["d1", "r2"]])
         }
+
+        // Updating clipboard history, changing filter, collapsing Pinned, or hiding the Shelf
+        // mid-drag must clear the pinned drag state and cursor overlay without reordering.
+        function test_pinned_drag_clears_when_history_or_filter_changes_mid_drag() {
+            const dragOverlay = findChild(shelf, "shelfPinDragCursor")
+            const historyList = findChild(shelf, "shelfHistoryList")
+            verify(dragOverlay && historyList)
+
+            // Case 1: new clipboard clip arrives from the phone while dragging p1.
+            const handle1 = root.named(shelf, "shelfReorderHandle_p1")
+            verify(handle1)
+            waitForRendering(handle1)
+            AppController.shelfCalls = []
+            mousePress(handle1, handle1.width / 2, handle1.height / 2, Qt.LeftButton)
+            mouseMove(handle1, handle1.width / 2, handle1.height / 2 + 40)
+            tryVerify(() => dragOverlay.parent.visible && historyList.draggingId === "p1")
+
+            const items = JSON.parse(AppController.clipboardHistory)
+            items.push(root.clip("r4", "incoming clip"))
+            AppController.clipboardHistory = JSON.stringify(items)
+            tryVerify(() => !dragOverlay.parent.visible)
+            compare(historyList.draggingId, "")
+            compare(historyList.dropBeforeId, "")
+            mouseRelease(shelf.contentItem, 20, 20, Qt.LeftButton)
+            compare(root.calls("movePinned").length, 0)
+
+            // Case 2: switching filter mid-drag clears the drag state without reordering.
+            const handle2 = root.named(shelf, "shelfReorderHandle_p1")
+            verify(handle2)
+            waitForRendering(handle2)
+            AppController.shelfCalls = []
+            mousePress(handle2, handle2.width / 2, handle2.height / 2, Qt.LeftButton)
+            mouseMove(handle2, handle2.width / 2, handle2.height / 2 + 40)
+            tryVerify(() => dragOverlay.parent.visible && historyList.draggingId === "p1")
+
+            shelf.filter = "files"
+            tryVerify(() => !dragOverlay.parent.visible)
+            compare(historyList.draggingId, "")
+            compare(historyList.dropBeforeId, "")
+            mouseRelease(shelf.contentItem, 20, 20, Qt.LeftButton)
+            compare(root.calls("movePinned").length, 0)
+
+            // Case 3: collapsing Pinned mid-drag disables the drag handler and clears state.
+            shelf.filter = "all"
+            const handle3 = root.named(shelf, "shelfReorderHandle_p1")
+            verify(handle3)
+            waitForRendering(handle3)
+            AppController.shelfCalls = []
+            mousePress(handle3, handle3.width / 2, handle3.height / 2, Qt.LeftButton)
+            mouseMove(handle3, handle3.width / 2, handle3.height / 2 + 40)
+            tryVerify(() => dragOverlay.parent.visible && historyList.draggingId === "p1")
+
+            shelf.setPinnedCollapsed(true)
+            tryVerify(() => !dragOverlay.parent.visible)
+            compare(historyList.draggingId, "")
+            compare(historyList.dropBeforeId, "")
+            mouseRelease(shelf.contentItem, 20, 20, Qt.LeftButton)
+            compare(root.calls("movePinned").length, 0)
+
+            // Case 4: hiding the Shelf mid-drag clears state without committing a reorder.
+            shelf.setPinnedCollapsed(false)
+            const handle4 = root.named(shelf, "shelfReorderHandle_p1")
+            verify(handle4)
+            waitForRendering(handle4)
+            AppController.shelfCalls = []
+            mousePress(handle4, handle4.width / 2, handle4.height / 2, Qt.LeftButton)
+            mouseMove(handle4, handle4.width / 2, handle4.height / 2 + 40)
+            tryVerify(() => dragOverlay.parent.visible && historyList.draggingId === "p1")
+
+            shelf.visible = false
+            tryVerify(() => !dragOverlay.parent.visible)
+            compare(historyList.draggingId, "")
+            compare(historyList.dropBeforeId, "")
+            mouseRelease(shelf.contentItem, 20, 20, Qt.LeftButton)
+            compare(root.calls("movePinned").length, 0)
+        }
     }
 }

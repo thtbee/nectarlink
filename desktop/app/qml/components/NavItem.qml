@@ -16,6 +16,7 @@ FocusScope {
     property bool compact: false
     // Drag, press-and-hold, and Alt+Up/Down move it (all pages except pinned ones).
     property bool movable: false
+    onMovableChanged: if (!movable && mouse) mouse.cancelDrag()
     // Lifted while being dragged to a new position.
     property bool lifted: false
     // Its context menu is open.
@@ -297,6 +298,7 @@ FocusScope {
                 item.dragCancelled()
             }
         }
+        Component.onDestruction: cancelDrag()
         onClicked: (event) => {
             if (dragged) {
                 dragged = false

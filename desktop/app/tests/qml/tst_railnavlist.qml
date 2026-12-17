@@ -34,6 +34,27 @@ Item {
         }
     }
 
+    Component {
+        id: scrolledRailComponent
+        Flickable {
+            id: box
+            x: 160
+            y: 16
+            width: Theme.railWidth
+            height: 220
+            clip: true
+            contentWidth: width
+            contentHeight: innerNav.implicitHeight
+            readonly property alias nav: innerNav
+            RailNavList {
+                id: innerNav
+                scrollFlick: box
+                spacing: 4
+                holdDelayMs: 40
+            }
+        }
+    }
+
     SignalSpy { id: selectedSpy; target: nav; signalName: "pageSelected" }
     SignalSpy { id: sheetSpy; target: nav; signalName: "reorderSheetRequested" }
 
@@ -331,6 +352,37 @@ Item {
                 "home", "notifications", "messages", "calls", "photos", "apps", "deck", "guide", "settings"
             ])
             verify(!resetBtn.enabled)
+        }
+
+        function test_model_rebuild_mid_drag_clears_drag_state() {
+            const box = createTemporaryObject(scrolledRailComponent, root)
+            verify(box && box.nav)
+            const sNav = box.nav
+            waitForRendering(sNav)
+
+            const x = sNav.width / 2
+            const notifY = sNav.pitch * 1 + sNav.itemHeight / 2
+            const edgeY = box.height - 8
+            const indicator = root.find(sNav, "navDropIndicator")
+            verify(indicator)
+
+            mousePress(box, x, notifY)
+            mouseMove(box, x, notifY + 14, -1, Qt.LeftButton)
+            mouseMove(box, x, edgeY, -1, Qt.LeftButton)
+            compare(sNav.dragFrom, 1)
+            verify(sNav.autoScrollVelocity > 0, "edge drag activates auto-scroll")
+            verify(indicator.visible)
+
+            // Rebuilding shownPages mid-drag destroys the old delegate; drag state and auto-scroll must reset cleanly.
+            sNav.hiddenPages = ["calls"]
+            compare(sNav.dragFrom, -1)
+            compare(sNav.autoScrollVelocity, 0)
+            verify(!indicator.visible)
+            const rebuilt = root.find(sNav, "navItem_notifications")
+            verify(rebuilt && !rebuilt.lifted)
+
+            mouseRelease(box, x, edgeY)
+            compare(sNav.dragFrom, -1)
         }
     }
 }

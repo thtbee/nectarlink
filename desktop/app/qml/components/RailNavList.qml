@@ -56,6 +56,7 @@ Item {
     // Read again only when the displayed order or visibility changes, so badge
     // or page changes never rebuild the items or interrupt a drag.
     readonly property string shownKey: shownPages.join("\n")
+    onShownKeyChanged: dragFrom = -1
     readonly property int itemCount: shownPages.length
     readonly property int fullItemHeight: Theme.fluent ? 52 : 54
     readonly property int itemHeight: compact ? (Theme.fluent ? 46 : 48) : fullItemHeight
@@ -447,7 +448,7 @@ Item {
                     list.moveSoon(modelData, to - 1, false)
             }
             onDragCancelled: {
-                if (list.dragFrom === index)
+                if (list && list.dragFrom === index)
                     list.dragFrom = -1
             }
         }
