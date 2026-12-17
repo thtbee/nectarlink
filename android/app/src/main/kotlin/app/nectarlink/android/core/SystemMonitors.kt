@@ -545,6 +545,12 @@ class SignalMonitor(private val context: Context, private val onChange: (SignalS
     private var cellBars: UByte? = null
     private var signalCellType: String? = null
     private var overrideNetworkType: Int = 0
+    /**
+     * The data network type from the last display info (Android 12+), so a
+     * signal change doesn't ask telephony for it on the main thread: on some
+     * phones that call stalls long enough to stop the app responding (#1528).
+     */
+    private var displayNetworkType: Int? = null
     private var wifiBars: UByte? = null
 
     private var signalCallback: Any? = null
@@ -630,8 +636,9 @@ class SignalMonitor(private val context: Context, private val onChange: (SignalS
 
     private fun resolveCellType(): String? {
         @Suppress("MissingPermission")
-        val dataNetType = runCatching { telephony?.dataNetworkType ?: TelephonyManager.NETWORK_TYPE_UNKNOWN }
-            .getOrDefault(TelephonyManager.NETWORK_TYPE_UNKNOWN)
+        val dataNetType = displayNetworkType
+            ?: runCatching { telephony?.dataNetworkType ?: TelephonyManager.NETWORK_TYPE_UNKNOWN }
+                .getOrDefault(TelephonyManager.NETWORK_TYPE_UNKNOWN)
         val fromManager = networkTypeLabel(dataNetType, overrideNetworkType)
         return when {
             fromManager == "5G" || signalCellType == "5G" -> "5G"
@@ -690,6 +697,7 @@ class SignalMonitor(private val context: Context, private val onChange: (SignalS
             val dispCb = object : TelephonyCallback(), TelephonyCallback.DisplayInfoListener {
                 override fun onDisplayInfoChanged(telephonyDisplayInfo: TelephonyDisplayInfo) {
                     overrideNetworkType = telephonyDisplayInfo.overrideNetworkType
+                    displayNetworkType = telephonyDisplayInfo.networkType
                     emitIfChanged()
                 }
             }
@@ -728,6 +736,7 @@ class SignalMonitor(private val context: Context, private val onChange: (SignalS
             }
             signalCallback = null
             displayInfoCallback = null
+            displayNetworkType = null
         } else {
             @Suppress("DEPRECATION")
             (phoneStateListener as? PhoneStateListener)?.let { listener ->
