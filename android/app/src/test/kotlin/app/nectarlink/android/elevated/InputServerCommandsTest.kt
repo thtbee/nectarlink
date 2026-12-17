@@ -774,10 +774,24 @@ class InputServerCommandsTest {
         assertNull(InputServer.resolveImageClipMime(listOf("image/*")) { probed++; "application/pdf" })
         assertEquals("image/*", InputServer.resolveImageClipMime(listOf("image/*")) { probed++; null })
 
-        // Empty or generic */* description probes and accepts only image/*.
+        // Empty or generic */* / text/uri-list descriptions probe and accept only image/*.
         assertEquals("image/jpeg", InputServer.resolveImageClipMime(emptyList()) { "image/jpeg" })
         assertEquals("image/png", InputServer.resolveImageClipMime(listOf("*/*")) { "image/png" })
         assertNull(InputServer.resolveImageClipMime(listOf("application/octet-stream")) { "application/zip" })
+        assertEquals("image/png", InputServer.resolveImageClipMime(listOf("text/uri-list")) { "image/png" })
+        assertNull(InputServer.resolveImageClipMime(listOf("text/uri-list")) { "application/pdf" })
+        assertNull(InputServer.resolveImageClipMime(listOf("text/uri-list")) { null })
+
+        // Mixed descriptions with a concrete MIME type keep the fast path without probing.
+        var mixedProbes = 0
+        assertEquals(
+            "image/jpeg",
+            InputServer.resolveImageClipMime(listOf("text/uri-list", "image/jpeg")) { mixedProbes++; "image/png" },
+        )
+        assertNull(
+            InputServer.resolveImageClipMime(listOf("application/pdf", "text/uri-list")) { mixedProbes++; "image/png" },
+        )
+        assertEquals(0, mixedProbes)
     }
 
     @Test

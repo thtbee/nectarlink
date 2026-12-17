@@ -84,6 +84,7 @@ object InputServer {
     internal const val MAX_AUTO_CLIP_IMAGE_BYTES = app.nectarlink.android.clipboard.AutoClipboardImage.MAX_BYTES
     private const val CONTENT_READ_TIMEOUT_MS = 15_000L
     private const val CONTENT_GETTYPE_TIMEOUT_MS = 3_000L
+    private const val MAX_IMAGE_CLIP_PROBES = 4
     private const val CONTENT_STDERR_MAX_CHARS = 2 * 1024
     private const val PENDING_CLIP_IMAGE_TTL_MS = 30_000L
     /**
@@ -537,7 +538,9 @@ object InputServer {
                 else -> null
             }
         }
-        val canProbe = normalized.isEmpty() || normalized.any { it == "*/*" || it == "application/octet-stream" }
+        val canProbe = normalized.isEmpty() || normalized.all {
+            it == "*/*" || it == "application/octet-stream" || it == "text/uri-list"
+        }
         if (!canProbe) return null
         val probed = queryMime()?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
         return probed.takeIf { it.startsWith("image/") }
@@ -1178,11 +1181,24 @@ object InputServer {
             emptyList()
         }
         val timestampMs = runCatching { desc?.timestamp ?: 0L }.getOrDefault(0L).coerceAtLeast(0L)
+        var probes = 0
         for (i in 0 until clip.itemCount) {
             val uri = clip.getItemAt(i).uri ?: continue
             val uriString = uri.toString()
             if (!isSafeShellContentUri(uriString, uri.scheme, uri.authority, PKG)) continue
-            val mime = resolveImageClipMime(descMimes) { queryContentType(uriString) } ?: continue
+            // Past the probe cap, stop: a null probe reads as "image/*" when
+            // the clip says image/*, which would take a non-image for one.
+            var capped = false
+            val mime = resolveImageClipMime(descMimes) {
+                if (probes >= MAX_IMAGE_CLIP_PROBES) {
+                    capped = true
+                    return@resolveImageClipMime null
+                }
+                probes += 1
+                queryContentType(uriString)
+            }
+            if (capped) break
+            if (mime == null) continue
             val dedupKey = "img\u0000$uriString\u0000$timestampMs"
             if (dedupKey == lastSentClipKey) return
             when (val read = readContentUriBytes(uriString, MAX_AUTO_CLIP_IMAGE_BYTES)) {
