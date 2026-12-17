@@ -555,24 +555,9 @@ impl ActionHost for DesktopHost {
     }
 
     fn transfers(&self) -> Vec<Value> {
-        core_host::host().hub.read(|s| {
-            s.transfers
-                .iter()
-                .map(|t| {
-                    let t = &t.transfer;
-                    json!({
-                        "id": t.id,
-                        "device": t.device.to_string(),
-                        "direction": format!("{:?}", t.direction).to_lowercase(),
-                        "names": t.names.iter().take(20).map(|n| nectarlink_actions::untrusted::clean(n, 200)).collect::<Vec<_>>(),
-                        "files": t.files,
-                        "bytes_total": t.total,
-                        "bytes_done": t.done,
-                        "state": format!("{:?}", t.state).split(['(', ' ', '{']).next().unwrap_or("").to_lowercase(),
-                    })
-                })
-                .collect()
-        })
+        core_host::host()
+            .hub
+            .read(|s| s.transfers.iter().map(|t| nectarlink_actions::transfer_json(&t.transfer)).collect())
     }
 
     fn save_dir(&self) -> Option<PathBuf> {

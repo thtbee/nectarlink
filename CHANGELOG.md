@@ -171,6 +171,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Agents can copy big phone files to the PC.** `storage.save` now returns a transfer to follow
+  instead of waiting, so large files no longer stop at the 60-second action limit.
 - **The phone app no longer stops responding when mobile signal changes on some phones.** It
   asked the phone for its network type on every signal change, which can stall on some phones;
   it now uses the type Android already sends with each change (#1528).

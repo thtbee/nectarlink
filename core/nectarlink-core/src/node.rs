@@ -553,6 +553,10 @@ pub(crate) struct TransferControl {
     /// know it was paused yet: the resume travels on the control stream and
     /// can overtake the paused transfer stream's reset.
     pub early_resume: Option<std::time::Instant>,
+    /// Driven by a local node task (such as `storage_save`) rather than a
+    /// `files.*` stream, so pause/resume/cancel never send `files.resume` or
+    /// `files.cancel` on the wire.
+    pub local_only: bool,
 }
 
 pub(crate) struct PendingUsbTunnel {
@@ -1228,6 +1232,7 @@ impl Shared {
                 running: true,
                 last: None,
                 early_resume: None,
+                local_only: false,
             },
         );
     }
@@ -1284,6 +1289,7 @@ impl Shared {
                 running: true,
                 last: None,
                 early_resume: None,
+                local_only: false,
             },
         );
         Some(rx)
@@ -1309,6 +1315,32 @@ impl Shared {
                 running,
                 last: None,
                 early_resume: None,
+                local_only: false,
+            },
+        );
+        rx
+    }
+
+    pub(crate) fn register_local_transfer_control(
+        &self,
+        id: &str,
+        peer: DeviceId,
+        direction: transfer::Direction,
+        cancel: CancellationToken,
+    ) -> tokio::sync::watch::Receiver<bool> {
+        let (paused, rx) = tokio::sync::watch::channel(false);
+        lock(&self.transfers).insert(
+            id.to_owned(),
+            TransferControl {
+                cancel,
+                paused,
+                peer,
+                direction,
+                paused_transfer: None,
+                running: true,
+                last: None,
+                early_resume: None,
+                local_only: true,
             },
         );
         rx
@@ -1338,6 +1370,7 @@ impl Shared {
                 running: true,
                 last: None,
                 early_resume: None,
+                local_only: false,
             },
         );
         (cancel, rx)
@@ -1462,6 +1495,9 @@ impl Shared {
             let mut map = lock(&self.transfers);
             if let Some(ctrl) = map.get_mut(id) {
                 ctrl.cancel.cancel();
+                if ctrl.local_only {
+                    return Ok(true);
+                }
                 let peer = ctrl.peer;
                 let direction = ctrl.direction;
                 let mut paused = ctrl.paused_transfer.take();
@@ -2568,6 +2604,7 @@ impl Shared {
         lock(&self.remote).remove_peer(peer);
         lock(&self.pens).remove_peer(peer);
         lock(&self.storage).remove_peer(peer);
+        lock(&self.storage).forget_saves(peer);
         self.toggles.remove_peer(peer);
         self.deck.remove_peer(peer);
         self.shown_calls.forget(peer);
@@ -4603,16 +4640,31 @@ impl Node {
                 drop(linux_cleanup);
             });
         }
-        if toggle == crate::storage::TOGGLE && crate::storage::serves_phone_storage(&self.shared) {
-            let mut st = self.shared.storage.lock().unwrap_or_else(|e| e.into_inner());
-            if enabled {
-                st.clear_prompted(&peer);
-            } else {
-                st.remove_peer(&peer);
+        if toggle == crate::storage::TOGGLE {
+            if crate::storage::serves_phone_storage(&self.shared) {
+                let mut st = self.shared.storage.lock().unwrap_or_else(|e| e.into_inner());
+                if enabled {
+                    st.clear_prompted(&peer);
+                } else {
+                    st.remove_peer(&peer);
+                }
+            } else if !enabled {
+                for ctrl in lock(&self.shared.transfers).values() {
+                    if ctrl.local_only && ctrl.peer == peer {
+                        ctrl.cancel.cancel();
+                    }
+                }
             }
         }
         if toggle == crate::storage::REMOTE_FILES_TOGGLE && !enabled {
             self.shared.storage.lock().unwrap_or_else(|e| e.into_inner()).remove_remote_peer(&peer);
+            if self.shared.session(&peer).is_some_and(|s| s.path() == crate::ConnectionPath::Relay) {
+                for ctrl in lock(&self.shared.transfers).values() {
+                    if ctrl.local_only && ctrl.peer == peer {
+                        ctrl.cancel.cancel();
+                    }
+                }
+            }
         }
         // The app stops a webcam view that's on (it knows which share is the webcam).
         if toggle == crate::mirror::PC_CAMERA_TOGGLE && !enabled {
@@ -4810,7 +4862,7 @@ impl Node {
                 if ctrl.direction == transfer::Direction::Outgoing {
                     ctrl.paused_transfer = None;
                 }
-                Some((ctrl.peer, ctrl.direction))
+                (!ctrl.local_only).then_some((ctrl.peer, ctrl.direction))
             } else {
                 None
             }
@@ -7164,6 +7216,31 @@ impl Node {
     ) -> Result<(crate::StorageReadMeta, iroh::endpoint::RecvStream)> {
         let session = self.connected(&peer)?;
         crate::storage::open_read_stream(&self.shared, &session, path.into(), offset, length).await
+    }
+
+    /// Starts copying `path` from a connected phone's shared storage into
+    /// `save_dir` in the background, emitting [`NodeEvent::Transfer`] updates
+    /// and allowing pause, resume, and cancel through the normal transfer
+    /// controls.
+    pub async fn storage_save(
+        &self,
+        peer: DeviceId,
+        path: impl Into<String>,
+        save_dir: std::path::PathBuf,
+        max_size: u64,
+    ) -> Result<crate::StorageSaveStarted> {
+        let session = self.connected(&peer)?;
+        crate::storage::start_save(&self.shared, &session, path.into(), save_dir, max_size).await
+    }
+
+    /// Active and recent background storage-save transfers, newest first.
+    pub fn storage_save_transfers(&self) -> Vec<crate::Transfer> {
+        self.shared.storage.lock().unwrap_or_else(|e| e.into_inner()).saves()
+    }
+
+    /// One active or recent background storage-save transfer by ID.
+    pub fn storage_save_transfer(&self, id: &str) -> Option<crate::Transfer> {
+        self.shared.storage.lock().unwrap_or_else(|e| e.into_inner()).save(id)
     }
 
     /// Uploads a local file to `path` on a connected phone (`storage.write`).

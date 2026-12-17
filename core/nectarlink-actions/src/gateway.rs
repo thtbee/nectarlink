@@ -145,6 +145,7 @@ pub struct Gateway {
     denials: Mutex<HashMap<String, Vec<Instant>>>,
     actions: &'static [ActionDef],
     events: Arc<EventLog>,
+    run_timeout: Duration,
 }
 
 impl Gateway {
@@ -168,7 +169,14 @@ impl Gateway {
             denials: Mutex::new(HashMap::new()),
             actions,
             events: Arc::new(EventLog::new()),
+            run_timeout: RUN_TIMEOUT,
         }
+    }
+
+    /// Sets how long an action handler may run before timing out (tests).
+    pub fn with_run_timeout(mut self, timeout: Duration) -> Gateway {
+        self.run_timeout = timeout;
+        self
     }
 
     /// The node, once the app has started it.
@@ -350,7 +358,7 @@ impl Gateway {
             devices: current.devices.clone(),
             events: self.events.clone(),
         };
-        let out = tokio::time::timeout(RUN_TIMEOUT, (def.run)(ctx, args))
+        let out = tokio::time::timeout(self.run_timeout, (def.run)(ctx, args))
             .await
             .map_err(|_| ActionError::new(Code::Timeout, "It took too long and was stopped."))??;
         Ok(wrap(def, out))

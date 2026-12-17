@@ -28,6 +28,7 @@ pub use def::{Access, ActionDef, ConfirmRule, Grant, Risk, Scope, Toolset};
 pub const SERVER: &str = "nectarlink";
 pub use error::{ActionError, Code};
 pub use gateway::{Caller, Ctx, Gateway, Switches};
+pub use handlers::transfer_json;
 pub use host::{ActionHost, ConfirmRequest, Decision};
 pub use store::{Activity, Client, Store};
 
