@@ -10,7 +10,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
@@ -324,5 +329,72 @@ class PhoneSoundPauseTest {
             ),
         )
         assertEquals(null, shadowAudio.lastAudioFocusRequest)
+    }
+
+    @Test
+    fun `EndPauseGate holds unmute while pause is in flight and records final outcome`() {
+        val gate = PhoneSoundPause.EndPauseGate()
+        assertFalse(gate.shouldDelayUnmute)
+
+        val calls = AtomicInteger(0)
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val firstResult = AtomicBoolean(false)
+        val worker = Thread {
+            firstResult.set(
+                gate.runOnce {
+                    calls.incrementAndGet()
+                    entered.countDown()
+                    assertTrue(release.await(5, TimeUnit.SECONDS))
+                    true
+                },
+            )
+        }
+        worker.start()
+        assertTrue(entered.await(5, TimeUnit.SECONDS))
+
+        // Main thread arrives while capture thread is still running Binder pause IPC.
+        assertTrue(gate.shouldDelayUnmute)
+        val secondCallerSawDelay = gate.runOnce {
+            calls.incrementAndGet()
+            false
+        }
+        assertTrue("concurrent caller must keep the unmute delay while pause is running", secondCallerSawDelay)
+
+        release.countDown()
+        worker.join(5_000)
+        assertFalse(worker.isAlive)
+        assertEquals(1, calls.get())
+        assertTrue(firstResult.get())
+        assertTrue(gate.shouldDelayUnmute)
+        assertTrue(gate.runOnce { calls.incrementAndGet(); false })
+        assertEquals(1, calls.get())
+
+        val notPausedGate = PhoneSoundPause.EndPauseGate()
+        assertFalse(notPausedGate.runOnce { false })
+        assertFalse(notPausedGate.shouldDelayUnmute)
+        assertFalse(notPausedGate.runOnce { true })
+
+        val failedGate = PhoneSoundPause.EndPauseGate()
+        var failedCalls = 0
+        try {
+            failedGate.runOnce {
+                failedCalls += 1
+                throw IllegalStateException("boom")
+            }
+            fail("expected IllegalStateException")
+        } catch (_: IllegalStateException) {
+            // Expected.
+        }
+        assertEquals(1, failedCalls)
+        assertFalse("a thrown pause attempt must not leave the gate stuck in RUNNING", failedGate.shouldDelayUnmute)
+        assertFalse(
+            "a thrown pause attempt still satisfies at-most-once",
+            failedGate.runOnce {
+                failedCalls += 1
+                true
+            },
+        )
+        assertEquals(1, failedCalls)
     }
 }

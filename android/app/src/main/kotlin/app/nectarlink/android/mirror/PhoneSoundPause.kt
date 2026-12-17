@@ -15,6 +15,7 @@ import android.util.Log
 import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.ui.Preferences
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Pauses the phone's own media when its sound stops playing on a PC (#1445),
@@ -60,6 +61,43 @@ object PhoneSoundPause {
 
         /** Claim and release permanent media focus so players without a session pause. */
         REQUEST_AUDIO_FOCUS,
+    }
+
+    /**
+     * Coordinates one-shot pause-on-stop checks across capture and main threads (#1445).
+     * While the first caller's pause IPC is still in flight, a concurrent caller
+     * receives `true` so speaker unmute waits for [RESTORE_VOLUME_DELAY_MS] instead
+     * of restoring volume before the pause command lands.
+     */
+    internal class EndPauseGate {
+        private val state = AtomicInteger(IDLE)
+
+        val shouldDelayUnmute: Boolean
+            get() {
+                val current = state.get()
+                return current == RUNNING || current == PAUSED
+            }
+
+        fun runOnce(pause: () -> Boolean): Boolean {
+            if (state.compareAndSet(IDLE, RUNNING)) {
+                val paused = try {
+                    pause()
+                } catch (t: Throwable) {
+                    state.set(NOT_PAUSED)
+                    throw t
+                }
+                state.set(if (paused) PAUSED else NOT_PAUSED)
+                return paused
+            }
+            return shouldDelayUnmute
+        }
+
+        private companion object {
+            const val IDLE = 0
+            const val RUNNING = 1
+            const val PAUSED = 2
+            const val NOT_PAUSED = 3
+        }
     }
 
     /**
