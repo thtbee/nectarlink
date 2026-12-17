@@ -1693,13 +1693,16 @@ QIcon linuxTrayIcon(const LinuxTrayState &st)
         QPixmap pixmap = icon.pixmap(side, side);
         if (pixmap.isNull())
             continue;
-        const qreal radius = pixmap.width() * 0.22;
-        const qreal edge = radius + pixmap.width() * 0.04;
+        // A scaled display gives a pixmap with more pixels than `side`; the
+        // painter works in the pixmap's own (logical) units.
+        const qreal width = pixmap.deviceIndependentSize().width();
+        const qreal radius = width * 0.22;
+        const qreal edge = radius + width * 0.04;
         QPainter painter(&pixmap);
         painter.setRenderHint(QPainter::Antialiasing);
         painter.setPen(Qt::NoPen);
         painter.setBrush(QColor(0xE5, 0x39, 0x35));
-        painter.drawEllipse(QPointF(pixmap.width() - edge, edge), radius, radius);
+        painter.drawEllipse(QPointF(width - edge, edge), radius, radius);
         painter.end();
         marked.addPixmap(pixmap);
     }

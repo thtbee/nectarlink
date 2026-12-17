@@ -5,15 +5,18 @@
 //! entry and the tray icon on Linux. The count is [`badges`](crate::badges)'
 //! total for every phone; Settings can turn it off.
 
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 /// What the icons show beyond this is "99+".
+#[cfg(any(target_os = "macos", test))]
 const MOST: u32 = 99;
 
 static COUNT: AtomicU32 = AtomicU32::new(0);
 static ENABLED: AtomicBool = AtomicBool::new(true);
-/// What the icons were last given: `u32::MAX` before the first time.
-static SHOWN: AtomicU32 = AtomicU32::new(u32::MAX);
+/// What the icons were last given (`None` before the first time). Held while
+/// they're given the next, so a stale count can't land after a newer one.
+static SHOWN: Mutex<Option<u32>> = Mutex::new(None);
 
 /// What the icons show for `count` waiting, with the setting `enabled`.
 fn shown(count: u32, enabled: bool) -> u32 {
@@ -21,6 +24,7 @@ fn shown(count: u32, enabled: bool) -> u32 {
 }
 
 /// The badge's text: nothing for none, "99+" past 99.
+#[cfg(any(target_os = "macos", test))]
 pub fn label(count: u32) -> String {
     match count {
         0 => String::new(),
@@ -49,8 +53,11 @@ pub fn reapply() {
 }
 
 fn apply(force: bool) {
+    let mut last = SHOWN.lock().unwrap_or_else(|e| e.into_inner());
+    // Read under the lock: whoever applies last gives the newest state.
     let now = shown(COUNT.load(Ordering::Relaxed), ENABLED.load(Ordering::Relaxed));
-    if SHOWN.swap(now, Ordering::AcqRel) != now || force {
+    if *last != Some(now) || force {
+        *last = Some(now);
         crate::platform::badge::set(now);
     }
 }
