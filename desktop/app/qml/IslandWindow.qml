@@ -1197,7 +1197,7 @@ Window {
             }
             // Not on Niri or layer-shell: on Niri an empty window still catches clicks (D511),
             // and layer-shell restores its anchored position natively on every show.
-            keptForMinutes = onWayland && !AppController.onNiri && !AppController.onHyprland && !layerShellActive
+            keptForMinutes = onWayland && !AppController.onNiri && !placedByHyprland && !layerShellActive
         } else if (keptForMinutes) {
             keepTimer.restart()
         }
@@ -1237,7 +1237,7 @@ Window {
     // Plain Wayland puts a window that shows again wherever it likes, so while
     // "brief" keeps it out of sight it stays up there, empty and letting clicks
     // through, like keptForMinutes.
-    readonly property bool keepsPlace: onWayland && !AppController.onNiri && !AppController.onHyprland
+    readonly property bool keepsPlace: onWayland && !AppController.onNiri && !placedByHyprland
         && !layerShellActive
     visible: inMenuBar
         ? hasActivity && (panelOpen || panelForRing)

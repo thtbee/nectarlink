@@ -202,6 +202,13 @@ fn api() -> Api {
     })
 }
 
+/// Whether Hyprland took every command: it answers `ok` to each one, and `error: ...` or
+/// the like to one it didn't, with `hyprctl` exiting 0 either way.
+pub(crate) fn accepted(output: &str) -> bool {
+    let mut lines = output.lines().map(str::trim).filter(|l| !l.is_empty()).peekable();
+    lines.peek().is_some() && lines.all(|l| l == "ok")
+}
+
 /// Why the Island couldn't be placed.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Error {
@@ -225,7 +232,13 @@ fn place_now(title: &str, width: i32, height: i32, edge: &str, position: &str) -
     let (x, y) = target(monitor, width, height, edge, position);
     let args = commands(api(), &client, x, y, width, height);
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    hyprctl(&args).map(|_| ()).ok_or(Error::Refused)
+    let output = hyprctl(&args).ok_or(Error::NoHyprctl)?;
+    if accepted(&output) {
+        Ok(())
+    } else {
+        tracing::debug!(output = %output.trim(), "Hyprland refused the Nectar Island commands");
+        Err(Error::Refused)
+    }
 }
 
 /// Places the Island's window, on a thread of its own. The Island resizes in
@@ -318,6 +331,17 @@ mod tests {
         let scaled = find_monitor(MONITORS, 1).unwrap();
         assert_eq!((scaled.x, scaled.y, scaled.width, scaled.height), (1920, -200, 1920, 1080));
         assert_eq!(find_monitor(MONITORS, 7), None);
+    }
+
+    #[test]
+    fn only_ok_answers_count_as_taken() {
+        assert!(accepted("ok"));
+        assert!(accepted("ok\n"));
+        assert!(accepted("ok\nok\nok"));
+        assert!(!accepted(""));
+        assert!(!accepted("error: attempt to index a nil value"));
+        assert!(!accepted("ok\nerror: no such window"));
+        assert!(!accepted("unknown request"));
     }
 
     #[test]
