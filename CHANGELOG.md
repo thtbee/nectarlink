@@ -199,6 +199,11 @@ change things that need a step from you, and its notes say so.
   pointer layouts for its virtual mouse; the PC remembers that a phone can't report its position
   until it reconnects. Thanks to [@fiksofficial](https://github.com/fiksofficial)
   ([#1455](https://github.com/thtbee/nectarlink/issues/1455)).
+- **Paused players stay switchable on Nectar Island.** With **This PC's players too** turned on,
+  pausing one player while another was playing dropped the paused player from the Island's switcher
+  so you could not switch back to it and press Play. Players that were playing now stay in the
+  switcher (playing first, then most recently paused, up to a limit) while their app still has a
+  media session ([#1574](https://github.com/thtbee/nectarlink/issues/1574)).
 - **Agents can copy big phone files to the PC.** `storage.save` now returns a transfer to follow
   instead of waiting, so large files no longer stop at the 60-second action limit.
 - **The phone app no longer stops responding when mobile signal changes on some phones.** It

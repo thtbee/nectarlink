@@ -5,6 +5,7 @@ import QtQuick
 // Stands in for the Rust MediaList in QML tests: nothing playing.
 ListModel {
     property int revision: 0
+    property bool updating: false
     property string activeArt: ""
     property string activeColors: ""
     property string playOnPhoneName: ""

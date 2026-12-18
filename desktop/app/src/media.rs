@@ -6,7 +6,7 @@
 
 use crate::i18n::tr;
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     path::PathBuf,
     sync::{
         Mutex, MutexGuard, OnceLock,
@@ -691,6 +691,41 @@ static LOCAL_PLAYERS: Mutex<Vec<(nectarlink_core::MediaPlayer, std::time::System
     Mutex::new(Vec::new());
 /// Saved artwork paths by player ID for local PC media sessions.
 static LOCAL_PLAYER_ART: Mutex<Option<HashMap<String, PathBuf>>> = Mutex::new(None);
+/// Tracks when this PC's players paused so paused sessions stay ordered by
+/// most recently paused across Windows and Linux (#1574).
+static LOCAL_PAUSE_ORDER: Mutex<Option<LocalPauseOrder>> = Mutex::new(None);
+
+#[derive(Default)]
+struct LocalPauseOrder {
+    was_playing: HashSet<String>,
+    paused_seq: HashMap<String, u64>,
+    next_seq: u64,
+}
+
+impl LocalPauseOrder {
+    /// Updates pause recency for live sessions and orders `players`:
+    /// playing first (preserving platform order), then most recently paused,
+    /// then paused sessions that were never seen playing.
+    fn observe_and_order(&mut self, players: &mut [nectarlink_core::MediaPlayer]) {
+        self.paused_seq.retain(|id, _| players.iter().any(|p| !p.playing && p.id == *id));
+        for p in players.iter() {
+            if !p.playing && self.was_playing.contains(&p.id) {
+                self.next_seq = self.next_seq.wrapping_add(1);
+                self.paused_seq.insert(p.id.clone(), self.next_seq);
+            }
+        }
+        self.was_playing = players.iter().filter(|p| p.playing).map(|p| p.id.clone()).collect();
+        players.sort_by_key(|p| {
+            if p.playing {
+                (0u8, 0u64)
+            } else if let Some(&seq) = self.paused_seq.get(&p.id) {
+                (1u8, u64::MAX - seq)
+            } else {
+                (2u8, 0u64)
+            }
+        });
+    }
+}
 
 /// Returns `PlayerView`s for all active local media sessions on this PC so
 /// the Desktop UI can display and control PC media alongside phone media.
@@ -727,7 +762,8 @@ pub fn local_playback_position_secs() -> Option<u32> {
 }
 
 /// What plays on this PC changed: tell the phones and refresh Desktop UI.
-pub fn local_changed(players: Vec<nectarlink_core::MediaPlayer>) {
+pub fn local_changed(mut players: Vec<nectarlink_core::MediaPlayer>) {
+    lock(&LOCAL_PAUSE_ORDER).get_or_insert_default().observe_and_order(&mut players);
     let now_sys = std::time::SystemTime::now();
     let now = std::time::Instant::now();
     {
@@ -1249,5 +1285,45 @@ mod tests {
         assert!(!remember(PHONE, "com.music"), "the same player again");
         assert!(remember(LOCAL_DEVICE, "com.music"), "the same ID on this PC is another player");
         assert_eq!(remembered(), Some((LOCAL_DEVICE, "com.music".to_owned())));
+    }
+
+    #[test]
+    fn local_pause_order_puts_playing_first_then_most_recently_paused() {
+        let mut order = LocalPauseOrder::default();
+        let make = |list: &[(&str, bool)]| -> Vec<nectarlink_core::MediaPlayer> {
+            list.iter().map(|(id, playing)| player(LOCAL_DEVICE, id, *playing, &[]).player).collect()
+        };
+        fn ids(list: &[nectarlink_core::MediaPlayer]) -> Vec<&str> {
+            list.iter().map(|p| p.id.as_str()).collect()
+        }
+
+        // Three players playing, plus one already paused from before.
+        let mut snap = make(&[("chrome", true), ("ytm", true), ("spotify", true), ("vlc", false)]);
+        order.observe_and_order(&mut snap);
+        assert_eq!(ids(&snap), ["chrome", "ytm", "spotify", "vlc"]);
+
+        // Pause chrome first: playing stay first, chrome is ahead of never-played vlc.
+        let mut snap = make(&[("vlc", false), ("chrome", false), ("ytm", true), ("spotify", true)]);
+        order.observe_and_order(&mut snap);
+        assert_eq!(ids(&snap), ["ytm", "spotify", "chrome", "vlc"]);
+
+        // Pause spotify next: spotify is more recently paused than chrome.
+        let mut snap = make(&[("chrome", false), ("vlc", false), ("spotify", false), ("ytm", true)]);
+        order.observe_and_order(&mut snap);
+        assert_eq!(ids(&snap), ["ytm", "spotify", "chrome", "vlc"]);
+
+        // Resume chrome: moves back to playing; spotify stays the most recently paused.
+        let mut snap = make(&[("spotify", false), ("vlc", false), ("ytm", true), ("chrome", true)]);
+        order.observe_and_order(&mut snap);
+        assert_eq!(ids(&snap), ["ytm", "chrome", "spotify", "vlc"]);
+
+        // Spotify closes and later reopens already paused: no longer treated as recently paused.
+        let mut snap = make(&[("ytm", true), ("chrome", true), ("vlc", false)]);
+        order.observe_and_order(&mut snap);
+        let mut snap = make(&[("ytm", true), ("chrome", false), ("vlc", false)]);
+        order.observe_and_order(&mut snap);
+        let mut snap = make(&[("spotify", false), ("vlc", false), ("chrome", false), ("ytm", true)]);
+        order.observe_and_order(&mut snap);
+        assert_eq!(ids(&snap), ["ytm", "chrome", "spotify", "vlc"]);
     }
 }
