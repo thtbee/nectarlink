@@ -3,6 +3,8 @@
 //! paired phone via WinRT `AudioPlaybackConnection`, with no phone approval
 //! prompt or Developer options needed.
 
+#![cfg_attr(not(windows), allow(dead_code))]
+
 use std::{
     sync::{
         Condvar, Mutex,
@@ -11,10 +13,13 @@ use std::{
     time::Duration,
 };
 
+use nectarlink_core::DeviceId;
+
 use crate::{core_host, state::Changes};
 
 static MODE_ENABLED: AtomicBool = AtomicBool::new(false);
 static ACTIVE: AtomicBool = AtomicBool::new(false);
+static REQUESTED_DEVICE: Mutex<Option<DeviceId>> = Mutex::new(None);
 
 /// Where the Bluetooth speaker (A2DP sink) stands.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -126,17 +131,32 @@ pub fn is_active() -> bool {
 }
 
 /// Enables or disables Bluetooth speaker (A2DP) mode from Settings.
-/// Turning mode on also activates the connection; turning it off disconnects.
+/// Turning mode on stops any active Wi-Fi Phone sound stream and activates
+/// A2DP; turning it off disconnects.
 pub fn set_enabled(on: bool) {
     MODE_ENABLED.store(on, Ordering::Relaxed);
-    set_active(on);
+    if on && let Some(id) = crate::phone_sound::target() {
+        crate::phone_sound::set_on(id, false);
+    }
+    set_active_for(None, on);
 }
 
-/// Toggles the active A2DP sink connection (used by Home's Phone sound button
-/// while Bluetooth speaker mode is enabled).
-pub fn set_active(on: bool) {
+/// The phone explicitly requested from Home's Phone sound toggle, if any.
+pub fn requested_device() -> Option<DeviceId> {
+    *REQUESTED_DEVICE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Toggles the active A2DP sink connection, optionally targeting `device`
+/// (used by Home's Phone sound button while Bluetooth speaker mode is enabled).
+pub fn set_active_for(device: Option<DeviceId>, on: bool) {
+    let mut req = REQUESTED_DEVICE.lock().unwrap_or_else(|e| e.into_inner());
+    let next_req = if on { device } else { None };
+    let device_changed = *req != next_req;
+    *req = next_req;
+    drop(req);
+
     let prev = ACTIVE.swap(on, Ordering::Relaxed);
-    if prev != on {
+    if prev != on || (on && device_changed) {
         poke();
         if let Some(host) = core_host::try_host() {
             host.hub.update(|_| Changes::MEDIA);
@@ -145,18 +165,37 @@ pub fn set_active(on: bool) {
 }
 
 /// State reported to Home's Phone sound toggle while A2DP mode is enabled.
-pub fn phone_sound_state(device_name: Option<&str>) -> &'static str {
+pub fn phone_sound_state(device_id: Option<DeviceId>) -> &'static str {
     if !is_active() {
         return "off";
     }
-    let connected = core_host::try_host().and_then(|host| {
-        host.hub.read(|s| match s.bt_audio_sink.as_ref() {
-            Some(SinkStatus::Connected(name)) => Some(name.clone()),
-            _ => None,
+    let req = requested_device();
+    if let (Some(req_id), Some(dev_id)) = (req, device_id)
+        && req_id != dev_id
+    {
+        return "off";
+    }
+    let (connected, hw_name) = core_host::try_host()
+        .map(|host| {
+            host.hub.read(|s| {
+                let conn = match s.bt_audio_sink.as_ref() {
+                    Some(SinkStatus::Connected(name)) => Some(name.clone()),
+                    _ => None,
+                };
+                // Compare against the phone's hardware/Bluetooth name (`info.name`),
+                // not the user's NectarLink nickname (`name_of()`).
+                let hw = device_id
+                    .and_then(|id| s.devices.iter().find(|d| d.id == id))
+                    .map(|d| d.info.name.clone());
+                (conn, hw)
+            })
         })
-    });
-    match (connected.as_deref(), device_name) {
-        (Some(conn), Some(dev)) if !conn.trim().eq_ignore_ascii_case(dev.trim()) => "off",
+        .unwrap_or((None, None));
+    if req.is_some() && req == device_id {
+        return "playing";
+    }
+    match (connected.as_deref(), hw_name.as_deref()) {
+        (Some(conn), Some(hw)) if !conn.trim().eq_ignore_ascii_case(hw.trim()) => "off",
         _ => "playing",
     }
 }
@@ -254,25 +293,31 @@ mod tests {
 
     #[test]
     fn mode_and_active_flags_drive_phone_sound_state() {
+        let phone_a = DeviceId([1; 32]);
+        let phone_b = DeviceId([2; 32]);
+
         set_enabled(false);
         assert!(!is_mode_enabled());
         assert!(!is_active());
-        assert_eq!(phone_sound_state(Some("Pejollah")), "off");
+        assert_eq!(phone_sound_state(Some(phone_a)), "off");
 
         set_enabled(true);
         assert!(is_mode_enabled());
         assert!(is_active());
-        assert_eq!(phone_sound_state(Some("Pejollah")), "playing");
+        assert_eq!(phone_sound_state(Some(phone_a)), "playing");
+
+        // Selecting phone B from Home targets B and shows A as off.
+        set_active_for(Some(phone_b), true);
+        assert_eq!(requested_device(), Some(phone_b));
+        assert_eq!(phone_sound_state(Some(phone_a)), "off");
+        assert_eq!(phone_sound_state(Some(phone_b)), "playing");
 
         // Pausing from Home turns active off while keeping Settings mode enabled.
-        set_active(false);
+        set_active_for(Some(phone_b), false);
         assert!(is_mode_enabled());
         assert!(!is_active());
-        assert_eq!(phone_sound_state(Some("Pejollah")), "off");
-
-        set_active(true);
-        assert!(is_active());
-        assert_eq!(phone_sound_state(Some("Pejollah")), "playing");
+        assert_eq!(requested_device(), None);
+        assert_eq!(phone_sound_state(Some(phone_b)), "off");
 
         set_enabled(false);
     }

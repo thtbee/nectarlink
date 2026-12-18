@@ -84,6 +84,17 @@ fn run_loop() {
         let sources = paired_a2dp_sources().unwrap_or_default();
         reconcile_entries(&mut entries, &sources);
 
+        let requested_name = requested_phone_name();
+        if let Some(ref target) = requested_name
+            && let Some(opened) = find_opened(&entries)
+            && !opened.trim().eq_ignore_ascii_case(target.trim())
+            && entries.values().any(|e| e.name.trim().eq_ignore_ascii_case(target.trim()))
+        {
+            close_all(&mut entries);
+            reconcile_entries(&mut entries, &sources);
+            last_open_try = None;
+        }
+
         let mut connected_name = find_opened(&entries);
         let should_try_open = connected_name.is_none()
             && !entries.is_empty()
@@ -92,7 +103,7 @@ fn run_loop() {
         if should_try_open {
             last_open_try = Some(Instant::now());
             let preferred = known_phone_names();
-            let order = prioritized_ids(&entries, &preferred);
+            let order = prioritized_ids(&entries, requested_name.as_deref(), &preferred);
             for id in order {
                 if !sink::is_active() {
                     break;
@@ -209,17 +220,36 @@ fn paired_a2dp_sources() -> windows::core::Result<Vec<(String, String)>> {
     Ok(out)
 }
 
-fn known_phone_names() -> Vec<String> {
-    core_host::host().hub.read(|s| s.devices.iter().map(|d| d.info.name.clone()).collect())
+fn requested_phone_name() -> Option<String> {
+    let id = sink::requested_device()?;
+    core_host::try_host().and_then(|host| {
+        host.hub.read(|s| s.devices.iter().find(|d| d.id == id).map(|d| d.info.name.clone()))
+    })
 }
 
-/// Orders paired A2DP devices with paired NectarLink phones first.
-fn prioritized_ids(entries: &HashMap<String, Entry>, known_names: &[String]) -> Vec<String> {
+fn known_phone_names() -> Vec<String> {
+    core_host::try_host()
+        .map(|host| host.hub.read(|s| s.devices.iter().map(|d| d.info.name.clone()).collect()))
+        .unwrap_or_default()
+}
+
+/// Orders paired A2DP devices: explicitly requested phone first, then other
+/// paired NectarLink phones, then remaining paired A2DP devices.
+fn prioritized_ids(
+    entries: &HashMap<String, Entry>,
+    requested: Option<&str>,
+    known_names: &[String],
+) -> Vec<String> {
     let mut ranked: Vec<(u8, &str, String)> = entries
         .iter()
         .map(|(id, e)| {
-            let prio =
-                if known_names.iter().any(|n| n.trim().eq_ignore_ascii_case(e.name.trim())) { 0 } else { 1 };
+            let prio = if requested.is_some_and(|r| r.trim().eq_ignore_ascii_case(e.name.trim())) {
+                0
+            } else if known_names.iter().any(|n| n.trim().eq_ignore_ascii_case(e.name.trim())) {
+                1
+            } else {
+                2
+            };
             (prio, e.name.as_str(), id.clone())
         })
         .collect();

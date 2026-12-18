@@ -1645,6 +1645,7 @@ Item {
                         width: parent.width
                         spacing: 4
                         visible: sections.extrasShown && phoneControls.shows("phoneSound")
+                                 && !(Qt.platform.os === "windows" && Preferences.bluetoothAudioSink)
                                  && (MediaList.revision >= 0 ? MediaList.phoneSoundState(home.deviceId) : "off") === "playing"
 
                         Timer {
