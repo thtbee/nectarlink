@@ -1107,5 +1107,67 @@ Item {
             mouseRelease(shelf.contentItem, 20, 20, Qt.LeftButton)
             compare(root.calls("movePinned").length, 0)
         }
+
+        // Rebuilding or hiding per-device drop zones mid-drag must clear
+        // deviceDropHover so the zones, banners, and auto-close don't get stuck.
+        function test_device_drop_hover_clears_when_zones_rebuild_or_hide() {
+            const zones = findChild(shelf, "shelfDeviceDropZones")
+            verify(zones)
+
+            shelf.draggingClip = root.clip("r1", "a plain note")
+            tryVerify(() => zones.visible && root.named(shelf, "shelfDropZone_d1") !== null)
+            const d1Zone = root.named(shelf, "shelfDropZone_d1")
+            waitForRendering(d1Zone)
+            const pt = d1Zone.mapToItem(shelf.contentItem, d1Zone.width / 2, d1Zone.height / 2)
+            const drag = Qt.createQmlObject(
+                'import QtQuick; Item { x: ' + pt.x + '; y: ' + pt.y + '; width: 5; height: 5 }',
+                shelf.contentItem)
+            try {
+                // Case 1: shelfItems updates mid-hover, rebuilding the zone Repeater.
+                drag.Drag.active = true
+                tryVerify(() => shelf.deviceDropHover)
+                const nextData = JSON.parse(AppController.shelfItems)
+                nextData.devices[0].online = !nextData.devices[0].online
+                AppController.shelfItems = JSON.stringify(nextData)
+                tryVerify(() => !shelf.deviceDropHover)
+                drag.Drag.cancel()
+                shelf.draggingClip = null
+                verify(!zones.visible)
+
+                // Case 2: undoPending hides the drop zones mid-hover; finishing it must not reopen them.
+                shelf.draggingClip = root.clip("r1", "a plain note")
+                tryVerify(() => zones.visible && root.named(shelf, "shelfDropZone_d1") !== null)
+                const d1Again = root.named(shelf, "shelfDropZone_d1")
+                waitForRendering(d1Again)
+                const pt2 = d1Again.mapToItem(shelf.contentItem, d1Again.width / 2, d1Again.height / 2)
+                drag.x = pt2.x
+                drag.y = pt2.y
+                drag.Drag.active = true
+                tryVerify(() => shelf.deviceDropHover)
+                shelf.undoPending = true
+                tryVerify(() => !zones.visible && !shelf.deviceDropHover)
+                drag.Drag.cancel()
+                shelf.draggingClip = null
+                shelf.undoPending = false
+                verify(!shelf.deviceDropHover && !zones.visible)
+
+                // Case 3: hiding the Shelf while hovered clears deviceDropHover.
+                shelf.draggingClip = root.clip("r1", "a plain note")
+                tryVerify(() => zones.visible && root.named(shelf, "shelfDropZone_d1") !== null)
+                const d1Third = root.named(shelf, "shelfDropZone_d1")
+                waitForRendering(d1Third)
+                const pt3 = d1Third.mapToItem(shelf.contentItem, d1Third.width / 2, d1Third.height / 2)
+                drag.x = pt3.x
+                drag.y = pt3.y
+                drag.Drag.active = true
+                tryVerify(() => shelf.deviceDropHover)
+                shelf.visible = false
+                tryVerify(() => !shelf.deviceDropHover)
+                drag.Drag.cancel()
+                shelf.draggingClip = null
+            } finally {
+                drag.destroy()
+            }
+        }
     }
 }
