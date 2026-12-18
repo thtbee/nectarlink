@@ -269,6 +269,42 @@ class PhoneStorageTest {
     }
 
     @Test
+    fun sanitizeSafFolderNameStripsDelimiterControlCharsAndInvalidNames() {
+        assertEquals("Work2026", PhoneStorage.sanitizeSafFolderName("Work|2026"))
+        assertEquals("leading", PhoneStorage.sanitizeSafFolderName("|leading"))
+        assertEquals("Folder", PhoneStorage.sanitizeSafFolderName("|||"))
+        assertEquals("Folder", PhoneStorage.sanitizeSafFolderName("."))
+        assertEquals("Folder", PhoneStorage.sanitizeSafFolderName(".."))
+        assertEquals("Folder", PhoneStorage.sanitizeSafFolderName("  \u007F  "))
+        assertEquals("ab", PhoneStorage.sanitizeSafFolderName("a\u007Fb"))
+        assertEquals("sub", PhoneStorage.sanitizeSafFolderName(" /sub\\ "))
+
+        // Long multi-byte emoji names stay valid UTF-8 and leave room for deduplication suffixes.
+        val longEmoji = "\uD83D\uDCC1".repeat(80)
+        val sanitized = PhoneStorage.sanitizeSafFolderName(longEmoji)
+        assertTrue(PhoneStorage.isValidName(sanitized))
+        assertTrue(PhoneStorage.isValidName("$sanitized (2)"))
+        assertEquals(0, sanitized.length % 2)
+    }
+
+    @Test
+    fun parseSafEntryRecoversLegacyPipeNamesAndRejectsMalformedEntries() {
+        val legacyUri = "content://com.termux.documents/tree/primary%3AWork%7C2026"
+        assertEquals("Work|2026" to legacyUri, PhoneStorage.parseSafEntry("Work|2026|$legacyUri"))
+        assertEquals("Documents" to "content://tree/docs", PhoneStorage.parseSafEntry("Documents|content://tree/docs"))
+        assertEquals(null, PhoneStorage.parseSafEntry("|content://tree/docs"))
+        assertEquals(null, PhoneStorage.parseSafEntry("Documents|"))
+        assertEquals(null, PhoneStorage.parseSafEntry("NoDelimiter"))
+
+        val recovered = PhoneStorage.filterPersistedSafEntries(
+            rawEntries = setOf("Work|2026|$legacyUri"),
+            persistedUris = setOf(legacyUri),
+            parseUri = { it },
+        )
+        assertEquals(listOf("Work|2026" to legacyUri), recovered)
+    }
+
+    @Test
     fun thumbnailsAcceptOnlyPhotoAndVideoExtensions() {
         assertTrue(PhoneStorage.isPhotoExtension("DCIM/Camera/IMG_001.JPG"))
         assertTrue(PhoneStorage.isPhotoExtension("photo.heic"))

@@ -932,6 +932,49 @@ class PhoneStorage(
             ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
 
+        /**
+         * Cleans a SAF folder display name for both storage path segments and
+         * the `"$name|$uri"` SharedPreferences entry format (stripping `|`,
+         * path separators, control chars, `.`/`..`, and capping UTF-8 bytes so
+         * deduplication suffixes still satisfy [isValidName]).
+         */
+        internal fun sanitizeSafFolderName(rawName: String): String {
+            val cleaned = rawName
+                .filter { it != '/' && it != '\\' && it != '|' && !it.isISOControl() }
+                .trim()
+            if (cleaned.isEmpty() || cleaned == "." || cleaned == "..") return "Folder"
+            val sb = StringBuilder()
+            var bytes = 0
+            var i = 0
+            while (i < cleaned.length) {
+                val cp = cleaned.codePointAt(i)
+                val count = Character.charCount(cp)
+                val chunk = cleaned.substring(i, i + count)
+                val next = chunk.toByteArray(Charsets.UTF_8).size
+                if (bytes + next > 200) break
+                sb.append(chunk)
+                bytes += next
+                i += count
+            }
+            val bounded = sb.toString().trim()
+            return bounded.takeIf { isValidName(it) } ?: "Folder"
+        }
+
+        /**
+         * Parses a `"$name|$uri"` SharedPreferences entry. Checks `|content://`
+         * first so legacy entries saved with an unsanitized `|` in the folder
+         * name still recover their real tree URI.
+         */
+        internal fun parseSafEntry(entry: String): Pair<String, String>? {
+            val contentIdx = entry.indexOf("|content://", ignoreCase = true)
+            val idx = if (contentIdx > 0) contentIdx else entry.indexOf('|')
+            if (idx <= 0) return null
+            val name = entry.substring(0, idx)
+            val rawUri = entry.substring(idx + 1)
+            if (rawUri.isEmpty()) return null
+            return name to rawUri
+        }
+
         /** Persists a folder picked via `ACTION_OPEN_DOCUMENT_TREE`. */
         fun addSafFolder(context: Context, treeUri: Uri) {
             val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
@@ -940,13 +983,13 @@ class PhoneStorage(
                 val docId = DocumentsContract.getTreeDocumentId(treeUri)
                 docId.substringAfterLast(':').substringAfterLast('/').ifEmpty { "Folder" }
             }.getOrDefault("Folder")
-            val cleanName = rawName.filter { it != '/' && it != '\\' && it >= ' ' }.trim().ifEmpty { "Folder" }
+            val cleanName = sanitizeSafFolderName(rawName)
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val current = prefs.getStringSet(KEY_TREES, emptySet()).orEmpty().toMutableSet()
-            current.removeAll { it.substringAfter('|') == treeUri.toString() }
+            current.removeAll { parseSafEntry(it)?.second == treeUri.toString() }
             var uniqueName = cleanName
             var suffix = 2
-            val existingNames = current.map { it.substringBefore('|') }.toSet()
+            val existingNames = current.mapNotNull { parseSafEntry(it)?.first }.toSet()
             while (uniqueName in existingNames) {
                 uniqueName = "$cleanName ($suffix)"
                 suffix++
@@ -964,11 +1007,11 @@ class PhoneStorage(
         fun removeSafFolder(context: Context, name: String) {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val current = prefs.getStringSet(KEY_TREES, emptySet()).orEmpty().toMutableSet()
-            val removed = current.filter { it.substringBefore('|') == name }
+            val removed = current.filter { parseSafEntry(it)?.first == name }
             current.removeAll(removed.toSet())
             prefs.edit().putStringSet(KEY_TREES, current).commit()
             for (entry in removed) {
-                val rawUri = entry.substringAfter('|')
+                val rawUri = parseSafEntry(entry)?.second ?: continue
                 val uri = runCatching { Uri.parse(rawUri) }.getOrNull()
                 if (uri != null) {
                     runCatching {
@@ -1003,7 +1046,7 @@ class PhoneStorage(
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             return prefs.getStringSet(KEY_TREES, emptySet()).orEmpty()
                 .mapNotNullTo(linkedSetOf()) { entry ->
-                    entry.substringAfter('|', "").takeIf { it.isNotEmpty() }
+                    parseSafEntry(entry)?.second
                 }
         }
 
@@ -1013,10 +1056,8 @@ class PhoneStorage(
             parseUri: (String) -> U?,
         ): List<Pair<String, U>> = rawEntries
             .mapNotNull { entry ->
-                val idx = entry.indexOf('|')
-                if (idx <= 0) return@mapNotNull null
-                val name = entry.substring(0, idx)
-                val uri = parseUri(entry.substring(idx + 1)) ?: return@mapNotNull null
+                val (name, rawUri) = parseSafEntry(entry) ?: return@mapNotNull null
+                val uri = parseUri(rawUri) ?: return@mapNotNull null
                 if (persistedUris != null && uri !in persistedUris) return@mapNotNull null
                 name to uri
             }
