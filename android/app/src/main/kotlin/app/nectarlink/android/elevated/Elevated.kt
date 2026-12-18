@@ -1410,8 +1410,12 @@ object Elevated {
                         Log.i(TAG, "the helper ended the call's sound: $why")
                         return@forEach
                     }
-                    if (line.startsWith("FI ") || line.startsWith("FP ")) {
-                        pointerReplies.offer(line)
+                    if (line.startsWith("FI ")) {
+                        pointerStartReplies.offer(line)
+                        return@forEach
+                    }
+                    if (line.startsWith("FP ")) {
+                        pointerWhereReplies.offer(line)
                         return@forEach
                     }
                     if (line == InputServer.PICKUP) {
@@ -1902,8 +1906,9 @@ object Elevated {
 
     // ---- The PC's mouse on the phone (#107) ----
 
-    /** What the helper answered to a pointer question (`FI`, `FP` lines). */
-    private val pointerReplies = java.util.concurrent.LinkedBlockingQueue<String>()
+    /** What the helper answered to pointer questions (`FI` and `FP` kept apart so a late `FP` can't spoil `FS`). */
+    private val pointerStartReplies = java.util.concurrent.LinkedBlockingQueue<String>()
+    private val pointerWhereReplies = java.util.concurrent.LinkedBlockingQueue<String>()
 
     /** The screen and pointer scale for the PC's mouse here. */
     data class PointerInfo(val width: Int, val height: Int, val scale: Float)
@@ -1920,9 +1925,9 @@ object Elevated {
             return PointerInfo(info.width, info.height, info.scale).takeIf { it.width > 0 && it.height > 0 && it.scale > 0f }
         }
         val writer = input ?: return null
-        pointerReplies.clear()
+        pointerStartReplies.clear()
         if (!sendNow(writer, "FS $edge $y")) return null
-        val reply = pointerReplies.poll(POINTER_START_MS, java.util.concurrent.TimeUnit.MILLISECONDS) ?: return null
+        val reply = pointerStartReplies.poll(POINTER_START_MS, java.util.concurrent.TimeUnit.MILLISECONDS) ?: return null
         val (w, h, scale) = reply.removePrefix("FI ").split(' ').takeIf { it.size == 3 } ?: return null
         val info = PointerInfo(w.toIntOrNull() ?: 0, h.toIntOrNull() ?: 0, scale.toFloatOrNull() ?: 0f)
         return info.takeIf { it.width > 0 && it.height > 0 && it.scale > 0f }
@@ -1947,9 +1952,9 @@ object Elevated {
             return client.pointerWhere()
         }
         val writer = input ?: return null
-        pointerReplies.clear()
+        pointerWhereReplies.clear()
         if (!sendNow(writer, "FW")) return null
-        val reply = pointerReplies.poll(POINTER_WHERE_MS, java.util.concurrent.TimeUnit.MILLISECONDS) ?: return null
+        val reply = pointerWhereReplies.poll(POINTER_WHERE_MS, java.util.concurrent.TimeUnit.MILLISECONDS) ?: return null
         val (x, y) = reply.removePrefix("FP ").split(' ').takeIf { it.size == 2 } ?: return null
         val at = (x.toFloatOrNull() ?: -1f) to (y.toFloatOrNull() ?: -1f)
         return at.takeIf { it.first >= 0f && it.second >= 0f }

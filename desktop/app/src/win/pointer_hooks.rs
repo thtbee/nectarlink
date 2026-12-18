@@ -237,13 +237,13 @@ fn start_hooks() -> Option<u32> {
     started.recv_timeout(std::time::Duration::from_secs(5)).ok().flatten()
 }
 
-/// Core events: the phone going away gives the mouse back.
+/// Core events: the phone going away gives the mouse back and resets whether
+/// it can report its pointer position.
 pub fn on_event(event: &nectarlink_core::NodeEvent) {
     use nectarlink_core::{LinkState, NodeEvent};
     if let NodeEvent::LinkChanged { device, link } = event
         && !matches!(link, LinkState::Online { .. })
         && lock(&TARGET).is_some_and(|(d, _)| d == *device)
-        && ON_PHONE.load(Ordering::Acquire)
     {
         queue(Event::Lost(None));
     }
@@ -844,6 +844,10 @@ struct Flow {
     /// Counts the times the mouse went over, so an answer or a failed send
     /// from an earlier time doesn't act on this one.
     handoff: u32,
+    /// The phone said it can't report where its pointer is during this
+    /// connection: skip `pointer.where` on later handoffs until the phone
+    /// disconnects (or the configured target changes) (#1455).
+    cant_say_where: bool,
 }
 
 /// Gives the PC its mouse and keyboard back if the flow's thread panics:
@@ -880,7 +884,13 @@ impl Flow {
             events,
             to_pc: is_pc(device),
             handoff: 0,
+            cant_say_where: false,
         }
+    }
+
+    fn track_for_handoff(&self, screen: PointerScreen, edge: PointerEdge, fraction: f32) -> OnPhone {
+        let track = OnPhone::new(screen, edge, fraction);
+        if self.cant_say_where { track.with_count_only() } else { track }
     }
 
     fn run(mut self, rx: mpsc::Receiver<Event>) {
@@ -958,8 +968,9 @@ impl Flow {
                 self.mods = Mods { caps, ..Mods::default() };
                 let edge: PointerEdge = self.side.phone_edge();
                 let out = sender(self.device, self.handoff);
+                let track = self.track_for_handoff(screen, edge, fraction);
                 self.state = State::OnPhone {
-                    track: OnPhone::new(screen, edge, fraction),
+                    track,
                     out,
                     buttons: 0,
                     drag: DragScroll::default(),
@@ -1016,37 +1027,46 @@ impl Flow {
                         wheel: 0,
                     }));
                 }
-                // At the edge facing the PC and pushing on: is the pointer
-                // really there? (Once at a time.)
-                if step.pushing_out && *buttons == 0 && !drag.is_active() && !*asked_where {
-                    *asked_where = true;
-                    let (device, handoff) = (self.device, self.handoff);
-                    crate::core_host::spawn(async move {
-                        let answer = match crate::core_host::node() {
-                            Some(node) => match node.pointer_where(device).await {
-                                Ok(at) => Answer::At(at),
-                                // "The phone's pointer isn't showing": Android
-                                // 13 and older can't say where it is.
-                                Err(nectarlink_core::Error::NotFound) => Answer::CantSay,
-                                Err(e) => {
-                                    tracing::info!(error = %e, "the phone didn't say where its pointer is");
-                                    Answer::Failed
-                                }
-                            },
-                            None => Answer::Failed,
-                        };
-                        queue(Event::Where(handoff, answer));
-                    });
+                // At the edge facing the PC and pushing on: if the phone
+                // already said it can't report its pointer position, come back
+                // straight away; otherwise ask once at a time (#1455).
+                if step.pushing_out && *buttons == 0 && !drag.is_active() {
+                    if track.count_only() {
+                        let fraction = track.height_fraction();
+                        self.come_back(Some(fraction), "at the edge");
+                    } else if !*asked_where {
+                        *asked_where = true;
+                        let (device, handoff) = (self.device, self.handoff);
+                        crate::core_host::spawn(async move {
+                            let answer = match crate::core_host::node() {
+                                Some(node) => match node.pointer_where(device).await {
+                                    Ok(at) => Answer::At(at),
+                                    // "The phone's pointer isn't showing": Android
+                                    // 13 and older can't say where it is.
+                                    Err(nectarlink_core::Error::NotFound) => Answer::CantSay,
+                                    Err(e) => {
+                                        tracing::info!(error = %e, "the phone didn't say where its pointer is");
+                                        Answer::Failed
+                                    }
+                                },
+                                None => Answer::Failed,
+                            };
+                            queue(Event::Where(handoff, answer));
+                        });
+                    }
                 }
             }
             (State::OnPhone { track, asked_where, .. }, Event::Where(handoff, answer))
                 if handoff == self.handoff =>
             {
                 *asked_where = false;
-                if answer == Answer::CantSay && !track.count_only() {
-                    tracing::info!(
-                        "the phone can't say where its pointer is; the PC follows its own count, allowing for Android speeding it up"
-                    );
+                if answer == Answer::CantSay {
+                    self.cant_say_where = true;
+                    if !track.count_only() {
+                        tracing::info!(
+                            "the phone can't say where its pointer is; the PC follows its own count, allowing for Android speeding it up"
+                        );
+                    }
                 }
                 match track.answered(answer) {
                     Report::AtExit => {
@@ -1096,7 +1116,13 @@ impl Flow {
                 let _ = out.send(back);
             }
             (State::OnPhone { .. }, Event::Key { code, scan, down }) => self.key(code, scan, down),
-            (State::OnPhone { .. }, Event::Lost(handoff)) if handoff.is_none_or(|h| h == self.handoff) => {
+            (_, Event::Lost(None)) => {
+                self.cant_say_where = false;
+                if matches!(self.state, State::OnPhone { .. }) {
+                    self.come_back(None, "phone lost");
+                }
+            }
+            (State::OnPhone { .. }, Event::Lost(Some(handoff))) if handoff == self.handoff => {
                 self.come_back(None, "phone lost")
             }
             _ => {}
@@ -1308,6 +1334,51 @@ mod tests {
     };
 
     use super::*;
+
+    #[test]
+    fn cant_say_where_persists_for_handoffs_and_clears_on_disconnect() {
+        let (events, _rx) = mpsc::channel();
+        let (out, _out_rx) = tokio::sync::mpsc::unbounded_channel();
+        let screen = PointerScreen { width: 1080, height: 2400, scale: 2.0 };
+        let mut track = OnPhone::new(screen, PointerEdge::Left, 0.5);
+        // Well away from the exit edge so Answer::CantSay yields Elsewhere (no come_back).
+        track.moved(1000, 0, 0);
+        let mut flow = Flow {
+            device: DeviceId([1; 32]),
+            side: Side::Right,
+            state: State::OnPhone {
+                track,
+                out,
+                buttons: 0,
+                drag: DragScroll::default(),
+                asked_where: true,
+                held_again: false,
+                entry_edge: None,
+            },
+            mods: Mods::default(),
+            events,
+            to_pc: false,
+            handoff: 1,
+            cant_say_where: false,
+        };
+
+        // Stale answer from an earlier handoff is ignored.
+        flow.handle(Event::Where(0, Answer::CantSay));
+        assert!(!flow.cant_say_where);
+
+        // Current handoff latches count_only and remembers it for future handoffs.
+        flow.handle(Event::Where(1, Answer::CantSay));
+        assert!(flow.cant_say_where);
+        assert!(flow.track_for_handoff(screen, PointerEdge::Left, 0.5).count_only());
+
+        // A single-handoff loss keeps the flag; a disconnect clears it.
+        flow.state = State::Watching(EdgeWatch::new(Side::Right));
+        flow.handle(Event::Lost(Some(1)));
+        assert!(flow.cant_say_where);
+        flow.handle(Event::Lost(None));
+        assert!(!flow.cant_say_where);
+        assert!(!flow.track_for_handoff(screen, PointerEdge::Left, 0.5).count_only());
+    }
 
     #[test]
     fn key_release_follows_the_original_press_across_the_edge() {

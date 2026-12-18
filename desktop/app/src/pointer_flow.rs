@@ -495,9 +495,10 @@ pub struct OnPhone {
     /// where its pointer was (never below 0).
     towards_exit: i32,
     /// The phone said it can't tell where its pointer is (Android 13 and
-    /// older list no mouse position): only the count says, so it's asked
-    /// only where the furthest the pointer could be ([`OnPhone::reach`]) is
-    /// the edge facing the PC.
+    /// older list no mouse position, and some Android 14 OEM builds omit it):
+    /// only the count says, so the PC brings the mouse back directly once the
+    /// furthest the pointer could be ([`OnPhone::reach`]) is the edge facing
+    /// the PC, without asking `pointer.where` again (#892, #1455).
     count_only: bool,
     /// The furthest from the edge facing the PC the phone's pointer could be,
     /// in its pixels. Android up to 14 speeds the pointer up as the mouse moves
@@ -568,6 +569,13 @@ impl OnPhone {
         }
     }
 
+    /// Starts counting without asking the phone where its pointer is, when
+    /// this phone already said it can't during the current connection (#1455).
+    pub fn with_count_only(mut self) -> Self {
+        self.count_only = true;
+        self
+    }
+
     /// The PC's mouse moved `dx`, `dy` of its pixels at `ms` (the hook's
     /// clock). The phone's pointer moves as many of the phone's, in counts of
     /// `scale` pixels; what doesn't make a whole count is kept for the next move.
@@ -596,8 +604,9 @@ impl OnPhone {
         };
         self.towards_exit = (self.towards_exit + towards).max(0);
         // A phone that can't say where its pointer is can't correct the count
-        // on the way, so it's asked only once the pointer can't be anywhere
-        // but the edge.
+        // on the way, so `pushing_out` triggers only once the pointer can't be
+        // anywhere but the edge (where the caller brings the mouse back without
+        // asking again).
         let at_edge = pushing && if self.count_only { self.surely_at_exit() } else { counted_at_edge };
         let pushing_out = at_edge || (!self.count_only && towards > 0 && self.towards_exit >= CHECK_COUNTS);
         Step { dx: counts_x as i32, dy: counts_y as i32, pushing_out }
@@ -618,7 +627,8 @@ impl OnPhone {
     /// [`CHECK_COUNTS`]), long before the count reaches the edge: that answer
     /// brings the mouse back only where the pointer can't be anywhere but the
     /// edge facing the PC, however much Android sped it up, and from then on
-    /// only that edge asks (#892).
+    /// [`OnPhone::count_only`] stays set so the caller comes back at that edge
+    /// without asking again (#892, #1455).
     pub fn answered(&mut self, answer: Answer) -> Report {
         match answer {
             Answer::At(at) => self.reported(at),
@@ -1592,8 +1602,21 @@ mod tests {
         assert!(!on.moved(80, 0, 0).pushing_out);
         // At the edge, pushing on, it asks, and the count brings it back.
         on.moved(-10_000, 0, 0);
-        assert!(on.moved(-4, 0, 0).pushing_out, "at the edge it still asks");
+        assert!(on.moved(-4, 0, 0).pushing_out, "at the edge it still signals exit");
         assert_eq!(on.answered(Answer::CantSay), Report::AtExit);
+    }
+
+    #[test]
+    fn with_count_only_skips_mid_screen_checks_and_flags_exit_at_reach_zero() {
+        let mut on = OnPhone::new(phone(), Side::Right.phone_edge(), 0.5).with_count_only();
+        assert!(on.count_only());
+        on.moved(1000, 0, 0);
+        for _ in 0..9 {
+            assert!(!on.moved(-80, 0, 0).pushing_out);
+        }
+        on.moved(-10_000, 0, 0);
+        assert!(on.moved(-4, 0, 0).pushing_out);
+        assert!(on.count_only());
     }
 
     #[test]

@@ -1578,6 +1578,16 @@ object InputServer {
                 }
             }
             var quit = false
+            val queue = InputCommandQueue()
+            val worker = thread(isDaemon = true, name = "input-dispatch") {
+                while (true) {
+                    val input = queue.take() ?: break
+                    runCatching { injector.handle(input) }.onFailure { e ->
+                        val cause = InputDiag.unwrapCause(e)
+                        System.err.println("input failed: $cause")
+                    }
+                }
+            }
             try {
                 var line: String? = if (first == "H") runCatching { reader.nextLine(MAX_LINE_CHARS) }.getOrNull() else first
                 while (line != null) {
@@ -1586,15 +1596,12 @@ object InputServer {
                         quit = true
                         break
                     }
-                    if (input != "H") {
-                        runCatching { injector.handle(input) }.onFailure { e ->
-                            val cause = InputDiag.unwrapCause(e)
-                            System.err.println("input failed: $cause")
-                        }
-                    }
+                    if (input != "H" && !queue.put(input)) break
                     line = runCatching { reader.nextLine(MAX_LINE_CHARS) }.getOrNull()
                 }
             } finally {
+                queue.close()
+                runCatching { worker.join(2_000) }
                 // No finger stays down on the phone once the app can't lift it (#739).
                 runCatching { injector.liftFingers(null) }
                 if (controlOut === writer) {
@@ -3142,7 +3149,21 @@ object InputServer {
                     val (dx, dy, buttons, wheel) = rest.split(' ').map { it.toInt() }
                     PointerFlow.move(dx, dy, buttons, wheel)
                 }
-                "FW" -> reply(PointerFlow.where())
+                "FW" -> {
+                    val out = controlOut
+                    if (out != null) {
+                        PointerFlow.whereAsync { answer ->
+                            if (controlOut === out) {
+                                runCatching {
+                                    synchronized(out) {
+                                        out.write(answer + "\n")
+                                        out.flush()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 "FX" -> PointerFlow.stop()
                 "T" -> type(rest)
                 "G" -> gamepad(rest)
@@ -3792,10 +3813,18 @@ object InputServer {
             val canSay: Boolean,
         )
 
-        private var measured: Measured? = null
+        /** How long a single `dumpsys input` call may run before it is aborted. */
+        private const val DUMP_INPUT_TIMEOUT_MS = 2_000L
+
+        @Volatile private var measured: Measured? = null
+        private val whereExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+            Thread(r, "pointer-where").apply { isDaemon = true }
+        }
+        private val whereRunner = PointerWhereRunner(::where, whereExecutor)
 
         @Synchronized
         fun start(edge: String, y: Float): String {
+            whereRunner.cancel()
             ballistics = null
             owedX = 0f
             owedY = 0f
@@ -3926,7 +3955,16 @@ object InputServer {
             buttonsSent = buttons
         }
 
-        fun where(): String = position()?.let { (x, y) -> "FP $x $y" } ?: "FP -1 -1"
+        fun where(): String = position()?.let { (x, y) -> "FP $x $y" } ?: PointerWhereRunner.UNKNOWN
+
+        /** Answers a `FW` query off the input-injection thread so `FM` moves never stall (#1455). */
+        fun whereAsync(reply: (String) -> Unit) {
+            if (measured?.canSay == false) {
+                reply(PointerWhereRunner.UNKNOWN)
+                return
+            }
+            whereRunner.request(reply)
+        }
 
         /**
          * Pixels per count from `pointer_speed` (-7 to 7), as Android's input
@@ -3942,6 +3980,7 @@ object InputServer {
 
         @Synchronized
         fun stop() {
+            whereRunner.cancel()
             ballistics = null
             UhidBridge.closeMouse()
             restoreAcceleration()
@@ -3968,8 +4007,19 @@ object InputServer {
         }
 
         private fun dumpInput(): String? = runCatching {
-            val proc = Runtime.getRuntime().exec(arrayOf("dumpsys", "input"))
-            proc.inputStream.bufferedReader().use { it.readText() }.also { proc.waitFor() }
+            val proc = ProcessBuilder("dumpsys", "input").redirectErrorStream(true).start()
+            var output = ""
+            val reader = thread(isDaemon = true, name = "dumpsys-input") {
+                output = runCatching {
+                    proc.inputStream.bufferedReader().use { it.readText() }
+                }.getOrDefault("")
+            }
+            if (!proc.waitFor(DUMP_INPUT_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                proc.destroyForcibly()
+                return@runCatching null
+            }
+            reader.join(500)
+            if (proc.exitValue() == 0) output else null
         }.getOrNull()
 
         /** The screen's size as the pointer sees it (turned with the phone). */
@@ -3983,11 +4033,7 @@ object InputServer {
         /** Where the virtual mouse's pointer is, from `dumpsys input`. */
         private fun position(): Pair<Float, Float>? {
             val dump = dumpInput() ?: return null
-            val id = Regex("""Device (\d+): ${Regex.escape(UhidBridge.MOUSE_NAME)}""").find(dump)?.groupValues?.get(1)
-                ?: return null
-            val at = Regex("""DeviceId\($id\):[^\n]*?Pointer\(id=0, MOUSE\) at \(([\d.]+), ([\d.]+)\)""").find(dump)
-                ?: return null
-            return at.groupValues[1].toFloat() to at.groupValues[2].toFloat()
+            return PointerPositionParser.parse(dump, UhidBridge.MOUSE_NAME)
         }
     }
 }

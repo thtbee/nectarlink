@@ -184,6 +184,14 @@ change things that need a step from you, and its notes say so.
   on again. It now checks the screen size again once the change settles and moves back into place.
   Thanks to [@franmartosr](https://github.com/franmartosr)
   ([#1572](https://github.com/thtbee/nectarlink/issues/1572)).
+- **The phone's pointer no longer freezes and flies around when crossing over on phones that can't
+  report where it is.** Checking the pointer's position used to run on the same loop as mouse
+  movement, so moves piled up and replayed in a sudden burst, and the PC kept asking again on exit
+  and on every later crossing. The phone now answers those checks in the background, merges waiting
+  moves together while keeping clicks and scrolling in order, and recognises more of Android's
+  pointer layouts for its virtual mouse; the PC remembers that a phone can't report its position
+  until it reconnects. Thanks to [@fiksofficial](https://github.com/fiksofficial)
+  ([#1455](https://github.com/thtbee/nectarlink/issues/1455)).
 - **Agents can copy big phone files to the PC.** `storage.save` now returns a transfer to follow
   instead of waiting, so large files no longer stop at the 60-second action limit.
 - **The phone app no longer stops responding when mobile signal changes on some phones.** It
