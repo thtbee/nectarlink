@@ -162,6 +162,15 @@ pub fn at(from: &DeviceId) -> Option<PointerAt> {
     here().filter(|s| s.from == *from).map(|s| PointerAt { x: s.x, y: s.y })
 }
 
+/// Clears recorded held-button bits after a global OS button reset (e.g.
+/// Windows secure-desktop recovery or PC mirror stop).
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub fn clear_held_buttons() {
+    if let Some(state) = here().as_mut() {
+        state.buttons = 0;
+    }
+}
+
 /// The other PC's mouse went back: nothing stays held.
 pub fn leave(from: &DeviceId) {
     leave_with(from, |btn| platform::input::mouse_button(btn, ButtonAction::Up));

@@ -513,6 +513,8 @@ mod imp {
     /// Lets go of whatever the viewer held down: mouse buttons, and the pen.
     fn release_held_input() {
         platform::input::release_held_buttons();
+        crate::remote::clear_held_buttons();
+        crate::pointer_in::clear_held_buttons();
         crate::pen_player::release();
     }
 
@@ -614,7 +616,9 @@ mod imp {
         let _ = crate::input_share::enter_remote(*peer);
         let inject = || match input {
             MirrorInput::Touch { action, x, y, pointer: 0 } => {
-                platform::input::mirror_touch(action, x, y);
+                crate::remote::handle_mirror_touch(*peer, action, || {
+                    platform::input::mirror_touch(action, x, y);
+                });
             }
             // This PC has one pointer, and offers no more (`mirror.touch.multi`).
             MirrorInput::Touch { .. } => {}
@@ -4142,6 +4146,8 @@ mod imp {
             let Some(next) = next else { break };
             if portal.sources.len() == 1 && !portal.view_only {
                 platform::input::release_held_buttons();
+                crate::remote::clear_held_buttons();
+                crate::pointer_in::clear_held_buttons();
             }
             tracing::debug!(peer = %peer.short(), display = ?next.display, "restarting Wayland capture in the same portal session");
             options = next;

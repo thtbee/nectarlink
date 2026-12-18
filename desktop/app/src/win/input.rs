@@ -361,6 +361,8 @@ pub fn desktop_ready() -> bool {
     if desktop.observe(shown) == Some(Change::Gone) {
         release_held_buttons();
         close_switcher();
+        crate::remote::clear_held_ownership();
+        crate::pointer_in::clear_held_buttons();
     }
     LAST_LOOK.record(LastLook::now(), shown);
     !shown

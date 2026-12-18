@@ -11,7 +11,9 @@ use std::{
     time::Duration,
 };
 
-use nectarlink_core::{ButtonAction, DeviceId, LinkState, MouseButton, NodeEvent, RemoteInput, TouchGesture};
+use nectarlink_core::{
+    ButtonAction, DeviceId, LinkState, MouseButton, NodeEvent, RemoteInput, TouchAction, TouchGesture,
+};
 
 use crate::{core_host, platform, state::Changes};
 
@@ -120,16 +122,20 @@ fn hide_laser_for(peer: DeviceId) {
     });
 }
 
-/// Tracks which peers currently hold a mouse button or the Alt+Tab switcher via
-/// `remote.input`, so disconnecting or disabling one peer never tears down
-/// another peer's active drag or switcher.
+/// Tracks which peers currently hold a mouse button via `remote.input` or
+/// reverse-mirror touch, so disconnecting or disabling one peer never tears
+/// down another peer's active drag.
 #[derive(Debug, Default)]
 struct RemoteOwned {
     held_buttons: HashMap<DeviceId, u8>,
-    switcher: Option<DeviceId>,
 }
 
 static REMOTE_OWNED: LazyLock<Mutex<RemoteOwned>> = LazyLock::new(|| Mutex::new(RemoteOwned::default()));
+
+/// Serializes Alt+Tab switcher ownership and OS injection independently from
+/// mouse-button ownership so a peer's `close_switcher` cannot race ahead of
+/// another peer's `SwitcherNext`.
+static SWITCHER_OWNED: Mutex<Option<DeviceId>> = Mutex::new(None);
 
 fn button_bit(button: MouseButton) -> u8 {
     match button {
@@ -176,28 +182,58 @@ fn apply_button(
     }
 }
 
-fn apply_gesture(
+fn apply_mirror_touch(
     owned: &Mutex<RemoteOwned>,
+    peer: DeviceId,
+    action: TouchAction,
+    inject: impl FnOnce(),
+) {
+    let bit = button_bit(MouseButton::Left);
+    match action {
+        TouchAction::Down => {
+            let mut guard = owned.lock().unwrap_or_else(|e| e.into_inner());
+            *guard.held_buttons.entry(peer).or_insert(0) |= bit;
+            inject();
+        }
+        TouchAction::Up => {
+            {
+                let mut guard = owned.lock().unwrap_or_else(|e| e.into_inner());
+                if let Some(bits) = guard.held_buttons.get_mut(&peer) {
+                    *bits &= !bit;
+                    if *bits == 0 {
+                        guard.held_buttons.remove(&peer);
+                    }
+                }
+            }
+            inject();
+        }
+        TouchAction::Move => inject(),
+    }
+}
+
+/// Tracks reverse-mirror touch ownership for `peer` so disabling `remote_input`
+/// or disconnecting mid-drag releases Left for that peer without affecting others.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub fn handle_mirror_touch(peer: DeviceId, action: TouchAction, inject: impl FnOnce()) {
+    apply_mirror_touch(&REMOTE_OWNED, peer, action, inject);
+}
+
+fn apply_gesture(
+    switcher: &Mutex<Option<DeviceId>>,
     peer: DeviceId,
     gesture: TouchGesture,
     inject: impl FnOnce(TouchGesture),
 ) {
     match gesture {
         TouchGesture::SwitcherNext | TouchGesture::SwitcherPrevious => {
-            owned.lock().unwrap_or_else(|e| e.into_inner()).switcher = Some(peer);
+            let mut guard = switcher.lock().unwrap_or_else(|e| e.into_inner());
+            *guard = Some(peer);
             inject(gesture);
         }
         TouchGesture::SwitcherDone => {
-            let should_close = {
-                let mut guard = owned.lock().unwrap_or_else(|e| e.into_inner());
-                if guard.switcher == Some(peer) {
-                    guard.switcher = None;
-                    true
-                } else {
-                    false
-                }
-            };
-            if should_close {
+            let mut guard = switcher.lock().unwrap_or_else(|e| e.into_inner());
+            if *guard == Some(peer) {
+                *guard = None;
                 inject(gesture);
             }
         }
@@ -207,32 +243,46 @@ fn apply_gesture(
 
 fn release_peer(
     owned: &Mutex<RemoteOwned>,
+    switcher: &Mutex<Option<DeviceId>>,
     peer: DeviceId,
     mut release_button: impl FnMut(MouseButton),
     close_switcher: impl FnOnce(),
 ) {
-    let (to_release, had_switcher) = {
+    {
         let mut guard = owned.lock().unwrap_or_else(|e| e.into_inner());
         let bits = guard.held_buttons.remove(&peer).unwrap_or(0);
         let still_held_by_others = guard.held_buttons.values().fold(0u8, |acc, &b| acc | b);
         let to_release = bits & !still_held_by_others;
-        let had_switcher = if guard.switcher == Some(peer) {
-            guard.switcher = None;
-            true
-        } else {
-            false
-        };
         for (bit, btn) in [(1, MouseButton::Left), (2, MouseButton::Right), (4, MouseButton::Middle)] {
             if to_release & bit != 0 {
                 release_button(btn);
             }
         }
-        (to_release, had_switcher)
-    };
-    let _ = to_release;
-    if had_switcher {
+    }
+    let mut guard = switcher.lock().unwrap_or_else(|e| e.into_inner());
+    if *guard == Some(peer) {
+        *guard = None;
         close_switcher();
     }
+}
+
+fn clear_held_buttons_in(owned: &Mutex<RemoteOwned>) {
+    owned.lock().unwrap_or_else(|e| e.into_inner()).held_buttons.clear();
+}
+
+/// Clears recorded button ownership after a global OS button release (e.g.
+/// PC mirror stop or Wayland capture restart).
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub fn clear_held_buttons() {
+    clear_held_buttons_in(&REMOTE_OWNED);
+}
+
+/// Clears recorded button and switcher ownership after Windows secure-desktop
+/// recovery releases both globally.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn clear_held_ownership() {
+    clear_held_buttons_in(&REMOTE_OWNED);
+    *SWITCHER_OWNED.lock().unwrap_or_else(|e| e.into_inner()) = None;
 }
 
 pub fn handle_input(peer: &DeviceId, input: RemoteInput) -> Result<(), String> {
@@ -292,7 +342,7 @@ pub fn handle_input(peer: &DeviceId, input: RemoteInput) -> Result<(), String> {
         }
         RemoteInput::Laser { on: false, .. } => hide_laser_for(*peer),
         RemoteInput::Gesture { gesture } => {
-            apply_gesture(&REMOTE_OWNED, *peer, gesture, platform::input::gesture);
+            apply_gesture(&SWITCHER_OWNED, *peer, gesture, platform::input::gesture);
         }
         // These go to `gamepad` through the platform's `remote_pad`, and
         // the magnifier through `magnify`, which answers whether it could.
@@ -325,6 +375,7 @@ pub fn stop_all(peer: DeviceId) {
     let _ = crate::input_share::leave_remote_for(peer);
     release_peer(
         &REMOTE_OWNED,
+        &SWITCHER_OWNED,
         peer,
         |btn| platform::input::mouse_button(btn, ButtonAction::Up),
         platform::input::close_switcher,
@@ -343,6 +394,7 @@ pub fn on_event(event: &NodeEvent) {
             let _ = crate::input_share::leave_remote_for(*device);
             release_peer(
                 &REMOTE_OWNED,
+                &SWITCHER_OWNED,
                 *device,
                 |btn| platform::input::mouse_button(btn, ButtonAction::Up),
                 platform::input::close_switcher,
@@ -381,47 +433,126 @@ mod tests {
     #[test]
     fn release_peer_only_clears_buttons_and_switcher_owned_by_that_peer() {
         let owned = Mutex::new(RemoteOwned::default());
+        let switcher = Mutex::new(None);
         let peer_a = DeviceId([0x11; 32]);
         let peer_b = DeviceId([0x22; 32]);
 
         apply_button(&owned, peer_a, MouseButton::Left, ButtonAction::Down, |_, _| {});
         apply_button(&owned, peer_a, MouseButton::Right, ButtonAction::Down, |_, _| {});
-        apply_gesture(&owned, peer_a, TouchGesture::SwitcherNext, |_| {});
+        apply_gesture(&switcher, peer_a, TouchGesture::SwitcherNext, |_| {});
 
         // Unrelated peer B sending SwitcherDone must not close peer A's switcher.
         let mut switcher_done_injected = 0;
-        apply_gesture(&owned, peer_b, TouchGesture::SwitcherDone, |_| switcher_done_injected += 1);
+        apply_gesture(&switcher, peer_b, TouchGesture::SwitcherDone, |_| switcher_done_injected += 1);
         assert_eq!(switcher_done_injected, 0);
 
         // Unrelated peer B disconnecting must not touch peer A's buttons or switcher.
         let mut released = Vec::new();
         let mut closed = 0;
-        release_peer(&owned, peer_b, |btn| released.push(btn), || closed += 1);
+        release_peer(&owned, &switcher, peer_b, |btn| released.push(btn), || closed += 1);
         assert!(released.is_empty());
         assert_eq!(closed, 0);
 
         // If peer B also holds Left, disconnecting peer A releases only Right
         // (keeping Left held for peer B) and closes peer A's switcher.
         apply_button(&owned, peer_b, MouseButton::Left, ButtonAction::Down, |_, _| {});
-        release_peer(&owned, peer_a, |btn| released.push(btn), || closed += 1);
+        release_peer(&owned, &switcher, peer_a, |btn| released.push(btn), || closed += 1);
         assert_eq!(released, vec![MouseButton::Right]);
         assert_eq!(closed, 1);
 
         // Peer A again is a no-op; disconnecting peer B now releases Left.
-        release_peer(&owned, peer_a, |btn| released.push(btn), || closed += 1);
+        release_peer(&owned, &switcher, peer_a, |btn| released.push(btn), || closed += 1);
         assert_eq!(released, vec![MouseButton::Right]);
-        release_peer(&owned, peer_b, |btn| released.push(btn), || closed += 1);
+        release_peer(&owned, &switcher, peer_b, |btn| released.push(btn), || closed += 1);
         assert_eq!(released, vec![MouseButton::Right, MouseButton::Left]);
         assert_eq!(closed, 1);
 
         // Releasing a button or ending the switcher normally leaves nothing to tear down.
         apply_button(&owned, peer_a, MouseButton::Middle, ButtonAction::Down, |_, _| {});
         apply_button(&owned, peer_a, MouseButton::Middle, ButtonAction::Up, |_, _| {});
-        apply_gesture(&owned, peer_a, TouchGesture::SwitcherPrevious, |_| {});
-        apply_gesture(&owned, peer_a, TouchGesture::SwitcherDone, |_| switcher_done_injected += 1);
+        apply_gesture(&switcher, peer_a, TouchGesture::SwitcherPrevious, |_| {});
+        apply_gesture(&switcher, peer_a, TouchGesture::SwitcherDone, |_| switcher_done_injected += 1);
         assert_eq!(switcher_done_injected, 1);
-        release_peer(&owned, peer_a, |btn| released.push(btn), || closed += 1);
+        release_peer(&owned, &switcher, peer_a, |btn| released.push(btn), || closed += 1);
         assert_eq!(released, vec![MouseButton::Right, MouseButton::Left]);
         assert_eq!(closed, 1);
+    }
+
+    #[test]
+    fn mirror_touch_and_global_reset_synchronize_button_ownership() {
+        let owned = Mutex::new(RemoteOwned::default());
+        let switcher = Mutex::new(None);
+        let peer_a = DeviceId([0x33; 32]);
+        let peer_b = DeviceId([0x44; 32]);
+
+        // Reverse-mirror touch down is tracked as Left and released on peer stop.
+        apply_mirror_touch(&owned, peer_a, TouchAction::Down, || {});
+        let mut released = Vec::new();
+        release_peer(&owned, &switcher, peer_a, |btn| released.push(btn), || {});
+        assert_eq!(released, vec![MouseButton::Left]);
+
+        // Touch up clears ownership so later stop is a no-op.
+        apply_mirror_touch(&owned, peer_a, TouchAction::Down, || {});
+        apply_mirror_touch(&owned, peer_a, TouchAction::Up, || {});
+        released.clear();
+        release_peer(&owned, &switcher, peer_a, |btn| released.push(btn), || {});
+        assert!(released.is_empty());
+
+        // After a global OS reset (e.g. secure-desktop recovery), stale peer A
+        // ownership is cleared so peer B's later release is not suppressed.
+        apply_button(&owned, peer_a, MouseButton::Left, ButtonAction::Down, |_, _| {});
+        clear_held_buttons_in(&owned);
+        apply_button(&owned, peer_b, MouseButton::Left, ButtonAction::Down, |_, _| {});
+        release_peer(&owned, &switcher, peer_b, |btn| released.push(btn), || {});
+        assert_eq!(released, vec![MouseButton::Left]);
+    }
+
+    #[test]
+    fn switcher_release_serializes_before_next_peers_gesture() {
+        use std::sync::{Arc, mpsc};
+
+        let owned = Arc::new(Mutex::new(RemoteOwned::default()));
+        let switcher = Arc::new(Mutex::new(None));
+        let peer_a = DeviceId([0x55; 32]);
+        let peer_b = DeviceId([0x66; 32]);
+
+        apply_gesture(&switcher, peer_a, TouchGesture::SwitcherNext, |_| {});
+
+        let log = Arc::new(Mutex::new(Vec::<&'static str>::new()));
+        let (in_close_tx, in_close_rx) = mpsc::channel();
+        let (b_ready_tx, b_ready_rx) = mpsc::channel();
+
+        let owned_a = owned.clone();
+        let switcher_a = switcher.clone();
+        let log_a = log.clone();
+        let releaser = std::thread::spawn(move || {
+            release_peer(
+                &owned_a,
+                &switcher_a,
+                peer_a,
+                |_| {},
+                || {
+                    let _ = in_close_tx.send(());
+                    let _ = b_ready_rx.recv();
+                    std::thread::sleep(std::time::Duration::from_millis(20));
+                    log_a.lock().unwrap().push("close_a");
+                },
+            );
+        });
+
+        in_close_rx.recv().unwrap();
+        let switcher_b = switcher.clone();
+        let log_b = log.clone();
+        let next_peer = std::thread::spawn(move || {
+            let _ = b_ready_tx.send(());
+            apply_gesture(&switcher_b, peer_b, TouchGesture::SwitcherNext, |_| {
+                log_b.lock().unwrap().push("open_b");
+            });
+        });
+
+        releaser.join().unwrap();
+        next_peer.join().unwrap();
+        assert_eq!(*log.lock().unwrap(), vec!["close_a", "open_b"]);
+        assert_eq!(*switcher.lock().unwrap(), Some(peer_b));
     }
 }
