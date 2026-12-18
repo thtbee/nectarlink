@@ -106,7 +106,6 @@ pub fn accept(id: &str) {
 pub fn cancel(id: &str) {
     if let Some(node) = core_host::node() {
         node.cancel_transfer(id);
-        let _ = node.cancel_queue_item(id);
     }
 }
 

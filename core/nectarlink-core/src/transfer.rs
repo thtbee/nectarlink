@@ -831,9 +831,18 @@ async fn enqueue_outgoing(
         crate::QueuePayload::Files { files: specs, share_on_arrival }
     };
 
-    if let Err(e) = shared.store.enqueue_send_item(&id, &peer, &payload, None, crate::now_unix_ms()) {
+    let (queued_item, inserted) =
+        match shared.store.enqueue_send_item_or_existing(&id, &peer, &payload, None, crate::now_unix_ms()) {
+            Ok(res) => res,
+            Err(e) => {
+                cleanup_staging_id(shared, &id);
+                return Err(e);
+            }
+        };
+    if !inserted {
         cleanup_staging_id(shared, &id);
-        return Err(e);
+        tracing::debug!(existing_id = %queued_item.id, "ignoring duplicate active outgoing file send");
+        return Ok(queued_item.id);
     }
 
     let cancel = CancellationToken::new();
@@ -914,8 +923,14 @@ pub(crate) async fn deliver_queued_files(
     };
 
     let (cancel, mut pause_rx) = shared.ensure_transfer_control(&item.id, peer, Direction::Outgoing);
-    if cancel.is_cancelled() {
-        let _ = shared.store.remove_queue_item(&item.id);
+    if cancel.is_cancelled()
+        || shared.is_transfer_cancelled(peer, &item.id)
+        || !shared.store.has_queue_item(&item.id)
+    {
+        let _ = crate::node::persist_queue_state(&shared.cancel, &item.id, "cancel_file", || {
+            shared.store.remove_queue_item(&item.id)
+        })
+        .await;
         cleanup_staging_id(shared, &item.id);
         shared.emit(NodeEvent::QueueChanged);
         let mut t = transfer;
@@ -937,6 +952,19 @@ pub(crate) async fn deliver_queued_files(
     })
     .await
     .unwrap_or_else(|e| Some(e.to_string()));
+    if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
+        let _ = crate::node::persist_queue_state(&shared.cancel, &item.id, "cancel_file", || {
+            shared.store.remove_queue_item(&item.id)
+        })
+        .await;
+        cleanup_staging_id(shared, &item.id);
+        shared.emit(NodeEvent::QueueChanged);
+        let mut t = transfer;
+        t.state = TransferState::Cancelled;
+        shared.emit(NodeEvent::Transfer(t));
+        shared.unregister_transfer(&item.id);
+        return;
+    }
     if let Some(reason) = verify_err {
         let _ = shared.store.mark_queue_failed(&item.id, &reason);
         shared.emit(NodeEvent::QueueChanged);
@@ -959,8 +987,28 @@ pub(crate) async fn deliver_queued_files(
         return;
     }
 
-    let _ = shared.store.mark_queue_sending(&item.id);
+    if !matches!(shared.store.mark_queue_sending(&item.id), Ok(true)) {
+        if cancel.is_cancelled()
+            || shared.is_transfer_cancelled(peer, &item.id)
+            || !shared.store.has_queue_item(&item.id)
+        {
+            let _ = crate::node::persist_queue_state(&shared.cancel, &item.id, "cancel_file", || {
+                shared.store.remove_queue_item(&item.id)
+            })
+            .await;
+            cleanup_staging_id(shared, &item.id);
+            shared.emit(NodeEvent::QueueChanged);
+            let mut t = transfer;
+            t.state = TransferState::Cancelled;
+            shared.emit(NodeEvent::Transfer(t));
+        }
+        shared.unregister_transfer(&item.id);
+        return;
+    }
     shared.emit(NodeEvent::QueueChanged);
+    // Surface the transfer immediately (including after a restart or reconnect)
+    // instead of staying silent while hashing a large file.
+    shared.emit(NodeEvent::Transfer(transfer.clone()));
 
     let mut source_targets: Vec<String> = Vec::new();
     for spec in specs.iter().filter(|spec| !spec.staged) {
@@ -975,11 +1023,41 @@ pub(crate) async fn deliver_queued_files(
     }
     // Every digest goes in the offer, so it's all read before the first byte
     // moves: several files at once, and a large one on several threads.
+    let shutdown = shared.cancel.clone();
     let to_hash = specs.clone();
     let platform_for_hash = shared.platform.clone();
-    let hashed = tokio::task::spawn_blocking(move || hash_queued(&to_hash, platform_for_hash.as_ref()))
-        .await
-        .unwrap_or_else(|_| Err("Cannot read source files".into()));
+    let hash_stop = HashStop { cancel: cancel.clone(), shutdown: shutdown.clone() };
+    let hashed = tokio::task::spawn_blocking(move || {
+        hash_queued_cancellable(&to_hash, platform_for_hash.as_ref(), Some(&hash_stop))
+    })
+    .await
+    .unwrap_or_else(|_| Err("Cannot read source files".into()));
+    if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
+        let _ = crate::node::persist_queue_state(&shared.cancel, &item.id, "cancel_file", || {
+            shared.store.remove_queue_item(&item.id)
+        })
+        .await;
+        cleanup_staging_id(shared, &item.id);
+        if let Some(session) = shared.session(&peer)
+            && let Ok(env) = Envelope::new(types::FILES_CANCEL, &FilesControl { id: item.id.clone() })
+            && session.send(env).await.is_ok()
+        {
+            shared.clear_transfer_cancel_notification(peer, &item.id);
+        }
+        shared.emit(NodeEvent::QueueChanged);
+        let mut t = transfer;
+        t.state = TransferState::Cancelled;
+        shared.emit(NodeEvent::Transfer(t));
+        shared.unregister_transfer(&item.id);
+        return;
+    }
+    if shutdown.is_cancelled() {
+        let mut t = transfer;
+        t.state = TransferState::Failed(TransferFailure::Interrupted);
+        shared.emit(NodeEvent::Transfer(t));
+        shared.unregister_transfer(&item.id);
+        return;
+    }
     let digests = match hashed {
         Ok(digests) => digests,
         Err(reason) => {
@@ -1020,14 +1098,13 @@ pub(crate) async fn deliver_queued_files(
     let tl_kind = if recording { crate::TimelineKind::Recording } else { crate::TimelineKind::File };
 
     let mut reporter = Reporter::with_queue(shared.clone(), transfer, &file_sizes);
-    let shutdown = shared.cancel.clone();
     let mut attempts = item.attempts;
     let mut furthest = 0;
     const RETRY_BACKOFF_MS: [i64; 5] = [1_000, 2_000, 4_000, 8_000, 15_000];
 
     let mut store_errors = 0u32;
     let state = loop {
-        if cancel.is_cancelled() {
+        if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
             break TransferState::Cancelled;
         }
         if shutdown.is_cancelled() {
@@ -1069,7 +1146,7 @@ pub(crate) async fn deliver_queued_files(
                 }
             }
         }
-        if cancel.is_cancelled() {
+        if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
             break TransferState::Cancelled;
         }
         if shutdown.is_cancelled() {
@@ -1082,6 +1159,9 @@ pub(crate) async fn deliver_queued_files(
         }
 
         let Some(session) = shared.session(&peer) else {
+            if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
+                break TransferState::Cancelled;
+            }
             let _ = shared.store.mark_queue_retry_or_wait(&item.id, 0, 0, None);
             let _ = shared.store.clear_send_queue_retry_delays(&peer);
             shared.emit(NodeEvent::QueueChanged);
@@ -1109,8 +1189,14 @@ pub(crate) async fn deliver_queued_files(
             }
             Attempt::Fatal(failure) => break TransferState::Failed(failure),
             Attempt::Retry => {
+                if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
+                    break TransferState::Cancelled;
+                }
                 if session.is_alive() {
                     tokio::time::sleep(Duration::from_millis(50)).await;
+                }
+                if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
+                    break TransferState::Cancelled;
                 }
                 let peer_disconnected = !session.is_alive() || shared.session(&peer).is_none();
                 if peer_disconnected {
@@ -1173,18 +1259,28 @@ pub(crate) async fn deliver_queued_files(
                 duration_secs: 0,
                 ref_id: Some(item.id.clone()),
             });
-            let _ = shared.store.complete_queue_item(&item.id);
+            let _ = crate::node::persist_queue_state(&shared.cancel, &item.id, "complete_file", || {
+                shared.store.complete_queue_item(&item.id)
+            })
+            .await;
             cleanup_staging_id(shared, &item.id);
             shared.emit(NodeEvent::QueueChanged);
             reporter.set(state);
         }
         TransferState::Cancelled => {
-            let _ = shared.store.remove_queue_item(&item.id);
+            if !shared.is_transfer_cancelled(peer, &item.id) {
+                shared.record_transfer_cancelled(peer, &item.id, false);
+            }
+            let _ = crate::node::persist_queue_state(&shared.cancel, &item.id, "cancel_file", || {
+                shared.store.remove_queue_item(&item.id)
+            })
+            .await;
             cleanup_staging_id(shared, &item.id);
             if let Some(session) = shared.session(&peer)
                 && let Ok(env) = Envelope::new(types::FILES_CANCEL, &FilesControl { id: item.id.clone() })
+                && session.send(env).await.is_ok()
             {
-                let _ = session.send(env).await;
+                shared.clear_transfer_cancel_notification(peer, &item.id);
             }
             shared.emit(NodeEvent::QueueChanged);
             reporter.set(state);
@@ -1519,10 +1615,11 @@ async fn attempt(
     else {
         return Attempt::Fatal(TransferFailure::Other("can't encode the offer".into()));
     };
-    if write_frame(&mut send, &header.to_cbor()).await.is_err()
-        || write_frame(&mut send, &offer.to_cbor()).await.is_err()
-    {
-        return Attempt::Retry;
+    if let Err(e) = write_frame(&mut send, &header.to_cbor()).await {
+        return write_stopped_code(&e).map_or(Attempt::Retry, stopped);
+    }
+    if let Err(e) = write_frame(&mut send, &offer.to_cbor()).await {
+        return write_stopped_code(&e).map_or(Attempt::Retry, stopped);
     }
     let have = match read_reply(&mut recv, cancel, pause_rx).await {
         Reply::Envelope(env) if env.t == files::ACCEPT => match env.body::<FilesAccept>() {
@@ -1625,7 +1722,7 @@ async fn attempt(
     // Written isn't sent: QUIC holds megabytes, which take minutes on a slow link.
     // The receiver's answer can only be due once it has them. A connection
     // that dies ends this wait, as does the receiver stopping the stream.
-    tokio::select! {
+    let stopped_res = tokio::select! {
         _ = cancel.cancelled() => {
             let _ = send.reset(VarInt::from_u32(files::CANCELLED));
             return Attempt::Cancelled;
@@ -1635,7 +1732,13 @@ async fn attempt(
             let _ = recv.stop(VarInt::from_u32(files::PAUSED));
             return Attempt::Paused;
         }
-        _ = send.stopped() => {}
+        res = send.stopped() => res,
+    };
+    if let Ok(Some(code)) = stopped_res {
+        let outcome = stopped(code);
+        if !matches!(outcome, Attempt::Retry) {
+            return outcome;
+        }
     }
     match read_reply(&mut recv, cancel, pause_rx).await {
         Reply::Envelope(env) if env.t == files::DONE => Attempt::Done,
@@ -1658,6 +1761,14 @@ fn stopped(code: VarInt) -> Attempt {
         c if c == ErrorCode::Busy.close_code() => Attempt::Fatal(TransferFailure::NoSpace),
         c if c == ErrorCode::Denied.close_code() => Attempt::Fatal(TransferFailure::Denied),
         _ => Attempt::Retry,
+    }
+}
+
+fn write_stopped_code(e: &nectarlink_protocol::ProtocolError) -> Option<VarInt> {
+    let nectarlink_protocol::ProtocolError::Io(io_err) = e else { return None };
+    match io_err.get_ref().and_then(|inner| inner.downcast_ref::<WriteError>()) {
+        Some(WriteError::Stopped(code)) => Some(*code),
+        _ => None,
     }
 }
 
@@ -1887,6 +1998,18 @@ fn hash_path(path: &Path, threads: usize) -> std::io::Result<(u64, String)> {
     hash_file(&std::fs::File::open(path)?, Some(path), threads)
 }
 
+#[derive(Clone)]
+struct HashStop {
+    cancel: CancellationToken,
+    shutdown: CancellationToken,
+}
+
+impl HashStop {
+    fn is_stopped(&self) -> bool {
+        self.cancel.is_cancelled() || self.shutdown.is_cancelled()
+    }
+}
+
 /// The size and BLAKE3 digest (hex) of the file's first `metadata().len()`
 /// bytes: exactly what's then sent, even if the file grows meanwhile. A large
 /// file is hashed in parts of BLAKE3's own tree on up to `threads` threads,
@@ -1894,20 +2017,32 @@ fn hash_path(path: &Path, threads: usize) -> std::io::Result<(u64, String)> {
 /// a handle of its own when the file has a `path`: Windows reads through one
 /// handle one at a time.
 fn hash_file(file: &std::fs::File, path: Option<&Path>, threads: usize) -> std::io::Result<(u64, String)> {
+    hash_file_with_stop(file, path, threads, None)
+}
+
+fn hash_file_with_stop(
+    file: &std::fs::File,
+    path: Option<&Path>,
+    threads: usize,
+    stop: Option<&HashStop>,
+) -> std::io::Result<(u64, String)> {
     use blake3::hazmat::{Mode, left_subtree_len, merge_subtrees_root};
+    if stop.is_some_and(HashStop::is_stopped) {
+        return Err(std::io::Error::other("hashing cancelled"));
+    }
     let size = file.metadata()?.len();
     let hash = if size < PARALLEL_HASH_MIN || threads < 2 {
         let mut hasher = blake3::Hasher::new();
-        hash_range(file, &mut hasher, 0, size)?;
+        hash_range(file, &mut hasher, 0, size, stop)?;
         hasher.finalize()
     } else {
         // Two halves at the top, each split again until there's a part per thread.
         let depth = threads.ilog2() - 1;
         let left = left_subtree_len(size);
         let (l, r) = std::thread::scope(|s| {
-            let l = s.spawn(|| subtree_cv(file, path, 0, left, depth));
+            let l = s.spawn(|| subtree_cv(file, path, 0, left, depth, stop));
             // This half here while the other is hashed on its thread, then the join.
-            let r = subtree_cv(file, path, left, size - left, depth);
+            let r = subtree_cv(file, path, left, size - left, depth, stop);
             (l.join(), r)
         });
         let l = l.map_err(|_| std::io::Error::other("hashing failed"))??;
@@ -1924,19 +2059,23 @@ fn subtree_cv(
     offset: u64,
     len: u64,
     depth: u32,
+    stop: Option<&HashStop>,
 ) -> std::io::Result<blake3::hazmat::ChainingValue> {
     use blake3::hazmat::{HasherExt, Mode, left_subtree_len, merge_subtrees_non_root};
+    if stop.is_some_and(HashStop::is_stopped) {
+        return Err(std::io::Error::other("hashing cancelled"));
+    }
     if depth == 0 || len < PARALLEL_HASH_MIN / 2 {
         let mut hasher = blake3::Hasher::new();
         hasher.set_input_offset(offset);
         let own = path.map(std::fs::File::open).transpose()?;
-        hash_range(own.as_ref().unwrap_or(file), &mut hasher, offset, len)?;
+        hash_range(own.as_ref().unwrap_or(file), &mut hasher, offset, len, stop)?;
         return Ok(hasher.finalize_non_root());
     }
     let left = left_subtree_len(len);
     let (l, r) = std::thread::scope(|s| {
-        let l = s.spawn(|| subtree_cv(file, path, offset, left, depth - 1));
-        let r = subtree_cv(file, path, offset + left, len - left, depth - 1);
+        let l = s.spawn(|| subtree_cv(file, path, offset, left, depth - 1, stop));
+        let r = subtree_cv(file, path, offset + left, len - left, depth - 1, stop);
         (l.join(), r)
     });
     let l = l.map_err(|_| std::io::Error::other("hashing failed"))??;
@@ -1949,9 +2088,13 @@ fn hash_range(
     hasher: &mut blake3::Hasher,
     mut offset: u64,
     mut len: u64,
+    stop: Option<&HashStop>,
 ) -> std::io::Result<()> {
     let mut buf = vec![0u8; HASH_READ.min(usize::try_from(len).unwrap_or(usize::MAX))];
     while len > 0 {
+        if stop.is_some_and(HashStop::is_stopped) {
+            return Err(std::io::Error::other("hashing cancelled"));
+        }
         let n = buf.len().min(usize::try_from(len).unwrap_or(usize::MAX));
         read_exact_at(file, &mut buf[..n], offset)?;
         hasher.update(&buf[..n]);
@@ -1964,11 +2107,23 @@ fn hash_range(
 /// Each queued file's size and digest, in order, several files at once; the
 /// first that can't be read says why. A staged copy's digest is the one taken
 /// while it was made (its size and time were checked before this).
+#[cfg_attr(not(test), allow(dead_code))]
 fn hash_queued(
     specs: &[crate::QueuedFileSpec],
     platform: &dyn crate::Platform,
 ) -> std::result::Result<Vec<(u64, String)>, String> {
+    hash_queued_cancellable(specs, platform, None)
+}
+
+fn hash_queued_cancellable(
+    specs: &[crate::QueuedFileSpec],
+    platform: &dyn crate::Platform,
+    stop: Option<&HashStop>,
+) -> std::result::Result<Vec<(u64, String)>, String> {
     let one = |spec: &crate::QueuedFileSpec, threads: usize| -> std::result::Result<(u64, String), String> {
+        if stop.is_some_and(HashStop::is_stopped) {
+            return Err("Transfer cancelled".into());
+        }
         if spec.staged
             && let Some(digest) = &spec.blake3
         {
@@ -1978,12 +2133,12 @@ fn hash_queued(
             let file = platform
                 .open_uri(uri)
                 .map_err(|_| format!("File was deleted before sending: {}", spec.name))?;
-            return hash_file(&file, None, threads)
+            return hash_file_with_stop(&file, None, threads, stop)
                 .map_err(|_| format!("Cannot read source file: {}", spec.name));
         }
         let file = std::fs::File::open(&spec.path)
             .map_err(|_| format!("File was deleted before sending: {}", spec.name))?;
-        hash_file(&file, Some(&spec.path), threads)
+        hash_file_with_stop(&file, Some(&spec.path), threads, stop)
             .map_err(|_| format!("Cannot read source file: {}", spec.name))
     };
     let threads = hash_threads();
@@ -1998,6 +2153,9 @@ fn hash_queued(
         for _ in 0..threads.min(specs.len()) {
             s.spawn(|| {
                 loop {
+                    if stop.is_some_and(HashStop::is_stopped) {
+                        break;
+                    }
                     let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                     let Some(spec) = specs.get(i) else { break };
                     *results[i].lock().unwrap_or_else(|e| e.into_inner()) = Some(one(spec, 1));
@@ -2091,6 +2249,8 @@ pub(crate) enum AcceptIncomingError {
     IdInUseBeforeAccept,
     /// Another peer registered `offer_id` while `ACCEPT` was in flight.
     IdInUseAfterAccept,
+    /// This transfer was already cancelled by either side.
+    Cancelled,
     /// Writing `ACCEPT` failed; any prior `Paused`/`Waiting` control entry and
     /// existing partials are left intact.
     WriteFailed,
@@ -2130,16 +2290,26 @@ where
         cleanup_empty_incoming_staging(shared, peer, offer_id, dir, have).await;
         return Err(AcceptIncomingError::IdInUseBeforeAccept);
     }
+    if shared.is_transfer_cancelled(peer, offer_id) {
+        shared.remove_incoming_staging_for(peer, offer_id).await;
+        return Err(AcceptIncomingError::Cancelled);
+    }
     if write_accept.await.is_err() {
         cleanup_empty_incoming_staging(shared, peer, offer_id, dir, have).await;
         return Err(AcceptIncomingError::WriteFailed);
     }
     let cancel = CancellationToken::new();
-    let Some(pause_rx) = shared.try_register_incoming_transfer(offer_id, peer, cancel.clone()) else {
-        cleanup_empty_incoming_staging(shared, peer, offer_id, dir, have).await;
-        return Err(AcceptIncomingError::IdInUseAfterAccept);
-    };
-    Ok((cancel, pause_rx))
+    match shared.try_register_incoming_transfer(offer_id, peer, cancel.clone()) {
+        Ok(pause_rx) => Ok((cancel, pause_rx)),
+        Err(crate::node::IncomingRegisterError::IdInUse) => {
+            cleanup_empty_incoming_staging(shared, peer, offer_id, dir, have).await;
+            Err(AcceptIncomingError::IdInUseAfterAccept)
+        }
+        Err(crate::node::IncomingRegisterError::Cancelled) => {
+            shared.remove_incoming_staging_for(peer, offer_id).await;
+            Err(AcceptIncomingError::Cancelled)
+        }
+    }
 }
 
 async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut recv: RecvStream) {
@@ -2164,6 +2334,19 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
     }
     if shared.is_transfer_owned_by_other_peer(&offer.id, peer) {
         return refuse(&mut send, ErrorCode::BadMessage, "transfer id already in use").await;
+    }
+    if shared.is_transfer_cancelled(peer, &offer.id) {
+        tracing::debug!(peer = %peer.short(), id = %offer.id, "refusing offer for cancelled transfer");
+        let _ = recv.stop(VarInt::from_u32(files::CANCELLED));
+        let _ = send.reset(VarInt::from_u32(files::CANCELLED));
+        shared.remove_incoming_staging_for(peer, &offer.id).await;
+        if let Some(session) = shared.session(&peer)
+            && let Ok(env) = Envelope::new(types::FILES_CANCEL, &FilesControl { id: offer.id.clone() })
+            && session.send(env).await.is_ok()
+        {
+            shared.clear_transfer_cancel_notification(peer, &offer.id);
+        }
+        return;
     }
     let turn = shared.incoming_turn(peer, &offer.id).await;
     shared.wait_for_pending_photo_target(peer, &offer.id).await;
@@ -2230,7 +2413,7 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
         Err(AcceptIncomingError::IdInUseBeforeAccept) => {
             return refuse(&mut send, ErrorCode::BadMessage, "transfer id already in use").await;
         }
-        Err(AcceptIncomingError::IdInUseAfterAccept) => {
+        Err(AcceptIncomingError::IdInUseAfterAccept) | Err(AcceptIncomingError::Cancelled) => {
             let _ = send.reset(VarInt::from_u32(files::CANCELLED));
             let _ = recv.stop(VarInt::from_u32(files::CANCELLED));
             return;
@@ -2340,6 +2523,9 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
         },
         Err(state) => {
             if state == TransferState::Cancelled {
+                if !shared.is_transfer_cancelled(peer, &offer.id) {
+                    shared.record_transfer_cancelled(peer, &offer.id, false);
+                }
                 let _ = take_photo_transfer(peer, &offer.id);
                 let _ = take_quiet_transfer(peer, &offer.id);
                 shared.clear_incoming_target(peer, &offer.id);
@@ -2358,6 +2544,9 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
         }
         // Cancelled while this attempt was stopping: the cancel left it to
         // this attempt to report, and to remove what arrived.
+        if !shared.is_transfer_cancelled(peer, &offer.id) {
+            shared.record_transfer_cancelled(peer, &offer.id, false);
+        }
         let _ = take_photo_transfer(peer, &offer.id);
         let _ = take_quiet_transfer(peer, &offer.id);
         shared.clear_incoming_target(peer, &offer.id);
@@ -4660,5 +4849,40 @@ mod tests {
         let chosen2 = choose_incoming_staging(dest2.path(), fallback.path(), "peer2", "offer2").unwrap();
         assert!(!chosen2.on_destination);
         assert!(outside2_offer.is_dir(), "must not delete empty offer dir through linked bucket dir");
+    }
+
+    #[test]
+    fn hash_queued_cancellable_stops_immediately_when_cancelled() {
+        let dir = tempfile::tempdir().unwrap();
+        let file_path = dir.path().join("big.mkv");
+        let bytes = vec![0x5Au8; 64 * 1024];
+        std::fs::write(&file_path, &bytes).unwrap();
+        let spec = crate::QueuedFileSpec {
+            path: file_path,
+            uri: None,
+            name: "big.mkv".into(),
+            folder: None,
+            size: bytes.len() as u64,
+            mtime_ms: 0,
+            staged: false,
+            blake3: None,
+        };
+
+        let cancel = CancellationToken::new();
+        let shutdown = CancellationToken::new();
+        let stop = HashStop { cancel: cancel.clone(), shutdown: shutdown.clone() };
+        let ok =
+            hash_queued_cancellable(std::slice::from_ref(&spec), &crate::NoopPlatform, Some(&stop)).unwrap();
+        assert_eq!(ok, vec![(bytes.len() as u64, blake3::hash(&bytes).to_hex().to_string())]);
+
+        cancel.cancel();
+        let err = hash_queued_cancellable(std::slice::from_ref(&spec), &crate::NoopPlatform, Some(&stop));
+        assert!(err.is_err(), "pre-cancelled hash must stop immediately");
+
+        let stop_shutdown = HashStop { cancel: CancellationToken::new(), shutdown: shutdown.clone() };
+        shutdown.cancel();
+        let err_shutdown =
+            hash_queued_cancellable(std::slice::from_ref(&spec), &crate::NoopPlatform, Some(&stop_shutdown));
+        assert!(err_shutdown.is_err(), "shutdown token must also stop hashing immediately");
     }
 }

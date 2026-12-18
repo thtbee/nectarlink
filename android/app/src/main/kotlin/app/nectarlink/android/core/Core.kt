@@ -2039,6 +2039,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
+    /** Active `(pcId, sorted URI strings)` opens/enqueues so rapid duplicate sends never race (#1542). */
+    private val inFlightFileSends: MutableSet<Pair<String, List<String>>> =
+        java.util.concurrent.ConcurrentHashMap.newKeySet()
+
     /**
      * Sends picked or shared files to a PC; problems arrive as messages.
      *
@@ -2053,49 +2057,89 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         showOfflineToast: Boolean = false,
         onOpened: (() -> Unit)? = null,
     ) {
+        val sendKey = if (uris.isNotEmpty()) {
+            // A handoff of a file being sent normally is a different send.
+            pcId to (uris.map { it.toString() }.sorted() + if (handoff) listOf("handoff") else emptyList())
+        } else {
+            null
+        }
+        if (sendKey != null && !inFlightFileSends.add(sendKey)) {
+            runCatching { onOpened?.invoke() }
+            return
+        }
         scope.launch(Dispatchers.IO) {
-            val opened = try {
-                OutgoingFiles.openResultAndNotify(
-                    open = { OutgoingFiles.open(context, uris) },
-                    onTooMany = { err ->
-                        val msg = err.limit?.let { context.getString(R.string.transfer_too_many_picked, it) }
-                            ?: context.getString(R.string.transfer_too_many)
-                        _messages.tryEmit(msg)
-                        if (showOfflineToast) {
-                            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG).show()
+            var handedToSend = false
+            try {
+                val opened = try {
+                    OutgoingFiles.openResultAndNotify(
+                        open = { OutgoingFiles.open(context, uris) },
+                        onTooMany = { err ->
+                            val msg = err.limit?.let { context.getString(R.string.transfer_too_many_picked, it) }
+                                ?: context.getString(R.string.transfer_too_many)
+                            _messages.tryEmit(msg)
+                            if (showOfflineToast) {
+                                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                    android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG).show()
+                                }
                             }
-                        }
-                    },
-                    onOpened = onOpened,
+                        },
+                        onOpened = onOpened,
+                    )
+                } catch (e: Exception) {
+                    Log.w(TAG, "can't open outgoing files: ${e.javaClass.name}")
+                    refreshSendQueue()
+                    return@launch
+                } ?: run {
+                    refreshSendQueue()
+                    return@launch
+                }
+                handedToSend = true
+                send(
+                    pcId,
+                    opened.files,
+                    handoff,
+                    holdToken = opened.holdToken,
+                    showOfflineToast = showOfflineToast,
+                    onSettled = sendKey?.let { key -> { inFlightFileSends.remove(key) } },
                 )
-            } catch (e: Exception) {
-                Log.w(TAG, "can't open outgoing files: ${e.javaClass.name}")
-                refreshSendQueue()
-                return@launch
-            } ?: run {
-                refreshSendQueue()
-                return@launch
+            } finally {
+                if (!handedToSend && sendKey != null) {
+                    inFlightFileSends.remove(sendKey)
+                }
             }
-            send(pcId, opened.files, handoff, holdToken = opened.holdToken, showOfflineToast = showOfflineToast)
         }
     }
 
     /** Sends a folder the user picked, with everything in it. */
     fun sendFolder(pcId: String, tree: Uri) {
+        val sendKey = pcId to listOf("tree:$tree")
+        if (!inFlightFileSends.add(sendKey)) return
         scope.launch(Dispatchers.IO) {
-            val opened = try {
-                OutgoingFiles.openFolder(context, tree)
-            } catch (_: OutgoingFiles.TooManyFiles) {
-                refreshSendQueue()
-                _messages.tryEmit(context.getString(R.string.transfer_too_many))
-                return@launch
-            } catch (e: Exception) {
-                Log.w(TAG, "can't read a picked folder: ${e.javaClass.name}")
-                refreshSendQueue()
-                OutgoingFiles.OpenedFiles(emptyList(), null)
+            var handedToSend = false
+            try {
+                val opened = try {
+                    OutgoingFiles.openFolder(context, tree)
+                } catch (_: OutgoingFiles.TooManyFiles) {
+                    refreshSendQueue()
+                    _messages.tryEmit(context.getString(R.string.transfer_too_many))
+                    return@launch
+                } catch (e: Exception) {
+                    Log.w(TAG, "can't read a picked folder: ${e.javaClass.name}")
+                    refreshSendQueue()
+                    OutgoingFiles.OpenedFiles(emptyList(), null)
+                }
+                handedToSend = true
+                send(
+                    pcId,
+                    opened.files,
+                    holdToken = opened.holdToken,
+                    onSettled = { inFlightFileSends.remove(sendKey) },
+                )
+            } finally {
+                if (!handedToSend) {
+                    inFlightFileSends.remove(sendKey)
+                }
             }
-            send(pcId, opened.files, holdToken = opened.holdToken)
         }
     }
 
@@ -2105,11 +2149,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         handoff: Boolean = false,
         holdToken: Long? = null,
         showOfflineToast: Boolean = false,
+        onSettled: (() -> Unit)? = null,
     ) {
         if (files.isEmpty()) {
             if (holdToken != null) {
                 OutgoingFiles.releaseGrantHold(holdToken)
             }
+            onSettled?.invoke()
             refreshSendQueue()
             val msg = context.getString(R.string.transfer_nothing)
             _messages.tryEmit(msg)
@@ -2184,6 +2230,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     }
                 }
             } finally {
+                onSettled?.invoke()
                 if (holdToken != null && !holdSettled) {
                     OutgoingFiles.releaseGrantHold(holdToken)
                     refreshSendQueue()
