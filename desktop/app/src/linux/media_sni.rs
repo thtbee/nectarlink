@@ -16,7 +16,7 @@ use std::{
     collections::HashMap,
     sync::{
         Arc, Mutex, MutexGuard,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU32, Ordering},
     },
     time::Duration,
 };
@@ -35,8 +35,10 @@ const MENU_PATH: &str = "/MenuBar";
 const MENU_INTERFACE: &str = "com.canonical.dbusmenu";
 const ITEM_INTERFACE: &str = "org.kde.StatusNotifierItem";
 const WATCHERS: [&str; 2] = ["org.kde.StatusNotifierWatcher", "org.freedesktop.StatusNotifierWatcher"];
-/// How often the item looks for a watcher that came back (a panel restarted).
+/// How often the item looks for a watcher that came back (a panel restarted),
+/// and how often it looks up from that to see it's been dropped.
 const WATCH_EVERY: Duration = Duration::from_millis(1500);
+const WATCH_NAP: Duration = Duration::from_millis(100);
 
 /// The menu's entries by their id in the menu.
 const PREVIOUS: i32 = 1;
@@ -356,7 +358,13 @@ impl MediaItem {
     /// there is no watcher, or the bus won't have it.
     pub fn start(content: Content, action: Action) -> Option<MediaItem> {
         let shared = Arc::new(Shared { content: Mutex::new(content), revision: Mutex::new(1), action });
-        let service = format!("org.kde.StatusNotifierItem-{}-media", std::process::id());
+        // A name for each start: the last item's connection may still be on the bus for a moment.
+        static STARTS: AtomicU32 = AtomicU32::new(0);
+        let service = format!(
+            "org.kde.StatusNotifierItem-{}-media{}",
+            std::process::id(),
+            STARTS.fetch_add(1, Ordering::Relaxed)
+        );
         let connection = zbus::blocking::connection::Builder::session()
             .and_then(|b| b.name(service.as_str()))
             .and_then(|b| b.serve_at(ITEM_PATH, ItemInterface(Arc::clone(&shared))))
@@ -425,15 +433,22 @@ fn watch(connection: Connection, service: String, stop: Arc<AtomicBool>) {
     let _ = std::thread::Builder::new().name("media-tray-watch".into()).spawn(move || {
         let mut owner = watcher_owner(&connection).map(|(_, owner)| owner);
         while !stop.load(Ordering::Acquire) {
-            std::thread::sleep(WATCH_EVERY);
+            let mut waited = Duration::ZERO;
+            while waited < WATCH_EVERY && !stop.load(Ordering::Acquire) {
+                std::thread::sleep(WATCH_NAP);
+                waited += WATCH_NAP;
+            }
             if stop.load(Ordering::Acquire) {
                 break;
             }
             let now = watcher_owner(&connection).map(|(_, owner)| owner);
-            if now.is_some() && now != owner && register(&connection, &service) {
+            if now.is_none() {
+                owner = None;
+            } else if now != owner && register(&connection, &service) {
+                // Only a registration that took counts: otherwise it is tried again.
                 tracing::debug!("registered the media tray item with a new watcher");
+                owner = now;
             }
-            owner = now;
         }
     });
 }
