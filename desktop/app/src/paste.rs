@@ -236,6 +236,16 @@ fn is_current_generation(current_gen: u64, my_gen: u64) -> bool {
     current_gen == my_gen
 }
 
+/// Whether an in-flight Shelf paste thread should proceed to focus or send its
+/// paste shortcut. Aborts if a newer paste superseded it or if the clipboard
+/// sequence number already moved off `copied_mark` (for example while a second
+/// `copy_clipboard_history` is still writing a new clip before bumping
+/// `PASTE_GEN`).
+#[must_use]
+fn should_send_paste(generation_matches: bool, copied_mark: Option<u64>, current_seq: Option<u64>) -> bool {
+    generation_matches && copied_mark.is_none_or(|mark| current_seq == Some(mark))
+}
+
 fn resolve_previous_clip_from(
     pending: Option<&PendingRestore>,
     current_seq: Option<u64>,
@@ -415,21 +425,29 @@ pub fn spawn_shelf_paste(enabled: bool, previous: Option<RestorableClip>, copied
         {
             let _ = crate::platform::input::wait_for_modifiers_released(MODIFIER_RELEASE_WAIT);
         }
-        if !is_current_generation(PASTE_GEN.load(Ordering::Acquire), my_gen) {
+        if !should_send_paste(
+            is_current_generation(PASTE_GEN.load(Ordering::Acquire), my_gen),
+            copied_mark,
+            crate::platform::clipboard::sequence_number(),
+        ) {
             return;
         }
         if !crate::platform::tray::focus_window(hwnd) {
             return;
         }
         std::thread::sleep(FOCUS_SETTLE);
-        if !is_current_generation(PASTE_GEN.load(Ordering::Acquire), my_gen) {
-            return;
-        }
         if !crate::platform::tray::is_window_alive_and_visible(hwnd) {
             return;
         }
         let (class, exe) = crate::platform::tray::target_window_identity(hwnd);
         let shortcut = paste_shortcut_for_target(std::env::consts::OS, class.as_deref(), exe.as_deref());
+        if !should_send_paste(
+            is_current_generation(PASTE_GEN.load(Ordering::Acquire), my_gen),
+            copied_mark,
+            crate::platform::clipboard::sequence_number(),
+        ) {
+            return;
+        }
         let pasted = send_paste_shortcut(hwnd, shortcut);
 
         let (Some(prev), Some(mark)) = (previous, copied_mark) else {
@@ -548,10 +566,19 @@ mod tests {
         assert_eq!(fresh, Some(external));
         assert!(snapshotted);
 
-        // Generation checks stop superseded paste threads before focusing or pasting,
-        // and older threads cannot clear a newer generation's pending restore.
+        // Double-clicking the live clip while a temporary clip is still pending
+        // restore carries the original clipboard forward without taking a new snapshot.
+        assert_eq!(resolve_previous_clip_from(Some(&pending), Some(11), || None), Some(original.clone()));
+        assert_eq!(resolve_previous_clip_from(Some(&pending), Some(12), || None), None);
+
+        // Generation and sequence checks stop superseded or stale paste threads before
+        // focusing or sending the paste shortcut, and older threads cannot clear a newer slot.
         assert!(is_current_generation(2, 2));
         assert!(!is_current_generation(2, 1));
+        assert!(should_send_paste(true, Some(11), Some(11)));
+        assert!(!should_send_paste(true, Some(11), Some(12)));
+        assert!(!should_send_paste(false, Some(11), Some(11)));
+        assert!(should_send_paste(true, None, None));
         let mut slot = Some(PendingRestore { generation: 2, copied_mark: 12, original });
         clear_pending_restore_if_gen(&mut slot, 1);
         assert!(slot.is_some());

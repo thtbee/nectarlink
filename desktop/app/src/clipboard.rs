@@ -287,7 +287,7 @@ pub fn copy_history_item(id: &str) -> bool {
 pub fn paste_history_item(id: &str) -> &'static str {
     let is_live = id.trim().is_empty();
     let previous = if is_live {
-        None
+        crate::paste::resolve_previous_clip(clipboard::sequence_number(), || None)
     } else {
         crate::paste::resolve_previous_clip(clipboard::sequence_number(), clipboard::snapshot_for_restore)
     };
@@ -298,7 +298,7 @@ pub fn paste_history_item(id: &str) -> &'static str {
             return "";
         }
     }
-    let copied_mark = if previous.is_some() { clipboard::sequence_number() } else { None };
+    let copied_mark = clipboard::sequence_number();
     if crate::paste::spawn_shelf_paste(true, previous, copied_mark) {
         "pasted"
     } else {
