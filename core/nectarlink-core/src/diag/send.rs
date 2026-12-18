@@ -84,8 +84,12 @@ impl<const N: usize> ServicePool<N> {
 
 /// Zero bits the proof needs: about a second on a phone, once per report.
 pub const PROOF_BITS: u32 = 20;
-/// How many sent reports are kept to check for replies, and for how long.
+/// How many sent reports are kept to check for replies: the newest
+/// [`TRACKED`], and older ones still being answered up to [`MAX_FOLLOWED`]
+/// (#1455). Each is followed for [`TRACK_SECS`] after it was sent or last
+/// answered.
 const TRACKED: usize = 5;
+const MAX_FOLLOWED: usize = 10;
 const TRACK_SECS: u64 = 30 * 86_400;
 const PENDING_FILE: &str = "pending-report.json";
 const SENT_FILE: &str = "sent-reports.json";
@@ -306,6 +310,9 @@ pub struct Sent {
     /// See [`Outgoing::reply_key`].
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub reply_key: String,
+    /// When a new comment was last seen on its issue, or 0.
+    #[serde(default)]
+    pub replied_at: u64,
 }
 
 impl Sent {
@@ -318,7 +325,18 @@ impl Sent {
             comments: 0,
             closed: false,
             reply_key: outgoing.reply_key.clone(),
+            replied_at: 0,
         }
+    }
+
+    /// When it was sent or last answered, whichever is later.
+    fn last_active(&self) -> u64 {
+        self.at.max(self.replied_at)
+    }
+
+    /// Open, with an answer still within [`TRACK_SECS`]: kept past the newest [`TRACKED`].
+    fn being_answered(&self, now: u64) -> bool {
+        !self.closed && self.replied_at > 0 && now.saturating_sub(self.replied_at) < TRACK_SECS
     }
 
     /// Whether the person can reply to it from the app.
@@ -327,9 +345,10 @@ impl Sent {
     }
 }
 
-/// The sent reports still followed: the newest [`TRACKED`], 30 days at most.
+/// The sent reports still followed, each up to [`TRACK_SECS`] after it
+/// was sent or last answered.
 pub fn sent(dir: &Path, now: u64) -> Vec<Sent> {
-    all_sent(dir).into_iter().filter(|s| now.saturating_sub(s.at) < TRACK_SECS).collect()
+    all_sent(dir).into_iter().filter(|s| now.saturating_sub(s.last_active()) < TRACK_SECS).collect()
 }
 
 fn all_sent(dir: &Path) -> Vec<Sent> {
@@ -342,9 +361,25 @@ pub fn remember(dir: &Path, entry: Sent, now: u64) {
     all.retain(|s| s.rid != entry.rid);
     all.push(entry);
     all.sort_by_key(|s| s.at);
-    let drop = all.len().saturating_sub(TRACKED);
-    all.drain(..drop);
+    trim(&mut all, now);
     save_sent(dir, &all);
+}
+
+/// Keeps the newest [`TRACKED`] of `all` (oldest first), and the older ones
+/// still being answered, most recently answered first, up to [`MAX_FOLLOWED`]
+/// in all: a report someone is answering isn't dropped because newer ones
+/// were sent.
+fn trim(all: &mut Vec<Sent>, now: u64) {
+    let newest_from = all.len().saturating_sub(TRACKED);
+    let mut answered: Vec<usize> = (0..newest_from).filter(|&i| all[i].being_answered(now)).collect();
+    answered.sort_by_key(|&i| std::cmp::Reverse(all[i].last_active()));
+    answered.truncate(MAX_FOLLOWED - TRACKED);
+    let mut index = 0;
+    all.retain(|_| {
+        let keep = index >= newest_from || answered.contains(&index);
+        index += 1;
+        keep
+    });
 }
 
 /// Something new on a followed report's issue.
@@ -388,7 +423,8 @@ pub fn check_issue(dir: &Path, rid: &str, status: u16, body: &[u8], now: u64) ->
     // A closed report stays followed: its conversation is still shown in
     // the app, and an answer after closing is still news.
     if closed != entry.closed || issue.comments != entry.comments {
-        remember(dir, Sent { comments: issue.comments, closed, ..entry }, now);
+        let replied_at = if issue.comments > entry.comments { now } else { entry.replied_at };
+        remember(dir, Sent { comments: issue.comments, closed, replied_at, ..entry }, now);
     }
     notice
 }
@@ -787,6 +823,7 @@ mod tests {
                 comments: 0,
                 closed: false,
                 reply_key: String::new(),
+                replied_at: 0,
             },
             now,
         );
@@ -822,6 +859,7 @@ mod tests {
                 comments: 0,
                 closed: false,
                 reply_key: String::new(),
+                replied_at: 0,
             },
             now,
         );
@@ -848,6 +886,7 @@ mod tests {
                     comments: 0,
                     closed: false,
                     reply_key: String::new(),
+                    replied_at: 0,
                 },
                 now,
             );
@@ -863,11 +902,98 @@ mod tests {
             let rid = format!("n{i}");
             remember(
                 dir.path(),
-                Sent { rid, issue: Some(9), at, comments: 0, closed: false, reply_key: String::new() },
+                Sent {
+                    rid,
+                    issue: Some(9),
+                    at,
+                    comments: 0,
+                    closed: false,
+                    reply_key: String::new(),
+                    replied_at: 0,
+                },
                 now,
             );
         }
         assert_eq!(sent(dir.path(), now).len(), TRACKED);
+    }
+
+    fn followed(rid: &str, at: u64, replied_at: u64, closed: bool) -> Sent {
+        Sent {
+            rid: rid.into(),
+            issue: Some(1),
+            at,
+            comments: 1,
+            closed,
+            reply_key: String::new(),
+            replied_at,
+        }
+    }
+
+    fn followed_rids(dir: &Path, now: u64) -> Vec<String> {
+        sent(dir, now).into_iter().map(|s| s.rid).collect()
+    }
+
+    #[test]
+    fn a_report_being_answered_stays_followed_past_newer_ones() {
+        let dir = tempfile::tempdir().unwrap();
+        let now = 100 * 86_400;
+        // Sent 20 days ago and answered yesterday; one answered long ago; one closed.
+        remember(dir.path(), followed("answered", now - 20 * 86_400, now - 86_400, false), now);
+        remember(dir.path(), followed("closed", now - 19 * 86_400, now - 86_400, true), now);
+        remember(dir.path(), followed("unanswered", now - 18 * 86_400, 0, false), now);
+        for i in 0..TRACKED {
+            remember(dir.path(), followed(&format!("new{i}"), now - 10 + i as u64, 0, false), now);
+        }
+        let rids = followed_rids(dir.path(), now);
+        assert_eq!(rids, ["answered", "new0", "new1", "new2", "new3", "new4"]);
+
+        // Its answer was 31 days ago: it expires even though it's open.
+        let later = now + 30 * 86_400;
+        assert!(!followed_rids(dir.path(), later).contains(&"answered".to_string()));
+    }
+
+    #[test]
+    fn answered_reports_are_capped_most_recent_first() {
+        let dir = tempfile::tempdir().unwrap();
+        let now = 100 * 86_400;
+        for i in 0..8u64 {
+            remember(
+                dir.path(),
+                followed(&format!("a{i}"), now - 20 * 86_400 + i, now - 100 + i, false),
+                now,
+            );
+        }
+        for i in 0..TRACKED {
+            remember(dir.path(), followed(&format!("new{i}"), now - 10 + i as u64, 0, false), now);
+        }
+        let rids = followed_rids(dir.path(), now);
+        assert_eq!(rids.len(), MAX_FOLLOWED);
+        // The five most recently answered of the eight stay.
+        assert_eq!(&rids[..MAX_FOLLOWED - TRACKED], ["a3", "a4", "a5", "a6", "a7"]);
+    }
+
+    #[test]
+    fn a_new_comment_marks_the_report_answered() {
+        let dir = tempfile::tempdir().unwrap();
+        let now = 100 * 86_400;
+        remember(dir.path(), followed("r", now - 25 * 86_400, 0, false), now);
+        let body = br#"{"number":1,"state":"open","comments":2}"#;
+        assert_eq!(check_issue(dir.path(), "r", 200, body, now), Some(Notice::Replied { issue: 1 }));
+        let entry = sent(dir.path(), now).into_iter().find(|s| s.rid == "r").unwrap();
+        assert_eq!(entry.replied_at, now);
+        // Followed for 30 days from that answer, not from when it was sent.
+        assert!(sent(dir.path(), now + 20 * 86_400).iter().any(|s| s.rid == "r"));
+    }
+
+    #[test]
+    fn reports_saved_before_answers_were_tracked_still_load() {
+        let dir = tempfile::tempdir().unwrap();
+        let now = 100 * 86_400;
+        let old = format!(r#"[{{"rid":"r","issue":3,"at":{},"comments":1,"closed":false}}]"#, now - 86_400);
+        std::fs::write(dir.path().join(SENT_FILE), old).unwrap();
+        let all = sent(dir.path(), now);
+        assert_eq!(all.len(), 1);
+        assert_eq!(all[0].replied_at, 0);
     }
 
     #[test]
