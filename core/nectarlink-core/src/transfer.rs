@@ -2468,10 +2468,12 @@ impl PartWriter {
         spare: Option<Vec<u8>>,
     ) -> std::io::Result<PartWriter> {
         let file = tokio::task::spawn_blocking(move || {
-            let file = open_safe_part_file(&path, false)?;
+            use std::io::{Seek, SeekFrom};
+            let mut file = open_safe_part_file(&path, false)?;
             if have < file.metadata()?.len() {
                 file.set_len(have)?;
             }
+            file.seek(SeekFrom::Start(have))?;
             Ok::<_, std::io::Error>(file)
         })
         .await
@@ -3008,7 +3010,7 @@ pub(crate) fn open_safe_part_file(path: &Path, create_new: bool) -> std::io::Res
     if create_new {
         opts.write(true).create_new(true);
     } else {
-        opts.create(true).append(true);
+        opts.write(true).create(true);
     }
     #[cfg(unix)]
     {
@@ -3395,32 +3397,32 @@ pub(crate) fn remove_empty_staging_sub_dir(dir: &Path) {
 }
 
 fn remove_empty_staging_sub_dir_locked(dir: &Path) {
-    if let Some(parent) = dir.parent()
-        && parent.file_name().is_some_and(|n| n == INCOMING_STAGING_DIR)
-    {
-        if is_real_dir(dir) {
-            let _ = std::fs::remove_dir(dir);
-        }
-        if is_real_dir(parent) {
-            let _ = std::fs::remove_dir(parent);
-        }
+    let Some(parent) = dir.parent() else { return };
+    if !parent.file_name().is_some_and(|n| n == INCOMING_STAGING_DIR) || !is_real_dir(parent) {
+        return;
     }
-}
-
-fn remove_empty_staging_ancestors_locked(dir: &Path) {
     if is_real_dir(dir) {
         let _ = std::fs::remove_dir(dir);
     }
-    if let Some(parent) = dir.parent() {
-        if is_real_dir(parent) {
-            let _ = std::fs::remove_dir(parent);
+    let _ = std::fs::remove_dir(parent);
+}
+
+fn remove_empty_staging_ancestors_locked(dir: &Path) {
+    let Some(parent) = dir.parent() else { return };
+    let root = parent.parent().filter(|r| r.file_name().is_some_and(|n| n == INCOMING_STAGING_DIR));
+    if let Some(root) = root
+        && !is_real_dir(root)
+    {
+        return;
+    }
+    if is_real_dir(parent) {
+        if is_real_dir(dir) {
+            let _ = std::fs::remove_dir(dir);
         }
-        if let Some(root) = parent.parent()
-            && root.file_name().is_some_and(|n| n == INCOMING_STAGING_DIR)
-            && is_real_dir(root)
-        {
-            let _ = std::fs::remove_dir(root);
-        }
+        let _ = std::fs::remove_dir(parent);
+    }
+    if let Some(root) = root {
+        let _ = std::fs::remove_dir(root);
     }
 }
 
@@ -4573,5 +4575,90 @@ mod tests {
         std::fs::remove_file(&part_path).unwrap();
         remove_empty_staging_sub_dir(&sub);
         assert!(!not_created_yet.join(INCOMING_STAGING_DIR).exists());
+    }
+
+    #[tokio::test]
+    async fn part_writer_open_truncates_and_resumes_existing_part_file() {
+        let dest = tempfile::tempdir().unwrap();
+        let fallback = tempfile::tempdir().unwrap();
+        let staging = choose_incoming_staging(dest.path(), fallback.path(), "peer1", "offer1").unwrap();
+        let part = staging.dir.join("0.part");
+        std::fs::write(&part, b"0123456789abcdef").unwrap();
+
+        // Resetting to 0 truncates the corrupt part file (including on Windows where append-only fails set_len).
+        let mut writer = PartWriter::open(part.clone(), 0, None, None).await.unwrap();
+        writer.write(b"fresh".to_vec()).await.unwrap();
+        writer.settle().await.unwrap();
+        drop(writer);
+        assert_eq!(std::fs::read(&part).unwrap(), b"fresh");
+
+        // Truncating to a shorter prefix and resuming writes at the new end.
+        let mut writer = PartWriter::open(part.clone(), 3, None, None).await.unwrap();
+        writer.write(b"XY".to_vec()).await.unwrap();
+        writer.settle().await.unwrap();
+        drop(writer);
+        assert_eq!(std::fs::read(&part).unwrap(), b"freXY");
+
+        // Resuming at the exact current length appends cleanly without overwriting earlier bytes.
+        let mut writer = PartWriter::open(part.clone(), 5, None, None).await.unwrap();
+        writer.write(b"!".to_vec()).await.unwrap();
+        writer.settle().await.unwrap();
+        drop(writer);
+        assert_eq!(std::fs::read(&part).unwrap(), b"freXY!");
+    }
+
+    #[test]
+    fn staging_cleanup_never_deletes_outside_empty_dirs_through_link() {
+        fn link_dir(target: &Path, link: &Path) {
+            #[cfg(unix)]
+            std::os::unix::fs::symlink(target, link).unwrap();
+            #[cfg(windows)]
+            {
+                let status = std::process::Command::new("cmd")
+                    .args(["/C", "mklink", "/J"])
+                    .arg(link)
+                    .arg(target)
+                    .status()
+                    .unwrap();
+                assert!(status.success(), "mklink /J failed");
+            }
+        }
+
+        let dest = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let fallback = tempfile::tempdir().unwrap();
+
+        let outside_offer = outside.path().join("peer1").join("offer1");
+        let outside_web = outside.path().join("web-share");
+        std::fs::create_dir_all(&outside_offer).unwrap();
+        std::fs::create_dir_all(&outside_web).unwrap();
+
+        let link = dest.path().join(INCOMING_STAGING_DIR);
+        link_dir(outside.path(), &link);
+
+        let chosen = choose_incoming_staging(dest.path(), fallback.path(), "peer1", "offer1").unwrap();
+        assert!(!chosen.on_destination);
+        assert!(outside_offer.is_dir(), "must not delete empty offer dir through linked staging root");
+        assert!(outside.path().join("peer1").is_dir(), "must not delete empty bucket dir through link");
+
+        let sub = incoming_staging_sub_dir(dest.path(), fallback.path(), "web-share");
+        assert_eq!(sub, fallback.path().join("web-share"));
+        assert!(outside_web.is_dir(), "must not delete empty sub-dir through linked staging root");
+
+        remove_empty_staging_sub_dir(&link.join("web-share"));
+        assert!(outside_web.is_dir(), "remove_empty_staging_sub_dir must not follow linked staging root");
+
+        // Also test a real `.nectarlink-incoming` containing a symlinked/junctioned `<bucket>`.
+        let dest2 = tempfile::tempdir().unwrap();
+        let outside2 = tempfile::tempdir().unwrap();
+        let outside2_offer = outside2.path().join("offer2");
+        std::fs::create_dir_all(&outside2_offer).unwrap();
+        let real_root = dest2.path().join(INCOMING_STAGING_DIR);
+        std::fs::create_dir_all(&real_root).unwrap();
+        link_dir(outside2.path(), &real_root.join("peer2"));
+
+        let chosen2 = choose_incoming_staging(dest2.path(), fallback.path(), "peer2", "offer2").unwrap();
+        assert!(!chosen2.on_destination);
+        assert!(outside2_offer.is_dir(), "must not delete empty offer dir through linked bucket dir");
     }
 }
