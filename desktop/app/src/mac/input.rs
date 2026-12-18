@@ -428,6 +428,7 @@ pub fn mouse_button(button: MouseButton, action: ButtonAction) {
 }
 
 /// Releases any mouse buttons still held down by remote input.
+#[allow(dead_code)]
 pub fn release_held_buttons() {
     let held = {
         let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());

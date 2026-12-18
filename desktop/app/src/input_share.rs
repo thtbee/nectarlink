@@ -75,6 +75,17 @@ pub fn leave_remote() -> Option<DeviceId> {
     active_slot().lock().unwrap_or_else(|e| e.into_inner()).take()
 }
 
+/// Clears Flow cursor/keyboard focus only when `peer` is the active remote device.
+pub fn leave_remote_for(peer: DeviceId) -> bool {
+    let mut guard = active_slot().lock().unwrap_or_else(|e| e.into_inner());
+    if *guard == Some(peer) {
+        *guard = None;
+        true
+    } else {
+        false
+    }
+}
+
 /// Checks whether cursor coordinates `(x, y)` have reached the configured [`ScreenEdge`]
 /// of monitor bounds `(left, top, right, bottom)`.
 #[allow(dead_code)]
@@ -131,6 +142,13 @@ mod tests {
         assert!(!enter_remote_with_setting(peer, false));
         assert_eq!(active_remote(), Some(peer));
         assert_eq!(clipboard_sync_count(), before + 1);
-        let _ = leave_remote();
+
+        // Another peer leaving must not clear the active remote peer.
+        let other = DeviceId([0x99; 32]);
+        assert!(!leave_remote_for(other));
+        assert_eq!(active_remote(), Some(peer));
+        assert!(leave_remote_for(peer));
+        assert_eq!(active_remote(), None);
+        assert!(!leave_remote_for(peer));
     }
 }
