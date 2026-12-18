@@ -8,6 +8,7 @@ import android.app.NotificationManager
 import android.content.ContentProvider
 import android.content.ContentUris
 import android.content.ContentValues
+import android.content.ContextWrapper
 import android.content.pm.ProviderInfo
 import android.database.Cursor
 import android.net.Uri
@@ -168,6 +169,10 @@ class ClipboardSaverTest {
 
         val mediaId = ContentUris.parseId(saved.uri)
         assertTrue("Saved MediaStore ID should be ignored by RecentPhotos", RecentPhotos.isIgnoredMediaId(mediaId))
+        assertTrue(
+            "MediaStore ID must be ignored before IS_PENDING is cleared",
+            FakeMediaStoreProvider.ignoredAtPendingClear,
+        )
     }
 
     @Test
@@ -215,12 +220,40 @@ class ClipboardSaverTest {
         assertTrue(first!!.uri.toString().startsWith("content://"))
         assertTrue(second!!.uri.toString().startsWith("content://"))
         assertFalse("Second save with same timestamp should avoid colliding", first.uri == second.uri)
+        assertTrue("Second SavedItem displayName should reflect collision suffix", second.displayName.contains("(2)"))
+        assertFalse(first.displayName == second.displayName)
 
         val files = picturesDir.listFiles().orEmpty().sortedBy { it.name }
         assertEquals(2, files.size)
         assertArrayEquals(samplePng, files[0].readBytes())
         assertArrayEquals(samplePng, files[1].readBytes())
         assertTrue(files.any { it.name.contains("(2)") })
+    }
+
+    @Test
+    @Config(application = Application::class, sdk = [28])
+    fun `saveImage on Android 9 fails closed when external pictures dir is null and cleans up on error`() {
+        val context = RuntimeEnvironment.getApplication()
+        val picturesDir = File(context.getExternalFilesDir(Environment.DIRECTORY_PICTURES), ClipboardSaver.PICTURES_SUBFOLDER)
+        picturesDir.deleteRecursively()
+
+        val noExternal = object : ContextWrapper(context) {
+            override fun getExternalFilesDir(type: String?): File? = null
+        }
+        assertNull(ClipboardSaver.saveImage(noExternal, "image/png", samplePng, timestampMs = 1797416430_000L))
+        assertFalse(
+            "Must not fall back to a relative Nectarlink folder in CWD",
+            File(ClipboardSaver.PICTURES_SUBFOLDER).exists(),
+        )
+
+        val badAuthority = object : ContextWrapper(context) {
+            override fun getPackageName(): String = "app.nectarlink.invalid.authority"
+        }
+        assertNull(ClipboardSaver.saveImage(badAuthority, "image/png", samplePng, timestampMs = 1797416430_000L))
+        assertTrue(
+            "Written file must be deleted when FileProvider URI resolution fails",
+            picturesDir.listFiles().orEmpty().isEmpty(),
+        )
     }
 
     @Test
@@ -318,6 +351,10 @@ class ClipboardSaverTest {
 
         override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int {
             lastUpdatedValues = values?.let { ContentValues(it) }
+            if (values?.getAsInteger(MediaStore.MediaColumns.IS_PENDING) == 0) {
+                val id = runCatching { ContentUris.parseId(uri) }.getOrDefault(-1L)
+                ignoredAtPendingClear = id > 0L && RecentPhotos.isIgnoredMediaId(id)
+            }
             return 1
         }
 
@@ -341,6 +378,7 @@ class ClipboardSaverTest {
             var insertedValues: ContentValues? = null
             var lastUpdatedValues: ContentValues? = null
             var backingFile: File? = null
+            var ignoredAtPendingClear: Boolean = false
 
             fun writtenBytes(): ByteArray = backingFile?.readBytes() ?: ByteArray(0)
 
@@ -350,6 +388,7 @@ class ClipboardSaverTest {
                 lastUpdatedValues = null
                 backingFile?.delete()
                 backingFile = null
+                ignoredAtPendingClear = false
             }
         }
     }
