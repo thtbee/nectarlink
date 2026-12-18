@@ -484,6 +484,106 @@ mod tests {
     }
 
     #[test]
+    fn a_launcher_path_with_spaces_is_quoted_for_each_way() {
+        let spaced = Path::new("/opt/my apps/nectarlink-desktop");
+
+        let dir = tempfile::tempdir().unwrap();
+        let manager = FakeManager::new(true, false);
+        set_for_session(dir.path(), dir.path(), true, spaced, hyprland, &|a| manager.run(a)).unwrap();
+        let unit = fs::read_to_string(session::unit_path(dir.path())).unwrap();
+        assert!(unit.contains("ExecStart=\"/opt/my apps/nectarlink-desktop\" --minimized\n"));
+
+        let dir = tempfile::tempdir().unwrap();
+        let conf = dir.path().join("i3/config");
+        fs::create_dir_all(conf.parent().unwrap()).unwrap();
+        fs::write(&conf, "").unwrap();
+        let manager = FakeManager::new(false, false);
+        let i3 = |name: &str| (name == "XDG_CURRENT_DESKTOP").then(|| "i3".to_owned());
+        set_for_session(dir.path(), dir.path(), true, spaced, i3, &|a| manager.run(a)).unwrap();
+        let text = fs::read_to_string(&conf).unwrap();
+        assert!(text.contains("exec --no-startup-id '/opt/my apps/nectarlink-desktop' --minimized\n"));
+    }
+
+    #[test]
+    fn a_config_without_a_final_newline_keeps_its_last_line() {
+        let dir = tempfile::tempdir().unwrap();
+        let conf = dir.path().join("sway/config");
+        fs::create_dir_all(conf.parent().unwrap()).unwrap();
+        fs::write(&conf, "set $mod Mod4").unwrap();
+        let manager = FakeManager::new(false, false);
+        let sway = |name: &str| (name == "XDG_CURRENT_DESKTOP").then(|| "sway".to_owned());
+
+        set_for_session(dir.path(), dir.path(), true, Path::new(EXE), sway, &|a| manager.run(a)).unwrap();
+        assert!(fs::read_to_string(&conf).unwrap().starts_with("set $mod Mod4\n\n"));
+        set_for_session(dir.path(), dir.path(), false, Path::new(EXE), sway, &|a| manager.run(a)).unwrap();
+        assert_eq!(fs::read_to_string(&conf).unwrap(), "set $mod Mod4\n");
+    }
+
+    #[test]
+    fn the_config_in_the_home_folder_is_used_when_the_xdg_one_is_missing() {
+        let config = tempfile::tempdir().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        let conf = home.path().join(".sway/config");
+        fs::create_dir_all(conf.parent().unwrap()).unwrap();
+        fs::write(&conf, "# old layout\n").unwrap();
+        let manager = FakeManager::new(false, false);
+        let sway = |name: &str| (name == "XDG_CURRENT_DESKTOP").then(|| "sway".to_owned());
+
+        set_for_session(config.path(), home.path(), true, Path::new(EXE), sway, &|a| manager.run(a)).unwrap();
+        assert!(fs::read_to_string(&conf).unwrap().contains("exec /usr/bin/nectarlink-desktop --minimized"));
+    }
+
+    #[test]
+    fn a_compositor_with_no_config_and_no_systemd_falls_back_to_the_xdg_entry() {
+        let dir = tempfile::tempdir().unwrap();
+        let manager = FakeManager::new(false, false);
+        let sway = |name: &str| (name == "XDG_CURRENT_DESKTOP").then(|| "sway".to_owned());
+        set_for_session(dir.path(), dir.path(), true, Path::new(EXE), sway, &|a| manager.run(a)).unwrap();
+        assert!(is_enabled_in(dir.path()));
+        assert!(!session::unit_path(dir.path()).exists());
+    }
+
+    #[test]
+    fn a_leftover_from_another_way_is_removed_when_the_session_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        // The unit from a Hyprland session, then the same account in KDE.
+        let manager = FakeManager::new(true, false);
+        set_for_session(dir.path(), dir.path(), true, Path::new(EXE), hyprland, &|a| manager.run(a)).unwrap();
+        assert!(session::unit_path(dir.path()).exists());
+        let kde = |name: &str| (name == "XDG_CURRENT_DESKTOP").then(|| "KDE".to_owned());
+        set_for_session(dir.path(), dir.path(), true, Path::new(EXE), kde, &|a| manager.run(a)).unwrap();
+        assert!(is_enabled_in(dir.path()));
+        assert!(!session::unit_path(dir.path()).exists());
+        assert!(manager.ran("disable nectarlink-autostart.service"));
+    }
+
+    #[test]
+    fn a_refused_enable_is_an_error_and_leaves_no_xdg_entry() {
+        let dir = tempfile::tempdir().unwrap();
+        let refuse = |args: &[&str]| -> io::Result<(bool, String)> {
+            Ok(match args {
+                ["is-active", "graphical-session.target"] => (true, "active\n".to_owned()),
+                ["is-active", _] => (false, "inactive\n".to_owned()),
+                ["is-enabled", _] => (false, "disabled\n".to_owned()),
+                ["enable", _] => (false, String::new()),
+                _ => (true, String::new()),
+            })
+        };
+        let result = set_for_session(dir.path(), dir.path(), true, Path::new(EXE), hyprland, &refuse);
+        assert!(result.is_err());
+        assert!(!is_enabled_in(dir.path()));
+    }
+
+    #[test]
+    fn turning_it_off_when_nothing_was_set_up_is_fine() {
+        let dir = tempfile::tempdir().unwrap();
+        let manager = FakeManager::new(true, false);
+        set_for_session(dir.path(), dir.path(), false, Path::new(EXE), hyprland, &|a| manager.run(a))
+            .unwrap();
+        assert!(manager.calls.borrow().is_empty());
+    }
+
+    #[test]
     fn detects_installed_vs_build_paths() {
         assert!(is_installed(Path::new("/usr/bin/nectarlink-desktop")));
         assert!(is_installed(Path::new("/usr/local/bin/nectarlink-desktop")));
