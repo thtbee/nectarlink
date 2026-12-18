@@ -413,6 +413,7 @@ Window {
         if (closing) {
             nativeDragActive = false
             draggingClip = null
+            deviceDropHover = false
             return
         }
         try {
@@ -420,6 +421,7 @@ Window {
         } finally {
             nativeDragActive = false
             draggingClip = null
+            deviceDropHover = false
         }
     }
 
@@ -676,6 +678,7 @@ Window {
                 historyList.draggingId = ""
                 historyList.dropBeforeId = ""
             }
+            deviceDropHover = false
             if (undoPending)
                 commitPendingSend()
         }
@@ -2207,6 +2210,27 @@ Window {
                     visible: shelfWin.showDeviceDropZones
                     height: visible ? dropZoneFlow.implicitHeight : 0
 
+                    function syncDeviceDropHover(excluding) {
+                        if (!shelfWin || !dropZoneFlow)
+                            return
+                        if (!visible || !shelfWin.visible || shelfWin.closing) {
+                            shelfWin.deviceDropHover = false
+                            return
+                        }
+                        let any = false
+                        for (let i = 0; i < dropZoneFlow.children.length; i++) {
+                            const c = dropZoneFlow.children[i]
+                            if (c && c !== excluding && c.zoneContainsDrag) {
+                                any = true
+                                break
+                            }
+                        }
+                        shelfWin.deviceDropHover = any
+                    }
+
+                    onVisibleChanged: if (!visible) shelfWin.deviceDropHover = false
+                    onZonesChanged: syncDeviceDropHover(null)
+
                     readonly property var zones: {
                         const list = shelfWin.dropTargetDevices.map((d) => ({
                             key: d.id,
@@ -2263,9 +2287,9 @@ Window {
                                 width: Math.floor((dropZoneFlow.width - dropZoneFlow.spacing * (cols - 1)) / cols)
                                 height: 48
                                 radius: Theme.radiusMd
-                                color: zoneDrop.containsDrag ? Theme.primaryContainer : Theme.surfaceContainerHigh
-                                border.width: zoneDrop.containsDrag ? 2 : 1
-                                border.color: zoneDrop.containsDrag ? Theme.primary : Theme.outlineVariant
+                                color: zoneContainsDrag ? Theme.primaryContainer : Theme.surfaceContainerHigh
+                                border.width: zoneContainsDrag ? 2 : 1
+                                border.color: zoneContainsDrag ? Theme.primary : Theme.outlineVariant
 
                                 Behavior on color {
                                     enabled: !Theme.reduceMotion
@@ -2275,22 +2299,20 @@ Window {
                                 DropArea {
                                     id: zoneDrop
                                     anchors.fill: parent
-                                    enabled: deviceDropZones.visible
-                                    onEntered: shelfWin.deviceDropHover = true
-                                    onExited: {
-                                        let any = false
-                                        for (let i = 0; i < dropZoneFlow.children.length; i++) {
-                                            const c = dropZoneFlow.children[i]
-                                            if (c && c.zoneContainsDrag) { any = true; break }
-                                        }
-                                        shelfWin.deviceDropHover = any
-                                    }
+                                    enabled: deviceDropZones.visible && shelfWin.visible && !shelfWin.closing
+                                    onEntered: if (enabled) shelfWin.deviceDropHover = true
+                                    onExited: deviceDropZones.syncDeviceDropHover(zoneCard)
+                                    onEnabledChanged: if (!enabled) deviceDropZones.syncDeviceDropHover(zoneCard)
                                     onDropped: (drop) => {
                                         shelfWin.deviceDropHover = false
                                         deviceDropZones.handleZoneDrop(zoneCard.modelData.key, drop)
                                     }
                                 }
-                                readonly property bool zoneContainsDrag: zoneDrop.containsDrag
+                                readonly property bool zoneContainsDrag: zoneDrop.enabled && zoneDrop.containsDrag
+                                Component.onDestruction: {
+                                    if (deviceDropZones && zoneContainsDrag)
+                                        deviceDropZones.syncDeviceDropHover(zoneCard)
+                                }
 
                                 Row {
                                     anchors.fill: parent
