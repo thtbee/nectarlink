@@ -47,6 +47,9 @@ use crate::{
 };
 
 const DIAL_TIMEOUT: Duration = Duration::from_secs(15);
+/// How long a peer has to confirm it read a transfer's cancel (see
+/// `Shared::deliver_transfer_cancels`); a slow link can take a while.
+const CANCEL_CONFIRM_TIMEOUT: Duration = Duration::from_secs(20);
 const BACKOFF_MIN: Duration = Duration::from_secs(1);
 /// The longest wait between redials of an offline device. Waking for a
 /// handshake every 30 s all night kept phones from sleeping; a network change,
@@ -1304,15 +1307,44 @@ impl Shared {
 
     async fn send_pending_transfer_cancels(&self, session: &Session) {
         let pending = self.store.pending_cancel_notifications(&session.peer).unwrap_or_default();
-        for id in pending {
+        self.deliver_transfer_cancels(session, pending).await;
+    }
+
+    /// Tells the session's peer that the transfers `ids` were cancelled, and
+    /// stops owing it that only once it has read them. `files.cancel` has no
+    /// reply (nor in older versions), so a ping sent after them on the same
+    /// ordered control stream confirms it: its answer means they were handled.
+    /// A session that ends first leaves them owed, for the next one.
+    pub(crate) async fn deliver_transfer_cancels(&self, session: &Session, ids: Vec<String>) {
+        let mut sent = Vec::new();
+        for id in ids {
             if let Ok(env) = Envelope::new(
                 types::FILES_CANCEL,
                 &nectarlink_protocol::messages::FilesControl { id: id.clone() },
             ) && session.send(env).await.is_ok()
             {
+                sent.push(id);
+            }
+        }
+        if sent.is_empty() {
+            return;
+        }
+        let Ok(ping) = Envelope::new(types::PING, &nectarlink_protocol::messages::Ping { ts: 0 }) else {
+            return;
+        };
+        if session.request(ping, CANCEL_CONFIRM_TIMEOUT).await.is_ok() {
+            for id in sent {
                 self.clear_transfer_cancel_notification(session.peer, &id);
             }
         }
+    }
+
+    /// [`deliver_transfer_cancels`](Self::deliver_transfer_cancels) for one
+    /// transfer, on its own task, if `peer` is connected.
+    pub(crate) fn notify_transfer_cancelled(self: &Arc<Self>, peer: DeviceId, id: String) {
+        let Some(session) = self.session(&peer) else { return };
+        let shared = self.clone();
+        self.runtime.spawn(async move { shared.deliver_transfer_cancels(&session, vec![id]).await });
     }
 
     fn emit_cancelled_queued_file_transfer(&self, q_item: &crate::QueueItem, payload: &crate::QueuePayload) {
@@ -1717,14 +1749,8 @@ impl Shared {
                     if was_paused && direction == transfer::Direction::Incoming {
                         shared.remove_incoming_staging_for(peer, &id_owned).await;
                     }
-                    if let Some(session) = shared.session(&peer)
-                        && let Ok(env) = Envelope::new(
-                            types::FILES_CANCEL,
-                            &nectarlink_protocol::messages::FilesControl { id: id_owned.clone() },
-                        )
-                        && session.send(env).await.is_ok()
-                    {
-                        shared.clear_transfer_cancel_notification(peer, &id_owned);
+                    if let Some(session) = shared.session(&peer) {
+                        shared.deliver_transfer_cancels(&session, vec![id_owned]).await;
                     }
                 });
             }
@@ -1733,19 +1759,7 @@ impl Shared {
 
         if removed_queue.is_some() {
             if let Some(peer) = queued_file_peer {
-                let shared = self.clone();
-                let id_owned = id.to_owned();
-                self.runtime.spawn(async move {
-                    if let Some(session) = shared.session(&peer)
-                        && let Ok(env) = Envelope::new(
-                            types::FILES_CANCEL,
-                            &nectarlink_protocol::messages::FilesControl { id: id_owned.clone() },
-                        )
-                        && session.send(env).await.is_ok()
-                    {
-                        shared.clear_transfer_cancel_notification(peer, &id_owned);
-                    }
-                });
+                self.notify_transfer_cancelled(peer, id.to_owned());
             }
             return Ok(true);
         }
@@ -2951,10 +2965,12 @@ impl Shared {
 
         // Bring the peer up to date with state it may have missed.
         let battery = self.local.read().unwrap_or_else(|e| e.into_inner()).battery.clone();
+        // Its own task: confirming the cancels waits for a reply.
+        let (shared, s) = (self.clone(), session.clone());
+        tokio::spawn(async move { shared.send_pending_transfer_cancels(&s).await });
         let shared = self.clone();
         let s = session.clone();
         tokio::spawn(async move {
-            shared.send_pending_transfer_cancels(&s).await;
             if let Some(battery) = battery
                 && let Ok(env) = Envelope::new(types::EVENT_BATTERY, &battery)
             {

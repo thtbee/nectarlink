@@ -1038,12 +1038,7 @@ pub(crate) async fn deliver_queued_files(
         })
         .await;
         cleanup_staging_id(shared, &item.id);
-        if let Some(session) = shared.session(&peer)
-            && let Ok(env) = Envelope::new(types::FILES_CANCEL, &FilesControl { id: item.id.clone() })
-            && session.send(env).await.is_ok()
-        {
-            shared.clear_transfer_cancel_notification(peer, &item.id);
-        }
+        shared.notify_transfer_cancelled(peer, item.id.clone());
         shared.emit(NodeEvent::QueueChanged);
         let mut t = transfer;
         t.state = TransferState::Cancelled;
@@ -1276,12 +1271,7 @@ pub(crate) async fn deliver_queued_files(
             })
             .await;
             cleanup_staging_id(shared, &item.id);
-            if let Some(session) = shared.session(&peer)
-                && let Ok(env) = Envelope::new(types::FILES_CANCEL, &FilesControl { id: item.id.clone() })
-                && session.send(env).await.is_ok()
-            {
-                shared.clear_transfer_cancel_notification(peer, &item.id);
-            }
+            shared.notify_transfer_cancelled(peer, item.id.clone());
             shared.emit(NodeEvent::QueueChanged);
             reporter.set(state);
         }
@@ -2340,12 +2330,7 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
         let _ = recv.stop(VarInt::from_u32(files::CANCELLED));
         let _ = send.reset(VarInt::from_u32(files::CANCELLED));
         shared.remove_incoming_staging_for(peer, &offer.id).await;
-        if let Some(session) = shared.session(&peer)
-            && let Ok(env) = Envelope::new(types::FILES_CANCEL, &FilesControl { id: offer.id.clone() })
-            && session.send(env).await.is_ok()
-        {
-            shared.clear_transfer_cancel_notification(peer, &offer.id);
-        }
+        shared.notify_transfer_cancelled(peer, offer.id.clone());
         return;
     }
     let turn = shared.incoming_turn(peer, &offer.id).await;
