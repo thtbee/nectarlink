@@ -11,7 +11,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
+import android.view.Display
 import android.view.WindowManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -26,6 +28,7 @@ import app.nectarlink.core.MirrorOptions
 import app.nectarlink.core.MirrorSendResult
 import app.nectarlink.core.MirrorStream
 import app.nectarlink.core.PhoneApp
+import app.nectarlink.core.TouchPhase
 import app.nectarlink.core.VideoPacketKind
 import app.nectarlink.core.mirrorConfig
 import java.io.ByteArrayOutputStream
@@ -88,6 +91,11 @@ class AppWindows(
     /** What each PC asks of the phone while its windows are open: (stay awake, screen off). */
     private val power = HashMap<String, Pair<Boolean, Boolean>>()
     private val powerLock = Any()
+
+    /** Rate-limit for locked-screen clipboard fallback warnings. */
+    private val warnLock = Any()
+    private var lastLockedPasteWarnKey: Pair<Int, String>? = null
+    private var lastLockedPasteWarnMs = 0L
 
     init {
         instance = this
@@ -289,7 +297,102 @@ class AppWindows(
     fun input(pc: String, session: UInt, event: MirrorInputEvent) {
         val window = windows[pc to session] ?: return
         if (window.display < 0) return
+        if (event is MirrorInputEvent.Text) {
+            handleTextInput(window, event)
+            return
+        }
         Elevated.handleOn(window.display, window.width.toFloat(), window.height.toFloat(), event)
+        if (event is MirrorInputEvent.Key || (event is MirrorInputEvent.Touch && event.action == TouchPhase.DOWN)) {
+            InputService.forgetTyping()
+        }
+    }
+
+    /** Routes text typed or pasted into an app window (#1586). */
+    private fun handleTextInput(window: Window, event: MirrorInputEvent.Text) {
+        val text = event.text
+        if (text.isEmpty()) return
+        val display = window.display
+        val assistRunning = InputService.running
+        val displayFocusSupported = PcTyping.supportsDisplayFocus(display, Build.VERSION.SDK_INT)
+        val phoneLocked = locked()
+        when (PcTyping.appWindowRoute(text, assistRunning, displayFocusSupported, phoneLocked)) {
+            PcTyping.AppWindowTextRoute.IGNORE -> Unit
+            PcTyping.AppWindowTextRoute.ENTER -> {
+                Elevated.handleOn(display, window.width.toFloat(), window.height.toFloat(), event)
+                InputService.forgetTyping()
+            }
+            PcTyping.AppWindowTextRoute.TYPE_KEYS -> {
+                if (PcTyping.isSinglePrintableAscii(text)) {
+                    Elevated.handleOn(display, window.width.toFloat(), window.height.toFloat(), event)
+                } else {
+                    Elevated.typeTextOn(display, text)
+                }
+                InputService.forgetTyping()
+            }
+            PcTyping.AppWindowTextRoute.ASSIST_FIRST -> {
+                InputService.typeOnOr(display, text) { result ->
+                    if (windows[window.pc to window.session] !== window || window.display != display) return@typeOnOr
+                    fallbackTextInput(window, display, event, assistReasonFor(result))
+                }
+            }
+            PcTyping.AppWindowTextRoute.PASTE -> {
+                Elevated.handleOn(display, window.width.toFloat(), window.height.toFloat(), event)
+                InputService.forgetTyping()
+            }
+            PcTyping.AppWindowTextRoute.PASTE_LOCKED_WARN -> {
+                val reason = when {
+                    !assistRunning -> "off"
+                    display <= Display.DEFAULT_DISPLAY -> "display0"
+                    else -> "sdk<30"
+                }
+                warnLockedPaste(display, assistReason = reason, text = text)
+                Elevated.handleOn(display, window.width.toFloat(), window.height.toFloat(), event)
+                InputService.forgetTyping()
+            }
+        }
+    }
+
+    private fun fallbackTextInput(
+        window: Window,
+        display: Int,
+        event: MirrorInputEvent.Text,
+        assistReason: String,
+    ) {
+        val text = event.text
+        when (PcTyping.appWindowFallback(text, locked())) {
+            PcTyping.AppWindowFallback.TYPE_KEYS -> Elevated.typeTextOn(display, text)
+            PcTyping.AppWindowFallback.PASTE ->
+                Elevated.handleOn(display, window.width.toFloat(), window.height.toFloat(), event)
+            PcTyping.AppWindowFallback.PASTE_LOCKED_WARN -> {
+                warnLockedPaste(display, assistReason = assistReason, text = text)
+                Elevated.handleOn(display, window.width.toFloat(), window.height.toFloat(), event)
+            }
+        }
+    }
+
+    private fun assistReasonFor(result: InputService.DisplayTypeResult): String = when (result) {
+        InputService.DisplayTypeResult.WRITTEN -> "ok"
+        InputService.DisplayTypeResult.NO_FIELD -> "no_field"
+        InputService.DisplayTypeResult.REFUSED -> "refused"
+        InputService.DisplayTypeResult.UNAVAILABLE -> "off"
+    }
+
+    /** Logs why app-window text had to fall back to clipboard paste while locked (no user text). */
+    private fun warnLockedPaste(display: Int, assistReason: String, text: String) {
+        val now = SystemClock.uptimeMillis()
+        val key = display to assistReason
+        synchronized(warnLock) {
+            if (key == lastLockedPasteWarnKey && now - lastLockedPasteWarnMs < LOCKED_PASTE_WARN_MS) return
+            lastLockedPasteWarnKey = key
+            lastLockedPasteWarnMs = now
+        }
+        val kind = PcTyping.lockedFallbackKind(text)
+        Log.w(
+            TAG,
+            "app window text fell back to clipboard paste while phone is locked " +
+                "(display=$display, assist=$assistReason, kind=$kind); " +
+                "Android blocks clipboard reads while locked",
+        )
     }
 
     /** The phone's screen, in pixels. */
@@ -407,6 +510,8 @@ class AppWindows(
          * seconds the PC waits for an app window's first picture.
          */
         private const val LOCKED_START_WAIT_MS = 10_000L
+        /** How long before repeating an identical locked-paste warning for the same display. */
+        private const val LOCKED_PASTE_WARN_MS = 10_000L
         /** Packets from the helper, at most. */
         private const val MAX_PACKET = 8 shl 20
 

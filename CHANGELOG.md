@@ -171,6 +171,13 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Typing with an input method and pasting into app windows work while the phone is locked.**
+  Words from the PC's input method (such as Chinese) and pasted text could silently fail in an
+  app window while the phone was locked because Android blocks clipboard reads behind the lock
+  screen. App windows now write that text through Assist into the focused text box on that
+  window's display first, type single-line plain English pastes as key presses when locked if
+  Assist cannot take them, and log a warning when only clipboard paste is left
+  ([#1586](https://github.com/thtbee/nectarlink/issues/1586)).
 - **A cancelled transfer stays cancelled.** Cancelling a send from the phone to the PC no longer
   brings it back as a new transfer after the PC or the phone restarts, the same file isn't sent
   twice when you tap send again while it's still being prepared, and received videos keep their

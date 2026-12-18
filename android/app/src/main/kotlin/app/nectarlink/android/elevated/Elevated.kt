@@ -1838,6 +1838,24 @@ object Elevated {
         return send(writer, line)
     }
 
+    /**
+     * Types single-line printable ASCII [text] on app-window [display] as key
+     * events (`T`), avoiding the clipboard (which Android blocks while locked, #1586).
+     */
+    internal fun typeTextOn(display: Int, text: String): Boolean {
+        if (text.isEmpty()) return true
+        val client = activeService(NectarlinkServiceContract.CAP_INPUT_INJECTION)
+        if (client != null) {
+            if (Thread.currentThread() === offMainThread) {
+                return client.injectText(display, text)
+            }
+            offMain.execute { client.injectText(display, text) }
+            return true
+        }
+        val writer = input ?: return false
+        return send(writer, "@$display T $text")
+    }
+
     private fun handleOnWithService(
         client: NectarlinkServiceClient,
         display: Int?,
