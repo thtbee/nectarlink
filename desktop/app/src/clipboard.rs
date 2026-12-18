@@ -286,7 +286,11 @@ pub fn copy_history_item(id: &str) -> bool {
 /// target window), or `""` if copying failed.
 pub fn paste_history_item(id: &str) -> &'static str {
     let is_live = id.trim().is_empty();
-    let previous = if is_live { None } else { clipboard::snapshot_for_restore() };
+    let previous = if is_live {
+        None
+    } else {
+        crate::paste::resolve_previous_clip(clipboard::sequence_number(), clipboard::snapshot_for_restore)
+    };
     if !is_live {
         let Some(node) = core_host::node() else { return "" };
         if let Err(e) = node.copy_clipboard_history(id) {
