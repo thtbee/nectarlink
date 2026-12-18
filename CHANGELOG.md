@@ -171,6 +171,13 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Start at login works on Hyprland, sway and other Linux window managers.** The switch wrote an
+  autostart entry that only full desktops such as GNOME and KDE run, so on Hyprland, sway, i3 and the
+  like NectarLink never started. It now picks what the session runs: the autostart entry, a systemd
+  user unit (`nectarlink-autostart.service`) when the session has a graphical systemd target, or a
+  marked block in the compositor's own config (Hyprland, sway, i3, niri, labwc, bspwm, river) when it
+  doesn't. Turning the switch off removes whichever it added, and an entry left over from another
+  way is cleaned up.
 - **A cancelled transfer stays cancelled.** Cancelling a send from the phone to the PC no longer
   brings it back as a new transfer after the PC or the phone restarts, the same file isn't sent
   twice when you tap send again while it's still being prepared, and received videos keep their

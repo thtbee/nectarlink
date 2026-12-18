@@ -4,7 +4,10 @@
 use std::{
     fs, io,
     path::{Path, PathBuf},
+    process::Command,
 };
+
+use super::autostart_session::{self as session, Mechanism};
 
 const DESKTOP_FILE_NAME: &str = "nectarlink.desktop";
 
@@ -147,22 +150,143 @@ fn set_in(config_dir: &Path, enabled: bool, exe: &Path) -> io::Result<()> {
         }
         fs::write(path, render_desktop_entry(exe))
     } else {
-        match fs::remove_file(path) {
-            Ok(()) => Ok(()),
-            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
-            Err(e) => Err(e),
-        }
+        remove_file(&path)
     }
 }
 
-/// Adds or removes the XDG autostart `.desktop` entry for `exe`.
+/// Runs `systemctl --user` with `args`: whether it succeeded, and what it printed.
+type Systemctl<'a> = &'a dyn Fn(&[&str]) -> io::Result<(bool, String)>;
+
+fn systemctl(args: &[&str]) -> io::Result<(bool, String)> {
+    let out = Command::new("systemctl").arg("--user").args(args).output()?;
+    Ok((out.status.success(), String::from_utf8_lossy(&out.stdout).into_owned()))
+}
+
+/// Writes `text` to `path` through a temporary file next to it, and whether
+/// that changed the file. A symlinked file (dotfiles kept in a repository) is
+/// written through the link, so the repository's copy changes with it.
+fn write_if_changed(path: &Path, text: &str) -> io::Result<bool> {
+    let target = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    if fs::read_to_string(&target).is_ok_and(|old| old == text) {
+        return Ok(false);
+    }
+    if let Some(parent) = target.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let tmp = target.with_extension("nectarlink-tmp");
+    fs::write(&tmp, text)?;
+    fs::rename(&tmp, &target)?;
+    Ok(true)
+}
+
+fn remove_file(path: &Path) -> io::Result<()> {
+    match fs::remove_file(path) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+    }
+}
+
+/// The compositor's config that may be edited: the first of its files that
+/// exists, unless another file says it isn't the live one.
+fn config_file(profile: &session::Profile, config_dir: &Path, home: &Path) -> Option<PathBuf> {
+    let at = |f: &str| match f.strip_prefix("~/") {
+        Some(rest) => home.join(rest),
+        None => config_dir.join(f),
+    };
+    if profile.refuse_if_present.iter().any(|f| at(f).exists()) {
+        return None;
+    }
+    profile.files.iter().map(|f| at(f)).find(|p| p.is_file())
+}
+
+/// Starts the app at login (or stops doing so) in the way the session runs
+/// programs, and takes it out of the ways it doesn't use.
+fn set_for_session(
+    config_dir: &Path,
+    home: &Path,
+    enabled: bool,
+    launcher: &Path,
+    var: impl Fn(&str) -> Option<String>,
+    run: Systemctl,
+) -> io::Result<()> {
+    let session = session::detect(var);
+    let profile = session::profile_for(&session);
+    let config = profile.and_then(|p| config_file(p, config_dir, home));
+    let unit = session::unit_path(config_dir);
+
+    let remove_xdg = || set_in(config_dir, false, launcher);
+    let remove_unit = || -> io::Result<()> {
+        if unit.exists() {
+            let _ = run(&["disable", session::UNIT_NAME]);
+            remove_file(&unit)?;
+            let _ = run(&["daemon-reload"]);
+        }
+        Ok(())
+    };
+    let remove_block = || -> io::Result<()> {
+        let (Some(profile), Some(file)) = (profile, &config) else { return Ok(()) };
+        let text = fs::read_to_string(file)?;
+        if session::has_block(&text, profile) {
+            write_if_changed(file, &session::remove_block(&text, profile))?;
+        }
+        Ok(())
+    };
+
+    if !enabled {
+        remove_xdg()?;
+        remove_unit()?;
+        return remove_block();
+    }
+
+    let args = vec![launcher.to_string_lossy().into_owned(), "--minimized".to_owned()];
+    let systemd = session::systemd_info(|target| run(&["is-active", target]).ok().map(|(_, out)| out));
+    let (mechanism, unreliable) = session::choose(&session, systemd, config.is_some());
+    match mechanism {
+        Mechanism::Xdg => {
+            set_in(config_dir, true, launcher)?;
+            remove_unit()?;
+            remove_block()?;
+            if unreliable {
+                tracing::warn!(
+                    session = %session.id,
+                    "this session may not run autostart entries; add `nectarlink-desktop --minimized` to its startup commands if the app doesn't start"
+                );
+            }
+        }
+        Mechanism::Systemd => {
+            if write_if_changed(&unit, &session::unit_text(&args))? {
+                let _ = run(&["daemon-reload"]);
+            }
+            if run(&["is-enabled", session::UNIT_NAME]).map_or(true, |(_, out)| out.trim() != "enabled") {
+                let (ok, _) = run(&["enable", session::UNIT_NAME])?;
+                if !ok {
+                    return Err(io::Error::other("systemctl couldn't enable the autostart unit"));
+                }
+            }
+            remove_xdg()?;
+            remove_block()?;
+        }
+        Mechanism::Config => {
+            if let (Some(profile), Some(file)) = (profile, &config) {
+                let text = fs::read_to_string(file)?;
+                write_if_changed(file, &session::put_block(&text, profile, &args))?;
+            }
+            remove_xdg()?;
+            remove_unit()?;
+        }
+    }
+    Ok(())
+}
+
+/// Starts the app at login, or stops doing so, the way this session runs
+/// programs: an XDG autostart entry, a systemd user unit, or a block in the
+/// compositor's config.
 pub fn set(enabled: bool, exe: &Path) -> io::Result<()> {
     let path = autostart_file_path()?;
-    if let Some(config_dir) = path.parent().and_then(Path::parent) {
-        set_in(config_dir, enabled, &launcher(exe))
-    } else {
-        Err(io::Error::new(io::ErrorKind::NotFound, "invalid XDG autostart path"))
-    }
+    let (Some(config_dir), Some(home)) = (path.parent().and_then(Path::parent), dirs::home_dir()) else {
+        return Err(io::Error::new(io::ErrorKind::NotFound, "invalid XDG autostart path"));
+    };
+    set_for_session(config_dir, &home, enabled, &launcher(exe), |name| std::env::var(name).ok(), &systemctl)
 }
 
 /// Alias for enabling or disabling XDG autostart for the current executable.
@@ -221,6 +345,142 @@ mod tests {
         assert!(!is_enabled_in(dir.path()));
         // Removing again is a no-op.
         set_in(dir.path(), false, exe).unwrap();
+    }
+
+    /// A user manager that records what it was asked and answers like one
+    /// whose graphical session is up (`xdg` adds the XDG autostart target).
+    struct FakeManager {
+        calls: std::cell::RefCell<Vec<String>>,
+        xdg: bool,
+        up: bool,
+        enabled: std::cell::Cell<bool>,
+    }
+
+    impl FakeManager {
+        fn new(up: bool, xdg: bool) -> Self {
+            Self { calls: Default::default(), xdg, up, enabled: Default::default() }
+        }
+
+        fn run(&self, args: &[&str]) -> io::Result<(bool, String)> {
+            self.calls.borrow_mut().push(args.join(" "));
+            Ok(match args {
+                ["is-active", "graphical-session.target"] if self.up => (true, "active\n".to_owned()),
+                ["is-active", "xdg-desktop-autostart.target"] if self.xdg => (true, "active\n".to_owned()),
+                ["is-active", _] => (false, "inactive\n".to_owned()),
+                ["is-enabled", _] => (
+                    self.enabled.get(),
+                    if self.enabled.get() { "enabled\n" } else { "disabled\n" }.to_owned(),
+                ),
+                ["enable", _] => {
+                    self.enabled.set(true);
+                    (true, String::new())
+                }
+                ["disable", _] => {
+                    self.enabled.set(false);
+                    (true, String::new())
+                }
+                _ => (true, String::new()),
+            })
+        }
+
+        fn ran(&self, call: &str) -> bool {
+            self.calls.borrow().iter().any(|c| c == call)
+        }
+    }
+
+    fn hyprland(name: &str) -> Option<String> {
+        match name {
+            "XDG_CURRENT_DESKTOP" | "XDG_SESSION_DESKTOP" => Some("Hyprland".to_owned()),
+            _ => None,
+        }
+    }
+
+    const EXE: &str = "/usr/bin/nectarlink-desktop";
+
+    #[test]
+    fn a_desktop_environment_gets_the_xdg_entry() {
+        let dir = tempfile::tempdir().unwrap();
+        let manager = FakeManager::new(true, false);
+        let kde = |name: &str| (name == "XDG_CURRENT_DESKTOP").then(|| "KDE".to_owned());
+        set_for_session(dir.path(), dir.path(), true, Path::new(EXE), kde, &|a| manager.run(a)).unwrap();
+        assert!(is_enabled_in(dir.path()));
+        assert!(!session::unit_path(dir.path()).exists());
+    }
+
+    #[test]
+    fn a_compositor_with_a_graphical_session_gets_a_user_unit() {
+        let dir = tempfile::tempdir().unwrap();
+        let manager = FakeManager::new(true, false);
+        // An entry from an earlier version is replaced.
+        set_in(dir.path(), true, Path::new(EXE)).unwrap();
+
+        set_for_session(dir.path(), dir.path(), true, Path::new(EXE), hyprland, &|a| manager.run(a)).unwrap();
+        let unit = fs::read_to_string(session::unit_path(dir.path())).unwrap();
+        assert!(unit.contains("ExecStart=/usr/bin/nectarlink-desktop --minimized\n"));
+        assert!(manager.ran("daemon-reload"));
+        assert!(manager.ran("enable nectarlink-autostart.service"));
+        assert!(!is_enabled_in(dir.path()));
+
+        // Starting again with nothing changed doesn't touch systemd's units.
+        let again = FakeManager::new(true, false);
+        again.enabled.set(true);
+        set_for_session(dir.path(), dir.path(), true, Path::new(EXE), hyprland, &|a| again.run(a)).unwrap();
+        assert!(!again.ran("daemon-reload"));
+        assert!(!again.ran("enable nectarlink-autostart.service"));
+
+        // Turning it off removes the unit.
+        set_for_session(dir.path(), dir.path(), false, Path::new(EXE), hyprland, &|a| again.run(a)).unwrap();
+        assert!(!session::unit_path(dir.path()).exists());
+        assert!(again.ran("disable nectarlink-autostart.service"));
+    }
+
+    #[test]
+    fn a_compositor_without_systemd_gets_a_block_in_its_config() {
+        let dir = tempfile::tempdir().unwrap();
+        let conf = dir.path().join("sway/config");
+        fs::create_dir_all(conf.parent().unwrap()).unwrap();
+        fs::write(&conf, "set $mod Mod4\n").unwrap();
+        let manager = FakeManager::new(false, false);
+        let sway = |name: &str| (name == "XDG_CURRENT_DESKTOP").then(|| "sway".to_owned());
+
+        set_for_session(dir.path(), dir.path(), true, Path::new(EXE), sway, &|a| manager.run(a)).unwrap();
+        let text = fs::read_to_string(&conf).unwrap();
+        assert!(text.starts_with("set $mod Mod4\n"));
+        assert!(text.contains("exec /usr/bin/nectarlink-desktop --minimized\n"));
+        assert!(!is_enabled_in(dir.path()));
+
+        set_for_session(dir.path(), dir.path(), false, Path::new(EXE), sway, &|a| manager.run(a)).unwrap();
+        assert_eq!(fs::read_to_string(&conf).unwrap(), "set $mod Mod4\n");
+    }
+
+    #[test]
+    fn hyprland_conf_is_left_alone_next_to_a_lua_config() {
+        let dir = tempfile::tempdir().unwrap();
+        let hypr = dir.path().join("hypr");
+        fs::create_dir_all(&hypr).unwrap();
+        fs::write(hypr.join("hyprland.conf"), "monitor=,preferred,auto,1\n").unwrap();
+        fs::write(hypr.join("hyprland.lua"), "-- live config\n").unwrap();
+        let manager = FakeManager::new(false, false);
+
+        set_for_session(dir.path(), dir.path(), true, Path::new(EXE), hyprland, &|a| manager.run(a)).unwrap();
+        assert_eq!(fs::read_to_string(hypr.join("hyprland.conf")).unwrap(), "monitor=,preferred,auto,1\n");
+        // Nothing else is known to run it, so the XDG entry stays as the last resort.
+        assert!(is_enabled_in(dir.path()));
+    }
+
+    #[test]
+    fn a_config_written_through_a_symlink_changes_the_target() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().join("dotfiles");
+        fs::create_dir_all(&repo).unwrap();
+        fs::write(repo.join("config"), "x\n").unwrap();
+        let link = dir.path().join("link");
+        std::os::unix::fs::symlink(repo.join("config"), &link).unwrap();
+
+        assert!(write_if_changed(&link, "y\n").unwrap());
+        assert!(link.is_symlink());
+        assert_eq!(fs::read_to_string(repo.join("config")).unwrap(), "y\n");
+        assert!(!write_if_changed(&link, "y\n").unwrap());
     }
 
     #[test]
