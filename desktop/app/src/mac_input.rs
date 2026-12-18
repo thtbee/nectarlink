@@ -412,6 +412,7 @@ impl InputState {
 
     /// Clears all held buttons and transient state, returning the buttons that
     /// were held and need release events.
+    #[allow(dead_code)]
     pub fn take_held_and_reset(&mut self) -> Vec<MouseButton> {
         let bits = self.held_buttons;
         self.held_buttons = 0;
