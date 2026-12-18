@@ -249,87 +249,87 @@ fn queue_labels(item: &nectarlink_core::QueueItem) -> (String, String) {
 
 /// Serializes the current `send_queue` into `(json, waiting_count, has_failed_or_expired)`.
 pub fn send_queue_snapshot() -> (String, i32, bool) {
+    core_host::host().hub.read(build_send_queue_snapshot)
+}
+
+fn build_send_queue_snapshot(s: &crate::state::AppState) -> (String, i32, bool) {
     use nectarlink_core::{QueueKind, QueueStatus};
 
-    core_host::host().hub.read(|s| {
-        let mut waiting_count: i32 = 0;
-        let mut has_failed_or_expired = false;
-        let mut arr = Vec::with_capacity(s.send_queue.len());
+    let mut waiting_count: i32 = 0;
+    let mut has_failed_or_expired = false;
+    let mut arr = Vec::with_capacity(s.send_queue.len());
 
-        for item in &s.send_queue {
-            let (status_str, reason) = match &item.status {
-                QueueStatus::Waiting => {
+    for item in &s.send_queue {
+        // A sending item whose transfer has its own row in Transfers;
+        // Home shows that row and leaves this one out of the queue.
+        let live = s.transfers.iter().any(|t| t.transfer.id == item.id);
+        let (status_str, reason) = match &item.status {
+            QueueStatus::Waiting => {
+                waiting_count = waiting_count.saturating_add(1);
+                ("waiting", "")
+            }
+            QueueStatus::Sending => {
+                if !live {
                     waiting_count = waiting_count.saturating_add(1);
-                    ("waiting", "")
                 }
-                QueueStatus::Sending => {
-                    waiting_count = waiting_count.saturating_add(1);
-                    ("sending", "")
-                }
-                QueueStatus::Failed { error } => {
-                    has_failed_or_expired = true;
-                    ("failed", error.as_str())
-                }
-                QueueStatus::Expired { error } => {
-                    has_failed_or_expired = true;
-                    ("expired", error.as_str())
-                }
-            };
-            let (title, subtitle) = queue_labels(item);
-            let icon = match item.kind {
-                QueueKind::Folder => "folder",
-                QueueKind::Files | QueueKind::HandoffDocument | QueueKind::Recording => "file",
-                QueueKind::Clipboard | QueueKind::ClipboardImage => "clipboard",
-                QueueKind::Link => "link",
-                QueueKind::TaskNotify => "task",
-                QueueKind::CameraRequest => "camera",
-            };
-            let device_name = s.name_of(&item.peer).filter(|n| !n.trim().is_empty()).unwrap_or_else(|| {
-                if item.peer_name.trim().is_empty() {
-                    tr!("App", "your phone")
-                } else {
-                    item.peer_name.clone()
-                }
-            });
-            let progress = if item.bytes_total == 0 {
-                0.0
-            } else {
-                (item.bytes_done as f64 / item.bytes_total as f64).clamp(0.0, 1.0)
-            };
-            // A sending item whose transfer has its own row in Transfers;
-            // Home shows that row and leaves this one out of the queue.
-            let live = s.transfers.iter().any(|t| t.transfer.id == item.id);
-            let over_bluetooth = s
-                .devices
-                .iter()
-                .find(|d| d.id == item.peer)
-                .is_some_and(|d| waits_on_bluetooth(item.kind, &d.link));
-            arr.push(serde_json::json!({
-                "id": item.id,
-                "deviceId": item.peer.to_string(),
-                "deviceName": device_name,
-                "kind": item.kind.as_str(),
-                "icon": icon,
-                "title": title,
-                "subtitle": subtitle,
-                "status": status_str,
-                "reason": queue_reason(reason),
-                "totalBytes": item.bytes_total,
-                "doneBytes": item.bytes_done,
-                "progress": progress,
-                "filesTotal": item.files_total,
-                "filesDone": item.files_done,
-                "createdAt": item.created_at,
-                "expiresAt": item.expires_at,
-                "attempts": item.attempts,
-                "live": live,
-                "overBluetooth": over_bluetooth,
-            }));
-        }
+                ("sending", "")
+            }
+            QueueStatus::Failed { error } => {
+                has_failed_or_expired = true;
+                ("failed", error.as_str())
+            }
+            QueueStatus::Expired { error } => {
+                has_failed_or_expired = true;
+                ("expired", error.as_str())
+            }
+        };
+        let (title, subtitle) = queue_labels(item);
+        let icon = match item.kind {
+            QueueKind::Folder => "folder",
+            QueueKind::Files | QueueKind::HandoffDocument | QueueKind::Recording => "file",
+            QueueKind::Clipboard | QueueKind::ClipboardImage => "clipboard",
+            QueueKind::Link => "link",
+            QueueKind::TaskNotify => "task",
+            QueueKind::CameraRequest => "camera",
+        };
+        let device_name = s.name_of(&item.peer).filter(|n| !n.trim().is_empty()).unwrap_or_else(|| {
+            if item.peer_name.trim().is_empty() { tr!("App", "your phone") } else { item.peer_name.clone() }
+        });
+        let progress = if item.bytes_total == 0 {
+            0.0
+        } else {
+            (item.bytes_done as f64 / item.bytes_total as f64).clamp(0.0, 1.0)
+        };
+        let over_bluetooth = s
+            .devices
+            .iter()
+            .find(|d| d.id == item.peer)
+            .is_some_and(|d| waits_on_bluetooth(item.kind, &d.link));
+        arr.push(serde_json::json!({
+            "id": item.id,
+            "deviceId": item.peer.to_string(),
+            "deviceName": device_name,
+            "kind": item.kind.as_str(),
+            "icon": icon,
+            "title": title,
+            "subtitle": subtitle,
+            "status": status_str,
+            "reason": queue_reason(reason),
+            "totalBytes": item.bytes_total,
+            "doneBytes": item.bytes_done,
+            "progress": progress,
+            "filesTotal": item.files_total,
+            "filesDone": item.files_done,
+            "createdAt": item.created_at,
+            "expiresAt": item.expires_at,
+            "attempts": item.attempts,
+            "live": live,
+            "overBluetooth": over_bluetooth,
+        }));
+    }
 
-        let json = serde_json::Value::Array(arr).to_string();
-        (json, waiting_count, has_failed_or_expired)
-    })
+    let json = serde_json::Value::Array(arr).to_string();
+    (json, waiting_count, has_failed_or_expired)
 }
 
 /// Whether a queued item is held only because the device is reached over
@@ -613,5 +613,67 @@ mod tests {
         for light in [QueueKind::Clipboard, QueueKind::Link, QueueKind::TaskNotify] {
             assert!(!waits_on_bluetooth(light, &bt), "{light:?} goes over Bluetooth");
         }
+    }
+
+    #[test]
+    fn live_sending_items_do_not_increment_waiting_count() {
+        use nectarlink_core::{QueueItem, QueueKind, QueueStatus};
+        let peer = DeviceId([7; 32]);
+        let make_item = |id: &str, status: QueueStatus| QueueItem {
+            id: id.into(),
+            seq: 1,
+            peer,
+            peer_name: "Pixel".into(),
+            kind: QueueKind::Files,
+            status,
+            created_at: 1_700_000_000_000,
+            expires_at: 1_700_600_000_000,
+            attempts: 0,
+            title: "photo.jpg".into(),
+            detail: String::new(),
+            bytes_total: 1024,
+            bytes_done: 0,
+            files_total: 1,
+            files_done: 0,
+            files: Vec::new(),
+        };
+        let make_transfer = |id: &str| crate::state::TransferView {
+            transfer: Transfer {
+                id: id.into(),
+                device: peer,
+                direction: Direction::Outgoing,
+                names: vec!["photo.jpg".into()],
+                files: 1,
+                total: 1024,
+                done: 128,
+                state: TransferState::Running,
+                recording: false,
+                markers: Vec::new(),
+                open_on_arrival: false,
+                share_on_arrival: false,
+            },
+            rate: 0.0,
+            sampled: std::time::Instant::now(),
+        };
+
+        // A live sending item has its own Transfer row and must not bump waiting_count.
+        let mut s = crate::state::AppState::default();
+        s.transfers.push(make_transfer("t-live"));
+        s.send_queue.push(make_item("t-live", QueueStatus::Sending));
+        let (json, waiting, has_failed) = build_send_queue_snapshot(&s);
+        assert_eq!(waiting, 0);
+        assert!(!has_failed);
+        let parsed: serde_json::Value = serde_json::from_str(&json).expect("valid json");
+        assert_eq!(parsed[0]["live"], serde_json::Value::Bool(true));
+
+        // A non-live Sending item (e.g. clipboard/link) and a Waiting item (even with a
+        // matching Transfer row) still count as waiting; Failed only sets has_failed.
+        s.transfers.push(make_transfer("t-wait-live"));
+        s.send_queue.push(make_item("t-sending-queue", QueueStatus::Sending));
+        s.send_queue.push(make_item("t-wait-live", QueueStatus::Waiting));
+        s.send_queue.push(make_item("t-failed", QueueStatus::Failed { error: "offline".into() }));
+        let (_, waiting, has_failed) = build_send_queue_snapshot(&s);
+        assert_eq!(waiting, 2);
+        assert!(has_failed);
     }
 }

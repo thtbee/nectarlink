@@ -149,5 +149,56 @@ Item {
             const empty = root.named(panel, "pendingEmptyText")
             verify(empty && empty.visible)
         }
+
+        function test_live_sending_item_hidden_without_cancel_all_footer() {
+            const liveOnly = [
+                {
+                    id: "f-live", deviceId: "d1", deviceName: "Pixel 9", kind: "files",
+                    icon: "file", title: "video.mp4", status: "sending", reason: "",
+                    totalBytes: 1048576, progress: 0.4, createdAt: 1765000000000,
+                    live: true, overBluetooth: false
+                }
+            ]
+            TransferList.sendQueue = JSON.stringify(liveOnly)
+            // Even if the global waitingCount property is out of sync, the panel
+            // must not offer "Cancel all" over an empty list.
+            TransferList.waitingCount = 1
+            TransferList.hasFailedOrExpiredQueue = false
+
+            panel.open()
+            verify(panel.opened)
+            waitForRendering(panel)
+            compare(panel.rows.length, 0)
+            compare(panel.waitingCount, 0)
+            compare(panel.hasFailedOrExpired, false)
+            const empty = root.named(panel, "pendingEmptyText")
+            const footer = root.named(panel, "pendingQueueFooter")
+            const clearBtn = root.named(panel, "pendingClearBtn")
+            const cancelAllBtn = root.named(panel, "pendingCancelAllBtn")
+            verify(empty && empty.visible)
+            verify(footer && !footer.visible)
+            compare(footer.height, 0)
+            verify(clearBtn && !clearBtn.visible)
+            verify(cancelAllBtn && !cancelAllBtn.visible)
+
+            // With a failed item alongside the live transfer, show footer + Clear only.
+            const liveAndFailed = liveOnly.concat([
+                {
+                    id: "f-fail", deviceId: "d1", deviceName: "Pixel 9", kind: "files",
+                    icon: "file", title: "old.txt", status: "failed", reason: "Offline",
+                    totalBytes: 256, progress: 0, createdAt: 1765000060000,
+                    live: false, overBluetooth: false
+                }
+            ])
+            TransferList.sendQueue = JSON.stringify(liveAndFailed)
+            TransferList.hasFailedOrExpiredQueue = true
+            waitForRendering(panel)
+            compare(panel.waitingCount, 0)
+            compare(panel.hasFailedOrExpired, true)
+            verify(footer.visible)
+            verify(footer.height > 0)
+            verify(clearBtn.visible)
+            verify(!cancelAllBtn.visible)
+        }
     }
 }
