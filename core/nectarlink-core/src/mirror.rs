@@ -1273,7 +1273,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             session.send(reply.reply_to(env.id)).await?;
         }
         types::POINTER_LEAVE => {
-            tokio::task::spawn_blocking(move || platform.pointer_leave(&peer));
+            // Awaited, so a leave always finishes before a subsequent pointer.enter.
+            let _ = tokio::task::spawn_blocking(move || platform.pointer_leave(&peer)).await;
         }
         types::MIRROR_APPS => {
             // A phone that looks after its apps lists them for a PC even
@@ -1340,10 +1341,13 @@ fn pointer_taken(
     // A PC advertises `input.inject` only once `remote_input` is on for at least
     // one device, so desktop-to-desktop checks `remote_input` directly whenever
     // `mirror.pointer` is offered.
-    if we_are_desktop(shared) && shared.is_desktop(peer) {
+    if we_are_desktop(shared) {
+        if !shared.is_desktop(peer) {
+            return Err((ErrorCode::Denied, "only another PC can move its mouse here"));
+        }
         return crate::remote::check_toggle(shared, peer, ask);
     }
-    if !we_are_desktop(shared) && !shared.proximity_allows_now(peer) {
+    if !shared.proximity_allows_now(peer) {
         // The pointer crossing over is control from the PC (#862).
         return Err((
             ErrorCode::Other(crate::proximity::PHONE_AWAY.into()),

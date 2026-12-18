@@ -121,6 +121,8 @@ struct RecordingPlatform {
     magnifier_unavailable: std::sync::atomic::AtomicBool,
     /// Optional error returned by `pointer_enter` (e.g. missing macOS Accessibility).
     pointer_enter_error: Mutex<Option<String>>,
+    /// Optional delay inside `pointer_leave`, in ms, to test leave/enter ordering.
+    pointer_leave_delay_ms: std::sync::atomic::AtomicU64,
     /// A stand-in for the phone's Keystore (ADR 0009): what it was asked, how
     /// it answers, and what it was told to forget.
     unlock_asks: Mutex<Vec<nectarlink_core::unlock::Ask>>,
@@ -437,6 +439,10 @@ impl Platform for RecordingPlatform {
         Some(nectarlink_core::PointerAt { x: 0.0, y: 600.0 })
     }
     fn pointer_leave(&self, _peer: &nectarlink_core::DeviceId) {
+        let delay = self.pointer_leave_delay_ms.load(std::sync::atomic::Ordering::Relaxed);
+        if delay > 0 {
+            std::thread::sleep(Duration::from_millis(delay));
+        }
         self.mirror_asks.lock().unwrap().push("pointer out".into());
     }
     fn app_manage_requested(
@@ -4254,6 +4260,61 @@ async fn pointer_enter_prompts_without_input_inject_and_reports_accessibility_re
     *mac.platform.pointer_enter_error.lock().unwrap() = None;
     let screen = sender.node.pointer_enter(mac_id, PointerEdge::Left, 0.5).await.unwrap();
     assert_eq!((screen.width, screen.height), (1080, 2400));
+}
+
+/// A desktop advertising `mirror.pointer` only takes another PC's mouse, never
+/// a phone's via the default-on `mirroring` toggle.
+#[tokio::test(flavor = "multi_thread")]
+async fn phone_cannot_use_pointer_control_on_desktop() {
+    use nectarlink_core::{PointerEdge, PointerMove};
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_CAPTURE]).await;
+    let mut mac = device_with(
+        "Mac",
+        DeviceKind::Laptop,
+        &[nectarlink_core::MIRROR_VIEW, nectarlink_core::MIRROR_POINTER],
+    )
+    .await;
+    pair_qr(&mut phone, &mut mac).await;
+    let (phone_id, mac_id) = (phone.node.device_id(), mac.node.device_id());
+
+    assert!(matches!(phone.node.pointer_enter(mac_id, PointerEdge::Left, 0.5).await, Err(Error::Denied)));
+    assert!(matches!(phone.node.pointer_where(mac_id).await, Err(Error::Denied)));
+    phone.node.pointer_move(mac_id, PointerMove { dx: 10, dy: 5, buttons: 1, wheel: 0 }).await.unwrap();
+    // Synchronize on a request/response round trip so any accepted move would have landed.
+    assert!(matches!(phone.node.pointer_where(mac_id).await, Err(Error::Denied)));
+    assert!(mac.platform.mirror_asks.lock().unwrap().is_empty());
+
+    // Even when remote_input is enabled for the phone's touchpad, desktop pointer.* stays desktop-only.
+    mac.node.set_device_toggle(phone_id, "remote_input", true).unwrap();
+    assert!(matches!(phone.node.pointer_enter(mac_id, PointerEdge::Left, 0.5).await, Err(Error::Denied)));
+    assert!(mac.platform.mirror_asks.lock().unwrap().is_empty());
+}
+
+/// `pointer.leave` is awaited on the receiver so a slow leave cannot clear a
+/// subsequent `pointer.enter` session.
+#[tokio::test(flavor = "multi_thread")]
+async fn pointer_leave_completes_before_following_pointer_enter() {
+    use nectarlink_core::PointerEdge;
+    let mut sender = device_with("Windows", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut mac = device_with(
+        "Mac",
+        DeviceKind::Laptop,
+        &[nectarlink_core::MIRROR_VIEW, nectarlink_core::MIRROR_POINTER],
+    )
+    .await;
+    pair_qr(&mut sender, &mut mac).await;
+    let (sender_id, mac_id) = (sender.node.device_id(), mac.node.device_id());
+    mac.node.set_device_toggle(sender_id, "remote_input", true).unwrap();
+
+    mac.platform.pointer_leave_delay_ms.store(60, std::sync::atomic::Ordering::Relaxed);
+    sender.node.pointer_enter(mac_id, PointerEdge::Left, 0.5).await.unwrap();
+    sender.node.pointer_leave(mac_id).await.unwrap();
+    sender.node.pointer_enter(mac_id, PointerEdge::Left, 0.25).await.unwrap();
+
+    assert_eq!(
+        *mac.platform.mirror_asks.lock().unwrap(),
+        vec!["pointer in Left 0.5", "pointer out", "pointer in Left 0.25"]
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
