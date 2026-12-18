@@ -215,10 +215,28 @@ impl StorageState {
         }
     }
 
-    pub fn note_save(&mut self, transfer: Transfer) {
+    pub fn begin_save(&mut self, transfer: Transfer) {
         let id = transfer.id.clone();
         if !self.saves.contains_key(&id) {
             self.save_order.push_front(id.clone());
+        }
+        self.saves.insert(id, transfer);
+    }
+
+    pub fn discard_save(&mut self, id: &str) {
+        if self.saves.remove(id).is_some() {
+            self.save_order.retain(|x| x != id);
+            self.finished_saves.retain(|x| x != id);
+        }
+    }
+
+    /// Updates a tracked save transfer. Returns `false` if the transfer was
+    /// already dropped by [`Self::forget_saves`] (e.g. peer unpaired while the
+    /// background save task was unwinding), preventing resurrection.
+    pub fn update_save(&mut self, transfer: Transfer) -> bool {
+        let id = transfer.id.clone();
+        if !self.saves.contains_key(&id) {
+            return false;
         }
         if transfer.state.is_finished() && !self.finished_saves.contains(&id) {
             self.finished_saves.push_back(id.clone());
@@ -230,6 +248,7 @@ impl StorageState {
             }
         }
         self.saves.insert(id, transfer);
+        true
     }
 
     pub fn saves(&self) -> Vec<Transfer> {
@@ -1259,9 +1278,28 @@ async fn wait_paused(pause_rx: &mut tokio::sync::watch::Receiver<bool>) {
     std::future::pending::<()>().await;
 }
 
+fn update_save_if_paired(state: &mut StorageState, transfer: Transfer, paired: bool) -> bool {
+    if !paired {
+        state.forget_saves(&transfer.device);
+        return false;
+    }
+    state.update_save(transfer)
+}
+
 fn emit_save(shared: &Shared, transfer: &Transfer) {
-    shared.storage.lock().unwrap_or_else(|e| e.into_inner()).note_save(transfer.clone());
-    shared.emit(NodeEvent::Transfer(transfer.clone()));
+    let paired = shared.store.is_paired(&transfer.device).unwrap_or(false);
+    let kept = update_save_if_paired(
+        &mut shared.storage.lock().unwrap_or_else(|e| e.into_inner()),
+        transfer.clone(),
+        paired,
+    );
+    if kept {
+        shared.emit(NodeEvent::Transfer(transfer.clone()));
+    }
+}
+
+fn save_resume_matches(meta: &StorageReadMeta, total: u64, initial_modified: i64, max_size: u64) -> bool {
+    meta.size <= max_size && meta.size == total && meta.modified == initial_modified
 }
 
 /// Starts copying `path` from a connected phone's shared storage into
@@ -1321,7 +1359,19 @@ pub(crate) async fn start_save(
         open_on_arrival: false,
         share_on_arrival: false,
     };
-    emit_save(shared, &transfer);
+    shared.storage.lock().unwrap_or_else(|e| e.into_inner()).begin_save(transfer.clone());
+    let paired = shared.store.is_paired(&peer).inspect_err(|_| {
+        let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
+        shared.storage.lock().unwrap_or_else(|e| e.into_inner()).discard_save(&transfer_id);
+        shared.unregister_transfer(&transfer_id);
+    })?;
+    if !paired || cancel.is_cancelled() {
+        let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
+        shared.storage.lock().unwrap_or_else(|e| e.into_inner()).discard_save(&transfer_id);
+        shared.unregister_transfer(&transfer_id);
+        return Err(Error::NotPaired);
+    }
+    shared.emit(NodeEvent::Transfer(transfer.clone()));
 
     let bg_shared = shared.clone();
     let bg_id = transfer_id.clone();
@@ -1366,6 +1416,7 @@ async fn run_save(
     mut pause_rx: tokio::sync::watch::Receiver<bool>,
 ) {
     let total = transfer.total;
+    let initial_modified = initial_meta.modified;
     let mut written = 0u64;
     let mut last_progress = Instant::now();
     let mut first = Some((initial_meta, initial_recv));
@@ -1441,7 +1492,7 @@ async fn run_save(
                         }
                         Err(e) => return Err(TransferState::Failed(TransferFailure::Other(e.to_string()))),
                     };
-                    if meta.size > max_size || meta.size != total {
+                    if !save_resume_matches(&meta, total, initial_modified, max_size) {
                         let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
                         return Err(TransferState::Failed(TransferFailure::Other(
                             "file changed while copying".into(),
@@ -1527,7 +1578,10 @@ async fn run_save(
 
     match outcome {
         Ok(()) => {
-            if cancel.is_cancelled() || shared.cancel.is_cancelled() {
+            if cancel.is_cancelled()
+                || shared.cancel.is_cancelled()
+                || !shared.store.is_paired(&peer).unwrap_or(false)
+            {
                 drop(writer);
                 transfer.done = written;
                 transfer.state = TransferState::Cancelled;
@@ -2393,5 +2447,87 @@ mod tests {
             writer.part.disarm();
         }
         assert!(finished.exists(), "disarmed part file is left alone");
+    }
+
+    #[test]
+    fn save_resume_rejects_modified_same_size_file() {
+        let same = StorageReadMeta { size: 4096, modified: 1_700_000_000_000, length: 2048 };
+        assert!(save_resume_matches(&same, 4096, 1_700_000_000_000, 10_000));
+
+        // Same size but newer mtime (in-place overwrite) must fail instead of stitching bytes.
+        let edited_same_size = StorageReadMeta { size: 4096, modified: 1_700_000_005_000, length: 2048 };
+        assert!(!save_resume_matches(&edited_same_size, 4096, 1_700_000_000_000, 10_000));
+
+        // Size mismatch or exceeding max_size must fail.
+        let grown = StorageReadMeta { size: 4097, modified: 1_700_000_000_000, length: 2049 };
+        assert!(!save_resume_matches(&grown, 4096, 1_700_000_000_000, 10_000));
+        assert!(!save_resume_matches(&same, 4096, 1_700_000_000_000, 2048));
+
+        // Platforms reporting 0 for modified still resume when unchanged.
+        let zero_mtime = StorageReadMeta { size: 512, modified: 0, length: 256 };
+        assert!(save_resume_matches(&zero_mtime, 512, 0, 1024));
+    }
+
+    #[test]
+    fn forgotten_save_is_not_resurrected_by_late_updates() {
+        let peer_a = DeviceId([1; 32]);
+        let peer_b = DeviceId([2; 32]);
+        let make = |id: &str, device: DeviceId, state: TransferState| Transfer {
+            id: id.into(),
+            device,
+            direction: Direction::Incoming,
+            names: vec!["report.pdf".into()],
+            files: 1,
+            total: 1024,
+            done: 0,
+            state,
+            recording: false,
+            markers: Vec::new(),
+            open_on_arrival: false,
+            share_on_arrival: false,
+        };
+
+        let mut state = StorageState::default();
+        state.begin_save(make("save-a", peer_a, TransferState::Running));
+        state.begin_save(make("save-b", peer_b, TransferState::Running));
+
+        let mut progress_a = make("save-a", peer_a, TransferState::Running);
+        progress_a.done = 512;
+        assert!(state.update_save(progress_a));
+        assert_eq!(state.save("save-a").unwrap().done, 512);
+
+        // Unpairing peer A removes its save; late Cancelled/Done updates from the
+        // unwinding run_save task must not resurrect it or emit further events.
+        state.forget_saves(&peer_a);
+        assert!(state.save("save-a").is_none());
+        assert!(!update_save_if_paired(&mut state, make("save-a", peer_a, TransferState::Cancelled), true));
+        assert!(!update_save_if_paired(
+            &mut state,
+            make("save-a", peer_a, TransferState::Done { saved: vec![] }),
+            false,
+        ));
+        assert!(state.save("save-a").is_none());
+        assert_eq!(state.saves().len(), 1);
+        assert_eq!(state.saves()[0].id, "save-b");
+
+        // Even before forget_saves runs, an update for a peer already removed from
+        // the store clears its saves and suppresses further transfer events.
+        let peer_c = DeviceId([3; 32]);
+        state.begin_save(make("save-c", peer_c, TransferState::Running));
+        assert!(!update_save_if_paired(&mut state, make("save-c", peer_c, TransferState::Cancelled), false));
+        assert!(state.save("save-c").is_none());
+
+        // Discarding an aborted start_save removes only that transfer.
+        state.begin_save(make("save-b-aborted", peer_b, TransferState::Running));
+        state.discard_save("save-b-aborted");
+        assert!(state.save("save-b-aborted").is_none());
+
+        // Peer B's active save continues updating normally.
+        assert!(update_save_if_paired(
+            &mut state,
+            make("save-b", peer_b, TransferState::Done { saved: vec![] }),
+            true,
+        ));
+        assert!(matches!(state.save("save-b").unwrap().state, TransferState::Done { .. }));
     }
 }
