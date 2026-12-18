@@ -171,6 +171,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Nectar Island works on Hyprland without layer-shell.** In the downloadable Linux packages the
+  Island opened as a normal tiled window, taking half the screen with Hyprland's blur, shadow and
+  border around it. NectarLink now asks Hyprland to float it, pin it to every workspace, drop that
+  decoration and keep it centered flush with the top of the screen, at every **Island size**.
 - **A cancelled transfer stays cancelled.** Cancelling a send from the phone to the PC no longer
   brings it back as a new transfer after the PC or the phone restarts, the same file isn't sent
   twice when you tap send again while it's still being prepared, and received videos keep their

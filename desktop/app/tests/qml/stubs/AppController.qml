@@ -96,6 +96,10 @@ QtObject {
     function cancelContinuityCamera() {}
     function triggerHighlight(target) { highlightTarget = target }
     property bool layerShellSupported: false
+    property bool onNiri: false
+    property bool onHyprland: false
+    property int placeIslandOnHyprlandCalls: 0
+    function placeIslandOnHyprland(title, width, height, edge, position) { placeIslandOnHyprlandCalls++ }
     property real laserX: 0
     property real laserY: 0
     property bool laserActive: false

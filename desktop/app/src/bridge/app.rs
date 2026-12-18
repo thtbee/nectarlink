@@ -139,6 +139,9 @@ pub mod qobject {
         #[qproperty(QString, wake_state)]
         /// Running under the Niri compositor, where an idle Island still takes clicks.
         #[qproperty(bool, on_niri)]
+        /// Running under Hyprland, which tiles a window that no layer-shell
+        /// places: the app floats and places Nectar Island itself.
+        #[qproperty(bool, on_hyprland)]
         /// Running on Wayland with wlr-layer-shell support compiled in, plugin
         /// present, and `zwlr_layer_shell_v1` advertised by the compositor.
         #[qproperty(bool, layer_shell_supported)]
@@ -320,6 +323,20 @@ pub mod qobject {
         /// while a full-screen app or game is in front.
         #[qinvokable]
         fn shelf_edge_sample(self: &AppController) -> QString;
+        /// Floats, pins and places Nectar Island's window at its edge of the
+        /// screen, `width` by `height` logical pixels, on Hyprland without
+        /// layer-shell. `title` is the window's title, `edge` is `"top"` or
+        /// `"bottom"` and `position` is `"left"`, `"center"` or `"right"`.
+        /// Nothing elsewhere.
+        #[qinvokable]
+        fn place_island_on_hyprland(
+            self: &AppController,
+            title: &QString,
+            width: i32,
+            height: i32,
+            edge: &QString,
+            position: &QString,
+        );
         /// Styles the Shelf window as an overlay: a layer-shell surface on Linux, a
         /// floating panel on macOS.
         #[qinvokable]
@@ -912,6 +929,7 @@ pub struct AppControllerRust {
     wake_adapter: QString,
     wake_state: QString,
     on_niri: bool,
+    on_hyprland: bool,
     layer_shell_supported: bool,
     current_page: QString,
     current_device: i32,
@@ -1517,6 +1535,8 @@ impl cxx_qt::Initialize for qobject::AppController {
     fn initialize(mut self: Pin<&mut Self>) {
         self.as_mut().set_version(QString::from(env!("CARGO_PKG_VERSION")));
         self.as_mut().set_on_niri(cfg!(target_os = "linux") && std::env::var_os("NIRI_SOCKET").is_some());
+        #[cfg(target_os = "linux")]
+        self.as_mut().set_on_hyprland(platform::hyprland::session());
         self.as_mut().set_layer_shell_supported(layer_shell_available());
         self.as_mut().set_notifications_paused(crate::notifications::paused());
         self.as_mut()
@@ -3813,6 +3833,28 @@ impl qobject::AppController {
             let json = compute_shelf_items_json(self.current_device);
             self.as_mut().set_shelf_items(QString::from(&json));
         }
+    }
+
+    pub fn place_island_on_hyprland(
+        &self,
+        title: &QString,
+        width: i32,
+        height: i32,
+        edge: &QString,
+        position: &QString,
+    ) {
+        #[cfg(target_os = "linux")]
+        if *self.on_hyprland() {
+            platform::hyprland::place_island(
+                title.to_string(),
+                width,
+                height,
+                edge.to_string(),
+                position.to_string(),
+            );
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = (title, width, height, edge, position);
     }
 
     pub fn style_shelf_window(&self) {
