@@ -11,6 +11,7 @@ pub mod autostart;
 pub mod ble_beacon;
 pub mod bluetooth_link;
 pub mod browser;
+pub mod bt_audio_sink;
 pub mod bt_hfp;
 pub mod clipboard;
 pub mod crash_note;

@@ -34,6 +34,7 @@ QtObject {
     property string seed: ""
     property string commandPaletteHotkey: ""
     property bool streamPcAudioToPhone: false
+    property bool bluetoothAudioSink: false
     property string mediaTime: "remaining"
     property bool exclusivePlayback: false
     property bool discordPresence: false

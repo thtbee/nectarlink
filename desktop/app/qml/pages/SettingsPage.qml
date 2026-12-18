@@ -3722,6 +3722,67 @@ Item {
                             }
                         }
 
+                        Divider { width: parent.width; visible: btAudioSinkRow.visible }
+                        // Windows Bluetooth A2DP sink: lets this PC act directly as a
+                        // Bluetooth speaker for a paired phone without Elevated or prompts.
+                        ListRow {
+                            id: btAudioSinkRow
+                            objectName: "btAudioSinkRow"
+                            readonly property string status: Preferences.bluetoothAudioSink ? AppController.btAudioSinkStatus : "off"
+                            readonly property bool canFix: status === "bt_off" || status === "not_paired"
+                            width: parent.width
+                            readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                            visible: !platformExcluded
+                            iconPath: StrokeIcons.bluetooth
+                            title: qsTr("Bluetooth speaker (A2DP)")
+                            description: qsTr("Use this PC directly as a Bluetooth speaker for a paired phone, without phone approval prompts or Developer options.")
+                            reason: status === "no_adapter" ? qsTr("This PC has no Bluetooth")
+                                : status === "bt_off" ? qsTr("Bluetooth is off on this PC")
+                                : status === "not_paired" ? qsTr("No phone is paired with this PC yet. Select Pair over Bluetooth and add your phone.")
+                                : status === "waiting" ? qsTr("Waiting for a paired phone to connect")
+                                : status === "connected" ? (AppController.btAudioSinkDevice.length > 0
+                                    ? qsTr("Connected to %1").arg(AppController.btAudioSinkDevice)
+                                    : qsTr("Connected over Bluetooth"))
+                                : ""
+                            reasonMuted: status === "waiting" || status === "connected"
+                            Row {
+                                spacing: 8
+                                Button {
+                                    objectName: "btAudioSinkFix"
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: btAudioSinkRow.canFix
+                                    variant: "tonal"
+                                    size: "sm"
+                                    text: btAudioSinkRow.status === "bt_off" ? qsTr("Turn on Bluetooth") : qsTr("Pair over Bluetooth")
+                                    onClicked: {
+                                        if (btAudioSinkRow.status === "bt_off")
+                                            AppController.turnOnBluetoothAudioSink()
+                                        else
+                                            AppController.pairOverBluetooth()
+                                    }
+                                }
+                                Toggle {
+                                    objectName: "btAudioSinkToggle"
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    label: qsTr("Bluetooth speaker (A2DP)")
+                                    checked: Preferences.bluetoothAudioSink
+                                    onToggled: function(v) {
+                                        Preferences.bluetoothAudioSink = v
+                                        if (v)
+                                            AppController.turnOnBluetoothAudioSink()
+                                    }
+                                }
+                                Connections {
+                                    target: Qt.application
+                                    enabled: Preferences.bluetoothAudioSink && btAudioSinkRow.visible
+                                    function onStateChanged() {
+                                        if (Qt.application.state === Qt.ApplicationActive)
+                                            AppController.recheckBluetoothAudioSink()
+                                    }
+                                }
+                            }
+                        }
+
                         Divider { width: parent.width }
 
                         // Phone as microphone: its sound plays into an output; a

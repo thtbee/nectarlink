@@ -19,6 +19,7 @@ mod battery;
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 mod bluetooth_link;
 mod bridge;
+mod bt_audio_sink;
 mod call_audio;
 mod call_audio_test;
 mod call_volume;
@@ -1189,6 +1190,7 @@ fn main() -> ExitCode {
     // Speakers muted for a phone when NectarLink last stopped come back (#1082).
     pc_mute::recover();
     pc_mute::set_wanted(settings.mute_while_watched);
+    bt_audio_sink::start();
     // And a volume lowered for a call goes back to where it was (#1090).
     call_volume::recover();
     settings.apply_runtime();

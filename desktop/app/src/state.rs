@@ -321,6 +321,8 @@ pub struct AppState {
     pub own_beacon: Option<nectarlink_core::PcBeacon>,
     /// Where the Bluetooth link stands, once its loop has looked (#313).
     pub bluetooth_link: Option<crate::bluetooth_link::LinkStatus>,
+    /// Where the Windows Bluetooth speaker (A2DP sink) stands.
+    pub bt_audio_sink: Option<crate::bt_audio_sink::SinkStatus>,
     /// Paired devices, in pairing order.
     pub devices: Vec<DeviceView>,
     pub discovered: Vec<DiscoveredDevice>,

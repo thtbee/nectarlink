@@ -2262,6 +2262,9 @@ pub struct Settings {
     /// PC audio to phone, Play on phone and Sound on phone (the phone still
     /// gets the sound). The name is from when only Play on phone did.
     pub mute_while_watched: bool,
+    /// Use this PC as a Bluetooth speaker (Windows A2DP sink) for a paired phone.
+    #[serde(default)]
+    pub bluetooth_audio_sink: bool,
     /// Outgoing PC screen share, with zero following the phone.
     pub pc_screen_resolution: i32,
     pub pc_screen_fps: i32,
@@ -2792,6 +2795,7 @@ impl Default for Settings {
             exclusive_playback: false,
             discord_presence: false,
             mute_while_watched: true,
+            bluetooth_audio_sink: false,
             pc_screen_resolution: 0,
             pc_screen_fps: 0,
             own_name: String::new(),
@@ -3074,6 +3078,7 @@ impl Settings {
         set_keep_popups_paused(self.keep_popups_paused);
         set_usb_debugging(self.usb_debugging);
         crate::platform::bluetooth_link::set_enabled(self.bluetooth_link);
+        crate::bt_audio_sink::set_enabled(self.bluetooth_audio_sink);
         crate::state::set_history_days(self.notification_history_days);
         set_notification_badge_all(self.notification_badge_all);
         set_mirror_quality(&self.mirror_quality);
@@ -3473,6 +3478,7 @@ mod tests {
             exclusive_playback: true,
             discord_presence: true,
             mute_while_watched: false,
+            bluetooth_audio_sink: true,
             pc_screen_resolution: 1080,
             pc_screen_fps: 60,
             own_name: "Study PC".into(),

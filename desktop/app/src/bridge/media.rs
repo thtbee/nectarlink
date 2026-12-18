@@ -367,12 +367,21 @@ impl qobject::MediaList {
     }
 
     pub fn set_phone_sound(&self, device: &QString, on: bool) {
+        if crate::bt_audio_sink::is_mode_enabled() {
+            crate::bt_audio_sink::set_active(on);
+            return;
+        }
         if let Some(device) = super::parse_device(device) {
             crate::phone_sound::set_on(device, on);
         }
     }
 
     pub fn phone_sound_state(&self, device: &QString) -> QString {
+        if crate::bt_audio_sink::is_mode_enabled() {
+            let name =
+                super::parse_device(device).and_then(|id| core_host::host().hub.read(|s| s.name_of(&id)));
+            return QString::from(crate::bt_audio_sink::phone_sound_state(name.as_deref()));
+        }
         QString::from(super::parse_device(device).map_or("off", |id| crate::phone_sound::state(&id)))
     }
 

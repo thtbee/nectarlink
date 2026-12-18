@@ -100,6 +100,11 @@ pub mod qobject {
         /// "bt_off", "not_paired", "ready", "waiting", "connected", or ""
         /// before it's known.
         #[qproperty(QString, bluetooth_link_status)]
+        /// Where the Windows Bluetooth speaker (A2DP sink) stands: "off",
+        /// "no_adapter", "bt_off", "not_paired", "waiting", "connected", or "".
+        #[qproperty(QString, bt_audio_sink_status, cxx_name = "btAudioSinkStatus")]
+        /// Connected phone's Bluetooth name while A2DP sink is connected ("" otherwise).
+        #[qproperty(QString, bt_audio_sink_device, cxx_name = "btAudioSinkDevice")]
         /// A newer version that's available ("" when none).
         #[qproperty(QString, update_version)]
         /// Checking for or installing an update.
@@ -440,6 +445,14 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "recheckBluetoothLink"]
         fn recheck_bluetooth_link(self: &AppController);
+        /// Bluetooth speaker (A2DP sink) turned on, or "Turn on Bluetooth".
+        #[qinvokable]
+        #[cxx_name = "turnOnBluetoothAudioSink"]
+        fn turn_on_bluetooth_audio_sink(self: &AppController);
+        /// Settings is back in front: the Bluetooth A2DP sink looks again.
+        #[qinvokable]
+        #[cxx_name = "recheckBluetoothAudioSink"]
+        fn recheck_bluetooth_audio_sink(self: &AppController);
         /// Shows phone `device_id`'s signal while Settings is open ("At the
         /// desk"); "" stops.
         #[qinvokable]
@@ -892,6 +905,8 @@ pub struct AppControllerRust {
     update_version: QString,
     pc_beacon: QString,
     bluetooth_link_status: QString,
+    bt_audio_sink_status: QString,
+    bt_audio_sink_device: QString,
     update_busy: bool,
     update_progress: f64,
     update_status: QString,
@@ -2429,6 +2444,12 @@ impl qobject::AppController {
         self.as_mut().set_pc_beacon(QString::from(pc_beacon));
         let bluetooth_link = hub.read(|s| s.bluetooth_link.map_or("", |b| b.as_str()));
         self.as_mut().set_bluetooth_link_status(QString::from(bluetooth_link));
+        let (sink_status, sink_device) = hub.read(|s| match s.bt_audio_sink.as_ref() {
+            Some(st) => (st.as_str(), st.device_name().to_owned()),
+            None => ("", String::new()),
+        });
+        self.as_mut().set_bt_audio_sink_status(QString::from(sink_status));
+        self.as_mut().set_bt_audio_sink_device(QString::from(&sink_device));
         let current_idx = *self.current_device();
         let (
             status,
@@ -2934,6 +2955,14 @@ impl qobject::AppController {
 
     pub fn recheck_bluetooth_link(&self) {
         crate::bluetooth_link::poke();
+    }
+
+    pub fn turn_on_bluetooth_audio_sink(&self) {
+        crate::bt_audio_sink::turn_on();
+    }
+
+    pub fn recheck_bluetooth_audio_sink(&self) {
+        crate::bt_audio_sink::poke();
     }
 
     pub fn ask_proximity_on_phone(&self, device_id: &QString) {

@@ -60,6 +60,7 @@ windows = { workspace = true, features = [
     "Foundation",
     "Foundation_Collections",
     "Media",
+    "Media_Audio",
     "Media_Control",
     "Media_Core",
     "Media_Playback",

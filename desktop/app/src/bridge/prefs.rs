@@ -115,6 +115,8 @@ pub mod qobject {
         /// Mute this PC while a phone plays its sound (#1082): Stream PC audio
         /// to phone, Play on phone or Sound on phone.
         #[qproperty(bool, mute_while_watched, cxx_name = "muteWhileWatched")]
+        /// Use this PC as a Bluetooth speaker (Windows A2DP sink).
+        #[qproperty(bool, bluetooth_audio_sink, cxx_name = "bluetoothAudioSink")]
         #[qproperty(i32, pc_screen_resolution)]
         #[qproperty(i32, pc_screen_fps, cxx_name = "pcScreenFps")]
         /// This PC's name on other devices, or "" for its hostname (#648).
@@ -814,6 +816,7 @@ pub struct PreferencesRust {
     exclusive_playback: bool,
     discord_presence: bool,
     mute_while_watched: bool,
+    bluetooth_audio_sink: bool,
     pc_screen_resolution: i32,
     pc_screen_fps: i32,
     own_name: QString,
@@ -1038,6 +1041,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_discord_presence(settings.discord_presence);
         crate::discord_presence::set_enabled(settings.discord_presence);
         self.as_mut().set_mute_while_watched(settings.mute_while_watched);
+        self.as_mut().set_bluetooth_audio_sink(settings.bluetooth_audio_sink);
+        crate::bt_audio_sink::set_enabled(settings.bluetooth_audio_sink);
         self.as_mut().set_pc_screen_resolution(crate::settings::sane_pc_screen_resolution(
             settings.pc_screen_resolution,
         ));
@@ -1451,6 +1456,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_mute_while_watched_changed(|p| {
                 crate::pc_mute::set_wanted(p.mute_while_watched);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_bluetooth_audio_sink_changed(|p| {
+                crate::bt_audio_sink::set_enabled(p.bluetooth_audio_sink);
                 p.save();
             })
             .release();
@@ -2962,6 +2973,7 @@ impl qobject::Preferences {
             exclusive_playback: p.exclusive_playback,
             discord_presence: p.discord_presence,
             mute_while_watched: p.mute_while_watched,
+            bluetooth_audio_sink: p.bluetooth_audio_sink,
             pc_screen_resolution: crate::settings::sane_pc_screen_resolution(p.pc_screen_resolution),
             pc_screen_fps: crate::settings::sane_pc_screen_fps(p.pc_screen_fps),
             own_name: String::from(&p.own_name).trim().to_owned(),

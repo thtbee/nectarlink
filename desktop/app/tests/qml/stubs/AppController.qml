@@ -343,6 +343,10 @@ QtObject {
     function openWhatsNew() {}
     property string pcBeacon: ""
     property string bluetoothLinkStatus: ""
+    property string btAudioSinkStatus: ""
+    property string btAudioSinkDevice: ""
+    function turnOnBluetoothAudioSink() {}
+    function recheckBluetoothAudioSink() {}
     function pinClipboardHistory(id, pinned) {}
     function readLog(filter) { return "" }
     function refreshDataRetention() {}
