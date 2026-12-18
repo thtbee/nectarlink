@@ -41,16 +41,36 @@ Window {
     // its size, so the OS reports the position; refreshed when the work area, scale or screens change.
     property var workArea: AppController.workArea()
     readonly property int workAreaKey: availW * 100000 + availH
+    // Windows can still return the old SPI_GETWORKAREA right as Qt signals a
+    // display change, so re-read once the change settles (#1572).
+    property int workAreaSettleMs: 300
     function refreshWorkArea() {
         workArea = AppController.workArea()
     }
-    onWorkAreaKeyChanged: refreshWorkArea()
+    function scheduleWorkAreaRefresh() {
+        refreshWorkArea()
+        if (islandReady && anchoredPosition)
+            workAreaSettleTimer.restart()
+    }
+    Timer {
+        id: workAreaSettleTimer
+        interval: islandWin.workAreaSettleMs
+        repeat: false
+        onTriggered: {
+            if (!islandWin.anchoredPosition)
+                return
+            islandWin.refreshWorkArea()
+            islandWin.driftRetries = 0
+            islandWin.restorePosition()
+        }
+    }
+    onWorkAreaKeyChanged: scheduleWorkAreaRefresh()
     // workArea comes from the primary monitor (SPI_GETWORKAREA on Windows), so divide by
     // the primary screen's DPR rather than whichever screen Qt momentarily reports (#1507).
     readonly property real dpr: primaryScreen && primaryScreen.devicePixelRatio > 0
         ? primaryScreen.devicePixelRatio
         : (Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1)
-    onDprChanged: refreshWorkArea()
+    onDprChanged: scheduleWorkAreaRefresh()
     readonly property real fallbackX: primaryScreen ? primaryScreen.virtualX : Screen.virtualX
     readonly property real fallbackY: primaryScreen ? primaryScreen.virtualY : Screen.virtualY
     readonly property real areaX: workArea && workArea.width ? workArea.x / dpr : fallbackX
@@ -1253,7 +1273,7 @@ Window {
     onScreenChanged: {
         if (!islandReady)
             return
-        refreshWorkArea()
+        scheduleWorkAreaRefresh()
         if (anchoredPosition) {
             driftRetries = 0
             Qt.callLater(restorePosition)
@@ -1264,7 +1284,7 @@ Window {
         function onScreensChanged() {
             if (!islandWin.islandReady)
                 return
-            islandWin.refreshWorkArea()
+            islandWin.scheduleWorkAreaRefresh()
             if (islandWin.anchoredPosition) {
                 islandWin.driftRetries = 0
                 Qt.callLater(islandWin.restorePosition)

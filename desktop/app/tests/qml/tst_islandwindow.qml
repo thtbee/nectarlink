@@ -114,6 +114,7 @@ Item {
             Preferences.nectarIslandSmall = false
             island.briefMs = 5000
             island.briefShown = false
+            island.workAreaSettleMs = 300
             AppController.workAreaForTest = null
             island.workArea = AppController.workArea()
             AppController.islandAwareForTest = false
@@ -2263,6 +2264,61 @@ Item {
             } finally {
                 AppController.workAreaForTest = null
                 island.refreshWorkArea()
+            }
+        }
+
+        // #1572: Windows can return the old work area right as a resolution change
+        // fires; the settle timer re-reads it and re-centres the anchored Island.
+        function test_work_area_settle_recentres_after_stale_first_read() {
+            if (island.onWayland)
+                skip("Wayland lets the user drag the Island")
+            const dpr = island.dpr
+            const oldArea = { x: 0, y: 0, width: Math.round(1920 * dpr), height: Math.round(1040 * dpr) }
+            const newArea = { x: 0, y: 0, width: Math.round(1280 * dpr), height: Math.round(680 * dpr) }
+            const oldCenterX = Math.round((oldArea.width / dpr - island.width) / 2)
+            const newCenterX = Math.round((newArea.width / dpr - island.width) / 2)
+            AppController.workAreaForTest = oldArea
+            island.refreshWorkArea()
+            island.workAreaSettleMs = 60
+            player("phone", "spotify", "Song")
+            island.recomputeMedia()
+            try {
+                tryVerify(() => island.visible)
+                compare(island.targetX, oldCenterX)
+                tryCompare(island, "x", oldCenterX, 1000)
+
+                // First read during the trigger still sees the stale rect.
+                island.scheduleWorkAreaRefresh()
+                compare(island.targetX, oldCenterX, "first read still sees stale work area")
+
+                // OS updates the work area before the settle timer fires.
+                AppController.workAreaForTest = newArea
+                tryCompare(island, "targetX", newCenterX, 1000)
+                tryCompare(island, "x", newCenterX, 1000)
+                tryCompare(island, "y", 8, 1000)
+
+                // Also re-asserts position after settle when drift retries were exhausted
+                // and the work area itself did not change on the second read.
+                island.driftRetries = 4
+                island.setX(12)
+                island.scheduleWorkAreaRefresh()
+                tryCompare(island, "x", newCenterX, 1000)
+                tryCompare(island, "y", 8, 1000)
+
+                // Menu-bar mode is not anchored and does not schedule the settle refresh.
+                inTheMenuBar()
+                verify(!island.anchoredPosition)
+                island.scheduleWorkAreaRefresh()
+                AppController.workAreaForTest = oldArea
+                wait(island.workAreaSettleMs * 2)
+                compare(island.workArea.width, newArea.width)
+            } finally {
+                island.onMac = false
+                Preferences.nectarIsland = true
+                island.workAreaSettleMs = 300
+                AppController.workAreaForTest = null
+                island.refreshWorkArea()
+                island.driftRetries = 0
             }
         }
     }

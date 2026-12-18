@@ -179,6 +179,11 @@ change things that need a step from you, and its notes say so.
 - **Answers to a problem report you sent keep reaching the app.** The app followed only your five
   newest reports, so sending more could drop one we were still answering. A report that's being
   answered now stays followed, up to ten in all, for 30 days after the last answer (#1455).
+- **Nectar Island stays centred after a screen size change.** On Windows, changing the screen
+  resolution while Nectar Island was showing could leave it off-centre until you turned it off and
+  on again. It now checks the screen size again once the change settles and moves back into place.
+  Thanks to [@franmartosr](https://github.com/franmartosr)
+  ([#1572](https://github.com/thtbee/nectarlink/issues/1572)).
 - **Agents can copy big phone files to the PC.** `storage.save` now returns a transfer to follow
   instead of waiting, so large files no longer stop at the 60-second action limit.
 - **The phone app no longer stops responding when mobile signal changes on some phones.** It
