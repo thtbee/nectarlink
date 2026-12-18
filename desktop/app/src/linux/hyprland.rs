@@ -77,17 +77,21 @@ fn is_address(address: &str) -> bool {
 }
 
 /// Monitor `id`, from `hyprctl -j monitors`; sizes are divided by the scale to be logical.
+/// Hyprland reports the output's mode, not turned by its `transform`: a quarter turn
+/// (90 or 270 degrees, flipped or not: 1, 3, 5, 7) swaps width and height.
 pub(crate) fn find_monitor(monitors_json: &str, id: i64) -> Option<Monitor> {
     let monitors: Value = serde_json::from_str(monitors_json).ok()?;
     let m = monitors.as_array()?.iter().find(|m| m["id"].as_i64() == Some(id))?;
     let scale = m["scale"].as_f64().filter(|s| *s > 0.0).unwrap_or(1.0);
     let logical = |key: &str| (m[key].as_f64().unwrap_or(0.0) / scale).round() as i32;
     let reserved = |i: usize| m["reserved"][i].as_i64().unwrap_or(0) as i32;
+    let turned = matches!(m["transform"].as_i64(), Some(1 | 3 | 5 | 7));
+    let (width, height) = if turned { ("height", "width") } else { ("width", "height") };
     Some(Monitor {
         x: m["x"].as_i64()? as i32,
         y: m["y"].as_i64()? as i32,
-        width: logical("width"),
-        height: logical("height"),
+        width: logical(width),
+        height: logical(height),
         reserved: [reserved(0), reserved(1), reserved(2), reserved(3)],
     })
 }
@@ -273,7 +277,9 @@ mod tests {
 
     const MONITORS: &str = r#"[
         {"id":0,"name":"eDP-1","width":1920,"height":1080,"x":0,"y":0,"scale":1.0,"reserved":[60,10,10,10]},
-        {"id":1,"name":"DP-1","width":3840,"height":2160,"x":1920,"y":-200,"scale":2.0,"reserved":[0,30,0,0]}
+        {"id":1,"name":"DP-1","width":3840,"height":2160,"x":1920,"y":-200,"scale":2.0,"reserved":[0,30,0,0]},
+        {"id":2,"name":"DP-2","width":1920,"height":1080,"x":0,"y":1080,"scale":1.0,"transform":3,"reserved":[0,0,0,0]},
+        {"id":3,"name":"DP-3","width":1920,"height":1080,"x":0,"y":0,"scale":1.0,"transform":2,"reserved":[0,0,0,0]}
     ]"#;
 
     #[test]
@@ -312,6 +318,21 @@ mod tests {
         let scaled = find_monitor(MONITORS, 1).unwrap();
         assert_eq!((scaled.x, scaled.y, scaled.width, scaled.height), (1920, -200, 1920, 1080));
         assert_eq!(find_monitor(MONITORS, 7), None);
+    }
+
+    #[test]
+    fn a_monitor_turned_a_quarter_is_taller_than_it_is_wide() {
+        // Portrait: Hyprland reports the 1920x1080 mode, the output is 1080x1920.
+        let portrait = find_monitor(MONITORS, 2).unwrap();
+        assert_eq!((portrait.width, portrait.height), (1080, 1920));
+        // Centered on the 1080-wide output, and on it.
+        let (x, _) = target(portrait, 400, 104, "top", "center");
+        assert_eq!(x, (1080 - 400) / 2);
+        let (x, _) = target(portrait, 400, 104, "top", "right");
+        assert!(x + 400 <= 1080);
+        // Turned half a way round, or not at all, keeps the mode's own size.
+        let upside_down = find_monitor(MONITORS, 3).unwrap();
+        assert_eq!((upside_down.width, upside_down.height), (1920, 1080));
     }
 
     #[test]
