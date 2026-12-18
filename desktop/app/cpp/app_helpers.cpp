@@ -2655,6 +2655,16 @@ rust::String linux_media_tray_wait_action(uint32_t timeout_ms)
     return rust::String();
 }
 
+void linux_media_tray_push_action(rust::Str action)
+{
+#ifdef __linux__
+    const std::string text(action.data(), action.size());
+    pushMediaTrayAction(text.c_str());
+#else
+    (void)action;
+#endif
+}
+
 bool linux_work_area(int32_t &x, int32_t &y, int32_t &w, int32_t &h)
 {
 #ifdef __linux__

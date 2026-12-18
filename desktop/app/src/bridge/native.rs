@@ -235,6 +235,11 @@ pub mod ffi {
         #[allow(dead_code)]
         fn linux_media_tray_wait_action(timeout_ms: u32) -> String;
 
+        /// Queues a click or menu pick for `linux_media_tray_wait_action`, from
+        /// the media tray item that isn't Qt's (`linux/media_sni.rs`).
+        #[allow(dead_code)]
+        fn linux_media_tray_push_action(action: &str);
+
         #[allow(dead_code)]
         fn linux_work_area(x: &mut i32, y: &mut i32, w: &mut i32, h: &mut i32) -> bool;
 
