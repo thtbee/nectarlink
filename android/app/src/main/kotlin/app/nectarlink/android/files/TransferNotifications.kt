@@ -41,7 +41,7 @@ internal object TransferNotifications {
     const val EXTRA_ID = "transfer"
 
     fun createChannels(context: Context) {
-        val manager = context.getSystemService(NotificationManager::class.java)
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_PROGRESS, context.getString(R.string.channel_transfers), NotificationManager.IMPORTANCE_LOW),
         )
@@ -121,6 +121,10 @@ internal object TransferNotifications {
 
     private val lastPosted = java.util.concurrent.ConcurrentHashMap<String, Posted>()
 
+    internal fun clearLastPostedForTest() {
+        lastPosted.clear()
+    }
+
     private fun idOf(transfer: Transfer) = transfer.id.hashCode()
 
     private fun title(context: Context, transfer: Transfer): String = transferTitle(context.resources, transfer)
@@ -128,11 +132,12 @@ internal object TransferNotifications {
     /** Shows or updates a running transfer, or removes it once it ended. */
     fun update(context: Context, transfer: Transfer, pcName: String) {
         if (!allowed(context)) return
-        val manager = NotificationManagerCompat.from(context)
         val status = transfer.status
         if (status !is TransferStatus.Running && status !is TransferStatus.Waiting && status !is TransferStatus.Paused) {
             lastPosted.remove(transfer.id)
-            manager.cancel(idOf(transfer))
+            if (context.getSystemService(NotificationManager::class.java) != null) {
+                runCatching { NotificationManagerCompat.from(context).cancel(idOf(transfer)) }
+            }
             if (status is TransferStatus.Failed) failed(context, transfer, pcName)
             if (status is TransferStatus.Done && transfer.direction == TransferDirection.OUTGOING && !transfer.recording) {
                 sent(context, transfer, pcName)
@@ -386,7 +391,9 @@ internal object TransferNotifications {
         ) {
             return
         }
-        NotificationManagerCompat.from(context).notify(id, notification)
+        if (context.getSystemService(NotificationManager::class.java) == null) return
+        createChannels(context)
+        runCatching { NotificationManagerCompat.from(context).notify(id, notification) }
     }
 
     /** "Cancel" on a progress notification. */

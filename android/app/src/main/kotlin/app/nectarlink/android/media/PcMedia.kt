@@ -536,12 +536,14 @@ class PcMedia(
     )
 
     /** Posts the notification; false when it can't be. */
-    private fun post(notification: Notification): Boolean {
+    internal fun post(notification: Notification): Boolean {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             return false
         }
         return runCatching {
-            context.getSystemService(NotificationManager::class.java).notify(NOTIFICATION_TAG, NOTIFICATION_ID, notification)
+            createChannel(context)
+            val manager = context.getSystemService(NotificationManager::class.java) ?: return false
+            manager.notify(NOTIFICATION_TAG, NOTIFICATION_ID, notification)
         }.isSuccess
     }
 
@@ -586,7 +588,7 @@ class PcMedia(
     }
 
     companion object {
-        private const val CHANNEL = "pc_media"
+        internal const val CHANNEL = "pc_media"
         private const val NOTIFICATION_TAG = "pc_media"
         private const val NOTIFICATION_ID = 1
         const val EXTRA_ACTION = "action"
@@ -696,7 +698,7 @@ class PcMedia(
         }
 
         fun createChannel(context: Context) {
-            context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+            context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
                 NotificationChannel(CHANNEL, context.getString(R.string.channel_pc_media), NotificationManager.IMPORTANCE_LOW)
                     .apply { setShowBadge(false) },
             )

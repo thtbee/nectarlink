@@ -97,7 +97,10 @@ object LinkNotifications {
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
-        return runCatching { NotificationManagerCompat.from(context).notify(TAG, url.hashCode(), notification) }.isSuccess
+        return runCatching {
+            createChannel(context)
+            NotificationManagerCompat.from(context).notify(TAG, url.hashCode(), notification)
+        }.isSuccess
     }
 
     private fun appInForeground(): Boolean =
@@ -208,6 +211,7 @@ object LinkNotifications {
                     .build()
             },
             notify = { notification ->
+                createChannel(context)
                 NotificationManagerCompat.from(context).notify(CLIP_TAG, CLIP_NOTIFICATION_ID, notification)
             },
         )
@@ -242,6 +246,7 @@ object LinkNotifications {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
         return runCatching {
+            createChannel(context)
             NotificationManagerCompat.from(context).notify(CLIP_LARGE_TAG, CLIP_LARGE_NOTIFICATION_ID, notification)
         }.isSuccess
     }

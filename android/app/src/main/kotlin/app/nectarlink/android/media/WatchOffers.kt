@@ -61,6 +61,7 @@ object WatchOffers {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
         val shown = runCatching {
+            LinkNotifications.createChannel(context)
             NotificationManagerCompat.from(context).notify(TAG, pcId.hashCode(), notification)
         }.isSuccess
         return shown || opened
