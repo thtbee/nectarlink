@@ -755,27 +755,25 @@ class SignalMonitor(private val context: Context, private val onChange: (SignalS
                     }
                 }
 
-                if (hasPhoneStatePermission()) {
-                    val dispCb = object : TelephonyCallback(), TelephonyCallback.DisplayInfoListener {
-                        override fun onDisplayInfoChanged(telephonyDisplayInfo: TelephonyDisplayInfo) {
-                            onDisplayInfoUpdate(
-                                networkType = telephonyDisplayInfo.networkType,
-                                overrideType = telephonyDisplayInfo.overrideNetworkType,
-                            )
+                val dispCb = object : TelephonyCallback(), TelephonyCallback.DisplayInfoListener {
+                    override fun onDisplayInfoChanged(telephonyDisplayInfo: TelephonyDisplayInfo) {
+                        onDisplayInfoUpdate(
+                            networkType = telephonyDisplayInfo.networkType,
+                            overrideType = telephonyDisplayInfo.overrideNetworkType,
+                        )
+                    }
+                }
+                if (runCatching { tm.registerTelephonyCallback(context.mainExecutor, dispCb) }.isSuccess) {
+                    val stillRunning = synchronized(stateLock) {
+                        if (running) {
+                            displayInfoCallback = dispCb
+                            true
+                        } else {
+                            false
                         }
                     }
-                    if (runCatching { tm.registerTelephonyCallback(context.mainExecutor, dispCb) }.isSuccess) {
-                        val stillRunning = synchronized(stateLock) {
-                            if (running) {
-                                displayInfoCallback = dispCb
-                                true
-                            } else {
-                                false
-                            }
-                        }
-                        if (!stillRunning) {
-                            runCatching { tm.unregisterTelephonyCallback(dispCb) }
-                        }
+                    if (!stillRunning) {
+                        runCatching { tm.unregisterTelephonyCallback(dispCb) }
                     }
                 }
             }
@@ -841,7 +839,6 @@ class SignalMonitor(private val context: Context, private val onChange: (SignalS
             signalCallback = null
             displayInfoCallback = null
             phoneStateListener = null
-            current = SignalSnapshot()
             cellBars = null
             signalCellType = null
             overrideNetworkType = 0
