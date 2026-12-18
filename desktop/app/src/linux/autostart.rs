@@ -175,6 +175,10 @@ fn write_if_changed(path: &Path, text: &str) -> io::Result<bool> {
     }
     let tmp = target.with_extension("nectarlink-tmp");
     fs::write(&tmp, text)?;
+    // The file keeps its permissions: a private config stays private.
+    if let Ok(meta) = fs::metadata(&target) {
+        let _ = fs::set_permissions(&tmp, meta.permissions());
+    }
     fs::rename(&tmp, &target)?;
     Ok(true)
 }
@@ -481,6 +485,18 @@ mod tests {
         assert!(link.is_symlink());
         assert_eq!(fs::read_to_string(repo.join("config")).unwrap(), "y\n");
         assert!(!write_if_changed(&link, "y\n").unwrap());
+    }
+
+    #[test]
+    fn a_private_config_stays_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("config");
+        fs::write(&file, "x\n").unwrap();
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o600)).unwrap();
+
+        assert!(write_if_changed(&file, "y\n").unwrap());
+        assert_eq!(fs::metadata(&file).unwrap().permissions().mode() & 0o777, 0o600);
     }
 
     #[test]
