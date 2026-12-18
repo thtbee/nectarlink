@@ -34,6 +34,12 @@ pub const MAX_QUEUE_ACTIVE_ITEMS: usize = 200;
 pub const MAX_QUEUE_ACTIVE_BYTES: u64 = 10 * 1024 * 1024 * 1024;
 /// Maximum size in bytes of a single queued clipboard image (`payload_blob`) (50 MiB).
 pub const MAX_QUEUE_CLIPBOARD_IMAGE_BYTES: usize = 50 * 1024 * 1024;
+/// How long cancelled transfer IDs are remembered on disk so a reconnect or
+/// restart never revives a cancelled transfer (30 days; queued file sends expire
+/// after 7 days and partial downloads after 1 hour).
+pub const CANCELLED_TRANSFER_RETENTION_SECS: i64 = 30 * 24 * 60 * 60;
+/// Cap on persisted cancelled transfer records to keep the table bounded.
+const MAX_CANCELLED_TRANSFERS: usize = 4096;
 
 /// How long clipboard items keep trying to send to offline devices (#1300).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -784,6 +790,21 @@ const MIGRATIONS: &[&str] = &[
         user TEXT NOT NULL,
         UNIQUE (peer, kind, user)
     ) STRICT;",
+    // v13: transfer IDs cancelled by either side, persisted across restarts and
+    // reconnects so a lost `files.cancel` or late `files.offer` never restarts
+    // a cancelled transfer. `notify_peer = 1` marks locally initiated cancels
+    // that still need to be sent when the peer next connects.
+    "CREATE TABLE IF NOT EXISTS cancelled_transfers (
+        peer_id      TEXT NOT NULL,
+        transfer_id  TEXT NOT NULL,
+        cancelled_at INTEGER NOT NULL,
+        notify_peer  INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (peer_id, transfer_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_cancelled_transfers_time
+        ON cancelled_transfers(cancelled_at ASC);
+    CREATE INDEX IF NOT EXISTS idx_cancelled_transfers_notify
+        ON cancelled_transfers(peer_id, notify_peer) WHERE notify_peer != 0;",
 ];
 
 /// A pending forget of Windows unlock keys (`unlock.forget`).
@@ -1574,6 +1595,7 @@ impl Store {
     pub fn remove_peer(&self, id: &DeviceId) -> Result<bool> {
         let peer_str = id.to_string();
         self.with(|c| {
+            let _ = c.execute("DELETE FROM cancelled_transfers WHERE peer_id = ?1", [&peer_str]);
             let _ = c.execute("DELETE FROM chat_messages WHERE peer = ?1", [&peer_str]);
             let _ = c.execute("DELETE FROM chat_threads WHERE peer = ?1", [&peer_str]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)]);
@@ -1601,6 +1623,7 @@ impl Store {
                     .collect::<rusqlite::Result<Vec<_>>>()?
             };
             tx.execute("DELETE FROM send_queue WHERE peer_id = ?1", [&peer_str])?;
+            tx.execute("DELETE FROM cancelled_transfers WHERE peer_id = ?1", [&peer_str])?;
             tx.execute("DELETE FROM chat_messages WHERE peer = ?1", [&peer_str])?;
             tx.execute("DELETE FROM chat_threads WHERE peer = ?1", [&peer_str])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)])?;
@@ -2350,6 +2373,137 @@ impl Store {
         })
     }
 
+    // ---- Persisted Cancelled Transfers ----
+
+    /// Persists that `(peer, transfer_id)` was cancelled so neither a restart nor
+    /// a reconnect can resume or accept it again. `notify_peer` is `true` for
+    /// locally initiated cancels that should be sent to `peer` if offline.
+    pub fn record_cancelled_transfer(
+        &self,
+        peer: &DeviceId,
+        transfer_id: &str,
+        now_unix: i64,
+        notify_peer: bool,
+    ) -> Result<()> {
+        if transfer_id.is_empty() {
+            return Ok(());
+        }
+        let peer_str = peer.to_string();
+        let notify = i64::from(notify_peer);
+        self.with(|c| {
+            c.execute(
+                "INSERT INTO cancelled_transfers (peer_id, transfer_id, cancelled_at, notify_peer)
+                 VALUES (?1, ?2, ?3, ?4)
+                 ON CONFLICT(peer_id, transfer_id) DO UPDATE SET
+                    cancelled_at = MAX(cancelled_at, excluded.cancelled_at),
+                    notify_peer = excluded.notify_peer",
+                params![peer_str, transfer_id, now_unix, notify],
+            )?;
+            Ok(())
+        })
+    }
+
+    /// Returns whether `(peer, transfer_id)` was persisted as cancelled.
+    #[cfg(test)]
+    pub fn is_transfer_cancelled(&self, peer: &DeviceId, transfer_id: &str) -> Result<bool> {
+        let peer_str = peer.to_string();
+        self.with(|c| {
+            let found: Option<i64> = c
+                .query_row(
+                    "SELECT 1 FROM cancelled_transfers WHERE peer_id = ?1 AND transfer_id = ?2",
+                    params![peer_str, transfer_id],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            Ok(found.is_some())
+        })
+    }
+
+    /// Lists all persisted cancelled `(peer, transfer_id)` pairs (loaded on node start).
+    pub fn list_cancelled_transfers(&self) -> Result<Vec<(DeviceId, String)>> {
+        self.with(|c| {
+            let mut stmt = c.prepare_cached("SELECT peer_id, transfer_id FROM cancelled_transfers")?;
+            let rows = stmt
+                .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            let mut out = Vec::with_capacity(rows.len());
+            for (peer_str, transfer_id) in rows {
+                if let Ok(peer) = peer_str.parse::<DeviceId>() {
+                    out.push((peer, transfer_id));
+                }
+            }
+            Ok(out)
+        })
+    }
+
+    /// Lists transfer IDs cancelled locally for `peer` whose `files.cancel` has
+    /// not yet been sent on a live connection.
+    pub fn pending_cancel_notifications(&self, peer: &DeviceId) -> Result<Vec<String>> {
+        let peer_str = peer.to_string();
+        self.with(|c| {
+            let mut stmt = c.prepare_cached(
+                "SELECT transfer_id FROM cancelled_transfers
+                 WHERE peer_id = ?1 AND notify_peer != 0
+                 ORDER BY cancelled_at ASC",
+            )?;
+            let mapped = stmt.query_map([&peer_str], |r| r.get(0))?;
+            mapped.collect::<rusqlite::Result<Vec<String>>>()
+        })
+    }
+
+    /// Marks `files.cancel` for `(peer, transfer_id)` as delivered to `peer`.
+    pub fn clear_cancel_notification(&self, peer: &DeviceId, transfer_id: &str) -> Result<bool> {
+        let peer_str = peer.to_string();
+        self.with(|c| {
+            c.execute(
+                "UPDATE cancelled_transfers
+                 SET notify_peer = 0
+                 WHERE peer_id = ?1 AND transfer_id = ?2 AND notify_peer != 0",
+                params![peer_str, transfer_id],
+            )
+            .map(|n| n > 0)
+        })
+    }
+
+    /// Drops cancelled transfer records older than `cutoff_unix` and caps the table size.
+    pub fn prune_cancelled_transfers(&self, cutoff_unix: i64) -> Result<usize> {
+        self.with(|c| {
+            let mut removed =
+                c.execute("DELETE FROM cancelled_transfers WHERE cancelled_at < ?1", [cutoff_unix])?;
+            let count: i64 = c.query_row("SELECT COUNT(*) FROM cancelled_transfers", [], |r| r.get(0))?;
+            let count_usize = usize::try_from(count.max(0)).unwrap_or(0);
+            if count_usize > MAX_CANCELLED_TRANSFERS {
+                let excess = (count_usize - MAX_CANCELLED_TRANSFERS) as i64;
+                removed += c.execute(
+                    "DELETE FROM cancelled_transfers
+                     WHERE rowid IN (
+                         SELECT rowid FROM cancelled_transfers
+                         ORDER BY cancelled_at ASC
+                         LIMIT ?1
+                     )",
+                    [excess],
+                )?;
+            }
+            Ok(removed)
+        })
+    }
+
+    /// Reassigns persisted cancelled transfer records when deduplicating a re-paired device.
+    pub fn reassign_cancelled_transfers_peer(&self, from: &DeviceId, to: &DeviceId) -> Result<usize> {
+        let from_str = from.to_string();
+        let to_str = to.to_string();
+        self.with(|c| {
+            let tx = c.unchecked_transaction()?;
+            let moved = tx.execute(
+                "UPDATE OR IGNORE cancelled_transfers SET peer_id = ?1 WHERE peer_id = ?2",
+                params![to_str, from_str],
+            )?;
+            tx.execute("DELETE FROM cancelled_transfers WHERE peer_id = ?1", [&from_str])?;
+            tx.commit()?;
+            Ok(moved)
+        })
+    }
+
     /// Checks whether adding one active item that stages `staged_bytes` fits
     /// within [`MAX_QUEUE_ACTIVE_ITEMS`] and [`MAX_QUEUE_ACTIVE_BYTES`].
     /// Returns the remaining staging byte budget on success, or records and
@@ -2429,6 +2583,35 @@ impl Store {
         now_ms: i64,
         custom_expires_at: Option<i64>,
     ) -> Result<QueueItem> {
+        self.enqueue_send_item_inner(id, peer, payload, payload_blob, now_ms, custom_expires_at, false)
+            .map(|(item, _)| item)
+    }
+
+    /// Enqueues an outgoing file item unless an identical active (`waiting` or
+    /// `sending`) item for the same `peer` is already queued; returns
+    /// `(item, true)` when newly inserted or `(existing, false)` when matched.
+    pub fn enqueue_send_item_or_existing(
+        &self,
+        id: &str,
+        peer: &DeviceId,
+        payload: &QueuePayload,
+        payload_blob: Option<&[u8]>,
+        now_ms: i64,
+    ) -> Result<(QueueItem, bool)> {
+        self.enqueue_send_item_inner(id, peer, payload, payload_blob, now_ms, None, true)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn enqueue_send_item_inner(
+        &self,
+        id: &str,
+        peer: &DeviceId,
+        payload: &QueuePayload,
+        payload_blob: Option<&[u8]>,
+        now_ms: i64,
+        custom_expires_at: Option<i64>,
+        dedupe_active_files: bool,
+    ) -> Result<(QueueItem, bool)> {
         let kind = payload.kind();
         if kind == QueueKind::ClipboardImage {
             let blob_len = payload_blob.map_or(0, <[u8]>::len);
@@ -2536,24 +2719,51 @@ impl Store {
                     ],
                 )?;
                 tx.commit()?;
-                return Ok(QueueItem {
-                    id: id.to_owned(),
-                    seq: new_seq,
-                    peer: *peer,
-                    peer_name,
-                    kind,
-                    status: QueueStatus::Waiting,
-                    created_at: now_ms,
-                    expires_at,
-                    attempts: 0,
-                    title,
-                    detail,
-                    bytes_total,
-                    bytes_done: 0,
-                    files_total: 0,
-                    files_done: 0,
-                    files: Vec::new(),
-                });
+                return Ok((
+                    QueueItem {
+                        id: id.to_owned(),
+                        seq: new_seq,
+                        peer: *peer,
+                        peer_name,
+                        kind,
+                        status: QueueStatus::Waiting,
+                        created_at: now_ms,
+                        expires_at,
+                        attempts: 0,
+                        title,
+                        detail,
+                        bytes_total,
+                        bytes_done: 0,
+                        files_total: 0,
+                        files_done: 0,
+                        files: Vec::new(),
+                    },
+                    true,
+                ));
+            }
+        }
+
+        if dedupe_active_files && kind.is_file_based() {
+            let active_rows: Vec<RawQueueRow> = {
+                let mut stmt = tx.prepare_cached(&format!(
+                    "{SELECT_SEND_QUEUE}
+                     WHERE peer_id = ?1 AND kind = ?2 AND status IN ('waiting', 'sending')
+                       AND NOT EXISTS (
+                           SELECT 1 FROM cancelled_transfers ct
+                           WHERE ct.peer_id = send_queue.peer_id AND ct.transfer_id = send_queue.id
+                       )
+                     ORDER BY seq ASC"
+                ))?;
+                let mapped = stmt.query_map(params![&peer_str, kind.as_str()], raw_queue_row)?;
+                mapped.collect::<rusqlite::Result<Vec<_>>>()?
+            };
+            for raw in active_rows {
+                if let Some((existing_item, existing_payload, _, _)) =
+                    decode_queue_row(&tx, &self.queue_seal, raw, false)
+                    && same_active_file_payload(&existing_payload, payload)
+                {
+                    return Ok((existing_item, false));
+                }
             }
         }
 
@@ -2622,24 +2832,27 @@ impl Store {
         )?;
         tx.commit()?;
 
-        Ok(QueueItem {
-            id: id.to_owned(),
-            seq,
-            peer: *peer,
-            peer_name,
-            kind,
-            status: QueueStatus::Waiting,
-            created_at: now_ms,
-            expires_at,
-            attempts: 0,
-            title,
-            detail,
-            bytes_total,
-            bytes_done: 0,
-            files_total,
-            files_done: 0,
-            files,
-        })
+        Ok((
+            QueueItem {
+                id: id.to_owned(),
+                seq,
+                peer: *peer,
+                peer_name,
+                kind,
+                status: QueueStatus::Waiting,
+                created_at: now_ms,
+                expires_at,
+                attempts: 0,
+                title,
+                detail,
+                bytes_total,
+                bytes_done: 0,
+                files_total,
+                files_done: 0,
+                files,
+            },
+            true,
+        ))
     }
 
     /// Marks any `'waiting'` queue items whose `expires_at <= now_ms` as `'expired'`
@@ -3167,6 +3380,38 @@ impl Store {
         Ok(removed)
     }
 
+    /// Deletes a queue item by `id` only if it belongs to `peer`, cleans up any
+    /// staged files for that item, and returns its `(QueueItem, QueuePayload)`.
+    pub fn remove_queue_item_for_peer(
+        &self,
+        id: &str,
+        peer: &DeviceId,
+    ) -> Result<Option<(QueueItem, QueuePayload)>> {
+        let peer_str = peer.to_string();
+        let (existed, removed) = self.with(|c| {
+            let raw = c
+                .query_row(
+                    &format!("{SELECT_SEND_QUEUE} WHERE id = ?1 AND peer_id = ?2"),
+                    params![id, peer_str],
+                    raw_queue_row,
+                )
+                .optional()?;
+            let Some(raw) = raw else {
+                return Ok((false, None));
+            };
+            c.execute("DELETE FROM send_queue WHERE id = ?1 AND peer_id = ?2", params![id, peer_str])?;
+            Ok((
+                true,
+                decode_queue_row(c, &self.queue_seal, raw, false)
+                    .map(|(item, payload, _, _)| (item, payload)),
+            ))
+        })?;
+        if existed {
+            cleanup_staged_payload(self.data_dir.as_deref(), id, removed.as_ref().map(|(_, p)| p));
+        }
+        Ok(removed)
+    }
+
     /// Removes all `'failed'` and `'expired'` items (for `peer` when `Some`, or all peers when `None`),
     /// cleans up their staged files, and returns their `(id, payload)` pairs.
     pub fn clear_finished_queue_items(&self, peer: Option<&DeviceId>) -> Result<Vec<(String, QueuePayload)>> {
@@ -3278,6 +3523,77 @@ fn cleanup_staged_payload(data_dir: Option<&Path>, id: &str, payload: Option<&Qu
                 let _ = std::fs::remove_file(&spec.path);
             }
         }
+    }
+}
+
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+enum FileIdentityKey<'a> {
+    Uri { uri: &'a str, folder: Option<&'a str>, size: u64, mtime_ms: i64 },
+    Path { path: &'a Path, folder: Option<&'a str>, size: u64, mtime_ms: i64 },
+    Staged { name: &'a str, folder: Option<&'a str>, size: u64, blake3: &'a str },
+}
+
+fn file_identity_key(spec: &QueuedFileSpec) -> Option<FileIdentityKey<'_>> {
+    if let Some(uri) = spec.uri.as_deref().filter(|u| !u.is_empty()) {
+        return Some(FileIdentityKey::Uri {
+            uri,
+            folder: spec.folder.as_deref(),
+            size: spec.size,
+            mtime_ms: spec.mtime_ms,
+        });
+    }
+    if !spec.staged && !spec.path.as_os_str().is_empty() {
+        return Some(FileIdentityKey::Path {
+            path: spec.path.as_path(),
+            folder: spec.folder.as_deref(),
+            size: spec.size,
+            mtime_ms: spec.mtime_ms,
+        });
+    }
+    if spec.staged {
+        return spec.blake3.as_deref().filter(|h| !h.is_empty()).map(|blake3| FileIdentityKey::Staged {
+            name: spec.name.as_str(),
+            folder: spec.folder.as_deref(),
+            size: spec.size,
+            blake3,
+        });
+    }
+    None
+}
+
+fn same_file_specs(a: &[QueuedFileSpec], b: &[QueuedFileSpec]) -> bool {
+    if a.is_empty() || a.len() != b.len() {
+        return false;
+    }
+    let (Some(mut keys_a), Some(mut keys_b)) = (
+        a.iter().map(file_identity_key).collect::<Option<Vec<_>>>(),
+        b.iter().map(file_identity_key).collect::<Option<Vec<_>>>(),
+    ) else {
+        return false;
+    };
+    keys_a.sort();
+    keys_b.sort();
+    keys_a == keys_b
+}
+
+/// Whether two file-backed outgoing queue payloads represent the exact same send.
+fn same_active_file_payload(existing: &QueuePayload, incoming: &QueuePayload) -> bool {
+    match (existing, incoming) {
+        (
+            QueuePayload::Files { files: a, share_on_arrival: sa },
+            QueuePayload::Files { files: b, share_on_arrival: sb },
+        ) => sa == sb && same_file_specs(a, b),
+        (
+            QueuePayload::Folder { root_name: ra, files: a, share_on_arrival: sa },
+            QueuePayload::Folder { root_name: rb, files: b, share_on_arrival: sb },
+        ) => ra == rb && sa == sb && same_file_specs(a, b),
+        (QueuePayload::HandoffDocument { file: a, .. }, QueuePayload::HandoffDocument { file: b, .. }) => {
+            same_file_specs(std::slice::from_ref(a), std::slice::from_ref(b))
+        }
+        (QueuePayload::Recording { file: a, .. }, QueuePayload::Recording { file: b, .. }) => {
+            same_file_specs(std::slice::from_ref(a), std::slice::from_ref(b))
+        }
+        _ => false,
     }
 }
 
@@ -6639,5 +6955,215 @@ mod tests {
         store.enqueue_send_item("clip-never", &peer, &payload, None, t0).unwrap();
         assert_eq!(store.apply_clipboard_queue_expiry(OfflineClipboardExpiry::Never, t0).unwrap(), 1);
         assert!(store.list_send_queue(Some(&peer)).unwrap().is_empty());
+    }
+
+    #[test]
+    fn cancelled_transfers_persist_across_migration_prune_reassign_and_peer_removal() {
+        // Migrate from v12 (just before `cancelled_transfers`) to current schema.
+        let conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+        for sql in &MIGRATIONS[..MIGRATIONS.len() - 1] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", (MIGRATIONS.len() - 1) as i64).unwrap();
+        let store = Store::init(conn).unwrap();
+
+        let peer_a = DeviceId([0x81; 32]);
+        let peer_b = DeviceId([0x82; 32]);
+        let peer_a_new = DeviceId([0x83; 32]);
+        store.upsert_peer(&peer_a, &info("Vivo T3"), 100).unwrap();
+        store.upsert_peer(&peer_b, &info("Other Phone"), 100).unwrap();
+        store.upsert_peer(&peer_a_new, &info("Vivo T3 Re-paired"), 200).unwrap();
+
+        // Local cancel records notify_peer = true; peer cancel records notify_peer = false.
+        store.record_cancelled_transfer(&peer_a, "tx-local", 1_000, true).unwrap();
+        store.record_cancelled_transfer(&peer_a, "tx-peer", 1_001, false).unwrap();
+        store.record_cancelled_transfer(&peer_b, "tx-peer", 1_002, true).unwrap();
+
+        assert!(store.is_transfer_cancelled(&peer_a, "tx-local").unwrap());
+        assert!(store.is_transfer_cancelled(&peer_a, "tx-peer").unwrap());
+        assert!(!store.is_transfer_cancelled(&peer_b, "tx-local").unwrap(), "peer-isolated");
+        assert_eq!(store.pending_cancel_notifications(&peer_a).unwrap(), vec!["tx-local".to_owned()]);
+        assert_eq!(store.pending_cancel_notifications(&peer_b).unwrap(), vec!["tx-peer".to_owned()]);
+
+        // Clearing pending notification keeps the transfer cancelled.
+        assert!(store.clear_cancel_notification(&peer_a, "tx-local").unwrap());
+        assert!(!store.clear_cancel_notification(&peer_a, "tx-local").unwrap());
+        assert!(store.pending_cancel_notifications(&peer_a).unwrap().is_empty());
+        assert!(store.is_transfer_cancelled(&peer_a, "tx-local").unwrap());
+
+        // Reassigning a re-paired device moves its cancelled transfer records.
+        store.record_cancelled_transfer(&peer_a, "tx-move", 2_000, true).unwrap();
+        store.reassign_cancelled_transfers_peer(&peer_a, &peer_a_new).unwrap();
+        assert!(!store.is_transfer_cancelled(&peer_a, "tx-move").unwrap());
+        assert!(store.is_transfer_cancelled(&peer_a_new, "tx-move").unwrap());
+        assert_eq!(store.pending_cancel_notifications(&peer_a_new).unwrap(), vec!["tx-move".to_owned()]);
+
+        // Pruning drops only records strictly older than the cutoff.
+        assert_eq!(store.prune_cancelled_transfers(1_500).unwrap(), 3);
+        assert!(!store.is_transfer_cancelled(&peer_a_new, "tx-local").unwrap());
+        assert!(store.is_transfer_cancelled(&peer_a_new, "tx-move").unwrap());
+
+        // Unpairing clears that peer's cancelled transfer records.
+        store.remove_peer_with_queue(&peer_a_new).unwrap();
+        assert!(!store.is_transfer_cancelled(&peer_a_new, "tx-move").unwrap());
+    }
+
+    #[test]
+    fn remove_queue_item_for_peer_enforces_peer_isolation() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(dir.path()).unwrap();
+        let peer_a = DeviceId([0x91; 32]);
+        let peer_b = DeviceId([0x92; 32]);
+        store.upsert_peer(&peer_a, &info("Phone A"), 100).unwrap();
+        store.upsert_peer(&peer_b, &info("Phone B"), 100).unwrap();
+
+        let stage_dir = dir.path().join("queue_staging").join("q-iso");
+        std::fs::create_dir_all(&stage_dir).unwrap();
+        let staged_file = stage_dir.join("0_movie.mkv");
+        std::fs::write(&staged_file, b"video").unwrap();
+        let payload = QueuePayload::Files {
+            share_on_arrival: false,
+            files: vec![QueuedFileSpec {
+                path: staged_file.clone(),
+                uri: None,
+                name: "movie.mkv".into(),
+                folder: None,
+                size: 5,
+                mtime_ms: 0,
+                staged: true,
+                blake3: Some("11".repeat(32)),
+            }],
+        };
+        store.enqueue_send_item("q-iso", &peer_a, &payload, None, 1_760_000_000_000).unwrap();
+
+        // A different peer cannot remove peer_a's queue item or staged copy.
+        assert!(store.remove_queue_item_for_peer("q-iso", &peer_b).unwrap().is_none());
+        assert!(store.has_queue_item("q-iso"));
+        assert!(staged_file.exists());
+
+        // The owning peer removes both the row and its staged copy.
+        assert!(store.remove_queue_item_for_peer("q-iso", &peer_a).unwrap().is_some());
+        assert!(!store.has_queue_item("q-iso"));
+        assert!(!stage_dir.exists());
+    }
+
+    #[test]
+    fn enqueue_send_item_or_existing_deduplicates_active_file_sends_only() {
+        let store = Store::in_memory().unwrap();
+        let peer_a = DeviceId([0xA1; 32]);
+        let peer_b = DeviceId([0xA2; 32]);
+        store.upsert_peer(&peer_a, &info("PC A"), 100).unwrap();
+        store.upsert_peer(&peer_b, &info("PC B"), 100).unwrap();
+        let now_ms = 1_760_000_000_000i64;
+
+        let uri_payload = |uri: &str, size: u64| QueuePayload::Files {
+            share_on_arrival: false,
+            files: vec![QueuedFileSpec {
+                path: PathBuf::new(),
+                uri: Some(uri.into()),
+                name: "movie.mkv".into(),
+                folder: None,
+                size,
+                mtime_ms: 10,
+                staged: false,
+                blake3: None,
+            }],
+        };
+        let uri = "content://com.android.externalstorage.documents/document/primary%3AMovies%2Fmovie.mkv";
+
+        let (first, inserted) = store
+            .enqueue_send_item_or_existing("tx-1", &peer_a, &uri_payload(uri, 30_000), None, now_ms)
+            .unwrap();
+        assert!(inserted);
+        assert_eq!(first.id, "tx-1");
+
+        // Repeating the identical send while Waiting returns the existing transfer.
+        let (dup_waiting, inserted) = store
+            .enqueue_send_item_or_existing("tx-2", &peer_a, &uri_payload(uri, 30_000), None, now_ms + 1)
+            .unwrap();
+        assert!(!inserted);
+        assert_eq!(dup_waiting.id, "tx-1");
+        assert_eq!(store.list_send_queue(Some(&peer_a)).unwrap().len(), 1);
+
+        // Repeating while Sending also returns the existing transfer.
+        assert!(store.mark_queue_sending("tx-1").unwrap());
+        let (dup_sending, inserted) = store
+            .enqueue_send_item_or_existing("tx-3", &peer_a, &uri_payload(uri, 30_000), None, now_ms + 2)
+            .unwrap();
+        assert!(!inserted);
+        assert_eq!(dup_sending.id, "tx-1");
+
+        // Different peer or different size is NOT a duplicate.
+        let (other_peer, inserted) = store
+            .enqueue_send_item_or_existing("tx-4", &peer_b, &uri_payload(uri, 30_000), None, now_ms + 3)
+            .unwrap();
+        assert!(inserted);
+        assert_eq!(other_peer.id, "tx-4");
+
+        let (diff_size, inserted) = store
+            .enqueue_send_item_or_existing("tx-5", &peer_a, &uri_payload(uri, 30_001), None, now_ms + 4)
+            .unwrap();
+        assert!(inserted);
+        assert_eq!(diff_size.id, "tx-5");
+
+        // The same file edited in place (same size, new mtime) is a new send.
+        let mut edited = uri_payload(uri, 30_000);
+        if let QueuePayload::Files { files, .. } = &mut edited {
+            files[0].mtime_ms = 11;
+        }
+        let (edited_item, inserted) =
+            store.enqueue_send_item_or_existing("tx-5b", &peer_a, &edited, None, now_ms + 4).unwrap();
+        assert!(inserted);
+        assert_eq!(edited_item.id, "tx-5b");
+
+        // Once failed (or completed/cancelled), sending the same file starts a fresh transfer.
+        assert!(store.mark_queue_failed("tx-1", "interrupted").unwrap());
+        let (after_fail, inserted) = store
+            .enqueue_send_item_or_existing("tx-6", &peer_a, &uri_payload(uri, 30_000), None, now_ms + 5)
+            .unwrap();
+        assert!(inserted);
+        assert_eq!(after_fail.id, "tx-6");
+
+        // Path-referenced desktop sends and hashed staged copies also deduplicate.
+        let path_payload = QueuePayload::Files {
+            share_on_arrival: false,
+            files: vec![QueuedFileSpec {
+                path: PathBuf::from("/tmp/big.mkv"),
+                uri: None,
+                name: "big.mkv".into(),
+                folder: None,
+                size: 1234,
+                mtime_ms: 20,
+                staged: false,
+                blake3: None,
+            }],
+        };
+        let (p1, ins1) =
+            store.enqueue_send_item_or_existing("tx-p1", &peer_a, &path_payload, None, now_ms + 6).unwrap();
+        let (p2, ins2) =
+            store.enqueue_send_item_or_existing("tx-p2", &peer_a, &path_payload, None, now_ms + 7).unwrap();
+        assert!(ins1 && !ins2 && p1.id == "tx-p1" && p2.id == "tx-p1");
+
+        let staged_payload = |stage_id: &str| QueuePayload::Files {
+            share_on_arrival: false,
+            files: vec![QueuedFileSpec {
+                path: PathBuf::from(format!("/tmp/stage/{stage_id}/0_clip.mkv")),
+                uri: None,
+                name: "clip.mkv".into(),
+                folder: None,
+                size: 999,
+                mtime_ms: 30,
+                staged: true,
+                blake3: Some("ab".repeat(32)),
+            }],
+        };
+        let (s1, ins_s1) = store
+            .enqueue_send_item_or_existing("tx-s1", &peer_a, &staged_payload("tx-s1"), None, now_ms + 8)
+            .unwrap();
+        let (s2, ins_s2) = store
+            .enqueue_send_item_or_existing("tx-s2", &peer_a, &staged_payload("tx-s2"), None, now_ms + 9)
+            .unwrap();
+        assert!(ins_s1 && !ins_s2 && s1.id == "tx-s1" && s2.id == "tx-s1");
     }
 }

@@ -171,6 +171,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A cancelled transfer stays cancelled.** Cancelling a send from the phone to the PC no longer
+  brings it back as a new transfer after the PC or the phone restarts, the same file isn't sent
+  twice when you tap send again while it's still being prepared, and received videos keep their
+  name instead of becoming `Movie (1).mkv.webm`. Thanks to
+  [@vedantkabir21](https://github.com/vedantkabir21) for the report (#1542).
 - **Answers to a problem report you sent keep reaching the app.** The app followed only your five
   newest reports, so sending more could drop one we were still answering. A report that's being
   answered now stays followed, up to ten in all, for 30 days after the last answer (#1455).
