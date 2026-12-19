@@ -196,10 +196,7 @@ fn call_log_and_contacts_view_matches_numbers_and_formats_json() {
             contacts: vec![Contact {
                 id: "c1".into(),
                 name: "Alice Rivera".into(),
-                numbers: vec![ContactNumber {
-                    number: "555-010-1001".into(),
-                    label: Some("Mobile".into()),
-                }],
+                numbers: vec![ContactNumber { number: "555-010-1001".into(), label: Some("Mobile".into()) }],
                 starred: true,
                 photo: None,
             }],
