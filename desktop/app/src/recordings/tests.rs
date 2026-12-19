@@ -106,8 +106,8 @@ fn test_m4a(duration_secs: u32) -> Vec<u8> {
         let dinf_box = mp4_box(b"dinf", &full_box(b"dref", 0, 0, &dref));
 
         let esds_body: [u8; 27] = [
-            0x03, 25, 0x00, 0x01, 0x00, 0x04, 17, 0x40, 0x15, 0x00, 0x00, 0x00, 0x00, 0x01, 0xF4, 0x00,
-            0x00, 0x01, 0xF4, 0x00, 0x05, 2, 0x11, 0x88, 0x06, 1, 0x02,
+            0x03, 25, 0x00, 0x01, 0x00, 0x04, 17, 0x40, 0x15, 0x00, 0x00, 0x00, 0x00, 0x01, 0xF4, 0x00, 0x00,
+            0x01, 0xF4, 0x00, 0x05, 2, 0x11, 0x88, 0x06, 1, 0x02,
         ];
         let esds_box = full_box(b"esds", 0, 0, &esds_body);
 
@@ -231,11 +231,8 @@ fn marker_files_format_timestamps_and_labels() {
 
     #[cfg(target_os = "linux")]
     {
-        let args = ffmpeg_args(
-            Path::new("-odd name!.m4a"),
-            Path::new("/tmp/out it's.mp3"),
-            RecordingFormat::Mp3,
-        );
+        let args =
+            ffmpeg_args(Path::new("-odd name!.m4a"), Path::new("/tmp/out it's.mp3"), RecordingFormat::Mp3);
         let args: Vec<String> = args.iter().map(|a| a.to_string_lossy().into_owned()).collect();
         assert_eq!(args[..5], ["-nostdin", "-v", "error", "-y", "-i"]);
         assert_eq!(args[5], "./-odd name!.m4a", "a path can't be read as an option");
@@ -258,9 +255,7 @@ fn media_foundation_converts_m4a_to_m4a_mp3_wav_and_flac_with_markers() {
         RecordingMarker { at_ms: 1_500, label: None },
     ];
 
-    for format in
-        [RecordingFormat::M4a, RecordingFormat::Mp3, RecordingFormat::Wav, RecordingFormat::Flac]
-    {
+    for format in [RecordingFormat::M4a, RecordingFormat::Mp3, RecordingFormat::Wav, RecordingFormat::Flac] {
         let src = dir.path().join(format!("incoming-{}.m4a", format.as_str()));
         fs::write(&src, test_m4a(2)).unwrap();
         let out_dir = dir.path().join(format.as_str());
