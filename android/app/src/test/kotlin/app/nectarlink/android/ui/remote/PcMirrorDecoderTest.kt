@@ -13,11 +13,21 @@ class PcMirrorDecoderTest {
     @Test
     fun `a static screen wakes the drainer at least 90 percent less than every 12 ms`() = runTest {
         val every12Ms = (SILENCE_MS / DecoderSession.DRAIN_MS).toInt()
-        val wakeups = wakeupsOverSilence()
+        val wakeups = wakeupsOverSilence(LATENCY_MS)
         println("drainer wake-ups over ${SILENCE_MS / 1_000} s of silence: $wakeups (every 12 ms: $every12Ms)")
         assertTrue("$wakeups wake-ups", wakeups * 10 <= every12Ms)
-        // At 12, 36, 84, 180, 372, 756 and 1,524 ms, then once a second.
-        assertEquals(65, wakeups)
+        // Every 12 ms until the 40 ms decoder's frame is out at 48 ms, then at
+        // 144, 336, 720 and 1,488 ms, then once a second.
+        assertEquals(66, wakeups)
+    }
+
+    @Test
+    fun `a decoder that never gives a frame back holds the drainer at 12 ms for 1 s at most`() = runTest {
+        val wakeups = wakeupsOverSilence(latencyMs = 600_000)
+        println("drainer wake-ups over ${SILENCE_MS / 1_000} s with a frame never given back: $wakeups")
+        assertTrue("$wakeups wake-ups", wakeups * 10 <= (SILENCE_MS / DecoderSession.DRAIN_MS).toInt())
+        // Every 12 ms up to 1,008 ms, then once a second.
+        assertEquals(142, wakeups)
     }
 
     @Test
@@ -34,6 +44,11 @@ class PcMirrorDecoderTest {
         }
         assertEquals(listOf(24L, 48L, 96L, 192L, 384L, 768L, 1_000L, 1_000L, 1_000L), waits)
         assertEquals(DecoderSession.DRAIN_MAX_MS, DecoderSession.drainWait(Long.MAX_VALUE))
+        // While the codec owes a frame: 12 ms, for up to 1 s.
+        assertEquals(12L, DecoderSession.drainWait(5, owesFrames = true))
+        assertEquals(12L, DecoderSession.drainWait(36, owesFrames = true))
+        assertEquals(12L, DecoderSession.drainWait(999, owesFrames = true))
+        assertEquals(DecoderSession.DRAIN_MAX_MS, DecoderSession.drainWait(1_000, owesFrames = true))
     }
 
     @Test
@@ -56,12 +71,13 @@ class PcMirrorDecoderTest {
         val sentAt = h.now
         h.send(FakePackets.delta(seq = 2))
         h.advance(200)
+        // 12 ms after it, then every 12 ms until its frame is out, then backing off.
         assertEquals(
-            listOf(sentAt + 12, sentAt + 36, sentAt + 84, sentAt + 180),
+            listOf(sentAt + 12, sentAt + 24, sentAt + 36, sentAt + 48, sentAt + 144),
             drainerWakeups(h, after = sentAt),
         )
         assertEquals(listOf(1_000L, 2_000L), h.codec.rendered)
-        assertEquals(sentAt + 84, h.codec.renderedAt[1])
+        assertEquals(sentAt + 48, h.codec.renderedAt[1])
         h.stop()
     }
 
@@ -83,7 +99,7 @@ class PcMirrorDecoderTest {
     }
 
     @Test
-    fun `the final keyframe of a static screen is presented`() = runTest {
+    fun `the final keyframe of a static screen is presented within 12 ms of being ready`() = runTest {
         val h = DecoderHarness(this, latencyMs = LATENCY_MS)
         h.start()
         val sentAt = h.now
@@ -92,7 +108,8 @@ class PcMirrorDecoderTest {
         assertTrue(h.codec.rendered.isEmpty())
         h.advance(SILENCE_MS)
         assertEquals(listOf(1_000L), h.codec.rendered)
-        assertTrue(h.codec.renderedAt[0] - sentAt <= 2 * LATENCY_MS + DecoderSession.DRAIN_MS)
+        val late = h.codec.renderedAt[0] - (sentAt + LATENCY_MS)
+        assertTrue("presented $late ms after it was ready", late in 0..DecoderSession.DRAIN_MS)
         assertEquals(1, h.firstFrames)
         h.stop()
     }
@@ -101,13 +118,20 @@ class PcMirrorDecoderTest {
     fun `frames still in the decoder when the packets stop are all presented`() = runTest {
         val h = DecoderHarness(this, latencyMs = LATENCY_MS)
         h.start()
+        val sentAt = mutableListOf<Long>()
+        sentAt += h.now
         h.send(FakePackets.keyframe(seq = 1))
         for (seq in 2L..6L) {
             h.advance(FRAME_MS)
+            sentAt += h.now
             h.send(FakePackets.delta(seq = seq))
         }
         h.advance(SILENCE_MS)
         assertEquals((1L..6L).map { it * 1_000 }, h.codec.rendered)
+        for (i in sentAt.indices) {
+            val late = h.codec.renderedAt[i] - (sentAt[i] + LATENCY_MS)
+            assertTrue("frame $i was presented $late ms after it was ready", late in 0..DecoderSession.DRAIN_MS)
+        }
         h.stop()
     }
 
@@ -144,7 +168,7 @@ class PcMirrorDecoderTest {
             h.start()
             h.advance(SWAP_SILENCE_MS)
             assertEquals("swap $swap", listOf(seq * 1_000), h.codec.rendered)
-            assertTrue("swap $swap", h.codec.renderedAt[0] - startedAt <= 2 * LATENCY_MS + DecoderSession.DRAIN_MS)
+            assertTrue("swap $swap", h.codec.renderedAt[0] - (startedAt + LATENCY_MS) in 0..DecoderSession.DRAIN_MS)
             assertTrue("swap $swap", h.keyframeRequests.isEmpty())
             assertEquals("swap $swap", startedAt + DecoderSession.DRAIN_MS, drainerWakeups(h, after = startedAt).first())
             h.surfaceValid = false
@@ -158,16 +182,17 @@ class PcMirrorDecoderTest {
     private fun drainerWakeups(h: DecoderHarness, after: Long): List<Long> =
         h.codec.outputDequeuedAt.filter { it > after }.distinct()
 
-    /** Drainer wake-ups over [SILENCE_MS] after a static screen's final keyframe. */
-    private fun TestScope.wakeupsOverSilence(): Int {
-        val h = DecoderHarness(this)
+    /**
+     * Drainer wake-ups over [SILENCE_MS] after a static screen's final
+     * keyframe, on a decoder that takes [latencyMs] to give its frame back.
+     */
+    private fun TestScope.wakeupsOverSilence(latencyMs: Long): Int {
+        val h = DecoderHarness(this, latencyMs = latencyMs)
         h.start()
+        val sentAt = h.now
         h.send(FakePackets.keyframe(seq = 1))
-        assertEquals(1, h.codec.rendered.size)
-        val before = h.codec.outputDequeues
         h.advance(SILENCE_MS)
-        // Nothing is ready, so each wake-up dequeues once.
-        val wakeups = h.codec.outputDequeues - before
+        val wakeups = drainerWakeups(h, after = sentAt).size
         h.stop()
         return wakeups
     }
