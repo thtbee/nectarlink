@@ -47,7 +47,7 @@ pub(crate) use nectarlink_desktop_logic::home_layout;
 mod hotkey_keys;
 mod hotspot;
 mod i18n;
-mod icons;
+pub(crate) use nectarlink_desktop_logic::icons;
 mod input_share;
 mod keymap;
 mod launch;
