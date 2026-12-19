@@ -3343,6 +3343,84 @@ fn after_session(lived: Duration, backoff: Duration) -> Option<(Duration, Durati
     if lived >= STABLE_SESSION { None } else { Some((backoff, (backoff * 2).min(BACKOFF_MAX))) }
 }
 
+/// What the reconnect loop does once a session ends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SessionEnded {
+    /// Dial again at once, the backoff back at [`BACKOFF_MIN`]: the session
+    /// lasted, or another one has already replaced it.
+    Redial,
+    /// Wait `wait` (before jitter), then dial with `next` as the backoff.
+    /// `purge_non_lan`: first forget the peer's non-LAN addresses, as the
+    /// session died too soon for a path that holds.
+    Wait { wait: Duration, next: Duration, purge_non_lan: bool },
+}
+
+/// After a session that lasted `lived` ended, with `replaced` when the peer
+/// is already connected again through another one.
+fn session_ended(lived: Duration, backoff: Duration, replaced: bool) -> SessionEnded {
+    match after_session(lived, backoff) {
+        Some((wait, next)) if !replaced => {
+            SessionEnded::Wait { wait, next, purge_non_lan: lived < SHORT_SESSION }
+        }
+        _ => SessionEnded::Redial,
+    }
+}
+
+/// What the reconnect loop knows of a peer it has no session with, read
+/// once at the top of a pass.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct DialView {
+    /// Reconnecting to the peer is on ([`Shared::reconnects`]).
+    reconnects: bool,
+    /// No network or cable a dial could reach ([`Shared::nothing_to_dial`]).
+    nothing_to_dial: bool,
+    /// This phone is plugged into the peer, which dials through the cable
+    /// ([`Shared::usb_tunnel_inbound`]).
+    usb_inbound: bool,
+    /// This plug-in already had its [`USB_DIAL_GRACE`].
+    waited_for_usb: bool,
+    /// A USB tunnel this device can dial through is ready.
+    usb_outbound: bool,
+    /// This device's ID is the higher of the two.
+    higher_id: bool,
+    /// The backoff is at [`BACKOFF_MIN`]: no dial failed since it was reset.
+    backoff_at_min: bool,
+}
+
+/// The next thing the reconnect loop does for a peer it has no session with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DialStep {
+    /// Don't dial: wait for a wake.
+    Idle,
+    /// Give the PC [`USB_DIAL_GRACE`] to dial through the cable first.
+    AwaitUsbDial,
+    /// Wait [`DEFER_DIAL`], then dial, so two devices coming up together
+    /// don't both dial.
+    DeferThenDial,
+    /// Dial now.
+    Dial,
+}
+
+fn dial_step(view: DialView) -> DialStep {
+    // Reconnecting is off for this device, or there's no network it could
+    // be on: don't dial until that changes (which wakes this loop).
+    if !view.reconnects || view.nothing_to_dial {
+        return DialStep::Idle;
+    }
+    // Plugged in: the PC dials through the cable. Dial only if it hasn't by then.
+    if view.usb_inbound && !view.waited_for_usb {
+        return DialStep::AwaitUsbDial;
+    }
+    // When both devices come up together they'd dial each other at once and
+    // one connection would be dropped. The higher ID briefly defers so the
+    // lower one usually wins; it still dials in case the other can't reach it.
+    // Skip the deferral if an outbound USB tunnel is already ready.
+    if view.higher_id && view.backoff_at_min && !view.usb_outbound {
+        return DialStep::DeferThenDial;
+    }
+    DialStep::Dial
+}
+
 /// Keeps one paired device connected: waits while a session is alive,
 /// otherwise dials with exponential backoff. Woken early by LAN discovery.
 async fn maintain(shared: Weak<Shared>, peer: DeviceId, wake: Arc<Notify>, cancel: CancellationToken) {
@@ -3356,41 +3434,6 @@ async fn maintain(shared: Weak<Shared>, peer: DeviceId, wake: Arc<Notify>, cance
         if cancel.is_cancelled() {
             return;
         }
-        // Reconnecting is off for this device, or there's no network it could
-        // be on: don't dial until that changes (which wakes this loop).
-        if node.session(&peer).is_none() && (!node.reconnects(&peer) || node.nothing_to_dial(&peer)) {
-            lan_timeouts = 0;
-            drop(node);
-            tokio::select! {
-                _ = wake.notified() => {}
-                _ = cancel.cancelled() => return,
-            }
-            backoff = BACKOFF_MIN;
-            last_wake_reset = None;
-            waited_for_usb = false;
-            continue;
-        }
-        // Unplugged before the PC dialled: the next plug-in gets its grace again.
-        if !node.usb_tunnel_inbound(&peer) {
-            waited_for_usb = false;
-        }
-        if node.session(&peer).is_none() && node.usb_tunnel_inbound(&peer) && !waited_for_usb {
-            // Plugged in: the PC dials through the cable. Dial only if it hasn't by then.
-            waited_for_usb = true;
-            drop(node);
-            let deadline = tokio::time::Instant::now() + USB_DIAL_GRACE;
-            loop {
-                tokio::select! {
-                    _ = tokio::time::sleep_until(deadline) => break,
-                    _ = wake.notified() => {}
-                    _ = cancel.cancelled() => return,
-                }
-                if shared.upgrade().is_some_and(|n| n.session(&peer).is_some()) {
-                    break;
-                }
-            }
-            continue;
-        }
         if let Some(session) = node.session(&peer) {
             lan_timeouts = 0;
             waited_for_usb = false;
@@ -3402,16 +3445,15 @@ async fn maintain(shared: Weak<Shared>, peer: DeviceId, wake: Arc<Notify>, cance
             }
             let lived = session.started.elapsed();
             let replaced = shared.upgrade().is_some_and(|n| n.session(&peer).is_some());
-            let Some((wait, next)) = after_session(lived, backoff).filter(|_| !replaced) else {
+            let SessionEnded::Wait { wait, next, purge_non_lan } = session_ended(lived, backoff, replaced)
+            else {
                 backoff = BACKOFF_MIN;
                 last_wake_reset = None;
                 continue;
             };
             // A short-lived session (< 15s) just dropped (e.g. mobile data transition or
             // remote peer rejected non-LAN path): purge non-LAN addresses.
-            if lived < SHORT_SESSION
-                && let Some(n) = shared.upgrade()
-            {
+            if purge_non_lan && let Some(n) = shared.upgrade() {
                 n.purge_non_lan_addrs(&peer);
             }
             // Sleep with exponential backoff so we never flap in a loop. A wake
@@ -3433,34 +3475,72 @@ async fn maintain(shared: Weak<Shared>, peer: DeviceId, wake: Arc<Notify>, cance
             backoff = next;
             continue;
         }
-        // When both devices come up together they'd dial each other at once and
-        // one connection would be dropped. The higher ID briefly defers so the
-        // lower one usually wins; it still dials in case the other can't reach it.
-        // Skip the deferral if an outbound USB tunnel is already ready.
-        if node.id > peer && backoff == BACKOFF_MIN && node.usb_peer_addr(&peer).is_none() {
-            drop(node);
-            tokio::select! {
-                _ = tokio::time::sleep(DEFER_DIAL) => {}
-                _ = cancel.cancelled() => return,
-            }
-            let Some(again) = shared.upgrade() else { return };
-            // Back to the top if it connected meanwhile, or if reconnecting was
-            // turned off while this waited (dialing then would connect for a moment
-            // and show this device online on the other side).
-            if again.session(&peer).is_some() || !again.reconnects(&peer) {
+        let usb_inbound = node.usb_tunnel_inbound(&peer);
+        // Unplugged before the PC dialled: the next plug-in gets its grace again.
+        if !usb_inbound {
+            waited_for_usb = false;
+        }
+        let view = DialView {
+            reconnects: node.reconnects(&peer),
+            nothing_to_dial: node.nothing_to_dial(&peer),
+            usb_inbound,
+            waited_for_usb,
+            usb_outbound: node.usb_peer_addr(&peer).is_some(),
+            higher_id: node.id > peer,
+            backoff_at_min: backoff == BACKOFF_MIN,
+        };
+        let ok = match dial_step(view) {
+            DialStep::Idle => {
+                lan_timeouts = 0;
+                drop(node);
+                tokio::select! {
+                    _ = wake.notified() => {}
+                    _ = cancel.cancelled() => return,
+                }
+                backoff = BACKOFF_MIN;
+                last_wake_reset = None;
+                waited_for_usb = false;
                 continue;
             }
-            let ok = dial_with_usb_interrupt(&again, peer, &wake, &mut lan_timeouts, backoff).await;
-            drop(again);
-            if ok {
+            DialStep::AwaitUsbDial => {
+                waited_for_usb = true;
+                drop(node);
+                let deadline = tokio::time::Instant::now() + USB_DIAL_GRACE;
+                loop {
+                    tokio::select! {
+                        _ = tokio::time::sleep_until(deadline) => break,
+                        _ = wake.notified() => {}
+                        _ = cancel.cancelled() => return,
+                    }
+                    if shared.upgrade().is_some_and(|n| n.session(&peer).is_some()) {
+                        break;
+                    }
+                }
                 continue;
             }
-        } else {
-            let ok = dial_with_usb_interrupt(&node, peer, &wake, &mut lan_timeouts, backoff).await;
-            drop(node);
-            if ok {
-                continue;
+            DialStep::DeferThenDial => {
+                drop(node);
+                tokio::select! {
+                    _ = tokio::time::sleep(DEFER_DIAL) => {}
+                    _ = cancel.cancelled() => return,
+                }
+                let Some(again) = shared.upgrade() else { return };
+                // Back to the top if it connected meanwhile, or if reconnecting was
+                // turned off while this waited (dialing then would connect for a moment
+                // and show this device online on the other side).
+                if again.session(&peer).is_some() || !again.reconnects(&peer) {
+                    continue;
+                }
+                dial_with_usb_interrupt(&again, peer, &wake, &mut lan_timeouts, backoff).await
             }
+            DialStep::Dial => {
+                let ok = dial_with_usb_interrupt(&node, peer, &wake, &mut lan_timeouts, backoff).await;
+                drop(node);
+                ok
+            }
+        };
+        if ok {
+            continue;
         }
         // Up to 20% jitter so many devices don't retry in lockstep.
         let jitter = backoff.mul_f64(rand::random::<f64>() * 0.2);
@@ -10072,6 +10152,87 @@ mod seen_on_lan_tests {
         usb.store(true, Ordering::SeqCst);
         wake.notify_one();
         assert_eq!(tokio::time::timeout(Duration::from_secs(1), dial_task).await.unwrap().unwrap(), None);
+    }
+}
+
+#[cfg(test)]
+mod dial_step_tests {
+    use super::*;
+
+    /// A peer with no session that this device may dial: reconnecting on,
+    /// a network up, no cable, the lower ID, and a fresh backoff.
+    fn offline() -> DialView {
+        DialView {
+            reconnects: true,
+            nothing_to_dial: false,
+            usb_inbound: false,
+            waited_for_usb: false,
+            usb_outbound: false,
+            higher_id: false,
+            backoff_at_min: true,
+        }
+    }
+
+    #[test]
+    fn the_lower_id_dials_at_once() {
+        assert_eq!(dial_step(offline()), DialStep::Dial);
+        assert_eq!(dial_step(DialView { backoff_at_min: false, ..offline() }), DialStep::Dial);
+    }
+
+    #[test]
+    fn nothing_is_dialed_with_reconnecting_off_or_no_network() {
+        assert_eq!(dial_step(DialView { reconnects: false, ..offline() }), DialStep::Idle);
+        assert_eq!(dial_step(DialView { nothing_to_dial: true, ..offline() }), DialStep::Idle);
+        // Not even through a cable, or as the device that would defer.
+        let plugged = DialView { usb_inbound: true, usb_outbound: true, higher_id: true, ..offline() };
+        assert_eq!(dial_step(DialView { reconnects: false, ..plugged }), DialStep::Idle);
+    }
+
+    #[test]
+    fn a_plugged_in_phone_lets_the_pc_dial_first_once_per_plug_in() {
+        let plugged = DialView { usb_inbound: true, ..offline() };
+        assert_eq!(dial_step(plugged), DialStep::AwaitUsbDial);
+        assert_eq!(dial_step(DialView { higher_id: true, ..plugged }), DialStep::AwaitUsbDial);
+        // The PC didn't dial in its grace: this phone dials itself.
+        assert_eq!(dial_step(DialView { waited_for_usb: true, ..plugged }), DialStep::Dial);
+    }
+
+    #[test]
+    fn of_two_devices_coming_up_together_the_higher_id_defers() {
+        let higher = DialView { higher_id: true, ..offline() };
+        assert_eq!(dial_step(higher), DialStep::DeferThenDial);
+        // Only on a first dial: after a failed one it dials on its backoff.
+        assert_eq!(dial_step(DialView { backoff_at_min: false, ..higher }), DialStep::Dial);
+        // A USB tunnel it can dial through is ready: no reason to wait.
+        assert_eq!(dial_step(DialView { usb_outbound: true, ..higher }), DialStep::Dial);
+    }
+
+    #[test]
+    fn a_session_that_lasted_or_was_replaced_redials_at_once() {
+        assert_eq!(session_ended(STABLE_SESSION, Duration::from_secs(64), false), SessionEnded::Redial);
+        // Replaced by a newer session: nothing to wait out, however short it was.
+        assert_eq!(session_ended(Duration::from_secs(2), Duration::from_secs(8), true), SessionEnded::Redial);
+        assert_eq!(session_ended(Duration::from_secs(150), BACKOFF_MIN, true), SessionEnded::Redial);
+    }
+
+    #[test]
+    fn a_session_that_ended_early_waits_and_forgets_non_lan_paths_only_if_very_short() {
+        assert_eq!(
+            session_ended(Duration::from_secs(150), Duration::from_secs(8), false),
+            SessionEnded::Wait {
+                wait: Duration::from_secs(8),
+                next: Duration::from_secs(16),
+                purge_non_lan: false
+            }
+        );
+        assert_eq!(
+            session_ended(SHORT_SESSION, BACKOFF_MIN, false),
+            SessionEnded::Wait { wait: BACKOFF_MIN, next: Duration::from_secs(2), purge_non_lan: false }
+        );
+        assert_eq!(
+            session_ended(Duration::from_secs(2), BACKOFF_MAX, false),
+            SessionEnded::Wait { wait: BACKOFF_MAX, next: BACKOFF_MAX, purge_non_lan: true }
+        );
     }
 }
 
