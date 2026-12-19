@@ -68,7 +68,7 @@ mod media_interruptions;
 // (#1100) use the click and player-app choices.
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 mod media_tray;
-#[cfg(any(target_os = "macos", test))]
+#[cfg(target_os = "macos")]
 mod menu_bar_island;
 mod messages;
 mod messages_local;
