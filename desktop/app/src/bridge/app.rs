@@ -152,9 +152,6 @@ pub mod qobject {
         /// Clipboard history limits as JSON: `{ incognito, items, seconds }`
         /// (`seconds` 0 keeps clips until they're deleted); empty before the core is up.
         #[qproperty(QString, clipboard_history_policy)]
-        /// Encrypted local clipboard history as JSON:
-        /// `[{ id, kind, text, imageDataUrl, deviceName, incoming, timestamp, pinned }]`.
-        #[qproperty(QString, clipboard_history)]
         /// Latest 4 timeline entries for the Home page card, as JSON.
         #[qproperty(QString, timeline_preview)]
         /// Bumped whenever the Home card's summary (unread messages, missed calls,
@@ -916,7 +913,6 @@ pub struct AppControllerRust {
     current_page: QString,
     current_device: i32,
     pending_dial: QString,
-    clipboard_history: QString,
     clipboard_history_policy: QString,
     timeline_preview: QString,
     home_summary_revision: i32,
@@ -1545,7 +1541,6 @@ impl cxx_qt::Initialize for qobject::AppController {
         // Nothing downloading yet (0 would show an empty bar).
         self.as_mut().set_update_progress(-1.0);
         self.as_mut().refresh_clipboard_history_policy();
-        self.as_mut().set_clipboard_history(QString::from(&crate::clipboard::history_json()));
         self.as_mut().set_timeline_preview(QString::from(&super::timeline::preview_json()));
         self.as_mut().set_command_palette_results(QString::from("[]"));
         self.as_mut().set_data_retention_summary(QString::default());
@@ -1590,9 +1585,8 @@ impl cxx_qt::Initialize for qobject::AppController {
             object.as_mut().set_update_checked_at(crate::updater::last_checked() as f64);
         });
         super::subscribe(qt.clone(), Changes::CLIPBOARD, |mut object| {
+            // The history itself is the ClipboardHistory model's.
             object.as_mut().refresh_clipboard_history_policy();
-            let json = crate::clipboard::history_json();
-            object.as_mut().set_clipboard_history(QString::from(&json));
             let preview_q = QString::from(&super::timeline::preview_json());
             if *object.timeline_preview() != preview_q {
                 object.as_mut().set_timeline_preview(preview_q);
@@ -6671,7 +6665,6 @@ mod tests {
         "currentDevice: i32",
         "pendingDial: QString",
         "clipboardHistoryPolicy: QString",
-        "clipboardHistory: QString",
         "timelinePreview: QString",
         "homeSummaryRevision: i32",
         "unreadMessagesBadge: i32",
@@ -6713,7 +6706,8 @@ mod tests {
     #[test]
     fn app_controller_keeps_every_property_qml_reads() {
         let members = bridge_members(&sources(APP_CONTROLLER_SOURCES));
-        assert_eq!(APP_CONTROLLER_PROPERTIES.len(), 93);
+        // 93 before clipboardHistory became the ClipboardHistory model.
+        assert_eq!(APP_CONTROLLER_PROPERTIES.len(), 92);
         assert_eq!(sorted(members.properties), sorted(owned(APP_CONTROLLER_PROPERTIES)));
     }
 
@@ -6925,7 +6919,6 @@ mod tests {
             ("current_page", &c.current_page),
             ("pending_dial", &c.pending_dial),
             ("clipboard_history_policy", &c.clipboard_history_policy),
-            ("clipboard_history", &c.clipboard_history),
             ("timeline_preview", &c.timeline_preview),
             ("device_badges", &c.device_badges),
             ("continuity_camera_status", &c.continuity_camera_status),
@@ -7076,7 +7069,6 @@ mod tests {
                 "update_status",
                 "update_checked_at",
                 "update_progress",
-                "clipboard_history",
                 "timeline_preview",
                 "command_palette_results",
                 "data_retention_summary",
@@ -7424,7 +7416,7 @@ mod tests {
     // The list models' delegates read these roles by name.
     #[test]
     fn list_models_keep_every_role_qml_reads() {
-        let models: [(&str, &[&str]); 8] = [
+        let models: [(&str, &[&str]); 9] = [
             (
                 "chat",
                 &[
@@ -7444,6 +7436,10 @@ mod tests {
                     "media",
                     "mediaUrl",
                 ],
+            ),
+            (
+                "clipboard_history",
+                &["clipId", "kind", "text", "imageDataUrl", "deviceName", "incoming", "timestamp", "pinned"],
             ),
             (
                 "devices",

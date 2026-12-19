@@ -314,7 +314,6 @@ QtObject {
     function clearNotificationHistory() {}
     function clearPhotoThumbnails() {}
     function clearReceivedFileHistory() {}
-    property string clipboardHistory: "[]"
     property bool shelfCopySucceeds: true
     property string shelfPasteOutcome: "pasted"
     function copyClipboardHistory(id) {

@@ -19,7 +19,6 @@ use nectarlink_core::{
     CLIP_MAX_IMAGE_BYTES, ClipKind, ClipSuggestion, ClipboardItemKind, DeviceId, Error, FeatureState,
     LinkState, Node, NodeEvent,
 };
-use serde_json::json;
 
 use crate::{
     bridge::app::{describe, open_dialer, show_message, show_message_with_action},
@@ -168,19 +167,21 @@ pub fn apply_history_setting(node: &Node) {
     core_host::host().hub.changed(Changes::CLIPBOARD);
 }
 
-/// Encrypted local clipboard history serialized as a JSON array for QML.
-/// Cheap enough for the UI thread: image previews come from memory, and
-/// missing ones are made in the background (which refreshes the list).
-pub fn history_json() -> String {
+/// The encrypted local clipboard history for QML's `ClipboardHistory`
+/// model, newest first, each clip with its image preview (a PNG data URL,
+/// or empty while it's made or when it can't be). Cheap enough for the UI
+/// thread: previews come from memory, and missing ones are made in the
+/// background (which refreshes the list).
+pub fn history_items() -> Vec<(nectarlink_core::ClipboardHistoryEntry, String)> {
     if !HISTORY_ENABLED.load(Ordering::Relaxed) {
         thumbs(HashMap::clear);
-        return "[]".into();
+        return Vec::new();
     }
     let Some(node) = core_host::node() else {
-        return "[]".into();
+        return Vec::new();
     };
     let entries = node.clipboard_history(None);
-    let (cached, missing) = thumbs(|t| {
+    let (urls, missing) = thumbs(|t| {
         t.retain(|id, _| entries.iter().any(|e| &e.id == id));
         let missing: Vec<String> = entries
             .iter()
@@ -188,40 +189,13 @@ pub fn history_json() -> String {
             .filter(|e| !no_thumb(|n| n.contains(&e.id)))
             .map(|e| e.id.clone())
             .collect();
-        (t.clone(), missing)
+        let urls: Vec<String> = entries.iter().map(|e| t.get(&e.id).cloned().unwrap_or_default()).collect();
+        (urls, missing)
     });
     if !missing.is_empty() {
         make_thumbs(node, missing);
     }
-    let items: Vec<serde_json::Value> = entries
-        .into_iter()
-        .map(|entry| {
-            let image_data_url = cached.get(&entry.id).cloned().unwrap_or_default();
-            history_item_json(entry, image_data_url)
-        })
-        .collect();
-    serde_json::Value::Array(items).to_string()
-}
-
-/// One clip of the history, as QML reads it.
-fn history_item_json(
-    entry: nectarlink_core::ClipboardHistoryEntry,
-    image_data_url: String,
-) -> serde_json::Value {
-    let kind = match entry.kind {
-        ClipboardItemKind::Text => "text",
-        ClipboardItemKind::Image => "image",
-    };
-    json!({
-        "id": entry.id,
-        "kind": kind,
-        "text": entry.text,
-        "imageDataUrl": image_data_url,
-        "deviceName": entry.device_name,
-        "incoming": entry.incoming,
-        "timestamp": entry.timestamp,
-        "pinned": entry.pinned,
-    })
+    entries.into_iter().zip(urls).collect()
 }
 
 /// Decrypts and shrinks the given history images on a worker thread, then
@@ -663,68 +637,11 @@ pub fn run_last_suggestion() {
 
 #[cfg(test)]
 mod tests {
-    use nectarlink_core::ClipboardHistoryEntry;
-
     use super::*;
 
-    fn entry(
-        id: &str,
-        kind: ClipboardItemKind,
-        text: &str,
-        incoming: bool,
-        pinned: bool,
-    ) -> ClipboardHistoryEntry {
-        ClipboardHistoryEntry {
-            id: id.into(),
-            kind,
-            text: text.into(),
-            mime: (kind == ClipboardItemKind::Image).then(|| "image/png".into()),
-            device_name: "Pixel 9".into(),
-            device_id: None,
-            incoming,
-            timestamp: 1_700_000_000,
-            pinned,
-        }
-    }
-
-    // What Home's clipboard card and the history sheet read from
-    // AppController.clipboardHistory: field names and types stay put.
     #[test]
-    fn history_items_keep_the_shape_qml_reads() {
-        assert_eq!(
-            history_item_json(entry("c1", ClipboardItemKind::Text, "hello", true, true), String::new()),
-            json!({
-                "id": "c1",
-                "kind": "text",
-                "text": "hello",
-                "imageDataUrl": "",
-                "deviceName": "Pixel 9",
-                "incoming": true,
-                "timestamp": 1_700_000_000,
-                "pinned": true,
-            })
-        );
-        assert_eq!(
-            history_item_json(
-                entry("c2", ClipboardItemKind::Image, "", false, false),
-                "data:image/png;base64,AAAA".into()
-            ),
-            json!({
-                "id": "c2",
-                "kind": "image",
-                "text": "",
-                "imageDataUrl": "data:image/png;base64,AAAA",
-                "deviceName": "Pixel 9",
-                "incoming": false,
-                "timestamp": 1_700_000_000,
-                "pinned": false,
-            })
-        );
-    }
-
-    #[test]
-    fn history_is_an_empty_list_without_a_node() {
-        assert_eq!(history_json(), "[]");
+    fn history_is_empty_without_a_node() {
+        assert!(history_items().is_empty());
     }
 
     #[test]
