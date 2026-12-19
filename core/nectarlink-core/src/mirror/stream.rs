@@ -358,7 +358,12 @@ const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 impl Shared {
     /// A new stop signal for the PC's reader of `peer`'s video or sound
     /// stream (`op`) of a mirroring.
-    pub(super) fn new_mirror_stop(&self, peer: &DeviceId, mirroring: u32, op: &'static str) -> Arc<tokio::sync::Notify> {
+    pub(super) fn new_mirror_stop(
+        &self,
+        peer: &DeviceId,
+        mirroring: u32,
+        op: &'static str,
+    ) -> Arc<tokio::sync::Notify> {
         let signal = Arc::new(tokio::sync::Notify::new());
         let replaced = self
             .mirror_stops
