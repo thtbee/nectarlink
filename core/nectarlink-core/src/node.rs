@@ -21,7 +21,7 @@ use iroh::{
 };
 use iroh_mdns_address_lookup::{DiscoveryEvent, MdnsAddressLookup};
 use nectarlink_protocol::{
-    ALPN_PAIR, ALPN_SESSION, DeviceId, Envelope, ErrorCode,
+    ALPN_PAIR, ALPN_SESSION, DeviceId, Envelope, ErrorCode, capabilities,
     messages::{
         Battery, ClipSet, DeviceInfo, DeviceKind, HelloUpdate, MediaCommand, MediaPlayer, Notification,
         NotifyAction, NotifyKey, PermAsk, PowerLevel, Ring, types,
@@ -101,42 +101,42 @@ const STREAM_RECONNECT_WAIT: Duration = Duration::from_secs(10);
 
 /// Capabilities every build offers.
 const BASE_CAPABILITIES: &[&str] = &[
-    "core.ping",
-    "device.battery",
-    "device.ring",
-    "files.transfer",
-    "clip.image",
-    "clip.no_history",
-    "media.remote",
-    "link.open",
-    "task.notify",
-    nectarlink_protocol::messages::UPDATE_HINT,
-    nectarlink_protocol::messages::mirror::PACE,
-    nectarlink_protocol::messages::diag::REPORT,
-    nectarlink_protocol::messages::diag::LINK_TEST,
-    crate::notifications::HIDE,
-    crate::notifications::SAME_PICTURES,
-    nectarlink_protocol::messages::chat::CAP,
+    capabilities::CORE_PING,
+    capabilities::DEVICE_BATTERY,
+    capabilities::DEVICE_RING,
+    capabilities::FILES_TRANSFER,
+    capabilities::CLIP_IMAGE,
+    capabilities::CLIP_NO_HISTORY,
+    capabilities::MEDIA_REMOTE,
+    capabilities::LINK_OPEN,
+    capabilities::TASK_NOTIFY,
+    capabilities::UPDATE_HINT,
+    capabilities::MIRROR_PACE,
+    capabilities::DIAG_REPORT,
+    capabilities::DIAG_LINK,
+    capabilities::NOTIFY_HIDE,
+    capabilities::NOTIFY_POSTED_SAME_PICTURES,
+    capabilities::CHAT_MESSAGES,
 ];
 
 /// What a server without a screen (`DeviceKind::Server`, #731) offers of
 /// [`BASE_CAPABILITIES`]: it has no battery, browser, media, clipboard images
 /// or notifications, so it doesn't claim them. The rest it adds itself.
 const HEADLESS_BASE_CAPABILITIES: &[&str] = &[
-    "core.ping",
-    "device.ring",
-    "files.transfer",
-    nectarlink_protocol::messages::UPDATE_HINT,
-    nectarlink_protocol::messages::diag::LINK_TEST,
+    capabilities::CORE_PING,
+    capabilities::DEVICE_RING,
+    capabilities::FILES_TRANSFER,
+    capabilities::UPDATE_HINT,
+    capabilities::DIAG_LINK,
 ];
 
 /// Offered by every phone and tablet: proximity awareness (#862), judged by
 /// the PC's beacon in either form.
 const PHONE_PROXIMITY: &[&str] = &[
-    crate::proximity::CAP,
-    crate::proximity::BEACON_CAP,
-    crate::proximity::BEACON_UUID_CAP,
-    crate::proximity::ASK_CAP,
+    capabilities::PROXIMITY,
+    capabilities::BEACON_PROXIMITY,
+    capabilities::BEACON_UUID,
+    capabilities::PROXIMITY_ASK,
 ];
 
 /// This device's mutable description, sent to peers.
@@ -172,12 +172,12 @@ impl LocalState {
             // No camera to take photos into, and no beacon to judge nearness by.
         } else if matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet) {
             // Takes a PC's beacon secret (`crate::beacon`).
-            caps.push(crate::beacon::ROTATING.to_owned());
+            caps.push(capabilities::BEACON_ROTATING.to_owned());
             // Judges nearness by it, in either form (`crate::proximity`).
             caps.extend(PHONE_PROXIMITY.iter().map(|c| (*c).to_owned()));
         } else {
-            caps.push(nectarlink_protocol::messages::continuity_camera::RECEIVE.to_owned());
-            caps.push(crate::proximity::CAP.to_owned());
+            caps.push(capabilities::CAMERA_CONTINUITY.to_owned());
+            caps.push(capabilities::PROXIMITY.to_owned());
         }
         for cap in &self.extra_capabilities {
             if !caps.contains(cap) {
@@ -185,7 +185,7 @@ impl LocalState {
             }
         }
         if self.adb {
-            caps.push(nectarlink_protocol::messages::elevated::USB.to_owned());
+            caps.push(capabilities::ELEVATED_USB.to_owned());
         }
         caps
     }
@@ -194,12 +194,12 @@ impl LocalState {
     pub fn offers(&self, cap: &str) -> bool {
         let pc = matches!(self.device.kind, DeviceKind::Desktop | DeviceKind::Laptop | DeviceKind::Unknown);
         self.base_capabilities().contains(&cap)
-            || (cap == nectarlink_protocol::messages::continuity_camera::RECEIVE && pc)
-            || ((cap == crate::beacon::ROTATING || PHONE_PROXIMITY.contains(&cap))
+            || (cap == capabilities::CAMERA_CONTINUITY && pc)
+            || ((cap == capabilities::BEACON_ROTATING || PHONE_PROXIMITY.contains(&cap))
                 && matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet))
-            || (cap == crate::proximity::CAP && pc)
+            || (cap == capabilities::PROXIMITY && pc)
             || self.extra_capabilities.iter().any(|c| c == cap)
-            || (self.adb && cap == nectarlink_protocol::messages::elevated::USB)
+            || (self.adb && cap == capabilities::ELEVATED_USB)
     }
 }
 
