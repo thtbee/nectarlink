@@ -119,7 +119,12 @@ pub(super) fn load_for_writing(state_arc: &Arc<Mutex<FuseState>>, fh: u64) -> Re
 }
 
 /// Resizes `ino`'s open handles or, with none open, the phone's file itself.
-pub(super) fn truncate_file(state_arc: &Arc<Mutex<FuseState>>, ino: u64, rel_path: &str, size: u64) -> Result<(), i32> {
+pub(super) fn truncate_file(
+    state_arc: &Arc<Mutex<FuseState>>,
+    ino: u64,
+    rel_path: &str,
+    size: u64,
+) -> Result<(), i32> {
     let (device, handles) = {
         let state = lock(state_arc);
         let handles: Vec<u64> =
