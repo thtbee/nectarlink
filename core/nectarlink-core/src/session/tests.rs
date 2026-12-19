@@ -4,8 +4,7 @@ use super::{
     Gateway, address_kind, asks_when_unsure, bad_message_reply, encode_outgoing_into, gateway_at,
     is_background_rpc, is_current_gateway, is_lan_ip, is_lan_peer_ip, is_on_own_link, is_peer_router,
     is_private_lan_ip, is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip, is_tunnel_path, link_news,
-    outgoing_frame, path_changed, paths_avoid_tunnel, paths_use_tunnel, pcm_frame_ok,
-    unsent_request_answer,
+    outgoing_frame, path_changed, paths_avoid_tunnel, paths_use_tunnel, pcm_frame_ok, unsent_request_answer,
 };
 use crate::events::{ConnectionPath, LinkState};
 use std::net::{IpAddr, Ipv6Addr, SocketAddr};
@@ -77,16 +76,9 @@ fn a_relay_address_is_not_a_direct_path_for_phone_unlock() {
 
 #[test]
 fn private_lan_ip_leaves_out_tailnet_cgnat_and_wan() {
-    for ok in [
-        "127.0.0.1",
-        "10.1.2.3",
-        "172.16.0.9",
-        "192.168.1.20",
-        "169.254.3.4",
-        "::1",
-        "fe80::1",
-        "fd00::5",
-    ] {
+    for ok in
+        ["127.0.0.1", "10.1.2.3", "172.16.0.9", "192.168.1.20", "169.254.3.4", "::1", "fe80::1", "fd00::5"]
+    {
         assert!(is_private_lan_ip(ok.parse().unwrap()), "expected {ok} to be private");
     }
     for no in [
@@ -370,8 +362,7 @@ fn lan_ip_accepts_private_local_and_tailnet_and_rejects_wan() {
         assert!(is_lan_ip(ip), "expected {ok} to be treated as LAN IP");
     }
 
-    for bad in
-        ["8.8.8.8", "100.63.255.255", "100.128.0.1", "2001:4860:4860::8888", "2401:4900:1c2a:8b00::1"]
+    for bad in ["8.8.8.8", "100.63.255.255", "100.128.0.1", "2001:4860:4860::8888", "2401:4900:1c2a:8b00::1"]
     {
         let ip: IpAddr = bad.parse().unwrap();
         assert!(!is_lan_ip(ip), "expected {bad} to be rejected as non-LAN IP");
@@ -396,13 +387,9 @@ fn a_public_address_the_peer_announced_over_mdns_counts_as_lan() {
 
 #[test]
 fn tailnet_ip_matches_only_tailscale_ranges() {
-    for ok in [
-        "100.64.0.0",
-        "100.100.100.100",
-        "100.127.255.255",
-        "fd7a:115c:a1e0:ab12::1",
-        "::ffff:100.64.1.2",
-    ] {
+    for ok in
+        ["100.64.0.0", "100.100.100.100", "100.127.255.255", "fd7a:115c:a1e0:ab12::1", "::ffff:100.64.1.2"]
+    {
         assert!(is_tailnet_ip(ok.parse().unwrap()), "expected {ok} to be a tailnet IP");
     }
     for bad in ["100.63.0.1", "100.128.0.1", "192.168.1.1", "fd7a:115c:a1e1::1", "fd12::1"] {
