@@ -1222,4 +1222,97 @@ mod tests {
         assert_eq!(alertable_count(&s), 0);
         assert_eq!(latest(&s), (String::new(), String::new(), String::new(), String::new(), String::new()));
     }
+
+    /// Home's preview as `refresh` builds it.
+    fn preview_rows(s: &AppState, device: DeviceId, limit: usize) -> Vec<Row> {
+        build_rows(s, "", Some(device), limit)
+    }
+
+    /// A notification for the preview tapes: `n` picks its app (one of
+    /// `apps`), and every 50th is a Live Update.
+    fn tape_notification(n: usize, apps: usize) -> Notification {
+        Notification {
+            key: format!("k{n}"),
+            app: format!("com.app{}", n % apps.max(1)),
+            app_name: format!("App {}", n % apps.max(1)),
+            title: (n % 7 != 0).then(|| format!("Title {n}")),
+            text: Some(format!("Some notification text, number {n}")),
+            sub: None,
+            when: 1_760_000_000_000 - n as i64,
+            actions: Vec::new(),
+            silent: false,
+            ongoing: n % 11 == 0,
+            sounded: false,
+            icon: None,
+            image: None,
+            live: if n % 50 == 49 {
+                Some(nectarlink_core::NotificationLive {
+                    v: 1,
+                    progress: Some(40),
+                    max: Some(100),
+                    indeterminate: false,
+                    chip: None,
+                    segments: Vec::new(),
+                    points: Vec::new(),
+                    chronometer: false,
+                    countdown: false,
+                })
+            } else {
+                None
+            },
+            conversation: None,
+        }
+    }
+
+    /// A feed of `count` notifications, newest first, in `apps` apps, a
+    /// quarter of them from a second phone, one app hidden and one expanded.
+    fn preview_tape(count: usize, apps: usize) -> (AppState, DeviceId) {
+        let (phone, other) = (DeviceId([1; 32]), DeviceId([2; 32]));
+        let mut s = AppState::default();
+        s.notifications = (0..count)
+            .map(|n| NotificationView {
+                device: if n % 4 == 3 { other } else { phone },
+                notification: tape_notification(n, apps),
+            })
+            .collect();
+        s.set_app_rule("com.app3", AppRule::Hidden);
+        s.set_app_expanded("com.app1", true);
+        (s, phone)
+    }
+
+    /// H5 measurement for P-NOTIF: what Home's notification preview
+    /// (NotificationModel with previewDevice and previewLimit) costs per
+    /// refresh, over feeds of 100, 1,000 and 10,000 notifications in 12
+    /// apps, for previews of 3 and 6 rows. Every change to the feed runs it.
+    ///
+    /// cargo test -p nectarlink-desktop --release notification_preview_cost -- --ignored --nocapture
+    ///
+    /// NECTARLINK_BENCH_RUNS sets the runs per case (default 200).
+    #[test]
+    #[ignore = "a measurement: run it with --ignored --nocapture"]
+    fn notification_preview_cost() {
+        let runs: usize =
+            std::env::var("NECTARLINK_BENCH_RUNS").ok().and_then(|v| v.parse().ok()).unwrap_or(200).max(1);
+        for count in [100, 1_000, 10_000] {
+            let (s, phone) = preview_tape(count, 12);
+            for limit in [3, 6] {
+                let mut us: Vec<u128> = (0..runs)
+                    .map(|_| {
+                        let start = std::time::Instant::now();
+                        let rows = preview_rows(&s, phone, limit);
+                        let took = start.elapsed().as_micros();
+                        assert!(rows.len() <= limit);
+                        took
+                    })
+                    .collect();
+                us.sort_unstable();
+                println!(
+                    "[PERF] notification preview: {count} notifications, limit {limit}: median {} us, range {}-{} us",
+                    us[runs / 2],
+                    us[0],
+                    us[runs - 1]
+                );
+            }
+        }
+    }
 }
