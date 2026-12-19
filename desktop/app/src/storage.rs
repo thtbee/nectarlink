@@ -88,6 +88,15 @@ mod imp {
     use crate::state::{Changes, CoreStatus};
     use crate::{core_host, platform};
 
+    #[cfg(windows)]
+    mod win;
+    #[cfg(windows)]
+    pub use win::*;
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    mod unix;
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    pub use unix::*;
+
     /// Provider prefix for sync root IDs (`NectarLink!<device_id>`).
     #[cfg(windows)]
     const PROVIDER_PREFIX: &str = "Nectarlink!";
@@ -138,10 +147,10 @@ mod imp {
     }
 
     #[cfg(windows)]
-    struct ActiveRoot {
+    pub(super) struct ActiveRoot {
         device: DeviceId,
         name: String,
-        root_path: PathBuf,
+        pub(super) root_path: PathBuf,
         connection_key: CF_CONNECTION_KEY,
         stop_watcher: Arc<AtomicBool>,
         populated_dirs: Mutex<HashSet<String>>,
@@ -286,7 +295,7 @@ mod imp {
     }
 
     #[cfg(windows)]
-    fn get_active_root(device: &DeviceId) -> Option<Arc<ActiveRoot>> {
+    pub(super) fn get_active_root(device: &DeviceId) -> Option<Arc<ActiveRoot>> {
         active_roots().as_ref().and_then(|m| m.get(device).cloned())
     }
 
