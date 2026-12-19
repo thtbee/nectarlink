@@ -323,7 +323,11 @@ pub(crate) fn resolve(node: &Node, query: &str) -> Result<DeviceId> {
 
 /// Resolves a target for `send`: a paired NectarLink device, a discovered
 /// LocalSend peer, or a `host[:port]` LocalSend address.
-pub(crate) async fn resolve_send_target(node: &Node, query: &str, default_port: u16) -> Result<(DeviceId, bool)> {
+pub(crate) async fn resolve_send_target(
+    node: &Node,
+    query: &str,
+    default_port: u16,
+) -> Result<(DeviceId, bool)> {
     if let Ok(id) = resolve(node, query)
         && node.paired_devices()?.iter().any(|d| d.id == id)
     {

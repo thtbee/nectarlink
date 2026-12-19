@@ -350,7 +350,11 @@ pub(crate) fn print_deck(layout: &nectarlink_core::DeckLayout, state: &nectarlin
     }
 }
 
-pub(crate) fn print_phone_toggles(node: &Node, id: DeviceId, t: &nectarlink_core::PhoneToggles) -> Result<()> {
+pub(crate) fn print_phone_toggles(
+    node: &Node,
+    id: DeviceId,
+    t: &nectarlink_core::PhoneToggles,
+) -> Result<()> {
     let matrix = node.capabilities(id)?;
     let yn = |b: bool| if b { "on" } else { "off" }.to_owned();
     let yn_opt = |b: Option<bool>| match b {

@@ -80,7 +80,12 @@ pub(crate) fn read_wav(bytes: &[u8]) -> Option<(u32, u8, &[u8])> {
     None
 }
 
-pub(crate) fn write_wav(path: &std::path::Path, rate: u32, channels: u8, samples: &[u8]) -> std::io::Result<()> {
+pub(crate) fn write_wav(
+    path: &std::path::Path,
+    rate: u32,
+    channels: u8,
+    samples: &[u8],
+) -> std::io::Result<()> {
     let block = 2 * u32::from(channels);
     let mut out = Vec::with_capacity(44 + samples.len());
     out.extend_from_slice(b"RIFF");

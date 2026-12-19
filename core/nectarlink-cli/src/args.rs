@@ -683,8 +683,9 @@ impl From<MediaCommandArg> for MediaAction {
 }
 
 /// Media commands from paired devices, for `play`.
-pub(crate) static MEDIA_COMMANDS: std::sync::OnceLock<tokio::sync::mpsc::UnboundedSender<(MediaAction, Option<u64>)>> =
-    std::sync::OnceLock::new();
+pub(crate) static MEDIA_COMMANDS: std::sync::OnceLock<
+    tokio::sync::mpsc::UnboundedSender<(MediaAction, Option<u64>)>,
+> = std::sync::OnceLock::new();
 
 #[derive(Debug, Subcommand)]
 pub(crate) enum InputArg {

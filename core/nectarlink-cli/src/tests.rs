@@ -4,8 +4,7 @@ use super::*;
 
 #[test]
 fn the_daemon_takes_the_commands_it_can_run() {
-    let parse =
-        |args: &[&str]| Cli::try_parse_from([&["nectarlink"][..], args].concat()).unwrap().command;
+    let parse = |args: &[&str]| Cli::try_parse_from([&["nectarlink"][..], args].concat()).unwrap().command;
     for args in [
         &["status"][..],
         &["stop"],

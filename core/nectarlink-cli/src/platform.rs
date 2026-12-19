@@ -14,8 +14,9 @@ type WatchOffer = (DeviceId, String, Option<String>, Option<nectarlink_core::Wat
 pub(crate) static WATCH_OFFERS: std::sync::OnceLock<tokio::sync::mpsc::UnboundedSender<WatchOffer>> =
     std::sync::OnceLock::new();
 
-pub(crate) static SCREEN_ASKS: std::sync::OnceLock<tokio::sync::mpsc::UnboundedSender<(DeviceId, bool, u32)>> =
-    std::sync::OnceLock::new();
+pub(crate) static SCREEN_ASKS: std::sync::OnceLock<
+    tokio::sync::mpsc::UnboundedSender<(DeviceId, bool, u32)>,
+> = std::sync::OnceLock::new();
 /// Whether `screen` offers apps in windows.
 pub(crate) static SCREEN_APPS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// Active `screen` sessions: (session, pending resize (width, height), stream).
@@ -27,8 +28,9 @@ type ScreenSession = (
 pub(crate) static SCREEN_SESSIONS: std::sync::Mutex<Vec<ScreenSession>> = std::sync::Mutex::new(Vec::new());
 pub(crate) static WEBCAM_ASKS: std::sync::OnceLock<tokio::sync::mpsc::UnboundedSender<(DeviceId, String)>> =
     std::sync::OnceLock::new();
-pub(crate) static WEBCAM_SESSIONS: std::sync::Mutex<Vec<(DeviceId, std::sync::Arc<nectarlink_core::MirrorStream>)>> =
-    std::sync::Mutex::new(Vec::new());
+pub(crate) static WEBCAM_SESSIONS: std::sync::Mutex<
+    Vec<(DeviceId, std::sync::Arc<nectarlink_core::MirrorStream>)>,
+> = std::sync::Mutex::new(Vec::new());
 
 /// Rings by printing to the terminal (the CLI has no speaker access).
 #[derive(Debug)]
