@@ -231,7 +231,12 @@ pub(super) fn stop_gallery_download(job: &GalleryDownload) {
     finish_gallery_download(job, true, Some(&message), message.clone());
 }
 
-pub(super) fn finish_gallery_download(job: &GalleryDownload, stopped: bool, status_text: Option<&str>, message: String) {
+pub(super) fn finish_gallery_download(
+    job: &GalleryDownload,
+    stopped: bool,
+    status_text: Option<&str>,
+    message: String,
+) {
     let finished = job.finished(stopped, status_text);
     let destination = job.destination_folder();
     let saved_paths = job.saved_paths.clone();
