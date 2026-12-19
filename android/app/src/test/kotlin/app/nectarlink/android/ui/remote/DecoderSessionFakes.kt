@@ -41,6 +41,9 @@ internal class FakeVideoCodec(
     /** Every dequeueOutputBuffer call: one per drain while nothing is ready. */
     var outputDequeues = 0
 
+    /** When, by [clock], each dequeueOutputBuffer call was made. */
+    val outputDequeuedAt = mutableListOf<Long>()
+
     var inputAvailable = true
     var stopped = false
     var released = false
@@ -73,6 +76,7 @@ internal class FakeVideoCodec(
 
     override fun dequeueOutputBuffer(timeoutUs: Long): Int {
         outputDequeues++
+        outputDequeuedAt += clock()
         val next = pending.firstOrNull()
         if (next == null || next.readyAt > clock()) return MediaCodec.INFO_TRY_AGAIN_LATER
         pending.removeFirst()

@@ -11,10 +11,75 @@ import org.junit.Test
 /** When the PC mirror's output drainer wakes, on a fake codec and a virtual clock. */
 class PcMirrorDecoderTest {
     @Test
-    fun `a static screen wakes the drainer every 12 ms`() = runTest {
+    fun `a static screen wakes the drainer at least 90 percent less than every 12 ms`() = runTest {
+        val every12Ms = (SILENCE_MS / DecoderSession.DRAIN_MS).toInt()
         val wakeups = wakeupsOverSilence()
-        println("drainer wake-ups over ${SILENCE_MS / 1_000} s of silence: $wakeups")
-        assertEquals((SILENCE_MS / DecoderSession.DRAIN_MS).toInt(), wakeups)
+        println("drainer wake-ups over ${SILENCE_MS / 1_000} s of silence: $wakeups (every 12 ms: $every12Ms)")
+        assertTrue("$wakeups wake-ups", wakeups * 10 <= every12Ms)
+        // At 12, 36, 84, 180, 372, 756 and 1,524 ms, then once a second.
+        assertEquals(65, wakeups)
+    }
+
+    @Test
+    fun `the drainer backs off 24, 48 ms and so on, up to 1 s`() {
+        assertEquals(12L, DecoderSession.drainWait(0))
+        assertEquals(12L, DecoderSession.drainWait(11))
+        assertEquals(12L, DecoderSession.drainWait(-5))
+        var idle = DecoderSession.DRAIN_MS
+        val waits = mutableListOf<Long>()
+        repeat(9) {
+            val wait = DecoderSession.drainWait(idle)
+            waits += wait
+            idle += wait
+        }
+        assertEquals(listOf(24L, 48L, 96L, 192L, 384L, 768L, 1_000L, 1_000L, 1_000L), waits)
+        assertEquals(DecoderSession.DRAIN_MAX_MS, DecoderSession.drainWait(Long.MAX_VALUE))
+    }
+
+    @Test
+    fun `after the last packet the drainer wakes at 12 ms, then backs off`() = runTest {
+        val h = DecoderHarness(this)
+        h.start()
+        h.send(FakePackets.keyframe(seq = 1))
+        h.advance(4_000)
+        assertEquals(listOf(12L, 36L, 84L, 180L, 372L, 756L, 1_524L, 2_524L, 3_524L), drainerWakeups(h, after = 0))
+        h.stop()
+    }
+
+    @Test
+    fun `a packet on a still screen wakes the backed-off drainer 12 ms after it`() = runTest {
+        val h = DecoderHarness(this, latencyMs = LATENCY_MS)
+        h.start()
+        h.send(FakePackets.keyframe(seq = 1))
+        // Waking once a second by now.
+        h.advance(5_000)
+        val sentAt = h.now
+        h.send(FakePackets.delta(seq = 2))
+        h.advance(200)
+        assertEquals(
+            listOf(sentAt + 12, sentAt + 36, sentAt + 84, sentAt + 180),
+            drainerWakeups(h, after = sentAt),
+        )
+        assertEquals(listOf(1_000L, 2_000L), h.codec.rendered)
+        assertEquals(sentAt + 84, h.codec.renderedAt[1])
+        h.stop()
+    }
+
+    @Test
+    fun `a new surface starts its drainer at 12 ms again`() = runTest {
+        val first = DecoderHarness(this)
+        first.latestKeyframe = FakePackets.keyframe(seq = 1)
+        first.start()
+        first.advance(5_000)
+        first.surfaceValid = false
+        first.stop()
+        val second = DecoderHarness(this)
+        second.latestKeyframe = FakePackets.keyframe(seq = 1)
+        val startedAt = second.now
+        second.start()
+        second.advance(100)
+        assertEquals(listOf(startedAt + 12, startedAt + 36, startedAt + 84), drainerWakeups(second, after = startedAt))
+        second.stop()
     }
 
     @Test
@@ -81,12 +146,17 @@ class PcMirrorDecoderTest {
             assertEquals("swap $swap", listOf(seq * 1_000), h.codec.rendered)
             assertTrue("swap $swap", h.codec.renderedAt[0] - startedAt <= 2 * LATENCY_MS + DecoderSession.DRAIN_MS)
             assertTrue("swap $swap", h.keyframeRequests.isEmpty())
+            assertEquals("swap $swap", startedAt + DecoderSession.DRAIN_MS, drainerWakeups(h, after = startedAt).first())
             h.surfaceValid = false
             h.stop()
             assertFalse("swap $swap", h.running)
             assertTrue("swap $swap", h.codec.stopped && h.codec.released)
         }
     }
+
+    /** When the drainer woke after [after], leaving out the drain a packet sent then made itself. */
+    private fun drainerWakeups(h: DecoderHarness, after: Long): List<Long> =
+        h.codec.outputDequeuedAt.filter { it > after }.distinct()
 
     /** Drainer wake-ups over [SILENCE_MS] after a static screen's final keyframe. */
     private fun TestScope.wakeupsOverSilence(): Int {
