@@ -1226,10 +1226,7 @@ async fn the_phone_sound_sent_as_opus_plays_as_pcm() {
     .unwrap();
     assert!(sent.iter().all(|s| *s == MirrorSend::Queued), "{sent:?}");
     let screen = pc.platform.screen.clone();
-    let deadline = tokio::time::Instant::now() + WAIT;
-    while screen.got.lock().unwrap().len() < 2 && tokio::time::Instant::now() < deadline {
-        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-    }
+    eventually("the packets on screen", || screen.got.lock().unwrap().len() >= 2).await;
     // The app gets 48 kHz stereo PCM: 960 sample frames, 3,840 bytes.
     assert_eq!(*screen.got.lock().unwrap(), ["sound 48000 Hz x2", "sound 20000 3840"]);
     pc.node.mirror_stop(phone_id, 0).await;
@@ -1290,10 +1287,7 @@ async fn opus_sound_to_a_pc_that_doesnt_offer_it_ends_as_bad_format() {
     .await
     .unwrap();
     let screen = pc.platform.screen.clone();
-    let deadline = tokio::time::Instant::now() + WAIT;
-    while screen.got.lock().unwrap().is_empty() && tokio::time::Instant::now() < deadline {
-        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-    }
+    eventually("the first packet on screen", || !screen.got.lock().unwrap().is_empty()).await;
     // Give a wrongly played packet time to show up, then check none did.
     tokio::time::sleep(std::time::Duration::from_millis(200)).await;
     let got = screen.got.lock().unwrap().clone();
@@ -2229,11 +2223,10 @@ async fn stop_reconnecting_keeps_a_device_disconnected_until_turned_back_on() {
     // and any connection already under way when the switch went off (the two
     // devices dial each other just after pairing): one the phone had greeted
     // can still reach the PC.
-    let deadline = tokio::time::Instant::now() + WAIT;
-    while !pc.node.peer_diagnostics(&phone_id).declined_by_peer {
-        assert!(tokio::time::Instant::now() < deadline, "the PC never heard the phone turn it away");
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
+    eventually("the PC never heard the phone turn it away", || {
+        pc.node.peer_diagnostics(&phone_id).declined_by_peer
+    })
+    .await;
     while pc.events.try_recv().is_ok() {}
     // The phone refuses each dial from then on.
     tokio::time::sleep(Duration::from_secs(5)).await;
@@ -2815,12 +2808,7 @@ async fn a_phone_clears_a_notification_the_pc_forwarded() {
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
     // The phone shows the PC's notifications.
     phone.node.update_power(PowerLevel::Basic, vec!["notify.show".into()]).await;
-    with_timeout("phone shows notifications", async {
-        while !pc.node.peer_offers(phone_id, "notify.show") {
-            tokio::time::sleep(Duration::from_millis(25)).await;
-        }
-    })
-    .await;
+    eventually("phone shows notifications", || pc.node.peer_offers(phone_id, "notify.show")).await;
     // The PC forwards its own notification; it offers no notification actions.
     pc.node.notification_posted(note("pc:win:1:1", "pc.windows", "Rule ran", false)).await;
     wait_for(&mut phone, "the PC's notification", |e| match e {
@@ -2967,22 +2955,13 @@ async fn a_chat_between_two_devices_sends_edits_and_deletes_notes() {
     with_timeout("edit", phone.node.edit_chat(pc_id, id.clone(), "on my way, 5 min".into()))
         .await
         .expect("edited");
-    with_timeout("edit arrives", async {
-        while chat_notes(&pc, phone_id) != vec![(true, "on my way, 5 min".to_owned())] {
-            tokio::time::sleep(Duration::from_millis(25)).await;
-        }
-    })
-    .await;
+    eventually("edit arrives", || chat_notes(&pc, phone_id) == vec![(true, "on my way, 5 min".to_owned())])
+        .await;
 
     // Either deletes it, on both.
     with_timeout("delete", pc.node.delete_chat(phone_id, id.clone())).await.expect("deleted");
     assert!(chat_notes(&pc, phone_id).is_empty());
-    with_timeout("delete arrives", async {
-        while !chat_notes(&phone, pc_id).is_empty() {
-            tokio::time::sleep(Duration::from_millis(25)).await;
-        }
-    })
-    .await;
+    eventually("delete arrives", || chat_notes(&phone, pc_id).is_empty()).await;
     let gone = with_timeout("gone", phone.node.delete_chat(pc_id, id)).await;
     assert!(matches!(gone, Err(Error::NotFound)), "{gone:?}");
 
@@ -3984,10 +3963,7 @@ async fn the_phone_sound_plays_on_the_pc_without_its_screen() {
     .unwrap();
     assert!(sent.iter().all(|s| *s == MirrorSend::Queued), "{sent:?}");
     let screen = pc.platform.screen.clone();
-    let deadline = tokio::time::Instant::now() + WAIT;
-    while screen.got.lock().unwrap().len() < 2 && tokio::time::Instant::now() < deadline {
-        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-    }
+    eventually("the packets on screen", || screen.got.lock().unwrap().len() >= 2).await;
     assert_eq!(
         *screen.got.lock().unwrap(),
         ["sound 48000 Hz x2", "sound 10000 1920"],
@@ -4077,10 +4053,7 @@ async fn the_phone_screen_streams_to_the_pc() {
     assert!(sent.iter().all(|s| *s == MirrorSend::Queued), "{sent:?}");
     wait_for(&mut pc, "showing", |e| matches!(e, NodeEvent::Mirroring { on: true, .. }).then_some(())).await;
     let screen = pc.platform.screen.clone();
-    let deadline = tokio::time::Instant::now() + WAIT;
-    while screen.got.lock().unwrap().len() < 3 && tokio::time::Instant::now() < deadline {
-        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-    }
+    eventually("the packets on screen", || screen.got.lock().unwrap().len() >= 3).await;
     assert_eq!(*screen.got.lock().unwrap(), ["config 1080x2400", "key 1 90000", "frame 16667 4000"]);
 
     // And its sound, on a stream of its own.
@@ -4100,10 +4073,7 @@ async fn the_phone_screen_streams_to_the_pc() {
     .await
     .unwrap();
     assert!(sent.iter().all(|s| *s == MirrorSend::Queued), "{sent:?}");
-    let deadline = tokio::time::Instant::now() + WAIT;
-    while screen.got.lock().unwrap().len() < 5 && tokio::time::Instant::now() < deadline {
-        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-    }
+    eventually("the packets on screen", || screen.got.lock().unwrap().len() >= 5).await;
     assert_eq!(screen.got.lock().unwrap()[3..], ["sound 48000 Hz x2", "sound 10000 1920"]);
 
     pc.node.mirror_keyframe(phone_id, 0).await;
@@ -4495,11 +4465,10 @@ async fn a_pc_looks_after_the_phones_apps() {
             vec![nectarlink_core::MIRROR_CAPTURE.into(), nectarlink_core::MIRROR_APP_MANAGE.into()],
         )
         .await;
-    let deadline = tokio::time::Instant::now() + WAIT;
-    while !pc.node.peer_offers(phone_id, nectarlink_core::MIRROR_APP_MANAGE) {
-        assert!(tokio::time::Instant::now() < deadline, "phone never offered mirror.apps.manage");
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
+    eventually("phone never offered mirror.apps.manage", || {
+        pc.node.peer_offers(phone_id, nectarlink_core::MIRROR_APP_MANAGE)
+    })
+    .await;
 
     // Turned-off apps only for a PC that asks for them.
     let apps = with_timeout("apps", pc.node.mirror_apps(phone_id)).await.unwrap();
@@ -4570,11 +4539,10 @@ async fn a_pc_looks_after_the_phones_apps() {
             ],
         )
         .await;
-    let deadline = tokio::time::Instant::now() + WAIT;
-    while !pc.node.peer_offers(phone_id, nectarlink_core::MIRROR_APP_LIST_ALL) {
-        assert!(tokio::time::Instant::now() < deadline, "phone never offered mirror.apps.all");
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
+    eventually("phone never offered mirror.apps.all", || {
+        pc.node.peer_offers(phone_id, nectarlink_core::MIRROR_APP_LIST_ALL)
+    })
+    .await;
     let all = with_timeout("all apps", pc.node.mirror_all_apps(phone_id)).await.unwrap();
     let listed: Vec<_> =
         all.iter().map(|a| (a.label.as_str(), a.off, a.system, a.removed, a.no_launcher)).collect();
@@ -4678,11 +4646,10 @@ async fn phone_apps_open_in_windows_of_their_own() {
             ],
         )
         .await;
-    let deadline = tokio::time::Instant::now() + WAIT;
-    while !pc.node.peer_offers(phone_id, nectarlink_core::MIRROR_APP_PROFILES) {
-        assert!(tokio::time::Instant::now() < deadline, "phone never advertised app_profiles");
-        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-    }
+    eventually("phone never advertised app_profiles", || {
+        pc.node.peer_offers(phone_id, nectarlink_core::MIRROR_APP_PROFILES)
+    })
+    .await;
     let old_pc_apps =
         with_timeout("apps without pc profile cap", pc.node.mirror_apps(phone_id)).await.unwrap();
     assert!(
@@ -6083,11 +6050,10 @@ async fn gamepad_goes_to_pcs_that_offer_it_reliably_or_by_datagram() {
     // By datagram: never waits.
     let moved = PadState { lx: 32767, ..pad };
     phone.node.remote_pad(pc_id, moved).await.unwrap();
-    let deadline = tokio::time::Instant::now() + WAIT;
-    while !pc.platform.remote_pads.lock().unwrap().contains(&(Some(moved), false)) {
-        assert!(tokio::time::Instant::now() < deadline, "timed out waiting for the pad datagram");
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
+    eventually("the pad datagram", || {
+        pc.platform.remote_pads.lock().unwrap().contains(&(Some(moved), false))
+    })
+    .await;
     // None of it went in as mouse or keyboard input.
     assert!(pc.platform.remote_inputs.lock().unwrap().is_empty());
 
@@ -6131,12 +6097,7 @@ async fn linux_unlock_round_trip_binds_the_paired_devices_and_account() {
 
     assert!(matches!(pc.node.linux_unlock_sign(challenge).await, Err(Error::Unsupported)));
     phone.node.update_power(PowerLevel::Basic, vec![CAP_KEY.into()]).await;
-    with_timeout("Linux phone capability", async {
-        while !pc.node.peer_offers(phone_id, CAP_KEY) {
-            tokio::time::sleep(Duration::from_millis(25)).await;
-        }
-    })
-    .await;
+    eventually("Linux phone capability", || pc.node.peer_offers(phone_id, CAP_KEY)).await;
 
     let enroll = || pc.node.linux_unlock_enroll(phone_id, challenge.uid, "bee");
     assert!(matches!(enroll().await, Err(Error::Denied)));
@@ -6261,10 +6222,8 @@ async fn linux_unlock_round_trip_binds_the_paired_devices_and_account() {
         let another = LinuxUnlockChallenge { nonce: [0x47; 32], ..challenge };
         assert!(matches!(pc.node.linux_unlock_sign(another).await, Err(Error::Denied)));
         phone.node.set_device_toggle(pc_id, "unlock", false).unwrap();
-        with_timeout("phone removes key when disabled", async {
-            while !phone.platform.linux_unlock_keys.lock().unwrap().is_empty() {
-                tokio::time::sleep(Duration::from_millis(25)).await;
-            }
+        eventually("phone removes key when disabled", || {
+            phone.platform.linux_unlock_keys.lock().unwrap().is_empty()
         })
         .await;
         phone.node.set_device_toggle(pc_id, "unlock", true).unwrap();
@@ -6525,11 +6484,8 @@ async fn a_phone_unlocks_its_pc_only_as_enrolled_and_with_its_biometric() {
 
     // Turned off on the phone: its keys go, and so does the PC's sealed copy.
     phone.node.set_device_toggle(pc_id, "unlock", false).unwrap();
-    let deadline = tokio::time::Instant::now() + WAIT;
-    while !pc.node.unlock_users(phone_id).unwrap().is_empty() {
-        assert!(tokio::time::Instant::now() < deadline, "the PC kept the sealed password");
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
+    eventually("the PC kept the sealed password", || pc.node.unlock_users(phone_id).unwrap().is_empty())
+        .await;
     // The phone forgets its keys on a task of its own, so it may finish after the PC.
     let forgot = || {
         phone
@@ -6734,7 +6690,7 @@ async fn eventually(what: &str, mut done: impl FnMut() -> bool) {
     let deadline = tokio::time::Instant::now() + WAIT;
     while !done() {
         assert!(tokio::time::Instant::now() < deadline, "timed out: {what}");
-        tokio::time::sleep(Duration::from_millis(20)).await;
+        tokio::time::sleep(Duration::from_millis(10)).await;
     }
 }
 
@@ -8216,10 +8172,7 @@ async fn webcam_round_trip(hevc: bool) {
     wait_for(&mut pc, "webcam on", |e| matches!(e, NodeEvent::Webcam { on: true, .. }).then_some(())).await;
 
     let sink = pc.platform.webcam.clone();
-    let deadline = tokio::time::Instant::now() + WAIT;
-    while sink.got.lock().unwrap().len() < 3 && tokio::time::Instant::now() < deadline {
-        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-    }
+    eventually("the packets in the sink", || sink.got.lock().unwrap().len() >= 3).await;
     assert_eq!(*sink.got.lock().unwrap(), ["config back 1920x1080 @ 30", "key 1 48000", "frame 33333 3200"]);
 
     pc.node.webcam_keyframe(phone_id).await;
@@ -9508,10 +9461,7 @@ async fn start_localsend_in(
 }
 
 async fn wait_localsend_receiving(dev: &TestDevice) -> u16 {
-    let deadline = tokio::time::Instant::now() + WAIT;
-    while !dev.node.localsend_receiving() && tokio::time::Instant::now() < deadline {
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
+    eventually("LocalSend receiving", || dev.node.localsend_receiving()).await;
     assert!(dev.node.localsend_receiving(), "{}: LocalSend server did not start receiving", dev.name);
     let port = dev.node.localsend_bound_port();
     assert_ne!(port, 0, "{}: LocalSend bound port must be non-zero", dev.name);
@@ -10880,10 +10830,7 @@ async fn usb_transport_carries_features_when_wifi_unavailable() {
     .await;
 
     let screen = pc.platform.screen.clone();
-    let deadline = tokio::time::Instant::now() + WAIT;
-    while screen.got.lock().unwrap().len() < 2 && tokio::time::Instant::now() < deadline {
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
+    eventually("the packets on screen", || screen.got.lock().unwrap().len() >= 2).await;
     assert_eq!(*screen.got.lock().unwrap(), ["config 1080x2400", "key 42 16384"]);
 
     pc.node.mirror_stop(phone_id, 0).await;
@@ -11011,12 +10958,8 @@ async fn a_phone_views_the_pcs_webcam_only_from_a_pc_that_offers_it() {
     pc.node.set_pc_camera_session_allowed(phone_id, true);
     with_timeout("view the webcam once", phone.node.mirror_start(pc_id, options.clone())).await.unwrap();
     with_timeout("stop the webcam", phone.node.mirror_stop(pc_id, MIRROR_SCREEN)).await;
-    with_timeout("the PC stops", async {
-        while !pc.platform.mirror_asks.lock().unwrap().iter().any(|a| a == "stop 0") {
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
-    })
-    .await;
+    eventually("the PC stops", || pc.platform.mirror_asks.lock().unwrap().iter().any(|a| a == "stop 0"))
+        .await;
     let again = with_timeout("the webcam again", phone.node.mirror_start(pc_id, options.clone())).await;
     assert!(matches!(again, Err(Error::Denied)), "{again:?}");
     let screen = MirrorStart { camera: false, ..options.clone() };
@@ -11029,10 +10972,8 @@ async fn a_phone_views_the_pcs_webcam_only_from_a_pc_that_offers_it() {
     pc.node.set_pc_camera_session_allowed(phone_id, true);
     pc.node.set_pc_camera_view(phone_id, true);
     with_timeout("stop the webcam the PC allowed", phone.node.mirror_stop(pc_id, MIRROR_SCREEN)).await;
-    with_timeout("the PC stops again", async {
-        while pc.platform.mirror_asks.lock().unwrap().iter().filter(|a| *a == "stop 0").count() < 2 {
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
+    eventually("the PC stops again", || {
+        pc.platform.mirror_asks.lock().unwrap().iter().filter(|a| *a == "stop 0").count() >= 2
     })
     .await;
     let again = with_timeout("the webcam once more", phone.node.mirror_start(pc_id, options.clone())).await;
@@ -11350,10 +11291,7 @@ async fn reverse_mirror_requires_pc_consent_and_remote_input_toggle() {
     with_timeout("mirror_input with remote_input on", phone.node.mirror_input(pc_id, MIRROR_SCREEN, touch))
         .await
         .unwrap();
-    let deadline = tokio::time::Instant::now() + WAIT;
-    while pc.platform.mirror_asks.lock().unwrap().len() < 2 && tokio::time::Instant::now() < deadline {
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
+    eventually("both mirror asks", || pc.platform.mirror_asks.lock().unwrap().len() >= 2).await;
     assert_eq!(pc.platform.mirror_asks.lock().unwrap().len(), 2);
 
     phone.node.mirror_stop(pc_id, MIRROR_SCREEN).await;
@@ -11424,17 +11362,11 @@ async fn phone_stylus_reaches_a_pc_that_takes_its_pen() {
         phone.node.mirror_pen(pc_id, &[sample]).unwrap();
     }
     let expected: Vec<PenSample> = stroke.to_vec();
-    let deadline = tokio::time::Instant::now() + WAIT;
-    while pc.platform.pen.lock().unwrap().len() < expected.len() && tokio::time::Instant::now() < deadline {
-        tokio::time::sleep(Duration::from_millis(10)).await;
-    }
+    eventually("every pen sample", || pc.platform.pen.lock().unwrap().len() >= expected.len()).await;
     assert_eq!(*pc.platform.pen.lock().unwrap(), expected);
 
     // The phone repeats the pen going away, for a PC that might have missed it.
-    while pc.platform.pen_repeats.load(Ordering::SeqCst) == 0 && tokio::time::Instant::now() < deadline {
-        tokio::time::sleep(Duration::from_millis(10)).await;
-    }
-    assert!(pc.platform.pen_repeats.load(Ordering::SeqCst) > 0);
+    eventually("the pen's repeat", || pc.platform.pen_repeats.load(Ordering::SeqCst) > 0).await;
     assert_eq!(pc.platform.pen.lock().unwrap().len(), expected.len(), "a repeat brings nothing new");
 
     pc.node.shutdown().await;
@@ -11697,10 +11629,7 @@ async fn queue_source_file_deleted_or_modified_fails_cleanly_and_retry_works() {
         wait_transfer(&mut phone, &valid_id, "valid file still delivered past failed items", saved).await;
     assert_eq!(std::fs::read(&received[0]).unwrap(), b"good-bytes");
 
-    let deadline = tokio::time::Instant::now() + WAIT;
-    while pc.node.send_queue(Some(phone_id)).unwrap().len() != 2 && tokio::time::Instant::now() < deadline {
-        tokio::time::sleep(Duration::from_millis(25)).await;
-    }
+    eventually("two items queued", || pc.node.send_queue(Some(phone_id)).unwrap().len() == 2).await;
 
     let queue = pc.node.send_queue(Some(phone_id)).unwrap();
     assert_eq!(queue.len(), 2);
@@ -11756,10 +11685,7 @@ async fn queue_source_file_deleted_or_modified_fails_cleanly_and_retry_works() {
     let retried_paths = wait_transfer(&mut phone, &retry_id, "retried file delivered", saved).await;
     assert_eq!(std::fs::read(&retried_paths[0]).unwrap(), b"retry-success");
 
-    let deadline = tokio::time::Instant::now() + WAIT;
-    while !pc.node.send_queue(Some(phone_id)).unwrap().is_empty() && tokio::time::Instant::now() < deadline {
-        tokio::time::sleep(Duration::from_millis(25)).await;
-    }
+    eventually("the queue drained", || pc.node.send_queue(Some(phone_id)).unwrap().is_empty()).await;
     assert!(pc.node.send_queue(Some(phone_id)).unwrap().is_empty());
 
     pc.node.shutdown().await;
@@ -11990,10 +11916,7 @@ async fn queue_offline_no_busy_loop_timeline_only_on_delivery_and_clear_history_
     }
 
     // Removed once delivered; on Windows that can take a moment after the send lets go of it.
-    let deadline = tokio::time::Instant::now() + WAIT;
-    while staging_dir.exists() && tokio::time::Instant::now() < deadline {
-        tokio::time::sleep(Duration::from_millis(25)).await;
-    }
+    eventually("the staged directory removed", || !staging_dir.exists()).await;
     assert!(!staging_dir.exists(), "staged directory must be deleted once file delivery completes");
     let tl_after = pc
         .node
@@ -13668,11 +13591,10 @@ async fn a_bluetooth_link_isnt_wanted_while_only_the_cable_is() {
     pair_qr(&mut pc, &mut phone).await;
     let phone_id = phone.node.device_id();
     phone.node.shutdown().await;
-    let deadline = tokio::time::Instant::now() + WAIT;
-    while !pc.node.bluetooth_wanted().iter().any(|(id, _)| *id == phone_id) {
-        assert!(tokio::time::Instant::now() < deadline, "the offline phone is one Bluetooth would help");
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
+    eventually("the offline phone is one Bluetooth would help", || {
+        pc.node.bluetooth_wanted().iter().any(|(id, _)| *id == phone_id)
+    })
+    .await;
     pc.node.set_usb_only(true);
     assert!(pc.node.bluetooth_wanted().is_empty(), "only the cable is allowed");
     pc.node.shutdown().await;
