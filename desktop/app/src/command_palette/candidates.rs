@@ -789,7 +789,10 @@ pub(super) fn build_candidates() -> Vec<PaletteCandidate> {
 /// "Call" and "Text" for a phone number on the clipboard, at the top of the
 /// list: copy a number anywhere, open the palette with its shortcut, press
 /// Enter (#83). Nothing when the clipboard holds no number or no phone is paired.
-pub(super) fn clipboard_number_candidates(candidates: &[PaletteCandidate], clip: &str) -> Vec<PaletteCandidate> {
+pub(super) fn clipboard_number_candidates(
+    candidates: &[PaletteCandidate],
+    clip: &str,
+) -> Vec<PaletteCandidate> {
     let Some(number) = nectarlink_core::classify_clip(clip)
         .filter(|s| s.kind == nectarlink_core::ClipKind::PhoneNumber)
         .map(|s| s.target)

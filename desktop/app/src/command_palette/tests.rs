@@ -47,8 +47,7 @@ fn sample_candidates() -> Vec<PaletteCandidate> {
             icon: "folder".into(),
             badge: "Shelf".into(),
             shortcut: "Ctrl+Alt+S".into(),
-            keywords: "shelf panel edge drop zone latest photo screenshot clipboard recent files drag"
-                .into(),
+            keywords: "shelf panel edge drop zone latest photo screenshot clipboard recent files drag".into(),
             base_boost: 91,
         },
         PaletteCandidate {
