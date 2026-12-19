@@ -8,11 +8,8 @@ QtObject {
     property string highlightTarget: ""
     property int capsRevision: 0
     property bool notificationsPaused: false
-    property int notificationsBadge: 0
     property string openedGuideDoc: ""
     property var featureStates: ({})
-    property bool continuityCameraBusy: false
-    property string continuityCameraStatus: ""
     property double commandPaletteOpenMs: 0
     property bool mediaFlyoutOpen: true
     property bool mediaFlyoutHover: false
@@ -78,8 +75,6 @@ QtObject {
     function filePickerShown(what, outcome) {
         filePickerReports = filePickerReports.concat([{ what: what, outcome: outcome }])
     }
-    function startContinuityCamera(kind) {}
-    function cancelContinuityCamera() {}
     function triggerHighlight(target) { highlightTarget = target }
     property bool layerShellSupported: false
     property real laserX: 0
@@ -294,14 +289,8 @@ QtObject {
     property int currentDevice: 0
     function deleteClipboardHistory(id) {}
     property string deviceName: "Desk PC"
-    function homeSummary(device) { return "{}" }
-    property int homeSummaryRevision: 0
     function hotspotNetwork(device) { return "" }
-    property bool localsendEnabled: false
-    property string localsendPeersJson: "[]"
-    property bool localsendReceiving: false
     function pinClipboardHistory(id, pinned) {}
-    function refreshLocalsend() {}
     function sendClipboard(device) {}
     // The Shelf (ShelfWindow.qml): what it was given and what it asked for.
     property string shelfItems: ""
@@ -343,9 +332,7 @@ QtObject {
     function setProximityCalibrating(deviceId) {}
     function setReconnect(device, on) {}
     property string timelinePreview: "[]"
-    function toggleLocalsend(enabled) {}
     function unpair(device) {}
     property string version: "0.1.7"
-    function watchHomeSummary(device) {}
     function wifiNetworks() { return "[]" }
 }

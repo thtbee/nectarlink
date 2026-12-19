@@ -42,7 +42,7 @@ fn close_if_open(ids: &[String]) {
 fn managed(device: DeviceId) {
     changed();
     let threads = state(|s| s.threads.clone());
-    crate::bridge::app::update_home_sms(device, &threads);
+    crate::bridge::home_discovery::update_home_sms(device, &threads);
     crate::badges::publish();
 }
 

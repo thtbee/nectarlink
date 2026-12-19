@@ -6,11 +6,11 @@ import app.nectarlink
 // active window.
 Sheet {
 
-    opened: AppController.continuityPastePromptVisible
+    opened: HomeDiscovery.continuityPastePromptVisible
     cardWidth: 440
     onOpenedChanged: {
-        if (!opened && AppController.continuityPastePromptVisible)
-            AppController.dismissContinuityPaste()
+        if (!opened && HomeDiscovery.continuityPastePromptVisible)
+            HomeDiscovery.dismissContinuityPaste()
     }
     Column {
         width: parent.width
@@ -24,8 +24,8 @@ Sheet {
         Txt {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: AppController.continuityPastePromptTitle.length > 0
-                ? AppController.continuityPastePromptTitle
+            text: HomeDiscovery.continuityPastePromptTitle.length > 0
+                ? HomeDiscovery.continuityPastePromptTitle
                 : qsTranslate("MainWindow", "Photo ready on clipboard")
             role: "headline"
             wrapMode: Text.WordWrap
@@ -33,7 +33,7 @@ Sheet {
         Txt {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: AppController.continuityPastePromptBody
+            text: HomeDiscovery.continuityPastePromptBody
             role: "body"
             muted: true
             wrapMode: Text.WordWrap
@@ -44,11 +44,11 @@ Sheet {
             Button {
                 variant: "text"
                 text: qsTranslate("MainWindow", "Keep on clipboard")
-                onClicked: AppController.dismissContinuityPaste()
+                onClicked: HomeDiscovery.dismissContinuityPaste()
             }
             Button {
                 text: qsTranslate("MainWindow", "Paste into active window")
-                onClicked: AppController.confirmContinuityPaste()
+                onClicked: HomeDiscovery.confirmContinuityPaste()
             }
         }
     }

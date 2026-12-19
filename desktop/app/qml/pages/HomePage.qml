@@ -72,10 +72,10 @@ Item {
     }
 
     readonly property var localsendPeers: {
-        if (!AppController.localsendEnabled || !AppController.localsendPeersJson || AppController.localsendPeersJson.length === 0)
+        if (!HomeDiscovery.localsendEnabled || !HomeDiscovery.localsendPeersJson || HomeDiscovery.localsendPeersJson.length === 0)
             return []
         try {
-            return JSON.parse(AppController.localsendPeersJson)
+            return JSON.parse(HomeDiscovery.localsendPeersJson)
         } catch (e) {
             return []
         }
@@ -116,10 +116,10 @@ Item {
         if (AppController.currentDevice !== current)
             AppController.currentDevice = current
     }
-    onCurrentDeviceIdChanged: AppController.watchHomeSummary(visible ? currentDeviceId : "")
-    onVisibleChanged: AppController.watchHomeSummary(visible ? currentDeviceId : "")
+    onCurrentDeviceIdChanged: HomeDiscovery.watchHomeSummary(visible ? currentDeviceId : "")
+    onVisibleChanged: HomeDiscovery.watchHomeSummary(visible ? currentDeviceId : "")
     Component.onDestruction: {
-        AppController.watchHomeSummary("")
+        HomeDiscovery.watchHomeSummary("")
     }
     Connections {
         target: DeviceList
@@ -530,7 +530,7 @@ Item {
 
             LocalSendCard {
                 width: column.width
-                visible: DeviceList.count === 0 && AppController.localsendEnabled && page.localsendPeers.length > 0
+                visible: DeviceList.count === 0 && HomeDiscovery.localsendEnabled && page.localsendPeers.length > 0
             }
         }
     }
@@ -651,9 +651,9 @@ Item {
             }
         }
         readonly property var summaryData: {
-            if (AppController.homeSummaryRevision < 0)
+            if (HomeDiscovery.homeSummaryRevision < 0)
                 return ({})
-            const raw = AppController.homeSummary(home.deviceId)
+            const raw = HomeDiscovery.homeSummary(home.deviceId)
             if (!raw || raw.length === 0)
                 return ({})
             try {
@@ -1875,7 +1875,7 @@ Item {
                 }
                 function tileSubtitle(item) {
                     if (item === "continuity")
-                        return AppController.continuityCameraBusy ? AppController.continuityCameraStatus : ""
+                        return HomeDiscovery.continuityCameraBusy ? HomeDiscovery.continuityCameraStatus : ""
                     if (item === "webcam")
                         return webcamHere ? (Webcam.statusText.length > 0 ? Webcam.statusText : qsTr("Streaming"))
                                           : home.webcamSourceLabel(home.webcamNext())
@@ -1892,7 +1892,7 @@ Item {
                             return false
                         }
                     case "findPhone": return home.ringing
-                    case "continuity": return AppController.continuityCameraBusy
+                    case "continuity": return HomeDiscovery.continuityCameraBusy
                     case "webcam": return webcamHere
                     }
                     return false
@@ -1909,7 +1909,7 @@ Item {
                     case "mirror": return home.feature("mirroring.app_windows").state === "available" ? Icons.apps : ""
                     case "sendFiles": return Icons.folder
                     case "sendClipboard": return Preferences.clipboardHistory ? Icons.clipboardList : ""
-                    case "continuity": return AppController.continuityCameraBusy ? Icons.close : Icons.scan
+                    case "continuity": return HomeDiscovery.continuityCameraBusy ? Icons.close : Icons.scan
                     // What it streams, Open in a window and Settings (#1351).
                     case "webcam": return Icons.switchCamera
                     }
@@ -1920,7 +1920,7 @@ Item {
                     case "mirror": return qsTr("Open an app")
                     case "sendFiles": return qsTr("Send a folder")
                     case "sendClipboard": return qsTr("Clipboard history")
-                    case "continuity": return AppController.continuityCameraBusy ? qsTr("Cancel") : qsTr("Scan document")
+                    case "continuity": return HomeDiscovery.continuityCameraBusy ? qsTr("Cancel") : qsTr("Scan document")
                     case "webcam": return qsTr("Webcam source")
                     }
                     return ""
@@ -1940,7 +1940,7 @@ Item {
                     case "sendFolder": home.pickFolder(); break
                     case "sendClipboard": AppController.sendClipboard(home.deviceId); break
                     case "findPhone": Prompts.ring(home.deviceId, !home.ringing); break
-                    case "continuity": AppController.startContinuityCamera("photo"); break
+                    case "continuity": HomeDiscovery.startContinuityCamera("photo"); break
                     case "webcam":
                         if (webcamHere)
                             Webcam.stop()
@@ -1960,10 +1960,10 @@ Item {
                         clipboardSheet.open()
                         break
                     case "continuity":
-                        if (AppController.continuityCameraBusy)
-                            AppController.cancelContinuityCamera()
+                        if (HomeDiscovery.continuityCameraBusy)
+                            HomeDiscovery.cancelContinuityCamera()
                         else
-                            AppController.startContinuityCamera("scan")
+                            HomeDiscovery.startContinuityCamera("scan")
                         break
                     case "webcam":
                         home.openWebcamMenu(tile.sideButton, 0, tile.sideButton.height + 4, true,
@@ -2035,7 +2035,7 @@ Item {
             HomeCardFrame {
                 cardId: "localSend"
                 controller: arrange
-                available: AppController.localsendEnabled && page.localsendPeers.length > 0
+                available: HomeDiscovery.localsendEnabled && page.localsendPeers.length > 0
                 restingNote: qsTr("Shows while a LocalSend device is near")
                 title: page.localsendPeers.length > 0
                     ? qsTr("LocalSend nearby · %1").arg(page.localsendPeers.length)
@@ -2046,7 +2046,7 @@ Item {
                         variant: "text"
                         size: "sm"
                         text: qsTr("Refresh")
-                        onClicked: AppController.refreshLocalsend()
+                        onClicked: HomeDiscovery.refreshLocalsend()
                     }
                 ]
                 LocalSendPeers { width: parent.width }
@@ -3817,7 +3817,7 @@ Item {
                     spacing: 8
                     StatusDot {
                         anchors.verticalCenter: parent.verticalCenter
-                        online: AppController.localsendReceiving
+                        online: HomeDiscovery.localsendReceiving
                     }
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
@@ -3835,7 +3835,7 @@ Item {
                     variant: "text"
                     size: "sm"
                     text: qsTr("Refresh")
-                    onClicked: AppController.refreshLocalsend()
+                    onClicked: HomeDiscovery.refreshLocalsend()
                 }
             }
             LocalSendPeers { width: parent.width }
@@ -3847,11 +3847,11 @@ Item {
         spacing: 10
         Txt {
             width: parent.width
-            visible: page.localsendPeers.length === 0 || !AppController.localsendReceiving
+            visible: page.localsendPeers.length === 0 || !HomeDiscovery.localsendReceiving
             role: "bodySmall"
             muted: true
             wrapMode: Text.WordWrap
-            text: AppController.localsendReceiving
+            text: HomeDiscovery.localsendReceiving
                 ? qsTr("Listening for LocalSend devices on your Wi‑Fi network.")
                 : qsTr("LocalSend port 53317 is busy on this PC (another LocalSend app may be running).")
         }

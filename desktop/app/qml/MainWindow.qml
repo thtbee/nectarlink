@@ -86,7 +86,7 @@ NativeWindow {
         if (AppController.currentPage !== page) AppController.currentPage = page
         whatsNewLoader.hide()
         pendingQueueLoader.hide()
-        AppController.setCallsOpen(page === "calls")
+        HomeDiscovery.setCallsOpen(page === "calls")
     }
     Connections {
         target: AppController
@@ -227,7 +227,7 @@ NativeWindow {
     }
 
     // What's waiting on each device, and on all but the one shown.
-    readonly property var deviceBadges: { try { return JSON.parse(AppController.deviceBadges) } catch (e) { return ({}) } }
+    readonly property var deviceBadges: { try { return JSON.parse(HomeDiscovery.deviceBadges) } catch (e) { return ({}) } }
     readonly property int otherDevicesBadge: {
         let total = 0
         for (const id in deviceBadges) {
@@ -536,9 +536,9 @@ NativeWindow {
         }
     }
     Component.onCompleted: {
-        AppController.watchBadges(window.currentDeviceId)
-        AppController.setCallsOpen(window.page === "calls")
-        AppController.setNotificationsOpen(window.notificationsInView)
+        HomeDiscovery.watchBadges(window.currentDeviceId)
+        HomeDiscovery.setCallsOpen(window.page === "calls")
+        HomeDiscovery.setNotificationsOpen(window.notificationsInView)
         followBackdrop()
         if (!window.activeFocusItem && window.contentItem)
             window.contentItem.forceActiveFocus()
@@ -758,9 +758,9 @@ NativeWindow {
         anchors.left: parent.left
         height: parent.height
         page: window.page
-        notificationsBadge: AppController.notificationsBadge
-        messagesBadge: AppController.unreadMessagesBadge
-        callsBadge: AppController.missedCallsBadge
+        notificationsBadge: HomeDiscovery.notificationsBadge
+        messagesBadge: HomeDiscovery.unreadMessagesBadge
+        callsBadge: HomeDiscovery.missedCallsBadge
         currentDeviceIndex: window.currentDeviceIndex
         currentDeviceName: window.currentDeviceName
         otherDevicesBadge: window.otherDevicesBadge
@@ -1084,14 +1084,14 @@ NativeWindow {
     }
     // The rail's badges count for the device shown; the Calls page showing
     // is looking at its missed calls.
-    onCurrentDeviceIdChanged: AppController.watchBadges(window.currentDeviceId)
+    onCurrentDeviceIdChanged: HomeDiscovery.watchBadges(window.currentDeviceId)
     // The Notifications page on screen is looking at what it shows (#1104).
     readonly property bool notificationsInView: !window.welcome && window.page === "notifications"
         && window.visible && window.visibility !== Window.Minimized && window.visibility !== Window.Hidden
-    onNotificationsInViewChanged: AppController.setNotificationsOpen(window.notificationsInView)
+    onNotificationsInViewChanged: HomeDiscovery.setNotificationsOpen(window.notificationsInView)
     Component.onDestruction: {
-        AppController.setCallsOpen(false)
-        AppController.setNotificationsOpen(false)
+        HomeDiscovery.setCallsOpen(false)
+        HomeDiscovery.setNotificationsOpen(false)
     }
     Connections {
         target: Pairing

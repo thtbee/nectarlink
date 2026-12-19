@@ -2293,8 +2293,8 @@ Item {
                             description: qsTr("Share with nearby LocalSend devices without pairing.")
                             Toggle {
                                 label: qsTr("LocalSend on local network")
-                                checked: AppController.localsendEnabled
-                                onToggled: (on) => AppController.toggleLocalsend(on)
+                                checked: HomeDiscovery.localsendEnabled
+                                onToggled: (on) => HomeDiscovery.toggleLocalsend(on)
                             }
                         }
                     }

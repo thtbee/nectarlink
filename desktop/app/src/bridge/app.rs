@@ -81,31 +81,9 @@ pub mod qobject {
         #[qproperty(QString, clipboard_history_policy)]
         /// Latest 4 timeline entries for the Home page card, as JSON.
         #[qproperty(QString, timeline_preview)]
-        /// Bumped whenever the Home card's summary (unread messages, missed calls,
-        /// latest photo) changes for the watched phone.
-        #[qproperty(i32, home_summary_revision)]
-        /// What the rail's badges show: texts not read here and missed calls
-        /// not looked at (for the phone shown), plus active notifications across
-        /// all paired phones.
-        #[qproperty(i32, unread_messages_badge)]
-        #[qproperty(i32, missed_calls_badge)]
-        #[qproperty(i32, notifications_badge)]
-        /// What's waiting on each device, texts and missed calls together:
-        /// `{ "<device ID>": count }`, left out when none.
-        #[qproperty(QString, device_badges)]
-        /// Continuity Camera state (in-flight request and fallback paste prompt).
-        #[qproperty(bool, continuity_camera_busy)]
-        #[qproperty(QString, continuity_camera_status)]
-        #[qproperty(bool, continuity_paste_prompt_visible)]
-        #[qproperty(QString, continuity_paste_prompt_title)]
-        #[qproperty(QString, continuity_paste_prompt_body)]
         /// Command Palette state and latest open latency measurement.
         #[qproperty(bool, command_palette_open)]
         #[qproperty(f64, command_palette_open_ms)]
-        /// LocalSend LAN sharing state and discovered peers (`[{ id, alias, deviceModel, deviceType, fingerprint, ip, port, protocol }]`).
-        #[qproperty(bool, localsend_enabled)]
-        #[qproperty(bool, localsend_receiving)]
-        #[qproperty(QString, localsend_peers_json)]
         /// Slide-out edge Shelf state and JSON items (`""` while closed so nothing runs while hidden).
         #[qproperty(bool, shelf_open)]
         #[qproperty(QString, shelf_items)]
@@ -165,13 +143,6 @@ pub mod qobject {
         /// `"hide"`, `"cancel"`, or `""` when dismissed.
         #[qinvokable]
         fn show_island_transfer_menu(self: &AppController, x: i32, y: i32) -> QString;
-
-        /// Enables or disables LocalSend LAN discovery and file sharing.
-        #[qinvokable]
-        fn toggle_localsend(self: Pin<&mut AppController>, enabled: bool);
-        /// Triggers an immediate LocalSend multicast/HTTP discovery announcement.
-        #[qinvokable]
-        fn refresh_localsend(self: Pin<&mut AppController>);
 
         /// The primary display's work area in physical pixels: `{x, y, width, height}`
         /// (empty when unknown). QML divides by `Screen.devicePixelRatio`.
@@ -493,19 +464,6 @@ pub mod qobject {
         #[qinvokable]
         fn is_handoff_text(self: &AppController, text: &QString) -> bool;
 
-        /// Starts a Continuity Camera capture (`"photo"` or `"scan"`) on the active phone.
-        #[qinvokable]
-        fn start_continuity_camera(self: &AppController, mode: &QString);
-        /// Cancels an active Continuity Camera capture request.
-        #[qinvokable]
-        fn cancel_continuity_camera(self: &AppController);
-        /// Pastes the captured Continuity Camera image into the current external window.
-        #[qinvokable]
-        fn confirm_continuity_paste(self: &AppController);
-        /// Dismisses the missing-window paste confirmation prompt, keeping the image on the clipboard.
-        #[qinvokable]
-        fn dismiss_continuity_paste(self: &AppController);
-
         /// Opens the Command Palette; PaletteResults holds its results.
         #[qinvokable]
         fn open_command_palette(self: Pin<&mut AppController>);
@@ -526,24 +484,6 @@ pub mod qobject {
         /// Opens a paired phone's storage sync root in File Explorer.
         #[qinvokable]
         fn open_phone_storage(self: &AppController, device: &QString);
-        /// Tells the event-driven Home summary which phone the Home page is showing (`""` when hidden).
-        #[qinvokable]
-        fn watch_home_summary(self: &AppController, device: &QString);
-        /// Counts the rail's badges for this phone ("" for none).
-        #[qinvokable]
-        #[cxx_name = "watchBadges"]
-        fn watch_badges(self: &AppController, device: &QString);
-        /// The Calls page is showing (or not).
-        #[qinvokable]
-        #[cxx_name = "setCallsOpen"]
-        fn set_calls_open(self: &AppController, open: bool);
-        /// The Notifications page is on screen (or not): what it shows is looked at (#1104).
-        #[qinvokable]
-        #[cxx_name = "setNotificationsOpen"]
-        fn set_notifications_open(self: &AppController, open: bool);
-        /// Glanceable Home summary for `device` as JSON.
-        #[qinvokable]
-        fn home_summary(self: &AppController, device: &QString) -> QString;
         /// Releases idle UI caches and trims the working set when closed to tray.
         #[qinvokable]
         fn trim_working_set(self: &AppController);
@@ -673,21 +613,8 @@ pub struct AppControllerRust {
     pending_dial: QString,
     clipboard_history_policy: QString,
     timeline_preview: QString,
-    home_summary_revision: i32,
-    unread_messages_badge: i32,
-    missed_calls_badge: i32,
-    notifications_badge: i32,
-    device_badges: QString,
-    continuity_camera_busy: bool,
-    continuity_camera_status: QString,
-    continuity_paste_prompt_visible: bool,
-    continuity_paste_prompt_title: QString,
-    continuity_paste_prompt_body: QString,
     command_palette_open: bool,
     command_palette_open_ms: f64,
-    localsend_enabled: bool,
-    localsend_receiving: bool,
-    localsend_peers_json: QString,
     shelf_open: bool,
     shelf_items: QString,
     shelf_no_activate: bool,
@@ -729,6 +656,8 @@ pub struct AppControllerRust {
 static CONTROLLER: OnceLock<Mutex<Option<CxxQtThread<qobject::AppController>>>> = OnceLock::new();
 static SHELF_OPEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static QUIT_REQUESTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The main window's device (`current_device`), for the other singletons.
+static CURRENT_DEVICE: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(0);
 /// The main window shows Settings (`current_page`), for what only runs then.
 static SETTINGS_SHOWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -767,6 +696,24 @@ fn why_no_unlock(_node: &nectarlink_core::Node, _peer: DeviceId) -> Option<&'sta
 
 fn set_last_toast_action(action: Option<ToastAction>) {
     *LAST_TOAST_ACTION.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner()) = action;
+}
+
+/// The row of the device the main window shows (any thread).
+pub(crate) fn current_device() -> i32 {
+    CURRENT_DEVICE.load(Ordering::Relaxed)
+}
+
+/// Rebuilds the Shelf's items while it's open (any thread), for a change it
+/// shows that it doesn't listen for itself (a phone's latest photo).
+pub(super) fn refresh_shelf_items() {
+    if let Some(qt) = controller() {
+        let _ = qt.queue(|object| {
+            if object.shelf_open {
+                let shelf = compute_shelf_items_json(object.current_device);
+                object.set_shelf_items(QString::from(&shelf));
+            }
+        });
+    }
 }
 
 /// Whether the main window shows Settings now (any thread).
@@ -874,19 +821,6 @@ pub(crate) fn show_chat(device: DeviceId) {
             }
             object.as_mut().set_current_page(QString::from("chat"));
             object.activate_requested();
-        });
-    }
-}
-
-/// Sets the rail's badges (from any thread).
-pub(crate) fn show_badges(texts: u32, missed: u32, notifications: u32, devices: &str) {
-    let devices = devices.to_owned();
-    if let Some(qt) = controller() {
-        let _ = qt.queue(move |mut object| {
-            object.as_mut().set_device_badges(QString::from(&devices));
-            object.as_mut().set_unread_messages_badge(texts as i32);
-            object.as_mut().set_missed_calls_badge(missed as i32);
-            object.as_mut().set_notifications_badge(notifications as i32);
         });
     }
 }
@@ -1135,6 +1069,13 @@ impl cxx_qt::Initialize for qobject::AppController {
                 cxx_qt::ConnectionType::DirectConnection,
             )
             .release();
+        // Other singletons read the device through current_device().
+        self.as_mut()
+            .connect_current_device_changed(
+                |c| CURRENT_DEVICE.store(c.current_device, Ordering::Relaxed),
+                cxx_qt::ConnectionType::DirectConnection,
+            )
+            .release();
         // Queued: Rust also changes the selection, from inside refresh.
         self.as_mut()
             .connect_current_device_changed(
@@ -1144,9 +1085,8 @@ impl cxx_qt::Initialize for qobject::AppController {
             .release();
         self.as_mut().refresh_clipboard_history_policy();
         self.as_mut().set_timeline_preview(QString::from(&super::timeline::preview_json()));
-        self.as_mut().set_localsend_peers_json(QString::from("[]"));
         self.as_mut().set_shelf_items(QString::default());
-        self.as_mut().refresh_localsend_state();
+        super::home_discovery::sync_localsend();
         let qt = self.qt_thread();
         *CONTROLLER.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner()) = Some(qt.clone());
         if QUIT_REQUESTED.load(Ordering::Acquire) {
@@ -1212,9 +1152,12 @@ impl cxx_qt::Initialize for qobject::AppController {
                 object.set_shelf_items(QString::from(&shelf));
             }
         });
-        super::subscribe(qt.clone(), Changes::CONTINUITY, Self::refresh_continuity);
         super::subscribe(qt.clone(), Changes::PALETTE, Self::refresh_palette);
-        super::subscribe(qt.clone(), Changes::LOCALSEND | Changes::STATUS, Self::refresh_localsend_state);
+        // The hub's copy of LocalSend names LocalSend devices, with or without
+        // the main window (HomeDiscovery shows it).
+        super::subscribe(qt.clone(), Changes::LOCALSEND | Changes::STATUS, |_| {
+            super::home_discovery::sync_localsend();
+        });
 
         let labels = tray::MenuLabels {
             open: tr!("App", "Open NectarLink"),
@@ -2040,53 +1983,10 @@ impl qobject::AppController {
         }
     }
 
-    fn refresh_continuity(mut self: Pin<&mut Self>) {
-        let view = crate::continuity_camera::view();
-        self.as_mut().set_continuity_camera_busy(view.busy);
-        self.as_mut().set_continuity_camera_status(QString::from(&view.status));
-        self.as_mut().set_continuity_paste_prompt_visible(view.paste_prompt_visible);
-        self.as_mut().set_continuity_paste_prompt_title(QString::from(&view.paste_prompt_title));
-        self.as_mut().set_continuity_paste_prompt_body(QString::from(&view.paste_prompt_body));
-    }
-
     fn refresh_palette(mut self: Pin<&mut Self>) {
         let is_open = crate::command_palette::is_open();
         self.as_mut().set_command_palette_open(is_open);
         self.as_mut().set_command_palette_open_ms(crate::command_palette::last_open_ms());
-    }
-
-    fn refresh_localsend_state(mut self: Pin<&mut Self>) {
-        let (enabled, receiving, peers) = match core_host::node() {
-            Some(node) => (node.localsend_enabled(), node.localsend_receiving(), node.localsend_peers()),
-            None => (false, false, Vec::new()),
-        };
-        core_host::host().hub.update(|s| {
-            s.localsend_enabled = enabled;
-            s.localsend_receiving = receiving;
-            s.localsend_peers = peers.clone();
-            Changes::NONE
-        });
-        let json = localsend_peers_json(peers);
-        self.as_mut().set_localsend_enabled(enabled);
-        self.as_mut().set_localsend_receiving(receiving);
-        self.as_mut().set_localsend_peers_json(QString::from(&json));
-    }
-
-    pub fn toggle_localsend(mut self: Pin<&mut Self>, enabled: bool) {
-        if let Some(node) = core_host::node()
-            && let Err(e) = node.set_localsend_enabled(enabled)
-        {
-            show_message(describe(&e));
-        }
-        self.as_mut().refresh_localsend_state();
-        core_host::host().hub.changed(Changes::LOCALSEND);
-    }
-
-    pub fn refresh_localsend(mut self: Pin<&mut Self>) {
-        if let Some(node) = core_host::node() {
-            node.refresh_localsend();
-        }
-        self.as_mut().refresh_localsend_state();
     }
 
     pub fn send_clipboard(&self, device: &QString) {
@@ -2210,23 +2110,6 @@ impl qobject::AppController {
         crate::links::is_handoff_text(&String::from(text))
     }
 
-    pub fn start_continuity_camera(&self, mode: &QString) {
-        let idx = self.current_device.max(0) as usize;
-        crate::continuity_camera::start_for_index(idx, &String::from(mode));
-    }
-
-    pub fn cancel_continuity_camera(&self) {
-        crate::continuity_camera::cancel();
-    }
-
-    pub fn confirm_continuity_paste(&self) {
-        crate::continuity_camera::confirm_paste();
-    }
-
-    pub fn dismiss_continuity_paste(&self) {
-        crate::continuity_camera::dismiss_paste();
-    }
-
     pub fn open_command_palette(mut self: Pin<&mut Self>) {
         crate::command_palette::open();
         self.as_mut().set_command_palette_open(true);
@@ -2345,7 +2228,7 @@ impl qobject::AppController {
         core_host::spawn(async move {
             match node.unpair(id).await {
                 Ok(()) => {
-                    forget_home_layout(&id.to_string());
+                    super::home_discovery::forget_home_layout(&id.to_string());
                     forget_shelf_device(&id.to_string());
                 }
                 Err(e) => show_message(describe(&e)),
@@ -2697,29 +2580,8 @@ impl qobject::AppController {
         }
     }
 
-    pub fn watch_badges(&self, device: &QString) {
-        crate::badges::watch(super::parse_device(device));
-    }
-
-    pub fn set_calls_open(&self, open: bool) {
-        crate::badges::set_calls_open(open);
-    }
-
-    pub fn set_notifications_open(&self, open: bool) {
-        crate::badges::set_notifications_open(open);
-    }
-
-    pub fn watch_home_summary(&self, device: &QString) {
-        watch_home(super::parse_device(device));
-    }
-
-    pub fn home_summary(&self, device: &QString) -> QString {
-        let Some(id) = super::parse_device(device) else { return QString::default() };
-        QString::from(&home_summary_json(id))
-    }
-
     pub fn trim_working_set(&self) {
-        release_home_summary();
+        super::home_discovery::release_home_summary();
         crate::webcam::release_idle_resources();
         crate::photos::release_idle_resources();
         crate::messages::release_idle_resources();
@@ -2787,7 +2649,7 @@ impl qobject::AppController {
             return;
         }
         if let (Some(dev), _, true) = resolve_shelf_device(self.current_device) {
-            refresh_shelf_photo_if_needed(dev, true);
+            super::home_discovery::refresh_shelf_photo_if_needed(dev, true);
         }
         let json = compute_shelf_items_json(self.current_device);
         self.as_mut().set_shelf_items(QString::from(&json));
@@ -3966,7 +3828,7 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
 
     // 1. Check HOME_SUMMARY for the active phone (and trigger a one-shot fetch if needed while Shelf is open).
     if let Some(dev) = device_opt {
-        let summary = home_store(|s| s.devices.get(&dev).cloned());
+        let summary = super::home_discovery::device_summary(&dev);
         match summary {
             Some(d) if d.photo_loaded => {
                 if !d.photo_id.is_empty() {
@@ -3995,7 +3857,7 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
                 }
             }
             _ if online => {
-                refresh_shelf_photo_if_needed(dev, false);
+                super::home_discovery::refresh_shelf_photo_if_needed(dev, false);
             }
             _ => {}
         }
@@ -4213,96 +4075,10 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
     .to_string()
 }
 
-/// The LocalSend devices nearby, as Home's LocalSend card reads them.
-fn localsend_peers_json(peers: Vec<nectarlink_core::LocalSendPeer>) -> String {
-    let entries: Vec<serde_json::Value> = peers
-        .into_iter()
-        .map(|p| {
-            serde_json::json!({
-                "id": p.id.to_string(),
-                "alias": p.alias,
-                "deviceModel": p.device_model.unwrap_or_default(),
-                "deviceType": p.device_type,
-                "fingerprint": p.fingerprint,
-                "ip": p.ip,
-                "port": p.port,
-                "protocol": p.protocol,
-            })
-        })
-        .collect();
-    serde_json::Value::Array(entries).to_string()
-}
-
 impl Drop for AppControllerRust {
     fn drop(&mut self) {
         if let Some(cell) = CONTROLLER.get() {
             *cell.lock().unwrap_or_else(|e| e.into_inner()) = None;
-        }
-    }
-}
-
-// ---- Event-driven Home card summary (never polled) ----
-
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-struct HomeDeviceSummary {
-    sms_loaded: bool,
-    sms_busy: bool,
-    unread_messages: u32,
-    unread_sender: String,
-    calls_loaded: bool,
-    calls_busy: bool,
-    missed_calls: u32,
-    missed_caller: String,
-    photo_loaded: bool,
-    photo_busy: bool,
-    photo_id: String,
-    photo_name: String,
-    photo_date: i64,
-    photo_thumb: String,
-    photo_is_video: bool,
-    photo_is_screenshot: bool,
-}
-
-#[derive(Debug, Default)]
-struct HomeSummaryStore {
-    watched: Option<DeviceId>,
-    devices: std::collections::HashMap<DeviceId, HomeDeviceSummary>,
-}
-
-static HOME_SUMMARY: Mutex<Option<HomeSummaryStore>> = Mutex::new(None);
-
-fn home_store<T>(f: impl FnOnce(&mut HomeSummaryStore) -> T) -> T {
-    f(HOME_SUMMARY.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default())
-}
-
-fn bump_home_summary() {
-    if let Some(qt) = controller() {
-        let _ = qt.queue(|mut object| {
-            let rev = object.home_summary_revision.wrapping_add(1);
-            object.as_mut().set_home_summary_revision(rev);
-            if object.shelf_open {
-                let shelf = compute_shelf_items_json(object.current_device);
-                object.set_shelf_items(QString::from(&shelf));
-            }
-        });
-    }
-}
-
-fn release_home_summary() {
-    home_store(|s| {
-        s.watched = None;
-        s.devices.clear();
-    });
-}
-
-/// An unpaired phone's Home layout (#476) goes with it, here and on disk.
-fn forget_home_layout(device: &str) {
-    if crate::settings::with_home_layouts(|all| all.forget(device)) {
-        let forgotten = crate::settings::Settings::update(&core_host::host().data_dir, |s| {
-            s.home_layouts.forget(device);
-        });
-        if let Err(e) = forgotten {
-            tracing::warn!(error = %e, "can't forget an unpaired phone's Home layout");
         }
     }
 }
@@ -4316,307 +4092,6 @@ fn forget_shelf_device(device: &str) {
     let forgotten = crate::settings::Settings::update(&core_host::host().data_dir, |s| s.shelf_device = None);
     if let Err(e) = forgotten {
         tracing::warn!(error = %e, "can't forget an unpaired device as the Shelf's");
-    }
-}
-
-fn home_summary_json(device: DeviceId) -> String {
-    home_store(|s| {
-        let Some(d) = s.devices.get(&device) else { return String::new() };
-        serde_json::json!({
-            "smsReady": d.sms_loaded,
-            "unreadMessages": d.unread_messages,
-            "unreadSender": d.unread_sender,
-            "callsReady": d.calls_loaded,
-            "missedCalls": d.missed_calls,
-            "missedCaller": d.missed_caller,
-            "photoReady": d.photo_loaded,
-            "photoId": d.photo_id,
-            "photoName": d.photo_name,
-            "photoDate": d.photo_date,
-            "photoThumb": d.photo_thumb,
-            "photoIsVideo": d.photo_is_video,
-            "photoIsScreenshot": d.photo_is_screenshot,
-        })
-        .to_string()
-    })
-}
-
-fn watch_home(device: Option<DeviceId>) {
-    crate::command_palette::set_preferred_device(device);
-    home_store(|s| s.watched = device);
-    if let Some(id) = device {
-        refresh_home_if_needed(id, false, false, false);
-    }
-}
-
-pub(crate) fn update_home_sms(device: DeviceId, threads: &[nectarlink_core::SmsThread]) {
-    // What was deleted on this PC doesn't count, nor does what is only unread (bold in the list):
-    // the new texts, which the phone has a notification for, do.
-    let local = crate::messages_local::read(device);
-    let unread_of = |t: &nectarlink_core::SmsThread| {
-        local.counted_of(&t.id, t.date, t.fresh.map_or(t.unread, |f| f.min(t.unread)))
-    };
-    let changed = home_store(|s| {
-        let entry = s.devices.entry(device).or_default();
-        let unread_messages: u32 = threads.iter().map(unread_of).sum();
-        let unread_sender =
-            threads.iter().find(|t| unread_of(t) > 0).map(crate::messages::title_of).unwrap_or_default();
-        let prev = (entry.sms_loaded, entry.unread_messages, entry.unread_sender.clone());
-        entry.sms_loaded = true;
-        entry.sms_busy = false;
-        entry.unread_messages = unread_messages;
-        entry.unread_sender = unread_sender;
-        prev != (entry.sms_loaded, entry.unread_messages, entry.unread_sender.clone())
-    });
-    if changed {
-        bump_home_summary();
-    }
-}
-
-pub(crate) fn update_home_calls(device: DeviceId, entries: &[nectarlink_core::CallLogEntry]) {
-    let changed = home_store(|s| {
-        let entry = s.devices.entry(device).or_default();
-        let missed_calls = entries.iter().filter(|e| e.direction == "missed").count() as u32;
-        let missed_caller = entries
-            .iter()
-            .find(|e| e.direction == "missed")
-            .map(|e| {
-                e.name
-                    .clone()
-                    .filter(|n| !n.trim().is_empty())
-                    .or_else(|| Some(e.number.clone()).filter(|n| !n.is_empty()))
-                    // A withheld number comes with no number at all.
-                    .unwrap_or_else(|| tr!("Calls", "Unknown caller"))
-            })
-            .unwrap_or_default();
-        let prev = (entry.calls_loaded, entry.missed_calls, entry.missed_caller.clone());
-        entry.calls_loaded = true;
-        entry.calls_busy = false;
-        entry.missed_calls = missed_calls;
-        entry.missed_caller = missed_caller;
-        prev != (entry.calls_loaded, entry.missed_calls, entry.missed_caller.clone())
-    });
-    if changed {
-        bump_home_summary();
-    }
-}
-
-pub(crate) fn on_home_event(event: &nectarlink_core::NodeEvent) {
-    use nectarlink_core::NodeEvent;
-    let watched = home_store(|s| s.watched);
-    let shelf_active = is_shelf_open();
-    match event {
-        NodeEvent::LinkChanged { device, link: LinkState::Online { .. } } if watched == Some(*device) => {
-            // A new connection reads it all again; another path on the same
-            // one only fills in what hasn't loaded yet.
-            let news = core_host::link_is_news(device);
-            refresh_home_if_needed(*device, news, news, news);
-        }
-        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } => {
-            home_store(|s| {
-                if let Some(d) = s.devices.get_mut(device) {
-                    d.sms_busy = false;
-                    d.calls_busy = false;
-                    d.photo_busy = false;
-                }
-            });
-        }
-        NodeEvent::Capabilities(matrix) if watched == Some(matrix.device) => {
-            refresh_home_if_needed(matrix.device, false, false, false);
-        }
-        NodeEvent::SmsChanged { device, .. } if watched == Some(*device) => {
-            refresh_home_if_needed(*device, true, false, false);
-        }
-        NodeEvent::CallLogChanged { device } if watched == Some(*device) => {
-            refresh_home_if_needed(*device, false, true, false);
-        }
-        NodeEvent::Call { device, call } if watched == Some(*device) && call.state == "ended" => {
-            let dev = *device;
-            core_host::spawn(async move {
-                tokio::time::sleep(std::time::Duration::from_millis(650)).await;
-                refresh_home_if_needed(dev, false, true, false);
-            });
-        }
-        NodeEvent::PhotoAdded { device, photo } if watched == Some(*device) || shelf_active => {
-            let thumb_url = crate::photos::write_thumb(*device, &photo.id, &photo.thumb)
-                .or_else(|| {
-                    let p = crate::photos::thumb_path(*device, &photo.id);
-                    p.exists().then_some(p)
-                })
-                .map(|p| crate::icons::file_url(&p))
-                .unwrap_or_default();
-            home_store(|s| {
-                let entry = s.devices.entry(*device).or_default();
-                entry.photo_loaded = true;
-                entry.photo_busy = false;
-                entry.photo_id.clone_from(&photo.id);
-                entry.photo_name.clone_from(&photo.name);
-                entry.photo_date = photo.taken;
-                entry.photo_thumb = thumb_url;
-                entry.photo_is_video = photo.id.starts_with("video:");
-                entry.photo_is_screenshot = photo.screenshot;
-            });
-            bump_home_summary();
-        }
-        NodeEvent::PhotosChanged { device } if watched == Some(*device) || shelf_active => {
-            if watched == Some(*device) {
-                refresh_home_if_needed(*device, false, false, true);
-            } else {
-                refresh_shelf_photo_if_needed(*device, true);
-            }
-        }
-        NodeEvent::DeviceRemoved(device) => {
-            home_store(|s| {
-                s.devices.remove(device);
-                if s.watched == Some(*device) {
-                    s.watched = None;
-                }
-            });
-        }
-        _ => {}
-    }
-}
-
-fn refresh_shelf_photo_if_needed(device: DeviceId, force_photo: bool) {
-    let (online, photos_avail) = core_host::host().hub.read(|s| {
-        let online = s.devices.iter().any(|d| d.id == device && matches!(d.link, LinkState::Online { .. }));
-        let avail = s.matrices.get(&device).and_then(|m| m.state("files.recent_photos"))
-            == Some(FeatureState::Available);
-        (online, avail)
-    });
-    if !online || !photos_avail {
-        return;
-    }
-    let do_photo = home_store(|s| {
-        let d = s.devices.entry(device).or_default();
-        let should = !d.photo_busy && (force_photo || !d.photo_loaded);
-        if should {
-            d.photo_busy = true;
-        }
-        should
-    });
-    if do_photo {
-        spawn_home_photo_fetch(device);
-    }
-}
-
-fn spawn_home_photo_fetch(device: DeviceId) {
-    let Some(node) = core_host::node() else {
-        home_store(|s| {
-            if let Some(d) = s.devices.get_mut(&device) {
-                d.photo_busy = false;
-            }
-        });
-        return;
-    };
-    core_host::spawn(async move {
-        let Ok(items) = node.photo_list(device, None, None, 1).await else {
-            home_store(|s| {
-                if let Some(d) = s.devices.get_mut(&device) {
-                    d.photo_busy = false;
-                }
-            });
-            return;
-        };
-        let Some(item) = items.into_iter().next() else {
-            home_store(|s| {
-                let d = s.devices.entry(device).or_default();
-                d.photo_loaded = true;
-                d.photo_busy = false;
-                d.photo_id.clear();
-                d.photo_name.clear();
-                d.photo_date = 0;
-                d.photo_thumb.clear();
-            });
-            bump_home_summary();
-            return;
-        };
-        let mut disk_path = crate::photos::thumb_path(device, &item.id);
-        if !disk_path.exists()
-            && let Ok(thumbs) = node.photo_thumbs(device, vec![item.id.clone()]).await
-            && let Some(first) = thumbs.into_iter().next()
-            && let Some(saved) = crate::photos::write_thumb(device, &first.id, &first.data)
-        {
-            disk_path = saved;
-        }
-        let thumb_url = if disk_path.exists() { crate::icons::file_url(&disk_path) } else { String::new() };
-        let lower_name = item.name.to_ascii_lowercase();
-        let is_screenshot = lower_name.contains("screenshot")
-            || item.album.as_deref().is_some_and(|a| a.to_ascii_lowercase().contains("screenshot"));
-        let is_video = item.duration.is_some() || item.id.starts_with("video:");
-        home_store(|s| {
-            let d = s.devices.entry(device).or_default();
-            d.photo_loaded = true;
-            d.photo_busy = false;
-            d.photo_id = item.id;
-            d.photo_name = item.name;
-            d.photo_date = item.date;
-            d.photo_thumb = thumb_url;
-            d.photo_is_video = is_video;
-            d.photo_is_screenshot = is_screenshot;
-        });
-        bump_home_summary();
-    });
-}
-
-fn refresh_home_if_needed(device: DeviceId, force_sms: bool, force_calls: bool, force_photo: bool) {
-    let (online, sms_avail, calls_avail, photos_avail) = core_host::host().hub.read(|s| {
-        let online = s.devices.iter().any(|d| d.id == device && matches!(d.link, LinkState::Online { .. }));
-        let m = s.matrices.get(&device);
-        let avail = |f: &str| m.and_then(|m| m.state(f)) == Some(FeatureState::Available);
-        (online, avail("messages.sms"), avail("calls.log"), avail("files.recent_photos"))
-    });
-    let Some(node) = core_host::node().filter(|_| online) else { return };
-    let (do_sms, do_calls, do_photo) = home_store(|s| {
-        if s.watched != Some(device) {
-            return (false, false, false);
-        }
-        let d = s.devices.entry(device).or_default();
-        let do_sms = sms_avail && !d.sms_busy && (force_sms || !d.sms_loaded);
-        let do_calls = calls_avail && !d.calls_busy && (force_calls || !d.calls_loaded);
-        let do_photo = photos_avail && !d.photo_busy && (force_photo || !d.photo_loaded);
-        if do_sms {
-            d.sms_busy = true;
-        }
-        if do_calls {
-            d.calls_busy = true;
-        }
-        if do_photo {
-            d.photo_busy = true;
-        }
-        (do_sms, do_calls, do_photo)
-    });
-    if do_sms {
-        let node = node.clone();
-        core_host::spawn(async move {
-            match node.sms_threads(device, 40).await {
-                Ok(mut threads) => {
-                    crate::messages::drop_cleared_unread(&node, device, &mut threads).await;
-                    update_home_sms(device, &threads);
-                }
-                Err(_) => home_store(|s| {
-                    if let Some(d) = s.devices.get_mut(&device) {
-                        d.sms_busy = false;
-                    }
-                }),
-            }
-        });
-    }
-    if do_calls {
-        let node = node.clone();
-        core_host::spawn(async move {
-            match node.call_log(device, None, 25).await {
-                Ok(entries) => update_home_calls(device, &entries),
-                Err(_) => home_store(|s| {
-                    if let Some(d) = s.devices.get_mut(&device) {
-                        d.calls_busy = false;
-                    }
-                }),
-            }
-        });
-    }
-    if do_photo {
-        spawn_home_photo_fetch(device);
     }
 }
 
@@ -4921,8 +4396,7 @@ fn feature_state_map(state: Option<FeatureState>) -> QMap<QMapPair_QString_QVari
 mod tests {
     use super::*;
     use crate::bridge::pins::{
-        bridge_members, camel, fn_body, initialize_sets, json_object_keys, key_sets, owned, parse, sorted,
-        sources,
+        bridge_members, camel, fn_body, initialize_sets, json_object_keys, key_sets, owned, sorted, sources,
     };
 
     #[test]
@@ -5067,98 +4541,6 @@ mod tests {
 
     // ---- The JSON QML reads (refactor characterisation): field names and types stay put ----
 
-    // Home's cards read AppController.homeSummary(device).
-    #[test]
-    fn home_summary_keeps_the_shape_qml_reads() {
-        let device = DeviceId([0xA7; 32]);
-        home_store(|s| {
-            s.devices.insert(
-                device,
-                HomeDeviceSummary {
-                    sms_loaded: true,
-                    sms_busy: false,
-                    unread_messages: 3,
-                    unread_sender: "Sam".into(),
-                    calls_loaded: true,
-                    calls_busy: false,
-                    missed_calls: 1,
-                    missed_caller: "Alex".into(),
-                    photo_loaded: true,
-                    photo_busy: false,
-                    photo_id: "p1".into(),
-                    photo_name: "IMG_1.jpg".into(),
-                    photo_date: 1_700_000_000,
-                    photo_thumb: "data:image/jpeg;base64,AAAA".into(),
-                    photo_is_video: false,
-                    photo_is_screenshot: true,
-                },
-            )
-        });
-        let summary = home_summary_json(device);
-        home_store(|s| s.devices.remove(&device));
-        assert_eq!(
-            parse(&summary),
-            serde_json::json!({
-                "smsReady": true,
-                "unreadMessages": 3,
-                "unreadSender": "Sam",
-                "callsReady": true,
-                "missedCalls": 1,
-                "missedCaller": "Alex",
-                "photoReady": true,
-                "photoId": "p1",
-                "photoName": "IMG_1.jpg",
-                "photoDate": 1_700_000_000,
-                "photoThumb": "data:image/jpeg;base64,AAAA",
-                "photoIsVideo": false,
-                "photoIsScreenshot": true,
-            })
-        );
-        assert_eq!(home_summary_json(DeviceId([0xA8; 32])), "", "a phone Home hasn't read yet");
-    }
-
-    // Home's LocalSend card reads AppController.localsendPeersJson.
-    #[test]
-    fn localsend_peers_keep_the_shape_qml_reads() {
-        let id = DeviceId([0x5C; 32]);
-        let peer = |device_model: Option<&str>| nectarlink_core::LocalSendPeer {
-            id,
-            alias: "Nice Mango".into(),
-            device_model: device_model.map(Into::into),
-            device_type: "mobile".into(),
-            fingerprint: "ab12".into(),
-            ip: "192.168.1.20".into(),
-            port: 53317,
-            protocol: "https".into(),
-        };
-        assert_eq!(
-            parse(&localsend_peers_json(vec![peer(Some("Pixel 9")), peer(None)])),
-            serde_json::json!([
-                {
-                    "id": id.to_string(),
-                    "alias": "Nice Mango",
-                    "deviceModel": "Pixel 9",
-                    "deviceType": "mobile",
-                    "fingerprint": "ab12",
-                    "ip": "192.168.1.20",
-                    "port": 53317,
-                    "protocol": "https",
-                },
-                {
-                    "id": id.to_string(),
-                    "alias": "Nice Mango",
-                    "deviceModel": "",
-                    "deviceType": "mobile",
-                    "fingerprint": "ab12",
-                    "ip": "192.168.1.20",
-                    "port": 53317,
-                    "protocol": "https",
-                },
-            ])
-        );
-        assert_eq!(localsend_peers_json(Vec::new()), "[]");
-    }
-
     #[test]
     fn shelf_clip_image_extension_picks_jpg_for_jpeg_and_png_otherwise() {
         assert_eq!(shelf_clip_image_extension("image/jpeg"), "jpg");
@@ -5229,21 +4611,8 @@ mod tests {
         "pendingDial: QString",
         "clipboardHistoryPolicy: QString",
         "timelinePreview: QString",
-        "homeSummaryRevision: i32",
-        "unreadMessagesBadge: i32",
-        "missedCallsBadge: i32",
-        "notificationsBadge: i32",
-        "deviceBadges: QString",
-        "continuityCameraBusy: bool",
-        "continuityCameraStatus: QString",
-        "continuityPastePromptVisible: bool",
-        "continuityPastePromptTitle: QString",
-        "continuityPastePromptBody: QString",
         "commandPaletteOpen: bool",
         "commandPaletteOpenMs: f64",
-        "localsendEnabled: bool",
-        "localsendReceiving: bool",
-        "localsendPeersJson: QString",
         "shelfOpen: bool",
         "shelfItems: QString",
         "shelfNoActivate: bool",
@@ -5270,8 +4639,8 @@ mod tests {
         // 93 before clipboardHistory and commandPaletteResults became the
         // ClipboardHistory and PaletteResults models, 91 before the split
         // (pins::BEFORE_SPLIT_PROPERTIES). Moved out since: Updater's 8,
-        // Appearance's 7, Diagnostics' 11, Prompts' 12.
-        assert_eq!(APP_CONTROLLER_PROPERTIES.len(), 53);
+        // Appearance's 7, Diagnostics' 11, Prompts' 12, HomeDiscovery's 13.
+        assert_eq!(APP_CONTROLLER_PROPERTIES.len(), 40);
         assert_eq!(sorted(members.properties), sorted(owned(APP_CONTROLLER_PROPERTIES)));
     }
 
@@ -5287,8 +4656,6 @@ mod tests {
             "setIslandHidden(bool)",
             "openNowPlaying()",
             "showIslandTransferMenu(i32, i32) -> QString",
-            "toggleLocalsend(bool)",
-            "refreshLocalsend()",
             "workArea() -> QMap_QString_QVariant",
             "lookUnderIsland(i32, i32, i32, i32)",
             "pointerInside(i32, i32, i32, i32) -> bool",
@@ -5361,21 +4728,12 @@ mod tests {
             "openLinkOn(&QString, &QString)",
             "copiedLink() -> QString",
             "isHandoffText(&QString) -> bool",
-            "startContinuityCamera(&QString)",
-            "cancelContinuityCamera()",
-            "confirmContinuityPaste()",
-            "dismissContinuityPaste()",
             "openCommandPalette()",
             "closeCommandPalette()",
             "runCommandPalette(&QString)",
             "noteCommandPaletteShown()",
             "filePickerShown(&QString, &QString)",
             "openPhoneStorage(&QString)",
-            "watchHomeSummary(&QString)",
-            "watchBadges(&QString)",
-            "setCallsOpen(bool)",
-            "setNotificationsOpen(bool)",
-            "homeSummary(&QString) -> QString",
             "trimWorkingSet()",
             "copyText(&QString)",
             "setDockVisible(bool)",
@@ -5406,8 +4764,8 @@ mod tests {
             "islandShowRequested()",
         ];
         // 140 and 21 before the split. Moved out since: Updater's 5 and 1,
-        // Appearance's 1, Diagnostics' 19 and 1, Prompts' 11.
-        assert_eq!((invokables.len(), signals.len()), (104, 19));
+        // Appearance's 1, Diagnostics' 19 and 1, Prompts' 11, HomeDiscovery's 11.
+        assert_eq!((invokables.len(), signals.len()), (93, 19));
         assert_eq!(sorted(members.invokables), sorted(owned(&invokables)));
         assert_eq!(sorted(members.signals), sorted(owned(&signals)));
     }
@@ -5427,11 +4785,6 @@ mod tests {
             ("pending_dial", &c.pending_dial),
             ("clipboard_history_policy", &c.clipboard_history_policy),
             ("timeline_preview", &c.timeline_preview),
-            ("device_badges", &c.device_badges),
-            ("continuity_camera_status", &c.continuity_camera_status),
-            ("continuity_paste_prompt_title", &c.continuity_paste_prompt_title),
-            ("continuity_paste_prompt_body", &c.continuity_paste_prompt_body),
-            ("localsend_peers_json", &c.localsend_peers_json),
             ("shelf_items", &c.shelf_items),
             ("edge_drop_phone_name", &c.edge_drop_phone_name),
             ("guide_doc_title", &c.guide_doc_title),
@@ -5447,11 +4800,7 @@ mod tests {
             ("laser_active", c.laser_active),
             ("on_niri", c.on_niri),
             ("layer_shell_supported", c.layer_shell_supported),
-            ("continuity_camera_busy", c.continuity_camera_busy),
-            ("continuity_paste_prompt_visible", c.continuity_paste_prompt_visible),
             ("command_palette_open", c.command_palette_open),
-            ("localsend_enabled", c.localsend_enabled),
-            ("localsend_receiving", c.localsend_receiving),
             ("shelf_open", c.shelf_open),
             ("shelf_no_activate", c.shelf_no_activate),
             ("media_flyout_open", c.media_flyout_open),
@@ -5472,10 +4821,6 @@ mod tests {
             ("toggles_revision", c.toggles_revision),
             ("phone_toggles_revision", c.phone_toggles_revision),
             ("current_device", c.current_device),
-            ("home_summary_revision", c.home_summary_revision),
-            ("unread_messages_badge", c.unread_messages_badge),
-            ("missed_calls_badge", c.missed_calls_badge),
-            ("notifications_badge", c.notifications_badge),
             ("media_flyout_revision", c.media_flyout_revision),
             ("edge_drop_file_count", c.edge_drop_file_count),
         ] {
@@ -5510,14 +4855,12 @@ mod tests {
                 "notifications_paused",
                 "current_page",
                 "timeline_preview",
-                "localsend_peers_json",
                 "shelf_items",
             ]))
         );
         for (name, value) in [
             ("version", r#"QString::from(env!("CARGO_PKG_VERSION"))"#),
             ("current_page", r#"QString::from("home")"#),
-            ("localsend_peers_json", r#"QString::from("[]")"#),
             ("shelf_items", "QString::default()"),
         ] {
             assert!(set.iter().any(|(n, v)| n == name && v == value), "{name} starts at {value}: {set:?}");

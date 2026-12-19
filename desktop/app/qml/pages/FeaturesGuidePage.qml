@@ -571,7 +571,7 @@ Item {
             return { label: qsTr("Off in Settings"), tone: "off", visible: true }
         }
         if (item.localsendCheck) {
-            return AppController.localsendEnabled
+            return HomeDiscovery.localsendEnabled
                 ? { label: qsTr("Ready on PC"), tone: "available", visible: true }
                 : { label: qsTr("Off in Settings"), tone: "off", visible: true }
         }

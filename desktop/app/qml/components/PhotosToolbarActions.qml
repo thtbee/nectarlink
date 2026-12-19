@@ -16,40 +16,40 @@ Row {
 
     Txt {
         anchors.verticalCenter: parent.verticalCenter
-        visible: AppController.continuityCameraBusy
+        visible: HomeDiscovery.continuityCameraBusy
         role: "caption"
         muted: true
-        text: AppController.continuityCameraStatus
+        text: HomeDiscovery.continuityCameraStatus
     }
 
     Button {
         anchors.verticalCenter: parent.verticalCenter
-        visible: AppController.continuityCameraBusy
+        visible: HomeDiscovery.continuityCameraBusy
         variant: "outline"
         size: "sm"
         iconPath: Icons.close
         text: qsTranslate("PhotosPage", "Cancel")
-        onClicked: AppController.cancelContinuityCamera()
+        onClicked: HomeDiscovery.cancelContinuityCamera()
     }
 
     Button {
         anchors.verticalCenter: parent.verticalCenter
-        visible: !AppController.continuityCameraBusy
+        visible: !HomeDiscovery.continuityCameraBusy
         variant: "tonal"
         size: "sm"
         iconPath: Icons.camera
         text: gridPane.compactBar ? qsTranslate("PhotosPage", "Photo") : qsTranslate("PhotosPage", "Take photo")
-        onClicked: AppController.startContinuityCamera("photo")
+        onClicked: HomeDiscovery.startContinuityCamera("photo")
     }
 
     Button {
         anchors.verticalCenter: parent.verticalCenter
-        visible: !AppController.continuityCameraBusy
+        visible: !HomeDiscovery.continuityCameraBusy
         variant: "tonal"
         size: "sm"
         iconPath: Icons.scan
         text: gridPane.compactBar ? qsTranslate("PhotosPage", "Scan") : qsTranslate("PhotosPage", "Scan document")
-        onClicked: AppController.startContinuityCamera("scan")
+        onClicked: HomeDiscovery.startContinuityCamera("scan")
     }
 
     Chip {

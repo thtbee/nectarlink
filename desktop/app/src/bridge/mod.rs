@@ -27,6 +27,8 @@ pub mod diagnostics;
 #[allow(unsafe_code)]
 pub mod history;
 #[allow(unsafe_code)]
+pub mod home_discovery;
+#[allow(unsafe_code)]
 pub mod keymap;
 #[allow(unsafe_code)]
 pub mod media;

@@ -864,7 +864,7 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
         crate::platform::pointer_hooks::on_event(event);
         crate::platform::edge_drop::on_event(event);
     }
-    crate::bridge::app::on_home_event(event);
+    crate::bridge::home_discovery::on_home_event(event);
 }
 
 /// Where received files go unless the user chose a folder: `Downloads\Nectarlink`.
