@@ -116,7 +116,13 @@ fn read_marker() -> Option<String> {
 /// Sets `value` to `data` in `root\parent\child`, where `child` is a volatile
 /// key. `REG_OPTION_VOLATILE` is ignored for a key that already exists, which
 /// may not be volatile, so an existing one is deleted and made again.
-pub(super) fn write_volatile(root: HKEY, parent: &str, child: &str, value: &str, data: &str) -> Result<(), String> {
+pub(super) fn write_volatile(
+    root: HKEY,
+    parent: &str,
+    child: &str,
+    value: &str,
+    data: &str,
+) -> Result<(), String> {
     // The parent is a normal key: a volatile one can't hold normal keys.
     let (parent_key, _) = create_key(root, parent, REG_OPTION_NON_VOLATILE)?;
     let result = (|| {

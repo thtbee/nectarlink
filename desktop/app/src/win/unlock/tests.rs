@@ -159,12 +159,8 @@ fn the_logon_marker_is_written_to_a_volatile_key() {
     // A normal key in its place, with a stale value, is replaced by a volatile one.
     // SAFETY: a valid wide string.
     let _ = unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from(volatile.as_str())) };
-    crate::platform::vcam::create_and_set(
-        HKEY_CURRENT_USER,
-        &volatile,
-        &[(Some("UnlockedLogon"), "stale")],
-    )
-    .unwrap();
+    crate::platform::vcam::create_and_set(HKEY_CURRENT_USER, &volatile, &[(Some("UnlockedLogon"), "stale")])
+        .unwrap();
     assert!(!is_volatile(&volatile));
     write_volatile(HKEY_CURRENT_USER, &base, "Volatile", "UnlockedLogon", "third").unwrap();
     assert_eq!(read().as_deref(), Some("third"));
