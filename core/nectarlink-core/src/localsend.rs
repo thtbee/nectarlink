@@ -2927,7 +2927,7 @@ fn build_client_tls_config() -> Result<ClientConfig> {
 /// Accepts self-signed X.509 certificates presented by LocalSend peers on the LAN
 /// while still verifying the TLS 1.2 / 1.3 handshake signature with `ring`.
 #[derive(Debug)]
-struct LocalSendCertVerifier(Arc<CryptoProvider>);
+struct LocalSendCertVerifier(pub(super) Arc<CryptoProvider>);
 
 impl ServerCertVerifier for LocalSendCertVerifier {
     fn verify_server_cert(
