@@ -69,6 +69,33 @@ cargo build --release -p nectarlink-desktop
 
 The compiled executable is placed at `target/release/nectarlink-desktop.exe`.
 
+#### QML from disk (debug builds only)
+
+A change to a `.qml` file normally needs a build, because the QML is compiled
+into the executable. A debug build can load it from a folder instead, so a QML
+edit needs only a relaunch of the same executable:
+
+```powershell
+# Use a data folder of its own, so the instance doesn't meet the installed app.
+target\debug\nectarlink-desktop.exe --qml-from desktop\app\qml --data-dir $env:TEMP\nl-qml
+# The same with the environment variable (handy for scripts/ui-check.ps1):
+$env:NECTARLINK_QML_FROM = "$PWD\desktop\app\qml"
+```
+
+- The folder must have `App.qml` in it. A missing folder or `App.qml` stops the
+  app with a message; a file that would resolve outside the folder, or is
+  missing from it, is reported as a `dev-qml:` warning and its compiled copy
+  is used.
+- Edit, close the app, start it again. There is no live reload.
+- New component files work without a build, but add them to `QML` in
+  `desktop/app/build.rs` before the change lands. A new singleton still needs
+  a build.
+- QML's disk cache is off while it is used, and startup is a little slower
+  because every file is compiled at launch.
+- It is off unless asked for, so normal debug runs still test the compiled
+  QML. A release build has none of it, which
+  `python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop` checks (CI runs it after every release build).
+
 ### 3. Windows Virtual Camera DLL (`nectarlink-vcam`)
 
 ```powershell

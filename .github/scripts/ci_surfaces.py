@@ -48,8 +48,16 @@ CHECKS_ONLY = re.compile(
 # directories that it reads go with it:
 # the core embeds the design tokens and the changelog (its tests check both),
 # the Linux app embeds its tray icon from the Linux packaging, and the Windows
-# installers run `cargo xtask notices`.
-CORE = re.compile(r"^(core/|tools/xtask/|docs/design/tokens\.json$|CHANGELOG\.md$)")
+# installers run `cargo xtask notices`. The desktop app's Qt-free logic
+# (desktop/logic) is tested with the core crates; its Home layout tests and
+# the Android app's read the shared Home layout cases.
+CORE = re.compile(
+    r"^(core/|tools/xtask/|desktop/logic/|docs/design/(tokens|home-layout-cases)\.json$|CHANGELOG\.md$"
+    # The capability list, its Kotlin output and the pins its check reads.
+    r"|docs/protocol/capabilities\.json$|desktop/app/src/core_host\.rs$"
+    r"|android/app/src/main/kotlin/app/nectarlink/android/core/CapabilityIds\.kt$"
+    r"|android/app/src/test/kotlin/app/nectarlink/android/core/CapabilityListPinTest\.kt$)"
+)
 DESKTOP = re.compile(
     r"^(desktop/(?!packaging/)|scripts/|assets/|tools/xtask/"
     r"|desktop/packaging/linux/nectarlink-symbolic\.svg$"
@@ -58,7 +66,7 @@ DESKTOP = re.compile(
 # The F-Droid recipe (metadata/) and store texts (fastlane/) go with the Android
 # app, whose store builds CI checks.
 ANDROID = re.compile(
-    r"^(android/|assets/|metadata/|fastlane/"
+    r"^(android/|assets/|metadata/|fastlane/|docs/design/home-layout-cases\.json$"
     r"|core/nectarlink-(protocol|core|adb|ffi|feed-signature)/)"
 )
 # build-translations.sh reads the offered languages from i18n.rs.
@@ -74,10 +82,15 @@ POWERTOYS = re.compile(r"^tools/powertoys-extension/")
 # bill of materials, which differs by OS.
 MACOS_DESKTOP = re.compile(
     r"^(desktop/(packaging/macos/|vcam/macos/|app/src/mac/|app/cpp/mac_|.*\.mm$)|assets/brand/"
+    # Files outside mac/ that macOS builds: the shared Unix event loop and tray,
+    # the MP4 writer mac/ includes by path, and the macOS sound capture.
+    r"|desktop/app/cpp/(unix_event_loop|linux_layer_shell)\.cpp$"
+    r"|desktop/app/src/linux/mp4(\.rs$|/)|desktop/app/src/pc_audio_stream/imp/mac\.rs$"
     r"|tools/xtask/src/(notices|qt_sbom)\.rs$)"
 )
 LINUX_DESKTOP = re.compile(
-    r"^desktop/(app/src/linux/|app/cpp/linux_|app/tests/linux_|pam-unlock/"
+    r"^desktop/(app/src/linux/|app/cpp/linux_|app/cpp/unix_event_loop\.cpp$|app/tests/linux_|pam-unlock/"
+    r"|app/src/(pc_mirror|pc_audio_stream)/imp/linux\.rs$"
     r"|packaging/linux/nectarlink-symbolic\.svg$)"
 )
 # What the Linux release builds (x64 and arm64) package the real app with: the

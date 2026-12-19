@@ -268,9 +268,10 @@ fn default_tray_one_colour() -> bool {
 
 /// Declares a tray action setting: its choices as saved in settings.json (the first
 /// is the default, which keeps how the tray behaved before #657), a parser that
-/// falls back to the default, and the live value the tray reads.
+/// falls back to the default, and the live value the tray reads (the runtime
+/// settings' field named like the getter).
 macro_rules! tray_action {
-    ($(#[$doc:meta])* $name:ident, $cell:ident, $get:ident, $set:ident, $default:ident, $normalize:ident,
+    ($(#[$doc:meta])* $name:ident, $get:ident, $set:ident, $default:ident, $normalize:ident,
      [$($variant:ident = $key:literal),+ $(,)?]) => {
         $(#[$doc])*
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -294,8 +295,6 @@ macro_rules! tray_action {
             }
         }
 
-        static $cell: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
-
         fn $default() -> String {
             $name::ALL[0].key().to_owned()
         }
@@ -305,13 +304,12 @@ macro_rules! tray_action {
         }
 
         pub fn $get() -> $name {
-            let raw = $cell.load(std::sync::atomic::Ordering::Relaxed);
-            $name::ALL.get(usize::from(raw)).copied().unwrap_or($name::ALL[0])
+            read_runtime(|s| $name::parse(&s.$get))
         }
 
         fn $set(value: &str) -> $name {
             let action = $name::parse(value);
-            $cell.store(action as u8, std::sync::atomic::Ordering::Relaxed);
+            change_runtime(|s| s.$get = action.key().to_owned());
             action
         }
     };
@@ -319,8 +317,6 @@ macro_rules! tray_action {
 
 /// What a click on the tray icon can do (#657, #914), as saved in settings.json.
 /// Left-click, double-click, middle-click and middle double-click each pick one.
-/// The live value is kept as the action's place in [`TrayClickAction::ALL`], so
-/// the two must stay in the same order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
 pub enum TrayClickAction {
@@ -426,12 +422,10 @@ impl TrayClickAction {
 }
 
 /// Declares one tray click setting: its default (what that click did before
-/// #914), a parser that falls back to it, and the live value the tray reads.
+/// #914), a parser that falls back to it, and the live value the tray reads
+/// (the runtime settings' field named like the getter).
 macro_rules! tray_click {
-    ($(#[$doc:meta])* $cell:ident, $get:ident, $set:ident, $default:ident, $normalize:ident, $fallback:expr) => {
-        $(#[$doc])*
-        static $cell: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new($fallback as u8);
-
+    ($(#[$doc:meta])* $get:ident, $set:ident, $default:ident, $normalize:ident, $fallback:expr) => {
         fn $default() -> String {
             $fallback.key().to_owned()
         }
@@ -440,22 +434,21 @@ macro_rules! tray_click {
             TrayClickAction::parse(value).unwrap_or($fallback).key().to_owned()
         }
 
+        $(#[$doc])*
         #[cfg_attr(target_os = "macos", allow(dead_code))]
         pub fn $get() -> TrayClickAction {
-            let raw = $cell.load(std::sync::atomic::Ordering::Relaxed);
-            TrayClickAction::ALL.get(usize::from(raw)).copied().unwrap_or($fallback)
+            read_runtime(|s| TrayClickAction::parse(&s.$get)).unwrap_or($fallback)
         }
 
         pub fn $set(value: &str) {
             let action = TrayClickAction::parse(value).unwrap_or($fallback);
-            $cell.store(action as u8, std::sync::atomic::Ordering::Relaxed);
+            change_runtime(|s| s.$get = action.key().to_owned());
         }
     };
 }
 
 tray_click!(
     /// What a left-click on the tray icon does.
-    TRAY_LEFT_CLICK,
     tray_left_click,
     set_tray_left_click,
     default_tray_left_click,
@@ -464,7 +457,6 @@ tray_click!(
 );
 tray_click!(
     /// What a double-click on the tray icon does.
-    TRAY_DOUBLE_CLICK,
     tray_double_click,
     set_tray_double_click,
     default_tray_double_click,
@@ -473,7 +465,6 @@ tray_click!(
 );
 tray_click!(
     /// What a middle-click on the tray icon does.
-    TRAY_MIDDLE_CLICK,
     tray_middle_click,
     set_tray_middle_click,
     default_tray_middle_click,
@@ -483,7 +474,6 @@ tray_click!(
 tray_click!(
     /// What a middle double-click on the tray icon does. Nothing by default,
     /// which keeps a middle-click from waiting to see if a second follows.
-    TRAY_MIDDLE_DOUBLE_CLICK,
     tray_middle_double_click,
     set_tray_middle_double_click,
     default_tray_middle_double_click,
@@ -493,7 +483,6 @@ tray_click!(
 
 tray_click!(
     /// What a left-click on the media tray icon does (#1100).
-    MEDIA_TRAY_LEFT_CLICK,
     media_tray_left_click,
     set_media_tray_left_click,
     default_media_tray_left_click,
@@ -503,7 +492,6 @@ tray_click!(
 tray_click!(
     /// What a double-click on the media tray icon does. The same as its click,
     /// so one click never waits for a second.
-    MEDIA_TRAY_DOUBLE_CLICK,
     media_tray_double_click,
     set_media_tray_double_click,
     default_media_tray_double_click,
@@ -512,7 +500,6 @@ tray_click!(
 );
 tray_click!(
     /// What a middle-click on the media tray icon does.
-    MEDIA_TRAY_MIDDLE_CLICK,
     media_tray_middle_click,
     set_media_tray_middle_click,
     default_media_tray_middle_click,
@@ -522,7 +509,6 @@ tray_click!(
 tray_click!(
     /// What a middle double-click on the media tray icon does: the previous
     /// track (#1100), so a middle-click waits a moment before it skips ahead.
-    MEDIA_TRAY_MIDDLE_DOUBLE_CLICK,
     media_tray_middle_double_click,
     set_media_tray_middle_double_click,
     default_media_tray_middle_double_click,
@@ -586,7 +572,6 @@ pub fn normalize_call_media(value: &str) -> String {
 tray_action!(
     /// What scrolling over the tray icon does.
     TrayWheelAction,
-    TRAY_WHEEL,
     tray_wheel,
     store_tray_wheel,
     default_tray_wheel,
@@ -596,7 +581,6 @@ tray_action!(
 tray_action!(
     /// What resting the pointer on the tray icon does.
     TrayHoverAction,
-    TRAY_HOVER,
     tray_hover,
     store_tray_hover,
     default_tray_hover,
@@ -617,9 +601,6 @@ pub fn set_tray_hover(action: &str) {
 /// What resting the pointer on the media tray icon does (#1241): the main
 /// icon's choices, with Now playing by default, as it did before it had a
 /// setting (#1067). Kept apart from the main icon's, which is off by default.
-static MEDIA_TRAY_HOVER: std::sync::atomic::AtomicU8 =
-    std::sync::atomic::AtomicU8::new(TrayHoverAction::Flyout as u8);
-
 fn parse_media_tray_hover(value: &str) -> TrayHoverAction {
     let value = value.trim();
     TrayHoverAction::ALL
@@ -640,41 +621,37 @@ pub fn normalize_media_tray_hover(value: &str) -> String {
 /// What resting the pointer on the media tray icon does now.
 #[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 pub fn media_tray_hover() -> TrayHoverAction {
-    let raw = MEDIA_TRAY_HOVER.load(std::sync::atomic::Ordering::Relaxed);
-    TrayHoverAction::ALL.get(usize::from(raw)).copied().unwrap_or(TrayHoverAction::Flyout)
+    read_runtime(|s| parse_media_tray_hover(&s.media_tray_hover))
 }
 
 /// Sets what resting the pointer on the media tray icon does; the icon
 /// follows at once.
 pub fn set_media_tray_hover(action: &str) {
     let action = parse_media_tray_hover(action);
-    let was = MEDIA_TRAY_HOVER.swap(action as u8, std::sync::atomic::Ordering::Relaxed);
-    if was != action as u8 {
+    let was = change_runtime(|s| std::mem::replace(&mut s.media_tray_hover, action.key().to_owned()));
+    if parse_media_tray_hover(&was) != action {
         crate::bridge::app::media_tray_settings_changed();
     }
 }
 
-/// The media tray icon (#911) is on, and it stays when nothing plays.
-static MEDIA_TRAY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static MEDIA_TRAY_KEEP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// Whether the media tray icon is on.
+/// Whether the media tray icon (#911) is on.
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 pub fn media_tray() -> bool {
-    MEDIA_TRAY.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.media_tray)
 }
 
 /// Whether the media tray icon stays when nothing plays.
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 pub fn media_tray_keep() -> bool {
-    MEDIA_TRAY_KEEP.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.media_tray_keep)
 }
 
 /// Turns the media tray icon on or off, and whether it stays when nothing
 /// plays; the icon follows at once.
 pub fn set_media_tray(on: bool, keep: bool) {
-    use std::sync::atomic::Ordering::Relaxed;
-    let was = (MEDIA_TRAY.swap(on, Relaxed), MEDIA_TRAY_KEEP.swap(keep, Relaxed));
+    let was = change_runtime(|s| {
+        (std::mem::replace(&mut s.media_tray, on), std::mem::replace(&mut s.media_tray_keep, keep))
+    });
     if was != (on, keep) {
         crate::bridge::app::media_tray_settings_changed();
     }
@@ -747,28 +724,8 @@ pub fn normalize_webcam_source(src: &str) -> String {
     }
 }
 
-static CLIPBOARD_AUTO_COPY_FILES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
-static NECTAR_ISLAND: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-/// The Island shows calls (its Calls trigger).
-static NECTAR_ISLAND_CALLS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
-/// On a Mac, the Island in the menu bar (`Settings::menu_bar_status`).
-static MENU_BAR_STATUS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
-static STREAM_PC_AUDIO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static SHARE_PC_STORAGE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static FORWARD_PC_NOTIFICATIONS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static AWAY_MODE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static FLOW_FOLLOW_CLIPBOARD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
-/// The PC's cursor is hidden while its mouse is on the phone beside it (#1329).
-static HIDE_CURSOR_ON_PHONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
-static MIRROR_QUALITY: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
-static MIRROR_FPS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(60);
-static PC_SCREEN_QUALITY: std::sync::Mutex<(i32, i32)> = std::sync::Mutex::new((0, 0));
-static SYNC_PASSWORDS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// Most apps kept out of clipboard history (#1279).
 pub const MAX_CLIPBOARD_EXCLUDED_APPS: usize = 64;
-static CLIPBOARD_EXCLUDED_APPS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
-static CLIPBOARD_HISTORY_EXCLUDED_APPS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
-static CLIPBOARD_EXCLUDED_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 /// How an app on the clipboard exclusion list is handled (#1279).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -809,85 +766,693 @@ pub enum ClipboardPolicy {
     /// Normal clipboard item: synced and recorded in history as usual.
     Allow,
 }
-static KEEP_POPUPS_PAUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static NOTIFICATION_BADGE_ALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// Held while settings are written, and while they're read for a change.
 static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-static USB_DEBUGGING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
-static SYNC_WIFI_ONLY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static SMALLER_COPIED_PHOTO_PNG: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static OPEN_SHARED_FILES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static ENTER_SENDS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static RING_SOUND: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
-/// The folder the user chose for received files (`None` = `Downloads\Nectarlink`).
-static RECEIVED_FOLDER: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
 
-static FOLDER_SYNC_RULES: std::sync::OnceLock<std::sync::Mutex<Vec<crate::folder_sync::FolderSyncRule>>> =
-    std::sync::OnceLock::new();
-static FOLDER_SYNC_INTERVAL_SECS: std::sync::atomic::AtomicU32 =
-    std::sync::atomic::AtomicU32::new(crate::folder_sync::DEFAULT_INTERVAL_SECS);
-static AUTOMATION_RULES: std::sync::OnceLock<std::sync::Mutex<Vec<crate::automations::AutomationRule>>> =
-    std::sync::OnceLock::new();
-/// Phones allowed on this PC to start playing its sound on themselves.
-static PC_AUDIO_PHONES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
-type WindowGeometryState = (Option<String>, Option<i32>, Option<i32>, u32, u32, bool);
-static WINDOW_GEOMETRY: std::sync::Mutex<WindowGeometryState> =
-    std::sync::Mutex::new((None, None, None, DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT, false));
+/// The settings this process runs with, and the ones saved on disk.
+///
+/// `runtime` holds the value each part of the app reads through this
+/// module's functions (the tray's clicks, the clipboard lists, the window's
+/// place and the rest). It changes only through their setters, as each value
+/// did when it had a static of its own: saving the file never changes it, as
+/// some of them are only taken up at the next start (USB debugging). Fields
+/// without such a function aren't kept up to date here and are never read.
+///
+/// `saved` is the settings file in `dir` as this process last read or wrote
+/// it: read once, by the first reader at startup (see [`saved`]), and
+/// replaced by every save to `dir` that goes through this module.
+///
+/// Every save to `dir` happens under [`SAVE_LOCK`], so saves are one at a
+/// time, in order: [`Settings::update`] on the caller's thread, and the
+/// changes handed to the store ([`save_changes`], [`save_in_background`])
+/// on one writer thread. Each reads the file, makes its changes on it and
+/// writes it whole (temp file, flush, rename), so a change made by hand or
+/// by another writer in between is kept.
+struct SettingsStore {
+    runtime: std::sync::RwLock<Settings>,
+    /// Moves whenever either clipboard exclusion list changes.
+    clipboard_excluded_gen: std::sync::atomic::AtomicU64,
+    /// The data folder `saved` comes from, set by the first read.
+    dir: std::sync::OnceLock<PathBuf>,
+    saved: std::sync::RwLock<Option<std::sync::Arc<Settings>>>,
+    /// Changes the writer thread still has to save.
+    writer: std::sync::Mutex<Writer>,
+    /// Wakes the writer thread, and whoever waits in [`flush`].
+    writer_wake: std::sync::Condvar,
+    /// How many times `saved` was read from disk: once.
+    startup_reads: std::sync::atomic::AtomicU32,
+    /// How many times the file was read to save a change on it.
+    merge_reads: std::sync::atomic::AtomicU32,
+    /// How many times the file was written.
+    writes: std::sync::atomic::AtomicU32,
+    /// Called at the points of a save a test stops it at.
+    #[cfg(test)]
+    pause: std::sync::Mutex<Option<PauseHook>>,
+}
+
+impl SettingsStore {
+    /// Every runtime value at its default, as before anything is applied,
+    /// and nothing read yet.
+    fn new() -> Self {
+        SettingsStore {
+            runtime: std::sync::RwLock::new(Settings::default()),
+            clipboard_excluded_gen: std::sync::atomic::AtomicU64::new(0),
+            dir: std::sync::OnceLock::new(),
+            saved: std::sync::RwLock::new(None),
+            writer: std::sync::Mutex::new(Writer::default()),
+            writer_wake: std::sync::Condvar::new(),
+            startup_reads: std::sync::atomic::AtomicU32::new(0),
+            merge_reads: std::sync::atomic::AtomicU32::new(0),
+            writes: std::sync::atomic::AtomicU32::new(0),
+            #[cfg(test)]
+            pause: std::sync::Mutex::new(None),
+        }
+    }
+
+    /// Whether `dir` is the data folder this store keeps the saved settings of.
+    fn keeps(&self, dir: &Path) -> bool {
+        self.dir.get().is_some_and(|kept| kept == dir)
+    }
+
+    /// The saved settings, when `dir` is the folder this store keeps.
+    fn saved_in(&self, dir: &Path) -> Option<std::sync::Arc<Settings>> {
+        if !self.keeps(dir) {
+            return None;
+        }
+        self.saved.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// See [`saved`].
+    fn saved(&self, dir: &Path) -> std::sync::Arc<Settings> {
+        if let Some(saved) = self.saved_in(dir) {
+            return saved;
+        }
+        // Under the save lock, so a save can't land between the read and
+        // keeping it: it's in what's read, or it comes after and replaces it.
+        let _guard = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(saved) = self.saved_in(dir) {
+            return saved;
+        }
+        let loaded = std::sync::Arc::new(Settings::load(dir));
+        if self.dir.get().is_none() {
+            self.startup_reads.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            *self.saved.write().unwrap_or_else(|e| e.into_inner()) = Some(loaded.clone());
+            // Set last: a reader that sees the folder finds the settings.
+            let _ = self.dir.set(dir.to_path_buf());
+        }
+        loaded
+    }
+
+    /// Keeps `settings` as what's saved in `dir`, after they were written
+    /// there (or found there unchanged). Called under the save lock.
+    fn note_saved(&self, dir: &Path, settings: &Settings) {
+        if self.keeps(dir) {
+            *self.saved.write().unwrap_or_else(|e| e.into_inner()) =
+                Some(std::sync::Arc::new(settings.clone()));
+        }
+    }
+
+    /// The saved settings as last read or written, or the defaults before
+    /// the first read.
+    fn last_saved(&self) -> Settings {
+        self.saved.read().unwrap_or_else(|e| e.into_inner()).as_deref().cloned().unwrap_or_default()
+    }
+
+    /// What a change to the file in `dir` (the folder this store keeps) is
+    /// made on, and what the file is taken to hold now, so a change that
+    /// leaves it as it is isn't written. Normally both are the file as it
+    /// is, so a change made there by hand is kept. A file that's gone, can't
+    /// be read or isn't settings gets the settings this process last read
+    /// or wrote back, not the defaults. Called under the save lock.
+    fn read_for_change(&self, dir: &Path) -> (Settings, Option<Settings>) {
+        self.merge_reads.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        match Settings::read_disk(dir) {
+            OnDisk::Read(settings) => ((*settings).clone(), Some(*settings)),
+            // Read as the defaults, so a change that leaves them makes no file.
+            OnDisk::Missing => (self.last_saved(), Some(Settings::default())),
+            OnDisk::Unreadable(e) => {
+                tracing::warn!(error = %e, "can't read settings; saving the ones read before");
+                (self.last_saved(), None)
+            }
+            OnDisk::Corrupt(e) => {
+                tracing::warn!(error = %e, "settings file is corrupt and set aside; saving the ones read before");
+                (self.last_saved(), None)
+            }
+        }
+    }
+
+    /// Makes `pending`, then `change`, on the file in `dir` (the folder this
+    /// store keeps), writes it if that changed it, and keeps the result as
+    /// what's saved. Called under the save lock.
+    fn commit_locked(
+        &self,
+        dir: &Path,
+        pending: &Patch,
+        change: impl FnOnce(&mut Settings),
+    ) -> std::io::Result<()> {
+        let (base, on_disk) = self.read_for_change(dir);
+        let mut settings = match pending.apply(&base) {
+            Ok(settings) => settings,
+            Err(e) => {
+                // Only a value this build can't read back does this, and
+                // trying again wouldn't change that.
+                tracing::error!(error = %e, "can't make the settings changes; they're dropped");
+                base
+            }
+        };
+        change(&mut settings);
+        if on_disk.as_ref() != Some(&settings) {
+            settings.save_locked(dir)?;
+            self.writes.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+        self.note_saved(dir, &settings);
+        Ok(())
+    }
+
+    /// Takes the changes waiting for the writer, to save them now, and
+    /// whether the after-save callback follows them.
+    fn take_pending(&self) -> (Patch, bool) {
+        let mut writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+        writer.busy = true;
+        writer.in_flight = writer.pending.clone();
+        (std::mem::take(&mut writer.pending), std::mem::take(&mut writer.notify))
+    }
+
+    /// The settings as they'll be once everything handed to the writer is
+    /// saved. Called with the writer's lock.
+    fn planned(&self, writer: &Writer) -> Settings {
+        let saved = self.last_saved();
+        let waiting = writer.in_flight.clone().then(writer.pending.clone());
+        waiting.apply(&saved).unwrap_or(saved)
+    }
+
+    /// After changes taken with [`Self::take_pending`] were saved, or failed
+    /// to: saved, the callback that follows them is due; failed, they wait
+    /// again, before any handed over since, and are tried again later.
+    /// Called under the save lock, by the save that took them: the changes
+    /// in flight and the busy mark are only ever another save's after it.
+    fn finish(self: &std::sync::Arc<Self>, pending: Patch, notify: bool, saved: bool) {
+        let mut writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+        writer.busy = false;
+        writer.in_flight = Patch::default();
+        if saved {
+            writer.retry_at = None;
+            writer.retry_wait = std::time::Duration::ZERO;
+            writer.after_save_due |= notify;
+        } else if !pending.is_empty() {
+            writer.pending = pending.then(std::mem::take(&mut writer.pending));
+            writer.notify |= notify;
+            writer.retry_wait = if writer.retry_wait.is_zero() {
+                RETRY_FIRST
+            } else {
+                (writer.retry_wait * 2).min(RETRY_MOST)
+            };
+            writer.retry_at = Some(std::time::Instant::now() + writer.retry_wait);
+        }
+        if writer.after_save_due || !writer.pending.is_empty() {
+            self.wake(writer);
+        } else {
+            drop(writer);
+            self.writer_wake.notify_all();
+        }
+    }
+
+    /// Saves what's waiting for the writer, under the save lock.
+    fn write_pending(self: &std::sync::Arc<Self>) {
+        let Some(dir) = self.dir.get() else {
+            // Only a store that keeps a folder is handed changes.
+            tracing::error!("settings changes with no folder to save them in; dropped");
+            let mut writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+            writer.pending = Patch::default();
+            writer.notify = false;
+            return;
+        };
+        let guard = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let (pending, notify) = self.take_pending();
+        let result = if pending.is_empty() {
+            Ok(())
+        } else {
+            #[cfg(test)]
+            self.pause_at(Pause::WriterTookChanges);
+            self.commit_locked(dir, &pending, |_| {})
+        };
+        if let Err(e) = &result {
+            tracing::warn!(error = %e, "can't save settings; trying again");
+        }
+        self.finish(pending, notify, result.is_ok());
+        drop(guard);
+    }
+
+    /// Runs the after-save callback if it's due, on this thread.
+    fn run_after_save(&self) {
+        let hook = {
+            let mut writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+            if !std::mem::take(&mut writer.after_save_due) {
+                return;
+            }
+            writer.after_save
+        };
+        if let Some(hook) = hook {
+            hook();
+        }
+        self.writer_wake.notify_all();
+    }
+
+    /// Makes sure the writer thread runs and sees what changed. False when
+    /// no thread could be started.
+    fn wake(self: &std::sync::Arc<Self>, mut writer: std::sync::MutexGuard<'_, Writer>) -> bool {
+        if !writer.running {
+            writer.running = true;
+            let store = std::sync::Arc::clone(self);
+            let started =
+                std::thread::Builder::new().name("save-settings".into()).spawn(move || store.run_writer());
+            if let Err(e) = started {
+                writer.running = false;
+                drop(writer);
+                tracing::warn!(error = %e, "can't start the settings writer");
+                return false;
+            }
+        }
+        drop(writer);
+        self.writer_wake.notify_all();
+        true
+    }
+
+    /// Hands `patch` to the writer. With `after_save`, that runs once it's on disk.
+    fn submit(self: &std::sync::Arc<Self>, patch: Patch, after_save: Option<fn()>) {
+        if patch.is_empty() {
+            return;
+        }
+        let mut writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+        writer.pending = std::mem::take(&mut writer.pending).then(patch);
+        if let Some(hook) = after_save {
+            writer.after_save = Some(hook);
+            writer.notify = true;
+        }
+        self.start_writing(writer);
+    }
+
+    /// Wakes the writer for what was just handed to it; without a thread,
+    /// saves it here: better a moment on this thread than a lost change.
+    fn start_writing(self: &std::sync::Arc<Self>, writer: std::sync::MutexGuard<'_, Writer>) {
+        if !self.wake(writer) {
+            self.write_pending();
+            self.run_after_save();
+        }
+    }
+
+    /// The writer thread: saves what's handed to it, a failed save again
+    /// after a wait, and runs the after-save callback. It ends after
+    /// [`WRITER_IDLE`] with nothing to do; the next change starts another.
+    fn run_writer(self: std::sync::Arc<Self>) {
+        let mut writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+        loop {
+            if writer.after_save_due {
+                drop(writer);
+                self.run_after_save();
+                writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+                continue;
+            }
+            if !writer.pending.is_empty() {
+                let wait = writer
+                    .retry_at
+                    .map(|at| at.saturating_duration_since(std::time::Instant::now()))
+                    .filter(|wait| !wait.is_zero());
+                if let Some(wait) = wait {
+                    writer = self.writer_wake.wait_timeout(writer, wait).unwrap_or_else(|e| e.into_inner()).0;
+                } else {
+                    drop(writer);
+                    self.write_pending();
+                    writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+                }
+                continue;
+            }
+            let (guard, waited) =
+                self.writer_wake.wait_timeout(writer, WRITER_IDLE).unwrap_or_else(|e| e.into_inner());
+            writer = guard;
+            if waited.timed_out() && writer.pending.is_empty() && !writer.after_save_due {
+                writer.running = false;
+                return;
+            }
+        }
+    }
+
+    /// See [`flush`].
+    fn flush(self: &std::sync::Arc<Self>, timeout: std::time::Duration) -> bool {
+        let deadline = std::time::Instant::now() + timeout;
+        let mut writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+        // A save that failed is tried again now, not after its wait.
+        writer.retry_at = None;
+        let mut tried_here = false;
+        loop {
+            if writer.pending.is_empty() && !writer.busy && !writer.after_save_due {
+                return true;
+            }
+            let now = std::time::Instant::now();
+            if now >= deadline {
+                return false;
+            }
+            if !writer.running && !tried_here {
+                tried_here = true;
+                self.start_writing(writer);
+                writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+                continue;
+            }
+            self.writer_wake.notify_all();
+            writer =
+                self.writer_wake.wait_timeout(writer, deadline - now).unwrap_or_else(|e| e.into_inner()).0;
+        }
+    }
+}
+
+/// The points of a save a test can stop it at.
+#[cfg(test)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Pause {
+    /// A direct update has saved its file; what it took from the writer
+    /// isn't marked done yet.
+    UpdateSaved,
+    /// The writer thread took the changes waiting for it and is about to
+    /// save them.
+    WriterTookChanges,
+}
+
+#[cfg(test)]
+type PauseHook = std::sync::Arc<dyn Fn(Pause) + Send + Sync>;
+
+#[cfg(test)]
+impl SettingsStore {
+    fn pause_at(&self, at: Pause) {
+        let hook = self.pause.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        if let Some(hook) = hook {
+            hook(at);
+        }
+    }
+}
+
+/// How long the writer thread waits for more to save before it ends.
+const WRITER_IDLE: std::time::Duration = std::time::Duration::from_secs(10);
+/// The wait before a failed save is tried again, doubled after each
+/// failure in a row up to [`RETRY_MOST`].
+const RETRY_FIRST: std::time::Duration = std::time::Duration::from_millis(500);
+const RETRY_MOST: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// What waits for the writer thread.
+#[derive(Default)]
+struct Writer {
+    /// Changes not on disk yet, made on the file in this order. A key
+    /// changed again holds its newest value, so a burst of changes is one
+    /// save, and what waits never outgrows the settings' keys.
+    pending: Patch,
+    /// Whether `after_save` runs once `pending` is on disk.
+    notify: bool,
+    /// Runs on the writer thread after the Settings page's changes are on
+    /// disk: the local API and agents follow what was saved.
+    after_save: Option<fn()>,
+    /// The changes `after_save` follows are on disk; it hasn't run yet.
+    after_save_due: bool,
+    /// A save is being written, with these changes (kept in `saved` once
+    /// it's done).
+    busy: bool,
+    in_flight: Patch,
+    /// The writer thread is running.
+    running: bool,
+    /// After a failed save: when it's tried again, and the wait before that.
+    retry_at: Option<std::time::Instant>,
+    retry_wait: std::time::Duration,
+}
+
+/// Changes to [`Settings`] by their key in the settings file: each changed
+/// key's new value, or `None` for a key the file now leaves out. Saving
+/// changes rather than whole settings keeps what others saved meanwhile.
+#[derive(Debug, Clone, Default, PartialEq)]
+struct Patch(std::collections::BTreeMap<String, Option<serde_json::Value>>);
+
+impl Patch {
+    /// The keys whose value differs between `base` and `new`.
+    fn between(base: &Settings, new: &Settings) -> serde_json::Result<Patch> {
+        let base = settings_object(base)?;
+        let new = settings_object(new)?;
+        let mut changes = std::collections::BTreeMap::new();
+        for (key, value) in &new {
+            if base.get(key) != Some(value) {
+                changes.insert(key.clone(), Some(value.clone()));
+            }
+        }
+        for key in base.keys() {
+            if !new.contains_key(key) {
+                changes.insert(key.clone(), None);
+            }
+        }
+        Ok(Patch(changes))
+    }
+
+    fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// These changes, then `later`'s: for a key both change, `later`'s value.
+    fn then(mut self, later: Patch) -> Patch {
+        self.0.extend(later.0);
+        self
+    }
+
+    /// `onto` with these changes made.
+    fn apply(&self, onto: &Settings) -> serde_json::Result<Settings> {
+        if self.is_empty() {
+            return Ok(onto.clone());
+        }
+        let mut object = settings_object(onto)?;
+        for (key, value) in &self.0 {
+            match value {
+                Some(value) => {
+                    object.insert(key.clone(), value.clone());
+                }
+                None => {
+                    object.remove(key);
+                }
+            }
+        }
+        serde_json::from_value(serde_json::Value::Object(object))
+    }
+}
+
+/// `settings` as the settings file holds them.
+fn settings_object(settings: &Settings) -> serde_json::Result<serde_json::Map<String, serde_json::Value>> {
+    match serde_json::to_value(settings)? {
+        serde_json::Value::Object(object) => Ok(object),
+        _ => Err(<serde_json::Error as serde::ser::Error>::custom("settings aren't a JSON object")),
+    }
+}
+
+/// The store this thread uses, to hand to the writer thread.
+fn current_store() -> std::sync::Arc<SettingsStore> {
+    #[cfg(test)]
+    if let Some(store) = SCOPED_STORE.with(|scoped| scoped.borrow().clone()) {
+        return store;
+    }
+    std::sync::Arc::clone(&STORE)
+}
+
+/// Saves the Settings page's changes in the background: the fields that
+/// differ between `settings` and `base`, what the page handed over last
+/// (`None` before its first save: what's saved). Only changes are saved,
+/// so a field another part of the app saved meanwhile, which the page
+/// still shows as before, keeps the newer value. Changes handed over in
+/// quick succession are saved together. `after_save` runs on the writer
+/// thread once they're on disk.
+pub fn save_changes(dir: &Path, base: Option<&Settings>, settings: &Settings, after_save: fn()) {
+    let store = current_store();
+    if !store.keeps(dir) {
+        // Not the folder whose settings this process keeps: written whole, here.
+        match Settings::update(dir, |saved| *saved = settings.clone()) {
+            Ok(()) => after_save(),
+            Err(e) => tracing::warn!(error = %e, "can't save preferences"),
+        }
+        return;
+    }
+    let base = match base {
+        Some(base) => base.clone(),
+        None => store.planned(&store.writer.lock().unwrap_or_else(|e| e.into_inner())),
+    };
+    match Patch::between(&base, settings) {
+        Ok(patch) => store.submit(patch, Some(after_save)),
+        Err(e) => {
+            // Never with fields this build saves; then the whole settings, as before.
+            tracing::error!(error = %e, "can't tell what changed in the preferences; saving them whole");
+            match Settings::update(dir, |saved| *saved = settings.clone()) {
+                Ok(()) => after_save(),
+                Err(e) => tracing::warn!(error = %e, "can't save preferences"),
+            }
+        }
+    }
+}
+
+/// Saves one change in the background, after every change handed over
+/// before it. `change` is made on the settings as they'll be once those are
+/// saved, under the writer's lock, so it must not call back into this module.
+pub fn save_in_background(dir: &Path, change: impl FnOnce(&mut Settings)) {
+    let store = current_store();
+    if !store.keeps(dir) {
+        if let Err(e) = Settings::update(dir, change) {
+            tracing::warn!(error = %e, "can't save settings");
+        }
+        return;
+    }
+    let mut writer = store.writer.lock().unwrap_or_else(|e| e.into_inner());
+    let base = store.planned(&writer);
+    let mut changed = base.clone();
+    change(&mut changed);
+    match Patch::between(&base, &changed) {
+        Ok(patch) if patch.is_empty() => {}
+        Ok(patch) => {
+            writer.pending = std::mem::take(&mut writer.pending).then(patch);
+            store.start_writing(writer);
+        }
+        Err(e) => tracing::error!(error = %e, "can't tell what changed in the settings; not saved"),
+    }
+}
+
+/// Waits until the changes handed to the writer are on disk and their
+/// callback has run, or `timeout` passes; whether they are. A save that
+/// failed is tried again at once. For quitting.
+pub fn flush(timeout: std::time::Duration) -> bool {
+    current_store().flush(timeout)
+}
+
+/// The settings saved in `dir`, shared by everything that reads them at
+/// startup: logging, the privacy cleanup before the core starts, the core's
+/// configuration, the runtime values and the Settings page. The file is
+/// read the first time they're asked for; after that this is what this
+/// process last read or wrote there, with every save through this module
+/// in it. A change made to the file by hand meanwhile is picked up by the
+/// next [`Settings::update`], which reads the file, and by
+/// [`Settings::load`], which always does.
+///
+/// Must not be called while a change is being saved (from inside an
+/// update's closure): it takes the save lock.
+pub fn saved(dir: &Path) -> std::sync::Arc<Settings> {
+    with_store(|store| store.saved(dir))
+}
+
+/// The app's settings store.
+static STORE: std::sync::LazyLock<std::sync::Arc<SettingsStore>> =
+    std::sync::LazyLock::new(|| std::sync::Arc::new(SettingsStore::new()));
+
+#[cfg(test)]
+thread_local! {
+    /// A test's own store, while its [`ScopedStore`] lives.
+    static SCOPED_STORE: std::cell::RefCell<Option<std::sync::Arc<SettingsStore>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Runs `f` with the store this thread uses: the app's, or in a test that
+/// asked for one, its own.
+fn with_store<R>(f: impl FnOnce(&SettingsStore) -> R) -> R {
+    #[cfg(test)]
+    if let Some(store) = SCOPED_STORE.with(|scoped| scoped.borrow().clone()) {
+        return f(&store);
+    }
+    let store: &SettingsStore = &STORE;
+    f(store)
+}
+
+/// Reads the runtime settings. `read` runs under the store's lock, so it
+/// must not call back into this module.
+fn read_runtime<R>(read: impl FnOnce(&Settings) -> R) -> R {
+    with_store(|store| read(&store.runtime.read().unwrap_or_else(|e| e.into_inner())))
+}
+
+/// Changes the runtime settings. `change` runs under the store's lock, so
+/// it must not call back into this module; side effects come after it.
+fn change_runtime<R>(change: impl FnOnce(&mut Settings) -> R) -> R {
+    with_store(|store| change(&mut store.runtime.write().unwrap_or_else(|e| e.into_inner())))
+}
+
+/// A store of its own for the test thread that holds it, so tests that set
+/// runtime values never see each other's. The thread goes back to the
+/// store it had when this drops.
+#[cfg(test)]
+struct ScopedStore {
+    previous: Option<std::sync::Arc<SettingsStore>>,
+}
+
+#[cfg(test)]
+impl ScopedStore {
+    fn new() -> Self {
+        let store = std::sync::Arc::new(SettingsStore::new());
+        let previous = SCOPED_STORE.with(|scoped| scoped.borrow_mut().replace(store));
+        ScopedStore { previous }
+    }
+}
+
+#[cfg(test)]
+impl Drop for ScopedStore {
+    fn drop(&mut self) {
+        let previous = self.previous.take();
+        SCOPED_STORE.with(|scoped| *scoped.borrow_mut() = previous);
+    }
+}
 
 pub fn clipboard_auto_copy_received_files() -> bool {
-    CLIPBOARD_AUTO_COPY_FILES.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.clipboard_auto_copy_received_files)
 }
 
 pub fn set_clipboard_auto_copy_received_files(on: bool) {
-    CLIPBOARD_AUTO_COPY_FILES.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.clipboard_auto_copy_received_files = on);
 }
 
-/// Whether a single file shared from the phone opens in its default app on arrival.
+/// How sharp the phone's screen and app windows are.
 pub fn mirror_quality() -> crate::mirror::Quality {
-    crate::mirror::Quality::parse(&MIRROR_QUALITY.lock().unwrap_or_else(|e| e.into_inner()))
+    read_runtime(|s| crate::mirror::Quality::parse(&s.mirror_quality))
 }
 
 /// The frame rate mirroring asks the phone for (#442).
 pub fn mirror_fps() -> u32 {
-    MIRROR_FPS.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.mirror_fps)
 }
 
 pub fn set_mirror_fps(fps: u32) {
-    MIRROR_FPS.store(sane_mirror_fps(fps), std::sync::atomic::Ordering::Relaxed);
+    let fps = sane_mirror_fps(fps);
+    change_runtime(|s| s.mirror_fps = fps);
 }
 
 /// The PC's outgoing screen quality overrides, zero to follow the phone.
 #[cfg(any(windows, target_os = "linux"))]
 pub fn pc_screen_quality() -> (i32, i32) {
-    *PC_SCREEN_QUALITY.lock().unwrap_or_else(|e| e.into_inner())
+    read_runtime(|s| (s.pc_screen_resolution, s.pc_screen_fps))
 }
 
 pub fn set_pc_screen_quality(resolution: i32, fps: i32) {
-    *PC_SCREEN_QUALITY.lock().unwrap_or_else(|e| e.into_inner()) =
-        (sane_pc_screen_resolution(resolution), sane_pc_screen_fps(fps));
+    let (resolution, fps) = (sane_pc_screen_resolution(resolution), sane_pc_screen_fps(fps));
+    change_runtime(|s| {
+        s.pc_screen_resolution = resolution;
+        s.pc_screen_fps = fps;
+    });
 }
 
 pub fn set_mirror_quality(quality: &str) {
-    quality.clone_into(&mut MIRROR_QUALITY.lock().unwrap_or_else(|e| e.into_inner()));
+    change_runtime(|s| quality.clone_into(&mut s.mirror_quality));
 }
 
 /// Whether NectarLink uses phones' USB debugging (adb) at all (#439). Off,
 /// it never asks a phone on a cable for it: no USB connection, pairing,
 /// installing or starting Elevated over USB. Read at startup.
 pub fn usb_debugging() -> bool {
-    USB_DEBUGGING.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.usb_debugging)
 }
 
 pub fn set_usb_debugging(on: bool) {
-    USB_DEBUGGING.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.usb_debugging = on);
 }
 
 pub fn sync_passwords() -> bool {
-    SYNC_PASSWORDS.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.sync_passwords)
 }
 
 pub fn set_sync_passwords(on: bool) {
-    SYNC_PASSWORDS.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.sync_passwords = on);
 }
 
 /// The executable file name from a full path or bare file name, trimmed.
@@ -1008,55 +1573,56 @@ pub fn decide_clipboard_policy(
 /// Apps kept out of clipboard history and clipboard sync (#1279), by
 /// executable file name.
 pub fn clipboard_excluded_apps() -> Vec<String> {
-    CLIPBOARD_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| s.clipboard_excluded_apps.clone())
 }
 
 /// Apps kept out of clipboard history while still syncing their latest copy
 /// (#1279), by executable file name.
 pub fn clipboard_history_excluded_apps() -> Vec<String> {
-    CLIPBOARD_HISTORY_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| s.clipboard_history_excluded_apps.clone())
 }
 
 /// Both live exclusion lists (`(excluded, history_only)`), read together.
 pub fn clipboard_exclusion_lists() -> (Vec<String>, Vec<String>) {
-    let excluded = CLIPBOARD_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).clone();
-    let history_only = CLIPBOARD_HISTORY_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).clone();
-    (excluded, history_only)
+    read_runtime(|s| (s.clipboard_excluded_apps.clone(), s.clipboard_history_excluded_apps.clone()))
 }
 
 /// Replaces both live exclusion lists and bumps the generation counter when
 /// either changes.
 pub fn set_clipboard_exclusion_lists(excluded: Vec<String>, history_only: Vec<String>) {
     let (clean_excluded, clean_history_only) = normalize_clipboard_exclusion_lists(excluded, history_only);
-    let mut ex_guard = CLIPBOARD_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner());
-    let mut hist_guard = CLIPBOARD_HISTORY_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner());
-    if *ex_guard != clean_excluded || *hist_guard != clean_history_only {
-        *ex_guard = clean_excluded;
-        *hist_guard = clean_history_only;
-        CLIPBOARD_EXCLUDED_GEN.fetch_add(1, std::sync::atomic::Ordering::Release);
-    }
+    with_store(|store| {
+        let mut s = store.runtime.write().unwrap_or_else(|e| e.into_inner());
+        if s.clipboard_excluded_apps != clean_excluded
+            || s.clipboard_history_excluded_apps != clean_history_only
+        {
+            s.clipboard_excluded_apps = clean_excluded;
+            s.clipboard_history_excluded_apps = clean_history_only;
+            // Still under the lock, so whoever sees the new count reads the new lists.
+            store.clipboard_excluded_gen.fetch_add(1, std::sync::atomic::Ordering::Release);
+        }
+    });
 }
 
 /// Increments whenever [`set_clipboard_exclusion_lists`] changes either list,
 /// so cached clipboard peeks re-check the owner.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn clipboard_excluded_generation() -> u64 {
-    CLIPBOARD_EXCLUDED_GEN.load(std::sync::atomic::Ordering::Acquire)
+    with_store(|store| store.clipboard_excluded_gen.load(std::sync::atomic::Ordering::Acquire))
 }
 
 /// Cheap check so clipboard reads skip Win32 owner lookups when the full
 /// exclusion list is empty.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn has_clipboard_excluded_apps() -> bool {
-    !CLIPBOARD_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).is_empty()
+    read_runtime(|s| !s.clipboard_excluded_apps.is_empty())
 }
 
 /// Cheap check so clipboard reads skip Win32 owner lookups when both
 /// exclusion lists are empty.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn has_clipboard_exclusion_rules() -> bool {
-    !CLIPBOARD_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).is_empty()
-        || !CLIPBOARD_HISTORY_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).is_empty()
+    read_runtime(|s| !s.clipboard_excluded_apps.is_empty() || !s.clipboard_history_excluded_apps.is_empty())
 }
 
 /// Adds `app` (a file name or full path) to `apps` if valid and not already
@@ -1141,21 +1707,21 @@ pub fn set_clipboard_excluded_app_mode(
 
 /// Whether pausing pop-ups lasts until it's resumed, even across restarts (#442).
 pub fn keep_popups_paused() -> bool {
-    KEEP_POPUPS_PAUSED.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.keep_popups_paused)
 }
 
 pub fn set_keep_popups_paused(on: bool) {
-    KEEP_POPUPS_PAUSED.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.keep_popups_paused = on);
 }
 
 /// Whether the rail's Notifications badge counts everything still on the
 /// phones instead of what came since the page was last open (#1104).
 pub fn notification_badge_all() -> bool {
-    NOTIFICATION_BADGE_ALL.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.notification_badge_all)
 }
 
 pub fn set_notification_badge_all(on: bool) {
-    NOTIFICATION_BADGE_ALL.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.notification_badge_all = on);
 }
 
 /// Saves whether pop-ups are paused, when that's kept across restarts.
@@ -1163,40 +1729,36 @@ pub fn remember_popups_paused(paused: bool) {
     if !keep_popups_paused() {
         return;
     }
-    let dir = crate::core_host::host().data_dir.clone();
-    let _ = std::thread::Builder::new().name("save-popups-paused".into()).spawn(move || {
-        // Read and written under one lock, so a toggle can't undo a save in between.
-        if let Err(e) = Settings::update(&dir, |settings| settings.popups_paused = paused) {
-            tracing::warn!(error = %e, "can't save whether pop-ups are paused");
-        }
-    });
+    // In order with every other save, so a toggle can't undo one in between.
+    save_in_background(&crate::core_host::host().data_dir, |settings| settings.popups_paused = paused);
 }
 
 pub fn sync_wifi_only() -> bool {
-    SYNC_WIFI_ONLY.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.sync_wifi_only)
 }
 
 pub fn set_sync_wifi_only(on: bool) {
-    SYNC_WIFI_ONLY.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.sync_wifi_only = on);
 }
 
 /// On Linux, scale only the `image/png` clipboard offer so its longest edge is
 /// at most 2048 px while keeping the original JPEG offer (#1352).
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn smaller_copied_photo_png() -> bool {
-    SMALLER_COPIED_PHOTO_PNG.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.smaller_copied_photo_png)
 }
 
 pub fn set_smaller_copied_photo_png(on: bool) {
-    SMALLER_COPIED_PHOTO_PNG.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.smaller_copied_photo_png = on);
 }
 
+/// Whether a single file shared from the phone opens in its default app on arrival.
 pub fn open_shared_files() -> bool {
-    OPEN_SHARED_FILES.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.open_shared_files)
 }
 
 pub fn set_open_shared_files(on: bool) {
-    OPEN_SHARED_FILES.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.open_shared_files = on);
 }
 
 /// "Enter sends messages": Enter presses the app's Send wherever this PC
@@ -1204,29 +1766,30 @@ pub fn set_open_shared_files(on: bool) {
 /// the phone beside it so far.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn enter_sends() -> bool {
-    ENTER_SENDS.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.enter_sends)
 }
 
 pub fn set_enter_sends(on: bool) {
-    ENTER_SENDS.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.enter_sends = on);
 }
 
 /// The sound file chosen for ringing this PC, if any (`None` is the default sound).
 pub fn ring_sound() -> Option<PathBuf> {
-    RING_SOUND.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| s.ring_sound.clone())
 }
 
 pub fn set_ring_sound(path: Option<PathBuf>) {
-    *RING_SOUND.lock().unwrap_or_else(|e| e.into_inner()) = path;
+    change_runtime(|s| s.ring_sound = path);
 }
 
-/// The folder the user chose for received files, if they chose one.
+/// The folder the user chose for received files (`None` = `Downloads\Nectarlink`).
 pub fn received_folder() -> Option<PathBuf> {
-    RECEIVED_FOLDER.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| s.received_folder.clone())
 }
 
 pub fn set_received_folder(folder: Option<PathBuf>) {
-    *RECEIVED_FOLDER.lock().unwrap_or_else(|e| e.into_inner()) = folder.filter(|p| !p.as_os_str().is_empty());
+    let folder = folder.filter(|p| !p.as_os_str().is_empty());
+    change_runtime(|s| s.received_folder = folder);
     crate::core_host::wake_received_folder();
 }
 
@@ -1273,59 +1836,60 @@ pub fn set_screen_edge_drop(on: bool, side: &str) {
 
 #[allow(dead_code)]
 pub fn nectar_island() -> bool {
-    NECTAR_ISLAND.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.nectar_island)
 }
 
 pub fn set_nectar_island(on: bool) {
-    NECTAR_ISLAND.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.nectar_island = on);
 }
 
-/// Whether the Island shows calls. Only a Mac asks (one surface per call).
+/// Whether the Island shows calls (its Calls trigger). Only a Mac asks (one
+/// surface per call).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn nectar_island_calls() -> bool {
-    NECTAR_ISLAND_CALLS.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.nectar_island_calls)
 }
 
 pub fn set_nectar_island_calls(on: bool) {
-    NECTAR_ISLAND_CALLS.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.nectar_island_calls = on);
 }
 
 /// Whether the Island lives in the Mac's menu bar (unless the floating pill
 /// is on). Only a Mac asks.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn menu_bar_status() -> bool {
-    MENU_BAR_STATUS.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.menu_bar_status)
 }
 
 pub fn set_menu_bar_status(on: bool) {
-    MENU_BAR_STATUS.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.menu_bar_status = on);
 }
 
 #[allow(dead_code)]
 pub fn stream_pc_audio_to_phone() -> bool {
-    STREAM_PC_AUDIO.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.stream_pc_audio_to_phone)
 }
 
 pub fn set_stream_pc_audio_to_phone(on: bool) {
-    STREAM_PC_AUDIO.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.stream_pc_audio_to_phone = on);
     crate::pc_audio_stream::set_enabled(on);
     crate::deck::broadcast_live_state();
 }
 
 pub fn share_pc_storage() -> bool {
-    SHARE_PC_STORAGE.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.share_pc_storage)
 }
 
 pub fn set_share_pc_storage(on: bool) {
-    SHARE_PC_STORAGE.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.share_pc_storage = on);
 }
 
 pub fn forward_pc_notifications_to_phone() -> bool {
-    FORWARD_PC_NOTIFICATIONS.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.forward_pc_notifications_to_phone)
 }
 
 pub fn set_forward_pc_notifications_to_phone(on: bool) {
-    FORWARD_PC_NOTIFICATIONS.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.forward_pc_notifications_to_phone = on);
     #[cfg(target_os = "linux")]
     if on {
         crate::pc_notifications::start_listener();
@@ -1334,11 +1898,11 @@ pub fn set_forward_pc_notifications_to_phone(on: bool) {
 
 /// Whether the PC's clipboard goes to the phone when control moves to it (`input_share`).
 pub fn flow_follow_clipboard() -> bool {
-    FLOW_FOLLOW_CLIPBOARD.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.flow_follow_clipboard)
 }
 
 pub fn set_flow_follow_clipboard(on: bool) {
-    FLOW_FOLLOW_CLIPBOARD.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.flow_follow_clipboard = on);
 }
 
 /// "Hide the PC pointer while it's on the phone": the cursor held on the PC
@@ -1346,11 +1910,11 @@ pub fn set_flow_follow_clipboard(on: bool) {
 /// Only Windows has the phone beside it so far.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn hide_cursor_on_phone() -> bool {
-    HIDE_CURSOR_ON_PHONE.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.hide_cursor_on_phone)
 }
 
 pub fn set_hide_cursor_on_phone(on: bool) {
-    HIDE_CURSOR_ON_PHONE.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.hide_cursor_on_phone = on);
 }
 
 /// Sets the phone beside the PC (#107): the mouse goes over to it at that
@@ -1363,16 +1927,14 @@ pub fn set_phone_beside(device: &str, side: &str) {
     let _ = target;
 }
 
-static BESIDE_OPTIONS: std::sync::Mutex<Option<std::collections::HashMap<String, BesideDeviceOptions>>> =
-    std::sync::Mutex::new(None);
-
 /// Per-device Beside this PC options (#1462), keyed by device ID.
 pub fn beside_options_all() -> std::collections::HashMap<String, BesideDeviceOptions> {
-    BESIDE_OPTIONS.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_default()
+    read_runtime(|s| s.beside_options.clone())
 }
 
 pub fn set_beside_options_all(options: std::collections::HashMap<String, BesideDeviceOptions>) {
-    *BESIDE_OPTIONS.lock().unwrap_or_else(|e| e.into_inner()) = Some(normalize_beside_options(options));
+    let options = normalize_beside_options(options);
+    change_runtime(|s| s.beside_options = options);
 }
 
 pub fn set_beside_options_for(device_id: &str, mut options: BesideDeviceOptions) {
@@ -1381,24 +1943,18 @@ pub fn set_beside_options_for(device_id: &str, mut options: BesideDeviceOptions)
         return;
     }
     options.normalize();
-    let mut guard = BESIDE_OPTIONS.lock().unwrap_or_else(|e| e.into_inner());
-    let map = guard.get_or_insert_with(std::collections::HashMap::new);
-    if options == BesideDeviceOptions::default() {
-        map.remove(id);
-    } else {
-        map.insert(id.to_owned(), options);
-    }
+    change_runtime(|s| {
+        if options == BesideDeviceOptions::default() {
+            s.beside_options.remove(id);
+        } else {
+            s.beside_options.insert(id.to_owned(), options);
+        }
+    });
 }
 
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn beside_options_for(device_id: &str) -> BesideDeviceOptions {
-    BESIDE_OPTIONS
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .as_ref()
-        .and_then(|map| map.get(device_id))
-        .cloned()
-        .unwrap_or_default()
+    read_runtime(|s| s.beside_options.get(device_id).cloned()).unwrap_or_default()
 }
 
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -1434,25 +1990,23 @@ pub fn normalize_beside_options(
 
 #[allow(dead_code)]
 pub fn away_mode() -> bool {
-    AWAY_MODE.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.away_mode)
 }
 
 pub fn set_away_mode(on: bool) {
-    AWAY_MODE.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.away_mode = on);
     if let Some(node) = crate::core_host::node() {
         node.set_away_mode(on);
     }
 }
 
-static BATTERY_FULL_THRESHOLD: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(100);
-
 pub fn battery_full_threshold() -> u8 {
-    BATTERY_FULL_THRESHOLD.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.battery_full_threshold)
 }
 
 pub fn set_battery_full_threshold(threshold: u8) {
     let clamped = threshold.clamp(50, 100);
-    BATTERY_FULL_THRESHOLD.store(clamped, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.battery_full_threshold = clamped);
 }
 
 /// The sizes Settings offers, in percent.
@@ -1525,155 +2079,130 @@ fn default_sound_buffer_ms() -> u16 {
     40
 }
 
-static PHONE_SOUND_BUFFER_MS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(40);
-
 /// How much of a phone's sound the PC holds before playing it.
 pub fn phone_sound_buffer_ms() -> u32 {
-    PHONE_SOUND_BUFFER_MS.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| u32::from(s.phone_sound_buffer_ms))
 }
 
 pub fn set_phone_sound_buffer_ms(ms: u16) {
-    PHONE_SOUND_BUFFER_MS.store(u32::from(ms.clamp(20, 500)), std::sync::atomic::Ordering::Relaxed);
+    let ms = ms.clamp(20, 500);
+    change_runtime(|s| s.phone_sound_buffer_ms = ms);
 }
 
 fn default_phone_sound_volume() -> u8 {
     100
 }
 
-static PHONE_SOUND_VOLUME: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(100);
-
-static CLEAR_PHOTO_THUMBNAILS_ON_DISCONNECT: std::sync::atomic::AtomicBool =
-    std::sync::atomic::AtomicBool::new(false);
-
 /// Whether cached photo thumbnails and viewer previews are removed as soon as a phone disconnects (#802).
 pub fn clear_photo_thumbnails_on_disconnect() -> bool {
-    CLEAR_PHOTO_THUMBNAILS_ON_DISCONNECT.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.clear_photo_thumbnails_on_disconnect)
 }
 
 pub fn set_clear_photo_thumbnails_on_disconnect(on: bool) {
-    CLEAR_PHOTO_THUMBNAILS_ON_DISCONNECT.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.clear_photo_thumbnails_on_disconnect = on);
 }
 
 /// How loud a phone's sound plays here, `0..=100` of what it sends (#577).
 pub fn phone_sound_volume() -> u8 {
-    PHONE_SOUND_VOLUME.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.phone_sound_volume)
 }
 
 pub fn set_phone_sound_volume(level: u8) {
-    PHONE_SOUND_VOLUME.store(level.min(100), std::sync::atomic::Ordering::Relaxed);
+    let level = level.min(100);
+    change_runtime(|s| s.phone_sound_volume = level);
 }
 
 /// Sets and saves it, for a change from the phone (its volume keys).
 pub fn remember_phone_sound_volume(level: u8) {
     set_phone_sound_volume(level);
     let level = phone_sound_volume();
-    let dir = crate::core_host::host().data_dir.clone();
-    let _ = std::thread::Builder::new().name("save-phone-sound-volume".into()).spawn(move || {
-        if let Err(e) = Settings::update(&dir, |settings| settings.phone_sound_volume = level) {
-            tracing::warn!(error = %e, "can't save the phone's sound volume");
-        }
-    });
+    save_in_background(&crate::core_host::host().data_dir, |settings| settings.phone_sound_volume = level);
 }
 
 fn default_battery_low_threshold() -> u8 {
     15
 }
 
-static BATTERY_LOW_THRESHOLD: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(15);
-
 /// At or under this (and not charging), a phone's battery is low (#478).
 pub fn battery_low_threshold() -> u8 {
-    BATTERY_LOW_THRESHOLD.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.battery_low_threshold)
 }
 
 pub fn set_battery_low_threshold(threshold: u8) {
-    BATTERY_LOW_THRESHOLD.store(threshold.clamp(5, 50), std::sync::atomic::Ordering::Relaxed);
+    let clamped = threshold.clamp(5, 50);
+    change_runtime(|s| s.battery_low_threshold = clamped);
 }
-
-static NICKNAMES: std::sync::Mutex<Option<std::collections::HashMap<String, String>>> =
-    std::sync::Mutex::new(None);
 
 /// Most apps pinned on one phone.
 pub const MAX_PINNED_APPS: usize = 24;
 
-static PINNED_APPS: std::sync::Mutex<Option<std::collections::HashMap<String, Vec<String>>>> =
-    std::sync::Mutex::new(None);
-
 /// Every phone's pinned apps (#477), by device ID: package names, in order.
 pub fn pinned_apps_all() -> std::collections::HashMap<String, Vec<String>> {
-    PINNED_APPS.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_default()
+    read_runtime(|s| s.pinned_apps.clone())
 }
 
 pub fn set_pinned_apps_all(pins: std::collections::HashMap<String, Vec<String>>) {
-    *PINNED_APPS.lock().unwrap_or_else(|e| e.into_inner()) = Some(pins);
+    change_runtime(|s| s.pinned_apps = pins);
 }
 
 /// `device`'s pinned apps, in the order they were pinned.
 pub fn pinned_apps(device: &str) -> Vec<String> {
-    PINNED_APPS
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .as_ref()
-        .and_then(|m| m.get(device).cloned())
-        .unwrap_or_default()
+    read_runtime(|s| s.pinned_apps.get(device).cloned()).unwrap_or_default()
 }
 
 /// Pins `pkg` on `device` (last, up to [`MAX_PINNED_APPS`]) or unpins it.
 pub fn set_app_pinned(device: &str, pkg: &str, on: bool) {
-    let mut lock = PINNED_APPS.lock().unwrap_or_else(|e| e.into_inner());
-    let map = lock.get_or_insert_default();
-    let list = map.entry(device.to_owned()).or_default();
-    list.retain(|p| p != pkg);
-    if on && list.len() < MAX_PINNED_APPS {
-        list.push(pkg.to_owned());
-    }
-    if list.is_empty() {
-        map.remove(device);
-    }
+    change_runtime(|s| {
+        let map = &mut s.pinned_apps;
+        let list = map.entry(device.to_owned()).or_default();
+        list.retain(|p| p != pkg);
+        if on && list.len() < MAX_PINNED_APPS {
+            list.push(pkg.to_owned());
+        }
+        if list.is_empty() {
+            map.remove(device);
+        }
+    });
 }
-
-static HOME_LAYOUTS: std::sync::Mutex<Option<crate::home_layout::HomeLayouts>> = std::sync::Mutex::new(None);
 
 /// Every phone's Home layout (#476).
 pub fn home_layouts_all() -> crate::home_layout::HomeLayouts {
-    HOME_LAYOUTS.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_default()
+    read_runtime(|s| s.home_layouts.clone())
 }
 
 pub fn set_home_layouts_all(layouts: crate::home_layout::HomeLayouts) {
-    *HOME_LAYOUTS.lock().unwrap_or_else(|e| e.into_inner()) = Some(layouts);
+    change_runtime(|s| s.home_layouts = layouts);
 }
 
-/// Reads or changes the Home layouts in one go.
+/// Reads or changes the Home layouts in one go. `change` runs under the
+/// settings' lock, so it must not call back into this module.
 pub fn with_home_layouts<R>(change: impl FnOnce(&mut crate::home_layout::HomeLayouts) -> R) -> R {
-    let mut lock = HOME_LAYOUTS.lock().unwrap_or_else(|e| e.into_inner());
-    change(lock.get_or_insert_default())
+    change_runtime(|s| change(&mut s.home_layouts))
 }
 
 /// Most devices pinned to the sidebar (#873): more than fits even in a
 /// maximized window, and it keeps the list and its menu short.
 pub const MAX_RAIL_DEVICES: usize = 8;
 
-static RAIL_DEVICES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
-
 /// The devices pinned to the sidebar (#873), by device ID, in the user's order.
 pub fn rail_devices() -> Vec<String> {
-    RAIL_DEVICES.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| s.rail_devices.clone())
 }
 
 pub fn set_rail_devices(devices: Vec<String>) {
-    *RAIL_DEVICES.lock().unwrap_or_else(|e| e.into_inner()) = normalize_rail_devices(devices);
+    let devices = normalize_rail_devices(devices);
+    change_runtime(|s| s.rail_devices = devices);
 }
-
-static SHELF_DEVICE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
 /// The device the Shelf sends to (#1167), by device ID: `None` until one is
 /// picked in the Shelf, and then the device the window shows is used.
 pub fn shelf_device() -> Option<String> {
-    SHELF_DEVICE.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| s.shelf_device.clone())
 }
 
 pub fn set_shelf_device(device: Option<String>) {
-    *SHELF_DEVICE.lock().unwrap_or_else(|e| e.into_inner()) = normalize_shelf_device(device);
+    let device = normalize_shelf_device(device);
+    change_runtime(|s| s.shelf_device = device);
 }
 
 /// A device ID, or nothing for anything that can't be one.
@@ -1734,10 +2263,11 @@ pub fn rail_devices_among(mut devices: Vec<String>, paired: &[String]) -> Vec<St
 /// An unpaired device leaves the sidebar. Changes the list kept here only;
 /// returns whether it was pinned, so the caller can have it saved.
 pub fn unpin_rail_device(id: &str) -> bool {
-    let mut lock = RAIL_DEVICES.lock().unwrap_or_else(|e| e.into_inner());
-    let before = lock.len();
-    lock.retain(|d| d != id);
-    lock.len() != before
+    change_runtime(|s| {
+        let before = s.rail_devices.len();
+        s.rail_devices.retain(|d| d != id);
+        s.rail_devices.len() != before
+    })
 }
 
 /// Default order of the movable pages in the navigation rail (#1062).
@@ -1746,16 +2276,15 @@ pub fn unpin_rail_device(id: &str) -> bool {
 pub const DEFAULT_RAIL_PAGES: &[&str] =
     &["notifications", "messages", "calls", "photos", "apps", "deck", "guide"];
 
-static RAIL_PAGES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
-
 /// The user's order of the movable pages in the sidebar (#1062); empty means
 /// [`DEFAULT_RAIL_PAGES`].
 pub fn rail_pages() -> Vec<String> {
-    RAIL_PAGES.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| s.rail_pages.clone())
 }
 
 pub fn set_rail_pages(pages: Vec<String>) {
-    *RAIL_PAGES.lock().unwrap_or_else(|e| e.into_inner()) = normalize_rail_pages(pages);
+    let pages = normalize_rail_pages(pages);
+    change_runtime(|s| s.rail_pages = pages);
 }
 
 /// The full list of movable rail pages in the effective order: known keys from
@@ -1804,22 +2333,18 @@ pub fn with_rail_page_moved(pages: Vec<String>, page: &str, to: usize) -> Vec<St
     normalize_rail_pages(ordered)
 }
 
-static KEEP_SCREEN_OFF: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
-
-static OWN_NAME: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
-
 /// The name the user gave this PC, or "" to go by its hostname (#648).
 pub fn own_name() -> String {
-    OWN_NAME.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| s.own_name.clone())
 }
 
 pub fn set_own_name(name: String) {
-    *OWN_NAME.lock().unwrap_or_else(|e| e.into_inner()) = name;
+    change_runtime(|s| s.own_name = name);
 }
 
 /// The phones whose screen stays off for mirroring and app windows, by device ID.
 pub fn keep_screen_off_phones() -> Vec<String> {
-    KEEP_SCREEN_OFF.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| s.keep_screen_off.clone())
 }
 
 /// `phones` with `device` in it when `on`, and out of it otherwise.
@@ -1832,41 +2357,43 @@ pub fn with_keep_screen_off(mut phones: Vec<String>, device: &str, on: bool) -> 
 }
 
 pub fn set_keep_screen_off_phones(phones: Vec<String>) {
-    *KEEP_SCREEN_OFF.lock().unwrap_or_else(|e| e.into_inner()) = phones;
+    change_runtime(|s| s.keep_screen_off = phones);
 }
 
 pub fn device_nicknames() -> std::collections::HashMap<String, String> {
-    NICKNAMES.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_default()
+    read_runtime(|s| s.device_nicknames.clone())
 }
 
 pub fn set_device_nicknames(nicknames: std::collections::HashMap<String, String>) {
-    *NICKNAMES.lock().unwrap_or_else(|e| e.into_inner()) = Some(nicknames);
+    change_runtime(|s| s.device_nicknames = nicknames);
 }
 
 pub fn nickname_for(device_id: &str) -> Option<String> {
-    let lock = NICKNAMES.lock().unwrap_or_else(|e| e.into_inner());
-    lock.as_ref()?.get(device_id).cloned().filter(|s| !s.trim().is_empty())
+    read_runtime(|s| s.device_nicknames.get(device_id).cloned()).filter(|s| !s.trim().is_empty())
 }
 
 pub fn set_nickname(device_id: &str, nickname: Option<String>) {
-    let mut lock = NICKNAMES.lock().unwrap_or_else(|e| e.into_inner());
-    let map = lock.get_or_insert_default();
-    if let Some(nick) = nickname.filter(|s| !s.trim().is_empty()) {
-        map.insert(device_id.to_string(), nick.trim().to_string());
-    } else {
-        map.remove(device_id);
-    }
+    let nickname = nickname.filter(|s| !s.trim().is_empty()).map(|nick| nick.trim().to_string());
+    change_runtime(|s| match nickname {
+        Some(nick) => {
+            s.device_nicknames.insert(device_id.to_string(), nick);
+        }
+        None => {
+            s.device_nicknames.remove(device_id);
+        }
+    });
 }
-
-static OBS: std::sync::Mutex<(u16, Option<String>)> = std::sync::Mutex::new((crate::obs::DEFAULT_PORT, None));
 
 /// OBS port and encrypted password, as stored.
 pub fn obs_settings() -> (u16, Option<String>) {
-    OBS.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| (s.obs_port, s.obs_password.clone()))
 }
 
 pub fn set_obs_settings(port: u16, protected_password: Option<String>) {
-    *OBS.lock().unwrap_or_else(|e| e.into_inner()) = (port, protected_password);
+    change_runtime(|s| {
+        s.obs_port = port;
+        s.obs_password = protected_password;
+    });
 }
 
 /// Encrypts an OBS password for storage (DPAPI on Windows, base64 for the file).
@@ -1884,59 +2411,47 @@ pub fn obs_password() -> Option<String> {
 }
 
 pub fn folder_sync_rules() -> Vec<crate::folder_sync::FolderSyncRule> {
-    FOLDER_SYNC_RULES
-        .get_or_init(|| std::sync::Mutex::new(Vec::new()))
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone()
+    read_runtime(|s| s.folder_sync_rules.clone())
 }
 
 pub fn set_folder_sync_rules(rules: Vec<crate::folder_sync::FolderSyncRule>) {
-    *FOLDER_SYNC_RULES
-        .get_or_init(|| std::sync::Mutex::new(Vec::new()))
-        .lock()
-        .unwrap_or_else(|e| e.into_inner()) = rules;
+    change_runtime(|s| s.folder_sync_rules = rules);
     crate::folder_sync::wake_poller();
 }
 
 pub fn folder_sync_interval_secs() -> u32 {
-    FOLDER_SYNC_INTERVAL_SECS.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.folder_sync_interval_secs)
 }
 
 pub fn set_folder_sync_interval_secs(secs: u32) {
-    FOLDER_SYNC_INTERVAL_SECS
-        .store(crate::folder_sync::sane_interval_secs(secs), std::sync::atomic::Ordering::Relaxed);
+    let secs = crate::folder_sync::sane_interval_secs(secs);
+    change_runtime(|s| s.folder_sync_interval_secs = secs);
     crate::folder_sync::on_interval_changed();
 }
 
 pub fn automation_rules() -> Vec<crate::automations::AutomationRule> {
-    AUTOMATION_RULES
-        .get_or_init(|| std::sync::Mutex::new(Vec::new()))
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone()
+    read_runtime(|s| s.automation_rules.clone())
 }
 
 pub fn set_automation_rules(rules: Vec<crate::automations::AutomationRule>) {
-    *AUTOMATION_RULES
-        .get_or_init(|| std::sync::Mutex::new(Vec::new()))
-        .lock()
-        .unwrap_or_else(|e| e.into_inner()) = rules;
+    change_runtime(|s| s.automation_rules = rules);
     // Phones judge nearness for a "moves away" rule (#862).
     crate::automations::sync_watch();
 }
 
 /// The phones allowed on this PC to start playing its sound on themselves.
 pub fn pc_audio_phones() -> Vec<String> {
-    PC_AUDIO_PHONES.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| s.pc_audio_phones.clone())
 }
 
 pub fn set_pc_audio_phones(phones: Vec<String>) {
-    *PC_AUDIO_PHONES.lock().unwrap_or_else(|e| e.into_inner()) = phones;
+    change_runtime(|s| s.pc_audio_phones = phones);
 }
 
 pub fn window_geometry() -> (Option<String>, Option<i32>, Option<i32>, u32, u32, bool) {
-    WINDOW_GEOMETRY.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| {
+        (s.window_screen.clone(), s.window_x, s.window_y, s.window_width, s.window_height, s.window_maximized)
+    })
 }
 
 pub fn set_window_geometry(
@@ -1949,14 +2464,16 @@ pub fn set_window_geometry(
 ) {
     let screen = screen.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty());
     let (x, y) = if x.is_some() && y.is_some() { (x, y) } else { (None, None) };
-    *WINDOW_GEOMETRY.lock().unwrap_or_else(|e| e.into_inner()) = (
-        screen,
-        x,
-        y,
-        width.clamp(MIN_WINDOW_WIDTH, MAX_WINDOW_WIDTH),
-        height.clamp(MIN_WINDOW_HEIGHT, MAX_WINDOW_HEIGHT),
-        maximized,
-    );
+    let width = width.clamp(MIN_WINDOW_WIDTH, MAX_WINDOW_WIDTH);
+    let height = height.clamp(MIN_WINDOW_HEIGHT, MAX_WINDOW_HEIGHT);
+    change_runtime(|s| {
+        s.window_screen = screen;
+        s.window_x = x;
+        s.window_y = y;
+        s.window_width = width;
+        s.window_height = height;
+        s.window_maximized = maximized;
+    });
 }
 
 /// Per-device options for Beside this PC (#1462, #1411, #1070).
@@ -3126,6 +3643,23 @@ impl Settings {
     /// Loads the settings, falling back to defaults if the file is missing.
     /// A corrupt file is set aside (not deleted) so it can be inspected.
     pub fn load(dir: &Path) -> Settings {
+        match Self::read_disk(dir) {
+            OnDisk::Read(settings) => *settings,
+            OnDisk::Missing => Settings::default(),
+            OnDisk::Unreadable(e) => {
+                tracing::warn!(error = %e, "can't read settings; using defaults");
+                Settings::default()
+            }
+            OnDisk::Corrupt(e) => {
+                tracing::warn!(error = %e, "settings file is corrupt; using defaults");
+                Settings::default()
+            }
+        }
+    }
+
+    /// Reads the settings file. A corrupt one is set aside (not deleted) so
+    /// it can be inspected.
+    fn read_disk(dir: &Path) -> OnDisk {
         let path = Self::path(dir);
         // Security software can hold the file for a moment. Defaults now would
         // be saved over the user's settings, so it's tried again first.
@@ -3144,21 +3678,17 @@ impl Settings {
         }
         let text = match read {
             Ok(text) => text,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Settings::default(),
-            Err(e) => {
-                tracing::warn!(error = %e, "can't read settings; using defaults");
-                return Settings::default();
-            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return OnDisk::Missing,
+            Err(e) => return OnDisk::Unreadable(e),
         };
         match serde_json::from_str::<Settings>(&text) {
             Ok(mut settings) => {
                 settings.move_tray_icon_default();
-                settings.sanitized()
+                OnDisk::Read(Box::new(settings.sanitized()))
             }
             Err(e) => {
-                tracing::warn!(error = %e, "settings file is corrupt; using defaults");
                 let _ = fs::rename(&path, path.with_extension("json.corrupt"));
-                Settings::default()
+                OnDisk::Corrupt(e)
             }
         }
     }
@@ -3175,17 +3705,38 @@ impl Settings {
         }
     }
 
-    /// Saves atomically: a crash mid-write never leaves a half-written file.
+    /// Saves these settings whole, atomically: a crash mid-write never
+    /// leaves a half-written file. The app saves changes instead
+    /// ([`Settings::update`], [`save_changes`]), which keep others' changes.
+    #[cfg(test)]
     pub fn save(&self, dir: &Path) -> std::io::Result<()> {
         let _guard = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        self.save_locked(dir)
+        self.save_locked(dir)?;
+        with_store(|store| store.note_saved(dir, self));
+        Ok(())
     }
 
     /// Changes what's saved on disk, read and written under the save lock, so
     /// two changes at once can't undo each other. Every load, change and save
     /// of the file goes through here. Nothing is written when nothing changed.
+    /// Changes handed to the writer before this one are saved first, with it.
+    ///
+    /// Must not be called from inside another update's closure: it takes the
+    /// save lock.
     pub fn update(dir: &Path, change: impl FnOnce(&mut Settings)) -> std::io::Result<()> {
-        let _guard = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let store = current_store();
+        let guard = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        if store.keeps(dir) {
+            let (pending, notify) = store.take_pending();
+            let result = store.commit_locked(dir, &pending, change);
+            #[cfg(test)]
+            store.pause_at(Pause::UpdateSaved);
+            // Still under the save lock: the writer can't take changes, and
+            // have them marked done here, before this save is accounted for.
+            store.finish(pending, notify, result.is_ok());
+            drop(guard);
+            return result;
+        }
         let mut settings = Settings::load(dir);
         let before = settings.clone();
         change(&mut settings);
@@ -3205,6 +3756,16 @@ impl Settings {
         }
         fs::rename(&tmp, &path)
     }
+}
+
+/// What reading the settings file found.
+enum OnDisk {
+    Read(Box<Settings>),
+    Missing,
+    /// It couldn't be read, even after a few tries.
+    Unreadable(std::io::Error),
+    /// It isn't settings; it was set aside as `.json.corrupt`.
+    Corrupt(serde_json::Error),
 }
 
 /// Creates (or truncates) a file only this user can read: settings hold the
@@ -3264,6 +3825,7 @@ mod tests {
 
     #[test]
     fn pins_keep_their_order_and_unpin_cleanly() {
+        let _store = ScopedStore::new();
         set_pinned_apps_all(std::collections::HashMap::new());
         set_app_pinned("phone", "com.a", true);
         set_app_pinned("phone", "com.b", true);
@@ -5280,6 +5842,7 @@ mod tests {
 
     #[test]
     fn beside_options_default_whole_and_persist_per_device() {
+        let _store = ScopedStore::new();
         let dir = tempfile::tempdir().unwrap();
         // Legacy file without besideOptions keeps default whole-edge crossing.
         fs::write(dir.path().join(FILE_NAME), r#"{ "phoneBeside": "devA", "phoneBesideSide": "right" }"#)
@@ -5346,5 +5909,1165 @@ mod tests {
         set_beside_options_for("devA", BesideDeviceOptions::default());
         assert!(!beside_options_all().contains_key("devA"));
         set_beside_options_all(std::collections::HashMap::new());
+    }
+
+    /// Every key the settings file holds, as saved. Settings keys are never
+    /// renamed (a file from an older or newer build must still read), so a
+    /// change to this list is a change to the file format.
+    const ALWAYS_SAVED_KEYS: [&str; 160] = [
+        "agentAccessEnabled",
+        "agentReadOnly",
+        "amoled",
+        "autoClipboard",
+        "autoCopyOtp",
+        "autoUpdate",
+        "awayMode",
+        "backdrop",
+        "batteryAlerts",
+        "batteryFullThreshold",
+        "batteryLowThreshold",
+        "bluetoothLink",
+        "callMedia",
+        "callMediaSkipQuiet",
+        "chatRetentionDays",
+        "clearCopiedOtp",
+        "clearPhotoThumbnailsOnDisconnect",
+        "clipboardAutoCopyReceivedFiles",
+        "clipboardHistory",
+        "clipboardMoveToTop",
+        "closeChoiceMade",
+        "closeToTray",
+        "colorMode",
+        "combMotion",
+        "commandPaletteHotkey",
+        "communityPromptAt",
+        "communityPromptCount",
+        "communityPromptDone",
+        "communityPromptDue",
+        "continuityPhotoHotkey",
+        "continuityScanHotkey",
+        "dailyCount",
+        "detailedLog",
+        "disconnectAlerts",
+        "discordPresence",
+        "enterSends",
+        "exclusivePlayback",
+        "flowFollowClipboard",
+        "fluentBackdrop",
+        "folderSyncIntervalSecs",
+        "fontFamily",
+        "forwardPcNotificationsToPhone",
+        "hideCursorOnPhone",
+        "hideFromScreenCapture",
+        "hideMirrorToolbar",
+        "hiveInviteDismissed",
+        "holdWhenLocked",
+        "installUpdates",
+        "keepPopupsPaused",
+        "language",
+        "localApiEnabled",
+        "localApiPort",
+        "localApiPrivate",
+        "localContactsSystem",
+        "markReadOnPhone",
+        "mediaActiveAtBottom",
+        "mediaLayout",
+        "mediaPlayerOrder",
+        "mediaShowOpenApp",
+        "mediaSolidColour",
+        "mediaTime",
+        "mediaTray",
+        "mediaTrayDoubleClick",
+        "mediaTrayHover",
+        "mediaTrayKeep",
+        "mediaTrayLeftClick",
+        "mediaTrayMiddleClick",
+        "mediaTrayMiddleDoubleClick",
+        "mediaView",
+        "menuBarStatus",
+        "mirrorFps",
+        "mirrorQuality",
+        "mirrorToolbarBottom",
+        "mirrorToolbarLayout",
+        "mirrorToolbarLeft",
+        "mirrorToolbarOutside",
+        "muteWhileWatched",
+        "nectarIsland",
+        "nectarIslandCalls",
+        "nectarIslandEdge",
+        "nectarIslandLook",
+        "nectarIslandMedia",
+        "nectarIslandNotifications",
+        "nectarIslandPcMedia",
+        "nectarIslandPosition",
+        "nectarIslandShow",
+        "nectarIslandSize",
+        "nectarIslandSmall",
+        "nectarIslandStepAside",
+        "nectarIslandTransfers",
+        "networkInterface",
+        "notificationBadgeAll",
+        "notificationHistoryDays",
+        "notificationMedia",
+        "notificationSound",
+        "obsPassword",
+        "obsPort",
+        "offlineClipboardRetry",
+        "openSharedFiles",
+        "ownName",
+        "pauseMediaOnCall",
+        "pcScreenFps",
+        "pcScreenResolution",
+        "phoneMicGain",
+        "phonePicture",
+        "phoneSoundBufferMs",
+        "phoneSoundVolume",
+        "popupsPaused",
+        "quietWhenLocked",
+        "recordingsFormat",
+        "rightClickLongPress",
+        "screenEdgeDrop",
+        "screenEdgeDropSide",
+        "seed",
+        "seenNewSettings",
+        "sendToMenu",
+        "settingsLayout",
+        "settingsLayoutOffer",
+        "settingsLayoutOfferDone",
+        "sharePcStorage",
+        "shelfControls",
+        "shelfHotkey",
+        "showChatAppsInMessages",
+        "smallerCopiedPhotoPng",
+        "starPromptDone",
+        "starPromptMinutes",
+        "starPromptUpdated",
+        "streamPcAudioToPhone",
+        "suggestClipboardActions",
+        "syncDnd",
+        "syncPasswords",
+        "syncWifiOnly",
+        "textRendering",
+        "textSize",
+        "theme",
+        "timelineRetentionDays",
+        "trayDoubleClick",
+        "trayHover",
+        "trayIconDefaultApplied",
+        "trayLeftClick",
+        "trayMiddleClick",
+        "trayMiddleDoubleClick",
+        "trayOneColour",
+        "trayWheel",
+        "typeOtpHotkey",
+        "typeOtpHotkeyOn",
+        "uiScale",
+        "updateChannel",
+        "usbDebugging",
+        "walkthroughCompleted",
+        "walkthroughStep",
+        "webcamCamera",
+        "webcamHeight",
+        "webcamMirror",
+        "webcamSource",
+        "webcamTorch",
+        "whatsNewDismissed",
+        "windowHeight",
+        "windowMaximized",
+        "windowWidth",
+    ];
+    const SAVED_WHEN_SET_KEYS: [&str; 28] = [
+        "automationRules",
+        "besideOptions",
+        "callMic",
+        "clipboardExcludedApps",
+        "clipboardHistoryExcludedApps",
+        "deviceNicknames",
+        "folderSyncRules",
+        "homeLayouts",
+        "keepScreenOff",
+        "mediaPlayerCustomOrder",
+        "pcAudioPhones",
+        "phoneBeside",
+        "phoneBesideSide",
+        "phoneMicOutput",
+        "pinnedApps",
+        "railDevices",
+        "railPages",
+        "receivedFolder",
+        "recordingsFolder",
+        "ringSound",
+        "shelfDevice",
+        "shelfGeometry",
+        "startWithWindows",
+        "webcamFile",
+        "webcamPhone",
+        "windowScreen",
+        "windowX",
+        "windowY",
+    ];
+
+    fn sorted_keys(value: &serde_json::Value) -> Vec<&str> {
+        let mut keys: Vec<&str> =
+            value.as_object().expect("a JSON object").keys().map(String::as_str).collect();
+        keys.sort_unstable();
+        keys
+    }
+
+    #[test]
+    fn defaults_save_every_key_except_the_ones_left_out_when_empty() {
+        let saved = serde_json::to_value(Settings::default()).unwrap();
+        assert_eq!(sorted_keys(&saved), ALWAYS_SAVED_KEYS);
+        let mut all: Vec<&str> =
+            ALWAYS_SAVED_KEYS.iter().chain(SAVED_WHEN_SET_KEYS.iter()).copied().collect();
+        all.sort_unstable();
+        all.dedup();
+        assert_eq!(all.len(), ALWAYS_SAVED_KEYS.len() + SAVED_WHEN_SET_KEYS.len(), "a key is in both lists");
+    }
+
+    #[test]
+    fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = Settings::path(dir.path());
+        // Defaults everywhere (they are what sanitizing leaves as they are),
+        // plus a value for every field that is left out of the file when empty.
+        let full = Settings {
+            media_player_custom_order: vec!["spotify".into()],
+            keep_screen_off: vec!["abc".to_owned()],
+            device_nicknames: std::collections::HashMap::from([("abc".to_owned(), "Work phone".to_owned())]),
+            pinned_apps: std::collections::HashMap::from([(
+                "abc".to_owned(),
+                vec!["com.example.notes".to_owned()],
+            )]),
+            home_layouts: {
+                let catalog = crate::home_layout::Catalog::phone();
+                let mut layouts = crate::home_layout::HomeLayouts::default();
+                let hidden = catalog
+                    .default
+                    .apply(&crate::home_layout::Op::Hide { card: "chat".into() }, &catalog)
+                    .unwrap();
+                layouts.set("abc", hidden);
+                layouts.set(crate::home_layout::DEFAULT_PHONE, catalog.default.clone());
+                layouts.corrupt = Some("{\"cards\":7}".into());
+                layouts
+            },
+            rail_devices: vec!["def".to_owned(), "abc".to_owned()],
+            rail_pages: vec![
+                "messages".to_owned(),
+                "notifications".to_owned(),
+                "calls".to_owned(),
+                "photos".to_owned(),
+                "apps".to_owned(),
+                "deck".to_owned(),
+                "guide".to_owned(),
+            ],
+            shelf_device: Some("ybndrfg8".to_owned()),
+            shelf_geometry: Some([20, 100, 440, 600]),
+            start_with_windows: Some(true),
+            recordings_folder: Some(PathBuf::from("recordings")),
+            webcam_phone: Some("abc".to_owned()),
+            phone_mic_output: Some("{0.0.0.00000000}.{cable}".into()),
+            call_mic: Some("{0.0.1.00000000}.{headset}".into()),
+            webcam_file: Some("clip.mp4".into()),
+            received_folder: Some(PathBuf::from("received")),
+            clipboard_excluded_apps: vec!["KeePassXC.exe".into()],
+            clipboard_history_excluded_apps: vec!["Signal.exe".into()],
+            phone_beside: "abc".into(),
+            phone_beside_side: "left".into(),
+            beside_options: std::collections::HashMap::from([(
+                "abc".to_owned(),
+                BesideDeviceOptions {
+                    zone_position: "middle".into(),
+                    zone_height: 25,
+                    dwell_ms: 0,
+                    drag_to_scroll: true,
+                },
+            )]),
+            folder_sync_rules: vec![crate::folder_sync::FolderSyncRule {
+                id: "rule".into(),
+                phone_id: "abc".into(),
+                phone_folder: "DCIM/Camera".into(),
+                pc_folder: "photos".into(),
+                mode: crate::folder_sync::MODE_TWO_WAY.into(),
+                enabled: true,
+                remove_deleted: true,
+                ignore_patterns: vec!["*.tmp".into()],
+                include_dotfiles: true,
+            }],
+            automation_rules: vec![crate::automations::AutomationRule {
+                id: "rule".into(),
+                name: "Quiet calls".into(),
+                enabled: true,
+                trigger: "call_ringing".into(),
+                action_kind: "mute_pc".into(),
+                action_arg: String::new(),
+            }],
+            pc_audio_phones: vec!["abc".into()],
+            obs_password: Some("obs".into()),
+            window_screen: Some("DP-1".into()),
+            window_x: Some(180),
+            window_y: Some(120),
+            ring_sound: Some(PathBuf::from("bell.ogg")),
+            ..Settings::default()
+        };
+        let expected = serde_json::to_value(&full).unwrap();
+        let mut all: Vec<&str> =
+            ALWAYS_SAVED_KEYS.iter().chain(SAVED_WHEN_SET_KEYS.iter()).copied().collect();
+        all.sort_unstable();
+        assert_eq!(sorted_keys(&expected), all, "every field is in the file");
+        assert_eq!(
+            sorted_keys(&expected["shelfControls"]),
+            [
+                "autoCloseSeconds",
+                "closeOnCopy",
+                "edgeEnabled",
+                "edgeHeight",
+                "edgeIndicator",
+                "edgeLeft",
+                "edgeOffset",
+                "edgeThickness",
+                "pasteOnDoubleClick",
+                "pinnedCollapsed",
+                "showClipDevice",
+            ]
+        );
+        assert_eq!(
+            sorted_keys(&expected["besideOptions"]["abc"]),
+            ["dragToScroll", "dwellMs", "zoneHeight", "zonePosition"]
+        );
+        assert_eq!(
+            sorted_keys(&expected["folderSyncRules"][0]),
+            [
+                "enabled",
+                "id",
+                "ignorePatterns",
+                "includeDotfiles",
+                "mode",
+                "pcFolder",
+                "phoneFolder",
+                "phoneId",
+                "removeDeleted",
+            ]
+        );
+        assert_eq!(
+            sorted_keys(&expected["automationRules"][0]),
+            ["actionArg", "actionKind", "enabled", "id", "name", "trigger"]
+        );
+
+        // A newer build's keys, at the top and inside nested objects.
+        let mut file = expected.clone();
+        file["someFutureSetting"] = serde_json::json!(true);
+        file["anotherFutureSetting"] = serde_json::json!({ "nested": [1, 2], "on": null });
+        file["shelfControls"]["futureShelfOption"] = serde_json::json!(3);
+        file["besideOptions"]["abc"]["futureZoneOption"] = serde_json::json!("x");
+        file["folderSyncRules"][0]["futureRuleOption"] = serde_json::json!(false);
+        file["automationRules"][0]["futureRuleOption"] = serde_json::json!("y");
+        fs::write(&path, serde_json::to_string_pretty(&file).unwrap()).unwrap();
+
+        // They don't stop the file from loading, and saving drops them; every
+        // known key and value comes back exactly as it was.
+        let loaded = Settings::load(dir.path());
+        assert_eq!(loaded, full);
+        assert!(!dir.path().join("desktop-settings.json.corrupt").exists());
+        loaded.save(dir.path()).unwrap();
+        let saved: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(saved, expected);
+
+        // An update that changes nothing writes nothing, so a newer build's key
+        // stays on disk until something really changes.
+        fs::write(&path, r#"{ "theme": "graphite", "someFutureSetting": 1 }"#).unwrap();
+        Settings::update(dir.path(), |_| {}).unwrap();
+        let text = fs::read_to_string(&path).unwrap();
+        assert!(text.contains("someFutureSetting"), "{text}");
+        assert!(!text.contains("seed"), "{text}");
+        Settings::update(dir.path(), |s| s.amoled = true).unwrap();
+        let saved: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert!(saved.get("someFutureSetting").is_none());
+        assert_eq!(saved["theme"], "graphite");
+        assert_eq!(saved["amoled"], true);
+        assert_eq!(sorted_keys(&saved), ALWAYS_SAVED_KEYS);
+
+        // A legacy snake_case name reads into its field and is saved under
+        // the current name only.
+        fs::write(&path, r#"{ "accent": "ocean", "close_to_tray": false, "local_api_port": 54321 }"#)
+            .unwrap();
+        Settings::load(dir.path()).save(dir.path()).unwrap();
+        let saved: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(saved["seed"], "ocean");
+        assert_eq!(saved["closeToTray"], false);
+        assert_eq!(saved["localApiPort"], 54321);
+        for legacy in ["accent", "close_to_tray", "local_api_port"] {
+            assert!(saved.get(legacy).is_none(), "{legacy}");
+        }
+        assert_eq!(sorted_keys(&saved), ALWAYS_SAVED_KEYS);
+    }
+
+    #[test]
+    fn a_write_cut_short_after_the_temp_file_keeps_the_old_file() {
+        let dir = tempfile::tempdir().unwrap();
+        Settings::update(dir.path(), |s| s.amoled = true).unwrap();
+        let before = Settings::load(dir.path());
+        // What a crash between writing the temp file and renaming it leaves.
+        let tmp = Settings::path(dir.path()).with_extension("json.tmp");
+        fs::write(&tmp, r#"{ "amoled": fal"#).unwrap();
+        assert_eq!(Settings::load(dir.path()), before);
+        assert!(!dir.path().join("desktop-settings.json.corrupt").exists());
+        Settings::update(dir.path(), |s| s.comb_motion = false).unwrap();
+        let after = Settings::load(dir.path());
+        assert!(after.amoled, "the change before the crash is kept");
+        assert!(!after.comb_motion, "the change after it is saved");
+        assert!(!tmp.exists(), "the next save replaces the leftover");
+    }
+
+    #[test]
+    fn a_failed_write_keeps_the_old_file_and_saves_when_tried_again() {
+        let dir = tempfile::tempdir().unwrap();
+        Settings::update(dir.path(), |s| s.amoled = true).unwrap();
+        // A folder where the temp file goes: the write fails before the
+        // settings file is touched.
+        let tmp = Settings::path(dir.path()).with_extension("json.tmp");
+        fs::create_dir(&tmp).unwrap();
+        assert!(Settings::update(dir.path(), |s| s.comb_motion = false).is_err());
+        let kept = Settings::load(dir.path());
+        assert!(kept.amoled, "the old file is whole");
+        assert!(kept.comb_motion, "the failed change isn't on disk");
+        fs::remove_dir(&tmp).unwrap();
+        Settings::update(dir.path(), |s| s.comb_motion = false).unwrap();
+        let saved = Settings::load(dir.path());
+        assert!(saved.amoled && !saved.comb_motion);
+    }
+
+    /// Sets every runtime value that has no side effect outside this module
+    /// from `s`, as [`Settings::apply_runtime`] does.
+    fn set_runtime_values(s: &Settings) {
+        set_tray_left_click(&s.tray_left_click);
+        set_tray_double_click(&s.tray_double_click);
+        set_tray_middle_click(&s.tray_middle_click);
+        set_tray_middle_double_click(&s.tray_middle_double_click);
+        set_media_tray_left_click(&s.media_tray_left_click);
+        set_media_tray_double_click(&s.media_tray_double_click);
+        set_media_tray_middle_click(&s.media_tray_middle_click);
+        set_media_tray_middle_double_click(&s.media_tray_middle_double_click);
+        set_clipboard_auto_copy_received_files(s.clipboard_auto_copy_received_files);
+        set_open_shared_files(s.open_shared_files);
+        set_enter_sends(s.enter_sends);
+        set_sync_wifi_only(s.sync_wifi_only);
+        set_sync_passwords(s.sync_passwords);
+        set_smaller_copied_photo_png(s.smaller_copied_photo_png);
+        set_clipboard_exclusion_lists(
+            s.clipboard_excluded_apps.clone(),
+            s.clipboard_history_excluded_apps.clone(),
+        );
+        set_keep_popups_paused(s.keep_popups_paused);
+        set_usb_debugging(s.usb_debugging);
+        set_notification_badge_all(s.notification_badge_all);
+        set_mirror_quality(&s.mirror_quality);
+        set_pc_screen_quality(s.pc_screen_resolution, s.pc_screen_fps);
+        set_obs_settings(s.obs_port, s.obs_password.clone());
+        set_nectar_island(s.nectar_island);
+        set_nectar_island_calls(s.nectar_island_calls);
+        set_menu_bar_status(s.menu_bar_status);
+        set_pc_audio_phones(s.pc_audio_phones.clone());
+        set_share_pc_storage(s.share_pc_storage);
+        set_battery_full_threshold(s.battery_full_threshold);
+        set_battery_low_threshold(s.battery_low_threshold);
+        set_phone_sound_buffer_ms(s.phone_sound_buffer_ms);
+        set_keep_screen_off_phones(s.keep_screen_off.clone());
+        set_own_name(s.own_name.clone());
+        set_device_nicknames(s.device_nicknames.clone());
+        set_home_layouts_all(s.home_layouts.clone());
+        set_rail_devices(s.rail_devices.clone());
+        set_rail_pages(s.rail_pages.clone());
+        set_shelf_device(s.shelf_device.clone());
+        set_window_geometry(
+            s.window_screen.clone(),
+            s.window_x,
+            s.window_y,
+            s.window_width,
+            s.window_height,
+            s.window_maximized,
+        );
+        set_ring_sound(s.ring_sound.clone());
+        set_clear_photo_thumbnails_on_disconnect(s.clear_photo_thumbnails_on_disconnect);
+    }
+
+    /// Every runtime value [`set_runtime_values`] sets reads back as `s` has it.
+    fn assert_runtime_values(s: &Settings) {
+        let click = |key: &str| TrayClickAction::parse(key).unwrap();
+        assert_eq!(tray_left_click(), click(&s.tray_left_click));
+        assert_eq!(tray_double_click(), click(&s.tray_double_click));
+        assert_eq!(tray_middle_click(), click(&s.tray_middle_click));
+        assert_eq!(tray_middle_double_click(), click(&s.tray_middle_double_click));
+        assert_eq!(media_tray_left_click(), click(&s.media_tray_left_click));
+        assert_eq!(media_tray_double_click(), click(&s.media_tray_double_click));
+        assert_eq!(media_tray_middle_click(), click(&s.media_tray_middle_click));
+        assert_eq!(media_tray_middle_double_click(), click(&s.media_tray_middle_double_click));
+        assert_eq!(clipboard_auto_copy_received_files(), s.clipboard_auto_copy_received_files);
+        assert_eq!(open_shared_files(), s.open_shared_files);
+        assert_eq!(enter_sends(), s.enter_sends);
+        assert_eq!(sync_wifi_only(), s.sync_wifi_only);
+        assert_eq!(sync_passwords(), s.sync_passwords);
+        assert_eq!(smaller_copied_photo_png(), s.smaller_copied_photo_png);
+        assert_eq!(clipboard_excluded_apps(), s.clipboard_excluded_apps);
+        assert_eq!(clipboard_history_excluded_apps(), s.clipboard_history_excluded_apps);
+        assert_eq!(
+            clipboard_exclusion_lists(),
+            (s.clipboard_excluded_apps.clone(), s.clipboard_history_excluded_apps.clone())
+        );
+        assert_eq!(has_clipboard_excluded_apps(), !s.clipboard_excluded_apps.is_empty());
+        assert_eq!(
+            has_clipboard_exclusion_rules(),
+            !s.clipboard_excluded_apps.is_empty() || !s.clipboard_history_excluded_apps.is_empty()
+        );
+        assert_eq!(keep_popups_paused(), s.keep_popups_paused);
+        assert_eq!(usb_debugging(), s.usb_debugging);
+        assert_eq!(notification_badge_all(), s.notification_badge_all);
+        assert_eq!(mirror_quality(), crate::mirror::Quality::parse(&s.mirror_quality));
+        #[cfg(any(windows, target_os = "linux"))]
+        assert_eq!(pc_screen_quality(), (s.pc_screen_resolution, s.pc_screen_fps));
+        assert_eq!(obs_settings(), (s.obs_port, s.obs_password.clone()));
+        assert_eq!(nectar_island(), s.nectar_island);
+        assert_eq!(nectar_island_calls(), s.nectar_island_calls);
+        assert_eq!(menu_bar_status(), s.menu_bar_status);
+        assert_eq!(pc_audio_phones(), s.pc_audio_phones);
+        assert_eq!(share_pc_storage(), s.share_pc_storage);
+        assert_eq!(battery_full_threshold(), s.battery_full_threshold);
+        assert_eq!(battery_low_threshold(), s.battery_low_threshold);
+        assert_eq!(phone_sound_buffer_ms(), u32::from(s.phone_sound_buffer_ms));
+        assert_eq!(keep_screen_off_phones(), s.keep_screen_off);
+        assert_eq!(own_name(), s.own_name);
+        assert_eq!(device_nicknames(), s.device_nicknames);
+        assert_eq!(home_layouts_all(), s.home_layouts);
+        assert_eq!(rail_devices(), s.rail_devices);
+        assert_eq!(rail_pages(), s.rail_pages);
+        assert_eq!(shelf_device(), s.shelf_device);
+        assert_eq!(
+            window_geometry(),
+            (
+                s.window_screen.clone(),
+                s.window_x,
+                s.window_y,
+                s.window_width,
+                s.window_height,
+                s.window_maximized
+            )
+        );
+        assert_eq!(ring_sound(), s.ring_sound);
+        assert_eq!(clear_photo_thumbnails_on_disconnect(), s.clear_photo_thumbnails_on_disconnect);
+    }
+
+    #[test]
+    fn every_runtime_value_starts_at_the_default_and_reads_back_what_was_set() {
+        let _store = ScopedStore::new();
+        let defaults = Settings::default();
+        assert_runtime_values(&defaults);
+
+        let chosen = Settings {
+            tray_left_click: "flyout".into(),
+            tray_double_click: "send_files".into(),
+            tray_middle_click: "play_pause".into(),
+            tray_middle_double_click: "toggle_window".into(),
+            media_tray_left_click: "next".into(),
+            media_tray_double_click: "open".into(),
+            media_tray_middle_click: "none".into(),
+            media_tray_middle_double_click: "page:photos".into(),
+            clipboard_auto_copy_received_files: false,
+            open_shared_files: true,
+            enter_sends: true,
+            sync_wifi_only: true,
+            sync_passwords: true,
+            smaller_copied_photo_png: true,
+            clipboard_excluded_apps: vec!["KeePassXC.exe".into()],
+            clipboard_history_excluded_apps: vec!["Signal.exe".into()],
+            keep_popups_paused: true,
+            usb_debugging: false,
+            notification_badge_all: true,
+            mirror_quality: "sharper".into(),
+            pc_screen_resolution: 1080,
+            pc_screen_fps: 60,
+            obs_port: 4460,
+            obs_password: Some("sealed".into()),
+            nectar_island: true,
+            nectar_island_calls: false,
+            menu_bar_status: false,
+            pc_audio_phones: vec!["abc".into()],
+            share_pc_storage: true,
+            battery_full_threshold: 80,
+            battery_low_threshold: 20,
+            phone_sound_buffer_ms: 100,
+            keep_screen_off: vec!["abc".into()],
+            own_name: "Desk".into(),
+            device_nicknames: std::collections::HashMap::from([("abc".to_owned(), "Work phone".to_owned())]),
+            home_layouts: {
+                let catalog = crate::home_layout::Catalog::phone();
+                let mut layouts = crate::home_layout::HomeLayouts::default();
+                let hidden = catalog
+                    .default
+                    .apply(&crate::home_layout::Op::Hide { card: "chat".into() }, &catalog)
+                    .unwrap();
+                layouts.set("abc", hidden);
+                layouts
+            },
+            rail_devices: vec!["def".into(), "abc".into()],
+            rail_pages: vec![
+                "messages".into(),
+                "notifications".into(),
+                "calls".into(),
+                "photos".into(),
+                "apps".into(),
+                "deck".into(),
+                "guide".into(),
+            ],
+            shelf_device: Some("ybndrfg8".into()),
+            window_screen: Some("DP-1".into()),
+            window_x: Some(180),
+            window_y: Some(120),
+            window_width: 1400,
+            window_height: 900,
+            window_maximized: true,
+            ring_sound: Some(PathBuf::from("bell.ogg")),
+            clear_photo_thumbnails_on_disconnect: true,
+            ..Settings::default()
+        };
+        set_runtime_values(&chosen);
+        assert_runtime_values(&chosen);
+
+        // The setters tidy what they're given, as loading a file does.
+        let generation = clipboard_excluded_generation();
+        set_clipboard_exclusion_lists(vec!["KeePassXC.exe".into()], vec!["Signal.exe".into()]);
+        assert_eq!(clipboard_excluded_generation(), generation, "the same lists aren't a change");
+        set_clipboard_exclusion_lists(vec![r"C:\Apps\KeePassXC.exe".into(), "keepassxc.EXE".into()], vec![]);
+        assert_eq!(clipboard_excluded_apps(), ["KeePassXC.exe"]);
+        assert!(clipboard_history_excluded_apps().is_empty());
+        assert!(clipboard_excluded_generation() > generation);
+        set_battery_full_threshold(10);
+        set_battery_low_threshold(90);
+        set_phone_sound_buffer_ms(5000);
+        assert_eq!(
+            (battery_full_threshold(), battery_low_threshold(), phone_sound_buffer_ms()),
+            (50, 50, 500)
+        );
+        set_pc_screen_quality(999, 999);
+        #[cfg(any(windows, target_os = "linux"))]
+        assert_eq!(pc_screen_quality(), (0, 0));
+        set_rail_devices(vec!["not an id!".into(), "abc".into(), "abc".into()]);
+        assert_eq!(rail_devices(), ["abc"]);
+        assert!(unpin_rail_device("abc"));
+        assert!(!unpin_rail_device("abc"));
+        assert!(rail_devices().is_empty());
+        set_rail_pages(DEFAULT_RAIL_PAGES.iter().map(|&p| p.to_owned()).collect());
+        assert!(rail_pages().is_empty(), "the default order is kept as empty");
+        set_shelf_device(Some(" not an id ".into()));
+        assert_eq!(shelf_device(), None);
+        set_window_geometry(Some("  ".into()), Some(5), None, 1, 99_999, false);
+        assert_eq!(window_geometry(), (None, None, None, MIN_WINDOW_WIDTH, MAX_WINDOW_HEIGHT, false));
+        set_nickname("abc", Some("  Desk phone ".into()));
+        assert_eq!(nickname_for("abc").as_deref(), Some("Desk phone"));
+        set_nickname("abc", Some("   ".into()));
+        assert_eq!(nickname_for("abc"), None);
+        with_home_layouts(|all| all.set("def", crate::home_layout::Catalog::phone().default.clone()));
+        assert!(!home_layouts_all().is_empty());
+
+        set_runtime_values(&defaults);
+        assert_runtime_values(&defaults);
+    }
+
+    #[test]
+    fn a_test_store_keeps_its_runtime_values_to_its_own_thread() {
+        let outer = ScopedStore::new();
+        set_own_name("Outer".into());
+        {
+            let _inner = ScopedStore::new();
+            assert_eq!(own_name(), "", "a new store starts at the defaults");
+            set_own_name("Inner".into());
+            assert_eq!(own_name(), "Inner");
+        }
+        assert_eq!(own_name(), "Outer", "the outer store comes back");
+        let elsewhere = std::thread::spawn(|| {
+            let _store = ScopedStore::new();
+            own_name()
+        });
+        assert_eq!(elsewhere.join().unwrap(), "", "another thread never sees it");
+        drop(outer);
+        let _again = ScopedStore::new();
+        assert_eq!(own_name(), "");
+    }
+
+    #[test]
+    fn runtime_values_set_from_many_threads_at_once_all_stay() {
+        let _store = ScopedStore::new();
+        let store = SCOPED_STORE.with(|scoped| scoped.borrow().clone()).unwrap();
+        const THREADS: usize = 8;
+        std::thread::scope(|scope| {
+            for t in 0..THREADS {
+                let store = store.clone();
+                scope.spawn(move || {
+                    // Each thread uses the test's store, not the app's.
+                    SCOPED_STORE.with(|scoped| *scoped.borrow_mut() = Some(store));
+                    for i in 0..50 {
+                        set_app_pinned(&format!("phone{t}"), &format!("com.app{i}"), true);
+                        set_nickname(&format!("phone{t}"), Some(format!("Phone {t}")));
+                    }
+                    SCOPED_STORE.with(|scoped| *scoped.borrow_mut() = None);
+                });
+            }
+        });
+        for t in 0..THREADS {
+            assert_eq!(pinned_apps(&format!("phone{t}")).len(), MAX_PINNED_APPS);
+            assert_eq!(nickname_for(&format!("phone{t}")), Some(format!("Phone {t}")));
+        }
+    }
+
+    fn startup_reads() -> u32 {
+        with_store(|store| store.startup_reads.load(std::sync::atomic::Ordering::Relaxed))
+    }
+
+    #[test]
+    fn the_settings_file_is_read_once_for_every_startup_reader() {
+        let _store = ScopedStore::new();
+        let dir = tempfile::tempdir().unwrap();
+        Settings { amoled: true, ..Settings::default() }.save(dir.path()).unwrap();
+        // Logging, the privacy cleanup, the runtime values, the core's
+        // configuration and the Settings page, from threads at once.
+        let store = SCOPED_STORE.with(|scoped| scoped.borrow().clone()).unwrap();
+        let reads: Vec<std::sync::Arc<Settings>> = std::thread::scope(|scope| {
+            let readers: Vec<_> = (0..5)
+                .map(|_| {
+                    let store = store.clone();
+                    let dir = dir.path();
+                    scope.spawn(move || store.saved(dir))
+                })
+                .collect();
+            readers.into_iter().map(|r| r.join().unwrap()).collect()
+        });
+        assert!(reads.iter().all(|r| std::sync::Arc::ptr_eq(r, &reads[0])));
+        assert!(reads[0].amoled);
+        assert!(std::sync::Arc::ptr_eq(&saved(dir.path()), &reads[0]));
+        assert_eq!(startup_reads(), 1);
+
+        // Every save through this module is in it, without another read.
+        Settings::update(dir.path(), |s| s.comb_motion = false).unwrap();
+        let after = saved(dir.path());
+        assert!(after.amoled && !after.comb_motion);
+        assert_eq!(*after, Settings::load(dir.path()));
+        Settings { theme: Theme::Graphite, ..(*after).clone() }.save(dir.path()).unwrap();
+        assert_eq!(saved(dir.path()).theme, Theme::Graphite);
+        assert_eq!(startup_reads(), 1);
+
+        // A change by hand is in the next update, which reads the file.
+        fs::write(Settings::path(dir.path()), r#"{ "amoled": false, "combMotion": false }"#).unwrap();
+        assert!(saved(dir.path()).amoled, "the file isn't read again by itself");
+        Settings::update(dir.path(), |s| s.backdrop = false).unwrap();
+        let after = saved(dir.path());
+        assert!(!after.amoled && !after.backdrop && !after.comb_motion);
+        assert_eq!(startup_reads(), 1);
+
+        // An update that changes nothing still takes in what it read.
+        fs::write(Settings::path(dir.path()), r#"{ "enterSends": true }"#).unwrap();
+        Settings::update(dir.path(), |_| {}).unwrap();
+        assert!(saved(dir.path()).enter_sends);
+
+        // Another folder is read each time and leaves this one alone.
+        let other = tempfile::tempdir().unwrap();
+        Settings { sync_passwords: true, ..Settings::default() }.save(other.path()).unwrap();
+        assert!(saved(other.path()).sync_passwords);
+        Settings::update(other.path(), |s| s.sync_passwords = false).unwrap();
+        assert!(!saved(other.path()).sync_passwords);
+        assert!(!saved(dir.path()).sync_passwords);
+        assert!(saved(dir.path()).enter_sends);
+        assert_eq!(startup_reads(), 1);
+    }
+
+    /// Settings with a value in every field, the ones left out of the file
+    /// when empty included.
+    fn every_field_set() -> Settings {
+        Settings {
+            media_player_custom_order: vec!["spotify".into()],
+            keep_screen_off: vec!["abc".to_owned()],
+            device_nicknames: std::collections::HashMap::from([("abc".to_owned(), "Work phone".to_owned())]),
+            pinned_apps: std::collections::HashMap::from([(
+                "abc".to_owned(),
+                vec!["com.example.notes".to_owned()],
+            )]),
+            home_layouts: {
+                let catalog = crate::home_layout::Catalog::phone();
+                let mut layouts = crate::home_layout::HomeLayouts::default();
+                let hidden = catalog
+                    .default
+                    .apply(&crate::home_layout::Op::Hide { card: "chat".into() }, &catalog)
+                    .unwrap();
+                layouts.set("abc", hidden);
+                layouts.set(crate::home_layout::DEFAULT_PHONE, catalog.default.clone());
+                layouts.corrupt = Some("{\"cards\":7}".into());
+                layouts
+            },
+            rail_devices: vec!["def".to_owned(), "abc".to_owned()],
+            rail_pages: vec![
+                "messages".to_owned(),
+                "notifications".to_owned(),
+                "calls".to_owned(),
+                "photos".to_owned(),
+                "apps".to_owned(),
+                "deck".to_owned(),
+                "guide".to_owned(),
+            ],
+            shelf_device: Some("ybndrfg8".to_owned()),
+            shelf_geometry: Some([20, 100, 440, 600]),
+            start_with_windows: Some(true),
+            recordings_folder: Some(PathBuf::from("recordings")),
+            webcam_phone: Some("abc".to_owned()),
+            phone_mic_output: Some("{0.0.0.00000000}.{cable}".into()),
+            call_mic: Some("{0.0.1.00000000}.{headset}".into()),
+            webcam_file: Some("clip.mp4".into()),
+            received_folder: Some(PathBuf::from("received")),
+            clipboard_excluded_apps: vec!["KeePassXC.exe".into()],
+            clipboard_history_excluded_apps: vec!["Signal.exe".into()],
+            phone_beside: "abc".into(),
+            phone_beside_side: "left".into(),
+            beside_options: std::collections::HashMap::from([(
+                "abc".to_owned(),
+                BesideDeviceOptions {
+                    zone_position: "middle".into(),
+                    zone_height: 25,
+                    dwell_ms: 0,
+                    drag_to_scroll: true,
+                },
+            )]),
+            folder_sync_rules: vec![crate::folder_sync::FolderSyncRule {
+                id: "rule".into(),
+                phone_id: "abc".into(),
+                phone_folder: "DCIM/Camera".into(),
+                pc_folder: "photos".into(),
+                mode: crate::folder_sync::MODE_TWO_WAY.into(),
+                enabled: true,
+                remove_deleted: true,
+                ignore_patterns: vec!["*.tmp".into()],
+                include_dotfiles: true,
+            }],
+            automation_rules: vec![crate::automations::AutomationRule {
+                id: "rule".into(),
+                name: "Quiet calls".into(),
+                enabled: true,
+                trigger: "call_ringing".into(),
+                action_kind: "mute_pc".into(),
+                action_arg: String::new(),
+            }],
+            pc_audio_phones: vec!["abc".into()],
+            obs_password: Some("obs".into()),
+            window_screen: Some("DP-1".into()),
+            window_x: Some(180),
+            window_y: Some(120),
+            ring_sound: Some(PathBuf::from("bell.ogg")),
+            ..Settings::default()
+        }
+    }
+
+    fn writes() -> u32 {
+        with_store(|store| store.writes.load(std::sync::atomic::Ordering::Relaxed))
+    }
+
+    const FLUSH: std::time::Duration = std::time::Duration::from_secs(10);
+
+    #[test]
+    fn a_patch_holds_only_what_changed_and_makes_it_on_other_settings() {
+        let base = Settings::default();
+        let new = Settings {
+            amoled: true,
+            shelf_device: Some("abc".into()),
+            keep_screen_off: vec!["x".into()],
+            ..Settings::default()
+        };
+        let patch = Patch::between(&base, &new).unwrap();
+        assert_eq!(
+            patch.0.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["amoled", "keepScreenOff", "shelfDevice"]
+        );
+        assert_eq!(patch.apply(&base).unwrap(), new);
+        assert!(Patch::between(&new, &new).unwrap().is_empty());
+
+        // Made on other settings, the rest of those stays as it was.
+        let other = Settings { theme: Theme::Hive, seed: "honey".into(), ..every_field_set() };
+        let made = patch.apply(&other).unwrap();
+        let expected = Settings {
+            amoled: true,
+            shelf_device: Some("abc".into()),
+            keep_screen_off: vec!["x".into()],
+            ..other.clone()
+        };
+        assert_eq!(made, expected);
+
+        // A key the file leaves out again goes back to its default, and a
+        // later change to a key wins.
+        let back = Patch::between(&new, &base).unwrap();
+        assert_eq!(back.0.get("shelfDevice"), Some(&None));
+        assert_eq!(patch.clone().then(back.clone()).apply(&new).unwrap(), base);
+        assert_eq!(back.then(patch).apply(&base).unwrap(), new);
+
+        // Every field reads back as it was.
+        let full = every_field_set();
+        let all = Patch::between(&Settings::default(), &full).unwrap();
+        assert_eq!(all.apply(&Settings::default()).unwrap(), full);
+        assert_eq!(
+            Patch::between(&full, &Settings::default()).unwrap().apply(&full).unwrap(),
+            Settings::default()
+        );
+    }
+
+    #[test]
+    fn the_pages_changes_are_saved_and_keep_what_others_saved_meanwhile() {
+        static AFTER_SAVE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        fn after_save() {
+            AFTER_SAVE.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
+        let _store = ScopedStore::new();
+        let dir = tempfile::tempdir().unwrap();
+        // What the page started from.
+        let page = (*saved(dir.path())).clone();
+        // Another part of the app saves while the page still shows the old value.
+        Settings::update(dir.path(), |s| s.walkthrough_completed = true).unwrap();
+        let changed = Settings { amoled: true, ..page.clone() };
+        save_changes(dir.path(), Some(&page), &changed, after_save);
+        assert!(flush(FLUSH));
+        let on_disk = Settings::load(dir.path());
+        assert!(on_disk.amoled, "the page's change");
+        assert!(on_disk.walkthrough_completed, "kept, though the page still had it off");
+        assert_eq!(*saved(dir.path()), on_disk);
+        assert_eq!(AFTER_SAVE.load(std::sync::atomic::Ordering::SeqCst), 1);
+
+        // Nothing changed since the last save: nothing is saved, nothing runs.
+        let before = writes();
+        save_changes(dir.path(), Some(&changed), &changed, after_save);
+        assert!(flush(FLUSH));
+        assert_eq!(writes(), before);
+        assert_eq!(AFTER_SAVE.load(std::sync::atomic::Ordering::SeqCst), 1);
+
+        // Before its first save, the page is compared with what's saved.
+        let first = Settings { comb_motion: false, ..on_disk.clone() };
+        save_changes(dir.path(), None, &first, after_save);
+        assert!(flush(FLUSH));
+        assert_eq!(Settings::load(dir.path()), first);
+        assert_eq!(AFTER_SAVE.load(std::sync::atomic::Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn a_queued_change_and_a_direct_update_are_saved_in_the_order_they_came() {
+        let _store = ScopedStore::new();
+        let dir = tempfile::tempdir().unwrap();
+        saved(dir.path());
+        {
+            // Held, so the writer thread can't save these first.
+            let _held = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            save_in_background(dir.path(), |s| s.star_prompt_minutes = 1);
+            save_in_background(dir.path(), |s| s.amoled = true);
+        }
+        Settings::update(dir.path(), |s| {
+            assert_eq!(s.star_prompt_minutes, 1, "the change queued before comes first");
+            s.star_prompt_minutes = 2;
+        })
+        .unwrap();
+        save_in_background(dir.path(), |s| {
+            assert_eq!(s.star_prompt_minutes, 2, "made on what the update saved");
+            s.star_prompt_minutes += 1;
+        });
+        assert!(flush(FLUSH));
+        let on_disk = Settings::load(dir.path());
+        assert_eq!(on_disk.star_prompt_minutes, 3);
+        assert!(on_disk.amoled);
+    }
+
+    #[test]
+    fn saves_from_two_threads_at_once_keep_both_changes() {
+        let _store = ScopedStore::new();
+        let store = SCOPED_STORE.with(|scoped| scoped.borrow().clone()).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        saved(dir.path());
+        const ROUNDS: u32 = 50;
+        std::thread::scope(|scope| {
+            for queued in [false, true] {
+                let store = store.clone();
+                let dir = dir.path();
+                scope.spawn(move || {
+                    SCOPED_STORE.with(|scoped| *scoped.borrow_mut() = Some(store));
+                    for _ in 0..ROUNDS {
+                        if queued {
+                            save_in_background(dir, |s| s.community_prompt_count += 1);
+                        } else {
+                            Settings::update(dir, |s| s.star_prompt_minutes += 1).unwrap();
+                        }
+                    }
+                    SCOPED_STORE.with(|scoped| *scoped.borrow_mut() = None);
+                });
+            }
+        });
+        assert!(flush(FLUSH));
+        let on_disk = Settings::load(dir.path());
+        assert_eq!(on_disk.star_prompt_minutes, ROUNDS);
+        assert_eq!(on_disk.community_prompt_count, ROUNDS);
+    }
+
+    #[test]
+    fn a_failed_save_waits_and_is_saved_once_the_file_can_be_written() {
+        static AFTER_SAVE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        fn after_save() {
+            AFTER_SAVE.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
+        let _store = ScopedStore::new();
+        let dir = tempfile::tempdir().unwrap();
+        Settings::update(dir.path(), |s| s.amoled = true).unwrap();
+        let page = (*saved(dir.path())).clone();
+        // A folder where the temp file goes: every write fails.
+        let tmp = Settings::path(dir.path()).with_extension("json.tmp");
+        fs::create_dir(&tmp).unwrap();
+        let changed = Settings { comb_motion: false, ..page.clone() };
+        save_changes(dir.path(), Some(&page), &changed, after_save);
+        assert!(!flush(std::time::Duration::from_millis(300)), "it can't be saved yet");
+        assert!(Settings::load(dir.path()).comb_motion, "the old file is whole");
+        assert_eq!(AFTER_SAVE.load(std::sync::atomic::Ordering::SeqCst), 0, "only after a save");
+        // A direct update fails and says so; the change waiting stays.
+        assert!(Settings::update(dir.path(), |s| s.backdrop = false).is_err());
+        save_in_background(dir.path(), |s| s.enter_sends = true);
+
+        // Quitting with changes waiting: they're saved once the file can be written.
+        fs::remove_dir(&tmp).unwrap();
+        assert!(flush(FLUSH));
+        let on_disk = Settings::load(dir.path());
+        assert!(on_disk.amoled && !on_disk.comb_motion && on_disk.enter_sends);
+        assert!(on_disk.backdrop, "the update that failed isn't saved later");
+        assert_eq!(AFTER_SAVE.load(std::sync::atomic::Ordering::SeqCst), 1);
+        assert!(!tmp.exists());
+    }
+
+    #[test]
+    fn a_burst_of_changes_from_the_page_is_one_save() {
+        let _store = ScopedStore::new();
+        let dir = tempfile::tempdir().unwrap();
+        let mut page = (*saved(dir.path())).clone();
+        {
+            // Held while the burst comes, as a save in progress would be.
+            let _held = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            for i in 0..100 {
+                let next = Settings { amoled: i % 2 == 0, star_prompt_minutes: i, ..page.clone() };
+                save_changes(dir.path(), Some(&page), &next, || {});
+                page = next;
+            }
+        }
+        assert!(flush(FLUSH));
+        assert_eq!(writes(), 1, "100 changes, one save");
+        let on_disk = Settings::load(dir.path());
+        assert_eq!(on_disk.star_prompt_minutes, 99);
+        assert!(!on_disk.amoled);
+    }
+
+    #[test]
+    fn a_newer_builds_key_stays_until_a_queued_change_changes_the_file() {
+        let _store = ScopedStore::new();
+        let dir = tempfile::tempdir().unwrap();
+        let path = Settings::path(dir.path());
+        fs::write(&path, r#"{ "theme": "graphite", "someFutureSetting": 1 }"#).unwrap();
+        let page = (*saved(dir.path())).clone();
+        save_changes(dir.path(), Some(&page), &page, || {});
+        save_in_background(dir.path(), |s| s.theme = Theme::Graphite);
+        Settings::update(dir.path(), |_| {}).unwrap();
+        assert!(flush(FLUSH));
+        let text = fs::read_to_string(&path).unwrap();
+        assert!(text.contains("someFutureSetting"), "{text}");
+
+        save_in_background(dir.path(), |s| s.amoled = true);
+        assert!(flush(FLUSH));
+        let on_disk: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert!(on_disk.get("someFutureSetting").is_none());
+        assert_eq!(on_disk["theme"], "graphite");
+        assert_eq!(on_disk["amoled"], true);
+        assert_eq!(sorted_keys(&on_disk), ALWAYS_SAVED_KEYS);
+    }
+
+    #[test]
+    fn a_file_gone_or_corrupt_meanwhile_gets_the_last_saved_settings_back() {
+        let _store = ScopedStore::new();
+        let dir = tempfile::tempdir().unwrap();
+        let path = Settings::path(dir.path());
+        Settings::update(dir.path(), |s| {
+            s.amoled = true;
+            s.theme = Theme::Graphite;
+        })
+        .unwrap();
+        saved(dir.path());
+
+        fs::write(&path, "{ not json").unwrap();
+        save_in_background(dir.path(), |s| s.comb_motion = false);
+        assert!(flush(FLUSH));
+        let on_disk = Settings::load(dir.path());
+        assert!(on_disk.amoled && on_disk.theme == Theme::Graphite && !on_disk.comb_motion);
+        assert!(dir.path().join("desktop-settings.json.corrupt").exists(), "set aside, not deleted");
+
+        fs::remove_file(&path).unwrap();
+        Settings::update(dir.path(), |s| s.backdrop = false).unwrap();
+        let on_disk = Settings::load(dir.path());
+        assert!(on_disk.amoled && !on_disk.comb_motion && !on_disk.backdrop);
+    }
+
+    #[test]
+    fn a_new_install_gets_no_file_until_something_changes() {
+        let _store = ScopedStore::new();
+        let dir = tempfile::tempdir().unwrap();
+        let page = (*saved(dir.path())).clone();
+        Settings::update(dir.path(), |_| {}).unwrap();
+        save_changes(dir.path(), Some(&page), &page, || {});
+        assert!(flush(FLUSH));
+        assert!(!Settings::path(dir.path()).exists());
+        assert_eq!(writes(), 0);
+    }
+
+    #[test]
+    fn a_change_the_writer_takes_while_an_update_finishes_still_counts() {
+        use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+        use std::sync::mpsc;
+        use std::time::Duration;
+        let _store = ScopedStore::new();
+        let store = SCOPED_STORE.with(|scoped| scoped.borrow().clone()).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        saved(dir.path());
+
+        // Each pause point stops once, says so, and waits to be let go.
+        let (reached_tx, reached) = mpsc::channel::<Pause>();
+        let (go_update_tx, go_update) = mpsc::channel::<()>();
+        let (go_writer_tx, go_writer) = mpsc::channel::<()>();
+        let go = [std::sync::Mutex::new(go_update), std::sync::Mutex::new(go_writer)];
+        let first = [AtomicBool::new(true), AtomicBool::new(true)];
+        *store.pause.lock().unwrap() = Some(std::sync::Arc::new(move |at: Pause| {
+            let index = match at {
+                Pause::UpdateSaved => 0,
+                Pause::WriterTookChanges => 1,
+            };
+            if first[index].swap(false, SeqCst) {
+                let _ = reached_tx.send(at);
+                let _ = go[index].lock().unwrap().recv_timeout(Duration::from_secs(10));
+            }
+        }));
+
+        let update = {
+            let store = store.clone();
+            let dir = dir.path().to_path_buf();
+            std::thread::spawn(move || {
+                SCOPED_STORE.with(|scoped| *scoped.borrow_mut() = Some(store));
+                Settings::update(&dir, |s| s.star_prompt_minutes = 1)
+            })
+        };
+        // The update has saved its file and not yet marked what it took done.
+        assert_eq!(reached.recv_timeout(Duration::from_secs(10)).unwrap(), Pause::UpdateSaved);
+        // A change for the writer, which takes it as soon as it may save.
+        save_in_background(dir.path(), |s| s.community_prompt_count += 1);
+        // Whether the writer got to save it before the update was done.
+        let took = reached.recv_timeout(Duration::from_millis(500));
+        go_update_tx.send(()).unwrap();
+        update.join().unwrap().unwrap();
+        // Made on the settings as they'll be: with the first change in
+        // them, whether the writer holds it or it still waits.
+        save_in_background(dir.path(), |s| s.community_prompt_count += 1);
+        go_writer_tx.send(()).unwrap();
+        assert!(flush(FLUSH));
+        let on_disk = Settings::load(dir.path());
+        assert_eq!(on_disk.star_prompt_minutes, 1);
+        assert_eq!(on_disk.community_prompt_count, 2, "the writer had taken the first change: {took:?}");
     }
 }

@@ -154,7 +154,7 @@ impl NodeConfig {
             port: 0,
             key_protector: None,
             downloads_dir: None,
-            capabilities: vec![nectarlink_protocol::messages::continuity_camera::RECEIVE.into()],
+            capabilities: vec![nectarlink_protocol::capabilities::CAMERA_CONTINUITY.into()],
             localsend_port,
             usb_port: None,
             private_clip_lifetime: std::time::Duration::from_secs(60),

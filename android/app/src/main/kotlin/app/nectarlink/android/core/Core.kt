@@ -3819,60 +3819,60 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             // A PC can ask the user to allow something here (perm.ask).
             listOf(app.nectarlink.android.notifications.PermissionAsks.CAPABILITY) +
             // Play on phone: shows a PC's playback, streamed from the PC.
-            listOf("media.watch") +
+            listOf(CapabilityIds.MEDIA_WATCH) +
             // Shows a paired phone's or tablet's notifications.
-            listOf("notify.show") +
+            listOf(CapabilityIds.NOTIFY_SHOW) +
             // Sends its home-screen wallpaper to a PC that shows it, or says why it can't.
             listOf(app.nectarlink.android.wallpaper.PhoneWallpaper.CAPABILITY) +
             // Phone as microphone: asks for the permission when a PC first wants it.
-            (if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)) listOf("mic.stream") else emptyList()) +
+            (if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)) listOf(CapabilityIds.MIC_STREAM) else emptyList()) +
             toggles.capabilities() +
             (if (notificationAccess) NOTIFICATION_CAPABILITIES + MEDIA_CAPABILITIES else emptyList()) +
             // Not in the Play build where it would rest on an app op (StoreCapabilities).
-            (if (StoreCapabilities.notifySensitive(notificationAccess, NotificationListener.canReadSensitive(context), BuildConfig.PLAY, Build.VERSION.SDK_INT)) listOf("notify.sensitive") else emptyList()) +
+            (if (StoreCapabilities.notifySensitive(notificationAccess, NotificationListener.canReadSensitive(context), BuildConfig.PLAY, Build.VERSION.SDK_INT)) listOf(CapabilityIds.NOTIFY_SENSITIVE) else emptyList()) +
             (if (_state.value.photoAccess) PHOTO_CAPABILITIES else emptyList()) +
-            (if (_state.value.photoAccess && RecentPhotos.canTrash()) listOf("photos.trash") else emptyList()) +
+            (if (_state.value.photoAccess && RecentPhotos.canTrash()) listOf(CapabilityIds.PHOTOS_TRASH) else emptyList()) +
             // The Play build moves photos a PC deletes to the trash only after Android asks on
             // the phone (Android 11 and later): the PC says to look there instead of "needs All files access".
-            (if (StoreCapabilities.photosDeleteAsk(_state.value.photoAccess, BuildConfig.PLAY, Build.VERSION.SDK_INT)) listOf("photos.delete.ask") else emptyList()) +
-            (if (PhoneCalls.canFollow(context)) listOf("call.state") else emptyList()) +
-            (if (PhoneCalls.canControl(context)) listOf("call.control") else emptyList()) +
-            (if (PhoneCalls.canControl(context) && CallCompanion.allowed(context)) listOf("call.incall") else emptyList()) +
+            (if (StoreCapabilities.photosDeleteAsk(_state.value.photoAccess, BuildConfig.PLAY, Build.VERSION.SDK_INT)) listOf(CapabilityIds.PHOTOS_DELETE_ASK) else emptyList()) +
+            (if (PhoneCalls.canFollow(context)) listOf(CapabilityIds.CALL_STATE) else emptyList()) +
+            (if (PhoneCalls.canControl(context)) listOf(CapabilityIds.CALL_CONTROL) else emptyList()) +
+            (if (PhoneCalls.canControl(context) && CallCompanion.allowed(context)) listOf(CapabilityIds.CALL_INCALL) else emptyList()) +
             // A call's sound on the PC: only where the Elevated helper found it can reach it
             // (Android 13+ and the phone's audio HAL), so PCs show no button that can't work.
             (if (PhoneCalls.canControl(context) &&
                     Elevated.hasCapability(NectarlinkServiceContract.CAP_CALL_AUDIO) &&
                     Elevated.callAudioSupported) {
-                listOf("call.audio")
+                listOf(CapabilityIds.CALL_AUDIO)
             } else {
                 emptyList()
             }) +
             // A PC's "Test call audio": plays its microphone on the speaker and sends it back. Needs no call and no Elevated.
-            listOf("call.audio.test") +
-            (if (PhoneCalls.canReadLog(context)) listOf("call.log") else emptyList()) +
-            (if (PhoneCalls.canDial(context)) listOf("call.dial") else emptyList()) +
-            (if (PhoneCalls.canListSims(context)) listOf("call.sims") else emptyList()) +
-            (if (PhoneContacts.canRead(context)) listOf("contacts.read") else emptyList()) +
-            (if (PhoneSms.canRead(context)) listOf("sms.read") else emptyList()) +
-            (if (PhoneSms.canSend(context)) listOf("sms.send") else emptyList()) +
-            (if (PhoneSms.canSend(context) && PhoneSms.canListSims(context)) listOf("sms.sims") else emptyList()) +
+            listOf(CapabilityIds.CALL_AUDIO_TEST) +
+            (if (PhoneCalls.canReadLog(context)) listOf(CapabilityIds.CALL_LOG) else emptyList()) +
+            (if (PhoneCalls.canDial(context)) listOf(CapabilityIds.CALL_DIAL) else emptyList()) +
+            (if (PhoneCalls.canListSims(context)) listOf(CapabilityIds.CALL_SIMS) else emptyList()) +
+            (if (PhoneContacts.canRead(context)) listOf(CapabilityIds.CONTACTS_READ) else emptyList()) +
+            (if (PhoneSms.canRead(context)) listOf(CapabilityIds.SMS_READ) else emptyList()) +
+            (if (PhoneSms.canSend(context)) listOf(CapabilityIds.SMS_SEND) else emptyList()) +
+            (if (PhoneSms.canSend(context) && PhoneSms.canListSims(context)) listOf(CapabilityIds.SMS_SIMS) else emptyList()) +
             // One group text to several numbers (#720): an MMS, so a phone that texts.
-            (if (PhoneSms.canSendGroup(context)) listOf("sms.group") else emptyList()) +
+            (if (PhoneSms.canSendGroup(context)) listOf(CapabilityIds.SMS_GROUP) else emptyList()) +
             // Marking texts read goes through the messaging app's own notification button (notification access), and the Elevated helper
             // also writes the phone's messages: Android lets only the default SMS app (or the shell) change them, and the app keeps its own state.
             // The Play build marks texts read only through the messaging app's own button.
-            (if (PhoneSms.canRead(context) && ((Elevated.helperRunning && !BuildConfig.PLAY) || NotificationListener.hasAccess(context))) listOf("sms.mark_read") else emptyList()) +
+            (if (PhoneSms.canRead(context) && ((Elevated.helperRunning && !BuildConfig.PLAY) || NotificationListener.hasAccess(context))) listOf(CapabilityIds.SMS_MARK_READ) else emptyList()) +
             // Marking texts unread and deleting them only the Elevated helper can do, in the phone's messages: Android lets only the
             // default SMS app (or the shell) change them. Deleting asks the PC's user each time.
             // Not in the Play build, which doesn't write the phone's messages as the shell.
-            (if (PhoneSms.canRead(context) && Elevated.helperRunning && !BuildConfig.PLAY) listOf("sms.mark_unread", "sms.delete") else emptyList()) +
+            (if (PhoneSms.canRead(context) && Elevated.helperRunning && !BuildConfig.PLAY) listOf(CapabilityIds.SMS_MARK_UNREAD, CapabilityIds.SMS_DELETE) else emptyList()) +
             // A PC's backup of texts and calls (#755): read-only, behind the "backup" switch for that PC (off by default).
             // The core refuses requests when not offered, even with a saved GitHub toggle.
             (if (StoreCapabilities.backup()) listOf(BACKUP_CAPABILITY) else emptyList()) +
             PhoneStorage.capabilities(context) +
             // Unlock a Windows or Linux PC with a strong biometric.
             (if (app.nectarlink.android.unlock.UnlockKeys.supported(context)) {
-                listOf("unlock.key", "unlock.linux.key")
+                listOf(CapabilityIds.UNLOCK_KEY, CapabilityIds.UNLOCK_LINUX_KEY)
             } else {
                 emptyList()
             }) +
@@ -3882,10 +3882,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } else {
                 emptyList()
             }) +
-            (if (WebcamService.hasPermission(context)) listOf("camera.stream") else emptyList()) +
-            (if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) listOf("camera.capture") else emptyList()) +
+            (if (WebcamService.hasPermission(context)) listOf(CapabilityIds.CAMERA_STREAM) else emptyList()) +
+            (if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) listOf(CapabilityIds.CAMERA_CAPTURE) else emptyList()) +
             (if (InputService.running || Elevated.hasCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION)) {
-                listOf("mirror.input")
+                listOf(CapabilityIds.MIRROR_INPUT)
             } else {
                 emptyList()
             }) +
@@ -3893,11 +3893,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             // device's own, which needs the Elevated helper.
             (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_POINTER_FLOW) &&
                     Elevated.hasCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION)) {
-                listOf("input.inject")
+                listOf(CapabilityIds.INPUT_INJECT)
             } else {
                 emptyList()
             }) +
-            (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_CLIPBOARD_SYNC)) listOf("clip.read.auto") else emptyList()) +
+            (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_CLIPBOARD_SYNC)) listOf(CapabilityIds.CLIP_READ_AUTO) else emptyList()) +
             // Apps in windows of their own run on displays the Elevated helper makes,
             // and only where Android runs apps on other displays: some phones
             // (Android Go ones among them) leave that out and open the app on the
@@ -3905,11 +3905,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_APP_VIRTUAL_DISPLAY) &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
                     context.packageManager.hasSystemFeature(PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS)) {
-                listOf("mirror.virtual_display") +
-                    (if (Elevated.supportsAppProfiles) listOf("mirror.app_profiles") else emptyList()) +
+                listOf(CapabilityIds.MIRROR_VIRTUAL_DISPLAY) +
+                    (if (Elevated.supportsAppProfiles) listOf(CapabilityIds.MIRROR_APP_PROFILES) else emptyList()) +
                     // A clicked notification's own screen in its app's window (#879): from
                     // Android 12, which says whether its intent starts an activity.
-                    (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) listOf("mirror.notification_link") else emptyList())
+                    (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) listOf(CapabilityIds.MIRROR_NOTIFICATION_LINK) else emptyList())
             } else {
                 emptyList()
             }) +
@@ -3922,35 +3922,35 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 }
             ) {
                 // The Play build also says the phone asks first, so a PC says to look there.
-                if (BuildConfig.PLAY) listOf("mirror.apps.uninstall", "mirror.apps.uninstall.ask") else listOf("mirror.apps.uninstall")
+                if (BuildConfig.PLAY) listOf(CapabilityIds.MIRROR_APPS_UNINSTALL, CapabilityIds.MIRROR_APPS_UNINSTALL_ASK) else listOf(CapabilityIds.MIRROR_APPS_UNINSTALL)
             } else {
                 emptyList()
             }) +
             // ...and look after its apps through the shell helper (#762); the
             // system service has no calls for it.
             // With every app listed for System apps, to remove and restore (#762).
-            (if (Elevated.supportsAppManage) listOf("mirror.apps.manage", "mirror.apps.all") else emptyList()) +
+            (if (Elevated.supportsAppManage) listOf(CapabilityIds.MIRROR_APPS_MANAGE, CapabilityIds.MIRROR_APPS_ALL) else emptyList()) +
             // Several of the PC's fingers at once, for key mapping in games (#739).
-            (if (Elevated.supportsMultiTouch) listOf("mirror.touch.multi") else emptyList()) +
+            (if (Elevated.supportsMultiTouch) listOf(CapabilityIds.MIRROR_TOUCH_MULTI) else emptyList()) +
             // The PC's mouse over the edge of its screen, with a pointer of the phone's own (#107).
-            (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_POINTER_FLOW)) listOf("mirror.pointer") else emptyList()) +
+            (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_POINTER_FLOW)) listOf(CapabilityIds.MIRROR_POINTER) else emptyList()) +
             // Picking the phone up lights its screen, turned off while mirroring (#1424).
-            (if (Elevated.watchesPickup) listOf("mirror.screen.pickup") else emptyList()) +
+            (if (Elevated.watchesPickup) listOf(CapabilityIds.MIRROR_SCREEN_PICKUP) else emptyList()) +
             // Asked for when a PC wants the sound, or streamed via Elevated helper.
             (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ||
                     Elevated.hasCapability(NectarlinkServiceContract.CAP_DEVICE_AUDIO)) {
-                listOf("mirror.audio.playback")
+                listOf(CapabilityIds.MIRROR_AUDIO_PLAYBACK)
             } else {
                 emptyList()
             }) +
             // The same sound on its own, without the screen.
             (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ||
                     Elevated.hasCapability(NectarlinkServiceContract.CAP_DEVICE_AUDIO)) {
-                listOf("mirror.sound", "mirror.volume")
+                listOf(CapabilityIds.MIRROR_SOUND, CapabilityIds.MIRROR_VOLUME)
             } else {
                 emptyList()
             }) +
-            (if (app.nectarlink.android.mirror.ScreenEncoder.supportsHevcDecoder()) listOf("mirror.decode.hevc") else emptyList()) +
+            (if (app.nectarlink.android.mirror.ScreenEncoder.supportsHevcDecoder()) listOf(CapabilityIds.MIRROR_DECODE_HEVC) else emptyList()) +
             // What the phone runs on, and whether its system refuses Assist (#541):
             // a PC then shows the screen view-only and says why.
             HarmonyOs.capabilities(context)
@@ -5029,7 +5029,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         const val LINKS_TOGGLE = "links"
 
         /** Offered while "Wake when PC is nearby" is set up (`nectarlink_core::beacon::WAKE`). */
-        const val BEACON_WAKE = "beacon.wake"
+        const val BEACON_WAKE = CapabilityIds.BEACON_WAKE
 
         /** How long setting up "Wake when PC is nearby" asks for the beacon: long enough for Android's search. */
         const val BEACON_SETUP_MS = 3 * 60_000L
@@ -5045,13 +5045,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         /** How often, at most, waking the screen checks the connections. */
         const val RECONNECT_CHECK_EVERY_MS = 30_000L
         /** What a device that takes notes offers (`chat.messages` in the protocol). */
-        const val CHAT_CAPABILITY = "chat.messages"
+        const val CHAT_CAPABILITY = CapabilityIds.CHAT_MESSAGES
         /** What a PC that plays the phone's sound sent as Opus offers (#1043). */
-        const val MIRROR_AUDIO_OPUS = "mirror.audio.opus"
+        const val MIRROR_AUDIO_OPUS = CapabilityIds.MIRROR_AUDIO_OPUS
         /** Offered while notification access is granted (docs/protocol/capabilities.md). */
-        val NOTIFICATION_CAPABILITIES = listOf("notify.mirror", "notify.reply", "notify.live")
+        val NOTIFICATION_CAPABILITIES = listOf(CapabilityIds.NOTIFY_MIRROR, CapabilityIds.NOTIFY_REPLY, CapabilityIds.NOTIFY_LIVE)
         /** Sharing this phone's players, which also needs notification access. */
-        val MEDIA_CAPABILITIES = listOf("media.control")
+        val MEDIA_CAPABILITIES = listOf(CapabilityIds.MEDIA_CONTROL)
         /** Accepting the PC's clipboard, and sending this one when asked. */
         /** The per-PC toggle for unlocking it with this phone (ADR 0009). */
         const val UNLOCK_TOGGLE = "unlock"
@@ -5060,11 +5060,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         /** The per-PC switch for a backup of texts and calls on that PC (#755, off by default). */
         const val BACKUP_TOGGLE = "backup"
         /** Offered so a PC can back up texts and calls once it's allowed (docs/protocol/backup.md). */
-        const val BACKUP_CAPABILITY = "backup.read"
+        const val BACKUP_CAPABILITY = CapabilityIds.BACKUP_READ
 
-        val CLIPBOARD_CAPABILITIES = listOf("clip.write", "clip.share", "mirror.capture", "mirror.view")
+        val CLIPBOARD_CAPABILITIES = listOf(CapabilityIds.CLIP_WRITE, CapabilityIds.CLIP_SHARE, CapabilityIds.MIRROR_CAPTURE, CapabilityIds.MIRROR_VIEW)
         /** With access to the phone's photos. */
-        val PHOTO_CAPABILITIES = listOf("photos.read", "photos.trash-check")
+        val PHOTO_CAPABILITIES = listOf(CapabilityIds.PHOTOS_READ, CapabilityIds.PHOTOS_TRASH_CHECK)
     }
 }
 

@@ -161,6 +161,66 @@ const QML: &[&str] = &[
     "qml/components/OnDemand.qml",
     "qml/components/StatusChip.qml",
     "qml/components/UnlockExtra.qml",
+    "qml/components/DeckEditorSheet.qml",
+    "qml/components/DeckHeaderCard.qml",
+    "qml/components/DeckPageNameSheet.qml",
+    "qml/components/DeckPageTabs.qml",
+    "qml/components/DeckResetSheet.qml",
+    "qml/components/DeckTileGrid.qml",
+    "qml/components/MainArtworkAmbient.qml",
+    "qml/components/MainContinuityPasteSheet.qml",
+    "qml/components/MainPcAudioPromptSheet.qml",
+    "qml/components/MainPcMirrorPromptSheet.qml",
+    "qml/components/MainRemotePromptSheet.qml",
+    "qml/components/MainRingingSheet.qml",
+    "qml/components/MainTopBar.qml",
+    "qml/components/NowPlayingChips.qml",
+    "qml/components/NowPlayingExpandedControls.qml",
+    "qml/components/NowPlayingHeader.qml",
+    "qml/components/NowPlayingOtherPlayers.qml",
+    "qml/components/NowPlayingProgress.qml",
+    "qml/components/NowPlayingSourceDots.qml",
+    "qml/components/NowPlayingTrack.qml",
+    "qml/components/PhoneFilesHeads.qml",
+    "qml/components/PhoneFilesJobBar.qml",
+    "qml/components/PhoneFilesListArea.qml",
+    "qml/components/PhoneFilesNameSheet.qml",
+    "qml/components/PhoneFilesToolbar.qml",
+    "qml/components/WalkthroughDoneStep.qml",
+    "qml/components/WalkthroughInstallStep.qml",
+    "qml/components/WalkthroughOptionalStep.qml",
+    "qml/components/WalkthroughPairStep.qml",
+    "qml/components/WalkthroughPrivacyStep.qml",
+    "qml/components/WalkthroughShareStep.qml",
+    "qml/components/WalkthroughStage.qml",
+    "qml/components/WalkthroughWelcomeStep.qml",
+    "qml/components/IslandCompactView.qml",
+    "qml/components/IslandExpandedView.qml",
+    "qml/components/MessagesAttachMenu.qml",
+    "qml/components/MessagesBubble.qml",
+    "qml/components/MessagesChatHeader.qml",
+    "qml/components/MessagesComposer.qml",
+    "qml/components/MessagesContactSuggestions.qml",
+    "qml/components/MessagesDeleteSheet.qml",
+    "qml/components/MessagesImagePreviewSheet.qml",
+    "qml/components/MessagesThreadRow.qml",
+    "qml/components/MirrorHintBanner.qml",
+    "qml/components/MirrorKeymapWarning.qml",
+    "qml/components/MirrorNavPill.qml",
+    "qml/components/MirrorNoticePill.qml",
+    "qml/components/MirrorStatusOverlay.qml",
+    "qml/components/MirrorToolbarMenu.qml",
+    "qml/components/PhotosAlbumRow.qml",
+    "qml/components/PhotosDeleteSheet.qml",
+    "qml/components/PhotosMoveSheet.qml",
+    "qml/components/PhotosPhotoTile.qml",
+    "qml/components/PhotosToolbarActions.qml",
+    "qml/components/PhotosTransferCard.qml",
+    "qml/components/PhotosViewerStage.qml",
+    "qml/components/ShelfClearSheet.qml",
+    "qml/components/ShelfDropBanner.qml",
+    "qml/components/ShelfEditSheet.qml",
+    "qml/components/ShelfPickerSearch.qml",
     "qml/pages/AppsPage.qml",
     "qml/pages/CallsPage.qml",
     "qml/pages/ChatPage.qml",
@@ -754,6 +814,16 @@ fn main() {
     if fs::read_to_string(&layer_shell_hdr).ok().as_deref() != Some(&layer_shell_cfg) {
         fs::write(&layer_shell_hdr, layer_shell_cfg).expect("write nl_layer_shell_config.h");
     }
+    // Loading the app's QML from a folder (`--qml-from`, debug builds only):
+    // compiled into the C++ only when the target has debug assertions, the
+    // same switch as the Rust side's `#[cfg(debug_assertions)]`. It is read
+    // from Cargo's target cfg, never this script's own `cfg!(debug_assertions)`,
+    // and not from `NDEBUG`, which cc never defines.
+    let dev_qml = std::env::var_os("CARGO_CFG_DEBUG_ASSERTIONS").is_some();
+    write_if_changed(
+        &out_dir.join("nl_dev_qml_config.h"),
+        format!("#pragma once\n#define NECTARLINK_DEV_QML {}\n", u8::from(dev_qml)),
+    );
 
     let module = QmlModule::new("app.nectarlink")
         .qml_files(QML.iter().map(|f| QmlFile::from(*f)))
@@ -785,6 +855,15 @@ fn main() {
     builder
         .cpp_files([
             "cpp/app_helpers.cpp",
+            "cpp/app_helpers_internal.h",
+            "cpp/frame_log.cpp",
+            "cpp/drag_guard.cpp",
+            "cpp/i18n_helpers.cpp",
+            "cpp/mac_helpers.cpp",
+            "cpp/unix_event_loop.cpp",
+            "cpp/linux_layer_shell.cpp",
+            "cpp/linux_media_tray.cpp",
+            "cpp/quit_watch.cpp",
             "cpp/input_region.h",
             "cpp/input_region.cpp",
             "cpp/native_window.h",
@@ -909,6 +988,15 @@ fn main() {
     }
     println!("cargo:rerun-if-changed=cpp/app_helpers.h");
     println!("cargo:rerun-if-changed=cpp/app_helpers.cpp");
+    println!("cargo:rerun-if-changed=cpp/app_helpers_internal.h");
+    println!("cargo:rerun-if-changed=cpp/frame_log.cpp");
+    println!("cargo:rerun-if-changed=cpp/drag_guard.cpp");
+    println!("cargo:rerun-if-changed=cpp/i18n_helpers.cpp");
+    println!("cargo:rerun-if-changed=cpp/mac_helpers.cpp");
+    println!("cargo:rerun-if-changed=cpp/unix_event_loop.cpp");
+    println!("cargo:rerun-if-changed=cpp/linux_layer_shell.cpp");
+    println!("cargo:rerun-if-changed=cpp/linux_media_tray.cpp");
+    println!("cargo:rerun-if-changed=cpp/quit_watch.cpp");
     println!("cargo:rerun-if-changed=cpp/frame_stats.h");
     println!("cargo:rerun-if-changed=cpp/input_region.h");
     println!("cargo:rerun-if-changed=cpp/input_region.cpp");

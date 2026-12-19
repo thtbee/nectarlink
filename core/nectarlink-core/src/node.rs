@@ -21,7 +21,7 @@ use iroh::{
 };
 use iroh_mdns_address_lookup::{DiscoveryEvent, MdnsAddressLookup};
 use nectarlink_protocol::{
-    ALPN_PAIR, ALPN_SESSION, DeviceId, Envelope, ErrorCode,
+    ALPN_PAIR, ALPN_SESSION, DeviceId, Envelope, ErrorCode, capabilities,
     messages::{
         Battery, ClipSet, DeviceInfo, DeviceKind, HelloUpdate, MediaCommand, MediaPlayer, Notification,
         NotifyAction, NotifyKey, PermAsk, PowerLevel, Ring, types,
@@ -101,42 +101,42 @@ const STREAM_RECONNECT_WAIT: Duration = Duration::from_secs(10);
 
 /// Capabilities every build offers.
 const BASE_CAPABILITIES: &[&str] = &[
-    "core.ping",
-    "device.battery",
-    "device.ring",
-    "files.transfer",
-    "clip.image",
-    "clip.no_history",
-    "media.remote",
-    "link.open",
-    "task.notify",
-    nectarlink_protocol::messages::UPDATE_HINT,
-    nectarlink_protocol::messages::mirror::PACE,
-    nectarlink_protocol::messages::diag::REPORT,
-    nectarlink_protocol::messages::diag::LINK_TEST,
-    crate::notifications::HIDE,
-    crate::notifications::SAME_PICTURES,
-    nectarlink_protocol::messages::chat::CAP,
+    capabilities::CORE_PING,
+    capabilities::DEVICE_BATTERY,
+    capabilities::DEVICE_RING,
+    capabilities::FILES_TRANSFER,
+    capabilities::CLIP_IMAGE,
+    capabilities::CLIP_NO_HISTORY,
+    capabilities::MEDIA_REMOTE,
+    capabilities::LINK_OPEN,
+    capabilities::TASK_NOTIFY,
+    capabilities::UPDATE_HINT,
+    capabilities::MIRROR_PACE,
+    capabilities::DIAG_REPORT,
+    capabilities::DIAG_LINK,
+    capabilities::NOTIFY_HIDE,
+    capabilities::NOTIFY_POSTED_SAME_PICTURES,
+    capabilities::CHAT_MESSAGES,
 ];
 
 /// What a server without a screen (`DeviceKind::Server`, #731) offers of
 /// [`BASE_CAPABILITIES`]: it has no battery, browser, media, clipboard images
 /// or notifications, so it doesn't claim them. The rest it adds itself.
 const HEADLESS_BASE_CAPABILITIES: &[&str] = &[
-    "core.ping",
-    "device.ring",
-    "files.transfer",
-    nectarlink_protocol::messages::UPDATE_HINT,
-    nectarlink_protocol::messages::diag::LINK_TEST,
+    capabilities::CORE_PING,
+    capabilities::DEVICE_RING,
+    capabilities::FILES_TRANSFER,
+    capabilities::UPDATE_HINT,
+    capabilities::DIAG_LINK,
 ];
 
 /// Offered by every phone and tablet: proximity awareness (#862), judged by
 /// the PC's beacon in either form.
 const PHONE_PROXIMITY: &[&str] = &[
-    crate::proximity::CAP,
-    crate::proximity::BEACON_CAP,
-    crate::proximity::BEACON_UUID_CAP,
-    crate::proximity::ASK_CAP,
+    capabilities::PROXIMITY,
+    capabilities::BEACON_PROXIMITY,
+    capabilities::BEACON_UUID,
+    capabilities::PROXIMITY_ASK,
 ];
 
 /// This device's mutable description, sent to peers.
@@ -172,12 +172,12 @@ impl LocalState {
             // No camera to take photos into, and no beacon to judge nearness by.
         } else if matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet) {
             // Takes a PC's beacon secret (`crate::beacon`).
-            caps.push(crate::beacon::ROTATING.to_owned());
+            caps.push(capabilities::BEACON_ROTATING.to_owned());
             // Judges nearness by it, in either form (`crate::proximity`).
             caps.extend(PHONE_PROXIMITY.iter().map(|c| (*c).to_owned()));
         } else {
-            caps.push(nectarlink_protocol::messages::continuity_camera::RECEIVE.to_owned());
-            caps.push(crate::proximity::CAP.to_owned());
+            caps.push(capabilities::CAMERA_CONTINUITY.to_owned());
+            caps.push(capabilities::PROXIMITY.to_owned());
         }
         for cap in &self.extra_capabilities {
             if !caps.contains(cap) {
@@ -185,7 +185,7 @@ impl LocalState {
             }
         }
         if self.adb {
-            caps.push(nectarlink_protocol::messages::elevated::USB.to_owned());
+            caps.push(capabilities::ELEVATED_USB.to_owned());
         }
         caps
     }
@@ -194,17 +194,19 @@ impl LocalState {
     pub fn offers(&self, cap: &str) -> bool {
         let pc = matches!(self.device.kind, DeviceKind::Desktop | DeviceKind::Laptop | DeviceKind::Unknown);
         self.base_capabilities().contains(&cap)
-            || (cap == nectarlink_protocol::messages::continuity_camera::RECEIVE && pc)
-            || ((cap == crate::beacon::ROTATING || PHONE_PROXIMITY.contains(&cap))
+            || (cap == capabilities::CAMERA_CONTINUITY && pc)
+            || ((cap == capabilities::BEACON_ROTATING || PHONE_PROXIMITY.contains(&cap))
                 && matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet))
-            || (cap == crate::proximity::CAP && pc)
+            || (cap == capabilities::PROXIMITY && pc)
             || self.extra_capabilities.iter().any(|c| c == cap)
-            || (self.adb && cap == nectarlink_protocol::messages::elevated::USB)
+            || (self.adb && cap == capabilities::ELEVATED_USB)
     }
 }
 
 struct Supervisor {
     wake: Arc<Notify>,
+    /// Set with a wake for a change on this device ([`DialView::own_change`]).
+    own_change: Arc<std::sync::atomic::AtomicBool>,
     cancel: CancellationToken,
 }
 
@@ -480,6 +482,9 @@ pub(crate) struct Shared {
     /// pinned to its initial path.
     #[cfg(feature = "test-support")]
     pin_first_path: Option<Arc<std::sync::atomic::AtomicBool>>,
+    /// Tests only (`test-support`): places a test is stopping this node at.
+    #[cfg(feature = "test-support")]
+    pub(crate) holds: crate::test_support::Holds,
 }
 
 /// How long a receiver's resume that overtook its pause still counts: the
@@ -738,8 +743,11 @@ impl Shared {
         (self.usb_only() || (!self.local_network.load(Relaxed) && !self.away_mode.load(Relaxed))) && no_cable
     }
 
+    /// Wakes every reconnect loop for a change on this device: its network
+    /// came back or changed, or a setting that decides what it may dial.
     pub(crate) fn nudge_reconnect(&self) {
         for supervisor in lock(&self.supervisors).values() {
+            supervisor.own_change.store(true, std::sync::atomic::Ordering::Relaxed);
             supervisor.wake.notify_one();
         }
     }
@@ -2844,6 +2852,13 @@ impl Shared {
         // Read before the sessions lock, which the proximity side doesn't nest in.
         let held_while_away = self.holds_while_away(&peer);
         let mut sessions = lock(&self.sessions);
+        // Shutting down: `Node::shutdown` cancels, then takes the sessions under
+        // this lock, so one registered after that would outlive it.
+        if self.cancel.is_cancelled() {
+            drop(sessions);
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), SHUTTING_DOWN);
+            return None;
+        }
         if let Some(existing) = sessions.get(&peer).filter(|s| s.is_alive()) {
             let tie_break = existing.dialer != dialer && existing.dialer < dialer;
             let keep_existing = match (is_usb, existing.path()) {
@@ -3049,13 +3064,25 @@ impl Shared {
             return;
         }
         let wake = Arc::new(Notify::new());
+        let own_change = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let cancel = self.cancel.child_token();
-        supervisors.insert(peer, Supervisor { wake: wake.clone(), cancel: cancel.clone() });
-        tokio::spawn(maintain(Arc::downgrade(self), peer, wake, cancel));
+        supervisors.insert(
+            peer,
+            Supervisor { wake: wake.clone(), own_change: own_change.clone(), cancel: cancel.clone() },
+        );
+        tokio::spawn(maintain(Arc::downgrade(self), peer, wake, own_change, cancel));
     }
 
     fn wake_supervisor(&self, peer: &DeviceId) {
         if let Some(sup) = lock(&self.supervisors).get(peer) {
+            sup.wake.notify_one();
+        }
+    }
+
+    /// [`Self::wake_supervisor`] for a change on this device ([`DialView::own_change`]).
+    fn wake_supervisor_for_own_change(&self, peer: &DeviceId) {
+        if let Some(sup) = lock(&self.supervisors).get(peer) {
+            sup.own_change.store(true, std::sync::atomic::Ordering::Relaxed);
             sup.wake.notify_one();
         }
     }
@@ -3103,6 +3130,8 @@ impl Shared {
             }
         };
         let mut guard = CloseOnDrop(Some(conn));
+        #[cfg(feature = "test-support")]
+        self.holds.pass("dial.connected").await;
         let conn_ref = guard.0.as_ref().expect("connection present");
         let usb_verified = self.verify_usb_connection(conn_ref).await;
         if !usb_verified || !self.wait_connection_allowed(conn_ref).await {
@@ -3116,10 +3145,22 @@ impl Shared {
             }
             return Err(Error::Offline);
         }
+        // The other device connected while this dialed (a dial can take many
+        // seconds to reach a device that was off, and lands when it comes back):
+        // no hello. Greeting would make a second session, and settling the pair
+        // closes one with whatever was on its way over it. Except over the cable,
+        // which replaces any other way (`register_session`).
+        if let Some(existing) = self.session(&peer)
+            && (!self.is_usb_connection(conn_ref)
+                || matches!(existing.path(), ConnectionPath::Usb | ConnectionPath::UsbNetwork))
+        {
+            tracing::debug!(peer = %peer.short(), "not greeting: already connected");
+            return Ok(existing);
+        }
         // Reconnecting was turned off while this dialed: no hello, so the other
         // device doesn't register a session this one would close at once.
         let Some(_handshake) = self.begin_handshake(peer, conn_ref) else {
-            tracing::debug!(peer = %peer.short(), "not greeting: reconnecting is off for this device");
+            tracing::debug!(peer = %peer.short(), "not greeting: shutting down, or reconnecting is off for this device");
             return Err(Error::Declined);
         };
         let hello = session::local_hello(self);
@@ -3156,14 +3197,21 @@ impl Shared {
         }
     }
 
-    /// Starts a session handshake with `peer` over `conn`, unless reconnecting to
-    /// it is off: then `conn` is closed as turned away, and `None`. The switch is
-    /// read and the handshake recorded under one lock, and turning it off closes
-    /// what's recorded afterwards ([`Self::close_handshakes`]), so a handshake that
-    /// saw it on is closed: it can't greet the other device (which would register
-    /// the session and show this one online) or register here after the switch.
+    /// Starts a session handshake with `peer` over `conn`, unless this node is
+    /// shutting down or reconnecting to `peer` is off: then `conn` is closed
+    /// (as turned away, for the switch), and `None`. Each is read and the
+    /// handshake recorded under one lock, and shutting down or turning the
+    /// switch off closes what's recorded afterwards ([`Self::close_handshakes`]),
+    /// so a handshake that saw neither is closed: it can't greet the other
+    /// device (which would register the session and show this one online) or
+    /// register here after either.
     fn begin_handshake(&self, peer: DeviceId, conn: &Connection) -> Option<Handshake<'_>> {
         let mut handshakes = lock(&self.handshakes);
+        if self.cancel.is_cancelled() {
+            drop(handshakes);
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), SHUTTING_DOWN);
+            return None;
+        }
         if !self.reconnects(&peer) {
             drop(handshakes);
             conn.close(VarInt::from_u32(CLOSE_NORMAL), RECONNECT_OFF);
@@ -3179,6 +3227,14 @@ impl Shared {
         let running = lock(&self.handshakes).remove(peer).unwrap_or_default();
         for conn in running {
             conn.close(VarInt::from_u32(CLOSE_NORMAL), RECONNECT_OFF);
+        }
+    }
+
+    /// Closes every session handshake under way: this node is shutting down.
+    fn close_all_handshakes(&self) {
+        let running: Vec<_> = lock(&self.handshakes).drain().flat_map(|(_, conns)| conns).collect();
+        for conn in running {
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), SHUTTING_DOWN);
         }
     }
 
@@ -3343,9 +3399,100 @@ fn after_session(lived: Duration, backoff: Duration) -> Option<(Duration, Durati
     if lived >= STABLE_SESSION { None } else { Some((backoff, (backoff * 2).min(BACKOFF_MAX))) }
 }
 
+/// What the reconnect loop does once a session ends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SessionEnded {
+    /// Dial again at once, the backoff back at [`BACKOFF_MIN`]: the session
+    /// lasted, or another one has already replaced it.
+    Redial,
+    /// Wait `wait` (before jitter), then dial with `next` as the backoff.
+    /// `purge_non_lan`: first forget the peer's non-LAN addresses, as the
+    /// session died too soon for a path that holds.
+    Wait { wait: Duration, next: Duration, purge_non_lan: bool },
+}
+
+/// After a session that lasted `lived` ended, with `replaced` when the peer
+/// is already connected again through another one.
+fn session_ended(lived: Duration, backoff: Duration, replaced: bool) -> SessionEnded {
+    match after_session(lived, backoff) {
+        Some((wait, next)) if !replaced => {
+            SessionEnded::Wait { wait, next, purge_non_lan: lived < SHORT_SESSION }
+        }
+        _ => SessionEnded::Redial,
+    }
+}
+
+/// What the reconnect loop knows of a peer it has no session with, read
+/// once at the top of a pass.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct DialView {
+    /// Reconnecting to the peer is on ([`Shared::reconnects`]).
+    reconnects: bool,
+    /// No network or cable a dial could reach ([`Shared::nothing_to_dial`]).
+    nothing_to_dial: bool,
+    /// This phone is plugged into the peer, which dials through the cable
+    /// ([`Shared::usb_tunnel_inbound`]).
+    usb_inbound: bool,
+    /// This plug-in already had its [`USB_DIAL_GRACE`].
+    waited_for_usb: bool,
+    /// A USB tunnel this device can dial through is ready.
+    usb_outbound: bool,
+    /// This device's ID is the higher of the two.
+    higher_id: bool,
+    /// The backoff is at [`BACKOFF_MIN`]: no dial failed since it was reset.
+    backoff_at_min: bool,
+    /// Woken for a change on this device since its last session or dial: its
+    /// network came back or changed, or Reconnect was turned on. The other
+    /// device has no reason to be dialing just now.
+    own_change: bool,
+}
+
+/// The next thing the reconnect loop does for a peer it has no session with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DialStep {
+    /// Don't dial: wait for a wake.
+    Idle,
+    /// Give the PC [`USB_DIAL_GRACE`] to dial through the cable first.
+    AwaitUsbDial,
+    /// Wait [`DEFER_DIAL`], then dial, so two devices coming up together
+    /// don't both dial.
+    DeferThenDial,
+    /// Dial now.
+    Dial,
+}
+
+fn dial_step(view: DialView) -> DialStep {
+    // Reconnecting is off for this device, or there's no network it could
+    // be on: don't dial until that changes (which wakes this loop).
+    if !view.reconnects || view.nothing_to_dial {
+        return DialStep::Idle;
+    }
+    // Plugged in: the PC dials through the cable. Dial only if it hasn't by then.
+    if view.usb_inbound && !view.waited_for_usb {
+        return DialStep::AwaitUsbDial;
+    }
+    // When both devices come up together they'd dial each other at once and
+    // one connection would be dropped. The higher ID briefly defers so the
+    // lower one usually wins; it still dials in case the other can't reach it.
+    // Skip the deferral if an outbound USB tunnel is already ready, or when
+    // what woke this was a change here: the other device lost this one and is
+    // waiting out its backoff, so deferring only adds the wait.
+    if view.higher_id && view.backoff_at_min && !view.usb_outbound && !view.own_change {
+        return DialStep::DeferThenDial;
+    }
+    DialStep::Dial
+}
+
 /// Keeps one paired device connected: waits while a session is alive,
 /// otherwise dials with exponential backoff. Woken early by LAN discovery.
-async fn maintain(shared: Weak<Shared>, peer: DeviceId, wake: Arc<Notify>, cancel: CancellationToken) {
+async fn maintain(
+    shared: Weak<Shared>,
+    peer: DeviceId,
+    wake: Arc<Notify>,
+    own_change: Arc<std::sync::atomic::AtomicBool>,
+    cancel: CancellationToken,
+) {
+    use std::sync::atomic::Ordering::Relaxed;
     let mut backoff = BACKOFF_MIN;
     let mut lan_timeouts = 0;
     let mut last_wake_reset: Option<std::time::Instant> = None;
@@ -3356,41 +3503,6 @@ async fn maintain(shared: Weak<Shared>, peer: DeviceId, wake: Arc<Notify>, cance
         if cancel.is_cancelled() {
             return;
         }
-        // Reconnecting is off for this device, or there's no network it could
-        // be on: don't dial until that changes (which wakes this loop).
-        if node.session(&peer).is_none() && (!node.reconnects(&peer) || node.nothing_to_dial(&peer)) {
-            lan_timeouts = 0;
-            drop(node);
-            tokio::select! {
-                _ = wake.notified() => {}
-                _ = cancel.cancelled() => return,
-            }
-            backoff = BACKOFF_MIN;
-            last_wake_reset = None;
-            waited_for_usb = false;
-            continue;
-        }
-        // Unplugged before the PC dialled: the next plug-in gets its grace again.
-        if !node.usb_tunnel_inbound(&peer) {
-            waited_for_usb = false;
-        }
-        if node.session(&peer).is_none() && node.usb_tunnel_inbound(&peer) && !waited_for_usb {
-            // Plugged in: the PC dials through the cable. Dial only if it hasn't by then.
-            waited_for_usb = true;
-            drop(node);
-            let deadline = tokio::time::Instant::now() + USB_DIAL_GRACE;
-            loop {
-                tokio::select! {
-                    _ = tokio::time::sleep_until(deadline) => break,
-                    _ = wake.notified() => {}
-                    _ = cancel.cancelled() => return,
-                }
-                if shared.upgrade().is_some_and(|n| n.session(&peer).is_some()) {
-                    break;
-                }
-            }
-            continue;
-        }
         if let Some(session) = node.session(&peer) {
             lan_timeouts = 0;
             waited_for_usb = false;
@@ -3400,18 +3512,19 @@ async fn maintain(shared: Weak<Shared>, peer: DeviceId, wake: Arc<Notify>, cance
                 _ = session.cancel.cancelled() => {}
                 _ = cancel.cancelled() => return,
             }
+            // A change here while connected says nothing about why it ended.
+            own_change.store(false, Relaxed);
             let lived = session.started.elapsed();
             let replaced = shared.upgrade().is_some_and(|n| n.session(&peer).is_some());
-            let Some((wait, next)) = after_session(lived, backoff).filter(|_| !replaced) else {
+            let SessionEnded::Wait { wait, next, purge_non_lan } = session_ended(lived, backoff, replaced)
+            else {
                 backoff = BACKOFF_MIN;
                 last_wake_reset = None;
                 continue;
             };
             // A short-lived session (< 15s) just dropped (e.g. mobile data transition or
             // remote peer rejected non-LAN path): purge non-LAN addresses.
-            if lived < SHORT_SESSION
-                && let Some(n) = shared.upgrade()
-            {
+            if purge_non_lan && let Some(n) = shared.upgrade() {
                 n.purge_non_lan_addrs(&peer);
             }
             // Sleep with exponential backoff so we never flap in a loop. A wake
@@ -3433,34 +3546,77 @@ async fn maintain(shared: Weak<Shared>, peer: DeviceId, wake: Arc<Notify>, cance
             backoff = next;
             continue;
         }
-        // When both devices come up together they'd dial each other at once and
-        // one connection would be dropped. The higher ID briefly defers so the
-        // lower one usually wins; it still dials in case the other can't reach it.
-        // Skip the deferral if an outbound USB tunnel is already ready.
-        if node.id > peer && backoff == BACKOFF_MIN && node.usb_peer_addr(&peer).is_none() {
-            drop(node);
-            tokio::select! {
-                _ = tokio::time::sleep(DEFER_DIAL) => {}
-                _ = cancel.cancelled() => return,
-            }
-            let Some(again) = shared.upgrade() else { return };
-            // Back to the top if it connected meanwhile, or if reconnecting was
-            // turned off while this waited (dialing then would connect for a moment
-            // and show this device online on the other side).
-            if again.session(&peer).is_some() || !again.reconnects(&peer) {
+        let usb_inbound = node.usb_tunnel_inbound(&peer);
+        // Unplugged before the PC dialled: the next plug-in gets its grace again.
+        if !usb_inbound {
+            waited_for_usb = false;
+        }
+        let view = DialView {
+            reconnects: node.reconnects(&peer),
+            nothing_to_dial: node.nothing_to_dial(&peer),
+            usb_inbound,
+            waited_for_usb,
+            usb_outbound: node.usb_peer_addr(&peer).is_some(),
+            higher_id: node.id > peer,
+            backoff_at_min: backoff == BACKOFF_MIN,
+            own_change: own_change.load(Relaxed),
+        };
+        let step = dial_step(view);
+        if matches!(step, DialStep::Dial | DialStep::DeferThenDial) {
+            own_change.store(false, Relaxed);
+        }
+        let ok = match step {
+            DialStep::Idle => {
+                lan_timeouts = 0;
+                drop(node);
+                tokio::select! {
+                    _ = wake.notified() => {}
+                    _ = cancel.cancelled() => return,
+                }
+                backoff = BACKOFF_MIN;
+                last_wake_reset = None;
+                waited_for_usb = false;
                 continue;
             }
-            let ok = dial_with_usb_interrupt(&again, peer, &wake, &mut lan_timeouts, backoff).await;
-            drop(again);
-            if ok {
+            DialStep::AwaitUsbDial => {
+                waited_for_usb = true;
+                drop(node);
+                let deadline = tokio::time::Instant::now() + USB_DIAL_GRACE;
+                loop {
+                    tokio::select! {
+                        _ = tokio::time::sleep_until(deadline) => break,
+                        _ = wake.notified() => {}
+                        _ = cancel.cancelled() => return,
+                    }
+                    if shared.upgrade().is_some_and(|n| n.session(&peer).is_some()) {
+                        break;
+                    }
+                }
                 continue;
             }
-        } else {
-            let ok = dial_with_usb_interrupt(&node, peer, &wake, &mut lan_timeouts, backoff).await;
-            drop(node);
-            if ok {
-                continue;
+            DialStep::DeferThenDial => {
+                drop(node);
+                tokio::select! {
+                    _ = tokio::time::sleep(DEFER_DIAL) => {}
+                    _ = cancel.cancelled() => return,
+                }
+                let Some(again) = shared.upgrade() else { return };
+                // Back to the top if it connected meanwhile, or if reconnecting was
+                // turned off while this waited (dialing then would connect for a moment
+                // and show this device online on the other side).
+                if again.session(&peer).is_some() || !again.reconnects(&peer) {
+                    continue;
+                }
+                dial_with_usb_interrupt(&again, peer, &wake, &mut lan_timeouts, backoff).await
             }
+            DialStep::Dial => {
+                let ok = dial_with_usb_interrupt(&node, peer, &wake, &mut lan_timeouts, backoff).await;
+                drop(node);
+                ok
+            }
+        };
+        if ok {
+            continue;
         }
         // Up to 20% jitter so many devices don't retry in lockstep.
         let jitter = backoff.mul_f64(rand::random::<f64>() * 0.2);
@@ -3555,6 +3711,9 @@ fn closed_as_reconnect_off(conn: &Connection) -> bool {
 
 /// The reason a device gives when it turns away one it isn't reconnecting to.
 const RECONNECT_OFF: &[u8] = b"reconnect off";
+/// The reason a device shutting down gives for a connection it turns away:
+/// the same as for the sessions it closes ([`Node::shutdown`]).
+const SHUTTING_DOWN: &[u8] = b"shutdown";
 
 /// A session handshake under way with a peer ([`Shared::begin_handshake`]);
 /// dropped once the session is registered or the handshake failed.
@@ -3599,7 +3758,7 @@ impl ProtocolHandler for SessionProtocol {
         // moment on each try. A switch turned off while the handshake runs closes
         // it (`Shared::begin_handshake`).
         let Some(_handshake) = shared.begin_handshake(peer, &conn) else {
-            tracing::debug!(peer = %peer.short(), "refusing incoming session: reconnecting is off for this device");
+            tracing::debug!(peer = %peer.short(), "refusing incoming session: shutting down, or reconnecting is off for this device");
             return Err(AcceptError::from_err(Error::Declined));
         };
         if !shared.wait_connection_allowed(&conn).await {
@@ -3910,6 +4069,8 @@ impl Node {
             away_switch: tokio::sync::Mutex::new(()),
             #[cfg(feature = "test-support")]
             pin_first_path,
+            #[cfg(feature = "test-support")]
+            holds: Default::default(),
         });
 
         // Clean local app-data `incoming/` synchronously before accepting
@@ -4246,13 +4407,20 @@ impl Node {
     /// Stops all sessions and networking.
     pub async fn shutdown(&self) {
         self.shared.cancel.cancel();
+        // No new sessions from here on: a handshake started before is closed, and
+        // later ones are refused (`Shared::begin_handshake`, `register_session`).
+        // The router still accepts until it shuts down below, and a device that
+        // saw its session close dials again at once when something woke it.
+        self.shared.close_all_handshakes();
         self.stop_ringing().await;
         crate::elevated_usb::stop_all(&self.shared);
         self.shared.localsend.stop(&self.shared);
         let sessions: Vec<_> = lock(&self.shared.sessions).drain().map(|(_, s)| s).collect();
         for session in sessions {
-            session.close(CLOSE_NORMAL, b"shutdown");
+            session.close(CLOSE_NORMAL, SHUTTING_DOWN);
         }
+        #[cfg(feature = "test-support")]
+        self.shared.holds.pass("shutdown.sessions_closed").await;
         if let Err(e) = self.router.shutdown().await {
             tracing::warn!(error = %e, "router shutdown failed");
         }
@@ -4383,6 +4551,18 @@ impl Node {
     pub fn add_known_addrs(&self, peer: DeviceId, addrs: &[SocketAddr]) {
         self.shared.remember_addrs(&peer, addrs);
         self.shared.wake_supervisor(&peer);
+    }
+
+    /// Tests only (`test-support`): stops this node the next time it passes
+    /// `place`, until the returned hold is released or dropped. The places:
+    /// `request.send` (a request has its session and is about to go out on it),
+    /// `reply:<type>` (a reply of that type arrived and is about to reach the
+    /// request waiting for it), `dial.connected` (a dial's connection is up and
+    /// its hello not yet sent) and `shutdown.sessions_closed` ([`Node::shutdown`]
+    /// closed the sessions and is about to stop accepting connections).
+    #[cfg(feature = "test-support")]
+    pub fn hold_at(&self, place: &str) -> crate::test_support::Hold {
+        self.shared.holds.hold(place)
     }
 
     /// Tests only (`test-support`): unpins connections that were kept on their
@@ -4595,6 +4775,8 @@ impl Node {
     /// on the new one, so requests must be idempotent.
     async fn request(&self, peer: DeviceId, env: Envelope) -> Result<Envelope> {
         let first = self.connected(&peer)?;
+        #[cfg(feature = "test-support")]
+        self.shared.holds.pass("request.send").await;
         match first.request_tracked(env.clone(), REQUEST_TIMEOUT).await {
             // The connection was replaced before the request went out: send it
             // on the new one. Once it went out it may have run (a reply to a
@@ -4735,7 +4917,7 @@ impl Node {
         tracing::info!(peer = %peer.short(), on, "reconnecting");
         if on {
             lock(&self.shared.dial_failures).remove(&peer);
-            self.shared.wake_supervisor(&peer);
+            self.shared.wake_supervisor_for_own_change(&peer);
         } else {
             self.shared.close_handshakes(&peer);
             if let Some(session) = self.shared.session(&peer) {
@@ -9461,7 +9643,8 @@ mod away_tests {
         node.shared.store.upsert_peer(&peer, &DeviceInfo { name: "Phone".into(), ..info }, 1).unwrap();
         let wake = Arc::new(Notify::new());
         let cancel = node.shared.cancel.child_token();
-        lock(&node.shared.supervisors).insert(peer, Supervisor { wake: wake.clone(), cancel });
+        lock(&node.shared.supervisors)
+            .insert(peer, Supervisor { wake: wake.clone(), own_change: Default::default(), cancel });
         Some((node, peer, wake))
     }
 
@@ -10072,6 +10255,99 @@ mod seen_on_lan_tests {
         usb.store(true, Ordering::SeqCst);
         wake.notify_one();
         assert_eq!(tokio::time::timeout(Duration::from_secs(1), dial_task).await.unwrap().unwrap(), None);
+    }
+}
+
+#[cfg(test)]
+mod dial_step_tests {
+    use super::*;
+
+    /// A peer with no session that this device may dial: reconnecting on,
+    /// a network up, no cable, the lower ID, and a fresh backoff.
+    fn offline() -> DialView {
+        DialView {
+            reconnects: true,
+            nothing_to_dial: false,
+            usb_inbound: false,
+            waited_for_usb: false,
+            usb_outbound: false,
+            higher_id: false,
+            backoff_at_min: true,
+            own_change: false,
+        }
+    }
+
+    #[test]
+    fn the_lower_id_dials_at_once() {
+        assert_eq!(dial_step(offline()), DialStep::Dial);
+        assert_eq!(dial_step(DialView { backoff_at_min: false, ..offline() }), DialStep::Dial);
+    }
+
+    #[test]
+    fn nothing_is_dialed_with_reconnecting_off_or_no_network() {
+        assert_eq!(dial_step(DialView { reconnects: false, ..offline() }), DialStep::Idle);
+        assert_eq!(dial_step(DialView { nothing_to_dial: true, ..offline() }), DialStep::Idle);
+        // Not even through a cable, or as the device that would defer.
+        let plugged = DialView { usb_inbound: true, usb_outbound: true, higher_id: true, ..offline() };
+        assert_eq!(dial_step(DialView { reconnects: false, ..plugged }), DialStep::Idle);
+    }
+
+    #[test]
+    fn a_plugged_in_phone_lets_the_pc_dial_first_once_per_plug_in() {
+        let plugged = DialView { usb_inbound: true, ..offline() };
+        assert_eq!(dial_step(plugged), DialStep::AwaitUsbDial);
+        assert_eq!(dial_step(DialView { higher_id: true, ..plugged }), DialStep::AwaitUsbDial);
+        // The PC didn't dial in its grace: this phone dials itself.
+        assert_eq!(dial_step(DialView { waited_for_usb: true, ..plugged }), DialStep::Dial);
+    }
+
+    #[test]
+    fn of_two_devices_coming_up_together_the_higher_id_defers() {
+        let higher = DialView { higher_id: true, ..offline() };
+        assert_eq!(dial_step(higher), DialStep::DeferThenDial);
+        // Only on a first dial: after a failed one it dials on its backoff.
+        assert_eq!(dial_step(DialView { backoff_at_min: false, ..higher }), DialStep::Dial);
+        // A USB tunnel it can dial through is ready: no reason to wait.
+        assert_eq!(dial_step(DialView { usb_outbound: true, ..higher }), DialStep::Dial);
+    }
+
+    #[test]
+    fn the_higher_id_dials_at_once_after_a_change_on_its_own_side() {
+        // Its network came back, or Reconnect was turned on: the other device
+        // is waiting out its backoff, not dialing.
+        let higher = DialView { higher_id: true, own_change: true, ..offline() };
+        assert_eq!(dial_step(higher), DialStep::Dial);
+        // Still nothing while there's nothing it may dial.
+        assert_eq!(dial_step(DialView { nothing_to_dial: true, ..higher }), DialStep::Idle);
+        assert_eq!(dial_step(DialView { reconnects: false, ..higher }), DialStep::Idle);
+    }
+
+    #[test]
+    fn a_session_that_lasted_or_was_replaced_redials_at_once() {
+        assert_eq!(session_ended(STABLE_SESSION, Duration::from_secs(64), false), SessionEnded::Redial);
+        // Replaced by a newer session: nothing to wait out, however short it was.
+        assert_eq!(session_ended(Duration::from_secs(2), Duration::from_secs(8), true), SessionEnded::Redial);
+        assert_eq!(session_ended(Duration::from_secs(150), BACKOFF_MIN, true), SessionEnded::Redial);
+    }
+
+    #[test]
+    fn a_session_that_ended_early_waits_and_forgets_non_lan_paths_only_if_very_short() {
+        assert_eq!(
+            session_ended(Duration::from_secs(150), Duration::from_secs(8), false),
+            SessionEnded::Wait {
+                wait: Duration::from_secs(8),
+                next: Duration::from_secs(16),
+                purge_non_lan: false
+            }
+        );
+        assert_eq!(
+            session_ended(SHORT_SESSION, BACKOFF_MIN, false),
+            SessionEnded::Wait { wait: BACKOFF_MIN, next: Duration::from_secs(2), purge_non_lan: false }
+        );
+        assert_eq!(
+            session_ended(Duration::from_secs(2), BACKOFF_MAX, false),
+            SessionEnded::Wait { wait: BACKOFF_MAX, next: BACKOFF_MAX, purge_non_lan: true }
+        );
     }
 }
 

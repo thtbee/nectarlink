@@ -28,7 +28,7 @@ env:
   CARGO_TERM_COLOR: always
   QT_VERSION: "6.12.0"
   # The crates that build without Qt or the Android NDK.
-  CORE_CRATES: -p nectarlink-protocol -p nectarlink-feed-signature -p nectarlink-core -p nectarlink-actions -p nectarlink-mcp -p nectarlink-ffi -p nectarlink-cli -p nectarlink-adb -p xtask
+  CORE_CRATES: -p nectarlink-protocol -p nectarlink-feed-signature -p nectarlink-core -p nectarlink-actions -p nectarlink-mcp -p nectarlink-ffi -p nectarlink-cli -p nectarlink-adb -p nectarlink-desktop-logic -p xtask
 
 jobs:
   # What the change touches (ci_surfaces.py), so a pull request builds only
@@ -135,6 +135,7 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: |
           python3 scripts/move-check.py --self-test
+          python3 scripts/record-moves.py --self-test
           python3 scripts/check-qml-files.py
           python3 scripts/check-qml-mirroring.py --self-test
           python3 scripts/check-qml-mirroring.py
@@ -163,6 +164,7 @@ jobs:
           cargo xtask tokens --check
           cargo xtask strings --check
           cargo xtask icons --check
+          cargo xtask capabilities --check
 
   # A skipped job counts as passed, but a skipped matrix job reports once, as
   # "Core (${{ matrix.os }})", so a "Core (<os>)" check main requires would
@@ -234,6 +236,8 @@ jobs:
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Release build
         run: cargo build --locked --release -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov
+      - name: The release build has no dev-only QML loading
+        run: python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop.exe
       - name: Install NSIS
         shell: pwsh
         run: ./scripts/install-nsis.ps1
@@ -355,6 +359,8 @@ jobs:
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Release build
         run: cargo build --locked --release -p nectarlink-desktop -p nectarlink-mcp
+      - name: The release build has no dev-only QML loading
+        run: python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop
       # The same packaging Nightlies and releases use, for this runner's
       # architecture only (they join Apple silicon and Intel into one
       # universal app), so a broken DMG shows up here first.
@@ -571,6 +577,8 @@ jobs:
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Release build
         run: cargo build --locked --release -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-cli
+      - name: The release build has no dev-only QML loading
+        run: python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop
       # The packages bundle only the Qt the app loads (qt-bundle.sh, which
       # also checks the QML modules): each library and plugin they ship must
       # find what it links in a clean system. Releases check the same (build.yml).

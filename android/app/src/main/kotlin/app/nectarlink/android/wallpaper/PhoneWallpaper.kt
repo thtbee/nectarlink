@@ -24,6 +24,7 @@ import android.util.Log
 import android.view.WindowManager
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.BuildConfig
+import app.nectarlink.android.core.CapabilityIds
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.core.PhoneWallpaper as CorePhoneWallpaper
 import java.io.ByteArrayOutputStream
@@ -162,7 +163,7 @@ class PhoneWallpaper(
         private const val SAMSUNG_WALLPAPER_PACKAGE = "com.samsung.android.wallpaper.live"
 
         /** Offered to PCs by every phone that answers `wallpaper.watch`. */
-        const val CAPABILITY = "wallpaper.send"
+        const val CAPABILITY = CapabilityIds.WALLPAPER_SEND
 
         // Why there's no picture (`docs/protocol/wallpaper.md`).
         const val LIVE = "live"
