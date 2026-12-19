@@ -148,11 +148,7 @@ fn a_feed_becomes_an_update_when_newer_with_a_file_for_this_install() {
     let x64 = feed_update_for(&feed9(), "0.0.1", &["-x64-setup.exe"]).unwrap();
     assert_eq!(
         (x64.version.as_str(), x64.installer_url.as_str(), x64.sha256.as_str()),
-        (
-            "9.0.0",
-            "https://github.com/thtbee/nectarlink/releases/download/v9/setup",
-            "a".repeat(64).as_str()
-        )
+        ("9.0.0", "https://github.com/thtbee/nectarlink/releases/download/v9/setup", "a".repeat(64).as_str())
     );
     let arm64 = feed_update_for(&feed9(), "0.0.1", &["-arm64-setup.exe"]).unwrap();
     assert_eq!(
@@ -179,10 +175,7 @@ fn matches_linux_appimage_and_deb_files() {
     let deb = feed_update_for(&feed9(), "0.0.1", &["_amd64.deb"]).unwrap();
     assert_eq!(
         (deb.installer_name.as_str(), deb.installer_url.as_str()),
-        (
-            "nectarlink_9.0.0_amd64.deb",
-            "https://github.com/thtbee/nectarlink/releases/download/v9/deb-amd64"
-        )
+        ("nectarlink_9.0.0_amd64.deb", "https://github.com/thtbee/nectarlink/releases/download/v9/deb-amd64")
     );
     #[cfg(target_os = "linux")]
     {
@@ -257,14 +250,7 @@ fn linux_install_kind_treats_aur_and_system_packages_as_externally_managed() {
     );
     // A pacman-owned package placed in /opt/nectarlink still belongs to pacman.
     assert_eq!(
-        classify_linux_install(
-            false,
-            Some("/opt/nectarlink/nectarlink-desktop"),
-            false,
-            false,
-            true,
-            false
-        ),
+        classify_linux_install(false, Some("/opt/nectarlink/nectarlink-desktop"), false, false, true, false),
         LinuxInstallKind::ExternallyManaged
     );
     assert_eq!(
@@ -317,14 +303,7 @@ fn linux_install_kind_treats_aur_and_system_packages_as_externally_managed() {
         LinuxInstallKind::Rpm
     );
     assert_eq!(
-        classify_linux_install(
-            false,
-            Some("/opt/nectarlink/nectarlink-desktop"),
-            false,
-            false,
-            false,
-            false
-        ),
+        classify_linux_install(false, Some("/opt/nectarlink/nectarlink-desktop"), false, false, false, false),
         LinuxInstallKind::Tarball
     );
     assert_eq!(
@@ -450,9 +429,7 @@ fn the_service_needs_our_download_and_a_checksum() {
         "https://example.com/Nectarlink-0.1.6-x64-setup.exe".to_owned(),
         "https://github.com/someone/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-x64-setup.exe"
             .to_owned(),
-        format!(
-            "{RELEASE_DOWNLOADS}../../../someone/x/releases/download/v1/Nectarlink-0.1.6-x64-setup.exe"
-        ),
+        format!("{RELEASE_DOWNLOADS}../../../someone/x/releases/download/v1/Nectarlink-0.1.6-x64-setup.exe"),
     ] {
         let mut moved = service_update("0.1.6");
         moved.installer_url = url.clone();
