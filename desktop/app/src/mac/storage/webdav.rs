@@ -206,7 +206,12 @@ pub(super) fn handle_put(
     }
 }
 
-pub(super) fn handle_mkcol(stream: &mut TcpStream, device: DeviceId, cache: &Mutex<DirCache>, rel: &str) -> bool {
+pub(super) fn handle_mkcol(
+    stream: &mut TcpStream,
+    device: DeviceId,
+    cache: &Mutex<DirCache>,
+    rel: &str,
+) -> bool {
     if rel.is_empty() {
         return send_empty_status(stream, "405 Method Not Allowed");
     }
@@ -227,7 +232,12 @@ pub(super) fn handle_mkcol(stream: &mut TcpStream, device: DeviceId, cache: &Mut
     }
 }
 
-pub(super) fn handle_delete(stream: &mut TcpStream, device: DeviceId, cache: &Mutex<DirCache>, rel: &str) -> bool {
+pub(super) fn handle_delete(
+    stream: &mut TcpStream,
+    device: DeviceId,
+    cache: &Mutex<DirCache>,
+    rel: &str,
+) -> bool {
     if rel.is_empty() {
         return send_empty_status(stream, "405 Method Not Allowed");
     }
