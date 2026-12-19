@@ -139,11 +139,7 @@ fn devices_follow_core_events() {
     let mut s = AppState::default();
     assert_eq!(s.apply(&NodeEvent::DeviceAdded(paired(2, 20))), Changes::DEVICES);
     assert_eq!(s.apply(&NodeEvent::DeviceAdded(paired(1, 10))), Changes::DEVICES);
-    assert_eq!(
-        s.devices.iter().map(|d| d.paired_at).collect::<Vec<_>>(),
-        [10, 20],
-        "kept in pairing order"
-    );
+    assert_eq!(s.devices.iter().map(|d| d.paired_at).collect::<Vec<_>>(), [10, 20], "kept in pairing order");
 
     let online = LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 };
     let id = DeviceId([1; 32]);
@@ -213,10 +209,7 @@ fn pairing_flow() {
     let mut s = AppState::default();
     let peer = DeviceId([3; 32]);
     // A failure nobody is looking at doesn't open the pairing screen.
-    assert_eq!(
-        s.apply(&NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::Rejected))),
-        Changes::NONE
-    );
+    assert_eq!(s.apply(&NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::Rejected))), Changes::NONE);
 
     s.set_pairing(PairingView::Starting);
     let code = PairingEvent::SasCode { peer, code: "123456".into() };
@@ -377,8 +370,7 @@ fn live_notifications_stay_at_top_and_update_in_place() {
 fn notifications_stay_newest_first_and_follow_the_phone() {
     let mut s = AppState::default();
     let (phone, other) = (DeviceId([1; 32]), DeviceId([2; 32]));
-    let reset =
-        NodeEvent::NotificationsReset { device: phone, items: vec![note("a", 10), note("b", 30)] };
+    let reset = NodeEvent::NotificationsReset { device: phone, items: vec![note("a", 10), note("b", 30)] };
     assert_eq!(s.apply(&reset), Changes::NOTIFICATIONS | Changes::APPS, "and the app is new");
     s.apply(&NodeEvent::NotificationPosted { device: other, notification: note("c", 20) });
     assert_eq!(keys(&s), ["b", "c", "a"]);
@@ -392,18 +384,12 @@ fn notifications_stay_newest_first_and_follow_the_phone() {
         s.apply(&NodeEvent::NotificationRemoved { device: phone, key: "b".into() }),
         Changes::NOTIFICATIONS
     );
-    assert_eq!(
-        s.apply(&NodeEvent::NotificationRemoved { device: phone, key: "b".into() }),
-        Changes::NONE
-    );
+    assert_eq!(s.apply(&NodeEvent::NotificationRemoved { device: phone, key: "b".into() }), Changes::NONE);
 
     // A snapshot replaces only that phone's notifications.
     s.apply(&NodeEvent::NotificationsReset { device: phone, items: Vec::new() });
     assert_eq!(keys(&s), ["c"]);
-    assert_eq!(
-        s.apply(&NodeEvent::NotificationsReset { device: phone, items: Vec::new() }),
-        Changes::NONE
-    );
+    assert_eq!(s.apply(&NodeEvent::NotificationsReset { device: phone, items: Vec::new() }), Changes::NONE);
 
     // Unpairing forgets them.
     assert!(s.apply(&NodeEvent::DeviceRemoved(other)).intersects(Changes::NOTIFICATIONS));
@@ -420,11 +406,7 @@ fn replies_show_until_their_notification_goes() {
     s.reply_done(phone, "a", "On my way", true);
     s.reply_done(phone, "a", "Five minutes", false);
     let replies = &s.replies[&(phone, "a".to_owned())];
-    assert_eq!(
-        replies,
-        &[SentReply { text: "On my way".into(), pending: false }],
-        "failed ones are dropped"
-    );
+    assert_eq!(replies, &[SentReply { text: "On my way".into(), pending: false }], "failed ones are dropped");
 
     s.apply(&NodeEvent::NotificationRemoved { device: phone, key: "a".into() });
     assert!(s.replies.is_empty());
@@ -665,10 +647,7 @@ fn phone_toggles_follow_events_and_clear_on_offline_or_unpair() {
         Changes::TOGGLES
     );
     assert_eq!(s.toggles.get(&phone), Some(&toggles));
-    assert_eq!(
-        s.apply(&NodeEvent::PhoneToggles { device: phone, toggles: toggles.clone() }),
-        Changes::NONE
-    );
+    assert_eq!(s.apply(&NodeEvent::PhoneToggles { device: phone, toggles: toggles.clone() }), Changes::NONE);
 
     let offline = LinkState::Offline { last_seen: Some(100) };
     let changes = s.apply(&NodeEvent::LinkChanged { device: phone, link: offline });
@@ -786,10 +765,7 @@ fn unpairing_a_phone_removes_its_transfers_for_good() {
     assert_eq!(s.transfers[0].transfer.id, "t2");
 
     // Unpairing cancels it, and that news arrives after the row has gone.
-    assert_eq!(
-        s.apply(&NodeEvent::Transfer(transfer("t1", 450, TransferState::Cancelled))),
-        Changes::NONE
-    );
+    assert_eq!(s.apply(&NodeEvent::Transfer(transfer("t1", 450, TransferState::Cancelled))), Changes::NONE);
     assert_eq!(s.transfers.len(), 1);
 }
 
@@ -941,19 +917,15 @@ fn offline_and_removal_clear_only_that_peers_laser_via_laser_change() {
     s.laser = Some((presenter, 0.5, 0.25));
 
     // Another peer going offline must not clear the presenter's laser.
-    let bystander_offline = s.apply(&NodeEvent::LinkChanged {
-        device: bystander,
-        link: LinkState::Offline { last_seen: None },
-    });
+    let bystander_offline =
+        s.apply(&NodeEvent::LinkChanged { device: bystander, link: LinkState::Offline { last_seen: None } });
     assert_eq!(s.laser, Some((presenter, 0.5, 0.25)));
     assert!(!bystander_offline.intersects(Changes::LASER));
     assert!(!bystander_offline.intersects(Changes::REMOTE));
 
     // The presenter going offline clears the laser via Changes::LASER alone (not REMOTE).
-    let presenter_offline = s.apply(&NodeEvent::LinkChanged {
-        device: presenter,
-        link: LinkState::Offline { last_seen: None },
-    });
+    let presenter_offline =
+        s.apply(&NodeEvent::LinkChanged { device: presenter, link: LinkState::Offline { last_seen: None } });
     assert_eq!(s.laser, None);
     assert!(presenter_offline.intersects(Changes::LASER));
     assert!(!presenter_offline.intersects(Changes::REMOTE));

@@ -5,7 +5,11 @@ use super::*;
 impl AppState {
     /// Updates an existing live notification in place (so `ListView.add` animations
     /// don't re-run on progress updates) or inserts at its sorted position.
-    pub(super) fn upsert_notification(&mut self, device: DeviceId, mut notification: Notification) -> Changes {
+    pub(super) fn upsert_notification(
+        &mut self,
+        device: DeviceId,
+        mut notification: Notification,
+    ) -> Changes {
         notification.icon = None;
         notification.image = None;
         let mut changes = Changes::NONE;
@@ -26,7 +30,11 @@ impl AppState {
     }
 
     /// Adds a notification (live items first, then newest first), without its icon.
-    pub(super) fn insert_notification(&mut self, device: DeviceId, mut notification: Notification) -> Changes {
+    pub(super) fn insert_notification(
+        &mut self,
+        device: DeviceId,
+        mut notification: Notification,
+    ) -> Changes {
         // Icons and pictures live on disk (see crate::notifications).
         notification.icon = None;
         notification.image = None;
