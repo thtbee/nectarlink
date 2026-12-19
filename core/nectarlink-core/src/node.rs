@@ -3128,6 +3128,18 @@ impl Shared {
             }
             return Err(Error::Offline);
         }
+        // The other device connected while this dialed (a dial can take many
+        // seconds to reach a device that was off, and lands when it comes back):
+        // no hello. Greeting would make a second session, and settling the pair
+        // closes one with whatever was on its way over it. Except over the cable,
+        // which replaces any other way (`register_session`).
+        if let Some(existing) = self.session(&peer)
+            && (!self.is_usb_connection(conn_ref)
+                || matches!(existing.path(), ConnectionPath::Usb | ConnectionPath::UsbNetwork))
+        {
+            tracing::debug!(peer = %peer.short(), "not greeting: already connected");
+            return Ok(existing);
+        }
         // Reconnecting was turned off while this dialed: no hello, so the other
         // device doesn't register a session this one would close at once.
         let Some(_handshake) = self.begin_handshake(peer, conn_ref) else {
