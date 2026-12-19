@@ -24,8 +24,8 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("App", "Find my phone"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Hide from Island"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Installing. NectarLink reopens by itself."), // desktop/app/src/bridge/updater.rs
-    QT_TRANSLATE_NOOP("App", "My phone's colors"), // desktop/app/src/bridge/app.rs
-    QT_TRANSLATE_NOOP("App", "My phone's colors (%1)"), // desktop/app/src/bridge/app.rs
+    QT_TRANSLATE_NOOP("App", "My phone's colors"), // desktop/app/src/bridge/appearance.rs
+    QT_TRANSLATE_NOOP("App", "My phone's colors (%1)"), // desktop/app/src/bridge/appearance.rs
     QT_TRANSLATE_NOOP("App", "NectarLink · %1"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "NectarLink · %1 devices connected"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "NectarLink · 1 device connected"), // desktop/app/src/bridge/app.rs

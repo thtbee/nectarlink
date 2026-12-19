@@ -304,8 +304,11 @@ pub(super) fn initialize_sets(source: &str, type_name: &str) -> Vec<(String, Str
 
 /// The singletons that hold what AppController held before the split, by
 /// their QML names, with the files that declare and implement each.
-pub(super) const OWNERS: &[(&str, &[&str])] =
-    &[("AppController", &["src/bridge/app.rs", "src/bridge/app"]), ("Updater", &["src/bridge/updater.rs"])];
+pub(super) const OWNERS: &[(&str, &[&str])] = &[
+    ("AppController", &["src/bridge/app.rs", "src/bridge/app"]),
+    ("Updater", &["src/bridge/updater.rs"]),
+    ("Appearance", &["src/bridge/appearance.rs"]),
+];
 
 /// Every property QML read on AppController before the split, with its type.
 pub(super) const BEFORE_SPLIT_PROPERTIES: &[&str] = &[

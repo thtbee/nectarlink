@@ -60,20 +60,6 @@ pub mod qobject {
         /// Name of the device making this PC ring ("" when not ringing).
         #[qproperty(QString, ringing_from)]
         #[qproperty(QStringList, ringing_devices)]
-        #[qproperty(bool, system_dark)]
-        #[qproperty(bool, reduce_motion)]
-        /// Battery saver is on: decorative animation rests.
-        #[qproperty(bool, power_saver)]
-        /// Bloom colors from the desktop wallpaper, as JSON in the shape of
-        /// a tokens.json seed (`{ seed, light, dark }`); "" until known.
-        #[qproperty(QString, wallpaper_colors)]
-        /// Windows' accent color for the Fluent theme, `{"light": "#rrggbb", "dark": "#rrggbb"}`,
-        /// or empty where there's none (other systems).
-        #[qproperty(QString, system_accent)]
-        /// Material You color schemes for paired phones (`[{ id, key, name, label, hasAccent, scheme }]`).
-        #[qproperty(QString, phone_colors)]
-        /// Whether Windows shows this app's notifications.
-        #[qproperty(bool, toasts_enabled)]
         #[qproperty(QString, version)]
         /// The Connection Doctor's findings, as JSON: [{ id, outcome:
         /// "ok" | "warn" | "fail", title, detail, fix? }].
@@ -629,12 +615,6 @@ pub mod qobject {
         #[qinvokable]
         fn file_picker_shown(self: &AppController, what: &QString, outcome: &QString);
 
-        /// Re-reads whether Windows shows this app's notifications (the user
-        /// may have changed it in Settings).
-        #[qinvokable]
-        #[cxx_name = "refreshToastsEnabled"]
-        fn refresh_toasts_enabled(self: Pin<&mut AppController>);
-
         /// Opens the Connection Doctor and checks the connection.
         #[qinvokable]
         fn run_doctor(self: Pin<&mut AppController>);
@@ -828,13 +808,6 @@ pub struct AppControllerRust {
     phone_toggles_revision: i32,
     ringing_from: QString,
     ringing_devices: QStringList,
-    system_dark: bool,
-    reduce_motion: bool,
-    power_saver: bool,
-    wallpaper_colors: QString,
-    system_accent: QString,
-    phone_colors: QString,
-    toasts_enabled: bool,
     version: QString,
     doctor_checks: QString,
     doctor_busy: bool,
@@ -1403,12 +1376,6 @@ impl cxx_qt::Initialize for qobject::AppController {
         self.as_mut().set_data_retention_summary(QString::default());
         self.as_mut().set_localsend_peers_json(QString::from("[]"));
         self.as_mut().set_shelf_items(QString::default());
-        let initial_phone_colors = core_host::host().hub.read(|s| phone_colors_json(&s.devices));
-        self.as_mut().set_phone_colors(QString::from(&initial_phone_colors));
-        // On Linux, whether notifications show is asked off this thread:
-        // until it's answered, they're taken to, so no warning flashes up.
-        self.as_mut().set_toasts_enabled(true);
-        self.as_mut().refresh_appearance();
         self.as_mut().refresh_localsend_state();
         let qt = self.qt_thread();
         *CONTROLLER.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner()) = Some(qt.clone());
@@ -1892,9 +1859,7 @@ fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tray::TrayEven
                 core_host::spawn(async move { node.network_changed().await });
             }
         }
-        tray::TrayEvent::AppearanceChanged => {
-            let _ = qt.queue(|object| object.refresh_appearance());
-        }
+        tray::TrayEvent::AppearanceChanged => super::appearance::appearance_changed(),
         #[cfg(target_os = "macos")]
         tray::TrayEvent::IslandPanel => {
             let _ = qt.queue(|object| object.island_panel_toggled());
@@ -2026,39 +1991,6 @@ fn screen_phone(current_device_idx: i32) -> Option<DeviceId> {
     })
 }
 
-/// Bumped per wallpaper refresh, so a slow, older one can't overwrite a
-/// newer result.
-static WALLPAPER_GENERATION: AtomicU64 = AtomicU64::new(0);
-
-/// Works out the wallpaper's colors on a worker thread (decoding a photo
-/// takes a moment) and hands them to QML.
-/// The accent pair QML reads (`AppController.systemAccent`).
-fn accent_json(light: [u8; 3], dark: [u8; 3]) -> String {
-    let hex = |c: [u8; 3]| format!("#{:02X}{:02X}{:02X}", c[0], c[1], c[2]);
-    serde_json::json!({ "light": hex(light), "dark": hex(dark) }).to_string()
-}
-
-fn refresh_wallpaper_colors(qt: CxxQtThread<qobject::AppController>) {
-    let generation = WALLPAPER_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
-    let spawned = std::thread::Builder::new().name("wallpaper-colors".into()).spawn(move || {
-        let seed = platform::wallpaper::seed();
-        tracing::debug!(seed = ?seed.map(|s| format!("#{:06X}", s.as_u32())), "wallpaper colors");
-        let json = seed.map(|seed| crate::palette::scheme_json(seed).to_string());
-        if WALLPAPER_GENERATION.load(Ordering::SeqCst) != generation {
-            return;
-        }
-        let _ = qt.queue(move |object| {
-            // Checked again here: a newer one may have finished in between.
-            if WALLPAPER_GENERATION.load(Ordering::SeqCst) == generation {
-                object.set_wallpaper_colors(QString::from(json.as_deref().unwrap_or_default()));
-            }
-        });
-    });
-    if let Err(e) = spawned {
-        tracing::warn!(error = %e, "can't start reading the wallpaper's colors");
-    }
-}
-
 /// With one phone connected, the tray shows its battery and signal strength.
 fn tray_battery(connected: &[&crate::state::DeviceView]) -> Option<String> {
     match connected {
@@ -2075,76 +2007,6 @@ fn waiting_in_queue(s: &crate::state::AppState) -> usize {
             matches!(i.status, nectarlink_core::QueueStatus::Waiting | nectarlink_core::QueueStatus::Sending)
         })
         .count()
-}
-
-fn phone_colors_json(devices: &[crate::state::DeviceView]) -> String {
-    // One entry per name. When a phone was paired again (reinstalled, reset), an
-    // old entry can share its name: the connected, most recently paired one
-    // speaks for it, so its live colors (wallpaper, or the artwork playing) win.
-    let mut ordered: Vec<&crate::state::DeviceView> = devices.iter().collect();
-    ordered.sort_by_key(|d| (!matches!(d.link, LinkState::Online { .. }), std::cmp::Reverse(d.paired_at)));
-    let mut seen_names = std::collections::HashSet::new();
-    let deduped: Vec<&crate::state::DeviceView> = ordered
-        .into_iter()
-        .filter(|d| {
-            let key = d.info.name.trim().to_lowercase();
-            key.is_empty() || seen_names.insert(key)
-        })
-        .collect();
-    if deduped.is_empty() {
-        return serde_json::json!([{
-            "id": "",
-            "key": "phone",
-            "name": "",
-            "label": tr!("App", "My phone's colors"),
-            "hasAccent": false,
-            "scheme": serde_json::Value::Null,
-        }])
-        .to_string();
-    }
-    let multiple = deduped.len() > 1;
-    let entries: Vec<serde_json::Value> = deduped
-        .into_iter()
-        .map(|d| {
-            let effective_accent = d.info.accent.or_else(|| {
-                devices
-                    .iter()
-                    .filter(|o| matches!(o.link, LinkState::Online { .. }))
-                    .find(|o| {
-                        o.info.name.trim().eq_ignore_ascii_case(d.info.name.trim()) && o.info.accent.is_some()
-                    })
-                    .or_else(|| {
-                        devices.iter().find(|o| {
-                            o.info.name.trim().eq_ignore_ascii_case(d.info.name.trim())
-                                && o.info.accent.is_some()
-                        })
-                    })
-                    .and_then(|o| o.info.accent)
-            });
-            let scheme = effective_accent.map(|argb| {
-                let r = ((argb >> 16) & 0xFF) as u8;
-                let g = ((argb >> 8) & 0xFF) as u8;
-                let b = (argb & 0xFF) as u8;
-                crate::palette::scheme_json(material_colors::color::Rgb::new(r, g, b))
-            });
-            let id_str = d.id.to_string();
-            let key = if multiple { format!("phone:{id_str}") } else { "phone".to_owned() };
-            let label = if multiple {
-                tr!("App", "My phone's colors (%1)", d.info.name)
-            } else {
-                tr!("App", "My phone's colors")
-            };
-            serde_json::json!({
-                "id": id_str,
-                "key": key,
-                "name": d.info.name,
-                "label": label,
-                "hasAccent": scheme.is_some(),
-                "scheme": scheme,
-            })
-        })
-        .collect();
-    serde_json::Value::Array(entries).to_string()
 }
 
 fn ring_device(device: DeviceId, on: bool) {
@@ -2277,7 +2139,6 @@ impl qobject::AppController {
         let (
             status,
             devices,
-            phone_colors,
             ringing,
             ringing_devices,
             online,
@@ -2320,12 +2181,10 @@ impl qobject::AppController {
             let battery = tray_battery(&connected);
             let wake_adapter = s.wake.primary().map(|a| a.label.clone()).unwrap_or_default();
             let wake_state = s.wake.state_str();
-            let phone_colors = phone_colors_json(&s.devices);
             let waiting_count = waiting_in_queue(s);
             (
                 s.core_status(),
                 s.devices.len(),
-                phone_colors,
                 ringing,
                 ringing_devices,
                 connected.len(),
@@ -2372,10 +2231,6 @@ impl qobject::AppController {
         self.as_mut().set_status(QString::from(status_text));
         self.as_mut().set_error(QString::from(&error));
         self.as_mut().set_has_devices(devices > 0);
-        let phone_colors_q = QString::from(&phone_colors);
-        if *self.phone_colors() != phone_colors_q {
-            self.as_mut().set_phone_colors(phone_colors_q);
-        }
         self.as_mut().set_ringing_from(QString::from(&ringing));
         self.as_mut().set_ringing_devices(ringing_devices);
         let (prompt_id, prompt_name) = remote_prompt.unwrap_or_default();
@@ -2488,17 +2343,6 @@ impl qobject::AppController {
             node.refresh_localsend();
         }
         self.as_mut().refresh_localsend_state();
-    }
-
-    fn refresh_appearance(mut self: Pin<&mut Self>) {
-        self.as_mut().set_system_dark(platform::system_dark());
-        self.as_mut().set_system_accent(QString::from(
-            platform::accent_colors().map(|(light, dark)| accent_json(light, dark)).unwrap_or_default(),
-        ));
-        self.as_mut().set_reduce_motion(platform::reduce_motion());
-        self.as_mut().set_power_saver(platform::power_saver());
-        refresh_wallpaper_colors(self.qt_thread());
-        self.refresh_toasts_enabled();
     }
 
     pub fn send_clipboard(&self, device: &QString) {
@@ -2715,22 +2559,6 @@ impl qobject::AppController {
                 self.activate_requested();
             }
         }
-    }
-
-    pub fn refresh_toasts_enabled(mut self: Pin<&mut Self>) {
-        // Also when the window comes back to the front: battery saver may
-        // have changed meanwhile.
-        self.as_mut().set_power_saver(platform::power_saver());
-        #[cfg(target_os = "linux")]
-        {
-            let qt = self.qt_thread();
-            platform::toast::refresh_enabled(move |enabled| {
-                let _ = qt.queue(move |object| object.set_toasts_enabled(enabled));
-            });
-        }
-        #[cfg(not(target_os = "linux"))]
-        self.set_toasts_enabled(platform::toast::enabled());
-        core_host::spawn(core_host::refresh_wake());
     }
 
     pub fn ring(self: Pin<&mut Self>, device: &QString, on: bool) {
@@ -5795,8 +5623,8 @@ fn take_pc_mirror_prompt(id: DeviceId) -> Option<nectarlink_core::MirrorStart> {
 mod tests {
     use super::*;
     use crate::bridge::pins::{
-        bridge_members, camel, fn_body, initialize_sets, json_object_keys, key_sets, owned, parse, shape,
-        sorted, sources,
+        bridge_members, camel, fn_body, initialize_sets, json_object_keys, key_sets, owned, parse, sorted,
+        sources,
     };
 
     #[test]
@@ -5826,41 +5654,6 @@ mod tests {
     fn shelf_times_compare_in_milliseconds() {
         assert_eq!(unix_ms(1_761_800_000), 1_761_800_000_000, "the timeline's seconds");
         assert_eq!(unix_ms(1_761_800_000_123), 1_761_800_000_123, "already milliseconds");
-    }
-
-    #[test]
-    fn phone_colors_come_from_the_connected_phone_when_an_old_pairing_shares_its_name() {
-        let phone = |n: u8, accent: u32, online: bool| crate::state::DeviceView {
-            id: DeviceId([n; 32]),
-            info: nectarlink_core::DeviceInfo {
-                name: "Galaxy".into(),
-                kind: nectarlink_core::DeviceKind::Phone,
-                os: "android".into(),
-                os_ver: "16".into(),
-                model: None,
-                accent: Some(accent),
-                screen: None,
-                install_id: None,
-            },
-            paired_at: i64::from(n),
-            link: if online {
-                LinkState::Online { path: nectarlink_core::ConnectionPath::Lan, rtt_ms: 4 }
-            } else {
-                LinkState::Offline { last_seen: None }
-            },
-            battery: None,
-            power: nectarlink_core::PowerLevel::Basic,
-            reconnect: true,
-            proximity: None,
-        };
-        // The stale pairing is listed first and has its own (old) color.
-        let devices = [phone(1, 0xFF00_00FF, false), phone(2, 0xFFFF_8800, true)];
-        let entries: serde_json::Value = serde_json::from_str(&phone_colors_json(&devices)).unwrap();
-        let entries = entries.as_array().unwrap();
-        assert_eq!(entries.len(), 1, "one entry per name");
-        assert_eq!(entries[0]["id"], DeviceId([2; 32]).to_string(), "the connected phone");
-        let expected = crate::palette::scheme_json(material_colors::color::Rgb::new(0xFF, 0x88, 0x00));
-        assert_eq!(entries[0]["scheme"], serde_json::json!(expected));
     }
 
     #[test]
@@ -6230,13 +6023,6 @@ mod tests {
         "phoneTogglesRevision: i32",
         "ringingFrom: QString",
         "ringingDevices: QStringList",
-        "systemDark: bool",
-        "reduceMotion: bool",
-        "powerSaver: bool",
-        "wallpaperColors: QString",
-        "systemAccent: QString",
-        "phoneColors: QString",
-        "toastsEnabled: bool",
         "version: QString",
         "doctorChecks: QString",
         "doctorBusy: bool",
@@ -6309,8 +6095,9 @@ mod tests {
         let members = bridge_members(&sources(APP_CONTROLLER_SOURCES));
         // 93 before clipboardHistory and commandPaletteResults became the
         // ClipboardHistory and PaletteResults models, 91 before the split
-        // (pins::BEFORE_SPLIT_PROPERTIES). Moved out since: Updater's 8.
-        assert_eq!(APP_CONTROLLER_PROPERTIES.len(), 83);
+        // (pins::BEFORE_SPLIT_PROPERTIES). Moved out since: Updater's 8,
+        // Appearance's 7.
+        assert_eq!(APP_CONTROLLER_PROPERTIES.len(), 76);
         assert_eq!(sorted(members.properties), sorted(owned(APP_CONTROLLER_PROPERTIES)));
     }
 
@@ -6423,7 +6210,6 @@ mod tests {
             "runCommandPalette(&QString)",
             "noteCommandPaletteShown()",
             "filePickerShown(&QString, &QString)",
-            "refreshToastsEnabled()",
             "runDoctor()",
             "doctorFix(&QString)",
             "testConnection()",
@@ -6476,8 +6262,9 @@ mod tests {
             "mediaFlyoutHoverLeft()",
             "islandShowRequested()",
         ];
-        // 140 and 21 before the split. Moved out since: Updater's 5 and 1.
-        assert_eq!((invokables.len(), signals.len()), (135, 20));
+        // 140 and 21 before the split. Moved out since: Updater's 5 and 1,
+        // Appearance's 1.
+        assert_eq!((invokables.len(), signals.len()), (134, 20));
         assert_eq!(sorted(members.invokables), sorted(owned(&invokables)));
         assert_eq!(sorted(members.signals), sorted(owned(&signals)));
     }
@@ -6493,9 +6280,6 @@ mod tests {
             ("device_name", &c.device_name),
             ("device_id", &c.device_id),
             ("ringing_from", &c.ringing_from),
-            ("wallpaper_colors", &c.wallpaper_colors),
-            ("system_accent", &c.system_accent),
-            ("phone_colors", &c.phone_colors),
             ("version", &c.version),
             ("doctor_checks", &c.doctor_checks),
             ("link_test_results", &c.link_test_results),
@@ -6533,10 +6317,6 @@ mod tests {
         for (name, value) in [
             ("has_devices", c.has_devices),
             ("notifications_paused", c.notifications_paused),
-            ("system_dark", c.system_dark),
-            ("reduce_motion", c.reduce_motion),
-            ("power_saver", c.power_saver),
-            ("toasts_enabled", c.toasts_enabled),
             ("doctor_busy", c.doctor_busy),
             ("link_test_busy", c.link_test_busy),
             ("relay_check_busy", c.relay_check_busy),
@@ -6614,8 +6394,6 @@ mod tests {
                 "data_retention_summary",
                 "localsend_peers_json",
                 "shelf_items",
-                "phone_colors",
-                "toasts_enabled",
             ]))
         );
         for (name, value) in [
@@ -6624,136 +6402,9 @@ mod tests {
             ("data_retention_summary", "QString::default()"),
             ("localsend_peers_json", r#"QString::from("[]")"#),
             ("shelf_items", "QString::default()"),
-            ("toasts_enabled", "true"),
         ] {
             assert!(set.iter().any(|(n, v)| n == name && v == value), "{name} starts at {value}: {set:?}");
         }
-    }
-
-    // Settings reads AppController.systemAccent.
-    #[test]
-    fn system_accent_keeps_the_shape_qml_reads() {
-        assert_eq!(
-            parse(&accent_json([0x12, 0x34, 0xAB], [0xCD, 0xEF, 0x01])),
-            serde_json::json!({ "light": "#1234AB", "dark": "#CDEF01" })
-        );
-    }
-
-    // The theme reads AppController.wallpaperColors: a tokens.json seed.
-    #[test]
-    fn wallpaper_colors_keep_the_shape_qml_reads() {
-        let scheme = crate::palette::scheme_json(material_colors::color::Rgb::new(0x33, 0x66, 0x99));
-        let roles = [
-            "primary",
-            "onPrimary",
-            "primaryContainer",
-            "onPrimaryContainer",
-            "secondaryContainer",
-            "onSecondaryContainer",
-            "surface",
-            "surfaceContainerLow",
-            "surfaceContainer",
-            "surfaceContainerHigh",
-            "surfaceContainerHighest",
-            "onSurface",
-            "onSurfaceVariant",
-            "outline",
-            "outlineVariant",
-        ];
-        let palette: serde_json::Map<String, serde_json::Value> =
-            roles.iter().map(|r| ((*r).to_owned(), "string".into())).collect();
-        assert_eq!(
-            shape(&scheme),
-            serde_json::json!({ "seed": "string", "achromatic": "bool", "light": palette, "dark": palette })
-        );
-        assert_eq!(scheme["seed"], "#336699");
-        let hex = |v: &serde_json::Value| {
-            let s = v.as_str().unwrap();
-            s.len() == 7 && s.starts_with('#') && s[1..].chars().all(|c| c.is_ascii_hexdigit())
-        };
-        for side in ["light", "dark"] {
-            for role in roles {
-                assert!(hex(&scheme[side][role]), "{side}.{role}: {}", scheme[side][role]);
-            }
-        }
-    }
-
-    fn phone_view(n: u8, name: &str, accent: Option<u32>, online: bool) -> crate::state::DeviceView {
-        crate::state::DeviceView {
-            id: DeviceId([n; 32]),
-            info: nectarlink_core::DeviceInfo {
-                name: name.into(),
-                kind: nectarlink_core::DeviceKind::Phone,
-                os: "android".into(),
-                os_ver: "16".into(),
-                model: None,
-                accent,
-                screen: None,
-                install_id: None,
-            },
-            paired_at: i64::from(n),
-            link: if online {
-                LinkState::Online { path: nectarlink_core::ConnectionPath::Lan, rtt_ms: 4 }
-            } else {
-                LinkState::Offline { last_seen: None }
-            },
-            battery: None,
-            power: nectarlink_core::PowerLevel::Basic,
-            reconnect: true,
-            proximity: None,
-        }
-    }
-
-    // Settings' color picker reads AppController.phoneColors.
-    #[test]
-    fn phone_colors_keep_the_shape_qml_reads() {
-        assert_eq!(
-            parse(&phone_colors_json(&[])),
-            serde_json::json!([{
-                "id": "",
-                "key": "phone",
-                "name": "",
-                "label": "My phone's colors",
-                "hasAccent": false,
-                "scheme": null,
-            }])
-        );
-        let scheme = crate::palette::scheme_json(material_colors::color::Rgb::new(0xFF, 0x88, 0x00));
-        let one = phone_view(0x31, "Galaxy", Some(0xFFFF_8800), true);
-        assert_eq!(
-            parse(&phone_colors_json(&[one])),
-            serde_json::json!([{
-                "id": DeviceId([0x31; 32]).to_string(),
-                "key": "phone",
-                "name": "Galaxy",
-                "label": "My phone's colors",
-                "hasAccent": true,
-                "scheme": scheme,
-            }])
-        );
-        let (a, b) = (DeviceId([0x32; 32]), DeviceId([0x33; 32]));
-        let two = [phone_view(0x32, "Pixel", Some(0xFFFF_8800), true), phone_view(0x33, "Tab", None, false)];
-        assert_eq!(
-            parse(&phone_colors_json(&two)),
-            serde_json::json!([
-                {
-                    "id": a.to_string(),
-                    "key": format!("phone:{a}"),
-                    "name": "Pixel",
-                    "label": "My phone's colors (Pixel)",
-                    "hasAccent": true,
-                    "scheme": scheme,
-                },
-                {
-                    "id": b.to_string(),
-                    "key": format!("phone:{b}"),
-                    "name": "Tab",
-                    "label": "My phone's colors (Tab)",
-                    "hasAccent": false,
-                    "scheme": null,
-                },
-            ])
-        );
     }
 
     // The Connection Doctor reads AppController.doctorChecks, which

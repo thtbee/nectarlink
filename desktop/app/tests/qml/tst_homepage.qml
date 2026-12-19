@@ -641,7 +641,7 @@ Item {
         // a while after the card shows, so an idle Home stops redrawing.
         function test_the_try_hive_sample_rests_on_an_idle_home() {
             Preferences.hiveInviteDismissed = false
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             try {
                 const page = make()
                 const comb = findChild(page, "hiveSampleComb")
@@ -659,7 +659,7 @@ Item {
                 wait(150)
                 compare(comb.time, held, "and nothing redraws it")
             } finally {
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
                 Preferences.hiveInviteDismissed = true
             }
         }

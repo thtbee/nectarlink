@@ -4541,11 +4541,11 @@ Item {
                             iconPath: Icons.sparkle
                             lightIcon: true
                             title: qsTr("Animated comb")
-                            description: AppController.reduceMotion
+                            description: Appearance.reduceMotion
                                 ? (Qt.platform.os === "windows"
                                     ? qsTr("Still while animations are off in Windows.")
                                     : qsTr("Still while animations are off in system settings."))
-                                : (AppController.powerSaver
+                                : (Appearance.powerSaver
                                     ? qsTr("Still while energy saver is on.")
                                     : qsTr("The honeycomb breathes and pulses."))
                             Toggle {

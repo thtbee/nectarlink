@@ -471,7 +471,7 @@ Item {
 
         // A job with no size to go by sweeps, but only while it can be seen.
         function test_the_sweep_rests_while_the_pane_is_out_of_sight() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             try {
                 PhoneFiles.job = "save"
                 const sweep = find(pane, "filesJobSweep")
@@ -484,7 +484,7 @@ Item {
             } finally {
                 pane.visible = true
                 PhoneFiles.job = ""
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
             }
         }
 

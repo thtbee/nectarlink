@@ -235,7 +235,7 @@ FocusScope {
 
     Component.onCompleted: {
         refreshDeviceToggles()
-        AppController.refreshToastsEnabled()
+        Appearance.refreshToastsEnabled()
     }
 
     Connections {
@@ -244,11 +244,15 @@ FocusScope {
         function onTogglesRevisionChanged() { walkthrough.refreshDeviceToggles() }
         // The switch goes back with the revision; this says why.
         function onDeviceToggleFailed(device, name, reason) { AppController.toast(reason) }
-        function onToastsEnabledChanged() {
+        function onDoctorChecksChanged() {
             if (honeycombStage.honeycombCanvas)
                 honeycombStage.honeycombCanvas.requestPaint()
         }
-        function onDoctorChecksChanged() {
+    }
+
+    Connections {
+        target: Appearance
+        function onToastsEnabledChanged() {
             if (honeycombStage.honeycombCanvas)
                 honeycombStage.honeycombCanvas.requestPaint()
         }

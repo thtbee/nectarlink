@@ -34,7 +34,7 @@ Item {
         when: windowShown
 
         function cleanup() {
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
             AppController.linkTestBusy = false
             idleButton.busy = false
             doctor.close()
@@ -47,14 +47,14 @@ Item {
         }
 
         function test_the_ring_turns() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             const r = ring(spinner)
             const start = r.rotation
             tryVerify(() => r.rotation !== start, 2000, "rotation moves while it runs")
         }
 
         function test_a_busy_buttons_ring_turns() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             const r = ring(busyButton)
             verify(r.visible)
             const start = r.rotation
@@ -62,7 +62,7 @@ Item {
         }
 
         function test_the_doctors_test_button_spins_while_measuring() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             doctor.open()
             const button = findChild(doctor, "testConnection")
             verify(button)
@@ -90,7 +90,7 @@ Item {
         }
 
         function test_reduced_motion_pulses_instead_of_turning() {
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
             const r = ring(spinner)
             const start = r.rotation
             tryVerify(() => r.opacity < 0.9, 2000, "it pulses")

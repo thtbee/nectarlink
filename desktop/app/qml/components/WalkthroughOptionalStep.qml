@@ -57,7 +57,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     text: Qt.platform.os === "osx"
                         ? qsTranslate("WalkthroughPage", "macOS asks the first time NectarLink shows one. Change it any time in System Settings › Notifications.")
-                        : AppController.toastsEnabled
+                        : Appearance.toastsEnabled
                         ? (Qt.platform.os === "linux"
                             ? qsTranslate("WalkthroughPage", "Enabled in desktop notification settings.")
                             : qsTranslate("WalkthroughPage", "Enabled in Windows Settings."))
@@ -77,7 +77,7 @@ ColumnLayout {
                     text: qsTranslate("WalkthroughPage", "Windows Settings")
                     variant: "tonal"
                     size: "sm"
-                    visible: !AppController.toastsEnabled && Qt.platform.os === "windows"
+                    visible: !Appearance.toastsEnabled && Qt.platform.os === "windows"
                     Accessible.name: qsTranslate("WalkthroughPage", "Open Windows notification settings")
                     onClicked: Qt.openUrlExternally("ms-settings:notifications")
                 }
@@ -88,7 +88,7 @@ ColumnLayout {
                     variant: "text"
                     size: "sm"
                     Accessible.name: qsTranslate("WalkthroughPage", "Recheck notification status")
-                    onClicked: AppController.refreshToastsEnabled()
+                    onClicked: Appearance.refreshToastsEnabled()
                 }
             }
         }

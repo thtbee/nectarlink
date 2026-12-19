@@ -259,7 +259,7 @@ Item {
                             anchors.fill: parent
                             corner: parent.radius
                             growIn: false
-                            animate: !Theme.reduceMotion && !AppController.powerSaver
+                            animate: !Theme.reduceMotion && !Appearance.powerSaver
                             paused: !hiveSampleAwake.running || !hiveInvite.windowActive || Theme.softwareRendering
                             cell: 9
                             lineColor: Theme.dark ? Qt.rgba(1.0, 0.73, 0.37, 0.28) : Qt.rgba(0.54, 0.32, 0.0, 0.16)
@@ -2440,7 +2440,7 @@ Item {
                     Rectangle {
                         width: parent.width
                         height: toastsOff.height + 20
-                        visible: !AppController.toastsEnabled && feed.state.state === "available"
+                        visible: !Appearance.toastsEnabled && feed.state.state === "available"
                         radius: Theme.radiusMd
                         color: Theme.graphite ? "transparent" : Theme.surfaceContainerHigh
                         border.width: Theme.graphite ? 1 : 0

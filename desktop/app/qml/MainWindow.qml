@@ -519,7 +519,7 @@ NativeWindow {
         target: window
         function onActiveChanged() {
             if (window.active) {
-                AppController.refreshToastsEnabled()
+                Appearance.refreshToastsEnabled()
                 if (!window.activeFocusItem && window.contentItem)
                     window.contentItem.forceActiveFocus()
             } else {

@@ -150,7 +150,7 @@ Item {
         property bool savedReduceMotion: false
 
         function initTestCase() {
-            savedReduceMotion = AppController.reduceMotion
+            savedReduceMotion = Appearance.reduceMotion
         }
 
         function init() {
@@ -171,7 +171,7 @@ Item {
             scroller.maxAdvance = Infinity
             scroller.maxSpeed = 3000
             scroller.enabled = true
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             root.recording = false
             root.trail = []
             movedSpy.clear()
@@ -187,7 +187,7 @@ Item {
             upScroller.stop()
             marginScroller.stop()
             root.recording = false
-            AppController.reduceMotion = savedReduceMotion
+            Appearance.reduceMotion = savedReduceMotion
         }
 
         function onDevicePixel(y) {
@@ -246,7 +246,7 @@ Item {
         }
 
         function test_reduce_motion_jumps_without_glide() {
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
             verify(scroller.applyWheel(-120, 0))
             verify(!scroller.active, "no animation when reduceMotion is on")
             compare(flick.contentY, 135)
@@ -437,14 +437,14 @@ Item {
         }
 
         function test_inner_area_scrolls_first() {
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
             mouseWheel(inner, 50, 30, 0, -120)
             compare(inner.contentY, innerScroller.notch)
             compare(outer.contentY, 0)
         }
 
         function test_inner_area_at_bottom_hands_page_the_wheel() {
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
             inner.contentY = 300
             mouseWheel(inner, 50, 30, 0, -120)
             compare(inner.contentY, 300)
@@ -452,7 +452,7 @@ Item {
         }
 
         function test_inner_area_at_top_hands_page_the_wheel() {
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
             outer.contentY = 100
             mouseWheel(inner, 50, 50, 0, 120)
             compare(inner.contentY, 0)
@@ -460,7 +460,7 @@ Item {
         }
 
         function test_inner_area_reaching_its_end_then_hands_off() {
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
             inner.contentY = 300 - innerScroller.notch / 2
             mouseWheel(inner, 50, 30, 0, -120)
             compare(inner.contentY, 300, "the inner area reaches its end")

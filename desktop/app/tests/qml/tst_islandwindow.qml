@@ -508,7 +508,7 @@ Item {
             const centerX = island.x
             verify(leftX < centerX)
 
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             try {
                 start("t1", "video.mp4")
                 tryVerify(() => island.visible)
@@ -523,7 +523,7 @@ Item {
                 }
                 compare(pill.width, island.closedPill.width)
             } finally {
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
                 Preferences.nectarIslandPosition = "center"
             }
         }
@@ -531,7 +531,7 @@ Item {
         // Music playing: the bars step on their own 30 fps clock, and the
         // Island has nothing else to repaint for.
         function test_the_equalizer_runs_on_its_own_clock_while_music_plays() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             try {
                 player("phone", "spotify", "Song")
                 island.recomputeMedia()
@@ -548,7 +548,7 @@ Item {
                 wait(120)
                 compare(island.eqTime, held, "paused, the clock rests")
             } finally {
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
             }
         }
 
@@ -575,7 +575,7 @@ Item {
         // While the main window draws, its frames move the clock: the Island
         // doesn't repaint on its own timer as well.
         function test_the_island_leaves_repainting_to_the_main_window_while_it_draws() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             island.mainWindow = fakeMain
             try {
                 start("t1", "video.mp4")
@@ -596,7 +596,7 @@ Item {
                 Preferences.nectarIslandPosition = "center"
                 // The next test starts from a pill at rest.
                 tryCompare(island, "animating", false, 2000)
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
             }
         }
 
@@ -750,7 +750,7 @@ Item {
         }
 
         function test_clicks_follow_the_pill_open_and_closed() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             try {
                 compare(island.inputOpen, false)
                 compare(island.inputRect, island.pillInputRect("center", 400, 104, false))
@@ -765,7 +765,7 @@ Item {
                 compare(island.inputRect, island.pillInputRect("center", 400, 104, false))
             } finally {
                 ring(false)
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
             }
         }
 
@@ -1242,7 +1242,7 @@ Item {
             verify(compact !== null && expanded !== null)
 
             // Under Reduced motion, switching views snaps with no blank frame.
-            compare(AppController.reduceMotion, true)
+            compare(Appearance.reduceMotion, true)
             ring(true)
             compare(expanded.visible, true)
             compare(expanded.opacity, 1)
@@ -1255,7 +1255,7 @@ Item {
             compare(expanded.opacity, 0)
 
             // With motion on, the outgoing view stays visible while fading out.
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             try {
                 waitForRendering(island.contentItem)
                 ring(true)
@@ -1272,7 +1272,7 @@ Item {
                 tryCompare(compact, "opacity", 1, 2000)
                 tryCompare(expanded, "visible", false, 2000)
             } finally {
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
                 ring(false)
                 // The part that takes clicks shrinks a moment after the pill;
                 // the next test starts from the closed pill.
@@ -1281,7 +1281,7 @@ Item {
         }
 
         function test_step_aside_small_change_restarts_repaint_clock_when_motion_is_on() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             try {
                 AppController.islandAwareForTest = true
                 AppController.islandCoverForTest = 0
@@ -1304,7 +1304,7 @@ Item {
                 compare(island.small, false)
                 compare(island.animating, true, "expanding from small restarts repaint clock")
             } finally {
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
             }
         }
 
@@ -1386,7 +1386,7 @@ Item {
 
         function test_rtl_marquee_starts_at_the_right_edge() {
             island.LayoutMirroring.enabled = true
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             try {
                 player("phone", "spotify", "Song ".repeat(30))
                 island.recomputeMedia()
@@ -1396,7 +1396,7 @@ Item {
                 tryVerify(() => title.x + title.width > title.parent.width + 1, 4000)
             } finally {
                 island.LayoutMirroring.enabled = Qt.application.layoutDirection === Qt.RightToLeft
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
             }
         }
 
@@ -1566,7 +1566,7 @@ Item {
         // until the next one.
         function test_briefly_pauses_cover_checks_and_bars_until_the_next_song() {
             AppController.islandAwareForTest = true
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             try {
                 Preferences.nectarIslandShow = "brief"
                 player("phone", "spotify", "Song")
@@ -1583,7 +1583,7 @@ Item {
                 tryVerify(() => AppController.lastIslandCoverArea !== null)
                 tryCompare(island, "eqRunning", true)
             } finally {
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
             }
         }
 
@@ -1826,7 +1826,7 @@ Item {
                 tryCompare(island, "y", expectedY, 1000)
 
                 // Answer the call (flags toggle under step-aside) and displace again with motion on.
-                AppController.reduceMotion = false
+                Appearance.reduceMotion = false
                 PhoneCall.ringing = false
                 island.setX(8)
                 island.setY(Math.round(island.areaH / 3))
@@ -1834,13 +1834,13 @@ Item {
                 tryCompare(island, "y", expectedY, 1000)
 
                 // Position and edge bindings still work after recovery.
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
                 Preferences.nectarIslandPosition = "right"
                 compare(island.x, island.targetX)
                 Preferences.nectarIslandEdge = "bottom"
                 compare(island.y, island.targetY)
             } finally {
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
                 Preferences.nectarIslandPosition = "center"
                 Preferences.nectarIslandEdge = "top"
                 ring(false)

@@ -11,6 +11,8 @@ pub mod agents;
 #[allow(unsafe_code)]
 pub mod app;
 #[allow(unsafe_code)]
+pub mod appearance;
+#[allow(unsafe_code)]
 pub mod calls;
 #[allow(unsafe_code)]
 pub mod chat;

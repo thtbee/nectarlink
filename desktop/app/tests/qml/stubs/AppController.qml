@@ -2,21 +2,13 @@
 pragma Singleton
 import QtQuick
 
-// Stands in for the Rust AppController in QML tests: still, light, no
-// phone or wallpaper colors.
+// Stands in for the Rust AppController in QML tests.
 QtObject {
     property list<string> ringingDevices
-    property bool systemDark: false
-    property bool reduceMotion: true
-    property bool powerSaver: false
-    property string phoneColors: ""
-    property string wallpaperColors: ""
-    property string systemAccent: ""
     property string currentPage: "home"
     property string highlightTarget: ""
     property int capsRevision: 0
     property bool notificationsPaused: false
-    property bool toastsEnabled: true
     property int notificationsBadge: 0
     property string openedGuideDoc: ""
     property var featureStates: ({})

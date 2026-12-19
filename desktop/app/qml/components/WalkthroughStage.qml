@@ -283,7 +283,7 @@ Rectangle {
             } else if (walkthrough.step === 5) {
                 // Step 5: 3 linked check hex cells (Toasts, Startup, Firewall)
                 let checks = [
-                    { x: cx - 72, y: cy, ok: AppController.toastsEnabled },
+                    { x: cx - 72, y: cy, ok: Appearance.toastsEnabled },
                     { x: cx, y: cy, ok: Preferences.startWithWindows },
                     { x: cx + 72, y: cy, ok: walkthrough.doctorAllPassed }
                 ]
