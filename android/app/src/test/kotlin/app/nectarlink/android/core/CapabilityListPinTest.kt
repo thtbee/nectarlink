@@ -6,6 +6,7 @@ import android.app.AppOpsManager
 import android.app.Application
 import android.content.Context
 import android.content.pm.PackageManager
+import android.hardware.biometrics.BiometricManager
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.notifications.PermissionAsks
@@ -67,6 +68,26 @@ class CapabilityListPinTest {
         // dir, which Robolectric has none of until one is added.
         ShadowEnvironment.addExternalDir("emulated-0")
         allFilesAccess(false)
+        writeSettings(false)
+        strongBiometric(false)
+    }
+
+    /** "Modify system settings" (`WRITE_SETTINGS`' app op), which Settings.System.canWrite checks. */
+    private fun writeSettings(on: Boolean) {
+        shadowOf(app.getSystemService(AppOpsManager::class.java)).setMode(
+            "android:write_settings",
+            android.os.Process.myUid(),
+            app.opPackageName,
+            if (on) AppOpsManager.MODE_ALLOWED else AppOpsManager.MODE_IGNORED,
+        )
+    }
+
+    /** A strong biometric enrolled, which unlocking a PC with this phone needs. */
+    private fun strongBiometric(on: Boolean) {
+        val biometrics = shadowOf(app.getSystemService(BiometricManager::class.java))
+        biometrics.setCanAuthenticate(on)
+        // 0 is Authenticators.EMPTY_SET, hidden from apps.
+        biometrics.setAuthenticatorType(if (on) BiometricManager.Authenticators.BIOMETRIC_STRONG else 0)
     }
 
     /** All files access (`MANAGE_EXTERNAL_STORAGE`'s app op), which the shadow allows unless told. */
@@ -184,6 +205,8 @@ class CapabilityListPinTest {
         app.getSharedPreferences("appearance", Context.MODE_PRIVATE).edit()
             .putBoolean("quiet_while_using_pc", true).commit()
         allFilesAccess(true)
+        writeSettings(true)
+        strongBiometric(true)
         fakeHelper()
 
         assertGolden(
@@ -234,6 +257,8 @@ class CapabilityListPinTest {
                 "storage.read",
                 "storage.write",
                 "storage.thumb",
+                "unlock.key",
+                "unlock.linux.key",
                 "beacon.wake",
                 "camera.stream",
                 "camera.capture",
