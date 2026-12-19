@@ -2400,6 +2400,55 @@ async fn a_device_shutting_down_takes_no_new_session() {
     with_timeout("the phone's shutdown", shutdown).await.unwrap();
 }
 
+/// A dial whose connection comes up after the other device has already
+/// connected the other way sends no hello. Greeting would make a second
+/// session, and the tie-break would close one of the two with whatever was
+/// on its way over it. The CLI dispatch tests hit this: a long-lived PC's
+/// dial, still retrying from before, landed on each new short-lived CLI run.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_dial_that_connects_after_the_peer_did_sends_no_hello() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    // The late dial comes from the lower ID: the tie-break keeps its
+    // connection, so a hello from it replaces the session already there.
+    let (mut low, high) =
+        if pc.node.device_id() < phone.node.device_id() { (pc, phone) } else { (phone, pc) };
+    let high_id = high.node.device_id();
+
+    let mut hold = low.node.hold_at("dial.connected");
+    low.node.set_reconnect(high_id, false).unwrap();
+    wait_for(&mut low, "the other device offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == high_id => Some(()),
+        _ => None,
+    })
+    .await;
+    low.node.set_reconnect(high_id, true).unwrap();
+    with_timeout("the late dial to connect", hold.reached()).await;
+    // The other device dials back after its backoff, and gets in first.
+    wait_online(&mut low, high_id).await;
+    let epoch = low.node.session_epoch(&high_id).expect("connected");
+
+    hold.release();
+    // Nothing marks a dial dropped before its hello: a window for a second
+    // session to replace the first, which takes milliseconds.
+    let node = low.node.clone();
+    let replaced = tokio::time::timeout(
+        Duration::from_secs(2),
+        wait_for(&mut low, "a second session", |e| match e {
+            NodeEvent::LinkChanged { device, link: LinkState::Online { .. } }
+                if *device == high_id && node.session_epoch(&high_id) != Some(epoch) =>
+            {
+                Some(())
+            }
+            _ => None,
+        }),
+    )
+    .await;
+    assert!(replaced.is_err(), "the late dial made a second session that replaced the first");
+    assert_eq!(low.node.session_epoch(&high_id), Some(epoch), "the first session stays");
+}
+
 /// USB only is a switch on the phone: its open LAN session closes, the PC's
 /// dials are refused and never show it online, and turning it off lets the
 /// PC reconnect.
