@@ -883,7 +883,7 @@ impl SettingsStore {
     fn read_for_change(&self, dir: &Path) -> (Settings, Option<Settings>) {
         self.merge_reads.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         match Settings::read_disk(dir) {
-            OnDisk::Read(settings) => (settings.clone(), Some(settings)),
+            OnDisk::Read(settings) => ((*settings).clone(), Some(*settings)),
             // Read as the defaults, so a change that leaves them makes no file.
             OnDisk::Missing => (self.last_saved(), Some(Settings::default())),
             OnDisk::Unreadable(e) => {
@@ -3607,7 +3607,7 @@ impl Settings {
     /// A corrupt file is set aside (not deleted) so it can be inspected.
     pub fn load(dir: &Path) -> Settings {
         match Self::read_disk(dir) {
-            OnDisk::Read(settings) => settings,
+            OnDisk::Read(settings) => *settings,
             OnDisk::Missing => Settings::default(),
             OnDisk::Unreadable(e) => {
                 tracing::warn!(error = %e, "can't read settings; using defaults");
@@ -3647,7 +3647,7 @@ impl Settings {
         match serde_json::from_str::<Settings>(&text) {
             Ok(mut settings) => {
                 settings.move_tray_icon_default();
-                OnDisk::Read(settings.sanitized())
+                OnDisk::Read(Box::new(settings.sanitized()))
             }
             Err(e) => {
                 let _ = fs::rename(&path, path.with_extension("json.corrupt"));
@@ -3719,7 +3719,7 @@ impl Settings {
 
 /// What reading the settings file found.
 enum OnDisk {
-    Read(Settings),
+    Read(Box<Settings>),
     Missing,
     /// It couldn't be read, even after a few tries.
     Unreadable(std::io::Error),
