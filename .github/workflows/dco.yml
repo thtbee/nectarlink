@@ -3,7 +3,9 @@ name: DCO
 
 # pull_request_target runs this file and its script as they are on main, so a pull
 # request can't change the check to pass itself. It must never check out or run the
-# pull request's code: it only reads the commits' messages through the API.
+# pull request's code: it fetches the pull request's commits as git objects and only
+# reads their messages. Reading them with git, not the pull request commits API
+# (which stops at 250), checks every commit of a pull request of any size.
 on:
   pull_request_target:
     types: [opened, synchronize, reopened]
@@ -20,14 +22,18 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          fetch-depth: 0
           persist-credentials: false
       - name: Test the check
         run: python3 -m unittest discover -s .github/scripts -p 'test_dco_check.py'
       - name: Every commit is signed off
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          gh api "repos/$REPO/pulls/$PR/commits" --paginate --jq '.[]' > commits.jsonl
-          python3 .github/scripts/dco_check.py < commits.jsonl
+          # Objects only: the working tree stays main's.
+          git fetch --no-tags --quiet origin "$HEAD_SHA"
+          # The base as the event names it and as it is now, so commits from a newer
+          # main merged into the branch aren't counted as the pull request's.
+          python3 .github/scripts/dco_check.py --git "$HEAD_SHA" "$BASE_SHA" "refs/remotes/origin/$BASE_REF"
