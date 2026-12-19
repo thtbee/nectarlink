@@ -41,10 +41,7 @@ fn one_copy_sent_to_several_devices_names_them_all() {
     assert_eq!(merged_device_name(&both, "Pixel", false, 1_002), "Pixel, Galaxy Tab", "each once");
     assert_eq!(merged_device_name(&both, "Desk PC", false, 1_003), "Pixel, Galaxy Tab, Desk PC");
     // A queued send that goes once the device is back, within two minutes.
-    assert_eq!(
-        merged_device_name(&pixel, "Galaxy Tab", false, 1_000 + SAME_SEND_SECS),
-        "Pixel, Galaxy Tab"
-    );
+    assert_eq!(merged_device_name(&pixel, "Galaxy Tab", false, 1_000 + SAME_SEND_SECS), "Pixel, Galaxy Tab");
 }
 
 #[test]
@@ -57,11 +54,7 @@ fn otherwise_a_clip_names_the_device_it_went_to_or_came_from_this_time() {
     );
     assert_eq!(merged_device_name(&pixel, "Galaxy Tab", true, 1_001), "Galaxy Tab", "received");
     let received = ClipboardHistoryEntry { incoming: true, ..sent("Pixel", 1_000) };
-    assert_eq!(
-        merged_device_name(&received, "Galaxy Tab", false, 1_001),
-        "Galaxy Tab",
-        "copied here after"
-    );
+    assert_eq!(merged_device_name(&received, "Galaxy Tab", false, 1_001), "Galaxy Tab", "copied here after");
     assert_eq!(merged_device_name(&sent("", 1_000), "Pixel", false, 1_001), "Pixel");
     assert_eq!(merged_device_name(&pixel, "Galaxy Tab", false, 999), "Galaxy Tab", "the clock went back");
 }
@@ -77,10 +70,7 @@ fn a_copy_sent_to_two_devices_is_kept_once_naming_both() {
     assert!(store.record_image("image/png", &png, "Galaxy Tab", false));
     let list = store.list(None);
     assert_eq!(list.len(), 2);
-    assert!(
-        list.iter().all(|entry| entry.device_name == "Pixel, Galaxy Tab" && !entry.incoming),
-        "{list:?}"
-    );
+    assert!(list.iter().all(|entry| entry.device_name == "Pixel, Galaxy Tab" && !entry.incoming), "{list:?}");
 
     // The same text coming back from a phone says where it came from.
     assert!(store.record_text("copied on this PC", "Pixel", true));
@@ -224,10 +214,8 @@ fn edit_and_clear_recent_preserve_saved_pins() {
     let dir = tempfile::tempdir().unwrap();
     let store = ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
     let (text, _) = store.record_text_with_id("original note", "PC", false).unwrap();
-    let (pinned_image, _) =
-        store.record_image_with_id("image/png", b"pinned image", "PC", false).unwrap();
-    let (recent_image, _) =
-        store.record_image_with_id("image/png", b"recent image", "PC", false).unwrap();
+    let (pinned_image, _) = store.record_image_with_id("image/png", b"pinned image", "PC", false).unwrap();
+    let (recent_image, _) = store.record_image_with_id("image/png", b"recent image", "PC", false).unwrap();
     assert!(store.set_pinned(&text, true));
     assert!(store.set_pinned(&pinned_image, true));
     let oversized = "a".repeat(nectarlink_protocol::messages::CLIP_MAX_BYTES + 1);
@@ -246,8 +234,7 @@ fn edit_and_clear_recent_preserve_saved_pins() {
     assert!(edited.pinned);
     assert_eq!(store.image_bytes(&pinned_image).unwrap().1.as_slice(), b"pinned image");
 
-    let (recorded_again, _) =
-        store.record_image_with_id("image/png", b"recent image", "PC", false).unwrap();
+    let (recorded_again, _) = store.record_image_with_id("image/png", b"recent image", "PC", false).unwrap();
     assert_ne!(recorded_again, recent_image);
     assert!(store.image_bytes(&recorded_again).is_some());
 }
