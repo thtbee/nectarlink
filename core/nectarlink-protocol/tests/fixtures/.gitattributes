@@ -1,0 +1,2 @@
+# Wire bytes: never convert line endings or diff them as text.
+*.bin binary
