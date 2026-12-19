@@ -3,7 +3,7 @@
 use super::*;
 
 /// Allocates a Windows clipboard block, which the caller must hand off or free.
-fn global_block(data: &[u8]) -> windows::core::Result<HGLOBAL> {
+pub(super) fn global_block(data: &[u8]) -> windows::core::Result<HGLOBAL> {
     // SAFETY: we lock the block before copying exactly the allocated length.
     unsafe {
         let block = GlobalAlloc(GMEM_MOVEABLE, data.len())?;
@@ -65,7 +65,7 @@ pub(super) fn format(name: &str) -> u32 {
     unsafe { RegisterClipboardFormatW(&HSTRING::from(name)) }
 }
 
-fn photo_format() -> u32 {
+pub(super) fn photo_format() -> u32 {
     format("NectarLink Photos Copy")
 }
 
