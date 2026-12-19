@@ -232,8 +232,10 @@ pub(crate) fn sample_chat_notifications() -> Vec<Notification> {
     notes
 }
 
-pub(crate) static CONTACTS: std::sync::Mutex<Vec<nectarlink_core::Contact>> = std::sync::Mutex::new(Vec::new());
-pub(crate) static CALL_LOG: std::sync::Mutex<Vec<nectarlink_core::CallLogEntry>> = std::sync::Mutex::new(Vec::new());
+pub(crate) static CONTACTS: std::sync::Mutex<Vec<nectarlink_core::Contact>> =
+    std::sync::Mutex::new(Vec::new());
+pub(crate) static CALL_LOG: std::sync::Mutex<Vec<nectarlink_core::CallLogEntry>> =
+    std::sync::Mutex::new(Vec::new());
 
 pub(crate) fn sample_contacts() {
     use nectarlink_core::{Contact, ContactNumber};
@@ -336,7 +338,8 @@ pub(crate) static CALL_NODE: std::sync::OnceLock<Node> = std::sync::OnceLock::ne
 pub(crate) static CALL_CONTROLS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Sample quick settings for a test phone (`demo` or `--as-phone`).
-pub(crate) static TOGGLES: std::sync::Mutex<Option<nectarlink_core::PhoneToggles>> = std::sync::Mutex::new(None);
+pub(crate) static TOGGLES: std::sync::Mutex<Option<nectarlink_core::PhoneToggles>> =
+    std::sync::Mutex::new(None);
 pub(crate) static TOGGLES_NODE: std::sync::OnceLock<Node> = std::sync::OnceLock::new();
 
 pub(crate) fn sample_toggles() -> nectarlink_core::PhoneToggles {
@@ -364,7 +367,8 @@ pub(crate) struct SampleGalleryItem {
     pub(crate) full_path: PathBuf,
 }
 
-pub(crate) static GALLERY_ALBUMS: std::sync::Mutex<Vec<nectarlink_core::PhotoAlbum>> = std::sync::Mutex::new(Vec::new());
+pub(crate) static GALLERY_ALBUMS: std::sync::Mutex<Vec<nectarlink_core::PhotoAlbum>> =
+    std::sync::Mutex::new(Vec::new());
 pub(crate) static GALLERY_ITEMS: std::sync::Mutex<Vec<SampleGalleryItem>> = std::sync::Mutex::new(Vec::new());
 
 /// Encodes a baseline JFIF JPEG (width and height rounded to multiples of 8)
@@ -742,7 +746,8 @@ pub(crate) fn sample_photos(total_count: usize) {
     ];
 }
 
-pub(crate) static PHONE_STORAGE: std::sync::OnceLock<nectarlink_core::FolderStorage> = std::sync::OnceLock::new();
+pub(crate) static PHONE_STORAGE: std::sync::OnceLock<nectarlink_core::FolderStorage> =
+    std::sync::OnceLock::new();
 
 pub(crate) fn sample_storage_tree(root: &std::path::Path) {
     let is_empty = std::fs::read_dir(root).map(|mut d| d.next().is_none()).unwrap_or(true);
