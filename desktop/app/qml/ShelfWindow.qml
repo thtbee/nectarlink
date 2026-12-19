@@ -285,7 +285,7 @@ Window {
     }
 
     function matches(value) {
-        return String(value || "").toLocaleLowerCase().includes(search.query)
+        return String(value || "").toLocaleLowerCase().includes(pickerAndSearch.search.query)
     }
 
     function clipType(clip) {
@@ -712,8 +712,8 @@ Window {
     onActiveChanged: {
         if (active) {
             // Opened to be used: typing searches straight away.
-            if (!wasActive && !search.activeFocus)
-                search.forceActiveFocus()
+            if (!wasActive && !pickerAndSearch.search.activeFocus)
+                pickerAndSearch.search.forceActiveFocus()
             wasActive = true
             heldAway = false
             keptByDrop = false
@@ -749,8 +749,8 @@ Window {
         sequences: [StandardKey.Find]
         enabled: !deviceMenu.opened && !clipMenu.opened && !sendClipMenu.opened && !editSheet.opened && !clearSheet.opened && !clearMenu.opened
         onActivated: {
-            search.forceActiveFocus()
-            search.selectAll()
+            pickerAndSearch.search.forceActiveFocus()
+            pickerAndSearch.search.selectAll()
         }
     }
 
@@ -1017,8 +1017,12 @@ Window {
                 }
 
 
-                Row {
+                ShelfPickerSearch {
                     id: pickerAndSearch
+                    shelfWin: shelfWin
+                    contentFlick: contentFlick
+                    deviceMenu: deviceMenu
+                    property alias search: search
                     width: parent.width
                     height: 36
                     spacing: 12
@@ -1150,7 +1154,7 @@ Window {
                             visible: shelfWin.filter === "files" && (
                                 (shelfWin.shelfData.latestPhoto && shelfWin.matches(shelfWin.shelfData.latestPhoto.name))
                                 || (shelfWin.shelfData.latestScreenshot && shelfWin.matches(shelfWin.shelfData.latestScreenshot.name))
-                                || search.query.length === 0)
+                                || pickerAndSearch.search.query.length === 0)
 
                             Repeater {
                                 model: [
@@ -1183,7 +1187,7 @@ Window {
                                     property real flickOffsetX: 0
                                     property real flickOffsetY: 0
 
-                                    visible: search.query.length === 0 || (hasItem && shelfWin.matches(itemData.name))
+                                    visible: pickerAndSearch.search.query.length === 0 || (hasItem && shelfWin.matches(itemData.name))
                                     width: Math.floor((cardsColumn.width - 8) / 2)
                                     height: 152
                                     radius: Theme.radiusMd
@@ -1956,7 +1960,7 @@ Window {
                                         anchors.centerIn: parent
                                         role: "caption"
                                         muted: true
-                                        text: search.query.length > 0 ? qsTr("No matching files") : qsTr("No received files yet")
+                                        text: pickerAndSearch.search.query.length > 0 ? qsTr("No matching files") : qsTr("No received files yet")
                                     }
                                 }
 
@@ -2361,8 +2365,11 @@ Window {
                 }
 
                 // ---- Drop Zone / Undo Banner ----
-                Rectangle {
+                ShelfDropBanner {
                     id: dropBanner
+                    shelfWin: shelfWin
+                    shelfDropArea: shelfDropArea
+                    deviceDropZones: deviceDropZones
                     width: parent.width
                     height: visible ? 48 : 0
                     visible: !deviceDropZones.visible && (shelfDropArea.containsDrag || shelfWin.undoPending
@@ -2564,9 +2571,9 @@ Window {
                         break
                     case "edit":
                         shelfWin.promote()
-                        editText.text = clip.text
+                        editSheet.editText.text = clip.text
                         editSheet.open()
-                        editText.forceActiveFocus()
+                        editSheet.editText.forceActiveFocus()
                         break
                     case "up": shelfWin.moveClip(clip.id, -1); break
                     case "down": shelfWin.moveClip(clip.id, 1); break
@@ -2575,8 +2582,10 @@ Window {
                 }
             }
 
-            Sheet {
+            ShelfEditSheet {
                 id: editSheet
+                shelfWin: shelfWin
+                property alias editText: editText
                 Column {
                     width: parent.width
                     spacing: 12
@@ -2636,7 +2645,7 @@ Window {
                 }
             }
 
-            Sheet {
+            ShelfClearSheet {
                 id: clearSheet
                 // Pinned clips stay unless this is ticked (#1303).
                 property bool removePinned: false
