@@ -54,6 +54,8 @@ pub mod phone_picture;
 pub mod photo_backup;
 #[allow(unsafe_code)]
 pub mod photos;
+#[cfg(test)]
+mod pins;
 #[allow(unsafe_code)]
 pub mod prefs;
 #[allow(unsafe_code)]
