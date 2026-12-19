@@ -319,12 +319,31 @@ fn mask_line(line: &str) -> String {
         let times = mask_numbers(&rest[..end]).replace("(p<n> ", "(p95 ");
         return format!("local network, round trip {times}<speed>");
     }
-    let mut line = mask_after(line, "(Lan, ", " ms)");
+    let mut line = mask_allow(line);
+    line = mask_after(&line, "(Lan, ", " ms)");
     line = mask_after(&line, "pts ", " us)");
     // Photo dates in ms, relative to now.
     line = mask_long_numbers(&line);
     // Device IDs not named in the test (52 characters of z-base-32).
     mask_ids(&line)
+}
+
+/// `caps` says who has to allow a feature the phone must allow: this device
+/// (`nectarlink toggle`) until the phone's answer about what it allows
+/// arrives on the connection, then the phone. Whether it has arrived when
+/// `caps` prints is timing, so both read `allow <toggle> <here or on the phone>`.
+fn mask_allow(line: &str) -> String {
+    let Some(at) = line.find("🔒 allow ").map(|i| i + "🔒 allow ".len()) else { return line.to_owned() };
+    let toggle = line[at..].split(' ').next().unwrap_or_default();
+    for said in [
+        format!("{toggle} (nectarlink toggle <device> {toggle} on)"),
+        format!("{toggle} for this PC on the phone"),
+    ] {
+        if let Some(rest) = line[at..].strip_prefix(&said) {
+            return format!("{}{toggle} <here or on the phone>{rest}", &line[..at]);
+        }
+    }
+    line.to_owned()
 }
 
 /// Replaces the number between `prefix` and `suffix` with `<n>`.
@@ -1437,8 +1456,8 @@ Test Phone               Phone      online (Lan, <n> ms)  <phone-id>
 Device
   device.find_phone              ✓ available
   device.battery                 ✓ available
-  device.unlock                  🔒 allow unlock (nectarlink toggle <device> unlock on)
-  device.unlock_from_phone       🔒 allow unlock (nectarlink toggle <device> unlock on)
+  device.unlock                  🔒 allow unlock <here or on the phone>
+  device.unlock_from_phone       🔒 allow unlock <here or on the phone>
   device.pc_actions              🔒 update the app on the PC · ~2 min
   device.pc_hibernate            🔒 update the app on the PC · ~2 min
   device.pc_shutdown             🔒 update the app on the PC · ~2 min
@@ -1462,7 +1481,7 @@ Notifications
 
 Messages
   messages.sms                   ✓ available
-  messages.backup                🔒 allow backup (nectarlink toggle <device> backup on)
+  messages.backup                🔒 allow backup <here or on the phone>
 
 Calls
   calls.alerts                   ✓ available
@@ -1481,8 +1500,8 @@ Files
   files.send                     ✓ available
   files.recent_photos            ✓ available
   files.recordings               ✓ available
-  files.storage                  🔒 allow storage (nectarlink toggle <device> storage on)
-  files.browse_phone             🔒 allow storage (nectarlink toggle <device> storage on)
+  files.storage                  🔒 allow storage <here or on the phone>
+  files.browse_phone             🔒 allow storage <here or on the phone>
 
 Mirroring
   mirroring.view                 🔒 update the app on the phone · ~2 min
