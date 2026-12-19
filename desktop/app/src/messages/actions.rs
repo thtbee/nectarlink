@@ -91,7 +91,11 @@ pub(super) struct MarkedAllRead {
 
 /// Applies a mark-read pass to `s` for the conversations of `scope`: updates `s.seen` for
 /// SMS and zeroes unread counts on the visible chat threads among them.
-pub(super) fn mark_read_in_state(s: &mut State, hidden: &BTreeSet<String>, scope: ReadScope<'_>) -> MarkedAllRead {
+pub(super) fn mark_read_in_state(
+    s: &mut State,
+    hidden: &BTreeSet<String>,
+    scope: ReadScope<'_>,
+) -> MarkedAllRead {
     let mut done = MarkedAllRead::default();
     let scope = match scope {
         ReadScope::Filter(app_filter) => ReadScope::Filter(shown_filter(app_filter.trim(), hidden)),

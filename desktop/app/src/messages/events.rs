@@ -90,7 +90,12 @@ fn open_notification_thread() {
 /// The conversation a notification is from: the one with this title (a
 /// contact's name, or the number the text came from), the one whose latest
 /// text is the notification's when several are, then the most recent.
-pub(super) fn thread_for_notification(threads: &[SmsThread], title: &str, text: &str, when: i64) -> Option<String> {
+pub(super) fn thread_for_notification(
+    threads: &[SmsThread],
+    title: &str,
+    text: &str,
+    when: i64,
+) -> Option<String> {
     let title = title.trim().to_lowercase();
     let number = digits(&title);
     let text = text.trim();
