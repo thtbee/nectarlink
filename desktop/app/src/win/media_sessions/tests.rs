@@ -34,11 +34,7 @@ fn playing(title: &str, timeline: Option<(u64, u64)>, seek: bool) -> MediaPlayer
         playing: true,
         duration: timeline.map(|t| t.0),
         position: timeline.map(|t| t.1),
-        actions: [Some("pause"), seek.then_some("seek")]
-            .into_iter()
-            .flatten()
-            .map(str::to_owned)
-            .collect(),
+        actions: [Some("pause"), seek.then_some("seek")].into_iter().flatten().map(str::to_owned).collect(),
         art_key: None,
         art: None,
     }
