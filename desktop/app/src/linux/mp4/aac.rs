@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::*;
-
 pub(super) struct EncodedAacTrack {
     pub(super) sample_rate: u32,
     pub(super) channels: u8,

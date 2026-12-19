@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::*;
-
 /// Splits an Annex-B byte stream into individual NAL payloads (without start codes).
 pub fn split_annexb(data: &[u8]) -> Vec<&[u8]> {
     let mut starts = Vec::new();
