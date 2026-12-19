@@ -121,11 +121,11 @@ mod pointer;
 mod portal;
 mod uinput;
 
+use super::{dbus_name_has_owner, gamescope, keymap, non_tokio, portal_response, portal_responses};
 pub use keys::*;
 pub use pointer::*;
 pub(crate) use portal::*;
 pub(crate) use uinput::*;
-use super::{dbus_name_has_owner, gamescope, keymap, non_tokio, portal_response, portal_responses};
 
 /// Converts a Unicode character to its X11 keysym (`XK_*` or `0x0100_0000 | codepoint`).
 pub(crate) fn char_to_x11_keysym(ch: char) -> u32 {
