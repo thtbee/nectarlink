@@ -7,7 +7,6 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.database.ContentObserver
 import android.graphics.SurfaceTexture
-import android.media.MediaCodec
 import android.media.MediaFormat
 import android.os.Build
 import android.os.Handler
@@ -176,13 +175,10 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onSubscription
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -919,157 +915,32 @@ internal fun PcMirrorView(
         withContext(Dispatchers.Default) {
             decoderMutex.withLock {
                 ensureActive()
-                var codec: MediaCodec? = null
-                val codecLock = Any()
+                var session: DecoderSession? = null
                 if (!target.begin()) return@withLock
                 try {
-                    val created = createVideoDecoder(mime, preferSoftware = useSoftwareDecoder)
-                    codec = created
-                    ensureActive()
-                    val lowLatencyFormat = MediaFormat.createVideoFormat(mime, width, height).apply {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                            setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
-                        }
-                        setInteger(MediaFormat.KEY_PRIORITY, 0)
-                    }
-                    try {
-                        created.configure(lowLatencyFormat, targetSurface, null, 0)
-                    } catch (_: Throwable) {
-                        ensureActive()
-                        runCatching { created.reset() }
-                        val plainFormat = MediaFormat.createVideoFormat(mime, width, height)
-                        created.configure(plainFormat, targetSurface, null, 0)
-                    }
-                    ensureActive()
-                    created.start()
-
-                    fun queueRaw(bytes: ByteArray, timeUs: Long, flags: Int): Boolean = synchronized(codecLock) {
-                        val inIdx = created.dequeueInputBuffer(10_000L)
-                        if (inIdx < 0) return false
-                        val inBuf = created.getInputBuffer(inIdx)
-                        if (inBuf != null && bytes.size <= inBuf.capacity()) {
-                            inBuf.clear()
-                            inBuf.put(bytes)
-                            created.queueInputBuffer(inIdx, 0, bytes.size, timeUs, flags)
-                            return true
-                        } else {
-                            created.queueInputBuffer(inIdx, 0, 0, 0L, 0)
-                            // Asking for another keyframe wouldn't help: it won't fit either.
-                            if (inBuf != null && outgrown()) throw DecoderOutgrown()
-                            return false
-                        }
-                    }
-
-                    // One for the whole stream: it's only touched under codecLock.
-                    val bufferInfo = MediaCodec.BufferInfo()
-                    fun drainOutputs(renderedLocal: java.util.concurrent.atomic.AtomicBoolean): Boolean {
-                        var newlyRendered = false
-                        synchronized(codecLock) {
-                            while (targetSurface.isValid) {
-                                val outIdx = created.dequeueOutputBuffer(bufferInfo, 0L)
-                                if (outIdx >= 0) {
-                                    created.releaseOutputBuffer(outIdx, true)
-                                    if (renderedLocal.compareAndSet(false, true)) {
-                                        newlyRendered = true
-                                    }
-                                } else if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                                    continue
-                                } else {
-                                    break
-                                }
-                            }
-                        }
-                        return newlyRendered
-                    }
-
-                    fun queuePacket(
-                        packet: Core.PcMirrorPacket,
-                        renderedLocal: java.util.concurrent.atomic.AtomicBoolean,
-                    ): Boolean {
-                        if (packet.keyframe && effectiveCodec == "h264") {
-                            val split = extractH264CodecConfig(packet.data)
-                            if (split != null) {
-                                val (csd, idrSlice) = split
-                                queueRaw(csd, packet.timeUs, MediaCodec.BUFFER_FLAG_CODEC_CONFIG)
-                                drainOutputs(renderedLocal)
-                                if (!queueRaw(idrSlice, packet.timeUs, MediaCodec.BUFFER_FLAG_KEY_FRAME)) {
-                                    core.requestPcMirrorKeyframe(pcId)
-                                }
-                                return drainOutputs(renderedLocal)
-                            }
-                        }
-                        val flags = if (packet.keyframe) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
-                        if (!queueRaw(packet.data, packet.timeUs, flags)) {
-                            core.requestPcMirrorKeyframe(pcId)
-                        }
-                        return drainOutputs(renderedLocal)
-                    }
-
-                    val gateStart = SystemClock.uptimeMillis()
-                    var needKeyframe = since >= 0
-                    var askedKeyframe = false
-                    var lastSeq = 0L
-                    fun admit(packet: Core.PcMirrorPacket): Boolean {
-                        val waited = SystemClock.uptimeMillis() - gateStart
-                        if (!ScreenSwipeMath.freshPacket(packet.configSeq, since, waited, packet.display, wantedDisplay)) {
-                            return false
-                        }
-                        if (needKeyframe) {
-                            if (!packet.keyframe) {
-                                if (!askedKeyframe) {
-                                    askedKeyframe = true
-                                    core.requestPcMirrorKeyframe(pcId)
-                                }
-                                return false
-                            }
-                            needKeyframe = false
-                        }
-                        return true
-                    }
-
-                    suspend fun markRendered() = withContext(Dispatchers.Main) {
-                        hasRenderedFrame = true
-                        renderedGen = gen
-                    }
-
-                    coroutineScope {
-                        val renderedLocal = java.util.concurrent.atomic.AtomicBoolean(false)
-                        // Periodic output drainer so static PC screens render even when no new packet arrives.
-                        val drainJob = launch {
-                            while (isActive && targetSurface.isValid) {
-                                if (drainOutputs(renderedLocal)) markRendered()
-                                delay(12L)
-                            }
-                        }
-
-                        // Keyframe retry watchdog until the first frame is rendered on screen.
-                        val watchdogJob = launch {
-                            delay(1500L)
-                            while (isActive && !renderedLocal.get()) {
-                                core.requestPcMirrorKeyframe(pcId)
-                                delay(1500L)
-                            }
-                        }
-
-                        try {
-                            // The last keyframe first, once subscribed, so none is missed in between.
-                            core.pcMirrorPackets
-                                .onSubscription { core.latestPcMirrorKeyframe(pcId)?.let { emit(it) } }
-                                .collect { packet ->
-                                    if (packet.pcId != pcId || !targetSurface.isValid) return@collect
-                                    // Packets dropped while this fell behind: the next ones lean on
-                                    // them, so wait for a keyframe rather than show a smeared picture.
-                                    if (PcDecoderFeed.missed(lastSeq, packet.seq)) {
-                                        needKeyframe = true
-                                        askedKeyframe = false
-                                    }
-                                    lastSeq = maxOf(lastSeq, packet.seq)
-                                    if (!admit(packet)) return@collect
-                                    if (queuePacket(packet, renderedLocal)) markRendered()
-                                }
-                        } finally {
-                            watchdogJob.cancel()
-                            drainJob.cancel()
+                    val codec = DecoderSession.openCodec(
+                        mime,
+                        width,
+                        height,
+                        targetSurface,
+                        preferSoftware = useSoftwareDecoder,
+                    )
+                    val opened = DecoderSession(
+                        codec = codec,
+                        pcId = pcId,
+                        h264 = effectiveCodec == "h264",
+                        since = since,
+                        wantedDisplay = wantedDisplay,
+                        surfaceValid = { targetSurface.isValid },
+                        outgrown = { outgrown() },
+                        requestKeyframe = { core.requestPcMirrorKeyframe(pcId) },
+                        clock = { SystemClock.uptimeMillis() },
+                    )
+                    session = opened
+                    opened.run(core.pcMirrorPackets, { core.latestPcMirrorKeyframe(pcId) }) {
+                        withContext(Dispatchers.Main) {
+                            hasRenderedFrame = true
+                            renderedGen = gen
                         }
                     }
                 } catch (e: Throwable) {
@@ -1094,10 +965,7 @@ internal fun PcMirrorView(
                         withContext(Dispatchers.Main) { reconnectTick++ }
                     }
                 } finally {
-                    synchronized(codecLock) {
-                        runCatching { codec?.stop() }
-                        runCatching { codec?.release() }
-                    }
+                    session?.close()
                     target.end()
                 }
             }
