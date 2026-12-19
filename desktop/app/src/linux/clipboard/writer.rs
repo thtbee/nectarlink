@@ -192,7 +192,12 @@ pub(super) fn image_offers(png: &[u8], jpeg: Option<&[u8]>) -> Vec<(String, Vec<
 
 /// A text clip as the types other apps ask for, with the same privacy hints as
 /// a write through Qt.
-pub(super) fn text_offers(text: &str, html: Option<&str>, rtf: Option<&str>, private: bool) -> Vec<(String, Vec<u8>)> {
+pub(super) fn text_offers(
+    text: &str,
+    html: Option<&str>,
+    rtf: Option<&str>,
+    private: bool,
+) -> Vec<(String, Vec<u8>)> {
     let mut offers: Vec<(String, Vec<u8>)> = ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"]
         .into_iter()
         .map(|mime| (mime.to_owned(), text.as_bytes().to_vec()))
@@ -216,7 +221,12 @@ pub(super) fn text_offers(text: &str, html: Option<&str>, rtf: Option<&str>, pri
     offers
 }
 
-pub(super) fn pipe_to_cmd_timeout(program: &str, args: &[&str], bytes: &[u8], timeout: Duration) -> std::io::Result<()> {
+pub(super) fn pipe_to_cmd_timeout(
+    program: &str,
+    args: &[&str],
+    bytes: &[u8],
+    timeout: Duration,
+) -> std::io::Result<()> {
     let mut child = Command::new(program)
         .args(args)
         .stdin(Stdio::piped())

@@ -217,8 +217,7 @@ fn file_uri_encoding_and_write_read_files_round_trip() {
     );
     assert_eq!(from_file_uri("# comment line"), None);
 
-    let paths =
-        vec![PathBuf::from("/tmp/nectarlink_a.txt"), PathBuf::from("/tmp/nectarlink dir/b café.png")];
+    let paths = vec![PathBuf::from("/tmp/nectarlink_a.txt"), PathBuf::from("/tmp/nectarlink dir/b café.png")];
     let list = format_uri_list(&paths);
     assert_eq!(parse_uri_list(&list), paths);
 
@@ -235,10 +234,9 @@ fn loop_prevention_fingerprint_deduplicates_writes_and_copies() {
     // Because write() updated LAST_REPORTED, report_if_changed() must not
     // echo "from phone" back to the phone (even with CRLF differences).
     let mut reported = Vec::new();
-    assert!(!report_if_changed(
-        Clip::Text { text: "from phone\r\n".into(), html: None, rtf: None },
-        |c| reported.push(c)
-    ));
+    assert!(!report_if_changed(Clip::Text { text: "from phone\r\n".into(), html: None, rtf: None }, |c| {
+        reported.push(c)
+    }));
     let _ = write("from phone");
     assert!(!report_if_changed(Clip::Text { text: "from phone".into(), html: None, rtf: None }, |c| {
         reported.push(c)
