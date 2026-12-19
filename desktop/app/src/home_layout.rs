@@ -1192,7 +1192,7 @@ impl HomeLayouts {
                     out.layouts.insert(key.clone(), layout);
                 }
                 None => {
-                    match key.parse::<nectarlink_core::DeviceId>() {
+                    match key.parse::<nectarlink_protocol::DeviceId>() {
                         Ok(id) => {
                             tracing::warn!(device = %id.short(), "a saved Home layout can't be read; using the default");
                         }
