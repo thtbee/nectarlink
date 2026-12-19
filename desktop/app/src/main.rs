@@ -448,7 +448,7 @@ fn main() -> ExitCode {
     phone_install::init(&data_dir);
     // Before the core starts: USB debugging is read once, and any leftover
     // photo thumbnails from the last run go while Clear on disconnect is on (#802).
-    let startup_settings = settings::Settings::load(&data_dir);
+    let startup_settings = settings::saved(&data_dir);
     settings::set_usb_debugging(startup_settings.usb_debugging);
     settings::set_clear_photo_thumbnails_on_disconnect(startup_settings.clear_photo_thumbnails_on_disconnect);
     if startup_settings.clear_photo_thumbnails_on_disconnect {
@@ -502,7 +502,7 @@ fn main() -> ExitCode {
     platform::smtc::start(media::on_flyout);
     platform::media_sessions::start(media::local_changed);
     deck::init(&data_dir);
-    let settings = settings::Settings::load(&data_dir);
+    let settings = settings::saved(&data_dir);
     // Speakers muted for a phone when NectarLink last stopped come back (#1082).
     pc_mute::recover();
     pc_mute::set_wanted(settings.mute_while_watched);
