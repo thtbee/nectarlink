@@ -22,7 +22,12 @@ impl Shared {
         self.store.proximity_settings(pc).unwrap_or_default()
     }
 
-    pub(super) fn proximity_entry<'a>(&self, st: &'a mut HubState, pc: DeviceId, now: u64) -> &'a mut PcEntry {
+    pub(super) fn proximity_entry<'a>(
+        &self,
+        st: &'a mut HubState,
+        pc: DeviceId,
+        now: u64,
+    ) -> &'a mut PcEntry {
         st.pcs
             .entry(pc)
             .or_insert_with(|| PcEntry::new(self.store.proximity_settings(&pc).unwrap_or_default(), now))
@@ -418,7 +423,12 @@ pub(super) struct Timers {
 impl Timers {
     /// Adds the PCs whose timer ran out by `now` to `dirty`, arms each PC's
     /// next deadline and returns the earliest.
-    pub(super) fn due(&mut self, pcs: &HashMap<DeviceId, PcEntry>, now: u64, dirty: &mut Vec<DeviceId>) -> Option<u64> {
+    pub(super) fn due(
+        &mut self,
+        pcs: &HashMap<DeviceId, PcEntry>,
+        now: u64,
+        dirty: &mut Vec<DeviceId>,
+    ) -> Option<u64> {
         for (pc, at) in &self.armed {
             if *at <= now && pcs.contains_key(pc) && !dirty.contains(pc) {
                 dirty.push(*pc);
