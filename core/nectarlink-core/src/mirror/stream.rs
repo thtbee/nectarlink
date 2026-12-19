@@ -1,0 +1,434 @@
+// SPDX-License-Identifier: MPL-2.0
+
+use super::*;
+
+/// What a stream's end is logged as: the device it went to and what it
+/// carried. Streams without one end without a line.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct StreamLog {
+    pub(crate) peer: DeviceId,
+    pub(crate) kind: &'static str,
+}
+
+/// A phone's video (or sound) stream to one PC.
+#[derive(Debug)]
+pub struct MirrorStream {
+    pub(super) queue: mpsc::Sender<(PacketKind, u64, Vec<u8>)>,
+    pub(super) closed: Arc<AtomicBool>,
+    /// Wakes the sending task when the stream is closed, so it finishes the
+    /// stream even if no more packets come.
+    pub(super) stop: Arc<tokio::sync::Notify>,
+    /// Why this side closed it, the first reason given.
+    pub(super) ended_here: Arc<Mutex<Option<MirrorEndReason>>>,
+    /// Frames are being dropped until a keyframe.
+    pub(super) resyncing: Mutex<bool>,
+    /// Sound: each packet stands alone, so a dropped one needs no keyframe.
+    pub(super) audio: bool,
+    /// What the link was last measured to carry, in bits per second; 0 for
+    /// nothing new (`link_rate`).
+    pub(super) link_rate: Arc<AtomicU64>,
+}
+
+impl MirrorStream {
+    /// Queues a packet without waiting. A config packet waits for room:
+    /// the PC can't decode without it.
+    pub fn send(&self, kind: PacketKind, time_us: u64, data: Vec<u8>) -> MirrorSend {
+        if self.closed.load(Ordering::Acquire) {
+            return MirrorSend::Closed;
+        }
+        {
+            let resyncing = self.resyncing.lock().unwrap_or_else(|e| e.into_inner());
+            if *resyncing && kind == PacketKind::Frame && !self.audio {
+                return MirrorSend::NeedKeyframe;
+            }
+        }
+        let sent = if kind == PacketKind::Config {
+            self.queue.blocking_send((kind, time_us, data)).map_err(|_| ())
+        } else {
+            self.queue.try_send((kind, time_us, data)).map_err(|e| match e {
+                mpsc::error::TrySendError::Full(_) => (),
+                mpsc::error::TrySendError::Closed(_) => self.closed.store(true, Ordering::Release),
+            })
+        };
+        match sent {
+            Ok(()) => {
+                if kind == PacketKind::Keyframe {
+                    *self.resyncing.lock().unwrap_or_else(|e| e.into_inner()) = false;
+                }
+                MirrorSend::Queued
+            }
+            Err(()) if self.closed.load(Ordering::Acquire) => MirrorSend::Closed,
+            Err(()) if self.audio => MirrorSend::Dropped,
+            Err(()) => {
+                *self.resyncing.lock().unwrap_or_else(|e| e.into_inner()) = true;
+                MirrorSend::NeedKeyframe
+            }
+        }
+    }
+
+    /// Ends the stream (the phone stopped sharing).
+    pub fn close(&self) {
+        self.closed.store(true, Ordering::Release);
+        self.stop.notify_one();
+    }
+
+    /// Ends the stream, saying why for the log. The first reason stays: a
+    /// later one is only the stop that followed it.
+    pub fn close_because(&self, why: MirrorEndReason) {
+        self.ended_here.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert(why);
+        self.close();
+    }
+
+    pub fn is_closed(&self) -> bool {
+        self.closed.load(Ordering::Acquire) || self.queue.is_closed()
+    }
+
+    /// What the link was last measured to carry, in bits per second, once,
+    /// when video got too far ahead of it. Never from a device that doesn't
+    /// report what it receives.
+    pub fn link_rate(&self) -> Option<u64> {
+        Some(self.link_rate.swap(0, Ordering::AcqRel)).filter(|rate| *rate > 0)
+    }
+}
+
+/// Keeps video from getting ahead of what the other side has received, from
+/// its one-byte report per packet. Works at any bitrate and through any queue
+/// on the way, a relay's included, which QUIC's own windows can't see.
+#[derive(Debug, Default)]
+pub(super) struct Pacer {
+    /// Written and not yet reported: when, and how many bytes.
+    pub(super) in_flight: VecDeque<(Instant, usize)>,
+    pub(super) in_flight_bytes: u64,
+    /// Recent times from writing a packet to its report, the shortest first:
+    /// the shortest is close to a round trip with nothing queued.
+    trips: VecDeque<(Instant, Duration)>,
+    /// Too far ahead: writes nothing until all of it has arrived. This is also
+    /// what keeps `trips` honest, as the next packet finds the way clear.
+    draining: Option<Drain>,
+}
+
+/// A wait for what's on its way to arrive, which also measures the link: it's
+/// been busy with these bytes since the first of them was written.
+#[derive(Debug)]
+pub(super) struct Drain {
+    since: Instant,
+    bytes: u64,
+}
+
+impl Pacer {
+    pub(super) fn written(&mut self, now: Instant, bytes: usize) {
+        self.in_flight.push_back((now, bytes));
+        self.in_flight_bytes += bytes as u64;
+    }
+
+    /// `reports` more packets arrived. Returns what the link carries, in bits
+    /// per second, if that ended a wait.
+    pub(super) fn reported(&mut self, now: Instant, reports: usize) -> Option<u64> {
+        for _ in 0..reports {
+            let Some((written, bytes)) = self.in_flight.pop_front() else { break };
+            self.in_flight_bytes -= bytes as u64;
+            let trip = now.saturating_duration_since(written);
+            while self.trips.back().is_some_and(|(_, t)| *t >= trip) {
+                self.trips.pop_back();
+            }
+            self.trips.push_back((now, trip));
+        }
+        while self.trips.len() > 1
+            && self.trips.front().is_some_and(|(at, _)| now.saturating_duration_since(*at) > TRIP_MEMORY)
+        {
+            self.trips.pop_front();
+        }
+        if !self.in_flight.is_empty() {
+            return None;
+        }
+        let drain = self.draining.take()?;
+        // Less a round trip: the last report took that on top of the link's time.
+        let queued = now.saturating_duration_since(drain.since).saturating_sub(self.round_trip());
+        Some(drain.bytes * 8 * 1000 / (queued.as_millis() as u64).max(50))
+    }
+
+    pub(super) fn round_trip(&self) -> Duration {
+        self.trips.front().map_or(Duration::ZERO, |(_, trip)| *trip)
+    }
+
+    /// Whether to hold video back for now. Nothing's known until the first
+    /// report, which arrives within a round trip.
+    pub(super) fn hold(&mut self, now: Instant) -> bool {
+        if self.draining.is_some() {
+            return true;
+        }
+        let Some((oldest, _)) = self.in_flight.front() else { return false };
+        if self.trips.is_empty()
+            || now.saturating_duration_since(*oldest).saturating_sub(self.round_trip()) <= MAX_LAG
+        {
+            return false;
+        }
+        self.draining = Some(Drain { since: *oldest, bytes: self.in_flight_bytes });
+        true
+    }
+
+    /// When the wait for the oldest packet will have gone on too long, for a
+    /// link with nothing coming back to wake the sender.
+    pub(super) fn next_check(&self) -> Option<Instant> {
+        let (oldest, _) = self.in_flight.front()?;
+        (self.draining.is_none() && !self.trips.is_empty()).then(|| *oldest + self.round_trip() + MAX_LAG)
+    }
+}
+
+/// Opens a video stream to a PC that asked for the screen, or (`audio`) a
+/// sound stream to one that asked for the sound too.
+pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, audio: bool) -> Result<MirrorStream> {
+    let allowed = if is_local_desktop(shared) {
+        pc_mirror_allowed(shared, &session.peer)
+            || pc_camera_allowed(shared, &session.peer)
+            || crate::media::watch_open(shared, &session.peer)
+    } else {
+        shared.toggle_on(&session.peer, TOGGLE)
+    };
+    if !allowed {
+        return Err(Error::Denied);
+    }
+    let (mut send, recv) = session.open_bi().await?;
+    let op = if audio { mirror::OP_AUDIO } else { mirror::OP_VIDEO };
+    let header = StreamHeader { svc: mirror::SERVICE.into(), op: op.into(), v: mirror::VERSION };
+    write_frame(&mut send, &Envelope::new(types::STREAM, &header)?.to_cbor()).await?;
+    let paced = !audio && peer_reports(shared, &session.peer);
+    let on_end = if !audio {
+        shared
+            .record_timeline(crate::timeline::NewTimelineEntry {
+                kind: crate::TimelineKind::Session,
+                device_id: session.peer,
+                device_name: shared.peer_name(&session.peer),
+                incoming: false,
+                timestamp: crate::now_unix(),
+                title: "Screen mirroring".into(),
+                detail: String::new(),
+                target: "mirror".into(),
+                size_bytes: 0,
+                duration_secs: 0,
+                ref_id: None,
+            })
+            .map(|id| (shared.clone(), id, std::time::Instant::now()))
+    } else {
+        None
+    };
+    let log = StreamLog { peer: session.peer, kind: if audio { "sound" } else { "screen" } };
+    Ok(MirrorStream::spawn_stream(send, recv, audio, paced, on_end, Some(log)))
+}
+
+/// Removes what a keyframe in `batch` replaces: sending it would only delay the
+/// keyframe, and start another wait. A format change stays, as what follows
+/// is in that format.
+pub(super) fn skip_to_keyframe(batch: &mut Vec<(PacketKind, u64, Vec<u8>)>) {
+    let Some(key) = batch.iter().rposition(|p| p.0 == PacketKind::Keyframe) else { return };
+    let mut index = 0;
+    batch.retain(|p| {
+        index += 1;
+        index > key || p.0 == PacketKind::Config
+    });
+}
+
+/// Whether this device advertises capability `cap`.
+pub(super) fn peer_offers(shared: &Shared, peer: &DeviceId, cap: &str) -> bool {
+    shared.store.peer_has_cap(peer, cap).unwrap_or(false)
+}
+
+/// Whether this device reports video packets as they arrive. Anything else
+/// mustn't be sent reports: it would take them for the end of the stream.
+pub(super) fn peer_reports(shared: &Shared, peer: &DeviceId) -> bool {
+    peer_offers(shared, peer, mirror::PACE)
+}
+
+/// Send priorities: sound before video, as a gap in it is the more
+/// noticeable; both after the control stream (`session::CONTROL_PRIORITY`).
+pub(crate) const VIDEO_PRIORITY: i32 = 1;
+pub(crate) const AUDIO_PRIORITY: i32 = 2;
+
+impl MirrorStream {
+    pub(crate) fn spawn_stream(
+        mut send: SendStream,
+        mut recv: RecvStream,
+        audio: bool,
+        paced: bool,
+        on_end: Option<(Arc<Shared>, i64, std::time::Instant)>,
+        log: Option<StreamLog>,
+    ) -> MirrorStream {
+        // Sound and video go out as soon as they're written; sound first.
+        let _ = send.set_priority(if audio { AUDIO_PRIORITY } else { VIDEO_PRIORITY });
+        let depth = match (audio, paced) {
+            (true, _) => AUDIO_QUEUE,
+            (false, true) => PACED_QUEUE,
+            (false, false) => QUEUE,
+        };
+        let (queue, mut packets) = mpsc::channel::<(PacketKind, u64, Vec<u8>)>(depth);
+        let closed = Arc::new(AtomicBool::new(false));
+        let done = closed.clone();
+        let stop = Arc::new(tokio::sync::Notify::new());
+        let stopped = stop.clone();
+        let link_rate = Arc::new(AtomicU64::new(0));
+        let measured = link_rate.clone();
+        let ended_here = Arc::new(Mutex::new(None));
+        let said_here = ended_here.clone();
+        tokio::spawn(async move {
+            let started = Instant::now();
+            let mut pacer = paced.then(Pacer::default);
+            let mut reports = [0u8; 256];
+            let end = 'stream: loop {
+                let now = Instant::now();
+                let hold = pacer.as_mut().is_some_and(|p| p.hold(now));
+                let check = pacer.as_ref().and_then(Pacer::next_check);
+                let next = tokio::select! {
+                    _ = stopped.notified() => break 'stream SendEnd::Here,
+                    // Each byte is a packet received. The other side stops
+                    // reading (STOP_SENDING) when it's done watching.
+                    read = recv.read(&mut reports) => match read {
+                        Ok(Some(count)) => {
+                            let rate = pacer.as_mut().and_then(|p| p.reported(Instant::now(), count));
+                            if let Some(rate) = rate {
+                                measured.store(rate.max(1), Ordering::Release);
+                            }
+                            continue;
+                        }
+                        Ok(None) => break 'stream SendEnd::ViewerStopped,
+                        Err(e) => break 'stream SendEnd::ViewerLost(e.to_string()),
+                    },
+                    () = tokio::time::sleep_until(check.unwrap_or(now).into()), if check.is_some() => continue,
+                    next = packets.recv(), if !hold => next,
+                };
+                let Some(first) = next else { break SendEnd::Dropped };
+                if done.load(Ordering::Acquire) {
+                    break SendEnd::Here;
+                }
+                let mut batch = vec![first];
+                if pacer.is_some() {
+                    while let Ok(packet) = packets.try_recv() {
+                        batch.push(packet);
+                    }
+                    skip_to_keyframe(&mut batch);
+                }
+                for (kind, time, data) in batch {
+                    let Ok(header) = video_packet_header(kind, time, data.len()) else { continue };
+                    if let Some(pacer) = &mut pacer {
+                        pacer.written(Instant::now(), header.len() + data.len());
+                    }
+                    let written = async {
+                        send.write_all(&header).await?;
+                        send.write_all(&data).await
+                    };
+                    // A write that can't finish means megabytes are already waiting: the
+                    // viewer is gone or the link is hopeless, and a stop mustn't wait on it.
+                    let write_res = tokio::select! {
+                        _ = stopped.notified() => break 'stream SendEnd::Here,
+                        res = tokio::time::timeout(WRITE_TIMEOUT, written) => res,
+                    };
+                    match write_res {
+                        Ok(Ok(())) => {}
+                        Ok(Err(e)) => break 'stream SendEnd::WriteFailed(e.to_string()),
+                        Err(_) => break 'stream SendEnd::WriteTimeout,
+                    }
+                }
+            };
+            done.store(true, Ordering::Release);
+            let _ = send.finish();
+            // Which side ended it and why (#1113): nothing said so before.
+            if let Some(log) = log {
+                let here = *said_here.lock().unwrap_or_else(|e| e.into_inner());
+                let (reason, error) = end.describe(here);
+                tracing::info!(
+                    peer = %log.peer.short(),
+                    kind = log.kind,
+                    reason,
+                    error,
+                    secs = started.elapsed().as_secs(),
+                    "a mirroring stream from here ended"
+                );
+            }
+            if let Some((shared, row_id, started_at)) = on_end {
+                shared.finish_timeline_session(row_id, started_at.elapsed().as_secs().max(1));
+            }
+        });
+        MirrorStream { queue, closed, stop, ended_here, resyncing: Mutex::new(false), audio, link_rate }
+    }
+}
+
+/// How long a write may take before the stream ends: one that can't finish
+/// means megabytes are already waiting.
+const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
+
+impl Shared {
+    /// A new stop signal for the PC's reader of `peer`'s video or sound
+    /// stream (`op`) of a mirroring.
+    pub(super) fn new_mirror_stop(&self, peer: &DeviceId, mirroring: u32, op: &'static str) -> Arc<tokio::sync::Notify> {
+        let signal = Arc::new(tokio::sync::Notify::new());
+        let replaced = self
+            .mirror_stops
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert((*peer, mirroring, op), signal.clone());
+        // A stream this one replaces stops: nothing else could reach it now.
+        if let Some(replaced) = replaced {
+            replaced.notify_one();
+        }
+        signal
+    }
+
+    pub(super) fn clear_mirror_stop(
+        &self,
+        peer: &DeviceId,
+        mirroring: u32,
+        op: &'static str,
+        signal: &Arc<tokio::sync::Notify>,
+    ) -> bool {
+        let mut stops = self.mirror_stops.lock().unwrap_or_else(|e| e.into_inner());
+        if stops.get(&(*peer, mirroring, op)).is_some_and(|cur| Arc::ptr_eq(cur, signal)) {
+            stops.remove(&(*peer, mirroring, op));
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Stops showing (and playing) a mirroring of `peer` here (kept until
+    /// the readers see it).
+    pub(crate) fn stop_showing(&self, peer: &DeviceId, mirroring: u32) {
+        let stops = self.mirror_stops.lock().unwrap_or_else(|e| e.into_inner());
+        for op in [mirror::OP_VIDEO, mirror::OP_AUDIO] {
+            if let Some(signal) = stops.get(&(*peer, mirroring, op)) {
+                signal.notify_one();
+            }
+        }
+    }
+
+    /// Stops showing (and playing) all mirror sessions of `peer` here and
+    /// returns the session IDs that were active.
+    pub(crate) fn stop_showing_all(&self, peer: &DeviceId) -> Vec<u32> {
+        let stops = self.mirror_stops.lock().unwrap_or_else(|e| e.into_inner());
+        let mut sessions = Vec::new();
+        for ((p, mirroring, _), signal) in stops.iter() {
+            if p == peer {
+                signal.notify_one();
+                if !sessions.contains(mirroring) {
+                    sessions.push(*mirroring);
+                }
+            }
+        }
+        sessions
+    }
+
+    pub(crate) fn record_outgoing_mirror_session(&self, peer: DeviceId, session: u32) {
+        self.outgoing_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner()).insert((peer, session));
+    }
+
+    pub(crate) fn remove_outgoing_mirror_session(&self, peer: &DeviceId, session: u32) {
+        self.outgoing_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(&(*peer, session));
+    }
+
+    pub(crate) fn take_outgoing_mirror_sessions(&self, peer: &DeviceId) -> Vec<u32> {
+        let mut set = self.outgoing_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner());
+        let sessions: Vec<u32> = set.iter().filter(|(p, _)| p == peer).map(|(_, s)| *s).collect();
+        for s in &sessions {
+            set.remove(&(*peer, *s));
+        }
+        sessions
+    }
+}
