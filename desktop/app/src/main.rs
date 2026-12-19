@@ -105,7 +105,7 @@ mod pointer_in;
 mod pointer_flow;
 #[cfg(test)]
 mod qml_hints;
-mod qr;
+pub(crate) use nectarlink_desktop_logic::qr;
 mod quit;
 pub(crate) use nectarlink_desktop_logic::quit_watchdog;
 mod recordings;
