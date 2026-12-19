@@ -5738,4 +5738,275 @@ mod tests {
         }
         assert_eq!(sorted_keys(&saved), ALWAYS_SAVED_KEYS);
     }
+
+    #[test]
+    fn a_write_cut_short_after_the_temp_file_keeps_the_old_file() {
+        let dir = tempfile::tempdir().unwrap();
+        Settings::update(dir.path(), |s| s.amoled = true).unwrap();
+        let before = Settings::load(dir.path());
+        // What a crash between writing the temp file and renaming it leaves.
+        let tmp = Settings::path(dir.path()).with_extension("json.tmp");
+        fs::write(&tmp, r#"{ "amoled": fal"#).unwrap();
+        assert_eq!(Settings::load(dir.path()), before);
+        assert!(!dir.path().join("desktop-settings.json.corrupt").exists());
+        Settings::update(dir.path(), |s| s.comb_motion = false).unwrap();
+        let after = Settings::load(dir.path());
+        assert!(after.amoled, "the change before the crash is kept");
+        assert!(!after.comb_motion, "the change after it is saved");
+        assert!(!tmp.exists(), "the next save replaces the leftover");
+    }
+
+    #[test]
+    fn a_failed_write_keeps_the_old_file_and_saves_when_tried_again() {
+        let dir = tempfile::tempdir().unwrap();
+        Settings::update(dir.path(), |s| s.amoled = true).unwrap();
+        // A folder where the temp file goes: the write fails before the
+        // settings file is touched.
+        let tmp = Settings::path(dir.path()).with_extension("json.tmp");
+        fs::create_dir(&tmp).unwrap();
+        assert!(Settings::update(dir.path(), |s| s.comb_motion = false).is_err());
+        let kept = Settings::load(dir.path());
+        assert!(kept.amoled, "the old file is whole");
+        assert!(kept.comb_motion, "the failed change isn't on disk");
+        fs::remove_dir(&tmp).unwrap();
+        Settings::update(dir.path(), |s| s.comb_motion = false).unwrap();
+        let saved = Settings::load(dir.path());
+        assert!(saved.amoled && !saved.comb_motion);
+    }
+
+    /// Sets every runtime value that has no side effect outside this module
+    /// from `s`, as [`Settings::apply_runtime`] does.
+    fn set_runtime_values(s: &Settings) {
+        set_tray_left_click(&s.tray_left_click);
+        set_tray_double_click(&s.tray_double_click);
+        set_tray_middle_click(&s.tray_middle_click);
+        set_tray_middle_double_click(&s.tray_middle_double_click);
+        set_media_tray_left_click(&s.media_tray_left_click);
+        set_media_tray_double_click(&s.media_tray_double_click);
+        set_media_tray_middle_click(&s.media_tray_middle_click);
+        set_media_tray_middle_double_click(&s.media_tray_middle_double_click);
+        set_clipboard_auto_copy_received_files(s.clipboard_auto_copy_received_files);
+        set_open_shared_files(s.open_shared_files);
+        set_enter_sends(s.enter_sends);
+        set_sync_wifi_only(s.sync_wifi_only);
+        set_sync_passwords(s.sync_passwords);
+        set_smaller_copied_photo_png(s.smaller_copied_photo_png);
+        set_clipboard_exclusion_lists(
+            s.clipboard_excluded_apps.clone(),
+            s.clipboard_history_excluded_apps.clone(),
+        );
+        set_keep_popups_paused(s.keep_popups_paused);
+        set_usb_debugging(s.usb_debugging);
+        set_notification_badge_all(s.notification_badge_all);
+        set_mirror_quality(&s.mirror_quality);
+        set_pc_screen_quality(s.pc_screen_resolution, s.pc_screen_fps);
+        set_obs_settings(s.obs_port, s.obs_password.clone());
+        set_nectar_island(s.nectar_island);
+        set_nectar_island_calls(s.nectar_island_calls);
+        set_menu_bar_status(s.menu_bar_status);
+        set_pc_audio_phones(s.pc_audio_phones.clone());
+        set_share_pc_storage(s.share_pc_storage);
+        set_battery_full_threshold(s.battery_full_threshold);
+        set_battery_low_threshold(s.battery_low_threshold);
+        set_phone_sound_buffer_ms(s.phone_sound_buffer_ms);
+        set_keep_screen_off_phones(s.keep_screen_off.clone());
+        set_own_name(s.own_name.clone());
+        set_device_nicknames(s.device_nicknames.clone());
+        set_home_layouts_all(s.home_layouts.clone());
+        set_rail_devices(s.rail_devices.clone());
+        set_rail_pages(s.rail_pages.clone());
+        set_shelf_device(s.shelf_device.clone());
+        set_window_geometry(
+            s.window_screen.clone(),
+            s.window_x,
+            s.window_y,
+            s.window_width,
+            s.window_height,
+            s.window_maximized,
+        );
+        set_ring_sound(s.ring_sound.clone());
+        set_clear_photo_thumbnails_on_disconnect(s.clear_photo_thumbnails_on_disconnect);
+    }
+
+    /// Every runtime value [`set_runtime_values`] sets reads back as `s` has it.
+    fn assert_runtime_values(s: &Settings) {
+        let click = |key: &str| TrayClickAction::parse(key).unwrap();
+        assert_eq!(tray_left_click(), click(&s.tray_left_click));
+        assert_eq!(tray_double_click(), click(&s.tray_double_click));
+        assert_eq!(tray_middle_click(), click(&s.tray_middle_click));
+        assert_eq!(tray_middle_double_click(), click(&s.tray_middle_double_click));
+        assert_eq!(media_tray_left_click(), click(&s.media_tray_left_click));
+        assert_eq!(media_tray_double_click(), click(&s.media_tray_double_click));
+        assert_eq!(media_tray_middle_click(), click(&s.media_tray_middle_click));
+        assert_eq!(media_tray_middle_double_click(), click(&s.media_tray_middle_double_click));
+        assert_eq!(clipboard_auto_copy_received_files(), s.clipboard_auto_copy_received_files);
+        assert_eq!(open_shared_files(), s.open_shared_files);
+        assert_eq!(enter_sends(), s.enter_sends);
+        assert_eq!(sync_wifi_only(), s.sync_wifi_only);
+        assert_eq!(sync_passwords(), s.sync_passwords);
+        assert_eq!(smaller_copied_photo_png(), s.smaller_copied_photo_png);
+        assert_eq!(clipboard_excluded_apps(), s.clipboard_excluded_apps);
+        assert_eq!(clipboard_history_excluded_apps(), s.clipboard_history_excluded_apps);
+        assert_eq!(
+            clipboard_exclusion_lists(),
+            (s.clipboard_excluded_apps.clone(), s.clipboard_history_excluded_apps.clone())
+        );
+        assert_eq!(has_clipboard_excluded_apps(), !s.clipboard_excluded_apps.is_empty());
+        assert_eq!(
+            has_clipboard_exclusion_rules(),
+            !s.clipboard_excluded_apps.is_empty() || !s.clipboard_history_excluded_apps.is_empty()
+        );
+        assert_eq!(keep_popups_paused(), s.keep_popups_paused);
+        assert_eq!(usb_debugging(), s.usb_debugging);
+        assert_eq!(notification_badge_all(), s.notification_badge_all);
+        assert_eq!(mirror_quality(), crate::mirror::Quality::parse(&s.mirror_quality));
+        #[cfg(any(windows, target_os = "linux"))]
+        assert_eq!(pc_screen_quality(), (s.pc_screen_resolution, s.pc_screen_fps));
+        assert_eq!(obs_settings(), (s.obs_port, s.obs_password.clone()));
+        assert_eq!(nectar_island(), s.nectar_island);
+        assert_eq!(nectar_island_calls(), s.nectar_island_calls);
+        assert_eq!(menu_bar_status(), s.menu_bar_status);
+        assert_eq!(pc_audio_phones(), s.pc_audio_phones);
+        assert_eq!(share_pc_storage(), s.share_pc_storage);
+        assert_eq!(battery_full_threshold(), s.battery_full_threshold);
+        assert_eq!(battery_low_threshold(), s.battery_low_threshold);
+        assert_eq!(phone_sound_buffer_ms(), u32::from(s.phone_sound_buffer_ms));
+        assert_eq!(keep_screen_off_phones(), s.keep_screen_off);
+        assert_eq!(own_name(), s.own_name);
+        assert_eq!(device_nicknames(), s.device_nicknames);
+        assert_eq!(home_layouts_all(), s.home_layouts);
+        assert_eq!(rail_devices(), s.rail_devices);
+        assert_eq!(rail_pages(), s.rail_pages);
+        assert_eq!(shelf_device(), s.shelf_device);
+        assert_eq!(
+            window_geometry(),
+            (
+                s.window_screen.clone(),
+                s.window_x,
+                s.window_y,
+                s.window_width,
+                s.window_height,
+                s.window_maximized
+            )
+        );
+        assert_eq!(ring_sound(), s.ring_sound);
+        assert_eq!(clear_photo_thumbnails_on_disconnect(), s.clear_photo_thumbnails_on_disconnect);
+    }
+
+    #[test]
+    fn every_runtime_value_starts_at_the_default_and_reads_back_what_was_set() {
+        // No other test sets these; the ones that do (pinned apps, Beside
+        // this PC, mirror frame rate, the PC pointer) are left out.
+        let defaults = Settings::default();
+        assert_runtime_values(&defaults);
+
+        let chosen = Settings {
+            tray_left_click: "flyout".into(),
+            tray_double_click: "send_files".into(),
+            tray_middle_click: "play_pause".into(),
+            tray_middle_double_click: "toggle_window".into(),
+            media_tray_left_click: "next".into(),
+            media_tray_double_click: "open".into(),
+            media_tray_middle_click: "none".into(),
+            media_tray_middle_double_click: "page:photos".into(),
+            clipboard_auto_copy_received_files: false,
+            open_shared_files: true,
+            enter_sends: true,
+            sync_wifi_only: true,
+            sync_passwords: true,
+            smaller_copied_photo_png: true,
+            clipboard_excluded_apps: vec!["KeePassXC.exe".into()],
+            clipboard_history_excluded_apps: vec!["Signal.exe".into()],
+            keep_popups_paused: true,
+            usb_debugging: false,
+            notification_badge_all: true,
+            mirror_quality: "sharper".into(),
+            pc_screen_resolution: 1080,
+            pc_screen_fps: 60,
+            obs_port: 4460,
+            obs_password: Some("sealed".into()),
+            nectar_island: true,
+            nectar_island_calls: false,
+            menu_bar_status: false,
+            pc_audio_phones: vec!["abc".into()],
+            share_pc_storage: true,
+            battery_full_threshold: 80,
+            battery_low_threshold: 20,
+            phone_sound_buffer_ms: 100,
+            keep_screen_off: vec!["abc".into()],
+            own_name: "Desk".into(),
+            device_nicknames: std::collections::HashMap::from([("abc".to_owned(), "Work phone".to_owned())]),
+            home_layouts: {
+                let catalog = crate::home_layout::Catalog::phone();
+                let mut layouts = crate::home_layout::HomeLayouts::default();
+                let hidden = catalog
+                    .default
+                    .apply(&crate::home_layout::Op::Hide { card: "chat".into() }, &catalog)
+                    .unwrap();
+                layouts.set("abc", hidden);
+                layouts
+            },
+            rail_devices: vec!["def".into(), "abc".into()],
+            rail_pages: vec![
+                "messages".into(),
+                "notifications".into(),
+                "calls".into(),
+                "photos".into(),
+                "apps".into(),
+                "deck".into(),
+                "guide".into(),
+            ],
+            shelf_device: Some("ybndrfg8".into()),
+            window_screen: Some("DP-1".into()),
+            window_x: Some(180),
+            window_y: Some(120),
+            window_width: 1400,
+            window_height: 900,
+            window_maximized: true,
+            ring_sound: Some(PathBuf::from("bell.ogg")),
+            clear_photo_thumbnails_on_disconnect: true,
+            ..Settings::default()
+        };
+        set_runtime_values(&chosen);
+        assert_runtime_values(&chosen);
+
+        // The setters tidy what they're given, as loading a file does.
+        let generation = clipboard_excluded_generation();
+        set_clipboard_exclusion_lists(vec!["KeePassXC.exe".into()], vec!["Signal.exe".into()]);
+        assert_eq!(clipboard_excluded_generation(), generation, "the same lists aren't a change");
+        set_clipboard_exclusion_lists(vec![r"C:\Apps\KeePassXC.exe".into(), "keepassxc.EXE".into()], vec![]);
+        assert_eq!(clipboard_excluded_apps(), ["KeePassXC.exe"]);
+        assert!(clipboard_history_excluded_apps().is_empty());
+        assert!(clipboard_excluded_generation() > generation);
+        set_battery_full_threshold(10);
+        set_battery_low_threshold(90);
+        set_phone_sound_buffer_ms(5000);
+        assert_eq!(
+            (battery_full_threshold(), battery_low_threshold(), phone_sound_buffer_ms()),
+            (50, 50, 500)
+        );
+        set_pc_screen_quality(999, 999);
+        #[cfg(any(windows, target_os = "linux"))]
+        assert_eq!(pc_screen_quality(), (0, 0));
+        set_rail_devices(vec!["not an id!".into(), "abc".into(), "abc".into()]);
+        assert_eq!(rail_devices(), ["abc"]);
+        assert!(unpin_rail_device("abc"));
+        assert!(!unpin_rail_device("abc"));
+        assert!(rail_devices().is_empty());
+        set_rail_pages(DEFAULT_RAIL_PAGES.iter().map(|&p| p.to_owned()).collect());
+        assert!(rail_pages().is_empty(), "the default order is kept as empty");
+        set_shelf_device(Some(" not an id ".into()));
+        assert_eq!(shelf_device(), None);
+        set_window_geometry(Some("  ".into()), Some(5), None, 1, 99_999, false);
+        assert_eq!(window_geometry(), (None, None, None, MIN_WINDOW_WIDTH, MAX_WINDOW_HEIGHT, false));
+        set_nickname("abc", Some("  Desk phone ".into()));
+        assert_eq!(nickname_for("abc").as_deref(), Some("Desk phone"));
+        set_nickname("abc", Some("   ".into()));
+        assert_eq!(nickname_for("abc"), None);
+        with_home_layouts(|all| all.set("def", crate::home_layout::Catalog::phone().default.clone()));
+        assert!(!home_layouts_all().is_empty());
+
+        set_runtime_values(&defaults);
+        assert_runtime_values(&defaults);
+    }
 }
