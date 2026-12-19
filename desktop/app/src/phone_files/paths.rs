@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::*;
-
 // ---- Paths typed in the path bar ----
 
 /// What phones call their storage's root, as a path starts with it.

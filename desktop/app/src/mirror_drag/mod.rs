@@ -173,7 +173,7 @@ mod tray;
 mod view;
 
 pub use jobs::*;
-pub use state::*;
+use state::*;
 pub use tray::*;
 pub use view::*;
 

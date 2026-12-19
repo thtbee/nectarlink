@@ -284,12 +284,12 @@ mod snapshot;
 mod timelines;
 
 use super::{audio, image, player_window, smtc};
-pub use art::*;
+use art::*;
 pub use control::*;
-pub use names::*;
+use names::*;
 pub use open::*;
-pub use snapshot::*;
-pub use timelines::*;
+use snapshot::*;
+use timelines::*;
 
 #[cfg(test)]
 mod tests;

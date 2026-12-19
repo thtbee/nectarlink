@@ -103,8 +103,8 @@ mod session;
 mod setup;
 
 pub use account::*;
-pub use first_unlock::*;
-pub use machine_key::*;
+use first_unlock::*;
+use machine_key::*;
 pub use pipe::*;
 pub use session::*;
 pub use setup::*;

@@ -9,19 +9,19 @@ pub(super) struct PageState {
     pub(super) device: Option<DeviceId>,
     pub(super) log_status: Status,
     pub(super) log: Vec<CallLogEntry>,
-    more_log: bool,
-    loading_older: bool,
+    pub(super) more_log: bool,
+    pub(super) loading_older: bool,
     pub(super) contacts_status: Status,
     pub(super) contacts: Vec<Contact>,
-    dialing: bool,
+    pub(super) dialing: bool,
     /// The phone's SIMs, to pick which one calls (#112).
     pub(super) sims: CallSims,
     /// Caller photos saved, by call log entry ID.
-    log_photos: HashMap<String, PathBuf>,
+    pub(super) log_photos: HashMap<String, PathBuf>,
     /// Contact photos saved, by contact ID.
-    contact_photos: HashMap<String, PathBuf>,
+    pub(super) contact_photos: HashMap<String, PathBuf>,
     /// Bumped when the phone changes, so late answers are dropped.
-    generation: u64,
+    pub(super) generation: u64,
 }
 
 static PAGE: Mutex<Option<PageState>> = Mutex::new(None);
