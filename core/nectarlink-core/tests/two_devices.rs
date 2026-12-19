@@ -182,6 +182,7 @@ impl Platform for RecordingPlatform {
     fn dismiss_notification(&self, key: &str) -> Result<(), NotificationError> {
         let ms = self.dismiss_ms.load(std::sync::atomic::Ordering::SeqCst);
         if ms > 0 {
+            // Latency a test injects on purpose.
             std::thread::sleep(Duration::from_millis(ms));
         }
         self.dismissed.lock().unwrap().push(key.to_owned());
@@ -448,6 +449,7 @@ impl Platform for RecordingPlatform {
     fn pointer_leave(&self, _peer: &nectarlink_core::DeviceId) {
         let delay = self.pointer_leave_delay_ms.load(std::sync::atomic::Ordering::Relaxed);
         if delay > 0 {
+            // Latency a test injects on purpose.
             std::thread::sleep(Duration::from_millis(delay));
         }
         self.mirror_asks.lock().unwrap().push("pointer out".into());
@@ -1102,6 +1104,7 @@ impl Platform for RecordingPlatform {
     fn proximity_allow_once(&self, _pc: &nectarlink_core::DeviceId, _pc_name: &str, what: &str) -> bool {
         self.proximity_asks.lock().unwrap().push(what.to_owned());
         let answer_ms = self.proximity_answer_ms.load(std::sync::atomic::Ordering::SeqCst);
+        // Latency a test injects on purpose: the user taking a while to answer.
         std::thread::sleep(std::time::Duration::from_millis(answer_ms));
         self.proximity_allow.load(std::sync::atomic::Ordering::SeqCst)
     }
@@ -1554,6 +1557,7 @@ async fn a_quiet_session_sends_no_pings_after_the_first() {
     pair_qr(&mut pc, &mut phone).await;
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
 
+    // A real quiet window, longer than the 15 s heartbeat: a ping would have gone out by now.
     tokio::time::sleep(Duration::from_secs(21)).await;
 
     // Still the same live session (a count needs one), with at most one
@@ -2229,6 +2233,7 @@ async fn stop_reconnecting_keeps_a_device_disconnected_until_turned_back_on() {
     .await;
     while pc.events.try_recv().is_ok() {}
     // The phone refuses each dial from then on.
+    // A window of refused dials: no event marks each one.
     tokio::time::sleep(Duration::from_secs(5)).await;
     assert!(offline(&pc) && offline(&phone), "still disconnected while the PC keeps dialing");
     never_online(&mut pc, phone_id);
@@ -2246,6 +2251,7 @@ async fn stop_reconnecting_keeps_a_device_disconnected_until_turned_back_on() {
     drop(old_node);
     let mut phone = start_in(dir, "Pixel", DeviceKind::Phone).await;
     assert!(!phone.node.paired_devices().unwrap()[0].reconnect, "the setting survives a restart");
+    // A window of dials after the restart: no event marks a refused one.
     tokio::time::sleep(Duration::from_secs(4)).await;
     assert!(offline(&pc) && offline(&phone), "still disconnected after the restart");
     never_online(&mut pc, phone_id);
@@ -2291,6 +2297,7 @@ async fn usb_only_closes_a_lan_session_refuses_new_ones_and_lets_the_pc_back_whe
     }
 
     // The PC dials again with its backoff (1 s, then 2 s); the phone refuses.
+    // A window of refused dials: no event marks each one.
     tokio::time::sleep(Duration::from_secs(5)).await;
     assert!(offline(&pc) && offline(&phone), "still disconnected while USB only is on");
     never_online(&mut pc, phone_id);
@@ -2503,6 +2510,7 @@ async fn mirror_open_waits_for_a_connection_that_is_coming_back() {
     drop(old_pc);
     let (opened, _pc) =
         tokio::join!(with_timeout("open while reconnecting", phone.node.mirror_open(pc_id)), async {
+            // The PC comes back while the phone is already waiting for it.
             tokio::time::sleep(Duration::from_millis(500)).await;
             let pc = start_in(dir, "Desktop", DeviceKind::Desktop).await;
             let mut caps = vec!["media.control".to_owned()];
@@ -4176,6 +4184,7 @@ async fn a_pcs_mouse_goes_over_to_another_pc_with_remote_input_on() {
     .await;
     // A move sent anyway lands while it's still off, and goes nowhere.
     let _ = left.node.pointer_move(right_id, PointerMove { dx: 5, dy: 0, buttons: 0, wheel: 0 }).await;
+    // Nothing to wait on for a move that goes nowhere: give it time to land.
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
     assert!(right.platform.mirror_asks.lock().unwrap().is_empty());
 
@@ -5928,6 +5937,7 @@ async fn remote_input_needs_toggle_and_delivers_motion_keys_and_slides() {
         Err(Error::Denied)
     ));
     phone.node.remote_move(pc_id, 10.0, 20.0).await.unwrap();
+    // Nothing to wait on for input that is dropped: give it time to land.
     tokio::time::sleep(Duration::from_millis(50)).await;
     assert!(pc.platform.remote_inputs.lock().unwrap().is_empty(), "nothing injected while toggle is off");
 
@@ -6831,6 +6841,7 @@ async fn a_forget_that_wasnt_sent_doesnt_undo_a_new_enrollment() {
     rejoin(&mut pc, &mut phone).await;
     let got = unlock_when_local(&pc, phone_id).await.unwrap();
     assert_eq!(got.expose(), b"pw");
+    // Nothing to wait on for a forget that must not come: give it time to.
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert!(
         !phone.platform.unlock_forgotten.lock().unwrap().iter().any(|(pc, _)| *pc == pc_id),
@@ -6912,6 +6923,7 @@ async fn unlocking_turned_off_and_straight_back_on_owes_nothing() {
     assert!(pc.node.unlock_users(phone_id).unwrap().is_empty());
     rejoin(&mut pc, &mut phone).await;
     unlock_enroll(&pc, phone_id).await;
+    // Nothing to wait on for a forget that must not come: give it time to.
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert_eq!(pc.node.unlock_users(phone_id).unwrap().len(), 1, "the phone sent no forget");
     assert_eq!(phone.platform.unlock_forgotten.lock().unwrap().len(), forgotten, "the PC sent no forget");
@@ -6958,6 +6970,8 @@ async fn an_owed_forget_stays_until_delivered_and_isnt_brought_back() {
     assert_eq!(pc.node.debug_unlock_forgets_owed(&phone_id), owed_1000, "kept while on its way");
     part(&mut pc, &mut phone).await;
     resume.send(()).unwrap();
+    // The stalled removal finishes after the connection dropped; nothing marks
+    // that on the PC, so give it time to (wrongly) clear what is owed.
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert_eq!(pc.node.debug_unlock_forgets_owed(&phone_id), owed_1000, "kept when it didn't get through");
 
@@ -6976,6 +6990,8 @@ async fn an_owed_forget_stays_until_delivered_and_isnt_brought_back() {
     assert!(pc.node.debug_unlock_forgets_owed(&phone_id).is_empty());
     part(&mut pc, &mut phone).await;
     resume.send(()).unwrap();
+    // The stalled removal finishes after the connection dropped; nothing marks
+    // that on the PC, so give it time to (wrongly) bring the forget back.
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert!(pc.node.debug_unlock_forgets_owed(&phone_id).is_empty(), "not brought back");
 }
@@ -7791,6 +7807,8 @@ async fn phone_storage_lists_reads_ranges_writes_resumes_mutates_and_enforces_se
     assert!(!storage_root.path().join("Documents/upload.bin").exists());
 
     // Wait briefly for the phone to flush the partial staging file, then resume with the same ID.
+    // A real race: a second write of the same file is refused while the first
+    // still holds its staging file, and nothing marks when it lets go.
     tokio::time::sleep(Duration::from_millis(100)).await;
     let done = with_timeout(
         "resumed write",
@@ -7828,6 +7846,7 @@ async fn phone_storage_lists_reads_ranges_writes_resumes_mutates_and_enforces_se
             Some(80 * 1024),
         )
         .await;
+    // So the rewritten file gets a later modification time than the first offer.
     tokio::time::sleep(Duration::from_millis(50)).await;
     std::fs::write(&changed_file, &payload_v2).unwrap();
     with_timeout(
@@ -9526,6 +9545,7 @@ async fn localsend_coexists_when_port_is_already_bound() {
     let dir = tempfile::tempdir().unwrap();
     let dev = start_localsend_in(dir, "PC", DeviceKind::Desktop, Some(port)).await;
     dev.node.set_localsend_enabled(true).unwrap();
+    // Nothing marks a server that stayed off: give the start time to (wrongly) bind.
     tokio::time::sleep(Duration::from_millis(150)).await;
 
     assert!(dev.node.localsend_enabled());
@@ -10121,6 +10141,7 @@ async fn a_resume_that_overtakes_its_pause_still_resumes() {
 
     // In arrival order at the PC: the resume, then the pause.
     phone.node.resume_transfer(&id);
+    // Apart, so the two reach the PC in that order.
     tokio::time::sleep(Duration::from_millis(50)).await;
     phone.node.pause_transfer(&id);
 
@@ -10152,6 +10173,7 @@ async fn an_incoming_row_ends_on_cancel_once_the_sender_is_gone() {
     pc.node.shutdown().await;
     drop(pc);
     phone.node.resume_transfer(&paused);
+    // The resume goes out to a sender that is gone and gets no answer.
     tokio::time::sleep(Duration::from_millis(300)).await;
     phone.node.cancel_transfer(&paused);
     wait_transfer(&mut phone, &paused, "cancelled from pause", |t| {
@@ -10950,6 +10972,7 @@ async fn a_phone_views_the_pcs_webcam_only_from_a_pc_that_offers_it() {
 
     // The screen's permission turned off leaves the webcam view running.
     pc.node.set_device_toggle(phone_id, PC_MIRROR_TOGGLE, false).unwrap();
+    // Nothing to wait on for a stop that must not come: give it time to.
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert_eq!(*pc.platform.mirror_asks.lock().unwrap(), ["start 1280"]);
 
@@ -11331,6 +11354,7 @@ async fn phone_stylus_reaches_a_pc_that_takes_its_pen() {
 
     // A phone with a stylus says so with a pen away: that asks nothing.
     phone.node.mirror_pen(pc_id, &[pen_at(0.05, PenContact::Away)]).unwrap();
+    // Nothing to wait on for a prompt that must not come: give it time to.
     tokio::time::sleep(Duration::from_millis(300)).await;
     while let Ok(event) = pc.events.try_recv() {
         assert!(
@@ -11404,6 +11428,7 @@ async fn a_pc_takes_no_pen_from_a_phone_it_doesnt_share_its_screen_with() {
             &[PenSample { contact: PenContact::Away, pressure: 0.0, time_us: 2_000, ..touching }],
         )
         .unwrap();
+    // Nothing to wait on for a pen that must not draw: give it time to.
     tokio::time::sleep(Duration::from_millis(400)).await;
 
     assert!(pc.platform.pen.lock().unwrap().is_empty(), "nothing drawn");
@@ -11876,6 +11901,7 @@ async fn queue_offline_no_busy_loop_timeline_only_on_delivery_and_clear_history_
 
     // 2. Setting a past next_retry_ms on a waiting item for an offline peer must NOT cause a 50ms busy loop.
     assert!(pc.node.debug_set_queue_retry_ms(&file_id, 1, 1_000).unwrap());
+    // A measuring window: how often the coordinator wakes while the peer is away.
     tokio::time::sleep(Duration::from_millis(60)).await;
     let ticks_start = pc.node.queue_coordinator_ticks();
     tokio::time::sleep(Duration::from_millis(450)).await;
@@ -12600,6 +12626,7 @@ async fn a_pc_without_mic_listen_refuses_a_phones_microphone() {
     let config = MirrorAudioConfig { codec: nectarlink_core::MIRROR_PCM.into(), rate: 48_000, channels: 1 };
     let sender = stream.clone();
     tokio::task::spawn_blocking(move || sender.send(PacketKind::Config, 0, config.to_cbor())).await.unwrap();
+    // Nothing to wait on for sound that must not play: give it time to.
     tokio::time::sleep(Duration::from_millis(500)).await;
     assert!(pc.platform.mic.got.lock().unwrap().is_empty());
     pc.node.shutdown().await;
@@ -13267,11 +13294,13 @@ async fn spoofed_usb_hello_is_not_trusted_without_matching_quic_identity() {
         let (mut s, _) = fake_listener.accept().await.unwrap();
         read_usb_hello(&mut s).await;
         send_usb_hello(&mut s, &phone_id, "Spoofed Phone").await;
+        // Holds the fake tunnel open while the PC looks at it.
         tokio::time::sleep(Duration::from_secs(2)).await;
     });
     let claimed = pc.node.connect_usb_tunnel(fake_addr, None).await.unwrap();
     assert_eq!(claimed, phone_id);
 
+    // Nothing to wait on for a link that must not change: give it time to.
     tokio::time::sleep(Duration::from_millis(400)).await;
 
     // Neither side trusts the unauthenticated UsbHello: links stay on Lan and fake_id is not discovered.
