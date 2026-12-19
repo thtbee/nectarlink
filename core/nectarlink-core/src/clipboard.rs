@@ -14,6 +14,8 @@ use nectarlink_protocol::{
 
 use crate::{Error, Result, error::net, events::NodeEvent, node::Shared, session::Session};
 
+mod payload;
+
 /// How long an image may take to arrive, or to be answered: generous, for
 /// a large screenshot on a slow link.
 const IMAGE_TIMEOUT: Duration = Duration::from_secs(60);
@@ -212,16 +214,10 @@ async fn take_image(
     if !accepts(shared, &peer) {
         return Err((ErrorCode::Denied, "the clipboard is off for this device"));
     }
-    let size = usize::try_from(image.size).map_err(|_| (ErrorCode::BadMessage, "invalid image"))?;
-    let mut bytes = Vec::with_capacity(size.min(64 * 1024));
-    let mut buf = vec![0u8; 64 * 1024];
-    while bytes.len() < size {
-        let want = (size - bytes.len()).min(buf.len());
-        match recv.read(&mut buf[..want]).await {
-            Ok(Some(n)) if n > 0 => bytes.extend_from_slice(&buf[..n]),
-            _ => return Err((ErrorCode::BadMessage, "the image ended early")),
-        }
-    }
+    let bytes = payload::read(recv, image.size).await.map_err(|refused| match refused {
+        payload::Refused::Size => (ErrorCode::BadMessage, "invalid image"),
+        payload::Refused::EndedEarly => (ErrorCode::BadMessage, "the image ended early"),
+    })?;
     let platform = shared.platform.clone();
     let mime = image.mime;
     let no_history = image.no_history;
