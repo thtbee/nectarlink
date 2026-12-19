@@ -950,7 +950,8 @@ impl SettingsStore {
     /// After changes taken with [`Self::take_pending`] were saved, or failed
     /// to: saved, the callback that follows them is due; failed, they wait
     /// again, before any handed over since, and are tried again later.
-    /// Called without the save lock.
+    /// Called under the save lock, by the save that took them: the changes
+    /// in flight and the busy mark are only ever another save's after it.
     fn finish(self: &std::sync::Arc<Self>, pending: Patch, notify: bool, saved: bool) {
         let mut writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
         writer.busy = false;
@@ -996,11 +997,11 @@ impl SettingsStore {
             self.pause_at(Pause::WriterTookChanges);
             self.commit_locked(dir, &pending, |_| {})
         };
-        drop(guard);
         if let Err(e) = &result {
             tracing::warn!(error = %e, "can't save settings; trying again");
         }
         self.finish(pending, notify, result.is_ok());
+        drop(guard);
     }
 
     /// Runs the after-save callback if it's due, on this thread.
@@ -3728,10 +3729,12 @@ impl Settings {
         if store.keeps(dir) {
             let (pending, notify) = store.take_pending();
             let result = store.commit_locked(dir, &pending, change);
-            drop(guard);
             #[cfg(test)]
             store.pause_at(Pause::UpdateSaved);
+            // Still under the save lock: the writer can't take changes, and
+            // have them marked done here, before this save is accounted for.
             store.finish(pending, notify, result.is_ok());
+            drop(guard);
             return result;
         }
         let mut settings = Settings::load(dir);
