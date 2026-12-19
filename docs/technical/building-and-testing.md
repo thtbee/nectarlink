@@ -94,7 +94,7 @@ $env:NECTARLINK_QML_FROM = "$PWD\desktop\app\qml"
   because every file is compiled at launch.
 - It is off unless asked for, so normal debug runs still test the compiled
   QML. A release build has none of it, which
-  `cargo test --release -p nectarlink-desktop --test dev_qml_release` checks.
+  `python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop` checks (CI runs it after every release build).
 
 ### 3. Windows Virtual Camera DLL (`nectarlink-vcam`)
 

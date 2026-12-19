@@ -236,6 +236,8 @@ jobs:
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Release build
         run: cargo build --locked --release -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov
+      - name: The release build has no dev-only QML loading
+        run: python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop.exe
       - name: Install NSIS
         shell: pwsh
         run: ./scripts/install-nsis.ps1
@@ -357,6 +359,8 @@ jobs:
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Release build
         run: cargo build --locked --release -p nectarlink-desktop -p nectarlink-mcp
+      - name: The release build has no dev-only QML loading
+        run: python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop
       # The same packaging Nightlies and releases use, for this runner's
       # architecture only (they join Apple silicon and Intel into one
       # universal app), so a broken DMG shows up here first.
@@ -573,6 +577,8 @@ jobs:
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Release build
         run: cargo build --locked --release -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-cli
+      - name: The release build has no dev-only QML loading
+        run: python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop
       # The packages bundle only the Qt the app loads (qt-bundle.sh, which
       # also checks the QML modules): each library and plugin they ship must
       # find what it links in a clean system. Releases check the same (build.yml).
