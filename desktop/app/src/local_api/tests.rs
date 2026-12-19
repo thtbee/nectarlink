@@ -107,9 +107,7 @@ async fn enforces_bearer_auth_blocks_origin_header_and_serves_v1_routes() {
 
     let (code, body) = raw_http_call(
         addr,
-        &format!(
-            "GET /v1/clipboard HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {token}\r\n\r\n"
-        ),
+        &format!("GET /v1/clipboard HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {token}\r\n\r\n"),
     )
     .await;
     assert_eq!(code, 200);
@@ -466,9 +464,7 @@ async fn every_route_answers_and_nothing_else_does() {
             }
         }
     }
-    for path in
-        ["/", "/v1", "/v1/", "/v1/devices/", "/V1/devices", "/v2/devices", "/v1/device", "/devices"]
-    {
+    for path in ["/", "/v1", "/v1/", "/v1/devices/", "/V1/devices", "/v2/devices", "/v1/device", "/devices"] {
         let answer = route_request(request("GET", path, b"")).await;
         assert_eq!(answer, not_found(), "GET {path}");
     }
