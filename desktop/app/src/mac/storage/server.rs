@@ -363,7 +363,10 @@ fn read_exact_to_tempfile(
     Ok(RequestBody::File(tmp))
 }
 
-pub(super) fn read_chunked_bytes(reader: &mut BufReader<TcpStream>, max_len: usize) -> Result<Vec<u8>, BodyReadError> {
+pub(super) fn read_chunked_bytes(
+    reader: &mut BufReader<TcpStream>,
+    max_len: usize,
+) -> Result<Vec<u8>, BodyReadError> {
     let mut out = Vec::new();
     loop {
         let mut size_line = String::new();
@@ -506,7 +509,12 @@ fn send_close_status(stream: &mut TcpStream, status: &str) -> bool {
     stream.write_all(resp.as_bytes()).is_ok()
 }
 
-pub(super) fn send_xml_status(stream: &mut TcpStream, status: &str, body: &str, extra_headers: &[(&str, &str)]) -> bool {
+pub(super) fn send_xml_status(
+    stream: &mut TcpStream,
+    status: &str,
+    body: &str,
+    extra_headers: &[(&str, &str)],
+) -> bool {
     let mut head = format!(
         "HTTP/1.1 {status}\r\nContent-Type: application/xml; charset=\"utf-8\"\r\nContent-Length: {}\r\n",
         body.len()

@@ -93,8 +93,7 @@ fn rejects_wrong_host_with_403() {
     });
 
     let mut client = TcpStream::connect(("127.0.0.1", port)).unwrap();
-    let req =
-        format!("OPTIONS / HTTP/1.1\r\nHost: evil.example:{port}\r\nAuthorization: {expected}\r\n\r\n");
+    let req = format!("OPTIONS / HTTP/1.1\r\nHost: evil.example:{port}\r\nAuthorization: {expected}\r\n\r\n");
     client.write_all(req.as_bytes()).unwrap();
     let mut resp = String::new();
     let _ = client.read_to_string(&mut resp);
@@ -222,10 +221,8 @@ fn rejects_oversized_requests_before_reading_body() {
         }
     });
 
-    let cases = [
-        ("PUT", "/huge.bin", MAX_PUT_BODY_BYTES + 1),
-        ("PROPFIND", "/", MAX_CONTROL_BODY_BYTES as u64 + 1),
-    ];
+    let cases =
+        [("PUT", "/huge.bin", MAX_PUT_BODY_BYTES + 1), ("PROPFIND", "/", MAX_CONTROL_BODY_BYTES as u64 + 1)];
     for (method, path, len) in cases {
         let mut client = TcpStream::connect(("127.0.0.1", port)).unwrap();
         client.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
