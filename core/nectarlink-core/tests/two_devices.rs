@@ -123,6 +123,8 @@ struct RecordingPlatform {
     pointer_enter_error: Mutex<Option<String>>,
     /// Optional delay inside `pointer_leave`, in ms, to test leave/enter ordering.
     pointer_leave_delay_ms: std::sync::atomic::AtomicU64,
+    /// Optional barrier `pointer_where` waits on twice to simulate a slow probe.
+    pointer_where_barrier: Mutex<Option<Arc<std::sync::Barrier>>>,
     /// A stand-in for the phone's Keystore (ADR 0009): what it was asked, how
     /// it answers, and what it was told to forget.
     unlock_asks: Mutex<Vec<nectarlink_core::unlock::Ask>>,
@@ -436,6 +438,11 @@ impl Platform for RecordingPlatform {
         self.mirror_asks.lock().unwrap().push(format!("pointer {dx},{dy} b{buttons} w{wheel}"));
     }
     fn pointer_where(&self, _peer: &nectarlink_core::DeviceId) -> Option<nectarlink_core::PointerAt> {
+        let barrier = self.pointer_where_barrier.lock().unwrap().clone();
+        if let Some(barrier) = barrier {
+            barrier.wait();
+            barrier.wait();
+        }
         Some(nectarlink_core::PointerAt { x: 0.0, y: 600.0 })
     }
     fn pointer_leave(&self, _peer: &nectarlink_core::DeviceId) {
@@ -4315,6 +4322,69 @@ async fn pointer_leave_completes_before_following_pointer_enter() {
         *mac.platform.mirror_asks.lock().unwrap(),
         vec!["pointer in Left 0.5", "pointer out", "pointer in Left 0.25"]
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn slow_pointer_where_does_not_block_pointer_moves() {
+    use nectarlink_core::{PointerEdge, PointerMove};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_CAPTURE]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    phone
+        .node
+        .update_power(
+            PowerLevel::Elevated,
+            vec![
+                nectarlink_core::MIRROR_CAPTURE.into(),
+                nectarlink_core::MIRROR_POINTER.into(),
+                nectarlink_core::INPUT_INJECT.into(),
+            ],
+        )
+        .await;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        match pc.node.pointer_enter(phone_id, PointerEdge::Left, 0.25).await {
+            Ok(_) => break,
+            Err(_) if tokio::time::Instant::now() < deadline => {
+                tokio::time::sleep(std::time::Duration::from_millis(50)).await
+            }
+            Err(e) => panic!("the mouse didn't go over: {e}"),
+        }
+    }
+
+    let barrier = Arc::new(std::sync::Barrier::new(2));
+    *phone.platform.pointer_where_barrier.lock().unwrap() = Some(barrier.clone());
+
+    let pc_node = pc.node.clone();
+    let where_task = tokio::spawn(async move { pc_node.pointer_where(phone_id).await });
+
+    // Wait until the phone is blocked inside `pointer_where`.
+    tokio::task::spawn_blocking({
+        let barrier = barrier.clone();
+        move || barrier.wait()
+    })
+    .await
+    .unwrap();
+
+    // A `pointer.move` sent while `pointer.where` is blocked still arrives.
+    pc.node.pointer_move(phone_id, PointerMove { dx: 12, dy: -5, buttons: 0, wheel: 0 }).await.unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    let moved_arrived = loop {
+        if phone.platform.mirror_asks.lock().unwrap().iter().any(|a| a == "pointer 12,-5 b0 w0") {
+            break true;
+        }
+        if tokio::time::Instant::now() >= deadline {
+            break false;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    };
+
+    // Release `pointer_where` before asserting so its worker thread never hangs.
+    tokio::task::spawn_blocking(move || barrier.wait()).await.unwrap();
+    assert!(moved_arrived, "pointer.move must not stall behind pointer.where");
+    let at = with_timeout("pointer.where finishes", where_task).await.unwrap().expect("pointer position");
+    assert_eq!((at.x, at.y), (0.0, 600.0));
 }
 
 #[tokio::test(flavor = "multi_thread")]
