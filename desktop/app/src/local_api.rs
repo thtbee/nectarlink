@@ -1672,4 +1672,70 @@ mod tests {
         drain_stopping().await;
         assert!(read_token_file(dir.path()).is_none());
     }
+
+    /// Every route the API answers, by method and path. Routes only ever get
+    /// added within `/v1` (docs/api.md), so a change here is a change to the API.
+    const ROUTES: [(&str, &str); 17] = [
+        ("GET", "/v1/devices"),
+        ("POST", "/v1/send"),
+        ("GET", "/v1/clipboard"),
+        ("POST", "/v1/clipboard"),
+        ("POST", "/v1/notify"),
+        ("POST", "/v1/ring"),
+        ("POST", "/v1/play-on-phone"),
+        ("POST", "/v1/camera"),
+        ("GET", "/v1/timeline"),
+        ("GET", "/v1/notifications"),
+        ("GET", "/v1/messages"),
+        ("GET", "/v1/sessions"),
+        ("POST", "/v1/session"),
+        ("POST", "/v1/type"),
+        ("POST", "/v1/phone-toggle"),
+        ("POST", "/v1/page"),
+        ("POST", "/v1/page-action"),
+    ];
+
+    #[tokio::test]
+    async fn every_route_answers_and_nothing_else_does() {
+        assert_eq!(API_LEVEL, 2);
+        assert_eq!(DEFAULT_PORT, 53320);
+        assert_eq!(TOKEN_FILE_NAME, "api-token.json");
+
+        let request = |method: &str, path: &str, body: &[u8]| HttpRequest {
+            method: method.into(),
+            path: path.into(),
+            query: HashMap::new(),
+            headers: HashMap::new(),
+            body: body.to_vec(),
+        };
+        let not_found = || (404, "Not Found", json!({ "ok": false, "error": "not_found" }));
+        let invalid_json = (400, "Bad Request", json!({ "ok": false, "error": "invalid_json" }));
+        for (method, path) in ROUTES {
+            // Every POST route reads its body first, so a body that isn't JSON
+            // is answered the same way before anything else is looked at.
+            let answer = route_request(request(method, path, b"{")).await;
+            if method == "POST" {
+                assert_eq!(answer, invalid_json, "{method} {path}");
+            } else {
+                assert_ne!(answer, not_found(), "{method} {path}");
+            }
+        }
+
+        // Another method on a route's path, or a path close to one, isn't a route.
+        let paths: std::collections::BTreeSet<&str> = ROUTES.iter().map(|(_, path)| *path).collect();
+        for path in paths {
+            for method in ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "get", "post"] {
+                if !ROUTES.contains(&(method, path)) {
+                    let answer = route_request(request(method, path, b"{}")).await;
+                    assert_eq!(answer, not_found(), "{method} {path}");
+                }
+            }
+        }
+        for path in
+            ["/", "/v1", "/v1/", "/v1/devices/", "/V1/devices", "/v2/devices", "/v1/device", "/devices"]
+        {
+            let answer = route_request(request("GET", path, b"")).await;
+            assert_eq!(answer, not_found(), "GET {path}");
+        }
+    }
 }
