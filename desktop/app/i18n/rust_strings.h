@@ -753,12 +753,12 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Mirror", "Turning the phone to portrait"), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "Wait for the screen to appear first"), // desktop/app/src/mirror/record.rs
     QT_TRANSLATE_NOOP("Mirror", "Wait for the screen to appear first."), // desktop/app/src/mirror/record.rs
-    QT_TRANSLATE_NOOP("MirrorDrag", "That file couldn't be kept on this PC."), // desktop/app/src/mirror_drag.rs
-    QT_TRANSLATE_NOOP("MirrorDrag", "That file is gone from the phone."), // desktop/app/src/mirror_drag.rs
-    QT_TRANSLATE_NOOP("MirrorDrag", "The phone couldn't send that file."), // desktop/app/src/mirror_drag.rs
-    QT_TRANSLATE_NOOP("MirrorDrag", "The phone doesn't share that with this PC. Allow it in NectarLink on the phone."), // desktop/app/src/mirror_drag.rs
-    QT_TRANSLATE_NOOP("MirrorDrag", "The phone is away from this PC."), // desktop/app/src/mirror_drag.rs
-    QT_TRANSLATE_NOOP("MirrorDrag", "The phone isn't connected."), // desktop/app/src/mirror_drag.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "That file couldn't be kept on this PC."), // desktop/app/src/mirror_drag/view.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "That file is gone from the phone."), // desktop/app/src/mirror_drag/view.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "The phone couldn't send that file."), // desktop/app/src/mirror_drag/view.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "The phone doesn't share that with this PC. Allow it in NectarLink on the phone."), // desktop/app/src/mirror_drag/view.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "The phone is away from this PC."), // desktop/app/src/mirror_drag/view.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "The phone isn't connected."), // desktop/app/src/mirror_drag/view.rs
     QT_TRANSLATE_NOOP("Mp4", "No video frames were recorded yet."), // desktop/app/src/win/mp4.rs
     QT_TRANSLATE_NOOP("Notifications", "Code copied"), // desktop/app/src/notifications.rs
     QT_TRANSLATE_NOOP("Notifications", "Copied"), // desktop/app/src/notifications.rs
@@ -1104,8 +1104,8 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Transfers", "Voice recording"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Voice recording · %1 markers"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Voice recording · 1 marker"), // desktop/app/src/transfers.rs
-    QT_TRANSLATE_NOOP("Unlock", "Set up unlocking with %1 again"), // desktop/app/src/win/unlock.rs
-    QT_TRANSLATE_NOOP("Unlock", "Windows didn't accept the password saved for it, so it was probably changed. Set it up again under Unlock this PC with the phone."), // desktop/app/src/win/unlock.rs
+    QT_TRANSLATE_NOOP("Unlock", "Set up unlocking with %1 again"), // desktop/app/src/win/unlock/pipe.rs
+    QT_TRANSLATE_NOOP("Unlock", "Windows didn't accept the password saved for it, so it was probably changed. Set it up again under Unlock this PC with the phone."), // desktop/app/src/win/unlock/pipe.rs
     QT_TRANSLATE_NOOP("Updater", "Couldn't check for updates. Check your internet connection."), // desktop/app/src/updater.rs
     QT_TRANSLATE_NOOP("Updater", "NectarLink %1 is available"), // desktop/app/src/updater.rs
     QT_TRANSLATE_NOOP("Updater", "NectarLink %1 is available."), // desktop/app/src/updater.rs
@@ -1141,22 +1141,22 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("WebShare", "Text"), // desktop/app/src/web_share.rs
     QT_TRANSLATE_NOOP("WebShare", "This share has ended. Ask for a new QR code."), // desktop/app/src/web_share.rs
     QT_TRANSLATE_NOOP("WebShare", "or drop them here"), // desktop/app/src/web_share.rs
-    QT_TRANSLATE_NOOP("Webcam", "%1 is away from this PC. Bring it closer to use its screen."), // desktop/app/src/webcam.rs
+    QT_TRANSLATE_NOOP("Webcam", "%1 is away from this PC. Bring it closer to use its screen."), // desktop/app/src/webcam/stream.rs
     QT_TRANSLATE_NOOP("Webcam", "Allow NectarLink Webcam in System Settings › General › Login Items & Extensions › Camera Extensions, then try again."), // desktop/app/src/mac/vcam.rs
-    QT_TRANSLATE_NOOP("Webcam", "Choose a video file before starting the webcam."), // desktop/app/src/webcam.rs
-    QT_TRANSLATE_NOOP("Webcam", "Choose a window before starting the webcam."), // desktop/app/src/webcam.rs
+    QT_TRANSLATE_NOOP("Webcam", "Choose a video file before starting the webcam."), // desktop/app/src/webcam/stream.rs
+    QT_TRANSLATE_NOOP("Webcam", "Choose a window before starting the webcam."), // desktop/app/src/webcam/stream.rs
     QT_TRANSLATE_NOOP("Webcam", "Couldn't open that video file. Try an MP4, MOV, or WMV video."), // desktop/app/src/webcam_sources.rs
     QT_TRANSLATE_NOOP("Webcam", "Couldn't start capturing that window."), // desktop/app/src/webcam_sources.rs
-    QT_TRANSLATE_NOOP("Webcam", "Couldn't start that webcam source."), // desktop/app/src/webcam.rs
-    QT_TRANSLATE_NOOP("Webcam", "If other apps only show a still image after updating, restart your PC."), // desktop/app/src/webcam.rs
+    QT_TRANSLATE_NOOP("Webcam", "Couldn't start that webcam source."), // desktop/app/src/webcam/stream.rs
+    QT_TRANSLATE_NOOP("Webcam", "If other apps only show a still image after updating, restart your PC."), // desktop/app/src/webcam/mod.rs
     QT_TRANSLATE_NOOP("Webcam", "Looping %1 · %2 × %3 · %4 fps"), // desktop/app/src/bridge/webcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Move NectarLink.app to the Applications folder, then try again."), // desktop/app/src/mac/vcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Opening video file…"), // desktop/app/src/bridge/webcam.rs
-    QT_TRANSLATE_NOOP("Webcam", "PC window"), // desktop/app/src/webcam.rs
-    QT_TRANSLATE_NOOP("Webcam", "Phone camera"), // desktop/app/src/webcam.rs
-    QT_TRANSLATE_NOOP("Webcam", "Phone screen"), // desktop/app/src/webcam.rs
+    QT_TRANSLATE_NOOP("Webcam", "PC window"), // desktop/app/src/webcam/mod.rs
+    QT_TRANSLATE_NOOP("Webcam", "Phone camera"), // desktop/app/src/webcam/mod.rs
+    QT_TRANSLATE_NOOP("Webcam", "Phone screen"), // desktop/app/src/webcam/mod.rs
     QT_TRANSLATE_NOOP("Webcam", "Playing a video file needs Windows' Media Feature Pack. Add it in Settings › System › Optional features."), // desktop/app/src/webcam_sources.rs
-    QT_TRANSLATE_NOOP("Webcam", "Screen mirroring is turned off for this phone."), // desktop/app/src/webcam.rs
+    QT_TRANSLATE_NOOP("Webcam", "Screen mirroring is turned off for this phone."), // desktop/app/src/webcam/stream.rs
     QT_TRANSLATE_NOOP("Webcam", "Starting camera on %1…"), // desktop/app/src/bridge/webcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Starting window capture…"), // desktop/app/src/bridge/webcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Stopped reading the video file."), // desktop/app/src/webcam_sources.rs
@@ -1172,19 +1172,19 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Webcam", "The camera extension request was canceled."), // desktop/app/src/mac/vcam.rs
     QT_TRANSLATE_NOOP("Webcam", "The camera extension wasn't approved in time. Click Set up again, then turn on NectarLink Webcam in System Settings › General › Login Items & Extensions › Camera Extensions."), // desktop/app/src/mac/vcam.rs
     QT_TRANSLATE_NOOP("Webcam", "The camera extension will be ready after you restart your Mac."), // desktop/app/src/mac/vcam.rs
-    QT_TRANSLATE_NOOP("Webcam", "The phone isn't connected."), // desktop/app/src/webcam.rs
+    QT_TRANSLATE_NOOP("Webcam", "The phone isn't connected."), // desktop/app/src/webcam/stream.rs
     QT_TRANSLATE_NOOP("Webcam", "The selected video file couldn't be found."), // desktop/app/src/webcam_sources.rs
     QT_TRANSLATE_NOOP("Webcam", "The selected window was closed."), // desktop/app/src/webcam_sources.rs
     QT_TRANSLATE_NOOP("Webcam", "This PC can't decode that video file's format."), // desktop/app/src/webcam_sources.rs
-    QT_TRANSLATE_NOOP("Webcam", "This PC can't decode the phone's camera video."), // desktop/app/src/webcam.rs
+    QT_TRANSLATE_NOOP("Webcam", "This PC can't decode the phone's camera video."), // desktop/app/src/webcam/decode.rs
     QT_TRANSLATE_NOOP("Webcam", "This copy of NectarLink doesn't include the camera extension. Install NectarLink from its DMG into the Applications folder."), // desktop/app/src/mac/vcam.rs
-    QT_TRANSLATE_NOOP("Webcam", "This phone can't share its screen. Update NectarLink on the phone."), // desktop/app/src/webcam.rs
-    QT_TRANSLATE_NOOP("Webcam", "This phone's app doesn't support Webcam yet. Update NectarLink on the phone."), // desktop/app/src/webcam.rs
-    QT_TRANSLATE_NOOP("Webcam", "To use this phone's screen as a webcam, turn on Screen mirroring and Webcam for it."), // desktop/app/src/webcam.rs
-    QT_TRANSLATE_NOOP("Webcam", "Video file"), // desktop/app/src/webcam.rs
+    QT_TRANSLATE_NOOP("Webcam", "This phone can't share its screen. Update NectarLink on the phone."), // desktop/app/src/webcam/stream.rs
+    QT_TRANSLATE_NOOP("Webcam", "This phone's app doesn't support Webcam yet. Update NectarLink on the phone."), // desktop/app/src/webcam/stream.rs
+    QT_TRANSLATE_NOOP("Webcam", "To use this phone's screen as a webcam, turn on Screen mirroring and Webcam for it."), // desktop/app/src/webcam/stream.rs
+    QT_TRANSLATE_NOOP("Webcam", "Video file"), // desktop/app/src/webcam/mod.rs
     QT_TRANSLATE_NOOP("Webcam", "Waiting for %1 to share its screen…"), // desktop/app/src/bridge/webcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Waiting for your approval: turn on NectarLink Webcam in System Settings › General › Login Items & Extensions › Camera Extensions."), // desktop/app/src/mac/vcam.rs
-    QT_TRANSLATE_NOOP("Webcam", "Webcam is turned off for this phone."), // desktop/app/src/webcam.rs
+    QT_TRANSLATE_NOOP("Webcam", "Webcam is turned off for this phone."), // desktop/app/src/webcam/stream.rs
     QT_TRANSLATE_NOOP("Webcam", "Window capture isn't available on macOS yet."), // desktop/app/src/webcam_sources.rs
     QT_TRANSLATE_NOOP("Webcam", "macOS didn't let this copy of NectarLink install the camera extension: its signature or provisioning profile doesn't allow system extensions."), // desktop/app/src/mac/vcam.rs
     QT_TRANSLATE_NOOP("Webcam", "macOS rejected the camera extension: %1"), // desktop/app/src/mac/vcam.rs
