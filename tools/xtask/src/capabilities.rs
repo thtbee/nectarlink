@@ -476,6 +476,13 @@ mod tests {
     const PING: &str =
         r#"{"id": "core.ping", "doc": "Answers `ping`", "sent_by": ["phone/android", "server"]}"#;
 
+    /// The checked-in list, against the apps' and the core's pins, and the
+    /// generated files, as `cargo xtask capabilities --check` holds them.
+    #[test]
+    fn the_checked_in_list_matches_the_pins_and_the_generated_files() {
+        run(true).unwrap();
+    }
+
     #[test]
     fn parses_a_well_formed_list() {
         let r = registry(&format!(

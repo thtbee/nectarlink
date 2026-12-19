@@ -1422,6 +1422,98 @@ fn pinned_capabilities_the_registry_asks_of_each_side() {
     );
 }
 
+/// `docs/protocol/capabilities.json`, the list the capability constants are
+/// made from (`cargo xtask capabilities`), against the core itself: every ID
+/// the core announces for each kind of device and OS is listed as sent by
+/// it, the features that ask an ID of a side are exactly its `needed_by`,
+/// and the permission it comes with is its `permission`. (The IDs the apps
+/// add are held against their own pins by `cargo xtask capabilities`.)
+#[test]
+fn the_capability_list_matches_the_core() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/protocol/capabilities.json");
+    let source = std::fs::read_to_string(&path).expect("docs/protocol/capabilities.json");
+    let json: serde_json::Value = serde_json::from_str(&source).expect("capabilities.json is JSON");
+    let strings = |value: &serde_json::Value| -> BTreeSet<String> {
+        value.as_array().into_iter().flatten().map(|v| v.as_str().expect("a string").to_owned()).collect()
+    };
+    let mut ids = Vec::new();
+    let mut sent_by = BTreeMap::new();
+    let mut needed_by = BTreeMap::new();
+    let mut permissions = BTreeMap::new();
+    for cap in json["capabilities"].as_array().expect("a list of capabilities") {
+        let id = cap["id"].as_str().expect("an ID").to_owned();
+        ids.push(id.clone());
+        sent_by.insert(id.clone(), strings(&cap["sent_by"]));
+        let needs = strings(&cap["needed_by"]);
+        if !needs.is_empty() {
+            needed_by.insert(id.clone(), needs);
+        }
+        if let Some(permission) = cap["permission"].as_str() {
+            permissions.insert(id, permission.to_owned());
+        }
+    }
+    // The generated constants are the list's IDs, in its order.
+    assert_eq!(nectarlink_protocol::capabilities::ALL, ids, "run `cargo xtask capabilities`");
+
+    for (kind, os, sender) in [
+        (DeviceKind::Phone, "android", "phone/android"),
+        (DeviceKind::Tablet, "android", "phone/android"),
+        (DeviceKind::Desktop, "windows", "pc/windows"),
+        (DeviceKind::Laptop, "windows", "pc/windows"),
+        (DeviceKind::Desktop, "linux", "pc/linux"),
+        (DeviceKind::Laptop, "macos", "pc/macos"),
+        (DeviceKind::Desktop, "macos", "pc/macos"),
+        (DeviceKind::Server, "linux", "server"),
+        (DeviceKind::Server, "windows", "server"),
+    ] {
+        // Only a PC watches adb for USB phones.
+        let pc = matches!(kind, DeviceKind::Desktop | DeviceKind::Laptop);
+        for adb in if pc { &[false, true][..] } else { &[false] } {
+            for cap in local_state(kind, os, *adb, &[]).capabilities() {
+                let listed = sent_by.get(&cap).is_some_and(|senders| senders.contains(sender));
+                assert!(
+                    listed,
+                    "the core announces {cap} for {kind:?} on {os}: list {sender} in its sent_by"
+                );
+            }
+        }
+    }
+
+    // What each feature asks of each side, as "<feature>: <side>".
+    let mut expected: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut need = |feature: &str, requires: &[Requirement]| {
+        for req in requires {
+            let (side, id) = match *req {
+                Requirement::Cap { role: Role::Phone, id, .. } => ("phone", id),
+                Requirement::Cap { role: Role::Desktop, id, .. } => ("desktop", id),
+                Requirement::Peer { id, .. } => ("peer", id),
+                Requirement::Here { id, .. } => ("here", id),
+                _ => continue,
+            };
+            expected.entry(id.to_owned()).or_default().insert(format!("{feature}: {side}"));
+        }
+    };
+    for def in FEATURES.iter().chain(ANDROID_PAIR_FEATURES).chain(DESKTOP_PAIR_FEATURES) {
+        need(def.id, def.requires);
+        if let Some(partial) = def.partial {
+            need(partial.limit, partial.requires);
+        }
+    }
+    need("device.unlock on linux", LINUX_UNLOCK_REQUIREMENTS);
+    for (feature, cap) in HEADLESS_FEATURES {
+        if let Some(cap) = cap {
+            expected.entry((*cap).to_owned()).or_default().insert(format!("{feature}: server"));
+        }
+    }
+    assert_eq!(needed_by, expected, "needed_by in capabilities.json");
+
+    let expected: BTreeMap<String, String> = PERMISSION_CAPS
+        .iter()
+        .flat_map(|(p, caps)| caps.iter().map(|cap| ((*cap).to_owned(), p.as_str().to_owned())))
+        .collect();
+    assert_eq!(permissions, expected, "permission in capabilities.json");
+}
+
 /// The states of `list`'s features, one line per state with its features.
 fn state_lines(m: &CapabilityMatrix, list: &[FeatureDef]) -> Vec<String> {
     let mut by_state: BTreeMap<String, Vec<&str>> = BTreeMap::new();
