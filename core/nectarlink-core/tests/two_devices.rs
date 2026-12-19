@@ -2265,6 +2265,82 @@ async fn stop_reconnecting_keeps_a_device_disconnected_until_turned_back_on() {
     with_timeout("ring after reconnecting", pc.node.ring(phone_id, true)).await.expect("ring works again");
 }
 
+/// How many times `dev` started ringing.
+fn rings_started(dev: &TestDevice) -> usize {
+    dev.platform.rings.lock().unwrap().iter().filter(|on| **on).count()
+}
+
+/// The unsent half of `Node::request`'s promise: a request whose session is
+/// replaced after it picked that session but before it went out is sent
+/// once, on the new session, and its answer comes back from there.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_request_whose_session_is_replaced_before_it_goes_out_runs_once_on_the_new_one() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let first = pc.node.session_epoch(&phone_id).expect("connected");
+
+    let mut hold = pc.node.hold_at("request.send");
+    let ring = tokio::spawn({
+        let node = pc.node.clone();
+        async move { node.ring(phone_id, true).await }
+    });
+    with_timeout("the ring to pick its session", hold.reached()).await;
+
+    // The phone drops the session and connects again.
+    phone.node.set_reconnect(pc_id, false).unwrap();
+    wait_for(&mut pc, "the phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    phone.node.set_reconnect(pc_id, true).unwrap();
+    wait_online(&mut pc, phone_id).await;
+    assert_ne!(pc.node.session_epoch(&phone_id), Some(first), "a new session");
+    assert_eq!(rings_started(&phone), 0, "nothing went out on the old session");
+
+    hold.release();
+    with_timeout("the ring", ring).await.unwrap().expect("the ring went out on the new session");
+    assert_eq!(rings_started(&phone), 1, "the phone rang once");
+}
+
+/// The sent half of `Node::request`'s promise: a request the peer already
+/// ran, whose answer is lost with its session, fails instead of claiming
+/// success, and isn't sent again on the session that comes next.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_request_the_peer_ran_fails_and_is_not_sent_again_when_its_answer_is_lost() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    let mut hold = pc.node.hold_at("reply:ok");
+    let ring = tokio::spawn({
+        let node = pc.node.clone();
+        async move { node.ring(phone_id, true).await }
+    });
+    with_timeout("the phone's answer", hold.reached()).await;
+    assert_eq!(rings_started(&phone), 1, "the phone rang before it answered");
+
+    // The session ends with the answer still on its way to the request.
+    phone.node.set_reconnect(pc_id, false).unwrap();
+    let result = with_timeout("the ring", ring).await.unwrap();
+    assert!(matches!(result, Err(Error::Offline)), "no false success: {result:?}");
+    drop(hold);
+    wait_for(&mut pc, "the phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    phone.node.set_reconnect(pc_id, true).unwrap();
+    wait_online(&mut pc, phone_id).await;
+    // A request answered on the new session: anything sent again would be ahead of it.
+    with_timeout("a ring off on the new session", pc.node.ring(phone_id, false)).await.expect("answered");
+    assert_eq!(rings_started(&phone), 1, "the ring wasn't sent again");
+}
+
 /// USB only is a switch on the phone: its open LAN session closes, the PC's
 /// dials are refused and never show it online, and turning it off lets the
 /// PC reconnect.
