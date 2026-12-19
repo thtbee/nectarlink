@@ -58,13 +58,8 @@ fn settings_keep_and_are_off_by_default() {
     assert_eq!(Settings::from_json(""), Settings::default());
     assert!(!Settings::default().any_gate());
     assert_eq!(Settings::default().level, Level::Room);
-    let settings = Settings {
-        notify: true,
-        control: false,
-        clipboard: true,
-        level: Level::Desk,
-        desk_enter: Some(-61),
-    };
+    let settings =
+        Settings { notify: true, control: false, clipboard: true, level: Level::Desk, desk_enter: Some(-61) };
     assert_eq!(Settings::from_json(&settings.to_json()), settings);
     // A stored level from a newer app, or a desk level out of range.
     let odd = Settings::from_json(r#"{"notify":true,"level":"closer","desk_enter":-20}"#);
@@ -96,11 +91,7 @@ fn only_confirmed_moves_fire_rules() {
     assert_eq!(walked(Some(&report(State::Unknown, Reason::BtOff, 0)), &near, 60 * s), None);
     // The override isn't evidence.
     assert_eq!(
-        walked(
-            Some(&report(State::Away, Reason::NotHeard, 0)),
-            &view(State::Near, Reason::Override),
-            60 * s
-        ),
+        walked(Some(&report(State::Away, Reason::NotHeard, 0)), &view(State::Near, Reason::Override), 60 * s),
         None
     );
     assert_eq!(walked(Some(&report(State::Near, Reason::Override, 0)), &away, s), None);
