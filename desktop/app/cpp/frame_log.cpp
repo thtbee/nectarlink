@@ -50,8 +50,25 @@ bool isQmlProblem(QtMsgType type, const QMessageLogContext &ctx, const QString &
 {
     if (type != QtWarningMsg && type != QtCriticalMsg && type != QtFatalMsg)
         return false;
-    return (ctx.file && QByteArray(ctx.file).startsWith("qrc:/")) || msg.contains(QStringLiteral("qrc:/"))
-        || msg.startsWith(QStringLiteral("NativeWindow:"));
+    if ((ctx.file && QByteArray(ctx.file).startsWith("qrc:/")) || msg.contains(QStringLiteral("qrc:/"))
+        || msg.startsWith(QStringLiteral("NativeWindow:")))
+        return true;
+#if NECTARLINK_DEV_QML
+    // QML loaded with `--qml-from` names its files by file: URLs, and a file
+    // missing from (or outside) that folder is reported by the interceptor.
+    if (msg.startsWith(QStringLiteral("dev-qml:")))
+        return true;
+    if (const QString *prefix = devQmlUrlPrefix().load()) {
+#ifdef Q_OS_WIN
+        constexpr Qt::CaseSensitivity pathCase = Qt::CaseInsensitive;
+#else
+        constexpr Qt::CaseSensitivity pathCase = Qt::CaseSensitive;
+#endif
+        return (ctx.file && QString::fromUtf8(ctx.file).startsWith(*prefix, pathCase))
+            || msg.contains(*prefix, pathCase);
+    }
+#endif
+    return false;
 }
 
 // `--ui-check`: messages go to stderr, not the log file, and QML problems
