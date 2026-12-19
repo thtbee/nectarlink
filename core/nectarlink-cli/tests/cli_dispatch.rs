@@ -480,8 +480,10 @@ fn pair(test: &str) -> (Pair, Transcript) {
         .expect("a join line")
         .to_owned();
     let phone_id = query_values(&link, "id").into_iter().next().expect("the phone's ID in the link");
+    // `a` holds a comma-separated list when the machine has more than one address.
     let phone_addr = query_values(&link, "a")
         .iter()
+        .flat_map(|a| a.split(','))
         .filter_map(|a| a.parse::<SocketAddr>().ok())
         .find(SocketAddr::is_ipv4)
         .unwrap_or_else(|| panic!("no IPv4 address in the pairing link {link}"));
