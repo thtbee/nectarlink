@@ -234,13 +234,8 @@ Window {
     readonly property var visibleRecentClips: filter === "files" ? [] : recentClips.filter(clipMatches)
     readonly property var visibleLiveClips: filter === "files" || !liveClip ? [] : [liveClip].filter(clipMatches)
     readonly property bool canReorder: visiblePinnedClips.length > 1
-    readonly property var history: {
-        try {
-            return JSON.parse(AppController.clipboardHistory)
-        } catch (e) {
-            return []
-        }
-    }
+    // The clips as plain objects, read again whenever the model's rows change.
+    readonly property var history: ClipboardHistory.revision >= 0 ? ClipboardHistory.items() : []
     readonly property var historyPolicy: JSON.parse(AppController.clipboardHistoryPolicy || "{}")
 
     // Where a clip came from, worded as Home words it (#1280): the device it

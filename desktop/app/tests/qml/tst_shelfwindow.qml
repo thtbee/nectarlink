@@ -90,7 +90,7 @@ Item {
             Preferences.shelfControls = "{}"
             Preferences.shelfGeometry = "null"
             AppController.shelfItems = root.shelfJson("d1")
-            AppController.clipboardHistory = JSON.stringify([
+            ClipboardHistory.setClips([
                 root.clip("p1", "first pin", { pinned: true }),
                 root.clip("p2", "second pin", { pinned: true }),
                 root.clip("p3", "third pin", { pinned: true }),
@@ -721,7 +721,7 @@ Item {
             loader.active = false
             AppController.shelfCalls = []
             Preferences.shelfControls = "{}"
-            AppController.clipboardHistory = "[]"
+            ClipboardHistory.setClips([])
             const live = JSON.parse(root.shelfJson("d1"))
             live.currentClip = { id: "", kind: "text", text: "live clip", imageDataUrl: "", deviceName: "This PC" }
             AppController.shelfItems = JSON.stringify(live)
@@ -814,7 +814,7 @@ Item {
         // Drag-reordering and Move up/down work in every filter (Text, Links, Images)
         // and keep one consistent pinned order without disturbing hidden pins (#1393).
         function test_reorder_pinned_items_in_filtered_views() {
-            AppController.clipboardHistory = JSON.stringify([
+            ClipboardHistory.setClips([
                 root.clip("t1", "text one", { pinned: true }),
                 root.clip("l1", "https://one.example", { pinned: true }),
                 root.clip("i1", "", { kind: "image", pinned: true }),
@@ -826,7 +826,7 @@ Item {
             ])
 
             function applyMove(id, beforeId) {
-                const items = JSON.parse(AppController.clipboardHistory)
+                const items = ClipboardHistory.items()
                 const from = items.findIndex(c => c.pinned && c.id === id)
                 if (from < 0)
                     return
@@ -837,7 +837,7 @@ Item {
                 if (to < 0)
                     to = items.filter(c => c.pinned).length
                 items.splice(to, 0, moved)
-                AppController.clipboardHistory = JSON.stringify(items)
+                ClipboardHistory.setClips(items)
             }
 
             // Images has only 1 pin -> cannot reorder; Text and Links have 3 -> can reorder.
@@ -1048,9 +1048,9 @@ Item {
             mouseMove(handle1, handle1.width / 2, handle1.height / 2 + 40)
             tryVerify(() => dragOverlay.parent.visible && historyList.draggingId === "p1")
 
-            const items = JSON.parse(AppController.clipboardHistory)
+            const items = ClipboardHistory.items()
             items.push(root.clip("r4", "incoming clip"))
-            AppController.clipboardHistory = JSON.stringify(items)
+            ClipboardHistory.setClips(items)
             tryVerify(() => !dragOverlay.parent.visible)
             compare(historyList.draggingId, "")
             compare(historyList.dropBeforeId, "")

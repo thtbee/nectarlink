@@ -2980,15 +2980,6 @@ Item {
         id: clipboardSheet
         objectName: "homeClipboardSheet"
         cardWidth: 560
-        readonly property var items: {
-            if (!clipboardSheet.opened)
-                return []
-            try {
-                return JSON.parse(AppController.clipboardHistory)
-            } catch (e) {
-                return []
-            }
-        }
         Column {
             width: parent.width
             spacing: 12
@@ -3003,7 +2994,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     // Pinned clips stay, as on the Shelf (#1303): with only those,
                     // there's nothing to clear.
-                    visible: clipboardSheet.items.some(clip => !clip.pinned)
+                    visible: ClipboardHistory.unpinnedCount > 0
                     variant: "text"
                     size: "sm"
                     text: qsTr("Clear history")
@@ -3015,14 +3006,14 @@ Item {
                 wrapMode: Text.WordWrap
                 role: "bodySmall"
                 muted: true
-                text: clipboardSheet.items.length > 0
+                text: ClipboardHistory.count > 0
                       ? qsTr("Recent shared clips.")
                       : qsTr("No shared clips yet.")
             }
             Rectangle {
                 width: parent.width
                 height: 40
-                visible: clipboardSheet.items.length > 0
+                visible: ClipboardHistory.count > 0
                 radius: Theme.graphite ? Theme.radiusSm : height / 2
                 color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
                 border.width: clipboardSearch.activeFocus ? 2 : 1
@@ -3083,20 +3074,27 @@ Item {
                     id: clipboardColumn
                     width: parent.width
                     Repeater {
-                        model: clipboardSheet.items
+                        model: clipboardSheet.opened ? ClipboardHistory : null
                         delegate: Item {
                             id: clipRow
-                            required property var modelData
                             required property int index
-                            readonly property string sourceLabel: modelData.incoming
-                                ? (modelData.deviceName ? qsTr("From %1").arg(modelData.deviceName) : qsTr("From phone"))
-                                : (modelData.deviceName ? qsTr("Sent to %1").arg(modelData.deviceName) : qsTr("From this PC"))
-                            readonly property string timeLabel: page.relativeTime(modelData.timestamp || 0)
+                            required property string clipId
+                            required property string kind
+                            required property string text
+                            required property string imageDataUrl
+                            required property string deviceName
+                            required property bool incoming
+                            required property real timestamp
+                            required property bool pinned
+                            readonly property string sourceLabel: clipRow.incoming
+                                ? (clipRow.deviceName ? qsTr("From %1").arg(clipRow.deviceName) : qsTr("From phone"))
+                                : (clipRow.deviceName ? qsTr("Sent to %1").arg(clipRow.deviceName) : qsTr("From this PC"))
+                            readonly property string timeLabel: page.relativeTime(clipRow.timestamp || 0)
                             width: clipboardColumn.width
                             visible: clipboardSearch.matches([
-                                modelData.text || "",
+                                clipRow.text,
                                 sourceLabel,
-                                modelData.kind === "image" ? qsTr("Image") : ""
+                                clipRow.kind === "image" ? qsTr("Image") : ""
                             ])
                             height: visible ? Math.max(clipIconBox.height, clipContent.height, clipActions.height) + 20 : 0
 
@@ -3106,13 +3104,13 @@ Item {
                             }
 
                             Item {
-                                objectName: "homeClipCopyArea_" + clipRow.modelData.id
+                                objectName: "homeClipCopyArea_" + clipRow.clipId
                                 anchors.left: parent.left
                                 anchors.right: clipActions.left
                                 anchors.top: parent.top
                                 anchors.bottom: parent.bottom
                                 TapHandler {
-                                    onDoubleTapped: AppController.copyClipboardHistory(clipRow.modelData.id)
+                                    onDoubleTapped: AppController.copyClipboardHistory(clipRow.clipId)
                                 }
                             }
 
@@ -3125,10 +3123,10 @@ Item {
                                 Icon {
                                     anchors.centerIn: parent
                                     size: 20
-                                    name: clipRow.modelData.pinned
+                                    name: clipRow.pinned
                                           ? Icons.pin
-                                          : (clipRow.modelData.incoming ? Icons.phone : Icons.laptop)
-                                    color: clipRow.modelData.pinned ? Theme.primary : Theme.surfaceContentVariant
+                                          : (clipRow.incoming ? Icons.phone : Icons.laptop)
+                                    color: clipRow.pinned ? Theme.primary : Theme.surfaceContentVariant
                                 }
                             }
 
@@ -3147,21 +3145,21 @@ Item {
                                     text: [
                                         clipRow.sourceLabel,
                                         clipRow.timeLabel,
-                                        clipRow.modelData.pinned ? qsTr("Pinned") : ""
+                                        clipRow.pinned ? qsTr("Pinned") : ""
                                     ].filter(s => s.length > 0).join(" · ")
                                     elide: Text.ElideRight
                                 }
                                 Txt {
                                     width: parent.width
-                                    visible: clipRow.modelData.kind === "text" && Boolean(clipRow.modelData.text)
+                                    visible: clipRow.kind === "text" && Boolean(clipRow.text)
                                     role: "bodySmall"
-                                    text: clipRow.modelData.text || ""
+                                    text: clipRow.text
                                     wrapMode: Text.Wrap
                                     maximumLineCount: 3
                                     elide: Text.ElideRight
                                 }
                                 Rectangle {
-                                    visible: clipRow.modelData.kind === "image"
+                                    visible: clipRow.kind === "image"
                                     width: Math.min(parent.width, 180)
                                     height: 88
                                     radius: Theme.radiusSm
@@ -3172,7 +3170,7 @@ Item {
                                     Image {
                                         anchors.fill: parent
                                         anchors.margins: 4
-                                        source: clipRow.modelData.imageDataUrl || ""
+                                        source: clipRow.imageDataUrl
                                         sourceSize: Qt.size(360, 176)
                                         fillMode: Image.PreserveAspectFit
                                         asynchronous: true
@@ -3188,14 +3186,14 @@ Item {
                                 spacing: 4
                                 IconButton {
                                     visible: page.currentDeviceId.length > 0
-                                             && clipRow.modelData.kind === "text"
-                                             && Boolean(clipRow.modelData.text)
-                                             && AppController.isHandoffText(clipRow.modelData.text)
+                                             && clipRow.kind === "text"
+                                             && Boolean(clipRow.text)
+                                             && AppController.isHandoffText(clipRow.text)
                                     iconPath: Icons.globe
                                     label: qsTr("Open on phone")
                                     onClicked: {
                                         clipboardSheet.close()
-                                        AppController.openLinkOn(page.currentDeviceId, clipRow.modelData.text)
+                                        AppController.openLinkOn(page.currentDeviceId, clipRow.text)
                                     }
                                 }
                                 IconButton {
@@ -3204,24 +3202,24 @@ Item {
                                     label: qsTr("Send to phone")
                                     onClicked: {
                                         clipboardSheet.close()
-                                        AppController.sendClipboardHistory(page.currentDeviceId, clipRow.modelData.id)
+                                        AppController.sendClipboardHistory(page.currentDeviceId, clipRow.clipId)
                                     }
                                 }
                                 IconButton {
                                     iconPath: Icons.copy
                                     label: qsTr("Copy")
-                                    onClicked: AppController.copyClipboardHistory(clipRow.modelData.id)
+                                    onClicked: AppController.copyClipboardHistory(clipRow.clipId)
                                 }
                                 IconButton {
                                     iconPath: Icons.pin
-                                    iconColor: clipRow.modelData.pinned ? Theme.primary : Theme.surfaceContentVariant
-                                    label: clipRow.modelData.pinned ? qsTr("Unpin") : qsTr("Pin")
-                                    onClicked: AppController.pinClipboardHistory(clipRow.modelData.id, !clipRow.modelData.pinned)
+                                    iconColor: clipRow.pinned ? Theme.primary : Theme.surfaceContentVariant
+                                    label: clipRow.pinned ? qsTr("Unpin") : qsTr("Pin")
+                                    onClicked: AppController.pinClipboardHistory(clipRow.clipId, !clipRow.pinned)
                                 }
                                 IconButton {
                                     iconPath: Icons.trash
                                     label: qsTr("Delete")
-                                    onClicked: AppController.deleteClipboardHistory(clipRow.modelData.id)
+                                    onClicked: AppController.deleteClipboardHistory(clipRow.clipId)
                                 }
                             }
                         }
