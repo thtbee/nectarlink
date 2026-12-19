@@ -25,8 +25,7 @@ fn a_text_sent_from_here_stays_until_the_phone_lists_it() {
     let kept = super::unlisted_local(&shown, &[text("7", "hi", 500, false, None)]);
     assert_eq!(kept.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(), ["local:1000:1", "local:2000:2"]);
     // Its stored copy arrived, dated a little later: only the failed one stays.
-    let page =
-        vec![text("8", " on my way", 4_000, true, Some("sent")), text("7", "hi", 500, false, None)];
+    let page = vec![text("8", " on my way", 4_000, true, Some("sent")), text("7", "hi", 500, false, None)];
     let kept = super::unlisted_local(&shown, &page);
     assert_eq!(kept.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(), ["local:2000:2"]);
     // An incoming text with the same words, or one sent long before, isn't its copy.
@@ -76,10 +75,7 @@ fn a_text_notification_finds_its_conversation_by_name_or_number() {
     // Otherwise the most recent.
     assert_eq!(super::thread_for_notification(&threads, "Alice", "other", 400).as_deref(), Some("3"));
     // A number, written differently than the phone's.
-    assert_eq!(
-        super::thread_for_notification(&threads, "020 7946 0958", "hello", 200).as_deref(),
-        Some("2")
-    );
+    assert_eq!(super::thread_for_notification(&threads, "020 7946 0958", "hello", 200).as_deref(), Some("2"));
     assert_eq!(super::thread_for_notification(&threads, "Bob", "hi", 400), None);
     // A title that isn't a number never matches by digits.
     assert_eq!(super::thread_for_notification(&threads, "Order 7946 0958", "hi", 400), None);
@@ -102,10 +98,7 @@ fn a_text_notification_finds_its_message() {
         Some("1")
     );
     // The notification cut a long text short.
-    assert_eq!(
-        super::message_for_notification(&messages, "On my way, back in…", 255).as_deref(),
-        Some("2")
-    );
+    assert_eq!(super::message_for_notification(&messages, "On my way, back in…", 255).as_deref(), Some("2"));
     // What was sent from the phone isn't a notification's.
     assert_eq!(super::message_for_notification(&messages, "ok", 300), None);
     assert_eq!(super::message_for_notification(&messages, "", 300), None);
@@ -257,8 +250,7 @@ fn a_reply_that_didnt_go_out_stays_when_the_conversation_is_read_again() {
 
 #[test]
 fn only_the_latest_pick_can_finish_in_the_same_composer() {
-    let pending =
-        |id| StagedAttachment { pending: Some(id), name: "same.jpg".into(), ..Default::default() };
+    let pending = |id| StagedAttachment { pending: Some(id), name: "same.jpg".into(), ..Default::default() };
     let mut s = State { staged_attachment: Some(pending(2)), ..Default::default() };
     assert!(!s.finish_attachment(1, Some(StagedAttachment::default())));
     assert!(s.pending_attachment(2));
@@ -414,9 +406,8 @@ static PAGE_STATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 fn a_deleted_conversation_leaves_the_list_until_a_newer_message() {
     let _turn = PAGE_STATE.lock().unwrap_or_else(|e| e.into_inner());
     let device = DeviceId([9; 32]);
-    let threads = ["1", "2", "3"].map(|id| {
-        sms_thread(id, "Person", &format!("+1555{id}"), "hello", 100 + id.parse::<i64>().unwrap())
-    });
+    let threads = ["1", "2", "3"]
+        .map(|id| sms_thread(id, "Person", &format!("+1555{id}"), "hello", 100 + id.parse::<i64>().unwrap()));
     state(|s| {
         *s = State { device: Some(device), threads: threads.to_vec(), ..State::default() };
     });
@@ -524,13 +515,8 @@ fn hiding_chat_apps_keeps_sms_and_rcs_in_view() {
         "Carol",
         150,
     );
-    let telegram = make_chat(
-        "chat:org.telegram.messenger:alice",
-        "org.telegram.messenger",
-        "Telegram",
-        "Alice",
-        200,
-    );
+    let telegram =
+        make_chat("chat:org.telegram.messenger:alice", "org.telegram.messenger", "Telegram", "Alice", 200);
     set_show_chat_apps(true);
     state(|s| {
         *s = State {

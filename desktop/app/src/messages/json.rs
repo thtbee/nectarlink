@@ -34,7 +34,11 @@ pub(super) fn thread_json(t: &SmsThread, photo: Option<&PathBuf>) -> Value {
     })
 }
 
-pub(super) fn chat_thread_json(t: &ChatThreadRecord, photo: Option<&PathBuf>, app_icon: Option<&PathBuf>) -> Value {
+pub(super) fn chat_thread_json(
+    t: &ChatThreadRecord,
+    photo: Option<&PathBuf>,
+    app_icon: Option<&PathBuf>,
+) -> Value {
     json!({
         "id": t.thread_id,
         "title": t.title,
@@ -79,7 +83,11 @@ pub fn one_time_code(body: &str) -> Option<String> {
     nectarlink_core::otp::one_time_code(body)
 }
 
-pub(super) fn message_json(m: &SmsMessage, pictures: &HashMap<String, PathBuf>, sender: Option<String>) -> Value {
+pub(super) fn message_json(
+    m: &SmsMessage,
+    pictures: &HashMap<String, PathBuf>,
+    sender: Option<String>,
+) -> Value {
     let images: Vec<Value> = m
         .parts
         .iter()
