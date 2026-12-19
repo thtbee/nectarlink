@@ -6410,4 +6410,1210 @@ mod tests {
         assert!(device_can_take_clips(None, Some(true)));
         assert!(!device_can_take_clips(None, Some(false)));
     }
+
+    // ---- What AppController shows QML (refactor characterisation) ----
+    //
+    // Splitting AppController and moving its lists to list models must keep
+    // every property, invokable and signal QML reads, with its type, start
+    // value and JSON shape, and every role of the list models. When members
+    // move to other files, add those files to the scans: the lists stay.
+
+    /// Where AppController is declared and implemented.
+    const APP_CONTROLLER_SOURCES: &[&str] = &["src/bridge/app.rs", "src/bridge/app"];
+
+    /// The Rust files at `paths` (a file, or every `.rs` file under a
+    /// folder), relative to the crate, joined. Paths that don't exist are
+    /// left out.
+    fn sources(paths: &[&str]) -> String {
+        fn read(path: &std::path::Path, out: &mut String) {
+            if path.is_dir() {
+                let mut entries: Vec<_> =
+                    std::fs::read_dir(path).unwrap().flatten().map(|e| e.path()).collect();
+                entries.sort();
+                for entry in entries {
+                    read(&entry, out);
+                }
+            } else if path.is_file() && path.extension().is_some_and(|e| e == "rs") {
+                out.push_str(&std::fs::read_to_string(path).unwrap());
+                out.push('\n');
+            }
+        }
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut out = String::new();
+        for path in paths {
+            read(&root.join(path), &mut out);
+        }
+        assert!(!out.is_empty(), "nothing read from {paths:?}");
+        out
+    }
+
+    /// `snake_case` as `#[auto_cxx_name]` names it for QML.
+    fn camel(snake: &str) -> String {
+        let mut out = String::new();
+        let mut up = false;
+        for c in snake.chars() {
+            if c == '_' {
+                up = true;
+            } else if up {
+                out.extend(c.to_uppercase());
+                up = false;
+            } else {
+                out.push(c);
+            }
+        }
+        out
+    }
+
+    fn cxx_name(attributes: &[&str]) -> Option<String> {
+        let attribute = attributes.iter().find(|a| a.contains("cxx_name"))?;
+        Some(attribute.split('"').nth(1)?.to_owned())
+    }
+
+    /// `text` split at the commas outside brackets.
+    fn split_top_level(text: &str) -> Vec<String> {
+        let (mut parts, mut depth, mut current) = (Vec::new(), 0, String::new());
+        for c in text.chars() {
+            match c {
+                '<' | '(' | '[' => depth += 1,
+                '>' | ')' | ']' => depth -= 1,
+                _ => {}
+            }
+            if c == ',' && depth == 0 {
+                parts.push(std::mem::take(&mut current));
+            } else {
+                current.push(c);
+            }
+        }
+        parts.push(current);
+        parts.into_iter().map(|p| p.trim().to_owned()).filter(|p| !p.is_empty()).collect()
+    }
+
+    /// `fn name(self: ..., a: A, b: B) -> R;` as QML calls it: `name(A, B) -> R`.
+    fn qml_signature(declaration: &str, attributes: &[&str], auto: bool) -> String {
+        let rest = declaration.strip_prefix("fn ").unwrap();
+        let open = rest.find('(').unwrap();
+        let rust = &rest[..open];
+        let name = cxx_name(attributes).unwrap_or_else(|| if auto { camel(rust) } else { rust.to_owned() });
+        let mut depth = 0;
+        let (close, _) = rest
+            .char_indices()
+            .skip_while(|&(i, _)| i < open)
+            .find(|&(_, c)| {
+                match c {
+                    '(' => depth += 1,
+                    ')' => depth -= 1,
+                    _ => {}
+                }
+                depth == 0
+            })
+            .unwrap();
+        let types: Vec<String> = split_top_level(&rest[open + 1..close])
+            .iter()
+            .skip(1) // self
+            .map(|p| p.split_once(':').unwrap().1.trim().to_owned())
+            .collect();
+        let mut signature = format!("{name}({})", types.join(", "));
+        if let Some(ret) = rest[close + 1..].trim().trim_end_matches(';').trim().strip_prefix("->") {
+            signature = format!("{signature} -> {}", ret.trim());
+        }
+        signature
+    }
+
+    /// What the `unsafe extern "RustQt"` blocks in `source` give QML, by the
+    /// names QML uses.
+    #[derive(Debug, Default)]
+    struct Members {
+        /// `name: Type`, plus any flag other than `cxx_name` in brackets.
+        properties: Vec<String>,
+        invokables: Vec<String>,
+        signals: Vec<String>,
+    }
+
+    fn bridge_members(source: &str) -> Members {
+        let mut members = Members::default();
+        let (mut in_block, mut auto, mut auto_next) = (false, false, false);
+        let mut attributes: Vec<&str> = Vec::new();
+        // A declaration over several lines: (invokable, text so far, its attributes).
+        let mut pending: Option<(bool, String, Vec<&str>)> = None;
+        for line in source.lines().map(str::trim) {
+            if let Some((invokable, mut text, attrs)) = pending.take() {
+                text.push(' ');
+                text.push_str(line);
+                if line.ends_with(';') {
+                    let signature = qml_signature(&text, &attrs, auto);
+                    if invokable {
+                        members.invokables.push(signature)
+                    } else {
+                        members.signals.push(signature)
+                    }
+                } else {
+                    pending = Some((invokable, text, attrs));
+                }
+                continue;
+            }
+            if line == "#[auto_cxx_name]" {
+                auto_next = true;
+                continue;
+            }
+            if line.starts_with("unsafe extern \"RustQt\"") {
+                in_block = true;
+                auto = std::mem::take(&mut auto_next);
+                continue;
+            }
+            if !in_block {
+                continue;
+            }
+            if line == "}" {
+                in_block = false;
+                continue;
+            }
+            if let Some(rest) = line.strip_prefix("#[qproperty(") {
+                let rest = &rest[..rest.rfind(")]").unwrap()];
+                let parts: Vec<&str> = rest.split(',').map(str::trim).collect();
+                let name = cxx_name(&[line])
+                    .unwrap_or_else(|| if auto { camel(parts[1]) } else { parts[1].to_owned() });
+                let mut entry = format!("{name}: {}", parts[0]);
+                let flags: Vec<&str> =
+                    parts[2..].iter().copied().filter(|p| !p.starts_with("cxx_name")).collect();
+                if !flags.is_empty() {
+                    entry = format!("{entry} ({})", flags.join(", "));
+                }
+                members.properties.push(entry);
+                attributes.clear();
+            } else if line.starts_with("#[") {
+                attributes.push(line);
+            } else if line.starts_with("fn ") {
+                let invokable = attributes.contains(&"#[qinvokable]");
+                if invokable || attributes.contains(&"#[qsignal]") {
+                    if line.ends_with(';') {
+                        let signature = qml_signature(line, &attributes, auto);
+                        if invokable {
+                            members.invokables.push(signature);
+                        } else {
+                            members.signals.push(signature);
+                        }
+                    } else {
+                        pending = Some((invokable, line.to_owned(), attributes.clone()));
+                    }
+                }
+                attributes.clear();
+            } else if !line.starts_with("//") {
+                attributes.clear();
+            }
+        }
+        members
+    }
+
+    fn sorted(mut items: Vec<String>) -> Vec<String> {
+        items.sort();
+        items
+    }
+
+    fn owned(items: &[&str]) -> Vec<String> {
+        items.iter().map(|s| (*s).to_owned()).collect()
+    }
+
+    /// Every property QML reads on AppController, with its type.
+    const APP_CONTROLLER_PROPERTIES: &[&str] = &[
+        "status: QString",
+        "error: QString",
+        "deviceName: QString",
+        "deviceId: QString",
+        "hasDevices: bool",
+        "capsRevision: i32",
+        "notificationsPaused: bool",
+        "whatsNewPending: bool",
+        "togglesRevision: i32",
+        "phoneTogglesRevision: i32",
+        "ringingFrom: QString",
+        "ringingDevices: QStringList",
+        "systemDark: bool",
+        "reduceMotion: bool",
+        "powerSaver: bool",
+        "wallpaperColors: QString",
+        "systemAccent: QString",
+        "phoneColors: QString",
+        "toastsEnabled: bool",
+        "version: QString",
+        "doctorChecks: QString",
+        "doctorBusy: bool",
+        "linkTestResults: QString",
+        "linkTestBusy: bool",
+        "relayProbes: QString",
+        "relayCheckBusy: bool",
+        "canUpdate: bool",
+        "canInstallUnattended: bool",
+        "pcBeacon: QString",
+        "bluetoothLinkStatus: QString",
+        "updateVersion: QString",
+        "updateBusy: bool",
+        "updateProgress: f64",
+        "updateStatus: QString",
+        "updateCheckedAt: f64",
+        "remotePromptDeviceId: QString",
+        "remotePromptDeviceName: QString",
+        "pcMirrorPromptDeviceId: QString",
+        "pcMirrorPromptDeviceName: QString",
+        "pcMirrorPromptCamera: bool",
+        "pcAudioPromptDeviceId: QString",
+        "pcAudioPromptDeviceName: QString",
+        "pcMirrorActive: bool",
+        "pcMirrorDeviceName: QString",
+        "pcMirrorCamera: bool",
+        "laserActive: bool",
+        "laserX: f32",
+        "laserY: f32",
+        "wakeAdapter: QString",
+        "wakeState: QString",
+        "onNiri: bool",
+        "layerShellSupported: bool",
+        "currentPage: QString",
+        "currentDevice: i32",
+        "pendingDial: QString",
+        "clipboardHistoryPolicy: QString",
+        "clipboardHistory: QString",
+        "timelinePreview: QString",
+        "homeSummaryRevision: i32",
+        "unreadMessagesBadge: i32",
+        "missedCallsBadge: i32",
+        "notificationsBadge: i32",
+        "deviceBadges: QString",
+        "continuityCameraBusy: bool",
+        "continuityCameraStatus: QString",
+        "continuityPastePromptVisible: bool",
+        "continuityPastePromptTitle: QString",
+        "continuityPastePromptBody: QString",
+        "commandPaletteOpen: bool",
+        "commandPaletteResults: QString",
+        "commandPaletteOpenMs: f64",
+        "dataRetentionSummary: QString",
+        "localsendEnabled: bool",
+        "localsendReceiving: bool",
+        "localsendPeersJson: QString",
+        "shelfOpen: bool",
+        "shelfItems: QString",
+        "shelfNoActivate: bool",
+        "mediaFlyoutOpen: bool",
+        "mediaFlyoutHover: bool",
+        "mediaFlyoutNoActivate: bool",
+        "mediaFlyoutRevision: i32",
+        "edgeDropOpen: bool",
+        "edgeDropHovering: bool",
+        "edgeDropSent: bool",
+        "edgeDropOnline: bool",
+        "edgeDropOpenOnDevice: bool",
+        "edgeDropFileCount: i32",
+        "edgeDropPhoneName: QString",
+        "guideDocOpen: bool",
+        "guideDocTitle: QString",
+        "guideDocBody: QString",
+        "highlightTarget: QString",
+    ];
+
+    #[test]
+    fn app_controller_keeps_every_property_qml_reads() {
+        let members = bridge_members(&sources(APP_CONTROLLER_SOURCES));
+        assert_eq!(APP_CONTROLLER_PROPERTIES.len(), 93);
+        assert_eq!(sorted(members.properties), sorted(owned(APP_CONTROLLER_PROPERTIES)));
+    }
+
+    #[test]
+    fn app_controller_keeps_every_invokable_and_signal_qml_calls() {
+        let members = bridge_members(&sources(APP_CONTROLLER_SOURCES));
+        let invokables = [
+            "quitApp()",
+            "quitNow()",
+            "liveWork() -> QString",
+            "hasTray() -> bool",
+            "isQuitting() -> bool",
+            "setIslandHidden(bool)",
+            "openNowPlaying()",
+            "showIslandTransferMenu(i32, i32) -> QString",
+            "toggleLocalsend(bool)",
+            "refreshLocalsend()",
+            "workArea() -> QMap_QString_QVariant",
+            "lookUnderIsland(i32, i32, i32, i32)",
+            "pointerInside(i32, i32, i32, i32) -> bool",
+            "islandAware() -> bool",
+            "setIslandTakesAlerts(bool)",
+            "setMenuBarLive(&QString, &QString, i32, i32, bool, &QString)",
+            "menuBarPanelPosition(i32, i32) -> QMap_QString_QVariant",
+            "menuBarItemShown() -> bool",
+            "setMenuBarPanelShown(bool)",
+            "closeShelf()",
+            "refreshShelf()",
+            "openShelfFromEdge()",
+            "shelfWorkArea(i32, i32, i32, i32) -> QString",
+            "shelfEdgeSample() -> QString",
+            "styleShelfWindow()",
+            "setShelfWatchingOutside(bool)",
+            "shelfPointerHeld() -> bool",
+            "setShelfDevice(&QString)",
+            "closeMediaFlyout(bool)",
+            "mediaFlyoutPosition(i32, i32) -> QMap_QString_QVariant",
+            "positionMediaFlyout(i32, i32)",
+            "activateMediaFlyout()",
+            "styleEdgeDropWindow()",
+            "finishEdgeDropClose()",
+            "startShelfDrag(&QString, &QString, &QString) -> bool",
+            "dropToShelf(&QString, &QList_QVariant, &QString)",
+            "activateShelfItem(&QString, &QString, &QString)",
+            "ring(&QString, bool)",
+            "stopRinging()",
+            "allowRemoteInput(&QString)",
+            "dismissRemotePrompt()",
+            "allowPcMirrorOnce(&QString)",
+            "allowPcMirrorDevice(&QString)",
+            "dismissPcMirrorPrompt()",
+            "allowPcAudioOnce(&QString)",
+            "allowPcAudioDevice(&QString)",
+            "dismissPcAudioPrompt()",
+            "stopPcMirror()",
+            "syncNow()",
+            "toggleNotificationsPaused()",
+            "canAskProximityOnPhone(&QString) -> bool",
+            "askProximityOnPhone(&QString)",
+            "turnOnBluetoothLink()",
+            "pairOverBluetooth()",
+            "recheckBluetoothLink()",
+            "setProximityCalibrating(&QString)",
+            "whatsNew() -> QString",
+            "markWhatsNewSeen()",
+            "openWhatsNew()",
+            "unpair(&QString)",
+            "setReconnect(&QString, bool)",
+            "featureState(&QString, &QString) -> QMap_QString_QVariant",
+            "textMatches(&QString, &QString, &QString) -> bool",
+            "deviceToggles(&QString) -> QList_QVariant",
+            "peerPermissions(&QString) -> QString",
+            "peerTakesPointer(&QString) -> bool",
+            "accessibilityGranted() -> bool",
+            "openAccessibilitySettings()",
+            "sectionStatuses(&QString, &QString) -> QMap_QString_QVariant",
+            "missingPermissions(&QString) -> i32",
+            "askPeer(&QString, &QString)",
+            "wifiNetworks() -> QString",
+            "hotspotNetwork(&QString) -> QString",
+            "setHotspotNetwork(&QString, &QString)",
+            "setDeviceToggle(&QString, &QString, bool)",
+            "unlockSetUp(&QString) -> bool",
+            "unlockNeedsProgramFiles() -> bool",
+            "unlockUnavailable(&QString) -> QString",
+            "setUpUnlock(&QString, &QString)",
+            "phoneToggles(&QString) -> QString",
+            "setPhoneToggle(&QString, &QString, &QString)",
+            "sendClipboard(&QString)",
+            "sendClipboardHistory(&QString, &QString)",
+            "copyClipboardHistory(&QString) -> bool",
+            "pasteClipboardHistory(&QString) -> QString",
+            "noteShelfTarget()",
+            "pinClipboardHistory(&QString, bool)",
+            "movePinnedClipboardHistory(&QString, &QString)",
+            "editClipboardHistoryText(&QString, &QString)",
+            "clearClipboardHistoryRange(i32)",
+            "applyClipboardHistoryPolicy(bool, i32, i32)",
+            "clipboardHistoryPolicyRemoves(i32, i32) -> i32",
+            "deleteClipboardHistory(&QString)",
+            "clearClipboardHistory()",
+            "clearUnpinnedClipboardHistory()",
+            "runClipSuggestion()",
+            "openLinkOn(&QString, &QString)",
+            "copiedLink() -> QString",
+            "isHandoffText(&QString) -> bool",
+            "startContinuityCamera(&QString)",
+            "cancelContinuityCamera()",
+            "confirmContinuityPaste()",
+            "dismissContinuityPaste()",
+            "openCommandPalette()",
+            "closeCommandPalette()",
+            "searchCommandPalette(&QString)",
+            "runCommandPalette(&QString)",
+            "noteCommandPaletteShown()",
+            "filePickerShown(&QString, &QString)",
+            "refreshToastsEnabled()",
+            "runDoctor()",
+            "doctorFix(&QString)",
+            "testConnection()",
+            "checkForUpdates()",
+            "installUpdate()",
+            "logsUrl() -> QString",
+            "readLog(&QString) -> QString",
+            "openPhoneStorage(&QString)",
+            "watchHomeSummary(&QString)",
+            "watchBadges(&QString)",
+            "setCallsOpen(bool)",
+            "setNotificationsOpen(bool)",
+            "homeSummary(&QString) -> QString",
+            "trimWorkingSet()",
+            "refreshDataRetention()",
+            "relaySnapshot() -> QString",
+            "editRelay(&QString, &QString) -> QString",
+            "checkRelays()",
+            "networkInterfaces() -> QString",
+            "selectRelayInterface(&QString) -> QString",
+            "clearNotificationHistory()",
+            "clearMessageCache()",
+            "clearPhotoThumbnails()",
+            "clearReceivedFileHistory()",
+            "clearEverything()",
+            "copyText(&QString)",
+            "setDockVisible(bool)",
+            "openGuideDoc(&QString)",
+            "closeGuideDoc()",
+            "triggerHighlight(&QString)",
+            "clearHighlight()",
+        ];
+        let signals = [
+            "toast(QString)",
+            "shelfPressedAway()",
+            "unlockResult(QString, QString)",
+            "phoneToggleFailed(QString, QString)",
+            "deviceToggleFailed(QString, QString, QString)",
+            "toastWithAction(QString, QString)",
+            "islandCoverFound(i32)",
+            "activateRequested()",
+            "toggleMainRequested()",
+            "quitRequested()",
+            "quitAsked()",
+            "islandPanelToggled()",
+            "islandPanelDismissed()",
+            "doctorRequested()",
+            "webShareRequested()",
+            "whatsNewRequested()",
+            "filePickerRequested()",
+            "handoffFilePickerRequested()",
+            "customizeHomeRequested()",
+            "mediaFlyoutHoverLeft()",
+            "islandShowRequested()",
+        ];
+        assert_eq!((invokables.len(), signals.len()), (141, 21));
+        assert_eq!(sorted(members.invokables), sorted(owned(&invokables)));
+        assert_eq!(sorted(members.signals), sorted(owned(&signals)));
+    }
+
+    // Before `initialize` runs, every property holds its type's default.
+    #[test]
+    fn app_controller_properties_start_empty() {
+        let c = AppControllerRust::default();
+        let mut declared = Vec::new();
+        for (name, value) in [
+            ("status", &c.status),
+            ("error", &c.error),
+            ("device_name", &c.device_name),
+            ("device_id", &c.device_id),
+            ("ringing_from", &c.ringing_from),
+            ("wallpaper_colors", &c.wallpaper_colors),
+            ("system_accent", &c.system_accent),
+            ("phone_colors", &c.phone_colors),
+            ("version", &c.version),
+            ("doctor_checks", &c.doctor_checks),
+            ("link_test_results", &c.link_test_results),
+            ("relay_probes", &c.relay_probes),
+            ("pc_beacon", &c.pc_beacon),
+            ("bluetooth_link_status", &c.bluetooth_link_status),
+            ("update_version", &c.update_version),
+            ("update_status", &c.update_status),
+            ("remote_prompt_device_id", &c.remote_prompt_device_id),
+            ("remote_prompt_device_name", &c.remote_prompt_device_name),
+            ("pc_mirror_prompt_device_id", &c.pc_mirror_prompt_device_id),
+            ("pc_mirror_prompt_device_name", &c.pc_mirror_prompt_device_name),
+            ("pc_audio_prompt_device_id", &c.pc_audio_prompt_device_id),
+            ("pc_audio_prompt_device_name", &c.pc_audio_prompt_device_name),
+            ("pc_mirror_device_name", &c.pc_mirror_device_name),
+            ("wake_adapter", &c.wake_adapter),
+            ("wake_state", &c.wake_state),
+            ("current_page", &c.current_page),
+            ("pending_dial", &c.pending_dial),
+            ("clipboard_history_policy", &c.clipboard_history_policy),
+            ("clipboard_history", &c.clipboard_history),
+            ("timeline_preview", &c.timeline_preview),
+            ("device_badges", &c.device_badges),
+            ("continuity_camera_status", &c.continuity_camera_status),
+            ("continuity_paste_prompt_title", &c.continuity_paste_prompt_title),
+            ("continuity_paste_prompt_body", &c.continuity_paste_prompt_body),
+            ("command_palette_results", &c.command_palette_results),
+            ("data_retention_summary", &c.data_retention_summary),
+            ("localsend_peers_json", &c.localsend_peers_json),
+            ("shelf_items", &c.shelf_items),
+            ("edge_drop_phone_name", &c.edge_drop_phone_name),
+            ("guide_doc_title", &c.guide_doc_title),
+            ("guide_doc_body", &c.guide_doc_body),
+            ("highlight_target", &c.highlight_target),
+        ] {
+            assert_eq!(*value, QString::default(), "{name}");
+            declared.push(format!("{}: QString", camel(name)));
+        }
+        for (name, value) in [
+            ("has_devices", c.has_devices),
+            ("notifications_paused", c.notifications_paused),
+            ("whats_new_pending", c.whats_new_pending),
+            ("system_dark", c.system_dark),
+            ("reduce_motion", c.reduce_motion),
+            ("power_saver", c.power_saver),
+            ("toasts_enabled", c.toasts_enabled),
+            ("doctor_busy", c.doctor_busy),
+            ("link_test_busy", c.link_test_busy),
+            ("relay_check_busy", c.relay_check_busy),
+            ("can_update", c.can_update),
+            ("can_install_unattended", c.can_install_unattended),
+            ("update_busy", c.update_busy),
+            ("pc_mirror_prompt_camera", c.pc_mirror_prompt_camera),
+            ("pc_mirror_active", c.pc_mirror_active),
+            ("pc_mirror_camera", c.pc_mirror_camera),
+            ("laser_active", c.laser_active),
+            ("on_niri", c.on_niri),
+            ("layer_shell_supported", c.layer_shell_supported),
+            ("continuity_camera_busy", c.continuity_camera_busy),
+            ("continuity_paste_prompt_visible", c.continuity_paste_prompt_visible),
+            ("command_palette_open", c.command_palette_open),
+            ("localsend_enabled", c.localsend_enabled),
+            ("localsend_receiving", c.localsend_receiving),
+            ("shelf_open", c.shelf_open),
+            ("shelf_no_activate", c.shelf_no_activate),
+            ("media_flyout_open", c.media_flyout_open),
+            ("media_flyout_hover", c.media_flyout_hover),
+            ("media_flyout_no_activate", c.media_flyout_no_activate),
+            ("edge_drop_open", c.edge_drop_open),
+            ("edge_drop_hovering", c.edge_drop_hovering),
+            ("edge_drop_sent", c.edge_drop_sent),
+            ("edge_drop_online", c.edge_drop_online),
+            ("edge_drop_open_on_device", c.edge_drop_open_on_device),
+            ("guide_doc_open", c.guide_doc_open),
+        ] {
+            assert!(!value, "{name}");
+            declared.push(format!("{}: bool", camel(name)));
+        }
+        for (name, value) in [
+            ("caps_revision", c.caps_revision),
+            ("toggles_revision", c.toggles_revision),
+            ("phone_toggles_revision", c.phone_toggles_revision),
+            ("current_device", c.current_device),
+            ("home_summary_revision", c.home_summary_revision),
+            ("unread_messages_badge", c.unread_messages_badge),
+            ("missed_calls_badge", c.missed_calls_badge),
+            ("notifications_badge", c.notifications_badge),
+            ("media_flyout_revision", c.media_flyout_revision),
+            ("edge_drop_file_count", c.edge_drop_file_count),
+        ] {
+            assert_eq!(value, 0, "{name}");
+            declared.push(format!("{}: i32", camel(name)));
+        }
+        for (name, value) in [
+            ("update_progress", c.update_progress),
+            ("update_checked_at", c.update_checked_at),
+            ("command_palette_open_ms", c.command_palette_open_ms),
+        ] {
+            assert_eq!(value, 0.0, "{name}");
+            declared.push(format!("{}: f64", camel(name)));
+        }
+        for (name, value) in [("laser_x", c.laser_x), ("laser_y", c.laser_y)] {
+            assert_eq!(value, 0.0, "{name}");
+            declared.push(format!("{}: f32", camel(name)));
+        }
+        assert_eq!(c.ringing_devices, QStringList::default());
+        declared.push("ringingDevices: QStringList".to_owned());
+        // These are all of them.
+        assert_eq!(sorted(declared), sorted(owned(APP_CONTROLLER_PROPERTIES)));
+    }
+
+    /// The body of the first `fn name(` after `anchor`, up to its closing
+    /// brace (found by rustfmt's indentation).
+    fn fn_body(source: &str, anchor: &str, name: &str) -> String {
+        let from = source.find(anchor).unwrap_or_else(|| panic!("no {anchor:?}"));
+        let at = from + source[from..].find(&format!("fn {name}(")).unwrap_or_else(|| panic!("no fn {name}"));
+        let line_start = source[..at].rfind('\n').map_or(0, |i| i + 1);
+        let close = format!("{}}}", &source[line_start..at]);
+        let mut body = Vec::new();
+        for line in source[line_start..].lines().skip(1) {
+            if line == close {
+                return body.join("\n");
+            }
+            body.push(line);
+        }
+        panic!("fn {name} has no end");
+    }
+
+    // What QML sees once `initialize` has run, before any refresh: the
+    // properties it sets, and the fixed values among them.
+    #[test]
+    fn app_controller_initialize_sets_the_start_values_qml_reads() {
+        let source = sources(APP_CONTROLLER_SOURCES);
+        let body = fn_body(&source, "impl cxx_qt::Initialize for qobject::AppController", "initialize");
+        let code: String = body.chars().filter(|c| !c.is_whitespace()).collect();
+        let mut set = Vec::new();
+        let mut rest = code.as_str();
+        while let Some(at) = rest.find("self.as_mut().set_") {
+            rest = &rest[at + "self.as_mut().set_".len()..];
+            let open = rest.find('(').unwrap();
+            let mut depth = 0;
+            let (close, _) = rest
+                .char_indices()
+                .skip_while(|&(i, _)| i < open)
+                .find(|&(_, c)| {
+                    match c {
+                        '(' => depth += 1,
+                        ')' => depth -= 1,
+                        _ => {}
+                    }
+                    depth == 0
+                })
+                .unwrap();
+            set.push((rest[..open].to_owned(), rest[open + 1..close].to_owned()));
+            rest = &rest[close..];
+        }
+        let names: Vec<String> = set.iter().map(|(name, _)| name.clone()).collect();
+        assert_eq!(
+            sorted(names),
+            sorted(owned(&[
+                "version",
+                "on_niri",
+                "layer_shell_supported",
+                "notifications_paused",
+                "whats_new_pending",
+                "current_page",
+                "can_update",
+                "can_install_unattended",
+                "update_status",
+                "update_checked_at",
+                "update_progress",
+                "clipboard_history",
+                "timeline_preview",
+                "command_palette_results",
+                "data_retention_summary",
+                "localsend_peers_json",
+                "shelf_items",
+                "phone_colors",
+                "toasts_enabled",
+            ]))
+        );
+        for (name, value) in [
+            ("version", r#"QString::from(env!("CARGO_PKG_VERSION"))"#),
+            ("current_page", r#"QString::from("home")"#),
+            // Nothing downloading: no empty bar.
+            ("update_progress", "-1.0"),
+            ("command_palette_results", r#"QString::from("[]")"#),
+            ("data_retention_summary", "QString::default()"),
+            ("localsend_peers_json", r#"QString::from("[]")"#),
+            ("shelf_items", "QString::default()"),
+            ("toasts_enabled", "true"),
+        ] {
+            assert!(set.iter().any(|(n, v)| n == name && v == value), "{name} starts at {value}: {set:?}");
+        }
+    }
+
+    /// The JSON value's shape: each string, number, bool and null by its kind,
+    /// objects and arrays kept as they are.
+    fn shape(value: &serde_json::Value) -> serde_json::Value {
+        use serde_json::Value;
+        match value {
+            Value::Null => "null".into(),
+            Value::Bool(_) => "bool".into(),
+            Value::Number(_) => "number".into(),
+            Value::String(_) => "string".into(),
+            Value::Array(items) => Value::Array(items.iter().map(shape).collect()),
+            Value::Object(map) => Value::Object(map.iter().map(|(k, v)| (k.clone(), shape(v))).collect()),
+        }
+    }
+
+    /// The keys of each `json!({ ... })` object written in `body`, sorted, each
+    /// object once.
+    fn json_object_keys(body: &str) -> std::collections::BTreeSet<Vec<String>> {
+        let bytes = body.as_bytes();
+        let mut objects = std::collections::BTreeSet::new();
+        let mut from = 0;
+        while let Some(at) = body[from..].find("json!({") {
+            let start = from + at + "json!(".len();
+            from = start;
+            let (mut depth, mut keys, mut i) = (0, Vec::new(), start);
+            loop {
+                match bytes[i] {
+                    b'"' => {
+                        let mut end = i + 1;
+                        while bytes[end] != b'"' {
+                            end += if bytes[end] == b'\\' { 2 } else { 1 };
+                        }
+                        let after = body[end + 1..].trim_start();
+                        if depth == 1 && after.starts_with(':') && !after.starts_with("::") {
+                            keys.push(body[i + 1..end].to_owned());
+                        }
+                        i = end;
+                    }
+                    b'{' | b'(' | b'[' => depth += 1,
+                    b'}' | b')' | b']' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+                i += 1;
+            }
+            keys.sort();
+            objects.insert(keys);
+        }
+        objects
+    }
+
+    fn key_sets(objects: &[&[&str]]) -> std::collections::BTreeSet<Vec<String>> {
+        objects.iter().map(|keys| sorted(owned(keys))).collect()
+    }
+
+    // Settings reads AppController.systemAccent.
+    #[test]
+    fn system_accent_keeps_the_shape_qml_reads() {
+        assert_eq!(
+            parse(&accent_json([0x12, 0x34, 0xAB], [0xCD, 0xEF, 0x01])),
+            serde_json::json!({ "light": "#1234AB", "dark": "#CDEF01" })
+        );
+    }
+
+    // The theme reads AppController.wallpaperColors: a tokens.json seed.
+    #[test]
+    fn wallpaper_colors_keep_the_shape_qml_reads() {
+        let scheme = crate::palette::scheme_json(material_colors::color::Rgb::new(0x33, 0x66, 0x99));
+        let roles = [
+            "primary",
+            "onPrimary",
+            "primaryContainer",
+            "onPrimaryContainer",
+            "secondaryContainer",
+            "onSecondaryContainer",
+            "surface",
+            "surfaceContainerLow",
+            "surfaceContainer",
+            "surfaceContainerHigh",
+            "surfaceContainerHighest",
+            "onSurface",
+            "onSurfaceVariant",
+            "outline",
+            "outlineVariant",
+        ];
+        let palette: serde_json::Map<String, serde_json::Value> =
+            roles.iter().map(|r| ((*r).to_owned(), "string".into())).collect();
+        assert_eq!(
+            shape(&scheme),
+            serde_json::json!({ "seed": "string", "achromatic": "bool", "light": palette, "dark": palette })
+        );
+        assert_eq!(scheme["seed"], "#336699");
+        let hex = |v: &serde_json::Value| {
+            let s = v.as_str().unwrap();
+            s.len() == 7 && s.starts_with('#') && s[1..].chars().all(|c| c.is_ascii_hexdigit())
+        };
+        for side in ["light", "dark"] {
+            for role in roles {
+                assert!(hex(&scheme[side][role]), "{side}.{role}: {}", scheme[side][role]);
+            }
+        }
+    }
+
+    fn phone_view(n: u8, name: &str, accent: Option<u32>, online: bool) -> crate::state::DeviceView {
+        crate::state::DeviceView {
+            id: DeviceId([n; 32]),
+            info: nectarlink_core::DeviceInfo {
+                name: name.into(),
+                kind: nectarlink_core::DeviceKind::Phone,
+                os: "android".into(),
+                os_ver: "16".into(),
+                model: None,
+                accent,
+                screen: None,
+                install_id: None,
+            },
+            paired_at: i64::from(n),
+            link: if online {
+                LinkState::Online { path: nectarlink_core::ConnectionPath::Lan, rtt_ms: 4 }
+            } else {
+                LinkState::Offline { last_seen: None }
+            },
+            battery: None,
+            power: nectarlink_core::PowerLevel::Basic,
+            reconnect: true,
+            proximity: None,
+        }
+    }
+
+    // Settings' color picker reads AppController.phoneColors.
+    #[test]
+    fn phone_colors_keep_the_shape_qml_reads() {
+        assert_eq!(
+            parse(&phone_colors_json(&[])),
+            serde_json::json!([{
+                "id": "",
+                "key": "phone",
+                "name": "",
+                "label": "My phone's colors",
+                "hasAccent": false,
+                "scheme": null,
+            }])
+        );
+        let scheme = crate::palette::scheme_json(material_colors::color::Rgb::new(0xFF, 0x88, 0x00));
+        let one = phone_view(0x31, "Galaxy", Some(0xFFFF_8800), true);
+        assert_eq!(
+            parse(&phone_colors_json(&[one])),
+            serde_json::json!([{
+                "id": DeviceId([0x31; 32]).to_string(),
+                "key": "phone",
+                "name": "Galaxy",
+                "label": "My phone's colors",
+                "hasAccent": true,
+                "scheme": scheme,
+            }])
+        );
+        let (a, b) = (DeviceId([0x32; 32]), DeviceId([0x33; 32]));
+        let two = [phone_view(0x32, "Pixel", Some(0xFFFF_8800), true), phone_view(0x33, "Tab", None, false)];
+        assert_eq!(
+            parse(&phone_colors_json(&two)),
+            serde_json::json!([
+                {
+                    "id": a.to_string(),
+                    "key": format!("phone:{a}"),
+                    "name": "Pixel",
+                    "label": "My phone's colors (Pixel)",
+                    "hasAccent": true,
+                    "scheme": scheme,
+                },
+                {
+                    "id": b.to_string(),
+                    "key": format!("phone:{b}"),
+                    "name": "Tab",
+                    "label": "My phone's colors (Tab)",
+                    "hasAccent": false,
+                    "scheme": null,
+                },
+            ])
+        );
+    }
+
+    // The Connection Doctor reads AppController.doctorChecks, which
+    // diagnose_in_background writes as serde writes the doctor's checks.
+    #[test]
+    fn doctor_checks_keep_the_shape_qml_reads() {
+        use crate::doctor::{Check, Outcome};
+        let _: fn(&crate::doctor::Facts, i64) -> Vec<Check> = crate::doctor::diagnose;
+        let check = |id: &str, outcome: Outcome, fix: Option<&'static str>| Check {
+            id: id.into(),
+            outcome,
+            title: "Title".into(),
+            detail: "Detail".into(),
+            fix,
+        };
+        let checks = [
+            check("a", Outcome::Fail, Some("firewall")),
+            check("b", Outcome::Warn, None),
+            check("c", Outcome::Ok, None),
+        ];
+        assert_eq!(
+            parse(&serde_json::to_string(&checks).unwrap()),
+            serde_json::json!([
+                { "id": "a", "outcome": "fail", "title": "Title", "detail": "Detail", "fix": "firewall" },
+                { "id": "b", "outcome": "warn", "title": "Title", "detail": "Detail" },
+                { "id": "c", "outcome": "ok", "title": "Title", "detail": "Detail" },
+            ])
+        );
+    }
+
+    // The Doctor's link test reads AppController.linkTestResults, which
+    // test_connection writes as serde writes the doctor's rows.
+    #[test]
+    fn link_test_results_keep_the_shape_qml_reads() {
+        use crate::doctor::LinkTestRow;
+        let _: fn(&str, &nectarlink_core::Result<nectarlink_core::LinkTest>) -> LinkTestRow =
+            crate::doctor::link_test_row;
+        let rows = [
+            LinkTestRow { title: "Pixel 9".into(), detail: "On this network".into(), ok: true },
+            crate::doctor::no_device_to_test(),
+        ];
+        assert_eq!(
+            parse(&serde_json::to_string(&rows).unwrap()),
+            serde_json::json!([
+                { "title": "Pixel 9", "detail": "On this network", "ok": true },
+                { "title": "No phone is connected", "detail": "Connect your phone, then test again.", "ok": false },
+            ])
+        );
+    }
+
+    // Settings and the Shelf read AppController.clipboardHistoryPolicy. It's
+    // made from the running node, so its keys are read from the code and its
+    // values' types from the node's.
+    #[test]
+    fn clipboard_history_policy_keeps_the_shape_qml_reads() {
+        let _: fn(&nectarlink_core::Node) -> (bool, usize, i64) =
+            nectarlink_core::Node::clipboard_history_policy;
+        let source = sources(APP_CONTROLLER_SOURCES);
+        assert_eq!(
+            json_object_keys(&fn_body(&source, "", "refresh_clipboard_history_policy")),
+            key_sets(&[&["incognito", "items", "seconds"]])
+        );
+    }
+
+    // The Command Palette reads AppController.commandPaletteResults: a list of
+    // its candidates. Searching needs the running host, so the keys are read
+    // from the code and the values' types from the candidate's fields.
+    #[test]
+    fn command_palette_results_keep_the_shape_qml_reads() {
+        fn text<T: Into<serde_json::Value>>(_: &T) {}
+        let _ = |c: &crate::command_palette::PaletteCandidate| {
+            for field in [&c.id, &c.title, &c.subtitle, &c.category, &c.icon, &c.badge, &c.shortcut] {
+                text::<String>(field);
+            }
+        };
+        let _: fn(&str) -> String = crate::command_palette::search;
+        let source = sources(&["src/command_palette.rs", "src/command_palette"]);
+        assert_eq!(
+            json_object_keys(&fn_body(&source, "impl PaletteCandidate {", "to_json")),
+            key_sets(&[&["id", "title", "subtitle", "category", "icon", "badge", "shortcut"]])
+        );
+    }
+
+    // The Shelf reads AppController.shelfItems. It's made from the running
+    // host, so the keys of each object are read from the code.
+    #[test]
+    fn shelf_items_keep_the_shape_qml_reads() {
+        let source = sources(APP_CONTROLLER_SOURCES);
+        assert_eq!(
+            json_object_keys(&fn_body(&source, "", "compute_shelf_items_json")),
+            key_sets(&[
+                &[
+                    "hasDevice",
+                    "deviceId",
+                    "deviceName",
+                    "deviceIsPc",
+                    "online",
+                    "devices",
+                    "latestPhoto",
+                    "latestScreenshot",
+                    "currentClip",
+                    "recentFiles",
+                ],
+                // latestPhoto and latestScreenshot
+                &["id", "name", "date", "thumbUrl", "localPath"],
+                // currentClip
+                &["id", "kind", "text", "imageDataUrl", "deviceName", "localPath"],
+                // recentFiles
+                &["name", "path", "size", "deviceName"],
+            ])
+        );
+        // devices
+        assert_eq!(
+            json_object_keys(&fn_body(&source, "", "shelf_devices_json")),
+            key_sets(&[&["id", "name", "isPc", "online", "canClip"]])
+        );
+    }
+
+    /// The role names a list model gives QML, in order, and its first role's
+    /// number.
+    fn list_model_roles(paths: &[&str]) -> (Vec<String>, String) {
+        let source = sources(paths);
+        let from = source.find("const ROLES: &[&str]").expect("ROLES");
+        let end = from + source[from..].find("];").unwrap();
+        let mut roles = Vec::new();
+        for line in source[from..end].lines().map(str::trim) {
+            if line.starts_with("//") {
+                continue;
+            }
+            let code = line.split(" //").next().unwrap_or_default();
+            roles.extend(code.split('"').skip(1).step_by(2).map(str::to_owned));
+        }
+        let user =
+            source.find("const USER_ROLE: i32 = ").expect("USER_ROLE") + "const USER_ROLE: i32 = ".len();
+        let first = source[user..].split(';').next().unwrap_or_default().to_owned();
+        (roles, first)
+    }
+
+    // The list models' delegates read these roles by name.
+    #[test]
+    fn list_models_keep_every_role_qml_reads() {
+        let models: [(&str, &[&str]); 8] = [
+            (
+                "chat",
+                &[
+                    "entryId",
+                    "kind",
+                    "noteId",
+                    "text",
+                    "incoming",
+                    "timestamp",
+                    "prevTimestamp",
+                    "title",
+                    "size",
+                    "thumbUrl",
+                    "itemCount",
+                    "canOpen",
+                    "canShowInFolder",
+                    "media",
+                    "mediaUrl",
+                ],
+            ),
+            (
+                "devices",
+                &[
+                    "deviceId",
+                    "name",
+                    "rawName",
+                    "hasNickname",
+                    "kind",
+                    "os",
+                    "osVersion",
+                    "model",
+                    "online",
+                    "path",
+                    "rttMs",
+                    "battery",
+                    "charging",
+                    "batteryPlugged",
+                    "batteryFullIn",
+                    "batteryUnplugAt",
+                    "batteryPlugInAt",
+                    "cellBars",
+                    "cellType",
+                    "wifiBars",
+                    "power",
+                    "lastSeen",
+                    "pairedAt",
+                    "accent",
+                    "screen",
+                    "reconnect",
+                    "proximity",
+                    "proximityReason",
+                    "notifyHeldAway",
+                    "awayNotify",
+                    "awayControl",
+                    "proximityLevel",
+                    "proximityRssi",
+                ],
+            ),
+            (
+                "history",
+                &[
+                    "deviceId",
+                    "deviceName",
+                    "app",
+                    "appName",
+                    "title",
+                    "text",
+                    "sub",
+                    "when",
+                    "removedAt",
+                    "iconUrl",
+                ],
+            ),
+            (
+                "media",
+                &[
+                    "deviceId",
+                    "playerId",
+                    "app",
+                    "title",
+                    "artist",
+                    "album",
+                    "playing",
+                    "duration",
+                    "position",
+                    "positionAt",
+                    "art",
+                    "canPlay",
+                    "canPause",
+                    "canNext",
+                    "canPrevious",
+                    "canSeek",
+                ],
+            ),
+            (
+                "notifications",
+                &[
+                    "deviceId",
+                    "deviceName",
+                    "key",
+                    "app",
+                    "appName",
+                    "title",
+                    "text",
+                    "sub",
+                    "when",
+                    "iconUrl",
+                    "imageUrl",
+                    "actions",
+                    "replyAction",
+                    "replyLabel",
+                    "silent",
+                    "ongoing",
+                    "replies",
+                    "otpCode",
+                    "live",
+                    "groupCount",
+                    "groupIndex",
+                    "groupExpanded",
+                    "groupSummary",
+                ],
+            ),
+            (
+                "photos",
+                &[
+                    "kind",
+                    "itemId",
+                    "name",
+                    "date",
+                    "prevDate",
+                    "size",
+                    "itemWidth",
+                    "itemHeight",
+                    "duration",
+                    "isVideo",
+                    "album",
+                    "thumb",
+                    "fullUrl",
+                ],
+            ),
+            (
+                "timeline",
+                &[
+                    "entryId",
+                    "kind",
+                    "direction",
+                    "incoming",
+                    "deviceId",
+                    "deviceName",
+                    "timestamp",
+                    "prevTimestamp",
+                    "title",
+                    "subtitle",
+                    "fullText",
+                    "sizeBytes",
+                    "durationSecs",
+                    "itemCount",
+                    "thumbUrl",
+                    "canOpen",
+                    "canShowInFolder",
+                    "canCopy",
+                    "canSendAgain",
+                ],
+            ),
+            (
+                "transfers",
+                &[
+                    "transferId",
+                    "deviceId",
+                    "deviceName",
+                    "incoming",
+                    "recording",
+                    "title",
+                    "fileCount",
+                    "total",
+                    "done",
+                    "progress",
+                    "rate",
+                    "status",
+                    "reason",
+                    "savedPath",
+                ],
+            ),
+        ];
+        for (model, expected) in models {
+            let (file, folder) = (format!("src/bridge/{model}.rs"), format!("src/bridge/{model}"));
+            let (roles, first) = list_model_roles(&[file.as_str(), folder.as_str()]);
+            assert_eq!(roles, owned(expected), "{model}");
+            assert_eq!(first, "0x0100", "{model}: Qt::UserRole");
+        }
+    }
 }
