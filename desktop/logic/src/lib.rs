@@ -9,4 +9,5 @@ pub mod menu_bar_island;
 pub mod new_settings;
 pub mod photo_exif;
 pub mod quit_watchdog;
+pub mod search;
 pub mod version;

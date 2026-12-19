@@ -112,7 +112,7 @@ mod recordings;
 mod remote;
 mod report_requests;
 mod ring_sound;
-mod search;
+pub(crate) use nectarlink_desktop_logic::search;
 mod section_status;
 mod send_to;
 mod settings;
