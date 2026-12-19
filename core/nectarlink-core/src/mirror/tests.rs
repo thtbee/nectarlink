@@ -10,8 +10,7 @@ fn opus_config(channels: u8) -> MirrorAudioConfig {
 #[cfg(feature = "opus")]
 /// 20 ms of a 440 Hz tone, stereo, encoded the way a phone would send it.
 fn opus_tone_packets(count: usize) -> Vec<Vec<u8>> {
-    let mut encoder =
-        opus::Encoder::new(48_000, opus::Channels::Stereo, opus::Application::Audio).unwrap();
+    let mut encoder = opus::Encoder::new(48_000, opus::Channels::Stereo, opus::Application::Audio).unwrap();
     (0..count)
         .map(|n| {
             let pcm: Vec<f32> = (0..960)
@@ -85,9 +84,7 @@ fn opus_mono_plays_as_mono() {
 fn opus_is_refused_where_it_isnt_offered() {
     // A PC that doesn't offer mirror.audio.opus ends the stream, as before.
     assert!(SoundDecoder::for_config(&opus_config(2), false).is_none());
-    assert!(
-        SoundDecoder::for_config(&MirrorAudioConfig { rate: 44_100, ..opus_config(2) }, true).is_none()
-    );
+    assert!(SoundDecoder::for_config(&MirrorAudioConfig { rate: 44_100, ..opus_config(2) }, true).is_none());
     assert!(
         SoundDecoder::for_config(&MirrorAudioConfig { codec: "aac".into(), ..opus_config(2) }, true)
             .is_none()
@@ -366,14 +363,8 @@ fn a_streams_end_says_which_side_ended_it() {
     assert_eq!(SendEnd::Here.describe(Some(MirrorEndReason::CaptureFailed)), ("capture_failed", None));
     assert_eq!(SendEnd::Here.describe(None), ("stopped", None));
     // Ended by the viewer or the link, whatever this side said after.
-    assert_eq!(
-        SendEnd::ViewerStopped.describe(Some(MirrorEndReason::StoppedHere)),
-        ("viewer_stopped", None)
-    );
-    assert_eq!(
-        SendEnd::ViewerLost("timed out".into()).describe(None),
-        ("viewer_lost", Some("timed out"))
-    );
+    assert_eq!(SendEnd::ViewerStopped.describe(Some(MirrorEndReason::StoppedHere)), ("viewer_stopped", None));
+    assert_eq!(SendEnd::ViewerLost("timed out".into()).describe(None), ("viewer_lost", Some("timed out")));
     assert_eq!(SendEnd::WriteTimeout.describe(None), ("write_timeout", None));
     assert_eq!(SendEnd::WriteFailed("reset".into()).describe(None), ("write_failed", Some("reset")));
     assert_eq!(SendEnd::Dropped.describe(None), ("dropped", None));

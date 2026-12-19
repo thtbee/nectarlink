@@ -715,7 +715,13 @@ impl ShowEnd {
         }
     }
 
-    pub(super) fn log(&self, peer: &DeviceId, mirroring: u32, kind: &'static str, started: std::time::Instant) {
+    pub(super) fn log(
+        &self,
+        peer: &DeviceId,
+        mirroring: u32,
+        kind: &'static str,
+        started: std::time::Instant,
+    ) {
         let (reason, error) = self.describe();
         tracing::info!(
             peer = %peer.short(),
