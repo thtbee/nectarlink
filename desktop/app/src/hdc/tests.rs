@@ -64,8 +64,7 @@ fn only_an_hdc_by_full_path_and_off_network_shares_is_used() {
 #[test]
 fn a_saved_setup_loses_what_cant_be_used() {
     let binding =
-        Binding { enabled: true, program: Some(PathBuf::from("hdc")), target: Some("-t".into()) }
-            .sanitized();
+        Binding { enabled: true, program: Some(PathBuf::from("hdc")), target: Some("-t".into()) }.sanitized();
     assert_eq!(binding, Binding { enabled: true, program: None, target: None });
     assert!(!binding.ready());
     let json = r#"{"phones":{"ab":{"enabled":true,"target":"FMR0223"}}}"#;
@@ -169,10 +168,7 @@ fn a_finger_becomes_one_gesture_when_its_lifted() {
     assert_eq!(f.touch(TouchAction::Up, p(0.305, 0.3), ms(80)), Some(Command::Tap(p(0.3, 0.3))));
     // The mirror window's long press: down, 650 ms, up.
     f.touch(TouchAction::Down, p(0.3, 0.3), t0);
-    assert_eq!(
-        f.touch(TouchAction::Up, p(0.3, 0.3), ms(650)),
-        Some(Command::LongPress(p(0.3, 0.3), 650))
-    );
+    assert_eq!(f.touch(TouchAction::Up, p(0.3, 0.3), ms(650)), Some(Command::LongPress(p(0.3, 0.3), 650)));
     f.touch(TouchAction::Down, p(0.3, 0.3), t0);
     assert_eq!(
         f.touch(TouchAction::Up, p(0.3, 0.3), ms(60_000)),
@@ -297,10 +293,7 @@ fn a_sideways_picture_turns_the_screen() {
 fn outcomes_read_the_exit_code_hdc_doesnt_pass_back() {
     assert_eq!(outcome("nl-exit:0\n"), Outcome::Done);
     assert_eq!(outcome("\nsome output\nnl-exit:0\n\n"), Outcome::Done);
-    assert_eq!(
-        outcome("uinput: bad option\nnl-exit:1\n"),
-        Outcome::Failed(1, "uinput: bad option".into())
-    );
+    assert_eq!(outcome("uinput: bad option\nnl-exit:1\n"), Outcome::Failed(1, "uinput: bad option".into()));
     assert_eq!(
         outcome("[Fail]Device not founded or connected\n"),
         Outcome::Unreachable("[Fail]Device not founded or connected".into())
