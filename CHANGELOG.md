@@ -171,6 +171,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The media tray icon has a menu of its own on Linux.** On panels that tell tray items apart by
+  their id, such as Caelestia's bar, hovering NectarLink's icon or the media icon opened one menu
+  with both icons' entries on top of each other, and only beside the media icon. The media icon is
+  now its own StatusNotifierItem with an id and menu of its own, and the Qt icon stays for
+  desktops with no tray watcher.
 - **Typing with an input method and pasting into app windows work while the phone is locked.**
   Words from the PC's input method (such as Chinese) and pasted text could silently fail in an
   app window while the phone was locked because Android blocks clipboard reads behind the lock

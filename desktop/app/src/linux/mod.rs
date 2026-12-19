@@ -26,6 +26,7 @@ pub mod jumplist;
 pub mod keymap;
 pub mod magnifier;
 pub mod media_sessions;
+pub mod media_sni;
 pub mod media_tray;
 pub mod mp4;
 pub mod net;

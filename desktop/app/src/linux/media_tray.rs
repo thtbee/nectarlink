@@ -99,6 +99,9 @@ pub struct MediaTray {
     shown: Mutex<Option<View>>,
     stop: Arc<AtomicBool>,
     thread: Mutex<Option<JoinHandle<()>>>,
+    /// The icon as an item of its own, where the desktop has a tray watcher
+    /// (`media_sni`); Qt's icon is for where it doesn't.
+    item: Mutex<Option<super::media_sni::MediaItem>>,
 }
 
 impl MediaTray {
@@ -139,7 +142,13 @@ impl MediaTray {
                 }
             })?)
         };
-        Ok(MediaTray { icons, shown: Mutex::new(None), stop, thread: Mutex::new(thread) })
+        Ok(MediaTray {
+            icons,
+            shown: Mutex::new(None),
+            stop,
+            thread: Mutex::new(thread),
+            item: Mutex::new(None),
+        })
     }
 
     /// Shows `view`: adds, updates or removes the icon.
@@ -153,11 +162,27 @@ impl MediaTray {
         if cfg!(test) {
             return;
         }
+        let mut item = self.item.lock().unwrap_or_else(|e| e.into_inner());
         if !view.visible {
+            *item = None;
             if was_visible {
                 crate::bridge::native::ffi::linux_media_tray_hide();
             }
             return;
+        }
+        if let Some(item) = item.as_ref() {
+            item.update(self.content(view));
+            return;
+        }
+        if super::media_sni::available() {
+            let action: super::media_sni::Action =
+                Arc::new(crate::bridge::native::ffi::linux_media_tray_push_action);
+            if let Some(started) = super::media_sni::MediaItem::start(self.content(view), action) {
+                // Its own item takes over from Qt's icon.
+                crate::bridge::native::ffi::linux_media_tray_hide();
+                *item = Some(started);
+                return;
+            }
         }
         let path = self
             .icons
@@ -179,6 +204,22 @@ impl MediaTray {
             menu.next.enabled,
             &menu.open.label,
         );
+    }
+}
+
+impl MediaTray {
+    /// What the item shows for `view`.
+    fn content(&self, view: &View) -> super::media_sni::Content {
+        let installed = self.icons.iter().find(|(g, _)| *g == view.glyph).is_some_and(|(_, p)| p.is_some());
+        super::media_sni::Content {
+            icon_name: if installed { icon_name(view.glyph).to_owned() } else { "nectarlink".to_owned() },
+            icon_theme_path: dirs::data_dir()
+                .filter(|p| p.is_absolute())
+                .map(|p| p.join("icons").to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            tooltip: view.tooltip.clone(),
+            menu: Some(view.menu.clone()),
+        }
     }
 }
 

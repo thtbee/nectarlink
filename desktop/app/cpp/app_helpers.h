@@ -168,6 +168,7 @@ void linux_media_tray_show(
     rust::Str open_label);
 void linux_media_tray_hide();
 rust::String linux_media_tray_wait_action(uint32_t timeout_ms);
+void linux_media_tray_push_action(rust::Str action);
 
 bool linux_work_area(int32_t &x, int32_t &y, int32_t &w, int32_t &h);
 bool linux_screen_geometry(int32_t &x, int32_t &y, int32_t &w, int32_t &h);
