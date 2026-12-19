@@ -975,7 +975,8 @@ pub struct PreferencesRust {
 
 impl cxx_qt::Initialize for qobject::Preferences {
     fn initialize(mut self: Pin<&mut Self>) {
-        let settings = Settings::load(&core_host::host().data_dir);
+        // The settings read once at startup, with every save since: not the file again.
+        let settings = Settings::clone(&crate::settings::saved(&core_host::host().data_dir));
         settings.apply_runtime();
         self.as_mut().set_theme(QString::from(settings.theme.name()));
         self.as_mut().set_seed(QString::from(&settings.seed));
