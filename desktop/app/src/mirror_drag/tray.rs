@@ -147,7 +147,11 @@ pub(super) fn file_items(folder: &str, mut entries: Vec<StorageEntry>) -> Vec<It
 }
 
 /// A listing came: whether it's still the tray's.
-pub(super) fn listed(generation: u64, pick: fn(&mut Tray) -> &mut Listing, result: Result<Vec<Item>, Error>) -> bool {
+pub(super) fn listed(
+    generation: u64,
+    pick: fn(&mut Tray) -> &mut Listing,
+    result: Result<Vec<Item>, Error>,
+) -> bool {
     let applied = state(|s| {
         let Some(tray) = s.tray.as_mut().filter(|t| t.generation == generation) else { return false };
         let listing = pick(tray);

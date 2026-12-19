@@ -374,10 +374,7 @@ fn files_a_phone_just_shared_are_told_apart_from_others() {
     assert!(!s.is_shared(&received), "nothing shared yet");
     s.remember_shared(device(1), std::slice::from_ref(&received), Instant::now());
     assert!(s.is_shared(&received));
-    assert!(
-        !s.is_shared(&tmp.path().join("Downloads").join("b.zip")),
-        "a file of the same name elsewhere"
-    );
+    assert!(!s.is_shared(&tmp.path().join("Downloads").join("b.zip")), "a file of the same name elsewhere");
     assert!(!s.is_shared(&tmp.path().join("Downloads").join("NectarLink")), "its folder");
     assert!(!s.is_shared(Path::new("")));
     // Unpairing the phone forgets what it shared.
