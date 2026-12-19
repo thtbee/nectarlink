@@ -49,11 +49,7 @@ fn copies_drag_only_for_the_same_files_unchanged() {
     assert_eq!(s.drag_copies(&paths(&["DCIM/a.jpg", "DCIM/Trip"]), here), Some(copies.clone()));
     assert_eq!(s.drag_copies(&paths(&["DCIM/Trip", "DCIM/a.jpg", "DCIM/a.jpg"]), here), Some(copies));
     assert_eq!(s.drag_copies(&paths(&["DCIM/a.jpg"]), here), None, "another pick");
-    assert_eq!(
-        s.drag_copies(&paths(&["DCIM/a.jpg", "DCIM/Trip"]), |_: &Path| false),
-        None,
-        "copies gone"
-    );
+    assert_eq!(s.drag_copies(&paths(&["DCIM/a.jpg", "DCIM/Trip"]), |_: &Path| false), None, "copies gone");
 
     s.folder.entries[0].size = 11;
     assert_eq!(s.drag_copies(&paths(&["DCIM/a.jpg", "DCIM/Trip"]), here), None, "changed on the phone");
@@ -127,11 +123,7 @@ fn names_sort_the_way_people_count() {
     assert_eq!(natural_cmp("a", "B"), Order::Less, "any case");
     assert_eq!(natural_cmp("track 01", "track 1"), Order::Greater, "the same number, more zeros after");
     assert_eq!(natural_cmp("x", "x1"), Order::Less);
-    assert_eq!(
-        natural_cmp("Report", "report"),
-        "Report".cmp("report"),
-        "only case apart: still one order"
-    );
+    assert_eq!(natural_cmp("Report", "report"), "Report".cmp("report"), "only case apart: still one order");
     assert_eq!(
         natural_cmp("99999999999999999999999", "100000000000000000000000"),
         Order::Less,
@@ -162,8 +154,7 @@ fn folders_come_first_whichever_way_the_rest_goes() {
 
 #[test]
 fn kind_sorts_by_what_a_file_is_then_by_name() {
-    let entries =
-        vec![file("song.mp3", 1, 1), file("b.pdf", 1, 1), file("a.zip", 1, 1), file("a.pdf", 1, 1)];
+    let entries = vec![file("song.mp3", 1, 1), file("b.pdf", 1, 1), file("a.zip", 1, 1), file("a.pdf", 1, 1)];
     let options = Options { sort: SortKey::Kind, ..Options::default() };
     assert_eq!(names(shown_entries("", &entries, &options)), ["a.pdf", "b.pdf", "song.mp3", "a.zip"]);
 }
@@ -277,11 +268,7 @@ fn names_are_checked_before_they_reach_the_phone() {
     assert_eq!(check_name("..", &entries, None), Err(NameProblem::Invalid));
     assert_eq!(check_name(&"x".repeat(256), &entries, None), Err(NameProblem::Invalid));
     assert_eq!(check_name("work", &entries, None), Err(NameProblem::Taken), "any case");
-    assert_eq!(
-        check_name("Notes.TXT", &entries, Some("notes.txt")),
-        Ok("Notes.TXT".into()),
-        "only its case"
-    );
+    assert_eq!(check_name("Notes.TXT", &entries, Some("notes.txt")), Ok("Notes.TXT".into()), "only its case");
     assert_eq!(check_name("work", &entries, Some("notes.txt")), Err(NameProblem::Taken));
 }
 
@@ -362,10 +349,7 @@ fn a_drop_names_around_whats_there_and_walks_folders() {
     );
     assert_eq!(plan.dirs, ["Download/Album", "Download/Album/Inner"]);
     let remotes: Vec<&str> = plan.files.iter().map(|f| f.remote.as_str()).collect();
-    assert_eq!(
-        remotes,
-        ["Download/notes (2).txt", "Download/Album/Inner/two.jpg", "Download/Album/one.jpg"]
-    );
+    assert_eq!(remotes, ["Download/notes (2).txt", "Download/Album/Inner/two.jpg", "Download/Album/one.jpg"]);
     assert_eq!(plan.files[0].size, 5);
     assert_eq!(plan.left_out, 1, "the file that isn't there");
 
@@ -399,8 +383,7 @@ fn a_typed_path_reads_as_the_phone_names_it() {
 
 #[test]
 fn a_typed_path_answers_only_while_nothing_else_was_opened() {
-    let mut s =
-        State { folder: Folder { path: "/DCIM".into(), ..Folder::default() }, ..State::default() };
+    let mut s = State { folder: Folder { path: "/DCIM".into(), ..Folder::default() }, ..State::default() };
     let first = s.ask_typed();
     assert!(s.typed_still_wanted(0, first));
     s.navigated("/DCIM", true);
@@ -443,20 +426,13 @@ fn a_move_names_around_whats_there_and_never_into_itself() {
         "a folder whose name only starts the same"
     );
     // To the root.
-    assert_eq!(
-        plan_move(&["DCIM/a.jpg".into()], "", &[]),
-        [("DCIM/a.jpg".to_owned(), "a.jpg".to_owned())]
-    );
+    assert_eq!(plan_move(&["DCIM/a.jpg".into()], "", &[]), [("DCIM/a.jpg".to_owned(), "a.jpg".to_owned())]);
 }
 
 #[test]
 fn a_move_says_what_happened() {
-    let one = MoveReport {
-        moved: 1,
-        single: Some("a.jpg".into()),
-        to: "/DCIM".into(),
-        ..MoveReport::default()
-    };
+    let one =
+        MoveReport { moved: 1, single: Some("a.jpg".into()), to: "/DCIM".into(), ..MoveReport::default() };
     assert_eq!(one.message().as_deref(), Some("Moved a.jpg to /DCIM."));
     let some = MoveReport { moved: 2, failed: 1, to: "/DCIM".into(), ..MoveReport::default() };
     assert_eq!(some.message().as_deref(), Some("Moved 2 items to /DCIM. 1 couldn't be moved."));

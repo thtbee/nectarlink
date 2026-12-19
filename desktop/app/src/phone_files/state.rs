@@ -197,7 +197,11 @@ impl State {
 
     /// The copies to drag for `paths` (in the folder shown), when they're
     /// here and the phone's files haven't changed since they came.
-    pub(super) fn drag_copies(&self, paths: &[String], exists: impl Fn(&Path) -> bool) -> Option<Vec<PathBuf>> {
+    pub(super) fn drag_copies(
+        &self,
+        paths: &[String],
+        exists: impl Fn(&Path) -> bool,
+    ) -> Option<Vec<PathBuf>> {
         let dragged = self.dragged.as_ref().filter(|d| Some(d.device) == self.device)?;
         let mut wanted: Vec<&str> = paths.iter().map(String::as_str).collect();
         wanted.sort_unstable();
