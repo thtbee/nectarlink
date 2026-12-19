@@ -782,6 +782,13 @@ static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 /// `saved` is the settings file in `dir` as this process last read or wrote
 /// it: read once, by the first reader at startup (see [`saved`]), and
 /// replaced by every save to `dir` that goes through this module.
+///
+/// Every save to `dir` happens under [`SAVE_LOCK`], so saves are one at a
+/// time, in order: [`Settings::update`] on the caller's thread, and the
+/// changes handed to the store ([`save_changes`], [`save_in_background`])
+/// on one writer thread. Each reads the file, makes its changes on it and
+/// writes it whole (temp file, flush, rename), so a change made by hand or
+/// by another writer in between is kept.
 struct SettingsStore {
     runtime: std::sync::RwLock<Settings>,
     /// Moves whenever either clipboard exclusion list changes.
@@ -789,8 +796,16 @@ struct SettingsStore {
     /// The data folder `saved` comes from, set by the first read.
     dir: std::sync::OnceLock<PathBuf>,
     saved: std::sync::RwLock<Option<std::sync::Arc<Settings>>>,
+    /// Changes the writer thread still has to save.
+    writer: std::sync::Mutex<Writer>,
+    /// Wakes the writer thread, and whoever waits in [`flush`].
+    writer_wake: std::sync::Condvar,
     /// How many times `saved` was read from disk: once.
     startup_reads: std::sync::atomic::AtomicU32,
+    /// How many times the file was read to save a change on it.
+    merge_reads: std::sync::atomic::AtomicU32,
+    /// How many times the file was written.
+    writes: std::sync::atomic::AtomicU32,
 }
 
 impl SettingsStore {
@@ -802,7 +817,11 @@ impl SettingsStore {
             clipboard_excluded_gen: std::sync::atomic::AtomicU64::new(0),
             dir: std::sync::OnceLock::new(),
             saved: std::sync::RwLock::new(None),
+            writer: std::sync::Mutex::new(Writer::default()),
+            writer_wake: std::sync::Condvar::new(),
             startup_reads: std::sync::atomic::AtomicU32::new(0),
+            merge_reads: std::sync::atomic::AtomicU32::new(0),
+            writes: std::sync::atomic::AtomicU32::new(0),
         }
     }
 
@@ -848,6 +867,421 @@ impl SettingsStore {
                 Some(std::sync::Arc::new(settings.clone()));
         }
     }
+
+    /// The saved settings as last read or written, or the defaults before
+    /// the first read.
+    fn last_saved(&self) -> Settings {
+        self.saved.read().unwrap_or_else(|e| e.into_inner()).as_deref().cloned().unwrap_or_default()
+    }
+
+    /// What a change to the file in `dir` (the folder this store keeps) is
+    /// made on, and what the file is taken to hold now, so a change that
+    /// leaves it as it is isn't written. Normally both are the file as it
+    /// is, so a change made there by hand is kept. A file that's gone, can't
+    /// be read or isn't settings gets the settings this process last read
+    /// or wrote back, not the defaults. Called under the save lock.
+    fn read_for_change(&self, dir: &Path) -> (Settings, Option<Settings>) {
+        self.merge_reads.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        match Settings::read_disk(dir) {
+            OnDisk::Read(settings) => (settings.clone(), Some(settings)),
+            // Read as the defaults, so a change that leaves them makes no file.
+            OnDisk::Missing => (self.last_saved(), Some(Settings::default())),
+            OnDisk::Unreadable(e) => {
+                tracing::warn!(error = %e, "can't read settings; saving the ones read before");
+                (self.last_saved(), None)
+            }
+            OnDisk::Corrupt(e) => {
+                tracing::warn!(error = %e, "settings file is corrupt and set aside; saving the ones read before");
+                (self.last_saved(), None)
+            }
+        }
+    }
+
+    /// Makes `pending`, then `change`, on the file in `dir` (the folder this
+    /// store keeps), writes it if that changed it, and keeps the result as
+    /// what's saved. Called under the save lock.
+    fn commit_locked(
+        &self,
+        dir: &Path,
+        pending: &Patch,
+        change: impl FnOnce(&mut Settings),
+    ) -> std::io::Result<()> {
+        let (base, on_disk) = self.read_for_change(dir);
+        let mut settings = match pending.apply(&base) {
+            Ok(settings) => settings,
+            Err(e) => {
+                // Only a value this build can't read back does this, and
+                // trying again wouldn't change that.
+                tracing::error!(error = %e, "can't make the settings changes; they're dropped");
+                base
+            }
+        };
+        change(&mut settings);
+        if on_disk.as_ref() != Some(&settings) {
+            settings.save_locked(dir)?;
+            self.writes.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+        self.note_saved(dir, &settings);
+        Ok(())
+    }
+
+    /// Takes the changes waiting for the writer, to save them now, and
+    /// whether the after-save callback follows them.
+    fn take_pending(&self) -> (Patch, bool) {
+        let mut writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+        writer.busy = true;
+        writer.in_flight = writer.pending.clone();
+        (std::mem::take(&mut writer.pending), std::mem::take(&mut writer.notify))
+    }
+
+    /// The settings as they'll be once everything handed to the writer is
+    /// saved. Called with the writer's lock.
+    fn planned(&self, writer: &Writer) -> Settings {
+        let saved = self.last_saved();
+        let waiting = writer.in_flight.clone().then(writer.pending.clone());
+        waiting.apply(&saved).unwrap_or(saved)
+    }
+
+    /// After changes taken with [`Self::take_pending`] were saved, or failed
+    /// to: saved, the callback that follows them is due; failed, they wait
+    /// again, before any handed over since, and are tried again later.
+    /// Called without the save lock.
+    fn finish(self: &std::sync::Arc<Self>, pending: Patch, notify: bool, saved: bool) {
+        let mut writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+        writer.busy = false;
+        writer.in_flight = Patch::default();
+        if saved {
+            writer.retry_at = None;
+            writer.retry_wait = std::time::Duration::ZERO;
+            writer.after_save_due |= notify;
+        } else if !pending.is_empty() {
+            writer.pending = pending.then(std::mem::take(&mut writer.pending));
+            writer.notify |= notify;
+            writer.retry_wait = if writer.retry_wait.is_zero() {
+                RETRY_FIRST
+            } else {
+                (writer.retry_wait * 2).min(RETRY_MOST)
+            };
+            writer.retry_at = Some(std::time::Instant::now() + writer.retry_wait);
+        }
+        if writer.after_save_due || !writer.pending.is_empty() {
+            self.wake(writer);
+        } else {
+            drop(writer);
+            self.writer_wake.notify_all();
+        }
+    }
+
+    /// Saves what's waiting for the writer, under the save lock.
+    fn write_pending(self: &std::sync::Arc<Self>) {
+        let Some(dir) = self.dir.get() else {
+            // Only a store that keeps a folder is handed changes.
+            tracing::error!("settings changes with no folder to save them in; dropped");
+            let mut writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+            writer.pending = Patch::default();
+            writer.notify = false;
+            return;
+        };
+        let guard = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let (pending, notify) = self.take_pending();
+        let result = if pending.is_empty() { Ok(()) } else { self.commit_locked(dir, &pending, |_| {}) };
+        drop(guard);
+        if let Err(e) = &result {
+            tracing::warn!(error = %e, "can't save settings; trying again");
+        }
+        self.finish(pending, notify, result.is_ok());
+    }
+
+    /// Runs the after-save callback if it's due, on this thread.
+    fn run_after_save(&self) {
+        let hook = {
+            let mut writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+            if !std::mem::take(&mut writer.after_save_due) {
+                return;
+            }
+            writer.after_save
+        };
+        if let Some(hook) = hook {
+            hook();
+        }
+        self.writer_wake.notify_all();
+    }
+
+    /// Makes sure the writer thread runs and sees what changed. False when
+    /// no thread could be started.
+    fn wake(self: &std::sync::Arc<Self>, mut writer: std::sync::MutexGuard<'_, Writer>) -> bool {
+        if !writer.running {
+            writer.running = true;
+            let store = std::sync::Arc::clone(self);
+            let started =
+                std::thread::Builder::new().name("save-settings".into()).spawn(move || store.run_writer());
+            if let Err(e) = started {
+                writer.running = false;
+                drop(writer);
+                tracing::warn!(error = %e, "can't start the settings writer");
+                return false;
+            }
+        }
+        drop(writer);
+        self.writer_wake.notify_all();
+        true
+    }
+
+    /// Hands `patch` to the writer. With `after_save`, that runs once it's on disk.
+    fn submit(self: &std::sync::Arc<Self>, patch: Patch, after_save: Option<fn()>) {
+        if patch.is_empty() {
+            return;
+        }
+        let mut writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+        writer.pending = std::mem::take(&mut writer.pending).then(patch);
+        if let Some(hook) = after_save {
+            writer.after_save = Some(hook);
+            writer.notify = true;
+        }
+        self.start_writing(writer);
+    }
+
+    /// Wakes the writer for what was just handed to it; without a thread,
+    /// saves it here: better a moment on this thread than a lost change.
+    fn start_writing(self: &std::sync::Arc<Self>, writer: std::sync::MutexGuard<'_, Writer>) {
+        if !self.wake(writer) {
+            self.write_pending();
+            self.run_after_save();
+        }
+    }
+
+    /// The writer thread: saves what's handed to it, a failed save again
+    /// after a wait, and runs the after-save callback. It ends after
+    /// [`WRITER_IDLE`] with nothing to do; the next change starts another.
+    fn run_writer(self: std::sync::Arc<Self>) {
+        let mut writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+        loop {
+            if writer.after_save_due {
+                drop(writer);
+                self.run_after_save();
+                writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+                continue;
+            }
+            if !writer.pending.is_empty() {
+                let wait = writer
+                    .retry_at
+                    .map(|at| at.saturating_duration_since(std::time::Instant::now()))
+                    .filter(|wait| !wait.is_zero());
+                if let Some(wait) = wait {
+                    writer = self.writer_wake.wait_timeout(writer, wait).unwrap_or_else(|e| e.into_inner()).0;
+                } else {
+                    drop(writer);
+                    self.write_pending();
+                    writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+                }
+                continue;
+            }
+            let (guard, waited) =
+                self.writer_wake.wait_timeout(writer, WRITER_IDLE).unwrap_or_else(|e| e.into_inner());
+            writer = guard;
+            if waited.timed_out() && writer.pending.is_empty() && !writer.after_save_due {
+                writer.running = false;
+                return;
+            }
+        }
+    }
+
+    /// See [`flush`].
+    fn flush(self: &std::sync::Arc<Self>, timeout: std::time::Duration) -> bool {
+        let deadline = std::time::Instant::now() + timeout;
+        let mut writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+        // A save that failed is tried again now, not after its wait.
+        writer.retry_at = None;
+        let mut tried_here = false;
+        loop {
+            if writer.pending.is_empty() && !writer.busy && !writer.after_save_due {
+                return true;
+            }
+            let now = std::time::Instant::now();
+            if now >= deadline {
+                return false;
+            }
+            if !writer.running && !tried_here {
+                tried_here = true;
+                self.start_writing(writer);
+                writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+                continue;
+            }
+            self.writer_wake.notify_all();
+            writer =
+                self.writer_wake.wait_timeout(writer, deadline - now).unwrap_or_else(|e| e.into_inner()).0;
+        }
+    }
+}
+
+/// How long the writer thread waits for more to save before it ends.
+const WRITER_IDLE: std::time::Duration = std::time::Duration::from_secs(10);
+/// The wait before a failed save is tried again, doubled after each
+/// failure in a row up to [`RETRY_MOST`].
+const RETRY_FIRST: std::time::Duration = std::time::Duration::from_millis(500);
+const RETRY_MOST: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// What waits for the writer thread.
+#[derive(Default)]
+struct Writer {
+    /// Changes not on disk yet, made on the file in this order. A key
+    /// changed again holds its newest value, so a burst of changes is one
+    /// save, and what waits never outgrows the settings' keys.
+    pending: Patch,
+    /// Whether `after_save` runs once `pending` is on disk.
+    notify: bool,
+    /// Runs on the writer thread after the Settings page's changes are on
+    /// disk: the local API and agents follow what was saved.
+    after_save: Option<fn()>,
+    /// The changes `after_save` follows are on disk; it hasn't run yet.
+    after_save_due: bool,
+    /// A save is being written, with these changes (kept in `saved` once
+    /// it's done).
+    busy: bool,
+    in_flight: Patch,
+    /// The writer thread is running.
+    running: bool,
+    /// After a failed save: when it's tried again, and the wait before that.
+    retry_at: Option<std::time::Instant>,
+    retry_wait: std::time::Duration,
+}
+
+/// Changes to [`Settings`] by their key in the settings file: each changed
+/// key's new value, or `None` for a key the file now leaves out. Saving
+/// changes rather than whole settings keeps what others saved meanwhile.
+#[derive(Debug, Clone, Default, PartialEq)]
+struct Patch(std::collections::BTreeMap<String, Option<serde_json::Value>>);
+
+impl Patch {
+    /// The keys whose value differs between `base` and `new`.
+    fn between(base: &Settings, new: &Settings) -> serde_json::Result<Patch> {
+        let base = settings_object(base)?;
+        let new = settings_object(new)?;
+        let mut changes = std::collections::BTreeMap::new();
+        for (key, value) in &new {
+            if base.get(key) != Some(value) {
+                changes.insert(key.clone(), Some(value.clone()));
+            }
+        }
+        for key in base.keys() {
+            if !new.contains_key(key) {
+                changes.insert(key.clone(), None);
+            }
+        }
+        Ok(Patch(changes))
+    }
+
+    fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// These changes, then `later`'s: for a key both change, `later`'s value.
+    fn then(mut self, later: Patch) -> Patch {
+        self.0.extend(later.0);
+        self
+    }
+
+    /// `onto` with these changes made.
+    fn apply(&self, onto: &Settings) -> serde_json::Result<Settings> {
+        if self.is_empty() {
+            return Ok(onto.clone());
+        }
+        let mut object = settings_object(onto)?;
+        for (key, value) in &self.0 {
+            match value {
+                Some(value) => {
+                    object.insert(key.clone(), value.clone());
+                }
+                None => {
+                    object.remove(key);
+                }
+            }
+        }
+        serde_json::from_value(serde_json::Value::Object(object))
+    }
+}
+
+/// `settings` as the settings file holds them.
+fn settings_object(settings: &Settings) -> serde_json::Result<serde_json::Map<String, serde_json::Value>> {
+    match serde_json::to_value(settings)? {
+        serde_json::Value::Object(object) => Ok(object),
+        _ => Err(<serde_json::Error as serde::ser::Error>::custom("settings aren't a JSON object")),
+    }
+}
+
+/// The store this thread uses, to hand to the writer thread.
+fn current_store() -> std::sync::Arc<SettingsStore> {
+    #[cfg(test)]
+    if let Some(store) = SCOPED_STORE.with(|scoped| scoped.borrow().clone()) {
+        return store;
+    }
+    std::sync::Arc::clone(&STORE)
+}
+
+/// Saves the Settings page's changes in the background: the fields that
+/// differ between `settings` and `base`, what the page handed over last
+/// (`None` before its first save: what's saved). Only changes are saved,
+/// so a field another part of the app saved meanwhile, which the page
+/// still shows as before, keeps the newer value. Changes handed over in
+/// quick succession are saved together. `after_save` runs on the writer
+/// thread once they're on disk.
+pub fn save_changes(dir: &Path, base: Option<&Settings>, settings: &Settings, after_save: fn()) {
+    let store = current_store();
+    if !store.keeps(dir) {
+        // Not the folder whose settings this process keeps: written whole, here.
+        match Settings::update(dir, |saved| *saved = settings.clone()) {
+            Ok(()) => after_save(),
+            Err(e) => tracing::warn!(error = %e, "can't save preferences"),
+        }
+        return;
+    }
+    let base = match base {
+        Some(base) => base.clone(),
+        None => store.planned(&store.writer.lock().unwrap_or_else(|e| e.into_inner())),
+    };
+    match Patch::between(&base, settings) {
+        Ok(patch) => store.submit(patch, Some(after_save)),
+        Err(e) => {
+            // Never with fields this build saves; then the whole settings, as before.
+            tracing::error!(error = %e, "can't tell what changed in the preferences; saving them whole");
+            match Settings::update(dir, |saved| *saved = settings.clone()) {
+                Ok(()) => after_save(),
+                Err(e) => tracing::warn!(error = %e, "can't save preferences"),
+            }
+        }
+    }
+}
+
+/// Saves one change in the background, after every change handed over
+/// before it. `change` is made on the settings as they'll be once those are
+/// saved, under the writer's lock, so it must not call back into this module.
+pub fn save_in_background(dir: &Path, change: impl FnOnce(&mut Settings)) {
+    let store = current_store();
+    if !store.keeps(dir) {
+        if let Err(e) = Settings::update(dir, change) {
+            tracing::warn!(error = %e, "can't save settings");
+        }
+        return;
+    }
+    let mut writer = store.writer.lock().unwrap_or_else(|e| e.into_inner());
+    let base = store.planned(&writer);
+    let mut changed = base.clone();
+    change(&mut changed);
+    match Patch::between(&base, &changed) {
+        Ok(patch) if patch.is_empty() => {}
+        Ok(patch) => {
+            writer.pending = std::mem::take(&mut writer.pending).then(patch);
+            store.start_writing(writer);
+        }
+        Err(e) => tracing::error!(error = %e, "can't tell what changed in the settings; not saved"),
+    }
+}
+
+/// Waits until the changes handed to the writer are on disk and their
+/// callback has run, or `timeout` passes; whether they are. A save that
+/// failed is tried again at once. For quitting.
+pub fn flush(timeout: std::time::Duration) -> bool {
+    current_store().flush(timeout)
 }
 
 /// The settings saved in `dir`, shared by everything that reads them at
@@ -1258,13 +1692,8 @@ pub fn remember_popups_paused(paused: bool) {
     if !keep_popups_paused() {
         return;
     }
-    let dir = crate::core_host::host().data_dir.clone();
-    let _ = std::thread::Builder::new().name("save-popups-paused".into()).spawn(move || {
-        // Read and written under one lock, so a toggle can't undo a save in between.
-        if let Err(e) = Settings::update(&dir, |settings| settings.popups_paused = paused) {
-            tracing::warn!(error = %e, "can't save whether pop-ups are paused");
-        }
-    });
+    // In order with every other save, so a toggle can't undo one in between.
+    save_in_background(&crate::core_host::host().data_dir, |settings| settings.popups_paused = paused);
 }
 
 pub fn sync_wifi_only() -> bool {
@@ -1650,12 +2079,7 @@ pub fn set_phone_sound_volume(level: u8) {
 pub fn remember_phone_sound_volume(level: u8) {
     set_phone_sound_volume(level);
     let level = phone_sound_volume();
-    let dir = crate::core_host::host().data_dir.clone();
-    let _ = std::thread::Builder::new().name("save-phone-sound-volume".into()).spawn(move || {
-        if let Err(e) = Settings::update(&dir, |settings| settings.phone_sound_volume = level) {
-            tracing::warn!(error = %e, "can't save the phone's sound volume");
-        }
-    });
+    save_in_background(&crate::core_host::host().data_dir, |settings| settings.phone_sound_volume = level);
 }
 
 fn default_battery_low_threshold() -> u8 {
@@ -3182,6 +3606,23 @@ impl Settings {
     /// Loads the settings, falling back to defaults if the file is missing.
     /// A corrupt file is set aside (not deleted) so it can be inspected.
     pub fn load(dir: &Path) -> Settings {
+        match Self::read_disk(dir) {
+            OnDisk::Read(settings) => settings,
+            OnDisk::Missing => Settings::default(),
+            OnDisk::Unreadable(e) => {
+                tracing::warn!(error = %e, "can't read settings; using defaults");
+                Settings::default()
+            }
+            OnDisk::Corrupt(e) => {
+                tracing::warn!(error = %e, "settings file is corrupt; using defaults");
+                Settings::default()
+            }
+        }
+    }
+
+    /// Reads the settings file. A corrupt one is set aside (not deleted) so
+    /// it can be inspected.
+    fn read_disk(dir: &Path) -> OnDisk {
         let path = Self::path(dir);
         // Security software can hold the file for a moment. Defaults now would
         // be saved over the user's settings, so it's tried again first.
@@ -3200,21 +3641,17 @@ impl Settings {
         }
         let text = match read {
             Ok(text) => text,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Settings::default(),
-            Err(e) => {
-                tracing::warn!(error = %e, "can't read settings; using defaults");
-                return Settings::default();
-            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return OnDisk::Missing,
+            Err(e) => return OnDisk::Unreadable(e),
         };
         match serde_json::from_str::<Settings>(&text) {
             Ok(mut settings) => {
                 settings.move_tray_icon_default();
-                settings.sanitized()
+                OnDisk::Read(settings.sanitized())
             }
             Err(e) => {
-                tracing::warn!(error = %e, "settings file is corrupt; using defaults");
                 let _ = fs::rename(&path, path.with_extension("json.corrupt"));
-                Settings::default()
+                OnDisk::Corrupt(e)
             }
         }
     }
@@ -3231,7 +3668,10 @@ impl Settings {
         }
     }
 
-    /// Saves atomically: a crash mid-write never leaves a half-written file.
+    /// Saves these settings whole, atomically: a crash mid-write never
+    /// leaves a half-written file. The app saves changes instead
+    /// ([`Settings::update`], [`save_changes`]), which keep others' changes.
+    #[cfg(test)]
     pub fn save(&self, dir: &Path) -> std::io::Result<()> {
         let _guard = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         self.save_locked(dir)?;
@@ -3242,16 +3682,27 @@ impl Settings {
     /// Changes what's saved on disk, read and written under the save lock, so
     /// two changes at once can't undo each other. Every load, change and save
     /// of the file goes through here. Nothing is written when nothing changed.
+    /// Changes handed to the writer before this one are saved first, with it.
+    ///
+    /// Must not be called from inside another update's closure: it takes the
+    /// save lock.
     pub fn update(dir: &Path, change: impl FnOnce(&mut Settings)) -> std::io::Result<()> {
-        let _guard = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let store = current_store();
+        let guard = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        if store.keeps(dir) {
+            let (pending, notify) = store.take_pending();
+            let result = store.commit_locked(dir, &pending, change);
+            drop(guard);
+            store.finish(pending, notify, result.is_ok());
+            return result;
+        }
         let mut settings = Settings::load(dir);
         let before = settings.clone();
         change(&mut settings);
-        if settings != before {
-            settings.save_locked(dir)?;
+        if settings == before {
+            return Ok(());
         }
-        with_store(|store| store.note_saved(dir, &settings));
-        Ok(())
+        settings.save_locked(dir)
     }
 
     fn save_locked(&self, dir: &Path) -> std::io::Result<()> {
@@ -3264,6 +3715,16 @@ impl Settings {
         }
         fs::rename(&tmp, &path)
     }
+}
+
+/// What reading the settings file found.
+enum OnDisk {
+    Read(Settings),
+    Missing,
+    /// It couldn't be read, even after a few tries.
+    Unreadable(std::io::Error),
+    /// It isn't settings; it was set aside as `.json.corrupt`.
+    Corrupt(serde_json::Error),
 }
 
 /// Creates (or truncates) a file only this user can read: settings hold the
@@ -6174,5 +6635,345 @@ mod tests {
         assert!(!saved(dir.path()).sync_passwords);
         assert!(saved(dir.path()).enter_sends);
         assert_eq!(startup_reads(), 1);
+    }
+
+    /// Settings with a value in every field, the ones left out of the file
+    /// when empty included.
+    fn every_field_set() -> Settings {
+        Settings {
+            media_player_custom_order: vec!["spotify".into()],
+            keep_screen_off: vec!["abc".to_owned()],
+            device_nicknames: std::collections::HashMap::from([("abc".to_owned(), "Work phone".to_owned())]),
+            pinned_apps: std::collections::HashMap::from([(
+                "abc".to_owned(),
+                vec!["com.example.notes".to_owned()],
+            )]),
+            home_layouts: {
+                let catalog = crate::home_layout::Catalog::phone();
+                let mut layouts = crate::home_layout::HomeLayouts::default();
+                let hidden = catalog
+                    .default
+                    .apply(&crate::home_layout::Op::Hide { card: "chat".into() }, &catalog)
+                    .unwrap();
+                layouts.set("abc", hidden);
+                layouts.set(crate::home_layout::DEFAULT_PHONE, catalog.default.clone());
+                layouts.corrupt = Some("{\"cards\":7}".into());
+                layouts
+            },
+            rail_devices: vec!["def".to_owned(), "abc".to_owned()],
+            rail_pages: vec![
+                "messages".to_owned(),
+                "notifications".to_owned(),
+                "calls".to_owned(),
+                "photos".to_owned(),
+                "apps".to_owned(),
+                "deck".to_owned(),
+                "guide".to_owned(),
+            ],
+            shelf_device: Some("ybndrfg8".to_owned()),
+            shelf_geometry: Some([20, 100, 440, 600]),
+            start_with_windows: Some(true),
+            recordings_folder: Some(PathBuf::from("recordings")),
+            webcam_phone: Some("abc".to_owned()),
+            phone_mic_output: Some("{0.0.0.00000000}.{cable}".into()),
+            call_mic: Some("{0.0.1.00000000}.{headset}".into()),
+            webcam_file: Some("clip.mp4".into()),
+            received_folder: Some(PathBuf::from("received")),
+            clipboard_excluded_apps: vec!["KeePassXC.exe".into()],
+            clipboard_history_excluded_apps: vec!["Signal.exe".into()],
+            phone_beside: "abc".into(),
+            phone_beside_side: "left".into(),
+            beside_options: std::collections::HashMap::from([(
+                "abc".to_owned(),
+                BesideDeviceOptions {
+                    zone_position: "middle".into(),
+                    zone_height: 25,
+                    dwell_ms: 0,
+                    drag_to_scroll: true,
+                },
+            )]),
+            folder_sync_rules: vec![crate::folder_sync::FolderSyncRule {
+                id: "rule".into(),
+                phone_id: "abc".into(),
+                phone_folder: "DCIM/Camera".into(),
+                pc_folder: "photos".into(),
+                mode: crate::folder_sync::MODE_TWO_WAY.into(),
+                enabled: true,
+                remove_deleted: true,
+                ignore_patterns: vec!["*.tmp".into()],
+                include_dotfiles: true,
+            }],
+            automation_rules: vec![crate::automations::AutomationRule {
+                id: "rule".into(),
+                name: "Quiet calls".into(),
+                enabled: true,
+                trigger: "call_ringing".into(),
+                action_kind: "mute_pc".into(),
+                action_arg: String::new(),
+            }],
+            pc_audio_phones: vec!["abc".into()],
+            obs_password: Some("obs".into()),
+            window_screen: Some("DP-1".into()),
+            window_x: Some(180),
+            window_y: Some(120),
+            ring_sound: Some(PathBuf::from("bell.ogg")),
+            ..Settings::default()
+        }
+    }
+
+    fn writes() -> u32 {
+        with_store(|store| store.writes.load(std::sync::atomic::Ordering::Relaxed))
+    }
+
+    const FLUSH: std::time::Duration = std::time::Duration::from_secs(10);
+
+    #[test]
+    fn a_patch_holds_only_what_changed_and_makes_it_on_other_settings() {
+        let base = Settings::default();
+        let new = Settings {
+            amoled: true,
+            shelf_device: Some("abc".into()),
+            keep_screen_off: vec!["x".into()],
+            ..Settings::default()
+        };
+        let patch = Patch::between(&base, &new).unwrap();
+        assert_eq!(
+            patch.0.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["amoled", "keepScreenOff", "shelfDevice"]
+        );
+        assert_eq!(patch.apply(&base).unwrap(), new);
+        assert!(Patch::between(&new, &new).unwrap().is_empty());
+
+        // Made on other settings, the rest of those stays as it was.
+        let other = Settings { theme: Theme::Hive, seed: "honey".into(), ..every_field_set() };
+        let made = patch.apply(&other).unwrap();
+        let expected = Settings {
+            amoled: true,
+            shelf_device: Some("abc".into()),
+            keep_screen_off: vec!["x".into()],
+            ..other.clone()
+        };
+        assert_eq!(made, expected);
+
+        // A key the file leaves out again goes back to its default, and a
+        // later change to a key wins.
+        let back = Patch::between(&new, &base).unwrap();
+        assert_eq!(back.0.get("shelfDevice"), Some(&None));
+        assert_eq!(patch.clone().then(back.clone()).apply(&new).unwrap(), base);
+        assert_eq!(back.then(patch).apply(&base).unwrap(), new);
+
+        // Every field reads back as it was.
+        let full = every_field_set();
+        let all = Patch::between(&Settings::default(), &full).unwrap();
+        assert_eq!(all.apply(&Settings::default()).unwrap(), full);
+        assert_eq!(
+            Patch::between(&full, &Settings::default()).unwrap().apply(&full).unwrap(),
+            Settings::default()
+        );
+    }
+
+    #[test]
+    fn the_pages_changes_are_saved_and_keep_what_others_saved_meanwhile() {
+        static AFTER_SAVE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        fn after_save() {
+            AFTER_SAVE.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
+        let _store = ScopedStore::new();
+        let dir = tempfile::tempdir().unwrap();
+        // What the page started from.
+        let page = (*saved(dir.path())).clone();
+        // Another part of the app saves while the page still shows the old value.
+        Settings::update(dir.path(), |s| s.walkthrough_completed = true).unwrap();
+        let changed = Settings { amoled: true, ..page.clone() };
+        save_changes(dir.path(), Some(&page), &changed, after_save);
+        assert!(flush(FLUSH));
+        let on_disk = Settings::load(dir.path());
+        assert!(on_disk.amoled, "the page's change");
+        assert!(on_disk.walkthrough_completed, "kept, though the page still had it off");
+        assert_eq!(*saved(dir.path()), on_disk);
+        assert_eq!(AFTER_SAVE.load(std::sync::atomic::Ordering::SeqCst), 1);
+
+        // Nothing changed since the last save: nothing is saved, nothing runs.
+        let before = writes();
+        save_changes(dir.path(), Some(&changed), &changed, after_save);
+        assert!(flush(FLUSH));
+        assert_eq!(writes(), before);
+        assert_eq!(AFTER_SAVE.load(std::sync::atomic::Ordering::SeqCst), 1);
+
+        // Before its first save, the page is compared with what's saved.
+        let first = Settings { comb_motion: false, ..on_disk.clone() };
+        save_changes(dir.path(), None, &first, after_save);
+        assert!(flush(FLUSH));
+        assert_eq!(Settings::load(dir.path()), first);
+        assert_eq!(AFTER_SAVE.load(std::sync::atomic::Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn a_queued_change_and_a_direct_update_are_saved_in_the_order_they_came() {
+        let _store = ScopedStore::new();
+        let dir = tempfile::tempdir().unwrap();
+        saved(dir.path());
+        {
+            // Held, so the writer thread can't save these first.
+            let _held = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            save_in_background(dir.path(), |s| s.star_prompt_minutes = 1);
+            save_in_background(dir.path(), |s| s.amoled = true);
+        }
+        Settings::update(dir.path(), |s| {
+            assert_eq!(s.star_prompt_minutes, 1, "the change queued before comes first");
+            s.star_prompt_minutes = 2;
+        })
+        .unwrap();
+        save_in_background(dir.path(), |s| {
+            assert_eq!(s.star_prompt_minutes, 2, "made on what the update saved");
+            s.star_prompt_minutes += 1;
+        });
+        assert!(flush(FLUSH));
+        let on_disk = Settings::load(dir.path());
+        assert_eq!(on_disk.star_prompt_minutes, 3);
+        assert!(on_disk.amoled);
+    }
+
+    #[test]
+    fn saves_from_two_threads_at_once_keep_both_changes() {
+        let _store = ScopedStore::new();
+        let store = SCOPED_STORE.with(|scoped| scoped.borrow().clone()).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        saved(dir.path());
+        const ROUNDS: u32 = 50;
+        std::thread::scope(|scope| {
+            for queued in [false, true] {
+                let store = store.clone();
+                let dir = dir.path();
+                scope.spawn(move || {
+                    SCOPED_STORE.with(|scoped| *scoped.borrow_mut() = Some(store));
+                    for _ in 0..ROUNDS {
+                        if queued {
+                            save_in_background(dir, |s| s.community_prompt_count += 1);
+                        } else {
+                            Settings::update(dir, |s| s.star_prompt_minutes += 1).unwrap();
+                        }
+                    }
+                    SCOPED_STORE.with(|scoped| *scoped.borrow_mut() = None);
+                });
+            }
+        });
+        assert!(flush(FLUSH));
+        let on_disk = Settings::load(dir.path());
+        assert_eq!(on_disk.star_prompt_minutes, ROUNDS);
+        assert_eq!(on_disk.community_prompt_count, ROUNDS);
+    }
+
+    #[test]
+    fn a_failed_save_waits_and_is_saved_once_the_file_can_be_written() {
+        static AFTER_SAVE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        fn after_save() {
+            AFTER_SAVE.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
+        let _store = ScopedStore::new();
+        let dir = tempfile::tempdir().unwrap();
+        Settings::update(dir.path(), |s| s.amoled = true).unwrap();
+        let page = (*saved(dir.path())).clone();
+        // A folder where the temp file goes: every write fails.
+        let tmp = Settings::path(dir.path()).with_extension("json.tmp");
+        fs::create_dir(&tmp).unwrap();
+        let changed = Settings { comb_motion: false, ..page.clone() };
+        save_changes(dir.path(), Some(&page), &changed, after_save);
+        assert!(!flush(std::time::Duration::from_millis(300)), "it can't be saved yet");
+        assert!(Settings::load(dir.path()).comb_motion, "the old file is whole");
+        assert_eq!(AFTER_SAVE.load(std::sync::atomic::Ordering::SeqCst), 0, "only after a save");
+        // A direct update fails and says so; the change waiting stays.
+        assert!(Settings::update(dir.path(), |s| s.backdrop = false).is_err());
+        save_in_background(dir.path(), |s| s.enter_sends = true);
+
+        // Quitting with changes waiting: they're saved once the file can be written.
+        fs::remove_dir(&tmp).unwrap();
+        assert!(flush(FLUSH));
+        let on_disk = Settings::load(dir.path());
+        assert!(on_disk.amoled && !on_disk.comb_motion && on_disk.enter_sends);
+        assert!(on_disk.backdrop, "the update that failed isn't saved later");
+        assert_eq!(AFTER_SAVE.load(std::sync::atomic::Ordering::SeqCst), 1);
+        assert!(!tmp.exists());
+    }
+
+    #[test]
+    fn a_burst_of_changes_from_the_page_is_one_save() {
+        let _store = ScopedStore::new();
+        let dir = tempfile::tempdir().unwrap();
+        let mut page = (*saved(dir.path())).clone();
+        {
+            // Held while the burst comes, as a save in progress would be.
+            let _held = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            for i in 0..100 {
+                let next = Settings { amoled: i % 2 == 0, star_prompt_minutes: i, ..page.clone() };
+                save_changes(dir.path(), Some(&page), &next, || {});
+                page = next;
+            }
+        }
+        assert!(flush(FLUSH));
+        assert_eq!(writes(), 1, "100 changes, one save");
+        let on_disk = Settings::load(dir.path());
+        assert_eq!(on_disk.star_prompt_minutes, 99);
+        assert!(!on_disk.amoled);
+    }
+
+    #[test]
+    fn a_newer_builds_key_stays_until_a_queued_change_changes_the_file() {
+        let _store = ScopedStore::new();
+        let dir = tempfile::tempdir().unwrap();
+        let path = Settings::path(dir.path());
+        fs::write(&path, r#"{ "theme": "graphite", "someFutureSetting": 1 }"#).unwrap();
+        let page = (*saved(dir.path())).clone();
+        save_changes(dir.path(), Some(&page), &page, || {});
+        save_in_background(dir.path(), |s| s.theme = Theme::Graphite);
+        Settings::update(dir.path(), |_| {}).unwrap();
+        assert!(flush(FLUSH));
+        let text = fs::read_to_string(&path).unwrap();
+        assert!(text.contains("someFutureSetting"), "{text}");
+
+        save_in_background(dir.path(), |s| s.amoled = true);
+        assert!(flush(FLUSH));
+        let on_disk: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert!(on_disk.get("someFutureSetting").is_none());
+        assert_eq!(on_disk["theme"], "graphite");
+        assert_eq!(on_disk["amoled"], true);
+        assert_eq!(sorted_keys(&on_disk), ALWAYS_SAVED_KEYS);
+    }
+
+    #[test]
+    fn a_file_gone_or_corrupt_meanwhile_gets_the_last_saved_settings_back() {
+        let _store = ScopedStore::new();
+        let dir = tempfile::tempdir().unwrap();
+        let path = Settings::path(dir.path());
+        Settings::update(dir.path(), |s| {
+            s.amoled = true;
+            s.theme = Theme::Graphite;
+        })
+        .unwrap();
+        saved(dir.path());
+
+        fs::write(&path, "{ not json").unwrap();
+        save_in_background(dir.path(), |s| s.comb_motion = false);
+        assert!(flush(FLUSH));
+        let on_disk = Settings::load(dir.path());
+        assert!(on_disk.amoled && on_disk.theme == Theme::Graphite && !on_disk.comb_motion);
+        assert!(dir.path().join("desktop-settings.json.corrupt").exists(), "set aside, not deleted");
+
+        fs::remove_file(&path).unwrap();
+        Settings::update(dir.path(), |s| s.backdrop = false).unwrap();
+        let on_disk = Settings::load(dir.path());
+        assert!(on_disk.amoled && !on_disk.comb_motion && !on_disk.backdrop);
+    }
+
+    #[test]
+    fn a_new_install_gets_no_file_until_something_changes() {
+        let _store = ScopedStore::new();
+        let dir = tempfile::tempdir().unwrap();
+        let page = (*saved(dir.path())).clone();
+        Settings::update(dir.path(), |_| {}).unwrap();
+        save_changes(dir.path(), Some(&page), &page, || {});
+        assert!(flush(FLUSH));
+        assert!(!Settings::path(dir.path()).exists());
+        assert_eq!(writes(), 0);
     }
 }

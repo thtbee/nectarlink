@@ -4,14 +4,7 @@
 #![allow(clippy::too_many_arguments)]
 
 use crate::i18n::tr;
-use std::{
-    path::PathBuf,
-    pin::Pin,
-    sync::{
-        Mutex,
-        atomic::{AtomicU64, Ordering},
-    },
-};
+use std::{path::PathBuf, pin::Pin};
 
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QString, QUrl};
@@ -975,6 +968,9 @@ pub struct PreferencesRust {
     custom_recordings_folder: Option<PathBuf>,
     /// The picked ring sound (`None` means the default sound).
     ring_sound: Option<PathBuf>,
+    /// The settings this object last handed to the settings writer (at
+    /// first, what it started from): a save hands over what changed since.
+    saved_base: Option<Settings>,
 }
 
 impl cxx_qt::Initialize for qobject::Preferences {
@@ -1726,18 +1722,16 @@ impl cxx_qt::Initialize for qobject::Preferences {
             .release();
         self.as_mut()
             .on_agent_access_enabled_changed(|p| {
-                let settings = p.current_settings();
                 // Agents are held to it now; saving, and starting or stopping
                 // the server, follow off the GUI thread.
-                crate::agents::set_switches_now(&settings);
-                save_in_background(settings);
+                crate::agents::set_switches_now(&p.current_settings());
+                p.save();
             })
             .release();
         self.as_mut()
             .on_agent_read_only_changed(|p| {
-                let settings = p.current_settings();
-                crate::agents::set_switches_now(&settings);
-                save_in_background(settings);
+                crate::agents::set_switches_now(&p.current_settings());
+                p.save();
             })
             .release();
         self.as_mut()
@@ -1745,18 +1739,16 @@ impl cxx_qt::Initialize for qobject::Preferences {
                 let token_path = crate::local_api::token_file_path();
                 p.as_mut()
                     .set_local_api_token_path(QString::from(&token_path.to_string_lossy().into_owned()));
-                let settings = p.current_settings();
                 // Off, or private data off, holds now; saving, the token file
                 // and starting the server follow off the GUI thread.
-                crate::local_api::set_switches_now(&settings);
-                save_in_background(settings);
+                crate::local_api::set_switches_now(&p.current_settings());
+                p.save();
             })
             .release();
         self.as_mut()
             .on_local_api_private_changed(|p| {
-                let settings = p.current_settings();
-                crate::local_api::set_switches_now(&settings);
-                save_in_background(settings);
+                crate::local_api::set_switches_now(&p.current_settings());
+                p.save();
             })
             .release();
         self.as_mut()
@@ -1764,7 +1756,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
                 let token_path = crate::local_api::token_file_path();
                 p.as_mut()
                     .set_local_api_token_path(QString::from(&token_path.to_string_lossy().into_owned()));
-                save_in_background(p.current_settings());
+                p.save();
             })
             .release();
         self.as_mut()
@@ -1983,6 +1975,9 @@ impl cxx_qt::Initialize for qobject::Preferences {
             })
             .release();
 
+        // What the first save is compared with: all of the above.
+        let started = self.current_settings();
+        self.as_mut().rust_mut().saved_base = Some(started);
         super::subscribe(self.qt_thread(), crate::state::Changes::PREFS, Self::refresh_runtime_flags);
         // Asking Windows takes a moment: not on this thread.
         let qt = self.qt_thread();
@@ -2119,8 +2114,7 @@ impl qobject::Preferences {
         if *self.window_maximized() != maximized {
             self.as_mut().set_window_maximized(maximized);
         }
-        let settings = self.current_settings();
-        let _ = settings.save(&core_host::host().data_dir);
+        self.save();
     }
 
     pub fn save_shelf_controls(mut self: Pin<&mut Self>, controls: &QString) {
@@ -3138,9 +3132,23 @@ impl qobject::Preferences {
         }
     }
 
-    fn save(self: Pin<&mut Self>) {
-        save_in_background(self.current_settings());
+    /// Saves what changed since the last save, in the background.
+    fn save(mut self: Pin<&mut Self>) {
+        let settings = self.current_settings();
+        let base = self.as_mut().rust_mut().saved_base.replace(settings.clone());
+        crate::settings::save_changes(
+            &core_host::host().data_dir,
+            base.as_ref(),
+            &settings,
+            preferences_saved,
+        );
     }
+}
+
+/// After the preferences are on disk: the local API and agents follow them.
+fn preferences_saved() {
+    crate::local_api::sync_from_settings();
+    crate::agents::sync_from_settings();
 }
 
 /// The pinned sidebar devices as QML reads them: a JSON list of IDs.
@@ -3210,34 +3218,6 @@ fn paired_rail_devices() -> Vec<String> {
 /// switch itself has taken effect in the app.
 fn set_machine_auto_in_background(on: bool) {
     crate::switch_worker::run(move || crate::updater::set_machine_auto(on, true));
-}
-
-/// Saves off the UI thread (the write is flushed to disk, which can take a
-/// moment), newest settings last even when changes come in quick succession.
-fn save_in_background(settings: Settings) {
-    static NEXT: AtomicU64 = AtomicU64::new(0);
-    static WRITTEN: Mutex<u64> = Mutex::new(0);
-    let seq = NEXT.fetch_add(1, Ordering::SeqCst) + 1;
-    let save = move |settings: Settings| {
-        let mut written = WRITTEN.lock().unwrap_or_else(|e| e.into_inner());
-        if *written > seq {
-            return; // A newer save already ran.
-        }
-        if let Err(e) = settings.save(&core_host::host().data_dir) {
-            tracing::warn!(error = %e, "can't save preferences");
-        } else {
-            crate::local_api::sync_from_settings();
-            crate::agents::sync_from_settings();
-        }
-        *written = seq;
-    };
-    let fallback = settings.clone();
-    if let Err(e) = std::thread::Builder::new().name("save-preferences".into()).spawn(move || save(settings))
-    {
-        // Better a moment on the UI thread than a change that's lost.
-        tracing::warn!(error = %e, "can't save preferences in the background");
-        save(fallback);
-    }
 }
 
 /// An ID for a new folder sync or automation rule that no existing rule
