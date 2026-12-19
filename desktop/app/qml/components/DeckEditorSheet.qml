@@ -9,4 +9,721 @@ Sheet {
     required property Item page
     required property FileDialog imagePicker
     required property FileDialog appFilePicker
+
+    cardWidth: 680
+
+    property string tileId: ""
+    property string actionKind: "shortcut"
+    property string tileLabel: ""
+    property bool labelCustomized: false
+    property string tileIcon: "keyboard"
+    property string tileColor: "amber"
+    property string paramValue: ""
+    property bool modCtrl: false
+    property bool modAlt: false
+    property bool modShift: false
+    property bool modWin: false
+    property string errorText: ""
+    // The ID and file: URL of the tile's picture, shown instead of its
+    // icon, or "" (#490); choosingImage while a chosen file is prepared.
+    property string tileImage: ""
+    property string tileImageUrl: ""
+    property bool choosingImage: false
+    // A macro's steps while it's edited; saved as JSON in paramValue (#490).
+    // An on/off tile's two actions too (#640): always two places, on then
+    // off, null until chosen.
+    property var macroSteps: []
+    readonly property bool isToggle: actionKind === "toggle"
+    // The on/off place to fill next, or -1 when both are chosen.
+    readonly property int toggleGap: !isToggle ? -1 : (!macroSteps[0] ? 0 : (!macroSteps[1] ? 1 : -1))
+
+    function setSteps(steps) { macroSteps = steps; paramValue = JSON.stringify(steps) }
+    function addStep(kind) {
+        const step = { kind: kind, param: kind === "shortcut" ? "c" : kind === "open_url" ? "https://" : "",
+                       ctrl: kind === "shortcut", alt: false, shift: false, win: false, delay: 0 }
+        const steps = macroSteps.slice()
+        if (isToggle) {
+            while (steps.length < 2) steps.push(null)
+            steps[toggleGap] = step
+        } else {
+            steps.push(step)
+        }
+        setSteps(steps)
+    }
+    function changeStep(i, field, value) {
+        const steps = macroSteps.slice()
+        const s = Object.assign({}, steps[i])
+        s[field] = value
+        steps[i] = s
+        setSteps(steps)
+    }
+    function moveStep(i, by) {
+        const j = i + by
+        if (j < 0 || j >= macroSteps.length) return
+        const steps = macroSteps.slice()
+        const s = steps[i]
+        steps[i] = steps[j]
+        steps[j] = s
+        setSteps(steps)
+    }
+    function removeStep(i) {
+        const steps = macroSteps.slice()
+        if (isToggle)
+            steps[i] = null
+        else
+            steps.splice(i, 1)
+        setSteps(steps)
+    }
+
+    function selectKind(kind) {
+        // Another kind of action: the last one's value and keys don't carry over.
+        if (kind !== actionKind) {
+            paramValue = ""
+            macroSteps = []
+            modCtrl = false
+            modAlt = false
+            modShift = false
+            modWin = false
+        }
+        actionKind = kind
+        if (!labelCustomized || tileLabel.trim().length === 0) {
+            tileLabel = DeckController.defaultLabelFor(kind)
+        }
+        tileIcon = DeckController.defaultIconFor(kind)
+        tileColor = DeckController.defaultColorFor(kind)
+        errorText = ""
+        if (kind === "shortcut" && paramValue.length === 0) {
+            paramValue = "c"
+            modCtrl = true
+        } else if (kind === "open_url" && paramValue.length === 0) {
+            paramValue = "https://"
+        }
+        if (kind === "macro")
+            setSteps(macroSteps)
+        else if (kind === "toggle")
+            setSteps(macroSteps.length === 2 ? macroSteps : [null, null])
+    }
+
+    Column {
+        width: parent.width
+        spacing: 10
+
+        // Sheet Header + Live Tile Preview
+        Row {
+            width: parent.width
+            spacing: 14
+
+            Column {
+                width: parent.width - previewBox.width - 14
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+                Txt {
+                    text: editorSheet.tileId.length === 0 ? qsTranslate("DeckPage", "Add tile") : qsTranslate("DeckPage", "Edit tile")
+                    role: "headline"
+                }
+                Txt {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    role: "bodySmall"
+                    muted: true
+                    text: page.onMac ? page.macNote : qsTranslate("DeckPage", "Phones see only each tile's label, icon and picture. Paths and commands stay on this PC.")
+                }
+            }
+
+            // Live miniature tile preview
+            Rectangle {
+                id: previewBox
+                width: 148; height: 68
+                radius: Theme.radiusMd
+                color: Theme.graphite ? "transparent" : Theme.tileColor
+                border.width: Theme.graphite ? 1 : 0
+                border.color: Theme.outlineVariant
+
+                DeckBadge {
+                    anchors.left: parent.left
+                    anchors.leftMargin: 10
+                    y: 10
+                    width: 24; height: 24
+                    color: Theme.graphite ? Theme.surfaceContainerHigh : Theme.secondaryContainer
+                    imageUrl: editorSheet.tileImageUrl
+                    iconSize: Theme.iconXs
+                    iconPath: page.iconPathFor(editorSheet.tileIcon, editorSheet.actionKind)
+                    iconColor: Theme.graphite ? Theme.surfaceContent : Theme.secondaryContainerContent
+                }
+                Txt {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.margins: 10
+                    text: editorSheet.tileLabel.length > 0 ? editorSheet.tileLabel : DeckController.defaultLabelFor(editorSheet.actionKind)
+                    role: "bodySmall"
+                    weight: Font.DemiBold
+                    elide: Text.ElideRight
+                    color: Theme.surfaceContent
+                }
+            }
+        }
+
+        Divider { width: parent.width }
+
+        // Action Picker
+        Column {
+            width: parent.width
+            spacing: 6
+            Txt { text: qsTranslate("DeckPage", "Action"); role: "label"; muted: true }
+            Flow {
+                id: actionFlow
+                width: parent.width
+                spacing: 6
+
+                Repeater {
+                    model: page.availableChoices
+                    delegate: Chip {
+                        required property var modelData
+                        interactive: true
+                        selected: editorSheet.actionKind === modelData.id
+                        text: modelData.label
+                        onClicked: editorSheet.selectKind(modelData.id)
+                    }
+                }
+            }
+        }
+
+        // Parameter inputs for parameterized actions
+        Column {
+            width: parent.width
+            spacing: 6
+            visible: (!page.onMac && editorSheet.actionKind === "shortcut")
+                  || editorSheet.actionKind === "open_url"
+                  || (!page.onMac && editorSheet.actionKind === "type_text")
+                  || editorSheet.actionKind === "launch_app"
+                  || editorSheet.actionKind === "run_command"
+
+            // Modifiers for Shortcut
+            Row {
+                visible: editorSheet.actionKind === "shortcut"
+                spacing: 8
+                Chip {
+                    interactive: true
+                    selected: editorSheet.modCtrl
+                    text: qsTranslate("DeckPage", "Ctrl")
+                    onClicked: editorSheet.modCtrl = !editorSheet.modCtrl
+                }
+                Chip {
+                    interactive: true
+                    selected: editorSheet.modAlt
+                    text: qsTranslate("DeckPage", "Alt")
+                    onClicked: editorSheet.modAlt = !editorSheet.modAlt
+                }
+                Chip {
+                    interactive: true
+                    selected: editorSheet.modShift
+                    text: qsTranslate("DeckPage", "Shift")
+                    onClicked: editorSheet.modShift = !editorSheet.modShift
+                }
+                Chip {
+                    interactive: true
+                    selected: editorSheet.modWin
+                    text: Qt.platform.os === "linux" ? qsTranslate("DeckPage", "Super") : qsTranslate("DeckPage", "Win")
+                    onClicked: editorSheet.modWin = !editorSheet.modWin
+                }
+            }
+
+            Txt {
+                role: "bodySmall"
+                muted: true
+                text: editorSheet.actionKind === "shortcut" ? qsTranslate("DeckPage", "Key (e.g. c, v, z, f5, tab, enter, space, escape, up, down):")
+                    : editorSheet.actionKind === "open_url" ? qsTranslate("DeckPage", "Website address (https://…):")
+                    : editorSheet.actionKind === "type_text" ? qsTranslate("DeckPage", "Text snippet to type:")
+                    : editorSheet.actionKind === "launch_app" ? (page.onMac ? qsTranslate("DeckPage", "Launch app") : Qt.platform.os === "linux" ? qsTranslate("DeckPage", "Application or launcher path (/usr/bin/…, .desktop, or .AppImage):") : qsTranslate("DeckPage", "Application or shortcut path (.exe or .lnk):"))
+                    : qsTranslate("DeckPage", "Shell command to run on this PC:")
+            }
+
+            Row {
+                width: parent.width
+                spacing: 8
+
+                Rectangle {
+                    width: editorSheet.actionKind === "launch_app" ? parent.width - browseBtn.width - 8 : parent.width
+                    height: 36
+                    radius: Theme.radiusSm
+                    color: Theme.surfaceContainerHigh
+                    border.width: paramInput.activeFocus ? 2 : 1
+                    border.color: paramInput.activeFocus ? Theme.primary : Theme.outlineVariant
+
+                    TextInput {
+                        id: paramInput
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        verticalAlignment: TextInput.AlignVCenter
+                        clip: true
+                        color: Theme.surfaceContent
+                        selectionColor: Theme.primaryContainer
+                        selectedTextColor: Theme.primaryContainerContent
+                        font.family: editorSheet.actionKind === "run_command" || editorSheet.actionKind === "shortcut"
+                            ? Theme.fontMono : Theme.fontUi
+                        font.pixelSize: Theme.textPx(13)
+                        renderType: Theme.textRenderType
+                        text: editorSheet.paramValue
+                        onTextEdited: editorSheet.paramValue = text
+                        Accessible.name: qsTranslate("DeckPage", "Action parameter")
+                    }
+                }
+
+                Button {
+                    id: browseBtn
+                    visible: editorSheet.actionKind === "launch_app"
+                    variant: "tonal"
+                    size: "sm"
+                    iconPath: Icons.folder
+                    text: qsTranslate("DeckPage", "Browse…")
+                    onClicked: appFilePicker.open()
+                }
+            }
+
+            Txt {
+                visible: !page.onMac && editorSheet.actionKind === "run_command"
+                width: parent.width
+                wrapMode: Text.WordWrap
+                role: "bodySmall"
+                color: Theme.warning
+                text: qsTranslate("DeckPage", "Settings › Control › Run Deck shell commands")
+            }
+        }
+
+        // A macro's steps (#490): each an action, then a wait before the next.
+        // An on/off tile's two actions use the same rows (#640).
+        Column {
+            width: parent.width
+            spacing: 6
+            visible: editorSheet.actionKind === "macro" || editorSheet.isToggle
+
+            Txt {
+                width: parent.width
+                wrapMode: Text.WordWrap
+                role: "bodySmall"
+                muted: true
+                visible: !page.onMac || !editorSheet.isToggle
+                text: editorSheet.isToggle
+                    ? qsTranslate("DeckPage", "Each press runs one, then the other the next time. The tile on the phone shows whether it's on.")
+                    : qsTranslate("DeckPage", "The steps run in order. Up to 16, with up to 10 seconds of waiting after each and 30 in all.")
+            }
+
+            Repeater {
+                model: editorSheet.macroSteps
+                delegate: Rectangle {
+                    id: stepRow
+                    required property var modelData
+                    required property int index
+                    // An on/off place not chosen yet has no row.
+                    readonly property bool chosen: !!modelData
+                    readonly property string kind: chosen ? modelData.kind : ""
+                    readonly property bool hasParam: kind === "shortcut" || kind === "open_url"
+                        || kind === "type_text" || kind === "launch_app" || kind === "run_command"
+                    visible: chosen
+                    width: parent.width
+                    height: chosen ? stepCol.implicitHeight + 16 : 0
+                    radius: Theme.radiusSm
+                    color: Theme.surfaceContainerHigh
+
+                    Column {
+                        id: stepCol
+                        anchors.left: parent.left
+                        anchors.leftMargin: 10
+                        y: 8
+                        width: parent.width - 20
+                        spacing: 6
+
+                        Row {
+                            width: parent.width
+                            spacing: 4
+                            Txt {
+                                width: parent.width - stepButtons.width - 4
+                                anchors.verticalCenter: parent.verticalCenter
+                                elide: Text.ElideRight
+                                role: "label"
+                                text: !editorSheet.isToggle
+                                    ? qsTranslate("DeckPage", "%1. %2").arg(stepRow.index + 1).arg(page.choiceLabel(stepRow.kind))
+                                    : stepRow.index === 0
+                                        ? qsTranslate("DeckPage", "Turning on: %1").arg(page.choiceLabel(stepRow.kind))
+                                        : qsTranslate("DeckPage", "Turning off: %1").arg(page.choiceLabel(stepRow.kind))
+                            }
+                            Row {
+                                id: stepButtons
+                                spacing: 0
+                                IconButton {
+                                    visible: !editorSheet.isToggle
+                                    iconPath: Icons.chevronUp
+                                    label: qsTranslate("DeckPage", "Move step up")
+                                    enabled: stepRow.index > 0
+                                    onClicked: editorSheet.moveStep(stepRow.index, -1)
+                                }
+                                IconButton {
+                                    visible: !editorSheet.isToggle
+                                    iconPath: Icons.chevronDown
+                                    label: qsTranslate("DeckPage", "Move step down")
+                                    enabled: stepRow.index < editorSheet.macroSteps.length - 1
+                                    onClicked: editorSheet.moveStep(stepRow.index, 1)
+                                }
+                                IconButton {
+                                    iconPath: Icons.close
+                                    label: editorSheet.isToggle ? qsTranslate("DeckPage", "Choose another action") : qsTranslate("DeckPage", "Remove step")
+                                    onClicked: editorSheet.removeStep(stepRow.index)
+                                }
+                            }
+                        }
+
+                        Row {
+                            visible: !page.onMac && stepRow.kind === "shortcut"
+                            spacing: 6
+                            Chip {
+                                interactive: true
+                                selected: !!stepRow.modelData.ctrl
+                                text: qsTranslate("DeckPage", "Ctrl")
+                                onClicked: editorSheet.changeStep(stepRow.index, "ctrl", !stepRow.modelData.ctrl)
+                            }
+                            Chip {
+                                interactive: true
+                                selected: !!stepRow.modelData.alt
+                                text: qsTranslate("DeckPage", "Alt")
+                                onClicked: editorSheet.changeStep(stepRow.index, "alt", !stepRow.modelData.alt)
+                            }
+                            Chip {
+                                interactive: true
+                                selected: !!stepRow.modelData.shift
+                                text: qsTranslate("DeckPage", "Shift")
+                                onClicked: editorSheet.changeStep(stepRow.index, "shift", !stepRow.modelData.shift)
+                            }
+                            Chip {
+                                interactive: true
+                                selected: !!stepRow.modelData.win
+                                text: Qt.platform.os === "linux" ? qsTranslate("DeckPage", "Super") : qsTranslate("DeckPage", "Win")
+                                onClicked: editorSheet.changeStep(stepRow.index, "win", !stepRow.modelData.win)
+                            }
+                        }
+
+                        Row {
+                            width: parent.width
+                            spacing: 8
+                            Rectangle {
+                                visible: stepRow.hasParam && (!page.onMac || page.canTest(stepRow.modelData))
+                                width: parent.width - (waitBox.visible ? waitBox.width + 8 : 0)
+                                height: 32
+                                radius: Theme.radiusSm
+                                color: Theme.surfaceContainer
+                                border.width: stepParam.activeFocus ? 2 : 1
+                                border.color: stepParam.activeFocus ? Theme.primary : Theme.outlineVariant
+                                TextInput {
+                                    id: stepParam
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    clip: true
+                                    color: Theme.surfaceContent
+                                    selectionColor: Theme.primaryContainer
+                                    selectedTextColor: Theme.primaryContainerContent
+                                    font.family: stepRow.kind === "run_command" || stepRow.kind === "shortcut"
+                                        ? Theme.fontMono : Theme.fontUi
+                                    font.pixelSize: Theme.textPx(13)
+                                    renderType: Theme.textRenderType
+                                    text: stepRow.modelData.param || ""
+                                    onEditingFinished: {
+                                        if (text !== (stepRow.modelData.param || ""))
+                                            editorSheet.changeStep(stepRow.index, "param", text)
+                                    }
+                                    Accessible.name: qsTranslate("DeckPage", "Step %1 value").arg(stepRow.index + 1)
+                                }
+                            }
+                            Row {
+                                id: waitBox
+                                spacing: 6
+                                visible: !editorSheet.isToggle && stepRow.index < editorSheet.macroSteps.length - 1
+                                Txt {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    role: "bodySmall"
+                                    muted: true
+                                    text: qsTranslate("DeckPage", "then wait")
+                                }
+                                Rectangle {
+                                    width: 56
+                                    height: 32
+                                    radius: Theme.radiusSm
+                                    color: Theme.surfaceContainer
+                                    border.width: waitInput.activeFocus ? 2 : 1
+                                    border.color: waitInput.activeFocus ? Theme.primary : Theme.outlineVariant
+                                    TextInput {
+                                        id: waitInput
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 8
+                                        anchors.rightMargin: 8
+                                        verticalAlignment: TextInput.AlignVCenter
+                                        horizontalAlignment: TextInput.AlignRight
+                                        color: Theme.surfaceContent
+                                        font.family: Theme.fontUi
+                                        font.variableAxes: Theme.fieldAxes
+                                        font.pixelSize: Theme.textPx(13)
+                                        renderType: Theme.textRenderType
+                                        text: ((stepRow.modelData.delay || 0) / 1000).toString()
+                                        onEditingFinished: {
+                                            const seconds = Number(text.replace(",", "."))
+                                            const ms = Math.round(Math.min(10, Math.max(0, isNaN(seconds) ? 0 : seconds)) * 1000)
+                                            if (ms !== (stepRow.modelData.delay || 0))
+                                                editorSheet.changeStep(stepRow.index, "delay", ms)
+                                            else
+                                                text = (ms / 1000).toString()
+                                        }
+                                        Accessible.name: qsTranslate("DeckPage", "Seconds to wait after step %1").arg(stepRow.index + 1)
+                                    }
+                                }
+                                Txt {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    role: "bodySmall"
+                                    muted: true
+                                    text: qsTranslate("DeckPage", "seconds")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Txt {
+                visible: editorSheet.isToggle ? editorSheet.toggleGap >= 0 : editorSheet.macroSteps.length < 16
+                text: editorSheet.isToggle
+                    ? (editorSheet.toggleGap === 0 ? qsTranslate("DeckPage", "Choose what turning it on does:") : qsTranslate("DeckPage", "Choose what turning it off does:"))
+                    : editorSheet.macroSteps.length === 0 ? qsTranslate("DeckPage", "Add a step:") : qsTranslate("DeckPage", "Add another step:")
+                role: "bodySmall"
+                muted: true
+            }
+            Flow {
+                visible: editorSheet.isToggle ? editorSheet.toggleGap >= 0 : editorSheet.macroSteps.length < 16
+                width: parent.width
+                spacing: 6
+                Repeater {
+                    model: page.stepChoices
+                    delegate: Chip {
+                        required property var modelData
+                        interactive: true
+                        text: modelData.label
+                        onClicked: editorSheet.addStep(modelData.id)
+                    }
+                }
+            }
+            Txt {
+                visible: !page.onMac && editorSheet.macroSteps.some(s => s && s.kind === "run_command")
+                width: parent.width
+                wrapMode: Text.WordWrap
+                role: "bodySmall"
+                color: Theme.warning
+                text: qsTranslate("DeckPage", "Settings › Control › Run Deck shell commands")
+            }
+        }
+
+        Txt {
+            visible: !page.onMac && (editorSheet.actionKind === "restart_pc" || editorSheet.actionKind === "shut_down_pc")
+            width: parent.width
+            wrapMode: Text.WordWrap
+            role: "bodySmall"
+            muted: true
+            text: qsTranslate("DeckPage", "The phone asks before it does it. Apps with unsaved work can still stop it.")
+        }
+
+        // Tile Label Input
+        Column {
+            width: parent.width
+            spacing: 6
+            Txt { text: qsTranslate("DeckPage", "Label"); role: "label"; muted: true }
+            Rectangle {
+                width: parent.width
+                height: 36
+                radius: Theme.radiusSm
+                color: Theme.surfaceContainerHigh
+                border.width: labelInput.activeFocus ? 2 : 1
+                border.color: labelInput.activeFocus ? Theme.primary : Theme.outlineVariant
+
+                TextInput {
+                    id: labelInput
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    verticalAlignment: TextInput.AlignVCenter
+                    clip: true
+                    color: Theme.surfaceContent
+                    selectionColor: Theme.primaryContainer
+                    selectedTextColor: Theme.primaryContainerContent
+                    font.family: Theme.fontUi
+                    font.variableAxes: Theme.fieldAxes
+                    font.pixelSize: Theme.textPx(14)
+                    renderType: Theme.textRenderType
+                    text: editorSheet.tileLabel
+                    onTextEdited: {
+                        editorSheet.tileLabel = text
+                        editorSheet.labelCustomized = true
+                    }
+                    Accessible.name: qsTranslate("DeckPage", "Tile label")
+                }
+            }
+        }
+
+        // Icon Picker
+        Column {
+            width: parent.width
+            spacing: 6
+            Txt { text: qsTranslate("DeckPage", "Icon"); role: "label"; muted: true }
+            Flow {
+                width: parent.width
+                spacing: 5
+                Repeater {
+                    model: page.iconChoices
+                    delegate: Rectangle {
+                        id: iconCell
+                        required property string modelData
+                        readonly property bool chosen: editorSheet.tileIcon === modelData
+                        width: 27; height: 27
+                        radius: Theme.radiusSm
+                        activeFocusOnTab: true
+                        color: chosen ? Theme.secondaryContainer : Theme.surfaceContainerHigh
+                        border.width: chosen || Theme.focusVisible(iconCell) ? 2 : 0
+                        border.color: Theme.primary
+                        Accessible.role: Accessible.RadioButton
+                        Accessible.name: modelData
+                        Accessible.checked: chosen
+                        Accessible.onPressAction: editorSheet.tileIcon = modelData
+                        Keys.onPressed: (event) => {
+                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                                editorSheet.tileIcon = modelData
+                                event.accepted = true
+                            }
+                        }
+                        Icon {
+                            anchors.centerIn: parent
+                            size: 18
+                            name: page.iconPathFor(modelData, "")
+                            color: chosen ? Theme.secondaryContainerContent : Theme.surfaceContent
+                        }
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: editorSheet.tileIcon = modelData }
+                    }
+                }
+            }
+        }
+
+        // Picture: shown instead of the icon, here and on phones (#490).
+        Column {
+            width: parent.width
+            spacing: 6
+            Txt { text: qsTranslate("DeckPage", "Picture"); role: "label"; muted: true }
+            Row {
+                spacing: 8
+                Button {
+                    variant: "tonal"
+                    size: "sm"
+                    text: qsTranslate("DeckPage", "Choose…")
+                    busy: editorSheet.choosingImage
+                    onClicked: imagePicker.open()
+                }
+                Button {
+                    visible: editorSheet.tileImage.length > 0 && !editorSheet.choosingImage
+                    variant: "text"
+                    size: "sm"
+                    text: qsTranslate("DeckPage", "Remove")
+                    onClicked: {
+                        editorSheet.tileImage = ""
+                        editorSheet.tileImageUrl = ""
+                    }
+                }
+                Txt {
+                    anchors.verticalCenter: parent.verticalCenter
+                    role: "bodySmall"
+                    muted: true
+                    text: editorSheet.choosingImage ? qsTranslate("DeckPage", "Getting the picture ready…")
+                        : !page.onMac && editorSheet.tileImage.length > 0 ? qsTranslate("DeckPage", "Shown instead of the icon, here and on phones.")
+                        : qsTranslate("DeckPage", "Optional. Square pictures look best.")
+                }
+            }
+        }
+
+        Txt {
+            visible: editorSheet.errorText.length > 0
+            width: parent.width
+            wrapMode: Text.WordWrap
+            role: "bodySmall"
+            color: Theme.error
+            text: editorSheet.errorText
+        }
+
+        // Sheet Actions
+        Item {
+            width: parent.width
+            height: 38
+
+            Row {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 8
+                visible: editorSheet.tileId.length > 0
+
+                Button {
+                    variant: "outline"
+                    size: "sm"
+                    iconPath: Icons.trash
+                    text: qsTranslate("DeckPage", "Delete")
+                    onClicked: {
+                        DeckController.removeTile(page.currentPage.id, editorSheet.tileId)
+                        editorSheet.close()
+                    }
+                }
+                Button {
+                    // Testing one of these would really restart or shut down this PC.
+                    visible: page.canTest(page.currentTiles.find(tile => tile.id === editorSheet.tileId))
+                    variant: "tonal"
+                    size: "sm"
+                    iconPath: Icons.bolt
+                    text: qsTranslate("DeckPage", "Test")
+                    onClicked: DeckController.testTile(editorSheet.tileId)
+                }
+            }
+
+            Row {
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 8
+
+                Button {
+                    variant: "text"
+                    text: qsTranslate("DeckPage", "Cancel")
+                    onClicked: editorSheet.close()
+                }
+                Button {
+                    variant: "fill"
+                    text: qsTranslate("DeckPage", "Save")
+                    // Not before a chosen picture is ready.
+                    enabled: !editorSheet.choosingImage
+                    onClicked: {
+                        const err = DeckController.saveTile(
+                            page.currentPage.id,
+                            editorSheet.tileId,
+                            editorSheet.tileLabel,
+                            editorSheet.tileIcon,
+                            editorSheet.tileColor,
+                            editorSheet.actionKind,
+                            editorSheet.paramValue,
+                            editorSheet.modCtrl,
+                            editorSheet.modAlt,
+                            editorSheet.modShift,
+                            editorSheet.modWin,
+                            editorSheet.tileImage
+                        )
+                        if (err.length > 0) {
+                            editorSheet.errorText = err
+                        } else {
+                            editorSheet.close()
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

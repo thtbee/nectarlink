@@ -6,4 +6,32 @@ import app.nectarlink
 Sheet {
     id: resetConfirmSheet
     required property Item page
+
+    cardWidth: 400
+    Column {
+        width: parent.width
+        spacing: 14
+        Txt { text: qsTranslate("DeckPage", "Reset Deck to defaults?"); role: "headline" }
+        Txt {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            role: "body"
+            muted: true
+            text: qsTranslate("DeckPage", "This replaces your custom pages and tiles with the default 11-tile Deck.")
+        }
+        Row {
+            anchors.right: parent.right
+            spacing: 8
+            Button { variant: "text"; text: qsTranslate("DeckPage", "Cancel"); onClicked: resetConfirmSheet.close() }
+            Button {
+                variant: "fill"
+                text: qsTranslate("DeckPage", "Reset")
+                onClicked: {
+                    DeckController.resetDefault()
+                    page.currentPageIndex = 0
+                    resetConfirmSheet.close()
+                }
+            }
+        }
+    }
 }
