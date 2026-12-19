@@ -337,48 +337,7 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
     #[cfg(target_os = "macos")]
     append_macos_input_capabilities(&mut caps, remote_input_enabled);
     #[cfg(any(windows, target_os = "linux"))]
-    if pc_mirror_enabled && crate::pc_mirror::is_capture_available() {
-        caps.push(cap::MIRROR_CAPTURE.into());
-        // A phone viewing this PC may have its sound too (Sound on phone).
-        caps.push(cap::MIRROR_CAPTURE_SOUND.into());
-        // A phone viewing this PC picks which screen (#442).
-        #[cfg(windows)]
-        {
-            caps.push(cap::MIRROR_DISPLAYS.into());
-            caps.push(cap::MIRROR_WINDOWS.into());
-        }
-        // On Wayland, the monitors picked in the portal for this sharing (#885).
-        #[cfg(target_os = "linux")]
-        if crate::pc_mirror::wayland_session() {
-            caps.push(cap::MIRROR_DISPLAYS.into());
-        }
-    }
-    // A phone may view this PC's webcam. Offered whether or not a phone may
-    // yet: it asks, and this PC asks its user (`pc_camera`).
-    #[cfg(any(windows, target_os = "linux"))]
-    if crate::pc_mirror::is_camera_available() {
-        caps.push(cap::MIRROR_CAMERA.into());
-    }
-    #[cfg(windows)]
-    let input_available = true;
-    #[cfg(target_os = "linux")]
-    let input_available = crate::platform::input::is_available();
-    #[cfg(any(windows, target_os = "linux"))]
-    if remote_input_enabled && input_available {
-        caps.push(cap::MIRROR_INPUT.into());
-        caps.push(cap::INPUT_INJECT.into());
-        if crate::gamepad::is_supported() {
-            caps.push(cap::INPUT_GAMEPAD.into());
-        }
-        caps.push(cap::INPUT_GESTURES.into());
-        if crate::magnifier::is_available() {
-            caps.push(cap::INPUT_MAGNIFIER.into());
-        }
-        // The phone's stylus as a pen tablet, while it views this PC's screen.
-        if crate::pen_player::is_available() {
-            caps.push(cap::MIRROR_PEN.into());
-        }
-    }
+    push_switch_capabilities(&mut caps, pc_mirror_enabled, remote_input_enabled, &SystemChecks);
     if crate::platform::vcam::is_registered() {
         caps.push(cap::ADDON_VCAM.into());
     }
@@ -394,6 +353,121 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
         caps.push(cap::UNLOCK_LINUX_PC.into());
     }
     caps
+}
+
+/// The checks behind what a device's switches turn on, and the webcam offered
+/// between them. `compute_capabilities` asks this PC ([`SystemChecks`]); tests
+/// give their own answers.
+#[cfg(any(windows, target_os = "linux"))]
+trait SwitchChecks {
+    /// This PC's screen can be captured.
+    fn capture_available(&self) -> bool;
+    /// A Wayland session, where the portal picks the monitors to share.
+    #[cfg(target_os = "linux")]
+    fn wayland_session(&self) -> bool;
+    /// This PC has a webcam a phone may view.
+    fn camera_available(&self) -> bool;
+    /// Input from another device can be injected here.
+    fn input_available(&self) -> bool;
+    /// A virtual gamepad can be plugged in.
+    fn gamepad_supported(&self) -> bool;
+    /// The screen magnifier can be driven.
+    fn magnifier_available(&self) -> bool;
+    /// The phone's stylus can drive a pen tablet here.
+    fn pen_available(&self) -> bool;
+}
+
+/// The checks as this PC answers them.
+#[cfg(any(windows, target_os = "linux"))]
+struct SystemChecks;
+
+#[cfg(any(windows, target_os = "linux"))]
+impl SwitchChecks for SystemChecks {
+    fn capture_available(&self) -> bool {
+        crate::pc_mirror::is_capture_available()
+    }
+
+    #[cfg(target_os = "linux")]
+    fn wayland_session(&self) -> bool {
+        crate::pc_mirror::wayland_session()
+    }
+
+    fn camera_available(&self) -> bool {
+        crate::pc_mirror::is_camera_available()
+    }
+
+    #[cfg(windows)]
+    fn input_available(&self) -> bool {
+        true
+    }
+
+    #[cfg(target_os = "linux")]
+    fn input_available(&self) -> bool {
+        crate::platform::input::is_available()
+    }
+
+    fn gamepad_supported(&self) -> bool {
+        crate::gamepad::is_supported()
+    }
+
+    fn magnifier_available(&self) -> bool {
+        crate::magnifier::is_available()
+    }
+
+    fn pen_available(&self) -> bool {
+        crate::pen_player::is_available()
+    }
+}
+
+/// Appends what the `pc_mirror` and `remote_input` switches turn on (switched
+/// on for any paired device, or a sharing already on for `pc_mirror`), with
+/// the webcam in between. Each check is asked only when its answer is needed,
+/// in the order the list is built.
+#[cfg(any(windows, target_os = "linux"))]
+fn push_switch_capabilities(
+    caps: &mut Vec<String>,
+    pc_mirror_enabled: bool,
+    remote_input_enabled: bool,
+    checks: &impl SwitchChecks,
+) {
+    if pc_mirror_enabled && checks.capture_available() {
+        caps.push(cap::MIRROR_CAPTURE.into());
+        // A phone viewing this PC may have its sound too (Sound on phone).
+        caps.push(cap::MIRROR_CAPTURE_SOUND.into());
+        // A phone viewing this PC picks which screen (#442).
+        #[cfg(windows)]
+        {
+            caps.push(cap::MIRROR_DISPLAYS.into());
+            caps.push(cap::MIRROR_WINDOWS.into());
+        }
+        // On Wayland, the monitors picked in the portal for this sharing (#885).
+        #[cfg(target_os = "linux")]
+        if checks.wayland_session() {
+            caps.push(cap::MIRROR_DISPLAYS.into());
+        }
+    }
+    // A phone may view this PC's webcam. Offered whether or not a phone may
+    // yet: it asks, and this PC asks its user (`pc_camera`).
+    if checks.camera_available() {
+        caps.push(cap::MIRROR_CAMERA.into());
+    }
+    // Asked whether or not remote input is on.
+    let input_available = checks.input_available();
+    if remote_input_enabled && input_available {
+        caps.push(cap::MIRROR_INPUT.into());
+        caps.push(cap::INPUT_INJECT.into());
+        if checks.gamepad_supported() {
+            caps.push(cap::INPUT_GAMEPAD.into());
+        }
+        caps.push(cap::INPUT_GESTURES.into());
+        if checks.magnifier_available() {
+            caps.push(cap::INPUT_MAGNIFIER.into());
+        }
+        // The phone's stylus as a pen tablet, while it views this PC's screen.
+        if checks.pen_available() {
+            caps.push(cap::MIRROR_PEN.into());
+        }
+    }
 }
 
 /// Recomputes and broadcasts this PC's advertised capabilities when feature toggles
