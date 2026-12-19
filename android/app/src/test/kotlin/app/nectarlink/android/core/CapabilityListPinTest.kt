@@ -7,7 +7,9 @@ import android.content.Context
 import android.content.pm.PackageManager
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.notifications.PermissionAsks
 import app.nectarlink.android.toggles.PhoneToggles
+import app.nectarlink.android.wallpaper.PhoneWallpaper
 import app.nectarlink.core.DeviceInfo
 import app.nectarlink.core.DeviceKind
 import app.nectarlink.core.Event
@@ -244,8 +246,8 @@ class CapabilityListPinTest {
 
     @Test
     fun groupsFromOtherClasses() {
-        assertEquals("perm.ask", app.nectarlink.android.notifications.PermissionAsks.CAPABILITY)
-        assertEquals("wallpaper.send", app.nectarlink.android.wallpaper.PhoneWallpaper.CAPABILITY)
+        assertEquals("perm.ask", PermissionAsks.CAPABILITY)
+        assertEquals("wallpaper.send", PhoneWallpaper.CAPABILITY)
         assertEquals(listOf("toggles.pc_active.opt_in"), PhoneToggles.pcActiveCapabilities(false))
         assertEquals(listOf("toggles.pc_active.opt_in", "toggles.pc_active.want"), PhoneToggles.pcActiveCapabilities(true))
         assertEquals(emptyList<String>(), HarmonyOs.capabilities(HarmonyOs.Kind.NONE, assistBlocked = true))
