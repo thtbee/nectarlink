@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use super::*;
+
+#[test]
+fn names_windows_cant_store_are_left_out() {
+    for name in ["photo.jpg", "Notes", ".nomedia", "a b.txt", "café.png"] {
+        assert!(windows_can_store(name), "{name}");
+    }
+    // #463: Android allows these, and one of them failed the whole listing.
+    for name in ["aux.c", "AUX", "a:b.txt", "trailing.", "space ", "C:x", "what?", "com1.log"] {
+        assert!(!windows_can_store(name), "{name}");
+    }
+}
+
+#[test]
+fn a_burst_of_changes_reads_a_folder_now_and_once_more() {
+    let phone = DeviceId([1; 32]);
+    let other = DeviceId([2; 32]);
+    let mut rereads = Rereads::default();
+    assert!(rereads.begin(phone, "DCIM"), "the first change reads it");
+    for _ in 0..50 {
+        assert!(!rereads.begin(phone, "DCIM"), "the rest wait for that read");
+    }
+    assert!(rereads.begin(phone, "Download"), "another folder is its own");
+    assert!(rereads.begin(other, "DCIM"), "and another phone's");
+    assert!(rereads.finish(phone, "DCIM"), "once more for what came meanwhile");
+    assert!(!rereads.finish(phone, "DCIM"), "and that's all");
+    assert!(rereads.begin(phone, "DCIM"), "a later change reads it again");
+    assert!(!rereads.finish(phone, "DCIM"));
+    assert!(!rereads.finish(phone, "Download"));
+    assert!(!rereads.finish(other, "DCIM"));
+    assert!(rereads.0.is_empty(), "nothing left behind");
+}
+
+#[test]
+fn a_failed_folder_waits_longer_each_time_up_to_half_an_hour() {
+    let start = std::time::Instant::now();
+    let mut retry = RetryLater::new("Pixel", "Pixel", start);
+    assert!(retry.waits("Pixel", "Pixel", start));
+    assert!(!retry.waits("Pixel", "Pixel", start + RetryLater::FIRST));
+
+    let mut now = start + RetryLater::FIRST;
+    retry.failed_again("Pixel", "Pixel", now);
+    assert_eq!(retry.delay, RetryLater::FIRST * 2);
+    assert!(retry.waits("Pixel", "Pixel", now + RetryLater::FIRST));
+    for _ in 0..10 {
+        now = retry.next;
+        retry.failed_again("Pixel", "Pixel", now);
+    }
+    assert_eq!(retry.delay, RetryLater::MOST);
+}
+
+#[test]
+fn a_renamed_phone_is_tried_again_at_once() {
+    let now = std::time::Instant::now();
+    let mut retry = RetryLater::new("Pixel", "Pixel", now);
+    assert!(!retry.waits("Pixel 9", "Pixel 9", now));
+    retry.failed_again("Pixel 9", "Pixel 9", now);
+    assert_eq!(retry.delay, RetryLater::FIRST, "a new name starts the wait over");
+}
+
+#[test]
+fn converts_unix_ms_to_filetime_and_back() {
+    let unix_ms = 1_710_000_000_123i64;
+    let ticks = unix_ms_to_filetime_ticks(unix_ms);
+    assert_eq!(ticks, EPOCH_DIFF_100NS + unix_ms * 10_000);
+    assert_eq!(filetime_ticks_to_unix_ms(ticks), unix_ms);
+    assert_eq!(unix_ms_to_filetime_ticks(-500), EPOCH_DIFF_100NS);
+    assert_eq!(
+        filetime_ticks_to_unix_ms(unix_ms_to_filetime_ticks(-500)),
+        crate::storage_thumbs::normalize_mtime(-500)
+    );
+    assert_eq!(filetime_ticks_to_unix_ms(EPOCH_DIFF_100NS - 500 * 10_000), 0);
+    assert_eq!(filetime_ticks_to_unix_ms(0), 0);
+}
+
+#[test]
+fn normalizes_relative_paths_and_sanitizes_folder_names() {
+    let root = Path::new(r"C:\Users\alice\Nectarlink\Pixel 9");
+    assert_eq!(relative_path_under_root(root, root), Some(String::new()));
+    assert_eq!(
+        relative_path_under_root(
+            root,
+            Path::new(r"C:\Users\alice\Nectarlink\Pixel 9\DCIM\Camera\a.jpg")
+        ),
+        Some("DCIM/Camera/a.jpg".into())
+    );
+    assert_eq!(
+        relative_path_under_root(root, Path::new(r"C:\Users\alice\Nectarlink\Pixel 9 Pro\DCIM")),
+        None
+    );
+    // "İ" lowercases to two characters: the path still splits in the right place.
+    let turkish = Path::new(r"C:\Users\alice\Nectarlink\İpek's Phone");
+    assert_eq!(
+        relative_path_under_root(
+            turkish,
+            Path::new(r"C:\Users\alice\Nectarlink\İpek's Phone\DCIM\a.jpg")
+        ),
+        Some("DCIM/a.jpg".into())
+    );
+    assert_eq!(
+        relative_path_under_root(root, Path::new(r"c:\users\ALICE\nectarlink\pixel 9\Download")),
+        Some("Download".into())
+    );
+
+    assert_eq!(sanitize_folder_name("Pixel 9 (test)"), "Pixel 9 (test)");
+    assert_eq!(sanitize_folder_name("My:Phone*1?"), "My Phone 1");
+    assert_eq!(sanitize_folder_name("CON"), "CON phone");
+}
+
+#[test]
+fn phones_with_the_same_name_get_their_own_folders() {
+    let (a, b, c) = (DeviceId([1; 32]), DeviceId([2; 32]), DeviceId([3; 32]));
+    let folders = folder_names([(a, "Galaxy A35"), (b, "galaxy a35"), (c, "Pixel 9")].into_iter());
+    assert_eq!(folders[&a], format!("Galaxy A35 ({})", a.short()));
+    assert_eq!(folders[&b], format!("galaxy a35 ({})", b.short()));
+    assert_ne!(folders[&a].to_lowercase(), folders[&b].to_lowercase());
+    // A phone with a name of its own keeps its plain folder.
+    assert_eq!(folders[&c], "Pixel 9");
+}
+

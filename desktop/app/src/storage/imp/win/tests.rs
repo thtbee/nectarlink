@@ -1,1 +1,271 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+
+use super::*;
+
+#[cfg(windows)]
+#[test]
+fn only_connecting_or_disconnecting_counts_as_a_link_change() {
+    let phone = DeviceId([0x5a; 32]);
+    assert!(online_changed(phone, true), "first time online");
+    assert!(!online_changed(phone, true), "a new round-trip time isn't a change");
+    assert!(online_changed(phone, false));
+    assert!(!online_changed(phone, false));
+    assert!(online_changed(phone, true));
+}
+
+#[cfg(windows)]
+#[test]
+fn clearing_a_phone_folder_keeps_files_that_never_reached_the_phone() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("Pixel");
+    std::fs::create_dir_all(root.join("DCIM").join("empty")).unwrap();
+    std::fs::write(root.join("DCIM").join("mine.txt"), b"not on the phone").unwrap();
+    cleanup_sync_root_dir(&root);
+    assert_eq!(std::fs::read(root.join("DCIM").join("mine.txt")).unwrap(), b"not on the phone");
+    assert!(!root.join("DCIM").join("empty").exists(), "empty folders go");
+
+    std::fs::remove_file(root.join("DCIM").join("mine.txt")).unwrap();
+    cleanup_sync_root_dir(&root);
+    assert!(!root.exists(), "nothing kept: the folder goes");
+}
+
+#[cfg(windows)]
+#[test]
+fn files_the_phone_never_had_are_never_removed_as_gone() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join("Mine").join("deeper")).unwrap();
+    std::fs::write(dir.path().join("Mine").join("deeper").join("notes.txt"), b"mine").unwrap();
+    std::fs::write(dir.path().join("dropped.txt"), b"mine too").unwrap();
+    // Plain files and folders aren't placeholders: they're waiting to go to the phone.
+    assert!(!removable(&dir.path().join("dropped.txt")));
+    assert!(!removable(&dir.path().join("Mine")));
+}
+
+#[cfg(windows)]
+#[test]
+fn builds_placeholder_metadata_for_files_and_folders() {
+    let file_entry = StorageEntry {
+        name: "photo.jpg".into(),
+        size: 42_000,
+        modified: 1_700_000_000_000,
+        is_dir: false,
+    };
+    let wide_file = to_wide_null(&file_entry.name);
+    let id_file = b"DCIM/photo.jpg";
+    let info_file = build_placeholder_create_info(&file_entry, &wide_file, id_file);
+    assert_eq!(info_file.FsMetadata.FileSize, 42_000);
+    assert_eq!(info_file.FsMetadata.BasicInfo.FileAttributes, FILE_ATTRIBUTE_NORMAL.0);
+    assert_eq!(
+        info_file.FsMetadata.BasicInfo.LastWriteTime,
+        unix_ms_to_filetime_ticks(1_700_000_000_000)
+    );
+    assert_eq!(info_file.FileIdentityLength, id_file.len() as u32);
+
+    let dir_entry =
+        StorageEntry { name: "Camera".into(), size: 999, modified: 1_700_000_000_000, is_dir: true };
+    let wide_dir = to_wide_null(&dir_entry.name);
+    let id_dir = b"DCIM/Camera";
+    let info_dir = build_placeholder_create_info(&dir_entry, &wide_dir, id_dir);
+    assert_eq!(info_dir.FsMetadata.FileSize, 0);
+    assert_eq!(info_dir.FsMetadata.BasicInfo.FileAttributes, FILE_ATTRIBUTE_DIRECTORY.0);
+}
+
+#[cfg(windows)]
+#[test]
+fn interns_callback_context_per_device_id() {
+    let (a, b) = (DeviceId([7; 32]), DeviceId([8; 32]));
+    let ptr_a1 = intern_device_id(a);
+    let ptr_a2 = intern_device_id(a);
+    let ptr_b = intern_device_id(b);
+    assert_eq!(ptr_a1, ptr_a2);
+    assert_ne!(ptr_a1, ptr_b);
+    unsafe {
+        assert_eq!(*(ptr_a1 as *const DeviceId), a);
+        assert_eq!(*(ptr_b as *const DeviceId), b);
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn tells_the_recycle_bin_from_other_places() {
+    let sid = r"S-1-5-21-2865464217-720333437-3579293112-1001";
+    assert!(in_recycle_bin(&PathBuf::from(format!(r"C:\$Recycle.Bin\{sid}\$RLCDX5R"))));
+    assert!(in_recycle_bin(&PathBuf::from(format!(r"D:\$RECYCLE.BIN\{sid}\$R9SKX8B.txt"))));
+    assert!(in_recycle_bin(&PathBuf::from(format!(r"\\?\C:\$Recycle.Bin\{sid}\$R1"))));
+    assert!(in_recycle_bin(&PathBuf::from(format!(
+        r"\\?\Volume{{5b1a3a40-8c2f-4c3e-9e7e-2f0a6b4d9c11}}\$Recycle.Bin\{sid}\$R2"
+    ))));
+    assert!(!in_recycle_bin(Path::new(r"C:\$Recycle.Bin")));
+    assert!(!in_recycle_bin(Path::new(r"C:\Users\alice\$Recycle.Bin\x")));
+    assert!(!in_recycle_bin(Path::new(r"C:\Users\alice\Desktop\Camera")));
+    assert!(!in_recycle_bin(Path::new(r"C:\$Recycle.Binder\x")));
+}
+
+#[cfg(windows)]
+#[test]
+fn only_what_is_here_leaves_unless_a_folder_goes_to_the_recycle_bin() {
+    // A folder going to the Recycle Bin leaves without a look inside:
+    // what's only on the phone is dropped from it first.
+    assert!(may_leave(true, true, || panic!("not needed")));
+    assert!(may_leave(true, false, || true));
+    assert!(!may_leave(true, false, || false));
+    // A file needs its data here, wherever it goes.
+    assert!(may_leave(false, true, || true));
+    assert!(!may_leave(false, true, || false));
+    assert!(!may_leave(false, false, || false));
+}
+
+#[cfg(windows)]
+#[test]
+fn a_removed_folder_covers_what_is_inside_it() {
+    assert!(is_within("DCIM", "DCIM"));
+    assert!(is_within("DCIM/Camera/a.jpg", "DCIM"));
+    assert!(!is_within("DCIM2/a.jpg", "DCIM"));
+    assert!(!is_within("DC", "DCIM"));
+}
+
+#[cfg(windows)]
+#[test]
+fn maps_the_phone_s_answer_to_a_delete() {
+    use nectarlink_core::Error;
+    assert_eq!(delete_status(Ok(())), STATUS_SUCCESS);
+    assert_eq!(delete_status(Err(Error::NotFound)), STATUS_SUCCESS);
+    assert_eq!(delete_status(Err(Error::Offline)), STATUS_CLOUD_NETWORK_UNAVAILABLE);
+    assert_eq!(delete_status(Err(Error::Denied)), STATUS_ACCESS_DENIED);
+    assert_eq!(delete_status(Err(Error::Unsupported)), STATUS_ACCESS_DENIED);
+    assert_eq!(delete_status(Err(Error::TooLarge)), STATUS_CLOUD_UNSUCCESSFUL);
+}
+
+/// Plain files and folders (no placeholders) are all here: a folder
+/// made on the PC that hasn't reached the phone yet can leave.
+#[cfg(windows)]
+#[test]
+fn plain_files_and_folders_are_all_here() {
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("Trip");
+    std::fs::create_dir_all(folder.join("Day 1")).unwrap();
+    std::fs::write(folder.join("Day 1").join("a.jpg"), b"jpg").unwrap();
+    assert!(all_here(&folder, true));
+    assert!(all_here(&folder.join("Day 1").join("a.jpg"), false));
+    assert!(!all_here(&folder.join("missing.jpg"), false));
+    // Nothing to drop, and turning plain files "back" leaves them be.
+    assert!(make_files_plain(&folder, "Trip", true).unwrap().is_empty());
+    assert!(drop_cloud_only(&folder).unwrap());
+    revert_tree(&folder, true).unwrap();
+    assert_eq!(std::fs::read(folder.join("Day 1").join("a.jpg")).unwrap(), b"jpg");
+}
+
+#[cfg(windows)]
+#[test]
+fn only_a_placeholder_can_have_its_data_on_the_phone() {
+    const SPARSE: u32 = 0x0000_0200;
+    const OFFLINE: u32 = 0x0000_1000;
+    const RECALL_ON_DATA_ACCESS: u32 = 0x0040_0000;
+    const NORMAL: u32 = 0x0000_0080;
+    let state =
+        |flags: &[CF_PLACEHOLDER_STATE]| CF_PLACEHOLDER_STATE(flags.iter().map(|f| f.0).sum());
+    let plain = state(&[]);
+    // A plain file is here whatever its attributes: sparse, just
+    // added, or marked by other software.
+    assert_eq!(file_data(plain, NORMAL), FileData::Here);
+    assert_eq!(file_data(plain, SPARSE), FileData::Here);
+    assert_eq!(file_data(plain, OFFLINE | RECALL_ON_DATA_ACCESS), FileData::Here);
+    // A downloaded placeholder is here, in sync or changed here.
+    let downloaded = state(&[CF_PLACEHOLDER_STATE_PLACEHOLDER, CF_PLACEHOLDER_STATE_IN_SYNC]);
+    assert_eq!(file_data(downloaded, NORMAL), FileData::Here);
+    assert_eq!(file_data(downloaded, SPARSE), FileData::Here);
+    assert_eq!(file_data(state(&[CF_PLACEHOLDER_STATE_PLACEHOLDER]), NORMAL), FileData::Here);
+    // One not downloaded, or only partly, is on the phone.
+    let cloud = state(&[
+        CF_PLACEHOLDER_STATE_PLACEHOLDER,
+        CF_PLACEHOLDER_STATE_IN_SYNC,
+        CF_PLACEHOLDER_STATE_PARTIAL,
+    ]);
+    assert_eq!(file_data(cloud, NORMAL), FileData::OnPhone);
+    let started = state(&[
+        CF_PLACEHOLDER_STATE_PLACEHOLDER,
+        CF_PLACEHOLDER_STATE_PARTIAL,
+        CF_PLACEHOLDER_STATE_PARTIALLY_ON_DISK,
+    ]);
+    assert_eq!(file_data(started, NORMAL), FileData::OnPhone);
+    assert_eq!(file_data(downloaded, RECALL_ON_DATA_ACCESS), FileData::OnPhone);
+    assert_eq!(file_data(downloaded, OFFLINE), FileData::OnPhone);
+    // Unreadable: neither here nor dropped.
+    assert_eq!(file_data(CF_PLACEHOLDER_STATE_INVALID, NORMAL), FileData::Unknown);
+    assert!(!is_placeholder(CF_PLACEHOLDER_STATE_INVALID));
+    assert!(!is_placeholder(plain));
+    assert!(is_placeholder(cloud));
+}
+
+/// A sparse file made on the PC is all here: it can leave, and nothing
+/// drops it or tries to turn it into a plain file.
+#[cfg(windows)]
+#[test]
+fn a_sparse_file_made_here_is_kept() {
+    use std::os::windows::{fs::MetadataExt, io::AsRawHandle};
+    use windows::Win32::System::IO::DeviceIoControl;
+    const FSCTL_SET_SPARSE: u32 = 0x0009_00c4;
+    const SPARSE: u32 = 0x0000_0200;
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("Trip");
+    std::fs::create_dir(&folder).unwrap();
+    let path = folder.join("disk.img");
+    let file = std::fs::OpenOptions::new().create_new(true).write(true).open(&path).unwrap();
+    let mut returned = 0u32;
+    // SAFETY: the handle is open for writing; FSCTL_SET_SPARSE takes no buffers.
+    unsafe {
+        DeviceIoControl(
+            HANDLE(file.as_raw_handle()),
+            FSCTL_SET_SPARSE,
+            None,
+            0,
+            None,
+            0,
+            Some(&mut returned),
+            None,
+        )
+    }
+    .unwrap();
+    file.set_len(1 << 20).unwrap();
+    drop(file);
+    assert_ne!(std::fs::metadata(&path).unwrap().file_attributes() & SPARSE, 0);
+    assert_eq!(file_data_at(&path), FileData::Here);
+    assert!(all_here(&path, false));
+    assert!(all_here(&folder, true));
+    assert!(make_files_plain(&folder, "Trip", true).unwrap().is_empty());
+    assert!(drop_cloud_only(&folder).unwrap());
+    revert_tree(&folder, true).unwrap();
+    assert_eq!(std::fs::metadata(&path).unwrap().len(), 1 << 20);
+    assert_eq!(file_data_at(&folder.join("missing")), FileData::Unknown);
+}
+
+#[cfg(windows)]
+#[test]
+fn what_is_being_removed_covers_what_is_inside_it() {
+    let removing = HashMap::from([("DCIM/Trip".to_owned(), false), ("Music".to_owned(), true)]);
+    // Leaving, still on the phone: covered, but not yet gone.
+    assert!(covered(&removing, "DCIM/Trip", false));
+    assert!(covered(&removing, "DCIM/Trip/Day 1/a.jpg", false));
+    assert!(!covered(&removing, "DCIM/Trip", true));
+    // Gone from the phone.
+    assert!(covered(&removing, "Music/a.mp3", true));
+    // Neighbours, and the folders around it, aren't covered.
+    assert!(!covered(&removing, "DCIM", false));
+    assert!(!covered(&removing, "DCIM/Trip2", false));
+    assert!(!covered(&removing, "", false));
+    assert!(!covered(&HashMap::new(), "DCIM", false));
+}
+
+#[cfg(windows)]
+#[test]
+fn removing_never_overlaps_what_is_already_being_removed() {
+    let removing = HashMap::from([("DCIM/Trip".to_owned(), false)]);
+    // The same item, something in it, or a folder around it waits:
+    // a refresh of DCIM can't wipe Trip while it's leaving.
+    assert!(!may_start_removing(&removing, "DCIM/Trip"));
+    assert!(!may_start_removing(&removing, "DCIM/Trip/Day 1"));
+    assert!(!may_start_removing(&removing, "DCIM"));
+    assert!(may_start_removing(&removing, "DCIM/Trip2"));
+    assert!(may_start_removing(&removing, "Music"));
+    assert!(may_start_removing(&HashMap::new(), "DCIM"));
+}
