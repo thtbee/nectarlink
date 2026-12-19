@@ -28,6 +28,8 @@ material-colors.workspace = true
 miniz_oxide = "0.9"
 nectarlink-adb.workspace = true
 nectarlink-core = { workspace = true, features = ["opus"] }
+# The app's logic that needs no Qt (desktop/logic).
+nectarlink-desktop-logic.workspace = true
 nectarlink-feed-signature.workspace = true
 nectarlink-actions.workspace = true
 # Protocol names the core doesn't re-export (the chat's capability, Linux messages).

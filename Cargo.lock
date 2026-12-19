@@ -2696,6 +2696,7 @@ dependencies = [
  "nectarlink-actions",
  "nectarlink-adb",
  "nectarlink-core",
+ "nectarlink-desktop-logic",
  "nectarlink-feed-signature",
  "nectarlink-protocol",
  "nectarlink-vcam",
@@ -2720,6 +2721,19 @@ dependencies = [
  "windows-collections 0.101.0",
  "windows-core 0.101.0",
  "zbus",
+]
+
+[[package]]
+name = "nectarlink-desktop-logic"
+version = "0.1.7"
+dependencies = [
+ "nectarlink-protocol",
+ "pinyin",
+ "qrcode",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tracing",
 ]
 
 [[package]]

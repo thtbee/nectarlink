@@ -48,8 +48,12 @@ CHECKS_ONLY = re.compile(
 # directories that it reads go with it:
 # the core embeds the design tokens and the changelog (its tests check both),
 # the Linux app embeds its tray icon from the Linux packaging, and the Windows
-# installers run `cargo xtask notices`.
-CORE = re.compile(r"^(core/|tools/xtask/|docs/design/tokens\.json$|CHANGELOG\.md$)")
+# installers run `cargo xtask notices`. The desktop app's Qt-free logic
+# (desktop/logic) is tested with the core crates; its Home layout tests and
+# the Android app's read the shared Home layout cases.
+CORE = re.compile(
+    r"^(core/|tools/xtask/|desktop/logic/|docs/design/(tokens|home-layout-cases)\.json$|CHANGELOG\.md$)"
+)
 DESKTOP = re.compile(
     r"^(desktop/(?!packaging/)|scripts/|assets/|tools/xtask/"
     r"|desktop/packaging/linux/nectarlink-symbolic\.svg$"
@@ -58,7 +62,7 @@ DESKTOP = re.compile(
 # The F-Droid recipe (metadata/) and store texts (fastlane/) go with the Android
 # app, whose store builds CI checks.
 ANDROID = re.compile(
-    r"^(android/|assets/|metadata/|fastlane/"
+    r"^(android/|assets/|metadata/|fastlane/|docs/design/home-layout-cases\.json$"
     r"|core/nectarlink-(protocol|core|adb|ffi|feed-signature)/)"
 )
 # build-translations.sh reads the offered languages from i18n.rs.

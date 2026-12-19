@@ -1,0 +1,3 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The desktop app's logic that needs no Qt, so its tests build and run
+//! without linking Qt.

@@ -85,7 +85,7 @@ try {
         $coreCrates = @(
             "-p", "nectarlink-protocol", "-p", "nectarlink-feed-signature", "-p", "nectarlink-core",
             "-p", "nectarlink-actions", "-p", "nectarlink-mcp", "-p", "nectarlink-ffi",
-            "-p", "nectarlink-cli", "-p", "nectarlink-adb", "-p", "xtask"
+            "-p", "nectarlink-cli", "-p", "nectarlink-adb", "-p", "nectarlink-desktop-logic", "-p", "xtask"
         )
         Invoke-Step "Core Clippy" { cargo clippy --locked @coreCrates --all-targets -- -D warnings }
         if (-not $Fast) {
