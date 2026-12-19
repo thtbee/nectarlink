@@ -19,11 +19,7 @@ fn queueing_files_reads_paths_and_stages_open_files_in_one_go() {
     handle.write_all(b"from a content uri").unwrap();
     let stage = dir.path().join("stage");
     let files = vec![
-        OutgoingFile {
-            name: "report.pdf".into(),
-            folder: None,
-            source: FileSource::Path(on_disk.clone()),
-        },
+        OutgoingFile { name: "report.pdf".into(), folder: None, source: FileSource::Path(on_disk.clone()) },
         OutgoingFile {
             name: "photo.jpg".into(),
             folder: Some("Trip".into()),
@@ -59,11 +55,7 @@ fn queueing_a_missing_file_fails_and_leaves_what_was_staged_for_cleanup() {
             folder: None,
             source: FileSource::File(std::fs::File::open(&shared_item).unwrap()),
         },
-        OutgoingFile {
-            name: "b".into(),
-            folder: None,
-            source: FileSource::Path(dir.path().join("gone")),
-        },
+        OutgoingFile { name: "b".into(), folder: None, source: FileSource::Path(dir.path().join("gone")) },
     ];
     let err = prepare_outgoing(files, &stage, &crate::NoopPlatform, None).unwrap_err();
     assert!(matches!(err, Error::Io(ref e) if e.kind() == std::io::ErrorKind::NotFound));
@@ -89,11 +81,8 @@ fn prepare_outgoing_queues_uri_by_reference_and_enforces_copy_budget() {
     let platform = Arc::new(MapPlatform(map));
 
     let stage = dir.path().join("stage");
-    let files = vec![OutgoingFile {
-        name: "clip.mp4".into(),
-        folder: None,
-        source: FileSource::Uri(uri.clone()),
-    }];
+    let files =
+        vec![OutgoingFile { name: "clip.mp4".into(), folder: None, source: FileSource::Uri(uri.clone()) }];
     // Even with a 0-byte staging budget, a by-reference URI queues without copying.
     let (specs, entries) = prepare_outgoing(files, &stage, platform.as_ref(), Some(0)).unwrap();
     assert_eq!(specs.len(), 1);

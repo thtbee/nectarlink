@@ -15,8 +15,7 @@ fn reading_ahead_ignores_where_another_handle_moved_the_file() {
     let want = data.len() as u64 - start;
 
     let (tx, mut rx) = tokio::sync::mpsc::channel(1);
-    let reader =
-        std::thread::spawn(move || read_ahead(vec![(ReadSource::File(clone), start, want)], &tx));
+    let reader = std::thread::spawn(move || read_ahead(vec![(ReadSource::File(clone), start, want)], &tx));
     let mut got = Vec::new();
     while let Some(block) = rx.blocking_recv() {
         got.extend_from_slice(&block.expect("reads to the end"));
@@ -41,9 +40,7 @@ fn files_hashed_in_parts_have_the_digest_of_one_go() {
         .collect();
     let chunk = blake3::CHUNK_LEN as u64;
     let min = PARALLEL_HASH_MIN;
-    for len in
-        [0, 1, chunk, min - 1, min, min + 1, min + chunk, 2 * min - 1, 2 * min + 7, 3 * min + 12_345]
-    {
+    for len in [0, 1, chunk, min - 1, min, min + 1, min + chunk, 2 * min - 1, 2 * min + 7, 3 * min + 12_345] {
         let path = dir.path().join("f");
         std::fs::write(&path, &data[..len as usize]).unwrap();
         let file = std::fs::File::open(&path).unwrap();
@@ -137,8 +134,7 @@ fn hash_queued_cancellable_stops_immediately_when_cancelled() {
     let cancel = CancellationToken::new();
     let shutdown = CancellationToken::new();
     let stop = HashStop { cancel: cancel.clone(), shutdown: shutdown.clone() };
-    let ok =
-        hash_queued_cancellable(std::slice::from_ref(&spec), &crate::NoopPlatform, Some(&stop)).unwrap();
+    let ok = hash_queued_cancellable(std::slice::from_ref(&spec), &crate::NoopPlatform, Some(&stop)).unwrap();
     assert_eq!(ok, vec![(bytes.len() as u64, blake3::hash(&bytes).to_hex().to_string())]);
 
     cancel.cancel();
