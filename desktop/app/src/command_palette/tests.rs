@@ -357,10 +357,12 @@ mod built {
     /// history and timeline entries; a phone number on the clipboard.
     fn representative(files: &Files) -> PaletteInputs {
         let (a, b) = (phone(1), phone(2));
-        let mut settings = Settings::default();
-        settings.shelf_hotkey = "Ctrl+Alt+S".into();
-        settings.continuity_photo_hotkey = "Ctrl+Alt+C".into();
-        settings.continuity_scan_hotkey = "Ctrl+Alt+D".into();
+        let settings = Settings {
+            shelf_hotkey: "Ctrl+Alt+S".into(),
+            continuity_photo_hotkey: "Ctrl+Alt+C".into(),
+            continuity_scan_hotkey: "Ctrl+Alt+D".into(),
+            ..Settings::default()
+        };
         let devices = vec![(0, a, "Pixel 9".to_owned(), true), (1, b, "Galaxy Tab".to_owned(), false)];
         let toggles = HashMap::from([(
             a,

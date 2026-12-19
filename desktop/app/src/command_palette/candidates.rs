@@ -194,7 +194,7 @@ pub(super) fn candidates(inputs: PaletteInputs) -> Vec<PaletteCandidate> {
     out
 }
 
-/// 1. The primary phone's quick commands ("Send clipboard", "Find my phone",
+/// Step 1: the primary phone's quick commands ("Send clipboard", "Find my phone",
 /// "Open last photo", "Record voice").
 fn push_primary_quick_actions(out: &mut Vec<PaletteCandidate>, primary: &PaletteDevice) {
     let &(_, dev_id, ref dev_name, online) = primary;
@@ -585,7 +585,7 @@ fn push_pc_actions(out: &mut Vec<PaletteCandidate>, wake_subtitle: String, has_p
     out.push(quit_candidate());
 }
 
-/// 2. Quick Toggles for the primary phone.
+/// Step 2: quick Toggles for the primary phone.
 fn push_primary_toggles(
     out: &mut Vec<PaletteCandidate>,
     primary: &PaletteDevice,
@@ -677,7 +677,7 @@ fn push_primary_toggles(
     });
 }
 
-/// 3. A phone's contacts and conversations ("Text <contact>", "Call
+/// Step 3: a phone's contacts and conversations ("Text <contact>", "Call
 /// <contact>") and its apps ("Mirror <app>").
 fn push_device_people_and_apps(out: &mut Vec<PaletteCandidate>, device: &PaletteDevice, lists: DeviceLists) {
     let (_, dev_id, dev_name, _) = device;
@@ -774,7 +774,7 @@ fn push_device_people_and_apps(out: &mut Vec<PaletteCandidate>, device: &Palette
     }
 }
 
-/// 4. Navigation pages, and with more than one phone, switching between them.
+/// Step 4: navigation pages, and with more than one phone, switching between them.
 fn push_navigation(out: &mut Vec<PaletteCandidate>, devices: &[PaletteDevice], multi: bool) {
     // The English title stays in the keywords, so English words find a page
     // in any language.
@@ -884,7 +884,7 @@ fn push_navigation(out: &mut Vec<PaletteCandidate>, devices: &[PaletteDevice], m
     }
 }
 
-/// 5. Recent clipboard items from local SQLite.
+/// Step 5: recent clipboard items from local SQLite.
 fn push_recent_clips(out: &mut Vec<PaletteCandidate>, clips: Vec<ClipboardHistoryEntry>) {
     for entry in clips.into_iter().take(10) {
         let preview: String = match entry.kind {
@@ -914,7 +914,7 @@ fn push_recent_clips(out: &mut Vec<PaletteCandidate>, clips: Vec<ClipboardHistor
     }
 }
 
-/// 5. Recent timeline files from local SQLite that are still there.
+/// Step 5: recent timeline files from local SQLite that are still there.
 fn push_recent_files(out: &mut Vec<PaletteCandidate>, timeline_entries: Vec<TimelineEntry>) {
     for item in timeline_entries.into_iter().take(12) {
         let target = item.target.lines().next().unwrap_or("").trim();
