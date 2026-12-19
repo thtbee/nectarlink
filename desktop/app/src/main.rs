@@ -69,7 +69,7 @@ mod media_interruptions;
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 mod media_tray;
 #[cfg(target_os = "macos")]
-mod menu_bar_island;
+pub(crate) use nectarlink_desktop_logic::menu_bar_island;
 mod messages;
 mod messages_local;
 mod mirror;

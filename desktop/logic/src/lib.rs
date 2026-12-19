@@ -3,4 +3,5 @@
 //! without linking Qt.
 
 pub mod home_layout;
+pub mod menu_bar_island;
 pub mod photo_exif;
