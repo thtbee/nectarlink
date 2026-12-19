@@ -116,7 +116,10 @@ fn same_addr(a: SocketAddr, b: SocketAddr) -> bool {
 ///
 /// Each hold stops the first pass through its place and no other.
 #[derive(Debug, Default)]
-pub(crate) struct Holds(Mutex<HashMap<String, (oneshot::Sender<()>, oneshot::Receiver<()>)>>);
+pub(crate) struct Holds(Mutex<HashMap<String, Held>>);
+
+/// A held place: where to say it was reached, and what lets it go on.
+type Held = (oneshot::Sender<()>, oneshot::Receiver<()>);
 
 impl Holds {
     /// Stops here while a test holds `place`, until it lets go.
