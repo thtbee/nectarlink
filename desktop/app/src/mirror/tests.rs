@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 /// The control state of a phone that announces `caps`, as this PC works it out.
-fn control_state(
-    caps: &[&str],
-    power: nectarlink_core::PowerLevel,
-) -> Option<nectarlink_core::FeatureState> {
+fn control_state(caps: &[&str], power: nectarlink_core::PowerLevel) -> Option<nectarlink_core::FeatureState> {
     use nectarlink_core::{
         ConnectionPath, DeviceId, DeviceKind, PowerLevel,
         features::{DeviceFacts, MatrixInputs, compute},
@@ -252,9 +249,8 @@ fn mirror_drop_accepts_multiple_existing_file_urls() {
     let second = dir.path().join("second.txt");
     std::fs::write(&first, b"hello").unwrap();
     std::fs::write(&second, b"world").unwrap();
-    let file_url = |path: &std::path::Path| {
-        QUrl::from_local_file(&QString::from(path.to_str().unwrap())).to_qstring()
-    };
+    let file_url =
+        |path: &std::path::Path| QUrl::from_local_file(&QString::from(path.to_str().unwrap())).to_qstring();
     let mut urls = QList::<QString>::default();
     urls.append(file_url(&first));
     urls.append(QString::from("https://example.com/photo.jpg"));
@@ -279,9 +275,8 @@ fn only_apps_go_to_the_phones_installer() {
     std::fs::write(&shouty, b"PK").unwrap();
     std::fs::write(&photo, b"jpg").unwrap();
     std::fs::create_dir(&folder).unwrap();
-    let file_url = |path: &std::path::Path| {
-        QUrl::from_local_file(&QString::from(path.to_str().unwrap())).to_qstring()
-    };
+    let file_url =
+        |path: &std::path::Path| QUrl::from_local_file(&QString::from(path.to_str().unwrap())).to_qstring();
     let mut urls = QList::<QString>::default();
     for path in [&photo, &app, &folder, &shouty] {
         urls.append(file_url(path));
@@ -358,11 +353,7 @@ fn a_phones_full_list_keeps_its_marks_and_borrows_the_usual_icons() {
                 off: true,
                 ..app("org.example.bloat", "Bloat")
             },
-            nectarlink_core::PhoneApp {
-                system: true,
-                no_launcher: true,
-                ..app("org.example.carrier", " ")
-            },
+            nectarlink_core::PhoneApp { system: true, no_launcher: true, ..app("org.example.carrier", " ") },
             // Another profile's, or not a package: not on this list.
             nectarlink_core::PhoneApp { user_id: Some(10), ..app("org.example.mail", "Mail") },
             app("not a package", "Odd"),
@@ -559,8 +550,7 @@ fn packets_the_decoder_refuses_are_counted_until_the_next_log() {
     stats.failed(window);
     assert_eq!((stats.failed, stats.shown, stats.skipped), (2, 0, 0));
     // A stretch later, the next one is logged and the count starts over.
-    stats.since =
-        std::time::Instant::now().checked_sub(super::STATS_EVERY).expect("ten seconds of uptime");
+    stats.since = std::time::Instant::now().checked_sub(super::STATS_EVERY).expect("ten seconds of uptime");
     stats.failed(window);
     assert_eq!(stats.failed, 0);
 }

@@ -62,14 +62,8 @@ fn adaptive_steps_down_when_behind_and_back_up_slowly() {
 
     let step = |q| screen_options(q, false);
     assert_eq!(step(Quality::Adaptive(0)).max_size, 1920);
-    assert_eq!(
-        (step(Quality::Adaptive(1)).max_size, step(Quality::Adaptive(1)).bitrate),
-        (1280, 4_000_000)
-    );
-    assert_eq!(
-        (step(Quality::Adaptive(2)).max_size, step(Quality::Adaptive(2)).bitrate),
-        (960, 2_000_000)
-    );
+    assert_eq!((step(Quality::Adaptive(1)).max_size, step(Quality::Adaptive(1)).bitrate), (1280, 4_000_000));
+    assert_eq!((step(Quality::Adaptive(2)).max_size, step(Quality::Adaptive(2)).bitrate), (960, 2_000_000));
     assert_eq!(screen_options(Quality::Adaptive(2), true).max_size, 1920, "the relay stays Balanced");
 }
 

@@ -65,11 +65,7 @@ pub fn judge(shown: u32, skipped: u32, busy: Duration) -> Verdict {
         return Verdict::Behind;
     }
     let per_frame = if shown > 0 { busy / shown } else { Duration::ZERO };
-    if skipped * 20 <= shown && per_frame < Duration::from_millis(8) {
-        Verdict::Easy
-    } else {
-        Verdict::Fine
-    }
+    if skipped * 20 <= shown && per_frame < Duration::from_millis(8) { Verdict::Easy } else { Verdict::Fine }
 }
 
 struct Device {
