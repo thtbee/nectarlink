@@ -480,6 +480,9 @@ pub(crate) struct Shared {
     /// pinned to its initial path.
     #[cfg(feature = "test-support")]
     pin_first_path: Option<Arc<std::sync::atomic::AtomicBool>>,
+    /// Tests only (`test-support`): places a test is stopping this node at.
+    #[cfg(feature = "test-support")]
+    pub(crate) holds: crate::test_support::Holds,
 }
 
 /// How long a receiver's resume that overtook its pause still counts: the
@@ -3103,6 +3106,8 @@ impl Shared {
             }
         };
         let mut guard = CloseOnDrop(Some(conn));
+        #[cfg(feature = "test-support")]
+        self.holds.pass("dial.connected").await;
         let conn_ref = guard.0.as_ref().expect("connection present");
         let usb_verified = self.verify_usb_connection(conn_ref).await;
         if !usb_verified || !self.wait_connection_allowed(conn_ref).await {
@@ -3990,6 +3995,8 @@ impl Node {
             away_switch: tokio::sync::Mutex::new(()),
             #[cfg(feature = "test-support")]
             pin_first_path,
+            #[cfg(feature = "test-support")]
+            holds: Default::default(),
         });
 
         // Clean local app-data `incoming/` synchronously before accepting
@@ -4333,6 +4340,8 @@ impl Node {
         for session in sessions {
             session.close(CLOSE_NORMAL, b"shutdown");
         }
+        #[cfg(feature = "test-support")]
+        self.shared.holds.pass("shutdown.sessions_closed").await;
         if let Err(e) = self.router.shutdown().await {
             tracing::warn!(error = %e, "router shutdown failed");
         }
@@ -4463,6 +4472,18 @@ impl Node {
     pub fn add_known_addrs(&self, peer: DeviceId, addrs: &[SocketAddr]) {
         self.shared.remember_addrs(&peer, addrs);
         self.shared.wake_supervisor(&peer);
+    }
+
+    /// Tests only (`test-support`): stops this node the next time it passes
+    /// `place`, until the returned hold is released or dropped. The places:
+    /// `request.send` (a request has its session and is about to go out on it),
+    /// `reply:<type>` (a reply of that type arrived and is about to reach the
+    /// request waiting for it), `dial.connected` (a dial's connection is up and
+    /// its hello not yet sent) and `shutdown.sessions_closed` ([`Node::shutdown`]
+    /// closed the sessions and is about to stop accepting connections).
+    #[cfg(feature = "test-support")]
+    pub fn hold_at(&self, place: &str) -> crate::test_support::Hold {
+        self.shared.holds.hold(place)
     }
 
     /// Tests only (`test-support`): unpins connections that were kept on their
@@ -4675,6 +4696,8 @@ impl Node {
     /// on the new one, so requests must be idempotent.
     async fn request(&self, peer: DeviceId, env: Envelope) -> Result<Envelope> {
         let first = self.connected(&peer)?;
+        #[cfg(feature = "test-support")]
+        self.shared.holds.pass("request.send").await;
         match first.request_tracked(env.clone(), REQUEST_TIMEOUT).await {
             // The connection was replaced before the request went out: send it
             // on the new one. Once it went out it may have run (a reply to a
