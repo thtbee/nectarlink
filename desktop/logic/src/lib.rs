@@ -7,3 +7,4 @@ pub mod home_layout;
 pub mod menu_bar_island;
 pub mod new_settings;
 pub mod photo_exif;
+pub mod version;

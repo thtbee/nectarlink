@@ -129,7 +129,7 @@ mod transfers;
 mod tray_clicks;
 mod update_relay;
 mod updater;
-mod version;
+pub(crate) use nectarlink_desktop_logic::version;
 #[cfg(any(windows, test))]
 mod volume_keys;
 mod web_share;
