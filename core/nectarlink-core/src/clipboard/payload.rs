@@ -50,6 +50,18 @@ impl Payload {
         self.bytes.extend_from_slice(chunk);
     }
 
+    /// Bytes received so far.
+    #[cfg(test)]
+    pub(crate) fn received(&self) -> usize {
+        self.bytes.len()
+    }
+
+    /// What the buffer has reserved, received or not.
+    #[cfg(test)]
+    pub(crate) fn capacity(&self) -> usize {
+        self.bytes.capacity()
+    }
+
     /// The finished image.
     pub(crate) fn into_bytes(self) -> Vec<u8> {
         self.bytes

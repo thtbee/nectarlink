@@ -15,6 +15,8 @@ use nectarlink_protocol::{
 use crate::{Error, Result, error::net, events::NodeEvent, node::Shared, session::Session};
 
 mod payload;
+#[cfg(test)]
+mod tests;
 
 /// How long an image may take to arrive, or to be answered: generous, for
 /// a large screenshot on a slow link.
