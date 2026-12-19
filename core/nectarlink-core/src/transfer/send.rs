@@ -1,0 +1,1342 @@
+// SPDX-License-Identifier: MPL-2.0
+
+use super::*;
+
+
+// ---- Sending ----
+
+/// Starts sending files; progress and the outcome arrive as
+/// [`NodeEvent::Transfer`]. Returns the transfer's ID.
+pub(crate) async fn send(shared: &Arc<Shared>, peer: DeviceId, files: Vec<OutgoingFile>) -> Result<String> {
+    enqueue_outgoing(shared, peer, files, false, Vec::new(), Arrival::Save).await
+}
+
+/// Starts sending a handed-off document that should open with the default app
+/// on the receiving device once it arrives (`docs/protocol/files.md`).
+pub(crate) async fn send_handoff(
+    shared: &Arc<Shared>,
+    peer: DeviceId,
+    files: Vec<OutgoingFile>,
+) -> Result<String> {
+    let arrival = if files.len() == 1
+        && files[0].folder.is_none()
+        && crate::handoff::is_safe_handoff_document(&files[0].name)
+    {
+        Arrival::Open
+    } else {
+        Arrival::Save
+    };
+    enqueue_outgoing(shared, peer, files, false, Vec::new(), arrival).await
+}
+
+/// Starts sending files for the receiving device's share chooser.
+pub(crate) async fn send_share(
+    shared: &Arc<Shared>,
+    peer: DeviceId,
+    files: Vec<OutgoingFile>,
+) -> Result<String> {
+    enqueue_outgoing(shared, peer, files, false, Vec::new(), Arrival::Share).await
+}
+
+/// Starts sending photos requested via `photos.get`. Returns the transfer ID
+/// and a one-shot gate that the caller fires once `photos.sending` has been
+/// sent on the control stream, so `FILES_OFFER` doesn't overtake it.
+pub(crate) async fn send_photos_files(
+    shared: &Arc<Shared>,
+    peer: DeviceId,
+    files: Vec<OutgoingFile>,
+) -> Result<(String, tokio::sync::oneshot::Sender<()>)> {
+    let (ready_tx, ready_rx) = tokio::sync::oneshot::channel();
+    let id = send_inner(shared, peer, files, false, true, Vec::new(), false, Some(ready_rx)).await?;
+    Ok((id, ready_tx))
+}
+
+/// Starts sending a voice recording and its markers (`docs/protocol/recorder.md`);
+/// progress and the outcome arrive as [`NodeEvent::Transfer`]. Returns the transfer's ID.
+pub(crate) async fn send_recording(
+    shared: &Arc<Shared>,
+    peer: DeviceId,
+    mut file: OutgoingFile,
+    markers: Vec<RecordingMarker>,
+) -> Result<String> {
+    file.folder = None;
+    let clean_markers = sanitize_markers(markers);
+    enqueue_outgoing(shared, peer, vec![file], true, clean_markers, Arrival::Save).await
+}
+
+fn sanitize_markers(markers: Vec<RecordingMarker>) -> Vec<RecordingMarker> {
+    markers
+        .into_iter()
+        .take(files::MAX_MARKERS)
+        .map(|m| {
+            let label = m.label.and_then(|raw| {
+                let mut clean: String = raw
+                    .chars()
+                    .map(|c| if c.is_control() { ' ' } else { c })
+                    .collect::<String>()
+                    .trim()
+                    .to_owned();
+                while clean.len() > files::MAX_MARKER_LABEL_BYTES {
+                    clean.pop();
+                }
+                let trimmed = clean.trim();
+                (!trimmed.is_empty()).then(|| trimmed.to_owned())
+            });
+            RecordingMarker { at_ms: m.at_ms, label }
+        })
+        .collect()
+}
+
+pub(crate) fn outgoing_target_path(path: &Path, folder: Option<&str>) -> String {
+    if let Some(f) = folder {
+        let depth = f.split('/').filter(|s| !s.is_empty()).count();
+        let mut p = path;
+        for _ in 0..depth {
+            if let Some(parent) = p.parent() {
+                p = parent;
+            }
+        }
+        p.to_string_lossy().into_owned()
+    } else {
+        path.to_string_lossy().into_owned()
+    }
+}
+
+/// Reads the size and time of each file to queue, and copies open files
+/// (which can't be reopened later) into `stage_dir`, hashing them on the way.
+/// Blocking: run it off the async workers. On an error, what was staged so far
+/// stays in `stage_dir` for the caller to remove.
+pub(super) fn prepare_outgoing(
+    files: Vec<OutgoingFile>,
+    stage_dir: &Path,
+    platform: &dyn crate::Platform,
+    max_staged_bytes: Option<u64>,
+) -> Result<(Vec<crate::QueuedFileSpec>, Vec<FileEntry>)> {
+    use std::io::{Read, Seek, SeekFrom, Write};
+    let mut specs = Vec::with_capacity(files.len());
+    let mut entries = Vec::with_capacity(files.len());
+    // One copy buffer for every open file in the list.
+    let mut buf: Vec<u8> = Vec::new();
+    let mut staged_so_far: u64 = 0;
+    for (idx, file) in files.into_iter().enumerate() {
+        let clean_name = safe_file_name(&file.name);
+        let spec = match file.source {
+            FileSource::Path(path) => {
+                let meta = std::fs::File::open(&path)?.metadata()?;
+                crate::QueuedFileSpec {
+                    path,
+                    uri: None,
+                    name: clean_name.clone(),
+                    folder: file.folder.clone(),
+                    size: meta.len(),
+                    mtime_ms: crate::file_mtime_ms(&meta),
+                    staged: false,
+                    blake3: None,
+                }
+            }
+            FileSource::Uri(uri) => {
+                let opened = platform
+                    .open_uri(&uri)
+                    .map_err(|e| std::io::Error::new(std::io::ErrorKind::NotFound, e))?;
+                let meta = opened.metadata()?;
+                crate::QueuedFileSpec {
+                    path: PathBuf::new(),
+                    uri: Some(uri),
+                    name: clean_name.clone(),
+                    folder: file.folder.clone(),
+                    size: meta.len(),
+                    mtime_ms: crate::file_mtime_ms(&meta),
+                    staged: false,
+                    blake3: None,
+                }
+            }
+            FileSource::File(mut src) => {
+                std::fs::create_dir_all(stage_dir)?;
+                let stage_path = stage_dir.join(format!("{idx}_{}", storable_name(&clean_name)));
+                let _ = src.seek(SeekFrom::Start(0));
+                let mut dst = std::fs::File::create(&stage_path)?;
+                // Hashed while it's copied, in large pieces: hashing the copy
+                // before sending read the whole file a second time.
+                let mut hasher = blake3::Hasher::new();
+                if buf.is_empty() {
+                    buf = vec![0u8; HASH_READ];
+                }
+                loop {
+                    let n = match src.read(&mut buf) {
+                        Ok(0) => break,
+                        Ok(n) => n,
+                        Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                        Err(e) => return Err(e.into()),
+                    };
+                    staged_so_far = staged_so_far.saturating_add(n as u64);
+                    if let Some(budget) = max_staged_bytes
+                        && staged_so_far > budget
+                    {
+                        return Err(Error::QueueFull(crate::QueueFullError {
+                            kind: crate::QueueFullKind::BytesLimit,
+                            requested: staged_so_far,
+                            used: crate::MAX_QUEUE_ACTIVE_BYTES.saturating_sub(budget),
+                            limit: crate::MAX_QUEUE_ACTIVE_BYTES,
+                        }));
+                    }
+                    hasher.update(&buf[..n]);
+                    dst.write_all(&buf[..n])?;
+                }
+                dst.flush()?;
+                let meta = dst.metadata()?;
+                crate::QueuedFileSpec {
+                    path: stage_path,
+                    uri: None,
+                    name: clean_name.clone(),
+                    folder: file.folder.clone(),
+                    size: meta.len(),
+                    mtime_ms: crate::file_mtime_ms(&meta),
+                    staged: true,
+                    blake3: Some(hasher.finalize().to_hex().to_string()),
+                }
+            }
+        };
+        entries.push(FileEntry {
+            name: clean_name,
+            size: spec.size,
+            folder: file.folder,
+            blake3: Some("0".repeat(64)),
+        });
+        specs.push(spec);
+    }
+    Ok((specs, entries))
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Arrival {
+    Save,
+    Open,
+    Share,
+}
+
+async fn enqueue_outgoing(
+    shared: &Arc<Shared>,
+    peer: DeviceId,
+    files: Vec<OutgoingFile>,
+    recording: bool,
+    markers: Vec<RecordingMarker>,
+    arrival: Arrival,
+) -> Result<String> {
+    if files.is_empty() || files.len() > files::MAX_FILES || (recording && files.len() != 1) {
+        return Err(Error::Protocol("send between 1 and 5000 files".into()));
+    }
+    if !shared.store.is_paired(&peer)? {
+        if !recording && arrival != Arrival::Share && shared.localsend.has_peer(&peer) {
+            return crate::localsend::send_files(shared, peer, files).await;
+        }
+        return Err(Error::NotPaired);
+    }
+    let toggle = if recording { RECORDINGS_TOGGLE } else { TOGGLE };
+    if !shared.toggle_on(&peer, toggle) {
+        return Err(Error::Denied);
+    }
+
+    let id = new_id();
+    if files.iter().any(|file| file.folder.as_deref().is_some_and(|f| !is_valid_folder(f))) {
+        return Err(Error::Protocol("invalid folder name".into()));
+    }
+    let queue_kind = if recording {
+        crate::QueueKind::Recording
+    } else if arrival == Arrival::Open
+        && files.len() == 1
+        && files[0].folder.is_none()
+        && crate::handoff::is_safe_handoff_document(&safe_file_name(&files[0].name))
+    {
+        crate::QueueKind::HandoffDocument
+    } else if files.iter().any(|f| f.folder.is_some()) {
+        crate::QueueKind::Folder
+    } else {
+        crate::QueueKind::Files
+    };
+    // Check queue capacity BEFORE copying any FileSource::File bytes to disk,
+    // so an over-cap selection fails immediately without wasting phone storage.
+    let estimated_staged_bytes: u64 = files
+        .iter()
+        .filter_map(|f| match &f.source {
+            FileSource::File(file) => file.metadata().ok().map(|m| m.len()),
+            FileSource::Path(_) | FileSource::Uri(_) => None,
+        })
+        .fold(0u64, u64::saturating_add);
+    let remaining_budget = shared.store.check_queue_capacity(queue_kind, estimated_staged_bytes)?;
+    // One blocking task for the whole list: a hop per file added up for a
+    // folder of thousands.
+    let stage_dir = shared.queue_staging_dir().join(&id);
+    let platform = shared.platform.clone();
+    let prepared = tokio::task::spawn_blocking(move || {
+        prepare_outgoing(files, &stage_dir, platform.as_ref(), Some(remaining_budget))
+    })
+    .await;
+    let (specs, entries) = match prepared {
+        Ok(Ok(prepared)) => prepared,
+        Ok(Err(Error::QueueFull(err))) => {
+            cleanup_staging_id(shared, &id);
+            return Err(crate::store::record_queue_full(queue_kind, err));
+        }
+        Ok(Err(e)) => {
+            cleanup_staging_id(shared, &id);
+            return Err(e);
+        }
+        Err(e) => {
+            cleanup_staging_id(shared, &id);
+            return Err(Error::Internal(e.to_string()));
+        }
+    };
+
+    let open_on_arrival = arrival == Arrival::Open
+        && !recording
+        && entries.len() == 1
+        && entries[0].folder.is_none()
+        && crate::handoff::is_safe_handoff_document(&entries[0].name);
+
+    let share_on_arrival = arrival == Arrival::Share;
+    let offer = Envelope::new(
+        files::OFFER,
+        &FilesOffer {
+            id: id.clone(),
+            files: entries.clone(),
+            recording,
+            markers: markers.clone(),
+            open_on_arrival,
+            share_on_arrival,
+        },
+    )
+    .map_err(|e| {
+        cleanup_staging_id(shared, &id);
+        Error::Protocol(e.to_string())
+    })?;
+    if offer.to_cbor().len() > nectarlink_protocol::MAX_FRAME_LEN {
+        cleanup_staging_id(shared, &id);
+        return Err(Error::TooLarge);
+    }
+
+    let payload = if recording {
+        let spec =
+            specs.into_iter().next().ok_or_else(|| Error::Protocol("missing recording file".into()))?;
+        crate::QueuePayload::Recording { file: spec, markers: markers.clone() }
+    } else if open_on_arrival {
+        let spec = specs.into_iter().next().ok_or_else(|| Error::Protocol("missing handoff file".into()))?;
+        crate::QueuePayload::HandoffDocument { file: spec, position_json: None }
+    } else if specs.iter().any(|s| s.folder.is_some()) {
+        let root_name = specs
+            .iter()
+            .find_map(|s| s.folder.as_deref().map(|f| f.split('/').next().unwrap_or(f).to_owned()))
+            .unwrap_or_else(|| "Folder".into());
+        crate::QueuePayload::Folder { root_name, files: specs, share_on_arrival }
+    } else {
+        crate::QueuePayload::Files { files: specs, share_on_arrival }
+    };
+
+    let (queued_item, inserted) =
+        match shared.store.enqueue_send_item_or_existing(&id, &peer, &payload, None, crate::now_unix_ms()) {
+            Ok(res) => res,
+            Err(e) => {
+                cleanup_staging_id(shared, &id);
+                return Err(e);
+            }
+        };
+    if !inserted {
+        cleanup_staging_id(shared, &id);
+        tracing::debug!(existing_id = %queued_item.id, "ignoring duplicate active outgoing file send");
+        return Ok(queued_item.id);
+    }
+
+    let cancel = CancellationToken::new();
+    let _ = shared.register_transfer_control(&id, peer, Direction::Outgoing, cancel);
+
+    let transfer = Transfer {
+        id: id.clone(),
+        device: peer,
+        direction: Direction::Outgoing,
+        names: items(&entries),
+        files: entries.len(),
+        total: entries.iter().map(|e| e.size).fold(0, u64::saturating_add),
+        done: 0,
+        state: TransferState::Waiting,
+        recording,
+        markers,
+        open_on_arrival,
+        share_on_arrival,
+    };
+    shared.emit(NodeEvent::QueueChanged);
+    shared.emit(NodeEvent::Transfer(transfer));
+    shared.queue_notify.notify_waiters();
+    Ok(id)
+}
+
+fn failure_reason_string(failure: &TransferFailure) -> String {
+    match failure {
+        TransferFailure::Denied => "Refused by receiving device".into(),
+        TransferFailure::Unreachable => "Device unreachable".into(),
+        TransferFailure::NoSpace => "Not enough storage space on receiving device".into(),
+        TransferFailure::Interrupted => "Interrupted by shutdown".into(),
+        TransferFailure::Integrity => "BLAKE3 integrity check failed".into(),
+        TransferFailure::Other(msg) => msg.clone(),
+    }
+}
+
+pub(crate) async fn deliver_queued_files(
+    shared: &Arc<Shared>,
+    item: &crate::QueueItem,
+    payload: &crate::QueuePayload,
+) {
+    let (specs, recording, markers, open_on_arrival) = match payload {
+        crate::QueuePayload::Files { files, .. } | crate::QueuePayload::Folder { files, .. } => {
+            (files.clone(), false, Vec::new(), false)
+        }
+        crate::QueuePayload::HandoffDocument { file, .. } => (vec![file.clone()], false, Vec::new(), true),
+        crate::QueuePayload::Recording { file, markers } => {
+            (vec![file.clone()], true, markers.clone(), false)
+        }
+        _ => return,
+    };
+    let share_on_arrival = payload.share_on_arrival();
+
+    let peer = item.peer;
+    let prelim_entries: Vec<FileEntry> = specs
+        .iter()
+        .map(|s| FileEntry {
+            name: safe_file_name(&s.name),
+            size: s.size,
+            folder: s.folder.clone(),
+            blake3: None,
+        })
+        .collect();
+    let file_sizes: Vec<u64> = specs.iter().map(|s| s.size).collect();
+    let transfer = Transfer {
+        id: item.id.clone(),
+        device: peer,
+        direction: Direction::Outgoing,
+        names: items(&prelim_entries),
+        files: prelim_entries.len(),
+        total: file_sizes.iter().copied().fold(0, u64::saturating_add),
+        done: item.bytes_done,
+        state: TransferState::Waiting,
+        recording,
+        markers: markers.clone(),
+        open_on_arrival,
+        share_on_arrival,
+    };
+
+    let (cancel, mut pause_rx) = shared.ensure_transfer_control(&item.id, peer, Direction::Outgoing);
+    if cancel.is_cancelled()
+        || shared.is_transfer_cancelled(peer, &item.id)
+        || !shared.store.has_queue_item(&item.id)
+    {
+        let _ = crate::node::persist_queue_state(&shared.cancel, &item.id, "cancel_file", || {
+            shared.store.remove_queue_item(&item.id)
+        })
+        .await;
+        cleanup_staging_id(shared, &item.id);
+        shared.emit(NodeEvent::QueueChanged);
+        let mut t = transfer;
+        t.state = TransferState::Cancelled;
+        shared.emit(NodeEvent::Transfer(t));
+        shared.unregister_transfer(&item.id);
+        return;
+    }
+
+    let specs_to_verify = specs.clone();
+    let platform_for_verify = shared.platform.clone();
+    let verify_err = tokio::task::spawn_blocking(move || {
+        for spec in &specs_to_verify {
+            if let Err(reason) = spec.verify_integrity_with(platform_for_verify.as_ref()) {
+                return Some(reason);
+            }
+        }
+        None
+    })
+    .await
+    .unwrap_or_else(|e| Some(e.to_string()));
+    if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
+        let _ = crate::node::persist_queue_state(&shared.cancel, &item.id, "cancel_file", || {
+            shared.store.remove_queue_item(&item.id)
+        })
+        .await;
+        cleanup_staging_id(shared, &item.id);
+        shared.emit(NodeEvent::QueueChanged);
+        let mut t = transfer;
+        t.state = TransferState::Cancelled;
+        shared.emit(NodeEvent::Transfer(t));
+        shared.unregister_transfer(&item.id);
+        return;
+    }
+    if let Some(reason) = verify_err {
+        let _ = shared.store.mark_queue_failed(&item.id, &reason);
+        shared.emit(NodeEvent::QueueChanged);
+        let mut t = transfer;
+        t.state = TransferState::Failed(TransferFailure::Other(reason));
+        shared.emit(NodeEvent::Transfer(t));
+        shared.unregister_transfer(&item.id);
+        return;
+    }
+
+    let toggle = if recording { RECORDINGS_TOGGLE } else { TOGGLE };
+    if !shared.toggle_on(&peer, toggle) {
+        let reason = "File sharing is disabled for this device".to_owned();
+        let _ = shared.store.mark_queue_failed(&item.id, &reason);
+        shared.emit(NodeEvent::QueueChanged);
+        let mut t = transfer;
+        t.state = TransferState::Failed(TransferFailure::Denied);
+        shared.emit(NodeEvent::Transfer(t));
+        shared.unregister_transfer(&item.id);
+        return;
+    }
+
+    if !matches!(shared.store.mark_queue_sending(&item.id), Ok(true)) {
+        if cancel.is_cancelled()
+            || shared.is_transfer_cancelled(peer, &item.id)
+            || !shared.store.has_queue_item(&item.id)
+        {
+            let _ = crate::node::persist_queue_state(&shared.cancel, &item.id, "cancel_file", || {
+                shared.store.remove_queue_item(&item.id)
+            })
+            .await;
+            cleanup_staging_id(shared, &item.id);
+            shared.emit(NodeEvent::QueueChanged);
+            let mut t = transfer;
+            t.state = TransferState::Cancelled;
+            shared.emit(NodeEvent::Transfer(t));
+        }
+        shared.unregister_transfer(&item.id);
+        return;
+    }
+    shared.emit(NodeEvent::QueueChanged);
+    // Surface the transfer immediately (including after a restart or reconnect)
+    // instead of staying silent while hashing a large file.
+    shared.emit(NodeEvent::Transfer(transfer.clone()));
+
+    let mut source_targets: Vec<String> = Vec::new();
+    for spec in specs.iter().filter(|spec| !spec.staged) {
+        let target = if let Some(ref uri) = spec.uri {
+            if spec.folder.is_none() { uri.clone() } else { String::new() }
+        } else {
+            outgoing_target_path(&spec.path, spec.folder.as_deref())
+        };
+        if !target.is_empty() && !source_targets.contains(&target) {
+            source_targets.push(target);
+        }
+    }
+    // Every digest goes in the offer, so it's all read before the first byte
+    // moves: several files at once, and a large one on several threads.
+    let shutdown = shared.cancel.clone();
+    let to_hash = specs.clone();
+    let platform_for_hash = shared.platform.clone();
+    let hash_stop = HashStop { cancel: cancel.clone(), shutdown: shutdown.clone() };
+    let hashed = tokio::task::spawn_blocking(move || {
+        hash_queued_cancellable(&to_hash, platform_for_hash.as_ref(), Some(&hash_stop))
+    })
+    .await
+    .unwrap_or_else(|_| Err("Cannot read source files".into()));
+    if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
+        let _ = crate::node::persist_queue_state(&shared.cancel, &item.id, "cancel_file", || {
+            shared.store.remove_queue_item(&item.id)
+        })
+        .await;
+        cleanup_staging_id(shared, &item.id);
+        shared.notify_transfer_cancelled(peer, item.id.clone());
+        shared.emit(NodeEvent::QueueChanged);
+        let mut t = transfer;
+        t.state = TransferState::Cancelled;
+        shared.emit(NodeEvent::Transfer(t));
+        shared.unregister_transfer(&item.id);
+        return;
+    }
+    if shutdown.is_cancelled() {
+        let mut t = transfer;
+        t.state = TransferState::Failed(TransferFailure::Interrupted);
+        shared.emit(NodeEvent::Transfer(t));
+        shared.unregister_transfer(&item.id);
+        return;
+    }
+    let digests = match hashed {
+        Ok(digests) => digests,
+        Err(reason) => {
+            let _ = shared.store.mark_queue_failed(&item.id, &reason);
+            shared.emit(NodeEvent::QueueChanged);
+            let mut t = transfer;
+            t.state = TransferState::Failed(TransferFailure::Other(reason));
+            shared.emit(NodeEvent::Transfer(t));
+            shared.unregister_transfer(&item.id);
+            return;
+        }
+    };
+    let mut opened: Vec<(FileEntry, OutgoingDataSource)> = specs
+        .iter()
+        .zip(digests)
+        .map(|(spec, (size, digest))| {
+            let entry = FileEntry {
+                name: safe_file_name(&spec.name),
+                size,
+                folder: spec.folder.clone(),
+                blake3: Some(digest),
+            };
+            let source = match &spec.uri {
+                Some(uri) => OutgoingDataSource::Uri(uri.clone()),
+                None => OutgoingDataSource::Path(spec.path.clone()),
+            };
+            (entry, source)
+        })
+        .collect();
+
+    let entries: Vec<FileEntry> = opened.iter().map(|(e, _)| e.clone()).collect();
+    let tl_detail = if open_on_arrival {
+        "Handoff document".into()
+    } else {
+        transfer_timeline_detail(&entries, recording, &markers)
+    };
+    let tl_target = source_targets.join("\n");
+    let tl_kind = if recording { crate::TimelineKind::Recording } else { crate::TimelineKind::File };
+
+    let mut reporter = Reporter::with_queue(shared.clone(), transfer, &file_sizes);
+    let mut attempts = item.attempts;
+    let mut furthest = 0;
+    const RETRY_BACKOFF_MS: [i64; 5] = [1_000, 2_000, 4_000, 8_000, 15_000];
+
+    let mut store_errors = 0u32;
+    let state = loop {
+        if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
+            break TransferState::Cancelled;
+        }
+        if shutdown.is_cancelled() {
+            break TransferState::Failed(TransferFailure::Interrupted);
+        }
+        let current = match shared.store.get_queue_item(&item.id) {
+            Ok(Some((current, _, _, _))) => current,
+            // Removed from the queue: the user cancelled it.
+            Ok(None) => break TransferState::Cancelled,
+            // The database was busy for a moment; that's not a cancel.
+            Err(e) if store_errors < 20 => {
+                store_errors += 1;
+                tracing::debug!(error = %e, "can't read the queue item yet");
+                tokio::time::sleep(Duration::from_millis(250)).await;
+                continue;
+            }
+            Err(e) => {
+                break TransferState::Failed(TransferFailure::Other(format!(
+                    "can't read the send queue: {e}"
+                )));
+            }
+        };
+        store_errors = 0;
+        if let crate::QueueStatus::Failed { error } | crate::QueueStatus::Expired { error } = current.status {
+            break TransferState::Failed(TransferFailure::Other(error));
+        }
+
+        while *pause_rx.borrow_and_update() {
+            if reporter.transfer.state != TransferState::Paused {
+                reporter.set(TransferState::Paused);
+            }
+            tokio::select! {
+                _ = cancel.cancelled() => break,
+                _ = shutdown.cancelled() => break,
+                res = pause_rx.changed() => {
+                    if res.is_err() {
+                        break;
+                    }
+                }
+            }
+        }
+        if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
+            break TransferState::Cancelled;
+        }
+        if shutdown.is_cancelled() {
+            break TransferState::Failed(TransferFailure::Interrupted);
+        }
+        // Resumed: show it now, not once the receiver answers, so a pause
+        // from the receiver before then still reads as a change.
+        if reporter.transfer.state == TransferState::Paused {
+            reporter.set(TransferState::Running);
+        }
+
+        let Some(session) = shared.session(&peer) else {
+            if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
+                break TransferState::Cancelled;
+            }
+            let _ = shared.store.mark_queue_retry_or_wait(&item.id, 0, 0, None);
+            let _ = shared.store.clear_send_queue_retry_delays(&peer);
+            shared.emit(NodeEvent::QueueChanged);
+            if reporter.transfer.state != TransferState::Waiting {
+                reporter.set(TransferState::Waiting);
+            }
+            shared.mark_transfer_idle(&item.id);
+            return;
+        };
+
+        if current.status != crate::QueueStatus::Sending {
+            let _ = shared.store.mark_queue_sending(&item.id);
+            shared.emit(NodeEvent::QueueChanged);
+        }
+
+        match attempt(&mut reporter, &session, &mut opened, &cancel, &mut pause_rx).await {
+            Attempt::Done => break TransferState::Done { saved: Vec::new() },
+            Attempt::Cancelled => break TransferState::Cancelled,
+            Attempt::Paused => {
+                if shared.transfer_paused_by_attempt(&item.id)
+                    && reporter.transfer.state != TransferState::Paused
+                {
+                    reporter.set(TransferState::Paused);
+                }
+            }
+            Attempt::Fatal(failure) => break TransferState::Failed(failure),
+            Attempt::Retry => {
+                if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
+                    break TransferState::Cancelled;
+                }
+                if session.is_alive() {
+                    tokio::time::sleep(Duration::from_millis(50)).await;
+                }
+                if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
+                    break TransferState::Cancelled;
+                }
+                let peer_disconnected = !session.is_alive() || shared.session(&peer).is_none();
+                if peer_disconnected {
+                    let _ = shared.store.mark_queue_retry_or_wait(&item.id, 0, 0, None);
+                    let _ = shared.store.clear_send_queue_retry_delays(&peer);
+                    shared.emit(NodeEvent::QueueChanged);
+                    if reporter.transfer.state != TransferState::Waiting {
+                        reporter.set(TransferState::Waiting);
+                    }
+                    shared.mark_transfer_idle(&item.id);
+                    return;
+                } else {
+                    // Only attempts that get nowhere count: on a poor link a big file
+                    // can take many, each getting further.
+                    if reporter.transfer.done > furthest {
+                        furthest = reporter.transfer.done;
+                        attempts = 0;
+                    }
+                    attempts += 1;
+                    if attempts >= 5 {
+                        break TransferState::Failed(TransferFailure::Other(
+                            "Transfer failed after 5 attempts".into(),
+                        ));
+                    }
+                    let delay_ms = RETRY_BACKOFF_MS[(attempts as usize - 1).min(RETRY_BACKOFF_MS.len() - 1)];
+                    let next_retry = crate::now_unix_ms() + delay_ms;
+                    let _ = shared.store.mark_queue_retry_or_wait(
+                        &item.id,
+                        attempts,
+                        next_retry,
+                        Some("Connection interrupted; retrying"),
+                    );
+                    shared.emit(NodeEvent::QueueChanged);
+                    reporter.set(TransferState::Waiting);
+                    let session_cancel = session.cancel.clone();
+                    tokio::select! {
+                        _ = cancel.cancelled() => break TransferState::Cancelled,
+                        _ = shutdown.cancelled() => break TransferState::Failed(TransferFailure::Interrupted),
+                        _ = session_cancel.cancelled() => {}
+                        Ok(()) = pause_rx.changed() => {}
+                        _ = tokio::time::sleep(Duration::from_millis(delay_ms as u64)) => {}
+                    }
+                }
+            }
+        }
+    };
+
+    match &state {
+        TransferState::Done { .. } => {
+            let _ = shared.record_timeline(crate::timeline::NewTimelineEntry {
+                kind: tl_kind,
+                device_id: peer,
+                device_name: shared.peer_name(&peer),
+                incoming: false,
+                timestamp: crate::now_unix(),
+                title: transfer_timeline_title(&reporter.transfer.names),
+                detail: tl_detail,
+                target: tl_target,
+                size_bytes: reporter.transfer.total,
+                duration_secs: 0,
+                ref_id: Some(item.id.clone()),
+            });
+            let _ = crate::node::persist_queue_state(&shared.cancel, &item.id, "complete_file", || {
+                shared.store.complete_queue_item(&item.id)
+            })
+            .await;
+            cleanup_staging_id(shared, &item.id);
+            shared.emit(NodeEvent::QueueChanged);
+            reporter.set(state);
+        }
+        TransferState::Cancelled => {
+            if !shared.is_transfer_cancelled(peer, &item.id) {
+                shared.record_transfer_cancelled(peer, &item.id, false);
+            }
+            let _ = crate::node::persist_queue_state(&shared.cancel, &item.id, "cancel_file", || {
+                shared.store.remove_queue_item(&item.id)
+            })
+            .await;
+            cleanup_staging_id(shared, &item.id);
+            shared.notify_transfer_cancelled(peer, item.id.clone());
+            shared.emit(NodeEvent::QueueChanged);
+            reporter.set(state);
+        }
+        TransferState::Failed(TransferFailure::Interrupted) => {
+            // Keep in SQLite so next Node::start recovers it.
+            reporter.set(state);
+        }
+        TransferState::Failed(failure) => {
+            let reason = failure_reason_string(failure);
+            let _ = shared.store.mark_queue_failed(&item.id, &reason);
+            shared.emit(NodeEvent::QueueChanged);
+            reporter.set(state);
+        }
+        _ => {
+            reporter.set(state);
+        }
+    }
+    shared.unregister_transfer(&item.id);
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn send_inner(
+    shared: &Arc<Shared>,
+    peer: DeviceId,
+    files: Vec<OutgoingFile>,
+    recording: bool,
+    is_photo: bool,
+    markers: Vec<RecordingMarker>,
+    open_on_arrival: bool,
+    start_after: Option<tokio::sync::oneshot::Receiver<()>>,
+) -> Result<String> {
+    if files.is_empty() || files.len() > files::MAX_FILES || (recording && files.len() != 1) {
+        return Err(Error::Protocol("send between 1 and 5000 files".into()));
+    }
+    if !shared.store.is_paired(&peer)? {
+        if !recording && !is_photo && shared.localsend.has_peer(&peer) {
+            return crate::localsend::send_files(shared, peer, files).await;
+        }
+        return Err(Error::NotPaired);
+    }
+    let toggle = if recording { RECORDINGS_TOGGLE } else { TOGGLE };
+    if !shared.toggle_on(&peer, toggle) {
+        return Err(Error::Denied);
+    }
+    let mut opened = Vec::with_capacity(files.len());
+    let mut source_targets: Vec<String> = Vec::new();
+    for file in files {
+        if file.folder.as_deref().is_some_and(|f| !is_valid_folder(f)) {
+            return Err(Error::Protocol("invalid folder name".into()));
+        }
+        let (size, digest, data_source) = match file.source {
+            FileSource::Path(path) => {
+                let target = outgoing_target_path(&path, file.folder.as_deref());
+                if !source_targets.contains(&target) {
+                    source_targets.push(target);
+                }
+                let path_to_hash = path.clone();
+                let (size, digest) =
+                    tokio::task::spawn_blocking(move || -> std::io::Result<(u64, String)> {
+                        let handle = std::fs::File::open(&path_to_hash)?;
+                        let (_handle, size, digest) = hash_whole_file(handle)?;
+                        Ok((size, digest))
+                    })
+                    .await
+                    .map_err(|e| Error::Internal(e.to_string()))??;
+                (size, digest, OutgoingDataSource::Path(path))
+            }
+            FileSource::File(handle) => {
+                let (handle, size, digest) = tokio::task::spawn_blocking(move || hash_whole_file(handle))
+                    .await
+                    .map_err(|e| Error::Internal(e.to_string()))??;
+                (size, digest, OutgoingDataSource::File(tokio::fs::File::from_std(handle)))
+            }
+            FileSource::Uri(uri) => {
+                if file.folder.is_none() && !source_targets.contains(&uri) {
+                    source_targets.push(uri.clone());
+                }
+                let platform = shared.platform.clone();
+                let uri_to_hash = uri.clone();
+                let (size, digest) =
+                    tokio::task::spawn_blocking(move || -> std::io::Result<(u64, String)> {
+                        let handle = platform
+                            .open_uri(&uri_to_hash)
+                            .map_err(|e| std::io::Error::new(std::io::ErrorKind::NotFound, e))?;
+                        let (_handle, size, digest) = hash_whole_file(handle)?;
+                        Ok((size, digest))
+                    })
+                    .await
+                    .map_err(|e| Error::Internal(e.to_string()))??;
+                (size, digest, OutgoingDataSource::Uri(uri))
+            }
+        };
+        let entry =
+            FileEntry { name: safe_file_name(&file.name), size, folder: file.folder, blake3: Some(digest) };
+        opened.push((entry, data_source));
+    }
+    let entries: Vec<FileEntry> = opened.iter().map(|(entry, _)| entry.clone()).collect();
+    let id = new_id();
+    let open_on_arrival = open_on_arrival
+        && !recording
+        && entries.len() == 1
+        && entries[0].folder.is_none()
+        && crate::handoff::is_safe_handoff_document(&entries[0].name);
+    // The whole offer has to fit in one frame.
+    let offer = Envelope::new(
+        files::OFFER,
+        &FilesOffer {
+            id: id.clone(),
+            files: entries.clone(),
+            recording,
+            markers: markers.clone(),
+            open_on_arrival,
+            share_on_arrival: false,
+        },
+    )
+    .map_err(|e| Error::Protocol(e.to_string()))?;
+    if offer.to_cbor().len() > nectarlink_protocol::MAX_FRAME_LEN {
+        return Err(Error::TooLarge);
+    }
+    let transfer = Transfer {
+        id,
+        device: peer,
+        direction: Direction::Outgoing,
+        names: items(&entries),
+        files: entries.len(),
+        total: entries.iter().map(|e| e.size).fold(0, u64::saturating_add),
+        done: 0,
+        state: TransferState::Waiting,
+        recording,
+        markers,
+        open_on_arrival,
+        share_on_arrival: false,
+    };
+    let id = transfer.id.clone();
+    let tl_detail = if open_on_arrival {
+        "Handoff document".into()
+    } else {
+        transfer_timeline_detail(&entries, recording, &transfer.markers)
+    };
+    let tl_target = source_targets.join("\n");
+    let tl_kind = if recording {
+        crate::TimelineKind::Recording
+    } else if is_photo {
+        crate::TimelineKind::Photo
+    } else {
+        crate::TimelineKind::File
+    };
+    // The user's cancel only: shutting down interrupts a transfer (so it
+    // can resume later), it doesn't cancel it.
+    let cancel = CancellationToken::new();
+    let mut pause_rx = shared.register_transfer_control(&id, peer, Direction::Outgoing, cancel.clone());
+    let mut reporter = Reporter::new(shared.clone(), transfer);
+    reporter.set(TransferState::Waiting);
+    tokio::spawn(async move {
+        if let Some(ready) = start_after {
+            // Wait until `photos.sending` has gone out on the control stream
+            // before opening the QUIC file stream (`FILES_OFFER`).
+            if ready.await.is_err() {
+                reporter.shared.unregister_transfer(&reporter.transfer.id);
+                return;
+            }
+        }
+        let state = send_until_done(&mut reporter, opened, &cancel, &mut pause_rx).await;
+        if matches!(state, TransferState::Done { .. }) {
+            let _ = reporter.shared.record_timeline(crate::timeline::NewTimelineEntry {
+                kind: tl_kind,
+                device_id: peer,
+                device_name: reporter.shared.peer_name(&peer),
+                incoming: false,
+                timestamp: crate::now_unix(),
+                title: transfer_timeline_title(&reporter.transfer.names),
+                detail: tl_detail,
+                target: tl_target,
+                size_bytes: reporter.transfer.total,
+                duration_secs: 0,
+                ref_id: Some(reporter.transfer.id.clone()),
+            });
+        }
+        reporter.set(state);
+        reporter.shared.unregister_transfer(&reporter.transfer.id);
+    });
+    Ok(id)
+}
+
+enum OutgoingDataSource {
+    Path(PathBuf),
+    File(tokio::fs::File),
+    Uri(String),
+}
+
+pub(super) enum ReadSource {
+    Path(PathBuf),
+    File(std::fs::File),
+    Uri(String, Arc<dyn crate::Platform>),
+}
+
+enum Attempt {
+    Done,
+    Cancelled,
+    Paused,
+    Fatal(TransferFailure),
+    /// The connection failed; try again once it's back.
+    Retry,
+}
+
+async fn send_until_done(
+    reporter: &mut Reporter,
+    mut files: Vec<(FileEntry, OutgoingDataSource)>,
+    cancel: &CancellationToken,
+    pause_rx: &mut tokio::sync::watch::Receiver<bool>,
+) -> TransferState {
+    let peer = reporter.transfer.device;
+    let shutdown = reporter.shared.cancel.clone();
+    let mut give_up_at = Instant::now() + RETRY_FOR;
+    loop {
+        if cancel.is_cancelled() {
+            return TransferState::Cancelled;
+        }
+        if shutdown.is_cancelled() {
+            return TransferState::Failed(TransferFailure::Interrupted);
+        }
+        while *pause_rx.borrow_and_update() {
+            if reporter.transfer.state != TransferState::Paused {
+                reporter.set(TransferState::Paused);
+            }
+            tokio::select! {
+                _ = cancel.cancelled() => return TransferState::Cancelled,
+                _ = shutdown.cancelled() => return TransferState::Failed(TransferFailure::Interrupted),
+                res = pause_rx.changed() => {
+                    if res.is_err() {
+                        return TransferState::Cancelled;
+                    }
+                }
+            }
+            give_up_at = Instant::now() + RETRY_FOR;
+        }
+        // Resumed: as in the queue's loop above.
+        if reporter.transfer.state == TransferState::Paused {
+            reporter.set(TransferState::Running);
+        }
+        // Woken when a session starts or ends instead of looking every second;
+        // registered before the look, so a session that comes up in between
+        // still wakes it.
+        let sessions = reporter.shared.queue_notify.clone();
+        let session_changed = sessions.notified();
+        tokio::pin!(session_changed);
+        session_changed.as_mut().enable();
+        // A Bluetooth link carries no streams: files wait for a network path
+        // as they do for a device that's offline (#1220). Moving off Bluetooth
+        // starts no new session, so that's looked at again now and then.
+        let session = reporter.shared.session(&peer);
+        let on_bluetooth = session.as_ref().is_some_and(|s| s.on_bluetooth());
+        let Some(session) = session.filter(|_| !on_bluetooth) else {
+            if Instant::now() >= give_up_at {
+                return TransferState::Failed(TransferFailure::Unreachable);
+            }
+            if reporter.transfer.state != TransferState::Waiting {
+                reporter.set(TransferState::Waiting);
+            }
+            tokio::select! {
+                _ = cancel.cancelled() => return TransferState::Cancelled,
+                _ = shutdown.cancelled() => return TransferState::Failed(TransferFailure::Interrupted),
+                Ok(()) = pause_rx.changed() => continue,
+                () = &mut session_changed => continue,
+                () = tokio::time::sleep(crate::bluetooth::LOOK_FOR_A_NETWORK_EVERY), if on_bluetooth => continue,
+                () = tokio::time::sleep_until(give_up_at.into()) => continue,
+            }
+        };
+        let sent_before = reporter.transfer.done;
+        match attempt(reporter, &session, &mut files, cancel, pause_rx).await {
+            Attempt::Done => return TransferState::Done { saved: Vec::new() },
+            Attempt::Cancelled => return TransferState::Cancelled,
+            Attempt::Paused => {
+                give_up_at = Instant::now() + RETRY_FOR;
+                if reporter.shared.transfer_paused_by_attempt(&reporter.transfer.id)
+                    && reporter.transfer.state != TransferState::Paused
+                {
+                    reporter.set(TransferState::Paused);
+                }
+            }
+            Attempt::Fatal(failure) => return TransferState::Failed(failure),
+            Attempt::Retry => {
+                // Got further: give the device a fresh window to come back. A
+                // device that keeps reconnecting without taking any bytes
+                // doesn't keep the transfer going forever.
+                if reporter.transfer.done > sent_before {
+                    give_up_at = Instant::now() + RETRY_FOR;
+                } else if Instant::now() >= give_up_at {
+                    return TransferState::Failed(TransferFailure::Unreachable);
+                }
+                tracing::debug!(id = %reporter.transfer.id, "transfer interrupted; will resume");
+                reporter.set(TransferState::Waiting);
+                tokio::select! {
+                    _ = cancel.cancelled() => return TransferState::Cancelled,
+                    _ = shutdown.cancelled() => return TransferState::Failed(TransferFailure::Interrupted),
+                    Ok(()) = pause_rx.changed() => {}
+                    _ = tokio::time::sleep(Duration::from_secs(1)) => {}
+                }
+            }
+        }
+    }
+}
+
+pub(super) async fn wait_paused(rx: &mut tokio::sync::watch::Receiver<bool>) {
+    while !*rx.borrow_and_update() {
+        if rx.changed().await.is_err() {
+            std::future::pending::<()>().await;
+        }
+    }
+}
+
+async fn attempt(
+    reporter: &mut Reporter,
+    session: &Session,
+    files: &mut [(FileEntry, OutgoingDataSource)],
+    cancel: &CancellationToken,
+    pause_rx: &mut tokio::sync::watch::Receiver<bool>,
+) -> Attempt {
+    let Ok((mut send, mut recv)) = session.open_bi().await else { return Attempt::Retry };
+    let header = StreamHeader { svc: files::SERVICE.into(), op: files::OP_SEND.into(), v: files::VERSION };
+    let offer = FilesOffer {
+        id: reporter.transfer.id.clone(),
+        files: files.iter().map(|(entry, _)| entry.clone()).collect(),
+        recording: reporter.transfer.recording,
+        markers: reporter.transfer.markers.clone(),
+        open_on_arrival: reporter.transfer.open_on_arrival,
+        share_on_arrival: reporter.transfer.share_on_arrival,
+    };
+    let (Ok(header), Ok(offer)) =
+        (Envelope::new(types::STREAM, &header), Envelope::new(files::OFFER, &offer))
+    else {
+        return Attempt::Fatal(TransferFailure::Other("can't encode the offer".into()));
+    };
+    if let Err(e) = write_frame(&mut send, &header.to_cbor()).await {
+        return write_stopped_code(&e).map_or(Attempt::Retry, stopped);
+    }
+    if let Err(e) = write_frame(&mut send, &offer.to_cbor()).await {
+        return write_stopped_code(&e).map_or(Attempt::Retry, stopped);
+    }
+    let have = match read_reply(&mut recv, cancel, pause_rx).await {
+        Reply::Envelope(env) if env.t == files::ACCEPT => match env.body::<FilesAccept>() {
+            Ok(accept) if accept.have.len() == files.len() => accept.have,
+            _ => return Attempt::Fatal(TransferFailure::Other("bad answer to the offer".into())),
+        },
+        Reply::Envelope(env) => return Attempt::Fatal(refusal(&env)),
+        Reply::Cancelled => {
+            let _ = send.reset(VarInt::from_u32(files::CANCELLED));
+            return Attempt::Cancelled;
+        }
+        Reply::Paused => {
+            let _ = send.reset(VarInt::from_u32(files::PAUSED));
+            let _ = recv.stop(VarInt::from_u32(files::PAUSED));
+            return Attempt::Paused;
+        }
+        Reply::Failed => return Attempt::Retry,
+    };
+
+    let mut done: u64 = files.iter().zip(&have).map(|((entry, _), have)| (*have).min(entry.size)).sum();
+    reporter.transfer.done = done;
+    if reporter.update_queue && done > 0 {
+        let files_done = reporter.files_completed(done);
+        let _ = reporter.shared.store.update_queue_progress(&reporter.transfer.id, done, files_done);
+        reporter.shared.emit(NodeEvent::QueueChanged);
+    }
+    reporter.set(TransferState::Running);
+    // What's left of each file, read on a thread of its own that keeps a
+    // few blocks ready; it stops when this attempt ends and drops them.
+    let mut plan = Vec::with_capacity(files.len());
+    for ((entry, source), have) in files.iter().zip(&have) {
+        let start = (*have).min(entry.size);
+        let read_source = match source {
+            OutgoingDataSource::Path(path) => ReadSource::Path(path.clone()),
+            OutgoingDataSource::File(file) => {
+                let Ok(clone) = file.try_clone().await else {
+                    return Attempt::Fatal(TransferFailure::Other("can't read a file".into()));
+                };
+                ReadSource::File(clone.into_std().await)
+            }
+            OutgoingDataSource::Uri(uri) => ReadSource::Uri(uri.clone(), reporter.shared.platform.clone()),
+        };
+        plan.push((read_source, start, entry.size - start));
+    }
+    let (blocks, mut ready) = tokio::sync::mpsc::channel(READ_AHEAD);
+    tokio::task::spawn_blocking(move || read_ahead(plan, &blocks));
+    loop {
+        if *pause_rx.borrow_and_update() {
+            let _ = send.reset(VarInt::from_u32(files::PAUSED));
+            let _ = recv.stop(VarInt::from_u32(files::PAUSED));
+            return Attempt::Paused;
+        }
+        let block = tokio::select! {
+            _ = cancel.cancelled() => {
+                let _ = send.reset(VarInt::from_u32(files::CANCELLED));
+                return Attempt::Cancelled;
+            }
+            _ = wait_paused(pause_rx) => {
+                let _ = send.reset(VarInt::from_u32(files::PAUSED));
+                let _ = recv.stop(VarInt::from_u32(files::PAUSED));
+                return Attempt::Paused;
+            }
+            block = ready.recv() => block,
+        };
+        let block = match block {
+            None => break,
+            Some(Ok(block)) => block,
+            Some(Err(failure)) => return Attempt::Fatal(failure),
+        };
+        let n = block.len() as u64;
+        let written = tokio::select! {
+            _ = cancel.cancelled() => {
+                let _ = send.reset(VarInt::from_u32(files::CANCELLED));
+                return Attempt::Cancelled;
+            }
+            _ = wait_paused(pause_rx) => {
+                let _ = send.reset(VarInt::from_u32(files::PAUSED));
+                let _ = recv.stop(VarInt::from_u32(files::PAUSED));
+                return Attempt::Paused;
+            }
+            written = send.write_chunk(block) => written,
+        };
+        if let Err(e) = written {
+            return match e {
+                WriteError::Stopped(code) => stopped(code),
+                _ => Attempt::Retry,
+            };
+        }
+        done += n;
+        reporter.progress(done);
+    }
+    if *pause_rx.borrow_and_update() {
+        let _ = send.reset(VarInt::from_u32(files::PAUSED));
+        let _ = recv.stop(VarInt::from_u32(files::PAUSED));
+        return Attempt::Paused;
+    }
+    if send.finish().is_err() {
+        return Attempt::Retry;
+    }
+    // Written isn't sent: QUIC holds megabytes, which take minutes on a slow link.
+    // The receiver's answer can only be due once it has them. A connection
+    // that dies ends this wait, as does the receiver stopping the stream.
+    let stopped_res = tokio::select! {
+        _ = cancel.cancelled() => {
+            let _ = send.reset(VarInt::from_u32(files::CANCELLED));
+            return Attempt::Cancelled;
+        }
+        _ = wait_paused(pause_rx) => {
+            let _ = send.reset(VarInt::from_u32(files::PAUSED));
+            let _ = recv.stop(VarInt::from_u32(files::PAUSED));
+            return Attempt::Paused;
+        }
+        res = send.stopped() => res,
+    };
+    if let Ok(Some(code)) = stopped_res {
+        let outcome = stopped(code);
+        if !matches!(outcome, Attempt::Retry) {
+            return outcome;
+        }
+    }
+    match read_reply(&mut recv, cancel, pause_rx).await {
+        Reply::Envelope(env) if env.t == files::DONE => Attempt::Done,
+        Reply::Envelope(env) => Attempt::Fatal(refusal(&env)),
+        Reply::Cancelled => Attempt::Cancelled,
+        Reply::Paused => {
+            let _ = send.reset(VarInt::from_u32(files::PAUSED));
+            let _ = recv.stop(VarInt::from_u32(files::PAUSED));
+            Attempt::Paused
+        }
+        Reply::Failed => Attempt::Retry,
+    }
+}
+
+/// What a stream reset with `code` by the receiver means.
+fn stopped(code: VarInt) -> Attempt {
+    match u32::try_from(code.into_inner()).unwrap_or(u32::MAX) {
+        files::CANCELLED => Attempt::Cancelled,
+        files::PAUSED => Attempt::Paused,
+        c if c == ErrorCode::Busy.close_code() => Attempt::Fatal(TransferFailure::NoSpace),
+        c if c == ErrorCode::Denied.close_code() => Attempt::Fatal(TransferFailure::Denied),
+        _ => Attempt::Retry,
+    }
+}
+
+fn write_stopped_code(e: &nectarlink_protocol::ProtocolError) -> Option<VarInt> {
+    let nectarlink_protocol::ProtocolError::Io(io_err) = e else { return None };
+    match io_err.get_ref().and_then(|inner| inner.downcast_ref::<WriteError>()) {
+        Some(WriteError::Stopped(code)) => Some(*code),
+        _ => None,
+    }
+}
+
+fn refusal(env: &Envelope) -> TransferFailure {
+    match env.body::<ErrorBody>() {
+        Ok(ErrorBody { code: ErrorCode::Denied, .. }) => TransferFailure::Denied,
+        Ok(ErrorBody { code: ErrorCode::Busy, .. }) => TransferFailure::NoSpace,
+        Ok(ErrorBody { code: ErrorCode::BadMessage, msg: Some(m) })
+            if m.to_ascii_lowercase().contains("integrity") =>
+        {
+            TransferFailure::Integrity
+        }
+        Ok(ErrorBody { code, .. }) => TransferFailure::Other(format!("refused: {code}")),
+        Err(_) => TransferFailure::Other(format!("unexpected {}", env.t)),
+    }
+}
+
+enum Reply {
+    Envelope(Envelope),
+    Cancelled,
+    Paused,
+    Failed,
+}
+
+async fn read_reply(
+    recv: &mut RecvStream,
+    cancel: &CancellationToken,
+    pause_rx: &mut tokio::sync::watch::Receiver<bool>,
+) -> Reply {
+    if *pause_rx.borrow_and_update() {
+        return Reply::Paused;
+    }
+    let frame = tokio::select! {
+        _ = cancel.cancelled() => return Reply::Cancelled,
+        _ = wait_paused(pause_rx) => return Reply::Paused,
+        frame = tokio::time::timeout(REPLY_TIMEOUT, read_frame(recv)) => frame,
+    };
+    match frame {
+        Ok(Ok(Some(bytes))) => Envelope::from_cbor(&bytes).map_or(Reply::Failed, Reply::Envelope),
+        Ok(Err(nectarlink_protocol::ProtocolError::Io(e))) if is_cancel(&e) => Reply::Cancelled,
+        Ok(Err(nectarlink_protocol::ProtocolError::Io(e))) if is_pause(&e) => Reply::Paused,
+        _ => Reply::Failed,
+    }
+}
+
+/// Whether an I/O error from a stream is the other side cancelling.
+fn is_cancel(e: &std::io::Error) -> bool {
+    e.get_ref().and_then(|inner| inner.downcast_ref::<ReadError>()).is_some_and(
+        |r| matches!(r, ReadError::Reset(code) if code.into_inner() == u64::from(files::CANCELLED)),
+    )
+}
+
+/// Whether an I/O error from a stream is the other side pausing.
+fn is_pause(e: &std::io::Error) -> bool {
+    e.get_ref()
+        .and_then(|inner| inner.downcast_ref::<ReadError>())
+        .is_some_and(|r| matches!(r, ReadError::Reset(code) if code.into_inner() == u64::from(files::PAUSED)))
+}
+
+/// Handles `files.resume` and `files.cancel` control messages.
+pub(crate) async fn handle_control(shared: &Arc<Shared>, peer: DeviceId, env: &Envelope) -> Result<bool> {
+    match env.t.as_str() {
+        types::FILES_RESUME => {
+            let ctrl: FilesControl = env.body()?;
+            if !ctrl.is_valid() {
+                return Err(Error::Protocol("invalid files.resume".into()));
+            }
+            shared.resume_transfer_from_peer(&ctrl.id, peer);
+            Ok(true)
+        }
+        types::FILES_CANCEL => {
+            let ctrl: FilesControl = env.body()?;
+            if !ctrl.is_valid() {
+                return Err(Error::Protocol("invalid files.cancel".into()));
+            }
+            shared.cancel_transfer_from_peer(&ctrl.id, peer).await;
+            Ok(true)
+        }
+        _ => Ok(false),
+    }
+}
