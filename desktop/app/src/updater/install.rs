@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use super::*;
+
+/// Re-checks the signed update feeds before downloading, so an install always
+/// takes the newest build instead of a remembered older one. On a fetch error
+/// (offline), falls back to `remembered` silently.
+pub(super) fn refresh_before_install(
+    remembered: Update,
+    fetch: impl FnOnce() -> Result<Option<Update>, String>,
+) -> (Update, bool) {
+    match fetch() {
+        Ok(Some(fresh)) => (fresh, true),
+        Ok(None) => (remembered, false),
+        Err(e) => {
+            tracing::info!(
+                error = %e,
+                "couldn't re-check for updates before installing; using the remembered build"
+            );
+            (remembered, false)
+        }
+    }
+}
+
+pub(super) fn prepare_install() -> Option<(u64, Update)> {
+    let started = *revision();
+    let remembered = available()?;
+    let (update, refreshed) = refresh_before_install(remembered, latest);
+    let current = revision();
+    if !eligible(started, *current, channel(), &update) {
+        return None;
+    }
+    if refreshed {
+        *found() = Some(update.clone());
+        mark_checked();
+    }
+    toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
+    Some((started, update))
+}
+
+/// Installs the update found: re-checks the signed feed so it always downloads
+/// the newest build (reporting `progress(done, total)`), then installs with
+/// [`TASK`] when it's there (no prompt), otherwise by running the installer,
+/// which asks for administrator rights. Blocking. Returns what went wrong, in
+/// words for the user. On success the app is about to quit for the installer.
+pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
+    let no_update = || tr!("Updater", "There's no update to install.");
+    let (started, update) = prepare_install().ok_or_else(no_update)?;
+    let staged = stage(&update, progress).map_err(|e| {
+        tracing::warn!(error = %e, "update download failed");
+        e.for_user()
+    })?;
+    if !eligible(started, *revision(), channel(), &update) {
+        return Err(no_update());
+    }
+    // With automatic updates off on this PC (any account's choice) the task
+    // installs nothing, so the installer asks for an administrator instead.
+    if task_registered() && task_may_install() {
+        match install_with_task(true) {
+            Ok(()) => return Ok(()),
+            Err(e) => {
+                tracing::warn!(error = e, "the update task didn't start; asking for permission instead")
+            }
+        }
+    }
+    if !eligible(started, *revision(), channel(), &update) {
+        return Err(no_update());
+    }
+    install_with_prompt(&update, &staged)
+}
+
+/// Why a download didn't produce a checked installer.
+#[derive(Debug)]
+pub enum StageError {
+    Network(String),
+    Damaged,
+    Disk(String),
+}
+
+impl StageError {
+    pub(super) fn for_user(&self) -> String {
+        match self {
+            StageError::Network(_) => {
+                tr!(
+                    "Updater",
+                    "The update couldn't be downloaded. Check your internet connection and try again."
+                )
+            }
+            StageError::Damaged => {
+                tr!("Updater", "The download was damaged, so it wasn't installed. Try again.")
+            }
+            StageError::Disk(_) => {
+                tr!("Updater", "The update couldn't be saved. Check that there's free space and try again.")
+            }
+        }
+    }
+}
+
+impl std::fmt::Display for StageError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            StageError::Network(e) => write!(f, "network: {e}"),
+            StageError::Damaged => f.write_str("checksum mismatch"),
+            StageError::Disk(e) => write!(f, "disk: {e}"),
+        }
+    }
+}
+
+/// The flag the relauncher passes to the new version.
+pub const UPDATED_ARG: &str = "--updated";
+
+/// The file that remembers which version last ran, to notice an update
+/// however it was installed (the task, the installer, or setup by hand).
+pub(super) const LAST_VERSION_FILE: &str = "last-version";
+
+/// Records this version as the one that ran, and returns the one before it
+/// when this one is newer: the app was just updated.
+pub fn note_running_version(data_dir: &Path) -> Option<String> {
+    let path = data_dir.join(LAST_VERSION_FILE);
+    let previous = std::fs::read_to_string(&path).ok().map(|v| v.trim().to_owned());
+    let current = env!("CARGO_PKG_VERSION");
+    if previous.as_deref() != Some(current)
+        && let Err(e) = std::fs::write(&path, current)
+    {
+        tracing::warn!(error = %e, "can't note the running version");
+    }
+    previous.filter(|p| is_newer(current, p))
+}
+
+/// A version's release line, its major and minor numbers: `0.1.6-nightly.14`
+/// is `(0, 1)`. Every nightly and patch of a line shares it.
+pub fn release_line(version: &str) -> Option<(u64, u64)> {
+    let mut parts = version.trim().split(['.', '-', '+']);
+    Some((parts.next()?.parse().ok()?, parts.next()?.parse().ok()?))
+}
+
+/// Whether an update from `previous` to `current` reached a new release line.
+pub fn new_release_line(previous: &str, current: &str) -> bool {
+    release_line(previous) != release_line(current)
+}
+
+/// Just updated: says so, and when the window was asked for, brings it to
+/// the front. Started from the background, Windows would otherwise leave
+/// the new window behind whatever the user has open.
+pub fn announce_update(previous: String, shown: bool) {
+    let current = env!("CARGO_PKG_VERSION");
+    tracing::info!(from = previous, to = current, "updated");
+    toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
+    after_start(
+        shown,
+        tr!("Updater", "NectarLink is updated to %1", current),
+        tr!("Updater", "Your phone reconnects on its own."),
+    );
+}
+
+/// The relauncher opened this version again because the update didn't
+/// install (`update.log` says why).
+pub fn announce_update_failed(shown: bool) {
+    tracing::warn!("the update didn't install");
+    after_start(
+        shown,
+        tr!("Updater", "The update didn't install"),
+        tr!("Updater", "NectarLink is still on the version you had. Try again from Settings."),
+    );
+}
+
+fn after_start(shown: bool, title: String, body: String) {
+    std::thread::spawn(move || {
+        // Once the window exists.
+        std::thread::sleep(Duration::from_millis(1500));
+        if shown {
+            crate::bridge::app::request_activation();
+        }
+        toast::show(toast::Toast {
+            device: TOAST_GROUP.into(),
+            key: "updated".into(),
+            title,
+            body,
+            attribution: "NectarLink".into(),
+            icon: None,
+            image: None,
+            actions: Vec::new(),
+            reply: None,
+            silent: true,
+            progress: None,
+            call: false,
+            persistent: false,
+        });
+    });
+}
