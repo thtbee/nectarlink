@@ -47,6 +47,29 @@ Measured on an Android emulator (no physical phone connected during the run reco
 | Settings tab scroll jank (`gfxinfo`, Bloom) | `< 5.0%` | **`4.09%`** (`15 / 367` frames, `p95 = 19 ms`) | `adb shell dumpsys gfxinfo app.nectarlink` |
 | Idle background CPU (screen off, connected) | `< 0.5%` | **`0.0% - 0.1%`** | `adb shell top -n 1 -b` |
 
+## Refactor Scorecard (December 2026)
+
+One row per horizon of the refactor's performance program (H1 to H15, and H9b). The steps behind them, their before and after numbers, and how each was measured are in [`docs/PERFORMANCE.md`](../PERFORMANCE.md#5-refactor-scorecard-december-2026). A step that misses its target is dropped. The budgets above are the guardrails: no step may push a measured result past its budget.
+
+| ID | What | Target | Verdict |
+|---|---|---|---|
+| H1 | File transfer throughput | `+10%` throughput or `-15%` CPU per GiB | not attempted (`P-XFER`) |
+| H2 | Reconnect, scripted fault cycles | Replaced by H13 | not attempted (replaced by H13) |
+| H3 | PC mirror decoder wake-ups on a still screen | `>= 90%` fewer idle drainer wake-ups | pending (`P-DECODER`) |
+| H4 | Mirror packet allocations | `>= 25%` fewer bytes per frame or `-10%` CPU, only past the `5%` profile gate | not attempted (`P-MIRROR-POOL`) |
+| H5 | Lists sent to QML, Home's notification preview | `-30%` preview CPU or allocations; `-80%` bytes per change | pending (`P-NOTIF`, clipboard history list model) |
+| H6 | Android Home recompositions | `>= 50%` fewer unrelated recompositions | pending |
+| H7 | Copies of a copied image | No performance claim | n/a (`P-CLIP` kept as a refactor; `P-CLIP-CORE` not attempted) |
+| H8 | Settings writes | One writer thread, one startup read, `-50%` burst writes | pending |
+| H9 | Startup, idle, dev loop (guard) | The budgets above; warm logic tests `< 5 s` | pending |
+| H9b | Desktop memory after every page | `-15%` working set | dropped (`P-MEM`: `-9%` to `-10%`) |
+| H10 | Build time, sizes, CI | `-10%` slowest path or `-3%` size | pending |
+| H11 | `two_devices` time and flakes | `>= 25%` faster, no flakes | pending |
+| H12 | Phone battery, connected idle | Measure only | measure only |
+| H13 | Reconnect after real events | `-30%` median, or fix any case over `10 s` | pending (`P-RECON`) |
+| H14 | Crash and hang classes | Fix the top 3 in touched code | pending |
+| H15 | Flaky CI and CI time | Fix or delete each flaky test | pending |
+
 ## Key Engineering Optimizations
 
 The budgets above are enforced through architectural choices across the Rust core, Qt desktop client, and Android app:

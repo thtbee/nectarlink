@@ -148,3 +148,46 @@ For each, record the link test line, the time to send a 2 GiB file, and the mirr
 | | | adb | | | | |
 | | | USB tethering | | | | |
 | | | Wi-Fi | | | | |
+
+---
+
+## 5. Refactor scorecard (December 2026)
+
+One row for each horizon of the refactor's performance program (H1 to H15) and one for each measured step. A step that misses its target, or fails a guardrail, is dropped and reverted; its tests and benches stay. The commands are in [Building and Testing](technical/building-and-testing.md#performance-benches), and the rules for paired runs are in [`scripts/perf/README.md`](../scripts/perf/README.md).
+
+- **Base** and **after** are paired runs of the commit before a step and the step itself. "To measure" means no result is recorded yet.
+- **Verdict:** **kept** (met its target and stays), **dropped** (missed it and was reverted), **not attempted** (never started, and why), or **pending** (no verdict yet).
+- Loopback and JVM figures are tier A. They never stand in for a physical phone or a real network.
+
+### Horizons
+
+| ID | What | Target | Base | After | Method | Verdict |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **H1** | File transfer throughput | `+10%` throughput or `-15%` CPU per GiB | to measure | to measure | `transfer_bench` (500 MiB, 1,000 small files, text under bulk), LAN and USB | **not attempted** (see `P-XFER`) |
+| **H2** | Reconnect, scripted fault cycles | Replaced by H13 | n/a | n/a | The 100 scripted fault cycles stay as H13's guard | **not attempted** (replaced by H13) |
+| **H3** | PC mirror decoder wake-ups on a still screen | `>= 90%` fewer idle drainer wake-ups; the final frame always shown | to measure | to measure | See `P-DECODER` | pending |
+| **H4** | Mirror packet allocations | Only if allocation is `>= 5%` of the receive or sender thread's CPU; then `>= 25%` fewer bytes allocated per frame or `-10%` CPU | to measure | n/a | `perf_benches` (`bench=mirror_rx`), then a WPR or `perf` profile | **not attempted** (see `P-MIRROR-POOL`) |
+| **H5** | Lists sent to QML as JSON, and Home's notification preview | `-30%` preview CPU or allocations; `-80%` bytes per change; no full model reset on a single edit | Clipboard history, per update: **`5.06 ms`**, **`4.16 MB`** (whole history as JSON). Preview: see `P-NOTIF` | Clipboard history list model, per update: **`3.14 ms`**, **`16.5 KB`**, **`1.5`** row edits (Shelf read `0.67 ms`) | `clipboard_history_update_cost`, 500 clips, 200 updates; release build, Rust side only, `d1c74451b`. QML's side (`bench_clipboard_history.qml`) to measure | pending |
+| **H6** | Android Home recompositions | `>= 50%` fewer recompositions from changes Home doesn't show; `< 5%` jank; PSS `< 110 MB` | to measure | to measure | Compose tracing, `dumpsys gfxinfo`, Perfetto (100 unrelated events, 30 transfers) | pending |
+| **H7** | Copies of a copied image | No performance claim | n/a | n/a | See `P-CLIP` and `P-CLIP-CORE` | n/a |
+| **H8** | Settings writes | One writer thread; one settings read at startup; `-50%` writes in a burst; no lost edits | to measure | to measure | 100 rapid toggles, edits by hand and forced write failures; the store's read and write counters | pending |
+| **H9** | Startup, idle and the dev loop (a regression guard, not a gain) | Desktop `< 800 ms` to the window, `< 400 ms` to the tray, idle CPU `< 0.2%` / `< 0.5%`, working set `< 50 MB` / `< 170 MB`; Android `< 1 s` cold, `< 100 ms` warm; warm `cargo test -p nectarlink-desktop-logic` `< 5 s`; a QML edit needs no build | to measure | to measure | `desktop-startup-memory.ps1`, `am start -W`, 10 relaunches with `--qml-from` | pending |
+| **H10** | Build time, binary sizes, CI | `-10%` on the slowest build or CI path, or `-3%` artifact size; flag growth over `2%` | to measure | to measure | `cargo build --timings`, Gradle `--profile`, 5 matched CI runs | pending |
+| **H11** | `two_devices` test time and flakes | `>= 25%` faster; no flakes; no new ignored tests | to measure | to measure | 20 runs of each changed group, 3 full runs on Windows and Ubuntu | pending |
+| **H12** | Phone battery while connected and idle | Measure only; a keepalive change needs the owner | to measure | n/a | `phone-battery-idle.py`, physical phone, 1 hour screen off, PC awake and asleep | measure only |
+| **H13** | Reconnect after real events | `-30%` median, or fix any case over `10 s` | to measure | to measure | See `P-RECON` | pending |
+| **H14** | Crash and hang classes | Fix the top 3 in code the refactor touches, each with a test | to measure | to measure | `crash-classes.py`, last 30 days | pending |
+| **H15** | Flaky CI and CI time | Fix or delete each flaky test; record the CI critical path | to measure | to measure | `ci-flakes.py`, last 50 `main` runs | pending |
+
+### Steps
+
+| Step | Horizon | Target | Base | After | Method | Verdict |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **`P-NOTIF`** | H5 | `-30%` CPU or allocations per preview refresh | 10,000 notifications: 3-row preview **`262 to 286 µs`**, 6-row **`266 to 285 µs`**. 1,000 notifications: **`31 to 34 µs`** | 10,000: 3-row **`74 to 80 µs`**, 6-row **`108 to 113 µs`**. 1,000: **`8 to 13 µs`** | `notification_preview_cost`, release build, Rust side only, `d1c74451b`; 3 alternating runs, range over the runs. Allocations to measure | pending |
+| **`P-CLIP`** | H7 | No performance claim: the copied image moves into its last recipient instead of being cloned for it | n/a | n/a | Plain refactor (`11d389580`); the 32 MiB send limit and the 16 MiB history cap are unchanged | kept as a refactor, no claim |
+| **`P-CLIP-CORE`** | H7 | Fewer reallocations receiving a clipboard image | n/a | n/a | The receive buffer already grows only to the image's declared size, which is checked against the limit first (`core/nectarlink-core/src/clipboard.rs`) | **not attempted** |
+| **`P-RECON`** | H13 | `-30%` median reconnect time | to measure | to measure | `reconnect_times` over loopback (tier A; the change is `2bdce4c90`), then `reconnect-times.py` on a physical phone and a real LAN: 20 cycles each of a Wi-Fi change, PC resume, Doze exit and USB replug | pending |
+| **`P-DECODER`** | H3 | `>= 90%` fewer idle drainer wake-ups; the final frame always shown | to measure | to measure | `PcMirrorDecoderTest` on a fake codec and a virtual clock (tier A; the changes are `8300289bf` and `56fb0e4b2`), then Perfetto and `nr_switches` on a physical phone: a still screen's last keyframe, 60 s of silence, 100 surface swaps | pending |
+| **`P-XFER`** | H1 | `+10%` throughput or `-15%` CPU per GiB | to measure | n/a | `transfer_bench` | **not attempted**: no H1 baseline |
+| **`P-MIRROR-POOL`** | H4 | `>= 25%` fewer bytes allocated per frame or `-10%` CPU | to measure | n/a | `perf_benches` (`bench=mirror_rx`) | **not attempted**: 1 allocation per packet fails the H4 gate |
+| **`P-MEM`** | H9b | `-15%` working set after visiting every page | not recorded here | **`-9%` to `-10%`** memory, by unloading pages | `desktop-startup-memory.ps1`, every page | **dropped** by the owner: missed the `-15%` target |
