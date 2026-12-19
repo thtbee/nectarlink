@@ -70,11 +70,8 @@ fn a_synced_copy_keeps_the_phones_date() {
 fn both_ways_a_deletion_on_either_side_goes_across() {
     let phone = vec![entry("keep.txt", 1, 1_000), entry("gone_from_pc.txt", 2, 2_000)];
     let pc = vec![entry("keep.txt", 1, 1_000), entry("gone_from_phone.txt", 3, 3_000)];
-    let base = baseline([
-        ("keep.txt", 1, 1_000),
-        ("gone_from_pc.txt", 2, 2_000),
-        ("gone_from_phone.txt", 3, 3_000),
-    ]);
+    let base =
+        baseline([("keep.txt", 1, 1_000), ("gone_from_pc.txt", 2, 2_000), ("gone_from_phone.txt", 3, 3_000)]);
     let (from_pc, from_phone) = plan_two_way_removals(&phone, &pc, &base);
     assert_eq!(from_pc, vec!["gone_from_phone.txt".to_owned()]);
     assert_eq!(from_phone, vec!["gone_from_pc.txt".to_owned()]);
@@ -148,7 +145,8 @@ fn a_rule_saved_before_the_removal_option_keeps_files() {
 fn a_completed_pass_cannot_restore_removed_or_retargeted_folders() {
     let rule: FolderSyncRule = serde_json::from_str(
         r#"{"id":"r","phoneId":"p","phoneFolder":"Download","pcFolder":"d","mode":"two_way","enabled":true}"#,
-    ).unwrap();
+    )
+    .unwrap();
     assert!(still_syncing(&rule, std::slice::from_ref(&rule)));
     assert!(!still_syncing(&rule, &[]));
     let mut changed = rule.clone();
@@ -186,14 +184,8 @@ fn one_way_phone_to_pc_pulls_new_and_updated_files() {
         SyncEntry { rel_path: "IMG_001.jpg".into(), size: 1200, modified_ms: 10_000 },
         SyncEntry { rel_path: "PC_ONLY.png".into(), size: 900, modified_ms: 30_000 },
     ];
-    let actions = plan_two_way_sync_with_date(
-        &phone,
-        &pc,
-        &HashMap::new(),
-        "one_way_phone_to_pc",
-        "MYPC",
-        "20260420",
-    );
+    let actions =
+        plan_two_way_sync_with_date(&phone, &pc, &HashMap::new(), "one_way_phone_to_pc", "MYPC", "20260420");
     assert_eq!(actions, vec![pull("IMG_002.jpg")]);
 }
 
@@ -201,8 +193,7 @@ fn one_way_phone_to_pc_pulls_new_and_updated_files() {
 fn two_way_sync_pushes_pc_only_and_pulls_phone_only() {
     let phone = vec![SyncEntry { rel_path: "from_phone.txt".into(), size: 100, modified_ms: 5_000 }];
     let pc = vec![SyncEntry { rel_path: "from_pc.txt".into(), size: 200, modified_ms: 6_000 }];
-    let actions =
-        plan_two_way_sync_with_date(&phone, &pc, &HashMap::new(), "two_way", "MYPC", "20260420");
+    let actions = plan_two_way_sync_with_date(&phone, &pc, &HashMap::new(), "two_way", "MYPC", "20260420");
     assert_eq!(actions, vec![pull("from_phone.txt"), push("from_pc.txt")]);
 }
 
@@ -536,15 +527,10 @@ fn filter_removed_actions_drops_only_scheduled_removals() {
         push("keep_push.txt"),
         conflict("del_pc.txt", "del_pc (conflict).txt"),
     ];
-    let filtered =
-        filter_removed_actions(actions, &["del_pc.txt".to_owned()], &["del_phone.txt".to_owned()]);
+    let filtered = filter_removed_actions(actions, &["del_pc.txt".to_owned()], &["del_phone.txt".to_owned()]);
     assert_eq!(
         filtered,
-        vec![
-            pull("keep_pull.txt"),
-            push("keep_push.txt"),
-            conflict("del_pc.txt", "del_pc (conflict).txt"),
-        ]
+        vec![pull("keep_pull.txt"), push("keep_push.txt"), conflict("del_pc.txt", "del_pc (conflict).txt"),]
     );
 }
 
@@ -615,8 +601,7 @@ fn pass_over(phone: &[SyncEntry], pc: &[SyncEntry], base: &Baseline, mode: &str)
 fn a_phone_that_cant_keep_dates_gets_nothing_again() {
     // Two songs went to the phone. It couldn't set their dates, so it
     // lists the time they were written, hours after the PC's.
-    let pc =
-        vec![entry("a.mp3", 4_000_000, 1_700_000_000_000), entry("b.mp3", 5_000_000, 1_700_000_100_000)];
+    let pc = vec![entry("a.mp3", 4_000_000, 1_700_000_000_000), entry("b.mp3", 5_000_000, 1_700_000_100_000)];
     let phone =
         vec![entry("a.mp3", 4_000_000, 1_764_500_000_000), entry("b.mp3", 5_000_000, 1_764_500_003_000)];
     // What the pass recorded, with the phone's dates read back after the copy.
@@ -904,9 +889,7 @@ fn a_record_kept_while_a_name_was_shared_never_removes_the_other_file() {
         plan_two_way_sync_with_date(&phone, &pc, &base, MODE_TWO_WAY, "PC", "20261201"),
         vec![push("song.mp3")]
     );
-    assert!(
-        plan_two_way_sync_with_date(&phone, &pc, &base, MODE_PHONE_TO_PC, "PC", "20261201").is_empty()
-    );
+    assert!(plan_two_way_sync_with_date(&phone, &pc, &base, MODE_PHONE_TO_PC, "PC", "20261201").is_empty());
 
     // Had the phone kept its Song.mp3, the twin edited since wouldn't
     // replace it either: both are kept unless they hold the same bytes.
@@ -953,13 +936,12 @@ fn an_edit_on_the_pc_while_its_bytes_are_compared_is_not_recorded_as_synced() {
     // new date and the same length, once with a new length and the old date.
     for (edit, date) in [(&b"edit"[..], then + Duration::from_secs(30)), (b"edited", then)] {
         both_hold(b"same");
-        let settled =
-            settle_conflict_hashing(&part, blake3::hash(b"same"), &dest, &conflict_dst, |path| {
-                let read = hash_file(path);
-                std::fs::write(path, edit).unwrap();
-                set_date(date);
-                read
-            });
+        let settled = settle_conflict_hashing(&part, blake3::hash(b"same"), &dest, &conflict_dst, |path| {
+            let read = hash_file(path);
+            std::fs::write(path, edit).unwrap();
+            set_date(date);
+            read
+        });
         assert_eq!(settled.unwrap(), Settled::Changed);
         assert_eq!(std::fs::read(&dest).unwrap(), edit, "the edit stays");
         assert!(!part.exists());
@@ -990,9 +972,7 @@ fn edits_on_both_sides_while_a_twin_was_there_become_a_conflict_copy() {
     let mut pc = vec![entry(song, 4_000, t0 + 180_000), twin];
     pc.sort_by(|a, b| a.rel_path.cmp(&b.rel_path));
     for _ in 0..3 {
-        assert!(
-            plan_two_way_sync_with_date(&phone, &pc, &base, MODE_TWO_WAY, "PC", "20261201").is_empty()
-        );
+        assert!(plan_two_way_sync_with_date(&phone, &pc, &base, MODE_TWO_WAY, "PC", "20261201").is_empty());
         assert_eq!(plan_two_way_removals(&phone, &pc, &base), (Vec::new(), Vec::new()));
         base = reconcile_baseline(base, &phone, &pc);
         assert_eq!(
@@ -1016,8 +996,7 @@ fn a_first_pass_over_folders_already_alike_makes_no_conflict_copies() {
     // the other a different one, as a copy made without its date has.
     let phone = vec![entry("a.mp3", 4, 1_700_000_000_000), entry("b.mp3", 3, 1_700_000_000_000)];
     let pc = vec![entry("a.mp3", 4, 1_700_000_000_000), entry("b.mp3", 3, 1_764_000_000_000)];
-    let actions =
-        plan_two_way_sync_with_date(&phone, &pc, &Baseline::new(), MODE_TWO_WAY, "PC", "20261201");
+    let actions = plan_two_way_sync_with_date(&phone, &pc, &Baseline::new(), MODE_TWO_WAY, "PC", "20261201");
     // The newer date isn't taken as the copy to keep.
     assert_eq!(actions, vec![conflict("b.mp3", "b (conflict-20261201-PC).mp3")]);
 
@@ -1027,12 +1006,8 @@ fn a_first_pass_over_folders_already_alike_makes_no_conflict_copies() {
     let part = temp_part_path(&dest).unwrap();
     std::fs::write(&dest, b"abc").unwrap();
     std::fs::write(&part, b"abc").unwrap();
-    let settled = settle_conflict(
-        &part,
-        blake3::hash(b"abc"),
-        &dest,
-        &dir.path().join("b (conflict-20261201-PC).mp3"),
-    );
+    let settled =
+        settle_conflict(&part, blake3::hash(b"abc"), &dest, &dir.path().join("b (conflict-20261201-PC).mp3"));
     assert!(matches!(settled.unwrap(), Settled::Alike { .. }));
     assert_eq!(std::fs::read(&dest).unwrap(), b"abc");
     let left: Vec<_> = std::fs::read_dir(dir.path()).unwrap().map(|e| e.unwrap().file_name()).collect();
@@ -1196,10 +1171,7 @@ fn windows_hidden_and_system_files_stay_on_the_pc() {
     // A folder with its own icon is marked system, and its songs still sync.
     attrib(&["+s"], &rock);
     let paths: Vec<String> = read_pc_entries(dir.path()).into_iter().map(|e| e.rel_path).collect();
-    assert_eq!(
-        paths,
-        vec!["Rock/song.mp3".to_owned(), "hid by me.mp3".to_owned(), "song.mp3".to_owned()]
-    );
+    assert_eq!(paths, vec!["Rock/song.mp3".to_owned(), "hid by me.mp3".to_owned(), "song.mp3".to_owned()]);
 }
 
 fn make_dir_link(link: &Path, target: &Path) -> bool {
@@ -1307,8 +1279,7 @@ fn skipped_symlinks_block_pulls_and_two_way_phone_deletions_without_tripping_thr
     }
 
     let removal_baseline = filter_symlink_baseline(&last_synced, &skipped_symlinks);
-    let (_pc_removals, phone_removals) =
-        plan_two_way_removals(&phone_files, &pc_files, &removal_baseline);
+    let (_pc_removals, phone_removals) = plan_two_way_removals(&phone_files, &pc_files, &removal_baseline);
     assert_eq!(phone_removals, vec!["gone.txt".to_owned()]);
 
     let actions = filter_symlink_actions(
@@ -1429,8 +1400,7 @@ fn ignore_matcher_handles_dotfiles_default_explicit_opt_in_and_switch() {
 
 #[test]
 fn ignore_matcher_respects_case_sensitivity_and_windows_default() {
-    let sensitive =
-        IgnoreMatcher::with_case_insensitive(&pats(&["*.tmp", "build/", "!.env"]), false, false);
+    let sensitive = IgnoreMatcher::with_case_insensitive(&pats(&["*.tmp", "build/", "!.env"]), false, false);
     assert!(sensitive.is_ignored("a.tmp", false));
     assert!(!sensitive.is_ignored("A.TMP", false));
     assert!(!sensitive.is_ignored("Build/out.o", false));
@@ -1489,8 +1459,7 @@ fn pc_scan_and_fingerprint_apply_ignore_patterns_and_always_skip_internal_files(
     std::fs::write(dir.path().join(".keep.txt.nectarlink.part"), b"part").unwrap();
     std::fs::write(dir.path().join("keep (conflict-20261216-PC).txt"), b"c").unwrap();
 
-    let matcher =
-        IgnoreMatcher::new(&pats(&["build/", "*.tmp", "!.env", "!.config/settings.json"]), false);
+    let matcher = IgnoreMatcher::new(&pats(&["build/", "*.tmp", "!.env", "!.config/settings.json"]), false);
     let paths: Vec<String> =
         read_pc_entries_filtered(dir.path(), &matcher).into_iter().map(|e| e.rel_path).collect();
     assert_eq!(paths, vec![".config/settings.json", ".env", "keep.txt"]);
@@ -1555,10 +1524,7 @@ impl nectarlink_core::Platform for TestStoragePlatform {
         staged: &Path,
         modified: Option<i64>,
     ) -> Result<nectarlink_core::StorageWriteDone, nectarlink_core::StorageError> {
-        self.storage
-            .as_ref()
-            .ok_or(nectarlink_core::StorageError::Unsupported)?
-            .write(path, staged, modified)
+        self.storage.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?.write(path, staged, modified)
     }
     fn storage_mkdir(&self, path: &str) -> Result<(), nectarlink_core::StorageError> {
         self.storage.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?.mkdir(path)
@@ -1643,10 +1609,7 @@ async fn two_device_folder_sync_skips_ignored_files_and_never_deletes_newly_igno
     let mut pc_events = pc.events();
     let mut phone_events = phone.events();
     let uri = pc.pairing_start_qr().await.unwrap();
-    tokio::time::timeout(Duration::from_secs(20), phone.pairing_join(&uri.to_uri()))
-        .await
-        .unwrap()
-        .unwrap();
+    tokio::time::timeout(Duration::from_secs(20), phone.pairing_join(&uri.to_uri())).await.unwrap().unwrap();
     let (pc_id, phone_id) = (pc.device_id(), phone.device_id());
     wait_online_peer(&mut phone_events, pc_id).await;
     wait_online_peer(&mut pc_events, phone_id).await;

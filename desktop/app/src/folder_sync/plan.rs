@@ -70,7 +70,10 @@ pub fn ambiguous_keys(phone_files: &[SyncEntry], pc_files: &[SyncEntry]) -> Hash
 }
 
 /// Files by [`sync_key`], leaving out the `ambiguous` ones.
-pub(super) fn by_key<'a>(files: &'a [SyncEntry], ambiguous: &HashSet<String>) -> HashMap<String, &'a SyncEntry> {
+pub(super) fn by_key<'a>(
+    files: &'a [SyncEntry],
+    ambiguous: &HashSet<String>,
+) -> HashMap<String, &'a SyncEntry> {
     files.iter().map(|e| (sync_key(&e.rel_path), e)).filter(|(key, _)| !ambiguous.contains(key)).collect()
 }
 
@@ -167,7 +170,10 @@ pub(super) fn under_skipped_symlink(rel_path: &str, skipped_symlinks: &[String])
         .any(|s| key == *s || key.strip_prefix(s.as_str()).is_some_and(|rest| rest.starts_with('/')))
 }
 
-pub(super) fn filter_symlink_actions(actions: Vec<SyncAction>, skipped_symlinks: &[String]) -> Vec<SyncAction> {
+pub(super) fn filter_symlink_actions(
+    actions: Vec<SyncAction>,
+    skipped_symlinks: &[String],
+) -> Vec<SyncAction> {
     if skipped_symlinks.is_empty() {
         return actions;
     }
@@ -259,7 +265,11 @@ const CLOCK_SLACK_MS: i64 = 5_000;
 /// answers with the date the file really has, and that's the one recorded.
 /// One before answers with the date asked for, whatever the file kept, so
 /// `window` is kept to check its listing against (see [`keep_listed_phone_dates`]).
-pub(super) fn pushed(done: &nectarlink_core::StorageWriteDone, pc_ms: Option<i64>, window: WriteWindow) -> Copied {
+pub(super) fn pushed(
+    done: &nectarlink_core::StorageWriteDone,
+    pc_ms: Option<i64>,
+    window: WriteWindow,
+) -> Copied {
     // The PC's date from before the copy: an edit made while it went across
     // is still an edit.
     let pc_ms = pc_ms.unwrap_or(done.modified);
@@ -271,7 +281,11 @@ pub(super) fn pushed(done: &nectarlink_core::StorageWriteDone, pc_ms: Option<i64
 /// the time it was written. A listed date outside the write's window isn't
 /// taken: it can be an edit made on the phone since, and recording it would
 /// hide that edit. Such a file is copied back once on the next pass instead.
-pub(super) fn keep_listed_phone_dates(baseline: &mut Baseline, pushed: &[(String, WriteWindow)], listed: &[SyncEntry]) {
+pub(super) fn keep_listed_phone_dates(
+    baseline: &mut Baseline,
+    pushed: &[(String, WriteWindow)],
+    listed: &[SyncEntry],
+) {
     let listed = by_key(listed, &ambiguous_keys(listed, &[]));
     for (key, window) in pushed {
         if let (Some(synced), Some(entry)) = (baseline.get_mut(key), listed.get(key))
