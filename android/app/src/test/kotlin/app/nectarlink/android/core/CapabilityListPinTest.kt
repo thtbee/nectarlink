@@ -49,7 +49,7 @@ import org.robolectric.shadows.ShadowEnvironment
  * change to one ID, or to the order IDs are sent in, fails here.
  *
  * Two device setups are pinned (nothing granted, and everything a Robolectric
- * phone can grant), plus every ID literal the builder holds, so IDs only another
+ * phone can grant), plus every ID the builders name, so IDs only another
  * device reaches (Play build, HarmonyOS, HEVC, biometrics) are pinned too.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -322,7 +322,7 @@ class CapabilityListPinTest {
         assertEquals("mirror.audio.opus", constant("MIRROR_AUDIO_OPUS"))
     }
 
-    // ---- Every ID literal in the builders, in order ----
+    // ---- Every ID the builders name, in order, from CapabilityIds ----
 
     private fun source(path: String): String =
         listOf(File("src/main/kotlin/$path"), File("app/src/main/kotlin/$path"))
@@ -342,14 +342,34 @@ class CapabilityListPinTest {
         return lines.subList(start, end).joinToString("\n")
     }
 
-    private val id = Regex("\"([a-z][a-z0-9_\\-]*(?:\\.[a-z0-9_\\-]+)+)\"")
+    /** A capability ID written as a string, which the builders must no longer hold. */
+    private val literal = Regex("\"([a-z][a-z0-9_\\-]*(?:\\.[a-z0-9_\\-]+)+)\"")
 
-    private fun ids(body: String) = id.findAll(body).map { it.groupValues[1] }.toList()
+    private val constant = Regex("\\bCapabilityIds\\.([A-Z][A-Z0-9_]*)\\b")
+
+    /**
+     * The IDs [body] names through CapabilityIds, in order. A name the generated
+     * file doesn't have fails here, and so does any ID still written as a string.
+     */
+    private fun ids(path: String, body: String): List<String> {
+        assertEquals("$path: an ID written as a string, not a CapabilityIds constant", emptyList<String>(),
+            literal.findAll(body).map { it.groupValues[1] }.toList())
+        return constant.findAll(body).map { match ->
+            val name = match.groupValues[1]
+            val field = runCatching { CapabilityIds::class.java.getField(name) }.getOrNull()
+            assertTrue("$path: CapabilityIds.$name is not in the generated file", field != null)
+            val value = field!!.get(null) as String
+            assertTrue("$path: $value is not in CapabilityIds.ALL", value in CapabilityIds.ALL)
+            value
+        }.toList()
+    }
+
+    private fun builderIds(path: String, signature: String) = ids(path, functionBody(path, signature))
 
     @Test
     fun everyIdTheCoreBuilderNamesInOrder() {
-        // S-CAP-AND replaces these literals with generated constants: this pin then
-        // gives way to the runtime goldens above and a CapabilityIds check.
+        // Was a check of the ID string literals in this function (W0-CAP-PIN); since
+        // S-CAP-AND the same IDs, in the same order, come from CapabilityIds.
         assertEquals(
             listOf(
                 "media.watch", "notify.show", "mic.stream", "notify.sensitive", "photos.trash",
@@ -362,7 +382,7 @@ class CapabilityListPinTest {
                 "mirror.apps.uninstall", "mirror.apps.manage", "mirror.apps.all", "mirror.touch.multi", "mirror.pointer",
                 "mirror.screen.pickup", "mirror.audio.playback", "mirror.sound", "mirror.volume", "mirror.decode.hevc",
             ),
-            ids(functionBody("app/nectarlink/android/core/Core.kt", "private fun capabilities(notificationAccess: Boolean)")),
+            builderIds("app/nectarlink/android/core/Core.kt", "private fun capabilities(notificationAccess: Boolean)"),
         )
     }
 
@@ -373,12 +393,44 @@ class CapabilityListPinTest {
                 "toggles.read", "toggles.ringer", "toggles.volume", "toggles.flashlight", "toggles.dnd",
                 "toggles.brightness", "toggles.wifi", "toggles.bluetooth", "toggles.location",
             ),
-            ids(functionBody("app/nectarlink/android/toggles/PhoneToggles.kt", "fun capabilities(): List<String>")),
+            builderIds("app/nectarlink/android/toggles/PhoneToggles.kt", "fun capabilities(): List<String>"),
         )
         assertEquals(
             listOf("storage.read", "storage.write", "storage.thumb"),
-            ids(functionBody("app/nectarlink/android/storage/PhoneStorage.kt", "fun capabilities(context: Context): List<String>")),
+            builderIds("app/nectarlink/android/storage/PhoneStorage.kt", "fun capabilities(context: Context): List<String>"),
         )
+    }
+
+    /** The source line declaring [declaration] in [path]. */
+    private fun declaration(path: String, declaration: String): String {
+        val line = source(path).lines().firstOrNull { it.trim().startsWith(declaration) }
+        assertTrue("$declaration not found in $path", line != null)
+        return line!!
+    }
+
+    @Test
+    fun theGroupConstantsComeFromCapabilityIds() {
+        val core = "app/nectarlink/android/core/Core.kt"
+        val groups = listOf(
+            core to "const val BEACON_WAKE",
+            core to "const val CHAT_CAPABILITY",
+            core to "const val MIRROR_AUDIO_OPUS",
+            core to "val NOTIFICATION_CAPABILITIES",
+            core to "val MEDIA_CAPABILITIES",
+            core to "const val BACKUP_CAPABILITY",
+            core to "val CLIPBOARD_CAPABILITIES",
+            core to "val PHOTO_CAPABILITIES",
+            "app/nectarlink/android/toggles/PhoneToggles.kt" to "internal const val CAP_PC_ACTIVE_OPT_IN",
+            "app/nectarlink/android/toggles/PhoneToggles.kt" to "internal const val CAP_PC_ACTIVE_WANT",
+            "app/nectarlink/android/core/HarmonyOs.kt" to "const val CAP_HARMONY",
+            "app/nectarlink/android/core/HarmonyOs.kt" to "const val CAP_ASSIST_BLOCKED",
+            "app/nectarlink/android/notifications/PermissionAsks.kt" to "const val CAPABILITY",
+            "app/nectarlink/android/wallpaper/PhoneWallpaper.kt" to "const val CAPABILITY",
+        )
+        for ((path, name) in groups) {
+            val line = declaration(path, name)
+            assertTrue("$path: $name names no CapabilityIds constant", ids(path, line).isNotEmpty())
+        }
     }
 
     // ---- A PC that sends no list (an older one) ----
