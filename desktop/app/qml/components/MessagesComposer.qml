@@ -9,4 +9,192 @@ Rectangle {
     required property Item chatHeader
     required property ListView messageList
     required property Item attachmentBar
+
+    property alias input: input
+    property alias attachButton: attachButton
+    visible: !!page.openThread || page.composing
+    readonly property bool isChat: Messages.currentIsChat && !page.composing
+    readonly property bool groupSms: !isChat && !!page.openThread && page.openThread.group
+    // An open group thread, or a new text to more than one person.
+    readonly property bool groupText: groupSms || (page.composing && page.composeRecipients.length > 1)
+    readonly property bool groupBlocked: groupSms && !Messages.canGroup
+    readonly property bool chatReplyDisabled: isChat && !Messages.currentCanReply
+    readonly property bool inputDisabled: groupBlocked || chatReplyDisabled
+    readonly property bool validAttachment: !isChat && Messages.hasAttachment && Messages.attachmentError.length === 0 && Messages.attachmentSize.length > 0
+    readonly property bool attachmentBlocked: !isChat && Messages.hasAttachment && !validAttachment
+    readonly property bool canSend: !Messages.sending
+        && !inputDisabled
+        && !attachmentBlocked
+        && (isChat ? Messages.currentCanReply : page.ready)
+        && (input.text.trim().length > 0 || validAttachment)
+        && (!page.composing || page.composeRecipients.length > 0 || chatHeader.toField.text.trim().length > 0)
+        && (!page.composing || page.allComposeNumbers().length <= page.recipientLimit)
+    function focusText() { input.forceActiveFocus() }
+    function send() {
+        if (!canSend)
+            return
+        if (page.composing) {
+            const recipients = page.allComposeNumbers()
+            if (recipients.length === 0)
+                return
+            Messages.sendTo(recipients.join(", "), input.text)
+        }
+        else
+            Messages.send(input.text)
+        // Your own message is where you look next, wherever you had scrolled to.
+        messageList.positionViewAtBeginning()
+        input.text = ""
+        Messages.saveDraft(page.draftKey, "")
+        page.composing = false
+        page.composeRecipients = []
+        chatHeader.toField.text = ""
+    }
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    anchors.margins: 16
+    height: Math.min(Math.max(input.contentHeight + 22, 48), 160)
+    radius: Theme.graphite ? Theme.radiusSm : 24
+    color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
+    border.width: input.activeFocus ? 2 : 1
+    border.color: input.activeFocus ? Theme.primary : Theme.outlineVariant
+
+    IconButton {
+        id: attachButton
+        anchors.left: parent.left
+        anchors.leftMargin: 6
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 6
+        visible: !composer.isChat && !composer.groupBlocked
+        enabled: page.ready && !Messages.sending
+        iconPath: Icons.photo
+        label: qsTranslate("MessagesPage", "Attach image (MMS)")
+        onClicked: page.chooseAttachment()
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            onTapped: {
+                if (Messages.pasteClipboardImage())
+                    composer.focusText()
+            }
+        }
+    }
+
+    // Which SIM it goes out on, when the phone has more than one (#474).
+    // A click moves to the next; the phone's label says which is which.
+    Chip {
+        id: simChip
+        readonly property var sims: { try { return JSON.parse(Messages.sims || "[]") } catch (e) { return [] } }
+        readonly property int current: Math.max(0, sims.findIndex(s => s.id === Messages.sim))
+        readonly property string fullLabel: sims.length > 0 ? sims[current].label : ""
+        visible: sims.length > 1 && !composer.isChat && !composer.groupBlocked
+        anchors.left: attachButton.visible ? attachButton.right : parent.left
+        anchors.leftMargin: 4
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 9
+        interactive: !Messages.sending
+        // "SIM 1 · Airtel" shows as "SIM 1"; a label without a slot as it is.
+        text: fullLabel.split(" · ")[0]
+        Accessible.name: qsTranslate("MessagesPage", "Sending from %1. Switch SIM").arg(fullLabel)
+        onClicked: Messages.chooseSim(sims[(current + 1) % sims.length].id)
+    }
+
+    Flickable {
+        id: inputScroll
+        anchors.left: simChip.visible ? simChip.right : (attachButton.visible ? attachButton.right : parent.left)
+        anchors.leftMargin: simChip.visible || attachButton.visible ? 4 : 18
+        anchors.right: sendButton.left
+        anchors.rightMargin: 8
+        anchors.top: parent.top
+        // A single line sits in the middle of the box.
+        anchors.topMargin: Math.max(11, (composer.height - input.contentHeight) / 2)
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Math.max(11, (composer.height - input.contentHeight) / 2)
+        contentHeight: input.contentHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        TextEdit {
+            id: input
+            objectName: "composeBodyInput"
+            width: inputScroll.width
+            wrapMode: TextEdit.Wrap
+            readOnly: composer.inputDisabled
+            font.family: Theme.fontUi
+            font.variableAxes: Theme.fieldAxes
+            font.pixelSize: Theme.textPx(14)
+            renderType: Theme.textRenderType
+            color: Theme.surfaceContent
+            selectionColor: Theme.primaryContainer
+            selectedTextColor: Theme.primaryContainerContent
+            Accessible.name: composer.isChat
+                ? qsTranslate("MessagesPage", "Reply in %1").arg(Messages.currentAppName)
+                : qsTranslate("MessagesPage", "Text message")
+            // Enter sends; Shift+Enter starts a new line; Ctrl+V pastes clipboard image when available.
+            Keys.onPressed: (event) => {
+                if (!composer.isChat && !composer.groupBlocked
+                    && ((event.key === Qt.Key_V && (event.modifiers & Qt.ControlModifier))
+                        || event.matches(StandardKey.Paste))) {
+                    if (Messages.pasteClipboardImage()) {
+                        event.accepted = true
+                        return
+                    }
+                }
+                if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !(event.modifiers & Qt.ShiftModifier)) {
+                    composer.send()
+                    event.accepted = true
+                }
+            }
+            onCursorRectangleChanged: {
+                if (cursorRectangle.y < inputScroll.contentY)
+                    inputScroll.contentY = cursorRectangle.y
+                else if (cursorRectangle.y + cursorRectangle.height > inputScroll.contentY + inputScroll.height)
+                    inputScroll.contentY = cursorRectangle.y + cursorRectangle.height - inputScroll.height
+            }
+            Txt {
+                visible: Theme.hintShown(input)
+                role: "body"
+                muted: true
+                elide: Text.ElideRight
+                width: input.width
+                text: composer.chatReplyDisabled
+                    ? qsTranslate("MessagesPage", "Replies are available while the notification is active on your phone")
+                    : composer.isChat
+                        ? qsTranslate("MessagesPage", "Reply in %1…").arg(Messages.currentAppName)
+                        : composer.groupBlocked
+                            ? qsTranslate("MessagesPage", "Update NectarLink on the phone to reply to a group")
+                            : Messages.hasAttachment
+                                ? qsTranslate("MessagesPage", "Add a caption (optional)…")
+                                : composer.groupText
+                                    ? qsTranslate("MessagesPage", "Group text (MMS)")
+                                    : qsTranslate("MessagesPage", "Text message")
+            }
+        }
+    }
+    IconButton {
+        id: sendButton
+        objectName: "composeSendButton"
+        anchors.right: parent.right
+        anchors.rightMargin: 6
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 6
+        iconPath: Icons.send
+        label: qsTranslate("MessagesPage", "Send")
+        tonal: composer.canSend
+        enabled: composer.canSend
+        onClicked: composer.send()
+    }
+    Spinner {
+        anchors.centerIn: sendButton
+        visible: Messages.sending
+    }
+    // Long texts: how many SMS they take.
+    Txt {
+        anchors.right: parent.right
+        anchors.rightMargin: 16
+        anchors.bottom: attachmentBar.visible ? attachmentBar.top : parent.top
+        anchors.bottomMargin: 4
+        visible: !composer.isChat && input.text.length > 120
+        role: "bodySmall"
+        muted: true
+        text: qsTranslate("MessagesPage", "%1 characters · %n text(s)", "", page.smsCount(input.text)).arg(input.text.length)
+    }
 }

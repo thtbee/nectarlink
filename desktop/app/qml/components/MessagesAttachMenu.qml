@@ -11,4 +11,100 @@ Item {
     required property Item composer
     required property FileDialog imageFileDialog
     required property PhonePickerSheet phonePicker
+
+    anchors.fill: parent
+    z: 60
+    visible: page.attachMenuOpen
+    readonly property point origin: page.attachMenuOpen ? composer.attachButton.mapToItem(page, 0, 0) : Qt.point(0, 0)
+    onVisibleChanged: if (visible) attachCard.forceActiveFocus(Qt.PopupFocusReason)
+
+    Shortcut {
+        sequence: "Esc"
+        enabled: page.active && page.attachMenuOpen && !ModalStack.top(page.Window.window)
+        onActivated: page.attachMenuOpen = false
+    }
+    MouseArea {
+        anchors.fill: parent
+        onClicked: page.attachMenuOpen = false
+    }
+
+    Rectangle {
+        id: attachCard
+        // From the button's left edge, or its right one in a right-to-left language.
+        x: Math.max(8, Math.min(LayoutMirroring.enabled ? attachMenu.origin.x + composer.attachButton.width - width : attachMenu.origin.x,
+            page.width - width - 8))
+        y: attachMenu.origin.y - height - 6
+        width: 220
+        height: attachCol.height + 10
+        radius: Theme.radiusMd
+        color: Theme.graphite ? Theme.surface : Theme.surfaceContainerHighest
+        border.width: 1
+        border.color: Theme.outlineVariant
+        Accessible.role: Accessible.PopupMenu
+        Accessible.name: qsTranslate("MessagesPage", "Attach from")
+        // Clicks on the card are its own.
+        MouseArea { anchors.fill: parent }
+
+        Column {
+            id: attachCol
+            anchors.left: parent.left
+            anchors.leftMargin: 5
+            y: 5
+            width: parent.width - 10
+            spacing: 2
+
+            Repeater {
+                model: [
+                    { source: "computer", icon: Icons.desktop, label: qsTranslate("MessagesPage", "From this computer") },
+                    { source: "phone", icon: Icons.phone, label: qsTranslate("MessagesPage", "From the phone") }
+                ]
+                delegate: Rectangle {
+                    id: attachItem
+                    required property var modelData
+                    function choose() {
+                        page.attachMenuOpen = false
+                        if (modelData.source === "phone")
+                            phonePicker.show()
+                        else
+                            imageFileDialog.open()
+                    }
+                    width: attachCol.width
+                    height: 34
+                    radius: Theme.radiusSm
+                    activeFocusOnTab: true
+                    color: attachHover.hovered ? Theme.surfaceContainerHigh : "transparent"
+                    border.width: Theme.focusVisible(attachItem) ? 2 : 0
+                    border.color: Theme.primary
+                    Accessible.role: Accessible.MenuItem
+                    Accessible.name: modelData.label
+                    Accessible.onPressAction: attachItem.choose()
+                    Keys.onPressed: (event) => {
+                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                            attachItem.choose()
+                            event.accepted = true
+                        }
+                    }
+                    Row {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 10
+                        Icon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: 18
+                            name: attachItem.modelData.icon
+                            color: Theme.surfaceContentVariant
+                        }
+                        Txt {
+                            anchors.verticalCenter: parent.verticalCenter
+                            role: "bodySmall"
+                            text: attachItem.modelData.label
+                        }
+                    }
+                    HoverHandler { id: attachHover; cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: attachItem.choose() }
+                }
+            }
+        }
+    }
 }
