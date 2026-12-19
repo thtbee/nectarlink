@@ -1,0 +1,308 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use crate::*;
+
+/// Command-line options (also used by shortcuts and autostart).
+#[derive(Debug, Default)]
+pub(crate) struct Options {
+    /// Where to keep data (default: %LOCALAPPDATA%\Nectarlink).
+    pub(crate) data_dir: Option<PathBuf>,
+    /// Start in the tray without opening the window (autostart).
+    pub(crate) minimized: bool,
+    /// Started by the updater's relauncher, as the new version.
+    pub(crate) updated: bool,
+    /// `--send-to <device> <files…>`: Explorer's "Send to" menu.
+    pub(crate) send_to: Option<(String, Vec<PathBuf>)>,
+    /// `--share <targets…>`: Windows Share sheet or CLI share invocation.
+    pub(crate) share: Option<platform::share_target::SharedPayload>,
+    /// `--task <action>`: Windows taskbar Jump List task.
+    pub(crate) task: Option<String>,
+    /// Windows call picker invocation: --tel <uri>.
+    pub(crate) tel: Option<Result<String, ()>>,
+    /// A text link (`sms:`, `smsto:`) clicked in another app (Linux, #1057).
+    pub(crate) sms: Option<Result<launch::TextLink, ()>>,
+    /// Ask the running app to quit (the installer, before an update).
+    pub(crate) quit: bool,
+    /// Quit the running app and undo what it set up in Windows (the
+    /// uninstaller). Data is kept.
+    pub(crate) uninstall: bool,
+    /// Elevated helper: register `nectarlink_vcam.dll` in `HKLM` and exit.
+    pub(crate) register_vcam: bool,
+    /// Elevated helper: unregister `nectarlink_vcam.dll` from `HKLM` and exit.
+    pub(crate) unregister_vcam: bool,
+    /// Unlock with phone: register or remove the credential provider (elevated).
+    #[cfg(windows)]
+    pub(crate) register_unlock: bool,
+    #[cfg(windows)]
+    pub(crate) unregister_unlock: bool,
+    /// Start the optional Linux phone unlock relay in a disposable test profile.
+    #[cfg(target_os = "linux")]
+    pub(crate) linux_phone_unlock: bool,
+    #[cfg(target_os = "linux")]
+    pub(crate) linux_unlock_request: Option<Result<platform::phone_unlock::Request, &'static str>>,
+    /// Elevated helper (Windows): register the sparse package and exit (#84).
+    pub(crate) register_package: bool,
+    /// Out-of-process Windows 11 Widget Board COM server (`--widget-provider`).
+    pub(crate) widget_provider: bool,
+    /// The update task's job, as SYSTEM (`--update-service`, see `updater`).
+    pub(crate) update_service: bool,
+    /// The same after the administrator prompt, with no task: the channel
+    /// to follow (`--update-elevated <channel>`, see `updater`).
+    pub(crate) update_elevated: Option<String>,
+    /// The installer's step (Windows, elevated): set up where each account
+    /// keeps its "off" for updates that install by themselves
+    /// (`--set-up-update-choices`, see `win::update_off`).
+    #[cfg(windows)]
+    pub(crate) set_up_update_choices: bool,
+    /// The installer's window (`--setup --installer <setup.exe>`, see `setup`).
+    pub(crate) setup: Option<PathBuf>,
+    /// The uninstaller's window (`--remove [--installed <folder>]`).
+    pub(crate) remove: bool,
+    pub(crate) installed: Option<PathBuf>,
+    /// `--ui-check` (needs `--data-dir`): open the main window, quit after
+    /// [`UI_CHECK_SECONDS`], and fail if QML reported a warning or an error.
+    /// Qt's messages go to stderr. For CI (`scripts/ui-check.ps1`).
+    pub(crate) ui_check: bool,
+    /// `--version` / `-V`: print the version and exit.
+    pub(crate) version: bool,
+}
+
+#[cfg(windows)]
+pub(crate) fn explorer_paths(mut input: impl std::io::BufRead) -> std::io::Result<Vec<PathBuf>> {
+    let mut paths = Vec::new();
+    let mut bytes = Vec::new();
+    while input.read_until(0, &mut bytes)? != 0 {
+        if bytes.pop() != Some(0) || bytes.is_empty() {
+            return Err(std::io::ErrorKind::InvalidData.into());
+        }
+        let path = PathBuf::from(std::str::from_utf8(&bytes).map_err(std::io::Error::other)?);
+        if !path.is_absolute() {
+            return Err(std::io::ErrorKind::InvalidData.into());
+        }
+        paths.push(path);
+        bytes.clear();
+    }
+    Ok(paths)
+}
+
+pub(crate) fn parse_options() -> Options {
+    parse_options_from(std::env::args_os().skip(1))
+}
+
+pub(crate) fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(iter: I) -> Options {
+    let mut options = Options::default();
+    let mut paths = Vec::new();
+    let mut share_targets = Vec::new();
+    let mut in_share = false;
+    let mut args = iter.into_iter();
+    while let Some(arg) = args.next() {
+        match arg.to_str() {
+            #[cfg(target_os = "linux")]
+            Some("--linux-phone-unlock") => {
+                in_share = false;
+                options.linux_phone_unlock = true;
+            }
+            #[cfg(target_os = "linux")]
+            Some("--linux-unlock-devices") => {
+                in_share = false;
+                options.linux_unlock_request = Some(Ok(platform::phone_unlock::Request::Devices {}));
+            }
+            #[cfg(target_os = "linux")]
+            Some("--linux-unlock-enroll") => {
+                in_share = false;
+                let phone = args.next().and_then(|arg| arg.to_str()?.parse().ok());
+                options.linux_unlock_request = Some(
+                    phone
+                        .map(|phone| platform::phone_unlock::Request::Enroll { phone })
+                        .ok_or("usage: nectarlink-desktop --linux-unlock-enroll <device-id>"),
+                );
+            }
+            Some("--data-dir") => {
+                in_share = false;
+                options.data_dir = args.next().map(PathBuf::from);
+            }
+            Some("--tel") => {
+                let number = args.next().and_then(|uri| launch::telephone_number(uri.to_str()?));
+                // The URI is terminal: never interpret pieces of it as app flags.
+                let tel = number.filter(|_| args.next().is_none()).ok_or(());
+                return Options { tel: Some(tel), data_dir: options.data_dir, ..Options::default() };
+            }
+            Some("--minimized") => {
+                in_share = false;
+                options.minimized = true;
+            }
+            Some("--quit") => {
+                in_share = false;
+                options.quit = true;
+            }
+            Some("--uninstall") => {
+                in_share = false;
+                options.uninstall = true;
+            }
+            Some("--ui-check") => {
+                in_share = false;
+                options.ui_check = true;
+            }
+            Some("--version" | "-V") => {
+                in_share = false;
+                options.version = true;
+            }
+            Some(setup::SETUP_ARG) => {
+                in_share = false;
+                options.setup = Some(PathBuf::new());
+            }
+            Some(setup::INSTALLER_ARG) => {
+                in_share = false;
+                options.setup = args.next().map(PathBuf::from);
+            }
+            Some(setup::REMOVE_ARG) => {
+                in_share = false;
+                options.remove = true;
+            }
+            Some(setup::INSTALLED_ARG) => {
+                in_share = false;
+                options.installed = args.next().map(PathBuf::from);
+            }
+            Some(updater::SERVICE_ARG) => {
+                in_share = false;
+                options.update_service = true;
+            }
+            Some(updater::ELEVATED_ARG) => {
+                in_share = false;
+                options.update_elevated =
+                    Some(args.next().and_then(|a| a.into_string().ok()).unwrap_or_default());
+            }
+            #[cfg(windows)]
+            Some(platform::update_off::SET_UP_ARG) => {
+                in_share = false;
+                options.set_up_update_choices = true;
+            }
+            Some(updater::UPDATED_ARG) => {
+                in_share = false;
+                options.updated = true;
+            }
+            Some(platform::vcam::REGISTER_ARG) => {
+                in_share = false;
+                options.register_vcam = true;
+            }
+            Some(platform::vcam::UNREGISTER_ARG) => {
+                in_share = false;
+                options.unregister_vcam = true;
+            }
+            #[cfg(windows)]
+            Some(platform::unlock::REGISTER_ARG) => {
+                in_share = false;
+                options.register_unlock = true;
+            }
+            #[cfg(windows)]
+            Some(platform::unlock::UNREGISTER_ARG) => {
+                in_share = false;
+                options.unregister_unlock = true;
+            }
+            Some("--register-package") => {
+                in_share = false;
+                options.register_package = true;
+            }
+            Some(platform::widget::ARG) => {
+                in_share = false;
+                options.widget_provider = true;
+            }
+            #[cfg(windows)]
+            Some("--send-list") => {
+                if let Some(device) = args.next()
+                    && let Ok(list) = explorer_paths(std::io::stdin().lock())
+                    && !list.is_empty()
+                {
+                    options.send_to = Some((device.to_string_lossy().into_owned(), Vec::new()));
+                    paths = list;
+                }
+                break;
+            }
+            Some(send_to::ARG) => {
+                in_share = false;
+                let device = args.next().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default();
+                options.send_to = Some((device, Vec::new()));
+            }
+            Some(platform::jumplist::ARG) => {
+                in_share = false;
+                options.task =
+                    args.next().map(|a| a.to_string_lossy().into_owned()).filter(|s| !s.is_empty());
+            }
+            Some(platform::share_target::ARG) => {
+                in_share = true;
+            }
+            _ if in_share && !arg.to_string_lossy().starts_with('-') => {
+                share_targets.push(arg.to_string_lossy().into_owned());
+            }
+            // Explorer adds the chosen files after the shortcut's arguments.
+            _ if !arg.to_string_lossy().starts_with('-') => paths.push(PathBuf::from(arg)),
+            // Qt reads its own options; ignore everything else.
+            _ => {
+                in_share = false;
+            }
+        }
+    }
+    // A phone number clicked in another app opens the dialer, as `--tel` does
+    // on Windows, instead of going to the phone as a link (#611).
+    #[cfg(target_os = "linux")]
+    if options.send_to.is_none()
+        && share_targets.is_empty()
+        && let [uri] = paths.as_slice()
+        && let Some(uri) = uri.to_str()
+        && uri.get(..4).is_some_and(|scheme| scheme.eq_ignore_ascii_case("tel:"))
+    {
+        let tel = launch::telephone_number(uri).ok_or(());
+        return Options { tel: Some(tel), data_dir: options.data_dir, ..Options::default() };
+    }
+    // A text link clicked in another app starts a text in Messages (#1057),
+    // instead of going to the phone as a link.
+    #[cfg(target_os = "linux")]
+    if options.send_to.is_none()
+        && share_targets.is_empty()
+        && let [uri] = paths.as_slice()
+        && let Some(uri) = uri.to_str()
+        && ["sms:", "smsto:"]
+            .iter()
+            .any(|scheme| uri.get(..scheme.len()).is_some_and(|start| start.eq_ignore_ascii_case(scheme)))
+    {
+        let sms = launch::text_link(uri).ok_or(());
+        return Options { sms: Some(sms), data_dir: options.data_dir, ..Options::default() };
+    }
+    // Picture message links (mms:) from an older registration: never sent on
+    // to a phone as what's copied, which a web page could pick.
+    #[cfg(target_os = "linux")]
+    if options.send_to.is_none()
+        && share_targets.is_empty()
+        && let [uri] = paths.as_slice()
+        && let Some(uri) = uri.to_str()
+        && ["mms:", "mmsto:"]
+            .iter()
+            .any(|scheme| uri.get(..scheme.len()).is_some_and(|start| start.eq_ignore_ascii_case(scheme)))
+    {
+        paths.clear();
+    }
+    if let Some((_, files)) = &mut options.send_to {
+        *files = paths;
+        // Sending doesn't need the window.
+        options.minimized = true;
+    } else if share_targets.is_empty() && !paths.is_empty() {
+        // Desktop entry `Exec=nectarlink-desktop %U` passes URLs or dropped files
+        // as positional arguments without `--share`.
+        share_targets = paths.into_iter().map(|p| p.to_string_lossy().into_owned()).collect();
+    }
+    if matches!(options.task.as_deref(), Some("send-clipboard" | "find-phone" | "take-photo")) {
+        options.minimized = true;
+    }
+    if !share_targets.is_empty() {
+        let payload = platform::share_target::parse_targets(&share_targets);
+        if !payload.is_empty() {
+            options.share = Some(payload);
+            options.minimized = true;
+        }
+    }
+    options
+}
+
+pub(crate) fn default_data_dir() -> PathBuf {
+    dirs::data_local_dir().unwrap_or_else(std::env::temp_dir).join("Nectarlink")
+}
