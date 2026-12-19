@@ -915,6 +915,114 @@ pub(crate) struct Store {
     timeline_retention: Mutex<Option<TimelineRetention>>,
 }
 
+/// The database lock as `Store::lock_conn` gives it: the plain guard, or
+/// with `perf-tests` one that records how long it was held.
+#[cfg(not(feature = "perf-tests"))]
+type ConnGuard<'a> = MutexGuard<'a, Connection>;
+
+#[cfg(feature = "perf-tests")]
+#[derive(Debug)]
+struct ConnGuard<'a> {
+    conn: MutexGuard<'a, Connection>,
+    taken: std::time::Instant,
+}
+
+#[cfg(feature = "perf-tests")]
+impl<'a> ConnGuard<'a> {
+    fn taken(conn: MutexGuard<'a, Connection>, asked: std::time::Instant) -> Self {
+        let taken = std::time::Instant::now();
+        lock_timing::record_wait(taken.duration_since(asked));
+        ConnGuard { conn, taken }
+    }
+}
+
+#[cfg(feature = "perf-tests")]
+impl std::ops::Deref for ConnGuard<'_> {
+    type Target = Connection;
+
+    fn deref(&self) -> &Connection {
+        &self.conn
+    }
+}
+
+#[cfg(feature = "perf-tests")]
+impl Drop for ConnGuard<'_> {
+    fn drop(&mut self) {
+        lock_timing::record_hold(self.taken.elapsed());
+    }
+}
+
+/// How long callers wait for the database lock and how long they hold it,
+/// kept apart, for benchmarks only (the `perf-tests` feature; not built
+/// otherwise). The figures are for the whole process: a benchmark calls
+/// [`lock_timing::reset`], runs with nothing else using a store, then reads
+/// [`lock_timing::snapshot`].
+#[cfg(feature = "perf-tests")]
+pub mod lock_timing {
+    use std::{
+        sync::atomic::{AtomicU64, Ordering},
+        time::Duration,
+    };
+
+    static TAKEN: AtomicU64 = AtomicU64::new(0);
+    static WAIT_NS: AtomicU64 = AtomicU64::new(0);
+    static WAIT_MAX_NS: AtomicU64 = AtomicU64::new(0);
+    static RELEASED: AtomicU64 = AtomicU64::new(0);
+    static HOLD_NS: AtomicU64 = AtomicU64::new(0);
+    static HOLD_MAX_NS: AtomicU64 = AtomicU64::new(0);
+
+    /// Lock timings since the last [`reset`].
+    #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+    pub struct LockTimes {
+        /// Times the lock was taken.
+        pub taken: u64,
+        /// Time spent waiting to take it, in all and at most once.
+        pub wait_total: Duration,
+        pub wait_max: Duration,
+        /// Times it was let go (fewer than `taken` while a holder still has it).
+        pub released: u64,
+        /// Time it was held, in all and at most once.
+        pub hold_total: Duration,
+        pub hold_max: Duration,
+    }
+
+    /// The timings so far.
+    pub fn snapshot() -> LockTimes {
+        let ns = |a: &AtomicU64| Duration::from_nanos(a.load(Ordering::Relaxed));
+        LockTimes {
+            taken: TAKEN.load(Ordering::Relaxed),
+            wait_total: ns(&WAIT_NS),
+            wait_max: ns(&WAIT_MAX_NS),
+            released: RELEASED.load(Ordering::Relaxed),
+            hold_total: ns(&HOLD_NS),
+            hold_max: ns(&HOLD_MAX_NS),
+        }
+    }
+
+    /// Starts counting again from zero.
+    pub fn reset() {
+        for a in [&TAKEN, &WAIT_NS, &WAIT_MAX_NS, &RELEASED, &HOLD_NS, &HOLD_MAX_NS] {
+            a.store(0, Ordering::Relaxed);
+        }
+    }
+
+    pub(super) fn record_wait(wait: Duration) {
+        TAKEN.fetch_add(1, Ordering::Relaxed);
+        add(&WAIT_NS, &WAIT_MAX_NS, wait);
+    }
+
+    pub(super) fn record_hold(hold: Duration) {
+        RELEASED.fetch_add(1, Ordering::Relaxed);
+        add(&HOLD_NS, &HOLD_MAX_NS, hold);
+    }
+
+    fn add(total: &AtomicU64, max: &AtomicU64, d: Duration) {
+        let ns = u64::try_from(d.as_nanos()).unwrap_or(u64::MAX);
+        total.fetch_add(ns, Ordering::Relaxed);
+        max.fetch_max(ns, Ordering::Relaxed);
+    }
+}
+
 /// On Unix, takes the group's and others' access off NectarLink's data folder
 /// (`dir`), so other accounts on the computer can't read chats, codes or the
 /// timeline whatever the umask was. Never the home folder itself. Elsewhere the
@@ -1073,8 +1181,19 @@ impl Store {
     }
 
     fn with<T>(&self, f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Result<T> {
-        let conn = self.conn.lock().map_err(|_| Error::Internal("store lock poisoned".into()))?;
+        let conn = self.lock_conn()?;
         f(&conn).map_err(Error::from)
+    }
+
+    /// Takes the database lock. With `perf-tests`, also times the wait for it
+    /// and, when the guard drops, how long it was held (`lock_timing`).
+    fn lock_conn(&self) -> Result<ConnGuard<'_>> {
+        #[cfg(feature = "perf-tests")]
+        let asked = std::time::Instant::now();
+        let conn = self.conn.lock().map_err(|_| Error::Internal("store lock poisoned".into()))?;
+        #[cfg(feature = "perf-tests")]
+        let conn = ConnGuard::taken(conn, asked);
+        Ok(conn)
     }
 
     fn toggle_cache(&self) -> MutexGuard<'_, HashMap<DeviceId, Arc<HashMap<String, bool>>>> {
@@ -2648,7 +2767,7 @@ impl Store {
         let peer_str = peer.to_string();
         let files = payload.files_vec();
 
-        let conn = self.conn.lock().map_err(|_| Error::Internal("store lock poisoned".into()))?;
+        let conn = self.lock_conn()?;
         let tx = conn.unchecked_transaction()?;
         let peer_name = lookup_peer_name_conn(&tx, peer);
 
@@ -3192,7 +3311,7 @@ impl Store {
     /// Resets a `'failed'` or `'expired'` queue item back to `'waiting'` with `attempts = 0`,
     /// `next_retry_ms = 0`, and a fresh `expires_at` window starting at `now_ms`.
     pub fn retry_queue_item(&self, id: &str, now_ms: i64) -> Result<bool> {
-        let conn = self.conn.lock().map_err(|_| Error::Internal("store lock poisoned".into()))?;
+        let conn = self.lock_conn()?;
         let tx = conn.unchecked_transaction()?;
         let row: Option<(String, String, String, i64)> = tx
             .query_row(
@@ -3271,7 +3390,7 @@ impl Store {
     /// Resets all `'failed'` and `'expired'` items (for `peer` when `Some`, or all peers when `None`)
     /// back to `'waiting'` with fresh TTLs. Returns the count of reset items.
     pub fn retry_all_failed_queue_items(&self, peer: Option<&DeviceId>, now_ms: i64) -> Result<u32> {
-        let conn = self.conn.lock().map_err(|_| Error::Internal("store lock poisoned".into()))?;
+        let conn = self.lock_conn()?;
         let rows: Vec<(String, String, String, i64)> = if let Some(p) = peer {
             let peer_str = p.to_string();
             let mut stmt = conn.prepare_cached(
@@ -5488,6 +5607,34 @@ mod tests {
                 .unwrap();
             assert_eq!(store.list_send_queue(Some(&peer)).unwrap().len(), 1);
         }
+    }
+
+    #[cfg(feature = "perf-tests")]
+    #[test]
+    fn lock_timing_counts_the_wait_and_the_hold_apart() {
+        let store = Store::in_memory().unwrap();
+        let before = lock_timing::snapshot();
+        let (held, wait_for_it) = std::sync::mpsc::channel();
+        std::thread::scope(|s| {
+            s.spawn(|| {
+                store
+                    .with(|_| {
+                        held.send(()).unwrap();
+                        std::thread::sleep(std::time::Duration::from_millis(60));
+                        Ok(())
+                    })
+                    .unwrap();
+            });
+            wait_for_it.recv().unwrap();
+            store.with(|_| Ok(())).unwrap();
+        });
+        let after = lock_timing::snapshot();
+        // Other tests may use a store at the same time: only lower bounds hold.
+        assert!(after.taken >= before.taken + 2, "{after:?}");
+        assert!(after.released >= before.released + 2, "{after:?}");
+        assert!(after.hold_max >= std::time::Duration::from_millis(50), "{after:?}");
+        assert!(after.wait_max >= std::time::Duration::from_millis(30), "{after:?}");
+        assert!(after.wait_total >= after.wait_max && after.hold_total >= after.hold_max, "{after:?}");
     }
 
     /// Each schema from v7 to the one before the latest, filled with rows for
