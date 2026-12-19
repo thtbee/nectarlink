@@ -120,4 +120,3 @@ fn unique_path_stops_probing_on_non_not_found_io_error() {
     assert_ne!(picked, not_a_dir.join("a.txt"));
     assert_ne!(picked, not_a_dir.join("a (2).txt"));
 }
-

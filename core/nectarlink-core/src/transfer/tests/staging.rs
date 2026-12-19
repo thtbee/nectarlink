@@ -225,10 +225,8 @@ fn filetime_backdate_dir(path: &Path, time: std::time::SystemTime) -> std::io::R
     {
         use std::os::windows::fs::OpenOptionsExt;
         const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
-        let f = std::fs::OpenOptions::new()
-            .write(true)
-            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
-            .open(path)?;
+        let f =
+            std::fs::OpenOptions::new().write(true).custom_flags(FILE_FLAG_BACKUP_SEMANTICS).open(path)?;
         f.set_modified(time)
     }
     #[cfg(not(windows))]
@@ -443,8 +441,7 @@ fn missing_volume_error_detected_early() {
         if let Some(drive) = ('D'..='Z').find(|d| !Path::new(&format!("{d}:\\")).exists()) {
             let fallback = tempfile::tempdir().unwrap();
             let missing_dest = PathBuf::from(format!("{drive}:\\NectarlinkMissing\\Downloads"));
-            let err =
-                choose_incoming_staging(&missing_dest, fallback.path(), "peer1", "offer1").unwrap_err();
+            let err = choose_incoming_staging(&missing_dest, fallback.path(), "peer1", "offer1").unwrap_err();
             assert_eq!(err.kind(), std::io::ErrorKind::NotFound);
             assert!(!fallback.path().join("peer1").exists());
         }
@@ -518,11 +515,7 @@ fn linux_missing_mount_detection_covers_udisks2_two_level_and_single_level_mount
         exists_unplugged,
         dev_same_root,
     ));
-    assert!(is_missing_linux_mount_with(
-        Path::new("/mnt/nas/Nectarlink"),
-        exists_unplugged,
-        dev_same_root,
-    ));
+    assert!(is_missing_linux_mount_with(Path::new("/mnt/nas/Nectarlink"), exists_unplugged, dev_same_root,));
     assert!(!is_missing_linux_mount_with(
         Path::new("/home/alice/Downloads"),
         exists_unplugged,

@@ -167,7 +167,11 @@ impl HashStop {
 /// which gives the digest hashing it in one go does. Each part reads through
 /// a handle of its own when the file has a `path`: Windows reads through one
 /// handle one at a time.
-pub(super) fn hash_file(file: &std::fs::File, path: Option<&Path>, threads: usize) -> std::io::Result<(u64, String)> {
+pub(super) fn hash_file(
+    file: &std::fs::File,
+    path: Option<&Path>,
+    threads: usize,
+) -> std::io::Result<(u64, String)> {
     hash_file_with_stop(file, path, threads, None)
 }
 

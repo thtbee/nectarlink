@@ -2,7 +2,6 @@
 
 use super::*;
 
-
 // ---- Sending ----
 
 /// Starts sending files; progress and the outcome arrive as
