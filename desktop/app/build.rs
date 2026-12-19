@@ -785,6 +785,15 @@ fn main() {
     builder
         .cpp_files([
             "cpp/app_helpers.cpp",
+            "cpp/app_helpers_internal.h",
+            "cpp/frame_log.cpp",
+            "cpp/drag_guard.cpp",
+            "cpp/i18n_helpers.cpp",
+            "cpp/mac_helpers.cpp",
+            "cpp/unix_event_loop.cpp",
+            "cpp/linux_layer_shell.cpp",
+            "cpp/linux_media_tray.cpp",
+            "cpp/quit_watch.cpp",
             "cpp/input_region.h",
             "cpp/input_region.cpp",
             "cpp/native_window.h",
@@ -909,6 +918,15 @@ fn main() {
     }
     println!("cargo:rerun-if-changed=cpp/app_helpers.h");
     println!("cargo:rerun-if-changed=cpp/app_helpers.cpp");
+    println!("cargo:rerun-if-changed=cpp/app_helpers_internal.h");
+    println!("cargo:rerun-if-changed=cpp/frame_log.cpp");
+    println!("cargo:rerun-if-changed=cpp/drag_guard.cpp");
+    println!("cargo:rerun-if-changed=cpp/i18n_helpers.cpp");
+    println!("cargo:rerun-if-changed=cpp/mac_helpers.cpp");
+    println!("cargo:rerun-if-changed=cpp/unix_event_loop.cpp");
+    println!("cargo:rerun-if-changed=cpp/linux_layer_shell.cpp");
+    println!("cargo:rerun-if-changed=cpp/linux_media_tray.cpp");
+    println!("cargo:rerun-if-changed=cpp/quit_watch.cpp");
     println!("cargo:rerun-if-changed=cpp/frame_stats.h");
     println!("cargo:rerun-if-changed=cpp/input_region.h");
     println!("cargo:rerun-if-changed=cpp/input_region.cpp");

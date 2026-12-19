@@ -74,10 +74,15 @@ POWERTOYS = re.compile(r"^tools/powertoys-extension/")
 # bill of materials, which differs by OS.
 MACOS_DESKTOP = re.compile(
     r"^(desktop/(packaging/macos/|vcam/macos/|app/src/mac/|app/cpp/mac_|.*\.mm$)|assets/brand/"
+    # Files outside mac/ that macOS builds: the shared Unix event loop and tray,
+    # the MP4 writer mac/ includes by path, and the macOS sound capture.
+    r"|desktop/app/cpp/(unix_event_loop|linux_layer_shell)\.cpp$"
+    r"|desktop/app/src/linux/mp4(\.rs$|/)|desktop/app/src/pc_audio_stream/imp/mac\.rs$"
     r"|tools/xtask/src/(notices|qt_sbom)\.rs$)"
 )
 LINUX_DESKTOP = re.compile(
-    r"^desktop/(app/src/linux/|app/cpp/linux_|app/tests/linux_|pam-unlock/"
+    r"^desktop/(app/src/linux/|app/cpp/linux_|app/cpp/unix_event_loop\.cpp$|app/tests/linux_|pam-unlock/"
+    r"|app/src/(pc_mirror|pc_audio_stream)/imp/linux\.rs$"
     r"|packaging/linux/nectarlink-symbolic\.svg$)"
 )
 # What the Linux release builds (x64 and arm64) package the real app with: the

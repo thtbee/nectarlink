@@ -81,7 +81,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Apps", "Sent %1 apps to %2. Confirm each install on the phone."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Sent %1 to %2. Confirm the install on the phone."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Stopped %1."), // desktop/app/src/bridge/mirror.rs
-    QT_TRANSLATE_NOOP("Apps", "The phone lists all its apps here while Elevated runs on it, with NectarLink up to date."), // desktop/app/src/mirror.rs
+    QT_TRANSLATE_NOOP("Apps", "The phone lists all its apps here while Elevated runs on it, with NectarLink up to date."), // desktop/app/src/mirror/apps.rs
     QT_TRANSLATE_NOOP("Apps", "The phone needs %1, so NectarLink leaves it as it is."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Turn on Manage apps from this PC on the phone first."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Turned off %1."), // desktop/app/src/bridge/mirror.rs
@@ -699,60 +699,60 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Messages", "The text wasn't sent: this conversation isn't loaded yet. Try again in a moment."), // desktop/app/src/messages.rs
     QT_TRANSLATE_NOOP("Messages", "To reply to a group, update NectarLink on the phone."), // desktop/app/src/messages.rs
     QT_TRANSLATE_NOOP("Messages", "To text a group, update NectarLink on the phone."), // desktop/app/src/messages.rs
-    QT_TRANSLATE_NOOP("Mirror", "%1 is away from this PC. Bring it closer to mirror its screen."), // desktop/app/src/mirror.rs
+    QT_TRANSLATE_NOOP("Mirror", "%1 is away from this PC. Bring it closer to mirror its screen."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "Controlling through HDC"), // desktop/app/src/hdc.rs
-    QT_TRANSLATE_NOOP("Mirror", "Couldn't copy screenshot"), // desktop/app/src/mirror.rs
+    QT_TRANSLATE_NOOP("Mirror", "Couldn't copy screenshot"), // desktop/app/src/mirror/record.rs
     QT_TRANSLATE_NOOP("Mirror", "Couldn't read the phone's screen size through HDC."), // desktop/app/src/hdc.rs
-    QT_TRANSLATE_NOOP("Mirror", "Couldn't save screenshot"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Couldn't start recording"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Couldn't start recording."), // desktop/app/src/mirror.rs
+    QT_TRANSLATE_NOOP("Mirror", "Couldn't save screenshot"), // desktop/app/src/mirror/record.rs
+    QT_TRANSLATE_NOOP("Mirror", "Couldn't start recording"), // desktop/app/src/mirror/record.rs
+    QT_TRANSLATE_NOOP("Mirror", "Couldn't start recording."), // desktop/app/src/mirror/record.rs
     QT_TRANSLATE_NOOP("Mirror", "HDC can't see %1. Check the cable or the wireless address in Settings."), // desktop/app/src/hdc.rs
     QT_TRANSLATE_NOOP("Mirror", "HDC didn't take that: %1"), // desktop/app/src/hdc.rs
-    QT_TRANSLATE_NOOP("Mirror", "Keeping phone awake while mirroring"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Lowering the picture so this PC keeps up"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Mirror recording"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Mirror screenshot"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Mirroring is turned off for this phone."), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Mirroring stopped because %1 moved away."), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "On your phone, tap Allow / turn on Control from your PC in NectarLink"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Open"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Phone screen off while this mirror is open. To keep it off every time, turn on Keep phone screen off in this phone's settings."), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Phone screen off, as set for this phone in Settings. The phone screen button in the toolbar turns it back on."), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Phone screen off, as set for this phone in Settings. Touch the phone or press a volume key to light it."), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Phone screen on for a call or an alarm."), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Phone screen on: it was picked up."), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Phone screen turned back on"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Phone screen turned off"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Phone sleep timeout restored"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Recording from %1, saved in Downloads/Nectarlink"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Recording from %1, saved in Downloads\\Nectarlink"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Recording started"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Saved %1"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Saved %1 to Downloads/Nectarlink."), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Saved %1 to Downloads\\Nectarlink."), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Screenshot copied to clipboard"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Screenshot copied to clipboard."), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Screenshot from %1, saved in Downloads/Nectarlink"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Screenshot from %1, saved in Downloads\\Nectarlink"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Sending %1 files…"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Sending %1…"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Set up Wireless debugging in NectarLink on the phone to open its apps here."), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Show in folder"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Showing the phone's video needs Windows' Media Feature Pack. Add it in Settings › System › Optional features."), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "The app didn't open on the phone. Try again, or open NectarLink on the phone to check Wireless debugging."), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "The phone couldn't start the app: %1"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "The phone ignores taps from this PC. In its Developer options, turn on USB debugging (Security settings)."), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "The phone isn't connected."), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "The screenshot couldn't be copied to the clipboard."), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "The screenshot couldn't be saved."), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "This PC can't decode the phone's video."), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "This PC keeps up again: sharper picture"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "This phone can't mirror at that quality, so it's using Balanced"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "This phone's app doesn't share its screen yet. Update NectarLink on the phone."), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Turning the phone to landscape"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Turning the phone to portrait"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Wait for the screen to appear first"), // desktop/app/src/mirror.rs
-    QT_TRANSLATE_NOOP("Mirror", "Wait for the screen to appear first."), // desktop/app/src/mirror.rs
+    QT_TRANSLATE_NOOP("Mirror", "Keeping phone awake while mirroring"), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "Lowering the picture so this PC keeps up"), // desktop/app/src/mirror/adaptive.rs
+    QT_TRANSLATE_NOOP("Mirror", "Mirror recording"), // desktop/app/src/mirror/record.rs
+    QT_TRANSLATE_NOOP("Mirror", "Mirror screenshot"), // desktop/app/src/mirror/record.rs
+    QT_TRANSLATE_NOOP("Mirror", "Mirroring is turned off for this phone."), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "Mirroring stopped because %1 moved away."), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "On your phone, tap Allow / turn on Control from your PC in NectarLink"), // desktop/app/src/mirror/input.rs
+    QT_TRANSLATE_NOOP("Mirror", "Open"), // desktop/app/src/mirror/record.rs
+    QT_TRANSLATE_NOOP("Mirror", "Phone screen off while this mirror is open. To keep it off every time, turn on Keep phone screen off in this phone's settings."), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "Phone screen off, as set for this phone in Settings. The phone screen button in the toolbar turns it back on."), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "Phone screen off, as set for this phone in Settings. Touch the phone or press a volume key to light it."), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "Phone screen on for a call or an alarm."), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "Phone screen on: it was picked up."), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "Phone screen turned back on"), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "Phone screen turned off"), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "Phone sleep timeout restored"), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "Recording from %1, saved in Downloads/Nectarlink"), // desktop/app/src/mirror/record.rs
+    QT_TRANSLATE_NOOP("Mirror", "Recording from %1, saved in Downloads\\Nectarlink"), // desktop/app/src/mirror/record.rs
+    QT_TRANSLATE_NOOP("Mirror", "Recording started"), // desktop/app/src/mirror/record.rs
+    QT_TRANSLATE_NOOP("Mirror", "Saved %1"), // desktop/app/src/mirror/record.rs
+    QT_TRANSLATE_NOOP("Mirror", "Saved %1 to Downloads/Nectarlink."), // desktop/app/src/mirror/record.rs
+    QT_TRANSLATE_NOOP("Mirror", "Saved %1 to Downloads\\Nectarlink."), // desktop/app/src/mirror/record.rs
+    QT_TRANSLATE_NOOP("Mirror", "Screenshot copied to clipboard"), // desktop/app/src/mirror/record.rs
+    QT_TRANSLATE_NOOP("Mirror", "Screenshot copied to clipboard."), // desktop/app/src/mirror/record.rs
+    QT_TRANSLATE_NOOP("Mirror", "Screenshot from %1, saved in Downloads/Nectarlink"), // desktop/app/src/mirror/record.rs
+    QT_TRANSLATE_NOOP("Mirror", "Screenshot from %1, saved in Downloads\\Nectarlink"), // desktop/app/src/mirror/record.rs
+    QT_TRANSLATE_NOOP("Mirror", "Sending %1 files…"), // desktop/app/src/mirror/input.rs
+    QT_TRANSLATE_NOOP("Mirror", "Sending %1…"), // desktop/app/src/mirror/input.rs
+    QT_TRANSLATE_NOOP("Mirror", "Set up Wireless debugging in NectarLink on the phone to open its apps here."), // desktop/app/src/mirror/apps.rs
+    QT_TRANSLATE_NOOP("Mirror", "Show in folder"), // desktop/app/src/mirror/record.rs
+    QT_TRANSLATE_NOOP("Mirror", "Showing the phone's video needs Windows' Media Feature Pack. Add it in Settings › System › Optional features."), // desktop/app/src/mirror/decode.rs
+    QT_TRANSLATE_NOOP("Mirror", "The app didn't open on the phone. Try again, or open NectarLink on the phone to check Wireless debugging."), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "The phone couldn't start the app: %1"), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "The phone ignores taps from this PC. In its Developer options, turn on USB debugging (Security settings)."), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "The phone isn't connected."), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "The screenshot couldn't be copied to the clipboard."), // desktop/app/src/mirror/record.rs
+    QT_TRANSLATE_NOOP("Mirror", "The screenshot couldn't be saved."), // desktop/app/src/mirror/record.rs
+    QT_TRANSLATE_NOOP("Mirror", "This PC can't decode the phone's video."), // desktop/app/src/mirror/decode.rs
+    QT_TRANSLATE_NOOP("Mirror", "This PC keeps up again: sharper picture"), // desktop/app/src/mirror/adaptive.rs
+    QT_TRANSLATE_NOOP("Mirror", "This phone can't mirror at that quality, so it's using Balanced"), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "This phone's app doesn't share its screen yet. Update NectarLink on the phone."), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "Turning the phone to landscape"), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "Turning the phone to portrait"), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "Wait for the screen to appear first"), // desktop/app/src/mirror/record.rs
+    QT_TRANSLATE_NOOP("Mirror", "Wait for the screen to appear first."), // desktop/app/src/mirror/record.rs
     QT_TRANSLATE_NOOP("MirrorDrag", "That file couldn't be kept on this PC."), // desktop/app/src/mirror_drag.rs
     QT_TRANSLATE_NOOP("MirrorDrag", "That file is gone from the phone."), // desktop/app/src/mirror_drag.rs
     QT_TRANSLATE_NOOP("MirrorDrag", "The phone couldn't send that file."), // desktop/app/src/mirror_drag.rs
@@ -788,9 +788,9 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Obs", "OBS: %1"), // desktop/app/src/obs.rs
     QT_TRANSLATE_NOOP("Obs", "The service on that port isn't OBS."), // desktop/app/src/obs.rs
     QT_TRANSLATE_NOOP("Obs", "the request failed"), // desktop/app/src/obs.rs
-    QT_TRANSLATE_NOOP("PcAudio", "Phone as speaker turned off: it needs parec or pw-record to record this PC's sound. Install pulseaudio-utils or pipewire-bin, then turn it on again."), // desktop/app/src/pc_audio_stream.rs
-    QT_TRANSLATE_NOOP("PcAudio", "Phone as speaker turned off: this PC's sound couldn't be recorded. Check that PipeWire or PulseAudio is running, then turn it on again."), // desktop/app/src/pc_audio_stream.rs
-    QT_TRANSLATE_NOOP("PcMirror", "Can't find the player's window. Play the video on this PC again, then turn on Play on phone."), // desktop/app/src/pc_mirror.rs
+    QT_TRANSLATE_NOOP("PcAudio", "Phone as speaker turned off: it needs parec or pw-record to record this PC's sound. Install pulseaudio-utils or pipewire-bin, then turn it on again."), // desktop/app/src/pc_audio_stream/imp/linux.rs
+    QT_TRANSLATE_NOOP("PcAudio", "Phone as speaker turned off: this PC's sound couldn't be recorded. Check that PipeWire or PulseAudio is running, then turn it on again."), // desktop/app/src/pc_audio_stream/imp/linux.rs
+    QT_TRANSLATE_NOOP("PcMirror", "Can't find the player's window. Play the video on this PC again, then turn on Play on phone."), // desktop/app/src/pc_mirror/imp/mod.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "%1 could run a program on this PC, so it doesn't open from here. Save it to the PC first if you trust it."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "%1 couldn't be brought over."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "%1 couldn't be deleted."), // desktop/app/src/phone_files.rs
