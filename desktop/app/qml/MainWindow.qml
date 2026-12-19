@@ -624,8 +624,9 @@ NativeWindow {
     }
 
     // Dynamic native GPU-blurred ambient layer when "Glass" theme mode is active.
-    Item {
+    MainArtworkAmbient {
         id: artworkAmbient
+        window: window
         anchors.fill: parent
         opacity: Theme.ambientBlurActive ? 1.0 : 0.0
         visible: opacity > 0
@@ -933,8 +934,10 @@ NativeWindow {
             border.color: Theme.dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.72)
         }
 
-        Item {
+        MainTopBar {
             id: topBar
+            window: window
+            topBarActions: topBarActions
             anchors.left: parent.left
             width: parent.width - captionButtons.width
             height: Theme.topBarHeight
@@ -1367,7 +1370,7 @@ NativeWindow {
         RailPagesSheet {}
     }
 
-    Sheet {
+    MainRingingSheet {
         id: ringingSheet
         opened: AppController.ringingFrom.length > 0
         dismissable: false
@@ -1391,7 +1394,7 @@ NativeWindow {
         }
     }
 
-    Sheet {
+    MainRemotePromptSheet {
         id: remotePromptSheet
         opened: AppController.remotePromptDeviceId.length > 0
         cardWidth: 420
@@ -1439,7 +1442,7 @@ NativeWindow {
         }
     }
 
-    Sheet {
+    MainPcMirrorPromptSheet {
         id: pcMirrorPromptSheet
         opened: AppController.pcMirrorPromptDeviceId.length > 0
         cardWidth: 460
@@ -1496,7 +1499,7 @@ NativeWindow {
         }
     }
 
-    Sheet {
+    MainPcAudioPromptSheet {
         id: pcAudioPromptSheet
         opened: AppController.pcAudioPromptDeviceId.length > 0
         cardWidth: 460
@@ -1549,7 +1552,7 @@ NativeWindow {
         }
     }
 
-    Sheet {
+    MainContinuityPasteSheet {
         id: continuityPasteSheet
         opened: AppController.continuityPastePromptVisible
         cardWidth: 440
