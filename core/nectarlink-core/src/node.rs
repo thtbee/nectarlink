@@ -205,6 +205,8 @@ impl LocalState {
 
 struct Supervisor {
     wake: Arc<Notify>,
+    /// Set with a wake for a change on this device ([`DialView::own_change`]).
+    own_change: Arc<std::sync::atomic::AtomicBool>,
     cancel: CancellationToken,
 }
 
@@ -741,8 +743,11 @@ impl Shared {
         (self.usb_only() || (!self.local_network.load(Relaxed) && !self.away_mode.load(Relaxed))) && no_cable
     }
 
+    /// Wakes every reconnect loop for a change on this device: its network
+    /// came back or changed, or a setting that decides what it may dial.
     pub(crate) fn nudge_reconnect(&self) {
         for supervisor in lock(&self.supervisors).values() {
+            supervisor.own_change.store(true, std::sync::atomic::Ordering::Relaxed);
             supervisor.wake.notify_one();
         }
     }
@@ -3059,13 +3064,25 @@ impl Shared {
             return;
         }
         let wake = Arc::new(Notify::new());
+        let own_change = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let cancel = self.cancel.child_token();
-        supervisors.insert(peer, Supervisor { wake: wake.clone(), cancel: cancel.clone() });
-        tokio::spawn(maintain(Arc::downgrade(self), peer, wake, cancel));
+        supervisors.insert(
+            peer,
+            Supervisor { wake: wake.clone(), own_change: own_change.clone(), cancel: cancel.clone() },
+        );
+        tokio::spawn(maintain(Arc::downgrade(self), peer, wake, own_change, cancel));
     }
 
     fn wake_supervisor(&self, peer: &DeviceId) {
         if let Some(sup) = lock(&self.supervisors).get(peer) {
+            sup.wake.notify_one();
+        }
+    }
+
+    /// [`Self::wake_supervisor`] for a change on this device ([`DialView::own_change`]).
+    fn wake_supervisor_for_own_change(&self, peer: &DeviceId) {
+        if let Some(sup) = lock(&self.supervisors).get(peer) {
+            sup.own_change.store(true, std::sync::atomic::Ordering::Relaxed);
             sup.wake.notify_one();
         }
     }
@@ -3424,6 +3441,10 @@ struct DialView {
     higher_id: bool,
     /// The backoff is at [`BACKOFF_MIN`]: no dial failed since it was reset.
     backoff_at_min: bool,
+    /// Woken for a change on this device since its last session or dial: its
+    /// network came back or changed, or Reconnect was turned on. The other
+    /// device has no reason to be dialing just now.
+    own_change: bool,
 }
 
 /// The next thing the reconnect loop does for a peer it has no session with.
@@ -3453,8 +3474,10 @@ fn dial_step(view: DialView) -> DialStep {
     // When both devices come up together they'd dial each other at once and
     // one connection would be dropped. The higher ID briefly defers so the
     // lower one usually wins; it still dials in case the other can't reach it.
-    // Skip the deferral if an outbound USB tunnel is already ready.
-    if view.higher_id && view.backoff_at_min && !view.usb_outbound {
+    // Skip the deferral if an outbound USB tunnel is already ready, or when
+    // what woke this was a change here: the other device lost this one and is
+    // waiting out its backoff, so deferring only adds the wait.
+    if view.higher_id && view.backoff_at_min && !view.usb_outbound && !view.own_change {
         return DialStep::DeferThenDial;
     }
     DialStep::Dial
@@ -3462,7 +3485,14 @@ fn dial_step(view: DialView) -> DialStep {
 
 /// Keeps one paired device connected: waits while a session is alive,
 /// otherwise dials with exponential backoff. Woken early by LAN discovery.
-async fn maintain(shared: Weak<Shared>, peer: DeviceId, wake: Arc<Notify>, cancel: CancellationToken) {
+async fn maintain(
+    shared: Weak<Shared>,
+    peer: DeviceId,
+    wake: Arc<Notify>,
+    own_change: Arc<std::sync::atomic::AtomicBool>,
+    cancel: CancellationToken,
+) {
+    use std::sync::atomic::Ordering::Relaxed;
     let mut backoff = BACKOFF_MIN;
     let mut lan_timeouts = 0;
     let mut last_wake_reset: Option<std::time::Instant> = None;
@@ -3482,6 +3512,8 @@ async fn maintain(shared: Weak<Shared>, peer: DeviceId, wake: Arc<Notify>, cance
                 _ = session.cancel.cancelled() => {}
                 _ = cancel.cancelled() => return,
             }
+            // A change here while connected says nothing about why it ended.
+            own_change.store(false, Relaxed);
             let lived = session.started.elapsed();
             let replaced = shared.upgrade().is_some_and(|n| n.session(&peer).is_some());
             let SessionEnded::Wait { wait, next, purge_non_lan } = session_ended(lived, backoff, replaced)
@@ -3527,8 +3559,13 @@ async fn maintain(shared: Weak<Shared>, peer: DeviceId, wake: Arc<Notify>, cance
             usb_outbound: node.usb_peer_addr(&peer).is_some(),
             higher_id: node.id > peer,
             backoff_at_min: backoff == BACKOFF_MIN,
+            own_change: own_change.load(Relaxed),
         };
-        let ok = match dial_step(view) {
+        let step = dial_step(view);
+        if matches!(step, DialStep::Dial | DialStep::DeferThenDial) {
+            own_change.store(false, Relaxed);
+        }
+        let ok = match step {
             DialStep::Idle => {
                 lan_timeouts = 0;
                 drop(node);
@@ -4880,7 +4917,7 @@ impl Node {
         tracing::info!(peer = %peer.short(), on, "reconnecting");
         if on {
             lock(&self.shared.dial_failures).remove(&peer);
-            self.shared.wake_supervisor(&peer);
+            self.shared.wake_supervisor_for_own_change(&peer);
         } else {
             self.shared.close_handshakes(&peer);
             if let Some(session) = self.shared.session(&peer) {
@@ -9606,7 +9643,8 @@ mod away_tests {
         node.shared.store.upsert_peer(&peer, &DeviceInfo { name: "Phone".into(), ..info }, 1).unwrap();
         let wake = Arc::new(Notify::new());
         let cancel = node.shared.cancel.child_token();
-        lock(&node.shared.supervisors).insert(peer, Supervisor { wake: wake.clone(), cancel });
+        lock(&node.shared.supervisors)
+            .insert(peer, Supervisor { wake: wake.clone(), own_change: Default::default(), cancel });
         Some((node, peer, wake))
     }
 
@@ -10235,6 +10273,7 @@ mod dial_step_tests {
             usb_outbound: false,
             higher_id: false,
             backoff_at_min: true,
+            own_change: false,
         }
     }
 
@@ -10270,6 +10309,17 @@ mod dial_step_tests {
         assert_eq!(dial_step(DialView { backoff_at_min: false, ..higher }), DialStep::Dial);
         // A USB tunnel it can dial through is ready: no reason to wait.
         assert_eq!(dial_step(DialView { usb_outbound: true, ..higher }), DialStep::Dial);
+    }
+
+    #[test]
+    fn the_higher_id_dials_at_once_after_a_change_on_its_own_side() {
+        // Its network came back, or Reconnect was turned on: the other device
+        // is waiting out its backoff, not dialing.
+        let higher = DialView { higher_id: true, own_change: true, ..offline() };
+        assert_eq!(dial_step(higher), DialStep::Dial);
+        // Still nothing while there's nothing it may dial.
+        assert_eq!(dial_step(DialView { nothing_to_dial: true, ..higher }), DialStep::Idle);
+        assert_eq!(dial_step(DialView { reconnects: false, ..higher }), DialStep::Idle);
     }
 
     #[test]
