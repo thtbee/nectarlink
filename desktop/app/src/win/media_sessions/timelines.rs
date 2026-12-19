@@ -101,7 +101,11 @@ impl SteadyTimelines {
 
 /// Compares two snapshots of [`MediaPlayer`]s while ignoring normal linear playback
 /// position progression so the 4-second poll does not trigger spurious UI/network updates.
-pub(super) fn players_meaningfully_changed(old: &[MediaPlayer], new: &[MediaPlayer], elapsed: Duration) -> bool {
+pub(super) fn players_meaningfully_changed(
+    old: &[MediaPlayer],
+    new: &[MediaPlayer],
+    elapsed: Duration,
+) -> bool {
     if old.len() != new.len() {
         return true;
     }
