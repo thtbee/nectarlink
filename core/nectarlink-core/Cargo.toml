@@ -62,7 +62,9 @@ tempfile.workspace = true
 nectarlink-core = { path = ".", features = ["test-support", "opus"] }
 
 [features]
-# The scale and transfer benchmarks (tests/scale_tests.rs, tests/transfer_bench.rs):
+# The scale and transfer benchmarks and the refactor's perf probes
+# (tests/scale_tests.rs, tests/transfer_bench.rs, tests/perf_benches.rs, and the
+# store's lock timing):
 # opt-in, so a plain `cargo test` doesn't compile and link two more test binaries
 # against the whole core for tests that are all `#[ignore]` (#1053).
 perf-tests = []
@@ -81,6 +83,10 @@ required-features = ["perf-tests"]
 
 [[test]]
 name = "transfer_bench"
+required-features = ["perf-tests"]
+
+[[test]]
+name = "perf_benches"
 required-features = ["perf-tests"]
 
 [lints]

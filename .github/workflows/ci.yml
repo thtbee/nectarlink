@@ -135,6 +135,7 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: |
           python3 scripts/move-check.py --self-test
+          python3 scripts/record-moves.py --self-test
           python3 scripts/check-qml-files.py
           python3 scripts/check-qml-mirroring.py --self-test
           python3 scripts/check-qml-mirroring.py
