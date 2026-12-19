@@ -128,7 +128,7 @@ NativeWindow {
             return
         highlightClearTimer.restart()
         if (targetId === "doctor:open") {
-            AppController.runDoctor()
+            Diagnostics.runDoctor()
             return
         }
         if (targetId.indexOf("settings:") === 0) {
@@ -1260,7 +1260,7 @@ NativeWindow {
         }
     }
     Connections {
-        target: AppController
+        target: Diagnostics
         function onDoctorRequested() {
             if (doctorLoader.active && doctorLoader.item)
                 doctorLoader.item.open()

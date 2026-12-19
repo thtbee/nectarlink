@@ -164,7 +164,7 @@ FocusScope {
     }
 
     readonly property var parsedDoctorChecks: {
-        let raw = AppController.doctorChecks
+        let raw = Diagnostics.doctorChecks
         if (!raw || raw === "")
             return []
         try {
@@ -185,7 +185,7 @@ FocusScope {
     }
 
     readonly property string doctorSummaryLabel: {
-        if (AppController.doctorBusy)
+        if (Diagnostics.doctorBusy)
             return Qt.platform.os === "osx"
                 ? qsTr("Checking the local network...")
                 : qsTr("Checking firewall and local network...")
@@ -244,6 +244,10 @@ FocusScope {
         function onTogglesRevisionChanged() { walkthrough.refreshDeviceToggles() }
         // The switch goes back with the revision; this says why.
         function onDeviceToggleFailed(device, name, reason) { AppController.toast(reason) }
+    }
+
+    Connections {
+        target: Diagnostics
         function onDoctorChecksChanged() {
             if (honeycombStage.honeycombCanvas)
                 honeycombStage.honeycombCanvas.requestPaint()

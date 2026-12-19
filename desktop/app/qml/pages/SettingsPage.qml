@@ -465,7 +465,7 @@ Item {
     function syncSectionSideEffects() {
         syncWebcamPreview()
         if (page.active && (page.sectionShown("storage") || page.sectionShown("appearance")))
-            AppController.refreshDataRetention()
+            Diagnostics.refreshDataRetention()
         // Synced folders on screen: folder sync looks at its chosen pace again.
         if (page.active && page.sectionShown("files"))
             Preferences.folderSyncShown()
@@ -627,7 +627,7 @@ Item {
 
     readonly property var retentionSummary: {
         try {
-            return JSON.parse(AppController.dataRetentionSummary || "{}")
+            return JSON.parse(Diagnostics.dataRetentionSummary || "{}")
         } catch (e) {
             return ({})
         }
@@ -643,7 +643,7 @@ Item {
         const doomed = n > 0 ? Preferences.chatNotesOlderThan(n) : 0
         const apply = () => {
             Preferences.chatRetentionDays = n
-            AppController.refreshDataRetention()
+            Diagnostics.refreshDataRetention()
         }
         if (doomed === 0) {
             apply()
@@ -677,7 +677,7 @@ Item {
         const doomed = AppController.clipboardHistoryPolicyRemoves(items, seconds)
         const apply = () => {
             AppController.applyClipboardHistoryPolicy(Boolean(page.clipboardPolicy.incognito), items, seconds)
-            AppController.refreshDataRetention()
+            Diagnostics.refreshDataRetention()
         }
         if (doomed === 0) {
             apply()
@@ -1806,7 +1806,7 @@ Item {
                                 required property bool awayNotify
                                 readonly property bool shown: online && proximity.length > 0
                                 readonly property bool canAsk: shown && AppController.canAskProximityOnPhone(deviceId)
-                                readonly property bool noSignal: AppController.pcBeacon === "no_adapter" || AppController.pcBeacon === "cant_advertise"
+                                readonly property bool noSignal: Diagnostics.pcBeacon === "no_adapter" || Diagnostics.pcBeacon === "cant_advertise"
                                 // "At the desk": the phone's signal while this is on screen.
                                 readonly property bool measuring: shown && page.active && proximityLevel === "desk"
                                 onMeasuringChanged: AppController.setProximityCalibrating(measuring ? deviceId : "")
@@ -4077,8 +4077,8 @@ Item {
                             iconPath: StrokeIcons.power
                             title: qsTr("Wake from your phone")
                             description: {
-                                const adapter = AppController.wakeAdapter
-                                const state = AppController.wakeState
+                                const adapter = Diagnostics.wakeAdapter
+                                const state = Diagnostics.wakeState
                                 if (state === "none" || adapter.length === 0)
                                     return qsTr("No active network adapter found.")
                                 if (state === "enabled")
@@ -4089,16 +4089,16 @@ Item {
                                 spacing: 6
                                 StatusDot {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    online: AppController.wakeState === "enabled"
+                                    online: Diagnostics.wakeState === "enabled"
                                 }
                                 Txt {
                                     anchors.verticalCenter: parent.verticalCenter
                                     role: "bodySmall"
                                     muted: true
-                                    text: AppController.wakeState === "enabled" ? qsTr("Ready")
-                                        : AppController.wakeState === "disabled"
+                                    text: Diagnostics.wakeState === "enabled" ? qsTr("Ready")
+                                        : Diagnostics.wakeState === "disabled"
                                           ? (Qt.platform.os === "windows" ? qsTr("Off in Windows") : qsTr("Off in the adapter's settings"))
-                                        : AppController.wakeState === "unknown" ? qsTr("Check settings")
+                                        : Diagnostics.wakeState === "unknown" ? qsTr("Check settings")
                                         : qsTr("No adapter")
                                 }
                             }
@@ -5884,7 +5884,7 @@ Item {
                                             qsTr("Deletes the clips kept on this PC. Pinned clips and what's on the clipboard now stay."),
                                             () => {
                                                 AppController.clearUnpinnedClipboardHistory()
-                                                AppController.refreshDataRetention()
+                                                Diagnostics.refreshDataRetention()
                                             })
                                     }
                                     Toggle {
@@ -5893,7 +5893,7 @@ Item {
                                         checked: Preferences.clipboardHistory
                                         onToggled: (on) => {
                                             Preferences.clipboardHistory = on
-                                            AppController.refreshDataRetention()
+                                            Diagnostics.refreshDataRetention()
                                         }
                                     }
                                 }
@@ -5940,7 +5940,7 @@ Item {
                                         onClicked: clearOneSheet.load().ask(
                                             qsTr("Clear notification history?"),
                                             qsTr("Deletes the notifications kept after they went away. Ones still showing stay."),
-                                            () => AppController.clearNotificationHistory())
+                                            () => Diagnostics.clearNotificationHistory())
                                     }
                                     Toggle {
                                         anchors.verticalCenter: parent.verticalCenter
@@ -5948,7 +5948,7 @@ Item {
                                         checked: NotificationList.historyEnabled
                                         onToggled: (on) => {
                                             NotificationList.setHistoryEnabled(on)
-                                            AppController.refreshDataRetention()
+                                            Diagnostics.refreshDataRetention()
                                         }
                                     }
                                 }
@@ -5974,7 +5974,7 @@ Item {
                                 value: String(Preferences.notificationHistoryDays)
                                 onPicked: (days) => {
                                     Preferences.notificationHistoryDays = Number(days)
-                                    AppController.refreshDataRetention()
+                                    Diagnostics.refreshDataRetention()
                                 }
                             }
                         }
@@ -6005,7 +6005,7 @@ Item {
                                         qsTr("Deletes the Timeline's entries on this PC. Files stay where they were saved."),
                                         () => {
                                             TimelineModel.clearAll()
-                                            AppController.refreshDataRetention()
+                                            Diagnostics.refreshDataRetention()
                                         })
                                 }
                                 Button {
@@ -6026,7 +6026,7 @@ Item {
                                     value: String(Preferences.timelineRetentionDays)
                                     onPicked: (value) => {
                                         Preferences.timelineRetentionDays = Number(value)
-                                        AppController.refreshDataRetention()
+                                        Diagnostics.refreshDataRetention()
                                     }
                                 }
                             }
@@ -6079,7 +6079,7 @@ Item {
                                          || Number(page.retentionSummary.cachedSmsMessages || 0) > 0
                                          || Number(page.retentionSummary.messageAttachmentBytes || 0) > 0
                                 text: qsTr("Clear")
-                                onClicked: AppController.clearMessageCache()
+                                onClicked: Diagnostics.clearMessageCache()
                             }
                         }
                         Divider { width: parent.width }
@@ -6111,7 +6111,7 @@ Item {
                                     size: "sm"
                                     visible: Number(page.retentionSummary.photoThumbFiles || 0) > 0
                                     text: qsTr("Clear")
-                                    onClicked: AppController.clearPhotoThumbnails()
+                                    onClicked: Diagnostics.clearPhotoThumbnails()
                                 }
                             }
 
@@ -6151,7 +6151,7 @@ Item {
                                     onClicked: clearOneSheet.load().ask(
                                         qsTr("Clear transfer history?"),
                                         qsTr("Deletes the list of past transfers. The files stay where they were saved."),
-                                        () => AppController.clearReceivedFileHistory())
+                                        () => Diagnostics.clearReceivedFileHistory())
                                 }
                             }
                         }
@@ -6216,7 +6216,7 @@ Item {
                                 variant: "tonal"
                                 size: "sm"
                                 text: qsTr("Check")
-                                onClicked: AppController.runDoctor()
+                                onClicked: Diagnostics.runDoctor()
                             }
                         }
                         Divider { width: parent.width }
@@ -6255,7 +6255,7 @@ Item {
                         ListRow {
                             id: bluetoothLinkRow
                             objectName: "bluetoothLinkRow"
-                            readonly property string status: Preferences.bluetoothLink ? AppController.bluetoothLinkStatus : "off"
+                            readonly property string status: Preferences.bluetoothLink ? Diagnostics.bluetoothLinkStatus : "off"
                             readonly property bool canFix: status === "bt_off" || status === "not_paired"
                             width: parent.width
                             readonly property bool platformExcluded: page.onMac
@@ -6283,9 +6283,9 @@ Item {
                                     text: bluetoothLinkRow.status === "bt_off" ? qsTr("Turn on Bluetooth") : qsTr("Pair over Bluetooth")
                                     onClicked: {
                                         if (bluetoothLinkRow.status === "bt_off")
-                                            AppController.turnOnBluetoothLink()
+                                            Diagnostics.turnOnBluetoothLink()
                                         else
-                                            AppController.pairOverBluetooth()
+                                            Diagnostics.pairOverBluetooth()
                                     }
                                 }
                                 Toggle {
@@ -6296,7 +6296,7 @@ Item {
                                     onToggled: function(v) {
                                         Preferences.bluetoothLink = v
                                         if (v)
-                                            AppController.turnOnBluetoothLink()
+                                            Diagnostics.turnOnBluetoothLink()
                                     }
                                 }
                                 // Back from Bluetooth settings: the phone may be paired now.
@@ -6305,7 +6305,7 @@ Item {
                                     enabled: Preferences.bluetoothLink && bluetoothLinkRow.visible
                                     function onStateChanged() {
                                         if (Qt.application.state === Qt.ApplicationActive)
-                                            AppController.recheckBluetoothLink()
+                                            Diagnostics.recheckBluetoothLink()
                                     }
                                 }
                             }
@@ -6324,7 +6324,7 @@ Item {
                                 text: Preferences.networkInterface || qsTr("System default")
                                 onClicked: {
                                     const sheet = networkInterfaceSheet.load()
-                                    sheet.options = JSON.parse(AppController.networkInterfaces())
+                                    sheet.options = JSON.parse(Diagnostics.networkInterfaces())
                                     sheet.failed = false
                                     sheet.open()
                                 }
@@ -6655,7 +6655,7 @@ Item {
                                 size: "sm"
                                 iconPath: Icons.folder
                                 text: qsTr("Open logs")
-                                onClicked: Qt.openUrlExternally(AppController.logsUrl())
+                                onClicked: Qt.openUrlExternally(Diagnostics.logsUrl())
                             }
                         }
                     }
@@ -7496,7 +7496,7 @@ Item {
                                 sheet.close()
                             return
                         }
-                        const result = AppController.selectRelayInterface(modelData.name)
+                        const result = Diagnostics.selectRelayInterface(modelData.name)
                         if (result === "failed") {
                                 sheet.failed = true
                             return
@@ -7830,7 +7830,7 @@ Item {
             refresh()
             open()
         }
-        function refresh() { text = AppController.readLog(logFilter.text) }
+        function refresh() { text = Diagnostics.readLog(logFilter.text) }
 
         // New lines come in while it's open.
         Timer {
@@ -7930,7 +7930,7 @@ Item {
                     variant: "text"
                     iconPath: Icons.folder
                     text: qsTr("Open folder")
-                    onClicked: Qt.openUrlExternally(AppController.logsUrl())
+                    onClicked: Qt.openUrlExternally(Diagnostics.logsUrl())
                 }
                 Button {
                     variant: "tonal"
@@ -8153,7 +8153,7 @@ Item {
                     iconPath: Icons.trash
                     text: qsTr("Clear everything")
                     onClicked: {
-                        AppController.clearEverything()
+                        Diagnostics.clearEverything()
                             sheet.close()
                         }
                     }

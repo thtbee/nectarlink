@@ -1057,7 +1057,7 @@ Item {
 
         // Clearing clipboard history in Storage keeps pinned clips (#1303).
         function test_clearing_clipboard_history_keeps_pinned_clips() {
-            AppController.dataRetentionSummary = JSON.stringify({ clipboardItems: 3 })
+            Diagnostics.dataRetentionSummary = JSON.stringify({ clipboardItems: 3 })
             AppController.shelfCalls = []
             const page = make()
             page.showSection("storage")
@@ -1075,7 +1075,7 @@ Item {
             verify(sheet.detail.indexOf("Pinned clips") >= 0, "it says pinned clips stay")
             firstIn(sheet, (it) => it.text === "Clear" && typeof it.clicked === "function").clicked()
             compare(AppController.shelfCalls.map(call => call.name), ["clearUnpinned"])
-            AppController.dataRetentionSummary = "{}"
+            Diagnostics.dataRetentionSummary = "{}"
             AppController.shelfCalls = []
         }
 
@@ -1144,35 +1144,35 @@ Item {
             verify(row && fix)
             // The section may be off screen: the button shows while the row can fix something.
             Preferences.bluetoothLink = false
-            AppController.bluetoothLinkStatus = "waiting"
+            Diagnostics.bluetoothLinkStatus = "waiting"
             compare(row.reason, "", "off says nothing more")
             verify(!row.canFix)
 
             Preferences.bluetoothLink = true
-            AppController.bluetoothLinkStatus = "not_paired"
+            Diagnostics.bluetoothLinkStatus = "not_paired"
             verify(row.canFix)
             compare(fix.text, "Pair over Bluetooth")
             verify(!row.reasonMuted, "what's missing reads as a warning")
-            const pairs = AppController.pairOverBluetoothCalls
+            const pairs = Diagnostics.pairOverBluetoothCalls
             fix.clicked()
-            compare(AppController.pairOverBluetoothCalls, pairs + 1)
+            compare(Diagnostics.pairOverBluetoothCalls, pairs + 1)
 
-            AppController.bluetoothLinkStatus = "bt_off"
+            Diagnostics.bluetoothLinkStatus = "bt_off"
             compare(fix.text, "Turn on Bluetooth")
-            const turns = AppController.turnOnBluetoothLinkCalls
+            const turns = Diagnostics.turnOnBluetoothLinkCalls
             fix.clicked()
-            compare(AppController.turnOnBluetoothLinkCalls, turns + 1)
+            compare(Diagnostics.turnOnBluetoothLinkCalls, turns + 1)
 
-            AppController.bluetoothLinkStatus = "waiting"
+            Diagnostics.bluetoothLinkStatus = "waiting"
             compare(row.reason, "Waiting for the phone")
             verify(row.reasonMuted)
             verify(!row.canFix)
-            AppController.bluetoothLinkStatus = "connected"
+            Diagnostics.bluetoothLinkStatus = "connected"
             compare(row.reason, "Connected over Bluetooth")
             verify(!row.canFix)
 
             Preferences.bluetoothLink = false
-            AppController.bluetoothLinkStatus = ""
+            Diagnostics.bluetoothLinkStatus = ""
         }
 
         function test_links_open_their_section_and_row() {

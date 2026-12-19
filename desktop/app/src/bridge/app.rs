@@ -61,26 +61,6 @@ pub mod qobject {
         #[qproperty(QString, ringing_from)]
         #[qproperty(QStringList, ringing_devices)]
         #[qproperty(QString, version)]
-        /// The Connection Doctor's findings, as JSON: [{ id, outcome:
-        /// "ok" | "warn" | "fail", title, detail, fix? }].
-        #[qproperty(QString, doctor_checks)]
-        /// Checking, or fixing.
-        #[qproperty(bool, doctor_busy)]
-        /// The Doctor's link test results, as JSON: [{ title, detail, ok }],
-        /// one per connected device; "" before a test.
-        #[qproperty(QString, link_test_results)]
-        /// A link test is running.
-        #[qproperty(bool, link_test_busy)]
-        #[qproperty(QString, relay_probes)]
-        #[qproperty(bool, relay_check_busy)]
-        /// What this PC's Bluetooth can do for its beacon (#862): "ready",
-        /// "broadcasting", "no_adapter", "bt_off", "cant_advertise", or ""
-        /// before it's known.
-        #[qproperty(QString, pc_beacon)]
-        /// Where the Bluetooth link stands (#313): "off", "no_adapter",
-        /// "bt_off", "not_paired", "ready", "waiting", "connected", or ""
-        /// before it's known.
-        #[qproperty(QString, bluetooth_link_status)]
         /// Device ID and name of a phone asking to control this PC for the
         /// first time while `remote_input` is off ("" when none).
         #[qproperty(QString, remote_prompt_device_id)]
@@ -103,10 +83,6 @@ pub mod qobject {
         #[qproperty(bool, laser_active)]
         #[qproperty(f32, laser_x)]
         #[qproperty(f32, laser_y)]
-        /// Primary physical adapter used for Wake-on-LAN ("" when none).
-        #[qproperty(QString, wake_adapter)]
-        /// `"enabled"`, `"disabled"`, `"unknown"`, or `"none"`.
-        #[qproperty(QString, wake_state)]
         /// Running under the Niri compositor, where an idle Island still takes clicks.
         #[qproperty(bool, on_niri)]
         /// Running on Wayland with wlr-layer-shell support compiled in, plugin
@@ -145,8 +121,6 @@ pub mod qobject {
         /// Command Palette state and latest open latency measurement.
         #[qproperty(bool, command_palette_open)]
         #[qproperty(f64, command_palette_open_ms)]
-        /// Local storage and retention counts/sizes for Settings → Data & storage, as JSON.
-        #[qproperty(QString, data_retention_summary)]
         /// LocalSend LAN sharing state and discovered peers (`[{ id, alias, deviceModel, deviceType, fingerprint, ip, port, protocol }]`).
         #[qproperty(bool, localsend_enabled)]
         #[qproperty(bool, localsend_receiving)]
@@ -393,19 +367,6 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "askProximityOnPhone"]
         fn ask_proximity_on_phone(self: &AppController, device_id: &QString);
-        /// The Bluetooth link was turned on, or "Turn on Bluetooth": turns
-        /// this PC's Bluetooth on if it's off, and looks for phones now.
-        #[qinvokable]
-        #[cxx_name = "turnOnBluetoothLink"]
-        fn turn_on_bluetooth_link(self: &AppController);
-        /// "Pair over Bluetooth": opens the system's Bluetooth settings.
-        #[qinvokable]
-        #[cxx_name = "pairOverBluetooth"]
-        fn pair_over_bluetooth(self: &AppController);
-        /// Settings is back in front: the Bluetooth link looks again.
-        #[qinvokable]
-        #[cxx_name = "recheckBluetoothLink"]
-        fn recheck_bluetooth_link(self: &AppController);
         /// Shows phone `device_id`'s signal while Settings is open ("At the
         /// desk"); "" stops.
         #[qinvokable]
@@ -615,27 +576,6 @@ pub mod qobject {
         #[qinvokable]
         fn file_picker_shown(self: &AppController, what: &QString, outcome: &QString);
 
-        /// Opens the Connection Doctor and checks the connection.
-        #[qinvokable]
-        fn run_doctor(self: Pin<&mut AppController>);
-        /// Runs one of the Doctor's fixes ("firewall", "network-settings",
-        /// "reconnect"), then checks again.
-        #[qinvokable]
-        fn doctor_fix(self: Pin<&mut AppController>, fix: &QString);
-        /// Measures the round trip and speed to each connected device (#726);
-        /// the results land in `link_test_results`.
-        #[qinvokable]
-        fn test_connection(self: Pin<&mut AppController>);
-
-        /// The folder with the app's logs, as a file URL.
-        #[qinvokable]
-        fn logs_url(self: &AppController) -> QString;
-
-        /// The end of the app's log, for the log viewer: the lines holding `filter`.
-        #[qinvokable]
-        #[cxx_name = "readLog"]
-        fn read_log(self: &AppController, filter: &QString) -> QString;
-
         /// Opens a paired phone's storage sync root in File Explorer.
         #[qinvokable]
         fn open_phone_storage(self: &AppController, device: &QString);
@@ -661,34 +601,6 @@ pub mod qobject {
         #[qinvokable]
         fn trim_working_set(self: &AppController);
 
-        /// Recomputes `data_retention_summary` from local stores and disk caches.
-        #[qinvokable]
-        fn refresh_data_retention(self: Pin<&mut AppController>);
-        #[qinvokable]
-        fn relay_snapshot(self: &AppController) -> QString;
-        #[qinvokable]
-        fn edit_relay(self: &AppController, url: &QString, action: &QString) -> QString;
-        #[qinvokable]
-        fn check_relays(self: Pin<&mut AppController>);
-        #[qinvokable]
-        fn network_interfaces(self: &AppController) -> QString;
-        #[qinvokable]
-        fn select_relay_interface(self: Pin<&mut AppController>, name: &QString) -> QString;
-        /// Clears local notification history (in-memory, on-disk JSON, and cached notification images).
-        #[qinvokable]
-        fn clear_notification_history(self: Pin<&mut AppController>);
-        /// Clears cached SMS/MMS threads, chat threads/messages, and downloaded attachment files.
-        #[qinvokable]
-        fn clear_message_cache(self: Pin<&mut AppController>);
-        /// Clears cached photo thumbnails and viewer files on disk (without touching phone photos).
-        #[qinvokable]
-        fn clear_photo_thumbnails(self: Pin<&mut AppController>);
-        /// Clears received file transfer history records (without deleting saved files in Downloads).
-        #[qinvokable]
-        fn clear_received_file_history(self: Pin<&mut AppController>);
-        /// Clears all local histories and caches across all 6 categories while keeping paired devices and settings intact.
-        #[qinvokable]
-        fn clear_everything(self: Pin<&mut AppController>);
         /// Copies plain text to the Windows clipboard and shows a confirmation toast.
         #[qinvokable]
         fn copy_text(self: &AppController, text: &QString);
@@ -765,9 +677,6 @@ pub mod qobject {
         /// A click outside NectarLink while the Island's card is open (macOS).
         #[qsignal]
         fn island_panel_dismissed(self: Pin<&mut AppController>);
-        /// Show the Connection Doctor.
-        #[qsignal]
-        fn doctor_requested(self: Pin<&mut AppController>);
         /// Show Share by QR code (#1229).
         #[qsignal]
         fn web_share_requested(self: Pin<&mut AppController>);
@@ -809,12 +718,6 @@ pub struct AppControllerRust {
     ringing_from: QString,
     ringing_devices: QStringList,
     version: QString,
-    doctor_checks: QString,
-    doctor_busy: bool,
-    link_test_results: QString,
-    link_test_busy: bool,
-    pc_beacon: QString,
-    bluetooth_link_status: QString,
     remote_prompt_device_id: QString,
     remote_prompt_device_name: QString,
     pc_mirror_prompt_device_id: QString,
@@ -828,8 +731,6 @@ pub struct AppControllerRust {
     laser_active: bool,
     laser_x: f32,
     laser_y: f32,
-    wake_adapter: QString,
-    wake_state: QString,
     on_niri: bool,
     layer_shell_supported: bool,
     current_page: QString,
@@ -849,12 +750,6 @@ pub struct AppControllerRust {
     continuity_paste_prompt_body: QString,
     command_palette_open: bool,
     command_palette_open_ms: f64,
-    data_retention_summary: QString,
-    retention_refresh: RetentionRefresh,
-    relay_probes: QString,
-    relay_check_busy: bool,
-    relay_check_generation: u64,
-    relay_check_task: Option<tokio::task::AbortHandle>,
     localsend_enabled: bool,
     localsend_receiving: bool,
     localsend_peers_json: QString,
@@ -899,6 +794,8 @@ pub struct AppControllerRust {
 static CONTROLLER: OnceLock<Mutex<Option<CxxQtThread<qobject::AppController>>>> = OnceLock::new();
 static SHELF_OPEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static QUIT_REQUESTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The main window shows Settings (`current_page`), for what only runs then.
+static SETTINGS_SHOWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 #[derive(Debug, Clone)]
 enum ToastAction {
@@ -937,6 +834,11 @@ fn set_last_toast_action(action: Option<ToastAction>) {
     *LAST_TOAST_ACTION.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner()) = action;
 }
 
+/// Whether the main window shows Settings now (any thread).
+pub(crate) fn settings_page_shown() -> bool {
+    SETTINGS_SHOWN.load(Ordering::Relaxed)
+}
+
 /// Whether the slide-out Shelf panel is currently open.
 pub fn is_shelf_open() -> bool {
     SHELF_OPEN.load(Ordering::Relaxed)
@@ -946,38 +848,6 @@ pub fn is_shelf_open() -> bool {
 pub fn toggle_shelf_from_anywhere() {
     if let Some(qt) = controller() {
         let _ = qt.queue(|object| object.toggle_shelf());
-    }
-}
-
-/// Runs a Doctor fix (if any), then the checks, off the UI thread; the
-/// findings land in `doctor_checks`.
-fn diagnose_in_background(mut object: Pin<&mut qobject::AppController>, fix: Option<String>) {
-    if object.doctor_busy {
-        return;
-    }
-    object.as_mut().set_doctor_busy(true);
-    let qt = object.qt_thread();
-    let spawned = std::thread::Builder::new().name("doctor".into()).spawn(move || {
-        if let Some(fix) = fix {
-            crate::doctor::fix(&fix);
-            // A reconnect needs a moment to show.
-            if fix == "reconnect" {
-                std::thread::sleep(std::time::Duration::from_secs(3));
-            }
-        }
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_secs() as i64);
-        let checks = std::panic::catch_unwind(|| crate::doctor::diagnose(&crate::doctor::gather(), now))
-            .unwrap_or_default();
-        let json = serde_json::to_string(&checks).unwrap_or_else(|_| "[]".into());
-        let _ = qt.queue(move |mut object| {
-            object.as_mut().set_doctor_checks(QString::from(&json));
-            object.set_doctor_busy(false);
-        });
-    });
-    if spawned.is_err() {
-        object.set_doctor_busy(false);
     }
 }
 
@@ -1305,47 +1175,6 @@ pub(crate) fn describe_for(device: DeviceId, error: &Error) -> String {
     }
 }
 
-#[derive(Default)]
-struct RetentionRefresh {
-    scheduled: bool,
-    running: bool,
-    pending: bool,
-}
-
-impl RetentionRefresh {
-    fn schedule(&mut self) -> bool {
-        !std::mem::replace(&mut self.scheduled, true)
-    }
-
-    fn start(&mut self) -> bool {
-        self.pending = self.running;
-        self.running = true;
-        !self.pending
-    }
-
-    fn finish(&mut self) -> bool {
-        self.running = false;
-        std::mem::take(&mut self.pending)
-    }
-}
-
-fn spawn_data_retention_refresh(qt: CxxQtThread<qobject::AppController>) {
-    core_host::spawn(async move {
-        let summary = tokio::task::spawn_blocking(compute_data_retention_json).await;
-        let _ = qt.queue(move |mut object| {
-            if let Ok(summary) = summary {
-                let q = QString::from(&summary);
-                if *object.data_retention_summary() != q {
-                    object.as_mut().set_data_retention_summary(q);
-                }
-            }
-            if object.as_mut().rust_mut().retention_refresh.finish() {
-                object.refresh_data_retention();
-            }
-        });
-    });
-}
-
 fn layer_shell_available() -> bool {
     #[cfg(all(target_os = "linux", linux_layer_shell))]
     {
@@ -1364,6 +1193,13 @@ impl cxx_qt::Initialize for qobject::AppController {
         self.as_mut().set_layer_shell_supported(layer_shell_available());
         self.as_mut().set_notifications_paused(crate::notifications::paused());
         self.as_mut().set_current_page(QString::from("home"));
+        // Diagnostics refreshes Storage and privacy only while Settings shows.
+        self.as_mut()
+            .connect_current_page_changed(
+                |c| SETTINGS_SHOWN.store(String::from(&c.current_page) == "settings", Ordering::Relaxed),
+                cxx_qt::ConnectionType::DirectConnection,
+            )
+            .release();
         // Queued: Rust also changes the selection, from inside refresh.
         self.as_mut()
             .connect_current_device_changed(
@@ -1373,7 +1209,6 @@ impl cxx_qt::Initialize for qobject::AppController {
             .release();
         self.as_mut().refresh_clipboard_history_policy();
         self.as_mut().set_timeline_preview(QString::from(&super::timeline::preview_json()));
-        self.as_mut().set_data_retention_summary(QString::default());
         self.as_mut().set_localsend_peers_json(QString::from("[]"));
         self.as_mut().set_shelf_items(QString::default());
         self.as_mut().refresh_localsend_state();
@@ -1445,33 +1280,6 @@ impl cxx_qt::Initialize for qobject::AppController {
         super::subscribe(qt.clone(), Changes::CONTINUITY, Self::refresh_continuity);
         super::subscribe(qt.clone(), Changes::PALETTE, Self::refresh_palette);
         super::subscribe(qt.clone(), Changes::LOCALSEND | Changes::STATUS, Self::refresh_localsend_state);
-        // Listen to retention-affecting changes, but only refresh while Settings is
-        // open (SettingsPage refreshes on demand when opened).
-        super::subscribe(
-            qt.clone(),
-            Changes::DATA_RETENTION
-                | Changes::CLIPBOARD
-                | Changes::TIMELINE
-                | Changes::HISTORY
-                | Changes::MESSAGES
-                | Changes::PHOTOS,
-            |mut object| {
-                if String::from(&object.current_page) == "settings"
-                    && object.as_mut().rust_mut().retention_refresh.schedule()
-                {
-                    let qt = object.qt_thread();
-                    core_host::spawn(async move {
-                        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
-                        let _ = qt.queue(|mut object| {
-                            object.as_mut().rust_mut().retention_refresh.scheduled = false;
-                            if String::from(&object.current_page) == "settings" {
-                                object.refresh_data_retention();
-                            }
-                        });
-                    });
-                }
-            },
-        );
 
         let labels = tray::MenuLabels {
             open: tr!("App", "Open NectarLink"),
@@ -2131,10 +1939,6 @@ impl qobject::AppController {
 
     fn refresh(mut self: Pin<&mut Self>) {
         let hub = &core_host::host().hub;
-        let pc_beacon = hub.read(|s| s.own_beacon.map_or("", |b| b.as_str()));
-        self.as_mut().set_pc_beacon(QString::from(pc_beacon));
-        let bluetooth_link = hub.read(|s| s.bluetooth_link.map_or("", |b| b.as_str()));
-        self.as_mut().set_bluetooth_link_status(QString::from(bluetooth_link));
         let current_idx = *self.current_device();
         let (
             status,
@@ -2151,8 +1955,6 @@ impl qobject::AppController {
             pc_audio_prompt,
             pc_mirror_peer_name,
             laser,
-            wake_adapter,
-            wake_state,
             waiting_count,
         ) = hub.read(|s| {
             let ringing =
@@ -2179,8 +1981,6 @@ impl qobject::AppController {
                 .and_then(|i| s.devices.get(i))
                 .is_some_and(|d| matches!(d.link, LinkState::Online { .. }));
             let battery = tray_battery(&connected);
-            let wake_adapter = s.wake.primary().map(|a| a.label.clone()).unwrap_or_default();
-            let wake_state = s.wake.state_str();
             let waiting_count = waiting_in_queue(s);
             (
                 s.core_status(),
@@ -2197,8 +1997,6 @@ impl qobject::AppController {
                 pc_audio_prompt,
                 pc_mirror_peer_name,
                 s.laser,
-                wake_adapter,
-                wake_state,
                 waiting_count,
             )
         });
@@ -2248,8 +2046,6 @@ impl qobject::AppController {
         self.as_mut().set_pc_mirror_device_name(QString::from(&pc_mirror_peer_name.unwrap_or_default()));
         self.as_mut().set_pc_mirror_camera(crate::pc_mirror::is_camera_active());
         self.as_mut().apply_laser(laser);
-        self.as_mut().set_wake_adapter(QString::from(&wake_adapter));
-        self.as_mut().set_wake_state(QString::from(wake_state));
         // Truncation is fine: QML only compares revisions for equality.
         self.as_mut().set_caps_revision(caps_version as i32);
         self.as_mut().set_phone_toggles_revision(toggles_version as i32);
@@ -2542,9 +2338,7 @@ impl qobject::AppController {
                 self.as_mut().activate_requested();
                 self.handoff_file_picker_requested();
             }
-            PaletteUiAction::OpenDoctor => {
-                self.run_doctor();
-            }
+            PaletteUiAction::OpenDoctor => super::diagnostics::run_doctor(),
             PaletteUiAction::OpenWebShare => {
                 self.as_mut().activate_requested();
                 self.web_share_requested();
@@ -2570,18 +2364,6 @@ impl qobject::AppController {
     pub fn can_ask_proximity_on_phone(&self, device_id: &QString) -> bool {
         let Ok(device) = String::from(device_id).parse::<DeviceId>() else { return false };
         core_host::node().is_some_and(|node| node.can_ask_proximity_on_phone(device))
-    }
-
-    pub fn turn_on_bluetooth_link(&self) {
-        crate::bluetooth_link::turn_on();
-    }
-
-    pub fn pair_over_bluetooth(&self) {
-        crate::bluetooth_link::pair();
-    }
-
-    pub fn recheck_bluetooth_link(&self) {
-        crate::bluetooth_link::poke();
     }
 
     pub fn ask_proximity_on_phone(&self, device_id: &QString) {
@@ -3102,59 +2884,6 @@ impl qobject::AppController {
         });
     }
 
-    pub fn run_doctor(mut self: Pin<&mut Self>) {
-        self.as_mut().doctor_requested();
-        // A test from an earlier visit says nothing about now.
-        if !*self.link_test_busy() {
-            self.as_mut().set_link_test_results(QString::default());
-        }
-        diagnose_in_background(self, None);
-    }
-
-    pub fn doctor_fix(self: Pin<&mut Self>, fix: &QString) {
-        diagnose_in_background(self, Some(String::from(fix)));
-    }
-
-    pub fn test_connection(mut self: Pin<&mut Self>) {
-        if *self.link_test_busy() {
-            return;
-        }
-        let Some(node) = core_host::node() else { return };
-        let devices: Vec<(DeviceId, String)> = core_host::host().hub.read(|s| {
-            s.devices
-                .iter()
-                .filter(|d| matches!(d.link, LinkState::Online { .. }))
-                .map(|d| (d.id, d.info.name.clone()))
-                .collect()
-        });
-        self.as_mut().set_link_test_busy(true);
-        let qt = self.qt_thread();
-        core_host::spawn(async move {
-            let mut rows = Vec::with_capacity(devices.len().max(1));
-            // One device at a time: each test fills the link for a moment.
-            for (id, name) in &devices {
-                rows.push(crate::doctor::link_test_row(name, &node.link_test(*id, false).await));
-            }
-            if rows.is_empty() {
-                rows.push(crate::doctor::no_device_to_test());
-            }
-            let json = serde_json::to_string(&rows).unwrap_or_else(|_| "[]".into());
-            let _ = qt.queue(move |mut object| {
-                object.as_mut().set_link_test_results(QString::from(&json));
-                object.set_link_test_busy(false);
-            });
-        });
-    }
-
-    pub fn read_log(&self, filter: &QString) -> QString {
-        QString::from(&crate::logging::tail(&String::from(filter)))
-    }
-
-    pub fn logs_url(&self) -> QString {
-        let dir = crate::logging::logs_dir(&core_host::host().data_dir);
-        QString::from(&crate::icons::file_url(&dir))
-    }
-
     pub fn open_phone_storage(&self, device: &QString) {
         let Some(id) = super::parse_device(device) else { return };
         if let Err(e) = crate::storage::open_in_explorer(id) {
@@ -3190,165 +2919,6 @@ impl qobject::AppController {
         crate::messages::release_idle_resources();
         crate::calls::release_idle_resources();
         super::native::ffi::trim_memory_caches();
-    }
-
-    pub fn refresh_data_retention(mut self: Pin<&mut Self>) {
-        if self.as_mut().rust_mut().retention_refresh.start() {
-            spawn_data_retention_refresh(self.qt_thread());
-        }
-    }
-
-    pub fn relay_snapshot(&self) -> QString {
-        let json = core_host::node().and_then(|node| serde_json::to_string(&node.relay_snapshot()).ok());
-        QString::from(json.as_deref().unwrap_or("null"))
-    }
-
-    pub fn edit_relay(&self, url: &QString, action: &QString) -> QString {
-        use nectarlink_core::relays::{RelayEdit, RelayEditError};
-        let Some(node) = core_host::node() else {
-            return QString::from("unavailable");
-        };
-        let action = match action.to_string().as_str() {
-            "add" => RelayEdit::Add,
-            "enable" => RelayEdit::Enable,
-            "disable" => RelayEdit::Disable,
-            "remove" => RelayEdit::Remove,
-            _ => return QString::from("failed"),
-        };
-        match node.edit_relay(&url.to_string(), action) {
-            Ok(()) => QString::default(),
-            Err(RelayEditError::InvalidAddress) => QString::from("invalid"),
-            Err(RelayEditError::Duplicate) => QString::from("duplicate"),
-            Err(RelayEditError::Limit) => QString::from("limit"),
-            Err(err) => {
-                tracing::warn!(%err, "can't save relay settings");
-                QString::from("failed")
-            }
-        }
-    }
-
-    pub fn network_interfaces(&self) -> QString {
-        #[cfg(target_os = "linux")]
-        {
-            let interfaces = nectarlink_core::direct_network::network_interfaces();
-            let json = serde_json::to_string(&interfaces).ok();
-            QString::from(json.as_deref().unwrap_or("[]"))
-        }
-        #[cfg(not(target_os = "linux"))]
-        QString::from("[]")
-    }
-
-    pub fn select_relay_interface(self: Pin<&mut Self>, name: &QString) -> QString {
-        #[cfg(target_os = "linux")]
-        {
-            let Some(node) = core_host::node() else { return QString::from("failed") };
-            match node.set_relay_interface(&name.to_string()) {
-                Ok(true) => {
-                    self.start_relay_check(node);
-                    QString::from("applied")
-                }
-                Ok(false) => QString::from("restart"),
-                Err(error) => {
-                    tracing::warn!(%error, "could not select relay network interface");
-                    QString::from("failed")
-                }
-            }
-        }
-        #[cfg(not(target_os = "linux"))]
-        {
-            let _ = (self, name);
-            QString::from("failed")
-        }
-    }
-
-    pub fn check_relays(self: Pin<&mut Self>) {
-        if *self.relay_check_busy() {
-            return;
-        }
-        let Some(node) = core_host::node() else { return };
-        self.start_relay_check(node);
-    }
-
-    fn start_relay_check(mut self: Pin<&mut Self>, node: nectarlink_core::Node) {
-        if let Some(task) = self.as_mut().rust_mut().relay_check_task.take() {
-            task.abort();
-        }
-        let generation = self.rust().relay_check_generation.wrapping_add(1);
-        self.as_mut().rust_mut().relay_check_generation = generation;
-        self.as_mut().set_relay_probes(QString::default());
-        self.as_mut().set_relay_check_busy(true);
-        let qt = self.qt_thread();
-        let task = core_host::host().runtime.spawn(async move {
-            let results = serde_json::to_string(&node.check_relays().await).unwrap_or_default();
-            let _ = qt.queue(move |mut object| {
-                if object.rust().relay_check_generation != generation {
-                    return;
-                }
-                object.as_mut().set_relay_probes(QString::from(&results));
-                object.as_mut().set_relay_check_busy(false);
-            });
-        });
-        self.as_mut().rust_mut().relay_check_task = Some(task.abort_handle());
-    }
-
-    pub fn clear_notification_history(self: Pin<&mut Self>) {
-        core_host::host().hub.update(|s| s.clear_notification_history() | Changes::DATA_RETENTION);
-        crate::notification_store::clear_disk();
-        self.refresh_data_retention();
-    }
-
-    pub fn clear_message_cache(self: Pin<&mut Self>) {
-        if let Some(Err(e)) = core_host::node().map(|node| node.clear_message_cache()) {
-            tracing::warn!(error = %e, "can't clear the message cache");
-            show_message(tr!("App", "Some messages couldn't be cleared. Try again."));
-        }
-        crate::messages::clear_cache();
-        core_host::host().hub.changed(Changes::DATA_RETENTION);
-        self.refresh_data_retention();
-    }
-
-    pub fn clear_photo_thumbnails(self: Pin<&mut Self>) {
-        crate::photos::clear_cache();
-        core_host::host().hub.changed(Changes::DATA_RETENTION);
-        self.refresh_data_retention();
-    }
-
-    pub fn clear_received_file_history(self: Pin<&mut Self>) {
-        if let Some(Err(e)) = core_host::node().map(|node| node.clear_received_file_history()) {
-            tracing::warn!(error = %e, "can't clear the received file history");
-            show_message(tr!("App", "The received file history couldn't be cleared. Try again."));
-        }
-        core_host::host()
-            .hub
-            .update(|s| s.clear_transfer_history() | Changes::TIMELINE | Changes::DATA_RETENTION);
-        self.refresh_data_retention();
-    }
-
-    pub fn clear_everything(mut self: Pin<&mut Self>) {
-        let failed = match core_host::node().map(|node| node.clear_all_local_data()) {
-            Some(Err(e)) => {
-                tracing::warn!(error = %e, "can't clear local data");
-                true
-            }
-            _ => false,
-        };
-        crate::clipboard::clear_history();
-        core_host::host().hub.update(|s| {
-            s.clear_notification_history()
-                | s.clear_transfer_history()
-                | Changes::CLIPBOARD
-                | Changes::TIMELINE
-                | Changes::DATA_RETENTION
-        });
-        crate::notification_store::clear_disk();
-        crate::messages::clear_cache();
-        crate::photos::clear_cache();
-        self.as_mut().refresh_data_retention();
-        if failed {
-            show_message(tr!("App", "Some history couldn't be cleared. Try again."));
-        } else {
-            self.toast(QString::from(&tr!("App", "Cleared all local history and caches")));
-        }
     }
 
     /// Toggles the slide-out Shelf panel at the screen edge.
@@ -4857,53 +4427,6 @@ fn localsend_peers_json(peers: Vec<nectarlink_core::LocalSendPeer>) -> String {
     serde_json::Value::Array(entries).to_string()
 }
 
-fn compute_data_retention_json() -> String {
-    let counts = core_host::node().map(|n| n.data_retention_counts()).unwrap_or_default();
-    let (notification_history, notification_history_enabled, transfer_records) =
-        core_host::host().hub.read(|s| {
-            let finished = s.transfers.iter().filter(|t| t.transfer.state.is_finished()).count();
-            (s.history.len(), s.history_enabled, finished)
-        });
-    let notification_image_bytes = crate::notifications::cached_image_bytes();
-    data_retention_json(
-        &counts,
-        (notification_history, notification_history_enabled, notification_image_bytes),
-        transfer_records,
-        crate::messages::cache_stats(),
-        crate::photos::cache_stats(),
-    )
-}
-
-/// What Storage and privacy lists, as QML reads it: the core's counts, then
-/// notification history (count, on, image bytes), finished transfers, cached
-/// texts (threads, messages, attachment bytes) and photo thumbnails (files, bytes).
-fn data_retention_json(
-    counts: &nectarlink_core::DataRetentionCounts,
-    (notification_history, notification_history_enabled, notification_image_bytes): (usize, bool, u64),
-    transfer_records: usize,
-    (cached_sms_threads, cached_sms_messages, message_attachment_bytes): (usize, usize, u64),
-    (photo_thumb_files, photo_thumb_bytes): (usize, u64),
-) -> String {
-    serde_json::json!({
-        "clipboardItems": counts.clipboard_items,
-        "clipboardBytes": counts.clipboard_bytes,
-        "timelineItems": counts.timeline_items,
-        "timelineRetentionDays": counts.timeline_retention_days,
-        "notificationHistory": notification_history,
-        "notificationHistoryEnabled": notification_history_enabled,
-        "notificationImageBytes": notification_image_bytes,
-        "chatThreads": counts.chat_threads,
-        "chatMessages": counts.chat_messages,
-        "cachedSmsThreads": cached_sms_threads,
-        "cachedSmsMessages": cached_sms_messages,
-        "messageAttachmentBytes": message_attachment_bytes,
-        "photoThumbFiles": photo_thumb_files,
-        "photoThumbBytes": photo_thumb_bytes,
-        "receivedFileRecords": counts.received_file_records as usize + transfer_records,
-    })
-    .to_string()
-}
-
 impl Drop for AppControllerRust {
     fn drop(&mut self) {
         if let Some(cell) = CONTROLLER.get() {
@@ -5862,107 +5385,6 @@ mod tests {
     }
 
     #[test]
-    fn retention_bursts_schedule_one_walk_and_one_catch_up() {
-        let mut refresh = RetentionRefresh::default();
-        assert!(refresh.schedule());
-        assert!(refresh.start());
-        for _ in 0..100 {
-            assert!(!refresh.schedule());
-            assert!(!refresh.start());
-        }
-        assert!(refresh.finish());
-        assert!(refresh.start());
-        assert!(!refresh.finish());
-    }
-
-    // Settings' Storage and privacy reads AppController.dataRetentionSummary.
-    #[test]
-    fn data_retention_keeps_the_shape_qml_reads() {
-        let counts = nectarlink_core::DataRetentionCounts {
-            clipboard_items: 4,
-            clipboard_bytes: 2048,
-            timeline_items: 12,
-            timeline_retention_days: 30,
-            chat_threads: 2,
-            chat_messages: 9,
-            received_file_records: 5,
-        };
-        assert_eq!(
-            parse(&data_retention_json(&counts, (7, true, 4096), 3, (6, 120, 8192), (10, 65536))),
-            serde_json::json!({
-                "clipboardItems": 4,
-                "clipboardBytes": 2048,
-                "timelineItems": 12,
-                "timelineRetentionDays": 30,
-                "notificationHistory": 7,
-                "notificationHistoryEnabled": true,
-                "notificationImageBytes": 4096,
-                "chatThreads": 2,
-                "chatMessages": 9,
-                "cachedSmsThreads": 6,
-                "cachedSmsMessages": 120,
-                "messageAttachmentBytes": 8192,
-                "photoThumbFiles": 10,
-                "photoThumbBytes": 65536,
-                // The core's received files and the finished transfers here.
-                "receivedFileRecords": 8,
-            })
-        );
-    }
-
-    // The relay sheet reads AppController.relaySnapshot() and relayProbes,
-    // which are the core's types as serde writes them.
-    #[test]
-    fn relay_snapshot_and_probes_keep_the_shape_qml_reads() {
-        use nectarlink_core::relays::{
-            HomeRelay, RelayProbe, RelayRegion, RelayRoute, RelayServer, RelaySnapshot,
-        };
-        let url = "https://relay.example.net/";
-        let snapshot = RelaySnapshot {
-            servers: vec![RelayServer {
-                url: url.into(),
-                provider: "number 0".into(),
-                region: RelayRegion::Europe,
-                enabled: true,
-            }],
-            home: vec![HomeRelay { url: url.into(), connected: true, failed: false }],
-            routes: vec![RelayRoute { device: "Pixel 9".into(), url: url.into() }],
-        };
-        assert_eq!(
-            serde_json::to_value(&snapshot).unwrap(),
-            serde_json::json!({
-                "servers": [{ "url": url, "provider": "number 0", "region": "europe", "enabled": true }],
-                "home": [{ "url": url, "connected": true, "failed": false }],
-                "routes": [{ "device": "Pixel 9", "url": url }],
-            })
-        );
-        let regions = [
-            RelayRegion::NorthAmericaEast,
-            RelayRegion::NorthAmericaWest,
-            RelayRegion::Europe,
-            RelayRegion::AsiaPacific,
-            RelayRegion::Custom,
-        ]
-        .map(|r| serde_json::to_value(r).unwrap());
-        assert_eq!(
-            regions,
-            ["north_america_east", "north_america_west", "europe", "asia_pacific", "custom"]
-                .map(serde_json::Value::from)
-        );
-        let probes = vec![
-            RelayProbe { url: url.into(), rtt_ms: Some(42), timed_out: false },
-            RelayProbe { url: url.into(), rtt_ms: None, timed_out: true },
-        ];
-        assert_eq!(
-            serde_json::to_value(&probes).unwrap(),
-            serde_json::json!([
-                { "url": url, "rtt_ms": 42, "timed_out": false },
-                { "url": url, "rtt_ms": null, "timed_out": true },
-            ])
-        );
-    }
-
-    #[test]
     fn shelf_clip_image_extension_picks_jpg_for_jpeg_and_png_otherwise() {
         assert_eq!(shelf_clip_image_extension("image/jpeg"), "jpg");
         assert_eq!(shelf_clip_image_extension("IMAGE/JPEG; charset=binary"), "jpg");
@@ -6024,14 +5446,6 @@ mod tests {
         "ringingFrom: QString",
         "ringingDevices: QStringList",
         "version: QString",
-        "doctorChecks: QString",
-        "doctorBusy: bool",
-        "linkTestResults: QString",
-        "linkTestBusy: bool",
-        "relayProbes: QString",
-        "relayCheckBusy: bool",
-        "pcBeacon: QString",
-        "bluetoothLinkStatus: QString",
         "remotePromptDeviceId: QString",
         "remotePromptDeviceName: QString",
         "pcMirrorPromptDeviceId: QString",
@@ -6045,8 +5459,6 @@ mod tests {
         "laserActive: bool",
         "laserX: f32",
         "laserY: f32",
-        "wakeAdapter: QString",
-        "wakeState: QString",
         "onNiri: bool",
         "layerShellSupported: bool",
         "currentPage: QString",
@@ -6066,7 +5478,6 @@ mod tests {
         "continuityPastePromptBody: QString",
         "commandPaletteOpen: bool",
         "commandPaletteOpenMs: f64",
-        "dataRetentionSummary: QString",
         "localsendEnabled: bool",
         "localsendReceiving: bool",
         "localsendPeersJson: QString",
@@ -6096,8 +5507,8 @@ mod tests {
         // 93 before clipboardHistory and commandPaletteResults became the
         // ClipboardHistory and PaletteResults models, 91 before the split
         // (pins::BEFORE_SPLIT_PROPERTIES). Moved out since: Updater's 8,
-        // Appearance's 7.
-        assert_eq!(APP_CONTROLLER_PROPERTIES.len(), 76);
+        // Appearance's 7, Diagnostics' 11.
+        assert_eq!(APP_CONTROLLER_PROPERTIES.len(), 65);
         assert_eq!(sorted(members.properties), sorted(owned(APP_CONTROLLER_PROPERTIES)));
     }
 
@@ -6157,9 +5568,6 @@ mod tests {
             "toggleNotificationsPaused()",
             "canAskProximityOnPhone(&QString) -> bool",
             "askProximityOnPhone(&QString)",
-            "turnOnBluetoothLink()",
-            "pairOverBluetooth()",
-            "recheckBluetoothLink()",
             "setProximityCalibrating(&QString)",
             "unpair(&QString)",
             "setReconnect(&QString, bool)",
@@ -6210,11 +5618,6 @@ mod tests {
             "runCommandPalette(&QString)",
             "noteCommandPaletteShown()",
             "filePickerShown(&QString, &QString)",
-            "runDoctor()",
-            "doctorFix(&QString)",
-            "testConnection()",
-            "logsUrl() -> QString",
-            "readLog(&QString) -> QString",
             "openPhoneStorage(&QString)",
             "watchHomeSummary(&QString)",
             "watchBadges(&QString)",
@@ -6222,17 +5625,6 @@ mod tests {
             "setNotificationsOpen(bool)",
             "homeSummary(&QString) -> QString",
             "trimWorkingSet()",
-            "refreshDataRetention()",
-            "relaySnapshot() -> QString",
-            "editRelay(&QString, &QString) -> QString",
-            "checkRelays()",
-            "networkInterfaces() -> QString",
-            "selectRelayInterface(&QString) -> QString",
-            "clearNotificationHistory()",
-            "clearMessageCache()",
-            "clearPhotoThumbnails()",
-            "clearReceivedFileHistory()",
-            "clearEverything()",
             "copyText(&QString)",
             "setDockVisible(bool)",
             "openGuideDoc(&QString)",
@@ -6254,7 +5646,6 @@ mod tests {
             "quitAsked()",
             "islandPanelToggled()",
             "islandPanelDismissed()",
-            "doctorRequested()",
             "webShareRequested()",
             "filePickerRequested()",
             "handoffFilePickerRequested()",
@@ -6263,8 +5654,8 @@ mod tests {
             "islandShowRequested()",
         ];
         // 140 and 21 before the split. Moved out since: Updater's 5 and 1,
-        // Appearance's 1.
-        assert_eq!((invokables.len(), signals.len()), (134, 20));
+        // Appearance's 1, Diagnostics' 19 and 1.
+        assert_eq!((invokables.len(), signals.len()), (115, 19));
         assert_eq!(sorted(members.invokables), sorted(owned(&invokables)));
         assert_eq!(sorted(members.signals), sorted(owned(&signals)));
     }
@@ -6281,11 +5672,6 @@ mod tests {
             ("device_id", &c.device_id),
             ("ringing_from", &c.ringing_from),
             ("version", &c.version),
-            ("doctor_checks", &c.doctor_checks),
-            ("link_test_results", &c.link_test_results),
-            ("relay_probes", &c.relay_probes),
-            ("pc_beacon", &c.pc_beacon),
-            ("bluetooth_link_status", &c.bluetooth_link_status),
             ("remote_prompt_device_id", &c.remote_prompt_device_id),
             ("remote_prompt_device_name", &c.remote_prompt_device_name),
             ("pc_mirror_prompt_device_id", &c.pc_mirror_prompt_device_id),
@@ -6293,8 +5679,6 @@ mod tests {
             ("pc_audio_prompt_device_id", &c.pc_audio_prompt_device_id),
             ("pc_audio_prompt_device_name", &c.pc_audio_prompt_device_name),
             ("pc_mirror_device_name", &c.pc_mirror_device_name),
-            ("wake_adapter", &c.wake_adapter),
-            ("wake_state", &c.wake_state),
             ("current_page", &c.current_page),
             ("pending_dial", &c.pending_dial),
             ("clipboard_history_policy", &c.clipboard_history_policy),
@@ -6303,7 +5687,6 @@ mod tests {
             ("continuity_camera_status", &c.continuity_camera_status),
             ("continuity_paste_prompt_title", &c.continuity_paste_prompt_title),
             ("continuity_paste_prompt_body", &c.continuity_paste_prompt_body),
-            ("data_retention_summary", &c.data_retention_summary),
             ("localsend_peers_json", &c.localsend_peers_json),
             ("shelf_items", &c.shelf_items),
             ("edge_drop_phone_name", &c.edge_drop_phone_name),
@@ -6317,9 +5700,6 @@ mod tests {
         for (name, value) in [
             ("has_devices", c.has_devices),
             ("notifications_paused", c.notifications_paused),
-            ("doctor_busy", c.doctor_busy),
-            ("link_test_busy", c.link_test_busy),
-            ("relay_check_busy", c.relay_check_busy),
             ("pc_mirror_prompt_camera", c.pc_mirror_prompt_camera),
             ("pc_mirror_active", c.pc_mirror_active),
             ("pc_mirror_camera", c.pc_mirror_camera),
@@ -6391,7 +5771,6 @@ mod tests {
                 "notifications_paused",
                 "current_page",
                 "timeline_preview",
-                "data_retention_summary",
                 "localsend_peers_json",
                 "shelf_items",
             ]))
@@ -6399,60 +5778,11 @@ mod tests {
         for (name, value) in [
             ("version", r#"QString::from(env!("CARGO_PKG_VERSION"))"#),
             ("current_page", r#"QString::from("home")"#),
-            ("data_retention_summary", "QString::default()"),
             ("localsend_peers_json", r#"QString::from("[]")"#),
             ("shelf_items", "QString::default()"),
         ] {
             assert!(set.iter().any(|(n, v)| n == name && v == value), "{name} starts at {value}: {set:?}");
         }
-    }
-
-    // The Connection Doctor reads AppController.doctorChecks, which
-    // diagnose_in_background writes as serde writes the doctor's checks.
-    #[test]
-    fn doctor_checks_keep_the_shape_qml_reads() {
-        use crate::doctor::{Check, Outcome};
-        let _: fn(&crate::doctor::Facts, i64) -> Vec<Check> = crate::doctor::diagnose;
-        let check = |id: &str, outcome: Outcome, fix: Option<&'static str>| Check {
-            id: id.into(),
-            outcome,
-            title: "Title".into(),
-            detail: "Detail".into(),
-            fix,
-        };
-        let checks = [
-            check("a", Outcome::Fail, Some("firewall")),
-            check("b", Outcome::Warn, None),
-            check("c", Outcome::Ok, None),
-        ];
-        assert_eq!(
-            parse(&serde_json::to_string(&checks).unwrap()),
-            serde_json::json!([
-                { "id": "a", "outcome": "fail", "title": "Title", "detail": "Detail", "fix": "firewall" },
-                { "id": "b", "outcome": "warn", "title": "Title", "detail": "Detail" },
-                { "id": "c", "outcome": "ok", "title": "Title", "detail": "Detail" },
-            ])
-        );
-    }
-
-    // The Doctor's link test reads AppController.linkTestResults, which
-    // test_connection writes as serde writes the doctor's rows.
-    #[test]
-    fn link_test_results_keep_the_shape_qml_reads() {
-        use crate::doctor::LinkTestRow;
-        let _: fn(&str, &nectarlink_core::Result<nectarlink_core::LinkTest>) -> LinkTestRow =
-            crate::doctor::link_test_row;
-        let rows = [
-            LinkTestRow { title: "Pixel 9".into(), detail: "On this network".into(), ok: true },
-            crate::doctor::no_device_to_test(),
-        ];
-        assert_eq!(
-            parse(&serde_json::to_string(&rows).unwrap()),
-            serde_json::json!([
-                { "title": "Pixel 9", "detail": "On this network", "ok": true },
-                { "title": "No phone is connected", "detail": "Connect your phone, then test again.", "ok": false },
-            ])
-        );
     }
 
     // Settings and the Shelf read AppController.clipboardHistoryPolicy. It's

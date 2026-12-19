@@ -35,7 +35,7 @@ Item {
 
         function cleanup() {
             Appearance.reduceMotion = true
-            AppController.linkTestBusy = false
+            Diagnostics.linkTestBusy = false
             idleButton.busy = false
             doctor.close()
         }
@@ -67,13 +67,13 @@ Item {
             const button = findChild(doctor, "testConnection")
             verify(button)
             compare(findChild(button, "spinnerRing"), null, "no ring before a test")
-            AppController.linkTestBusy = true
+            Diagnostics.linkTestBusy = true
             tryVerify(() => findChild(button, "spinnerRing") !== null)
             const r = ring(button)
             verify(r.visible)
             const start = r.rotation
             tryVerify(() => r.rotation !== start, 2000, "the ring turns while the test runs")
-            AppController.linkTestBusy = false
+            Diagnostics.linkTestBusy = false
             tryVerify(() => findChild(button, "spinnerRing") === null, 2000, "and goes when it's done")
         }
 

@@ -222,13 +222,13 @@ ColumnLayout {
                 }
 
                 Button {
-                    text: AppController.doctorBusy ? "Checking..." : qsTranslate("WalkthroughPage", "Connection Doctor")
+                    text: Diagnostics.doctorBusy ? "Checking..." : qsTranslate("WalkthroughPage", "Connection Doctor")
                     iconPath: Icons.bolt
                     variant: "tonal"
                     size: "sm"
-                    enabled: !AppController.doctorBusy
+                    enabled: !Diagnostics.doctorBusy
                     Accessible.name: qsTranslate("WalkthroughPage", "Run firewall and network check")
-                    onClicked: AppController.runDoctor()
+                    onClicked: Diagnostics.runDoctor()
                 }
             }
         }

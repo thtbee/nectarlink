@@ -23,6 +23,8 @@ pub mod deck;
 #[allow(unsafe_code)]
 pub mod devices;
 #[allow(unsafe_code)]
+pub mod diagnostics;
+#[allow(unsafe_code)]
 pub mod history;
 #[allow(unsafe_code)]
 pub mod keymap;

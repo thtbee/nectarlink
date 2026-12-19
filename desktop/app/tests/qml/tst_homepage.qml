@@ -110,7 +110,7 @@ Item {
             MediaList.revision += 1
             Preferences.theme = "bloom"
             Preferences.textSize = 100
-            AppController.doctorRuns = 0
+            Diagnostics.doctorRuns = 0
         }
 
         function find(item, name) {
@@ -598,7 +598,7 @@ Item {
 
             // What's under each one's middle is that one, not the player.
             mouseClick(button)
-            compare(AppController.doctorRuns, 1, "Troubleshoot takes the click")
+            compare(Diagnostics.doctorRuns, 1, "Troubleshoot takes the click")
         }
 
         // Online, the row isn't there and Disconnect stays by the link chip.

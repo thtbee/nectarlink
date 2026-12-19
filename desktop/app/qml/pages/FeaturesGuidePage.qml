@@ -565,7 +565,7 @@ Item {
         if (item.localAlways)
             return { label: qsTr("Ready on PC"), tone: "available", visible: true }
         if (item.wolCheck) {
-            let st = AppController.wakeState
+            let st = Diagnostics.wakeState
             if (st === "enabled")
                 return { label: qsTr("Ready on PC"), tone: "available", visible: true }
             return { label: qsTr("Off in Settings"), tone: "off", visible: true }

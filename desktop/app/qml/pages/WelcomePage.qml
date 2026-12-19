@@ -83,7 +83,7 @@ Item {
                 variant: "tonal"
                 iconPath: Icons.folder
                 text: qsTr("Open the logs folder")
-                onClicked: Qt.openUrlExternally(AppController.logsUrl())
+                onClicked: Qt.openUrlExternally(Diagnostics.logsUrl())
             }
         }
     }

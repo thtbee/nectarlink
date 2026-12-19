@@ -14,10 +14,6 @@ QtObject {
     property var featureStates: ({})
     property bool continuityCameraBusy: false
     property string continuityCameraStatus: ""
-    property bool doctorBusy: false
-    property var doctorChecks: []
-    property string linkTestResults: ""
-    property bool linkTestBusy: false
     property double commandPaletteOpenMs: 0
     property bool mediaFlyoutOpen: true
     property bool mediaFlyoutHover: false
@@ -142,11 +138,6 @@ QtObject {
     function copyText(text) { copied = text }
     property int syncNowCalls: 0
     function syncNow() { syncNowCalls++ }
-    // How many times the Connection Doctor was opened.
-    property int doctorRuns: 0
-    function runDoctor() { doctorRuns += 1 }
-    function doctorFix(id) {}
-    function testConnection() {}
     // Quitting (#814): what's live, as quit.rs gathers it, and what was asked.
     property string liveWorkJson: "[]"
     property bool trayAvailable: true
@@ -288,19 +279,8 @@ QtObject {
     // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
     function askProximityOnPhone(deviceId) {}
     function canAskProximityOnPhone(deviceId) { return false }
-    property int turnOnBluetoothLinkCalls: 0
-    property int pairOverBluetoothCalls: 0
-    function turnOnBluetoothLink() { turnOnBluetoothLinkCalls++ }
-    function pairOverBluetooth() { pairOverBluetoothCalls++ }
-    function recheckBluetoothLink() {}
-    function checkRelays() {}
     function clearClipboardHistory() { recordShelfCall("clearAll", []) }
     function clearUnpinnedClipboardHistory() { recordShelfCall("clearUnpinned", []) }
-    function clearEverything() {}
-    function clearMessageCache() {}
-    function clearNotificationHistory() {}
-    function clearPhotoThumbnails() {}
-    function clearReceivedFileHistory() {}
     property bool shelfCopySucceeds: true
     property string shelfPasteOutcome: "pasted"
     function copyClipboardHistory(id) {
@@ -313,29 +293,17 @@ QtObject {
     }
     function noteShelfTarget() { recordShelfCall("noteShelfTarget", []) }
     property int currentDevice: 0
-    property string dataRetentionSummary: "{}"
     function deleteClipboardHistory(id) {}
     property string deviceName: "Desk PC"
-    function editRelay(url, action) { return "" }
     function homeSummary(device) { return "{}" }
     property int homeSummaryRevision: 0
     function hotspotNetwork(device) { return "" }
     property bool localsendEnabled: false
     property string localsendPeersJson: "[]"
     property bool localsendReceiving: false
-    function logsUrl() { return "" }
-    function networkInterfaces() { return "[]" }
-    property string pcBeacon: ""
-    property string bluetoothLinkStatus: ""
     function pinClipboardHistory(id, pinned) {}
-    function readLog(filter) { return "" }
-    function refreshDataRetention() {}
     function refreshLocalsend() {}
-    property bool relayCheckBusy: false
-    property string relayProbes: "[]"
-    function relaySnapshot() { return JSON.stringify({ servers: [], home: [], routes: [] }) }
     function ring(device, on) {}
-    function selectRelayInterface(name) { return "" }
     function sendClipboard(device) {}
     // The Shelf (ShelfWindow.qml): what it was given and what it asked for.
     property string shelfItems: ""
@@ -380,8 +348,6 @@ QtObject {
     function toggleLocalsend(enabled) {}
     function unpair(device) {}
     property string version: "0.1.7"
-    property string wakeAdapter: ""
-    property string wakeState: "none"
     function watchHomeSummary(device) {}
     function wifiNetworks() { return "[]" }
 }

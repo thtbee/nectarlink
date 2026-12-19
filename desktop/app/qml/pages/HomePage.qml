@@ -1202,7 +1202,7 @@ Item {
                                 variant: "tonal"
                                 size: "sm"
                                 text: home.reconnect ? qsTr("Troubleshoot") : qsTr("Reconnect")
-                                onClicked: home.reconnect ? AppController.runDoctor()
+                                onClicked: home.reconnect ? Diagnostics.runDoctor()
                                                           : AppController.setReconnect(home.deviceId, true)
                             }
                         }
@@ -1311,7 +1311,7 @@ Item {
                                         // ends in "…" left of Now playing.
                                         width: Math.min(implicitWidth, parent.width)
                                         interactive: true
-                                        onClicked: AppController.runDoctor()
+                                        onClicked: Diagnostics.runDoctor()
                                         iconPath: home.linkIcon()
                                         text: home.linkText()
                                         description: home.online && home.path === "usbnet"
@@ -1354,7 +1354,7 @@ Item {
                                 variant: "tonal"
                                 size: "sm"
                                 text: home.reconnect ? qsTr("Troubleshoot") : qsTr("Reconnect")
-                                onClicked: home.reconnect ? AppController.runDoctor()
+                                onClicked: home.reconnect ? Diagnostics.runDoctor()
                                                           : AppController.setReconnect(home.deviceId, true)
                             }
                         }
