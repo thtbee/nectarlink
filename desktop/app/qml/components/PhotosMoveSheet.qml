@@ -6,4 +6,47 @@ import app.nectarlink
 Sheet {
     id: moveSheet
     required property Item page
+
+    property var ids: []
+    property string phone: ""
+    property string folder: ""
+
+    function ask(items) {
+        ids = items.slice()
+        phone = page.deviceId
+        folder = Photos.saveFolder
+        open()
+    }
+
+    Column {
+        width: parent.width
+        spacing: 14
+        Txt { text: qsTranslate("PhotosPage", "Move"); role: "headline" }
+        Txt {
+            width: parent.width
+            wrapMode: Text.Wrap
+            role: "body"
+            muted: true
+            text: moveSheet.ids.length === 1
+                ? qsTranslate("PhotosPage", "Save the selected item to %1, then move the original to the phone's trash.")
+                    .arg(moveSheet.folder)
+                : qsTranslate("PhotosPage", "Save %1 selected items to %2, then move the originals to the phone's trash.")
+                    .arg(moveSheet.ids.length).arg(moveSheet.folder)
+        }
+        Row {
+            anchors.right: parent.right
+            spacing: 8
+            Button { variant: "text"; text: qsTranslate("PhotosPage", "Cancel"); onClicked: moveSheet.close() }
+            Button {
+                text: qsTranslate("PhotosPage", "Move")
+                enabled: page.canTransfer
+                    && page.deviceId === moveSheet.phone && Photos.saveFolder === moveSheet.folder
+                onClicked: {
+                    if (Photos.moveItems(moveSheet.ids, moveSheet.phone) && page.viewerIndex < 0)
+                        page.clearSelection()
+                    moveSheet.close()
+                }
+            }
+        }
+    }
 }
