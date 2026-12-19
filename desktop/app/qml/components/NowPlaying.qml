@@ -239,7 +239,7 @@ Card {
     // Smoothly animate title/artist when the track or active media source changes.
     onTitleChanged: {
         if (!Theme.reduceMotion && card.activelyRendered)
-            trackSwitchAnim.restart()
+            trackInfo.trackSwitchAnim.restart()
     }
     onDeviceIdChanged: {
         if (!Theme.reduceMotion && card.activelyRendered)
@@ -296,7 +296,7 @@ Card {
     // Horizontal swipe & wheel gesture handler when both Phone and PC media are available
     DragHandler {
         id: cardSwipeDrag
-        enabled: card.sourceSwitch && !seek.pressed && !volMouse.pressed && !card.chipDragging
+        enabled: card.sourceSwitch && !progressRow.seek.pressed && !expandedControls.volMouse.pressed && !card.chipDragging
         target: null
         yAxis.enabled: false
         property real startX: 0
@@ -372,8 +372,9 @@ Card {
             spacing: contentCol.spacing
 
         // ---- Compact header row: equalizer indicator + segmented Phone/PC switcher + app label + actions ----
-        Item {
+        NowPlayingHeader {
             id: headerBar
+            card: card
             objectName: "playerHeader"
             width: parent.width
             height: 24
@@ -654,7 +655,8 @@ Card {
         }
 
         // ---- This PC's players, when it has several: pick the one to control (#665) ----
-        Item {
+        NowPlayingChips {
+            card: card
             width: parent.width
             height: chipFlow.height
             visible: card.isLocalPc && card.pcPlayers.length > 1 && !card.listView
@@ -819,7 +821,10 @@ Card {
         }
 
         // ---- Main track row (cover + metadata + inline controls when compact) ----
-        Item {
+        NowPlayingTrack {
+            id: trackInfo
+            card: card
+            property alias trackSwitchAnim: trackSwitchAnim
             width: parent.width
             height: Math.max(cover.height, metaCol.height)
 
@@ -988,8 +993,10 @@ Card {
         // ---- Animated Seek bar with traveling shimmer & glowing playhead ----
         // A player with no length (a movie player, a live stream) shows no bar,
         // but the row keeps its room so the buttons stay put between sources (#864).
-        Column {
+        NowPlayingProgress {
             id: progressRow
+            card: card
+            property alias seek: seek
             readonly property bool shown: card.duration > 0
             // The seek bar and its times run left to right in every language.
             LayoutMirroring.enabled: false
@@ -1127,7 +1134,10 @@ Card {
         }
 
         // ---- Expanded transport + volume + audio output controls ----
-        Column {
+        NowPlayingExpandedControls {
+            id: expandedControls
+            card: card
+            property alias volMouse: volMouse
             objectName: "expandedMediaControls"
             width: parent.width
             spacing: 8
@@ -1352,10 +1362,11 @@ Card {
         }
 
         // ---- Interactive Carousel Pager Dots when both Phone and PC have active media ----
-        Row {
+        NowPlayingSourceDots {
             id: sourcePagerDots
-            visible: card.sourceSwitch
+            card: card
             anchors.horizontalCenter: parent.horizontalCenter
+            visible: card.sourceSwitch
             spacing: 0
             height: 7
 
@@ -1454,8 +1465,12 @@ Card {
         }
 
         // ---- Every other player, in the list view (#869, #1109) ----
-        Column {
+        NowPlayingOtherPlayers {
             id: otherSection
+            card: card
+            activeSection: activeSection
+            contentCol: contentCol
+            otherModel: otherModel
             objectName: "otherPlayersSection"
             visible: card.listView && otherModel.count > 0
             width: parent.width
