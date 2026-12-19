@@ -2701,7 +2701,9 @@ mod tests {
         let with = |base: &[&str], more: &[&str]| -> Vec<String> {
             base.iter().chain(more).map(|c| (*c).to_owned()).collect()
         };
-        let cases: &[(&str, DeviceKind, &str, bool, &[&str], Vec<String>)] = &[
+        // (case, kind, os, adb, extras, expected)
+        type Case<'a> = (&'a str, DeviceKind, &'a str, bool, &'a [&'a str], Vec<String>);
+        let cases: &[Case<'_>] = &[
             ("phone", DeviceKind::Phone, "android", false, &[], with(PHONE, &[])),
             ("tablet", DeviceKind::Tablet, "android", false, &[], with(PHONE, &[])),
             ("unknown kind on android", DeviceKind::Unknown, "android", false, &[], with(PC, &[])),

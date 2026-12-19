@@ -5880,7 +5880,8 @@ mod tests {
                     )
                 })
                 .collect();
-            let expected_queue: Vec<(&str, QueueKind, QueueStatus, &str, u64, Vec<QueuedFileSpec>)> = vec![
+            type QueueRow<'a> = (&'a str, QueueKind, QueueStatus, &'a str, u64, Vec<QueuedFileSpec>);
+            let expected_queue: Vec<QueueRow<'_>> = vec![
                 ("q-link", QueueKind::Link, QueueStatus::Waiting, "NectarLink", 0, vec![]),
                 ("q-files", QueueKind::Files, QueueStatus::Waiting, "report.pdf", 4096, vec![file]),
             ];
