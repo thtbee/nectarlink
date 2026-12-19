@@ -273,7 +273,9 @@ Item {
             spacing: Theme.gutter
 
             // ---- Header & Live PC Status ----
-            Card {
+            DeckHeaderCard {
+                page: page
+                resetConfirmSheet: resetConfirmSheet
                 width: parent.width
                 Column {
                     width: parent.width
@@ -378,7 +380,9 @@ Item {
             }
 
             // ---- Page Tabs & Page Management ----
-            Item {
+            DeckPageTabs {
+                page: page
+                pageNameSheet: pageNameSheet
                 width: parent.width
                 height: 38
 
@@ -408,7 +412,7 @@ Item {
                         text: qsTr("New page")
                         onClicked: {
                             pageNameSheet.isNew = true
-                            pageNameInput.text = qsTr("Page %1").arg(page.pagesList.length + 1)
+                            pageNameSheet.pageNameInput.text = qsTr("Page %1").arg(page.pagesList.length + 1)
                             pageNameSheet.open()
                         }
                     }
@@ -426,7 +430,7 @@ Item {
                         text: qsTr("Rename page")
                         onClicked: {
                             pageNameSheet.isNew = false
-                            pageNameInput.text = page.currentPage.name
+                            pageNameSheet.pageNameInput.text = page.currentPage.name
                             pageNameSheet.open()
                         }
                     }
@@ -442,8 +446,9 @@ Item {
             }
 
             // ---- Tile Grid (Phone Preview & Interactive Editor) ----
-            Grid {
+            DeckTileGrid {
                 id: tileGrid
+                page: page
                 width: parent.width
                 columns: width >= 760 ? 4 : 3
                 spacing: 12
@@ -703,8 +708,11 @@ Item {
     }
 
     // ---- Add / Edit Tile Sheet ----
-    Sheet {
+    DeckEditorSheet {
         id: editorSheet
+        page: page
+        imagePicker: imagePicker
+        appFilePicker: appFilePicker
         cardWidth: 680
 
         property string tileId: ""
@@ -1424,8 +1432,10 @@ Item {
     }
 
     // ---- Add / Rename Page Sheet ----
-    Sheet {
+    DeckPageNameSheet {
         id: pageNameSheet
+        page: page
+        property alias pageNameInput: pageNameInput
         property bool isNew: true
         cardWidth: 380
 
@@ -1492,8 +1502,9 @@ Item {
     }
 
     // ---- Reset Confirmation Sheet ----
-    Sheet {
+    DeckResetSheet {
         id: resetConfirmSheet
+        page: page
         cardWidth: 400
         Column {
             width: parent.width
