@@ -107,7 +107,7 @@ mod pointer_flow;
 mod qml_hints;
 mod qr;
 mod quit;
-mod quit_watchdog;
+pub(crate) use nectarlink_desktop_logic::quit_watchdog;
 mod recordings;
 mod remote;
 mod report_requests;
