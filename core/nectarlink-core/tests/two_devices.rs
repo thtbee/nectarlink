@@ -3610,8 +3610,9 @@ async fn phones_lock_pcs_and_links_open_on_either_side() {
             }
         }
     }
-    // The PC answers first and acts a moment later, so test the actions in any order.
-    tokio::time::sleep(Duration::from_millis(800)).await;
+    // The PC answers first and acts a moment later, so wait for all six and
+    // test the actions in any order.
+    eventually("the PC's power actions", || pc.platform.power.lock().unwrap().len() >= 6).await;
     let mut done: Vec<_> = pc.platform.power.lock().unwrap().iter().map(|a| a.as_str()).collect();
     done.sort_unstable();
     assert_eq!(done, ["hibernate", "lock", "restart", "screen_off", "shutdown", "sleep"]);
