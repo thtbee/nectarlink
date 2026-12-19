@@ -2449,6 +2449,94 @@ async fn a_dial_that_connects_after_the_peer_did_sends_no_hello() {
     assert_eq!(low.node.session_epoch(&high_id), Some(epoch), "the first session stays");
 }
 
+/// Asks `to` to stop ringing until it answers: the first request that gets
+/// through. Returns how long that took.
+async fn first_answer(from: &TestDevice, to: nectarlink_core::DeviceId) -> Duration {
+    let started = tokio::time::Instant::now();
+    loop {
+        if from.node.ring(to, false).await.is_ok() {
+            return started.elapsed();
+        }
+        assert!(started.elapsed() < Duration::from_secs(60), "{} never reached the other device", from.name);
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+}
+
+/// Median, lowest and highest, in milliseconds.
+fn spread(times: &[Duration]) -> String {
+    let mut ms: Vec<u128> = times.iter().map(Duration::as_millis).collect();
+    ms.sort_unstable();
+    let median =
+        if ms.len() % 2 == 1 { ms[ms.len() / 2] } else { (ms[ms.len() / 2 - 1] + ms[ms.len() / 2]) / 2 };
+    format!("median {median} ms, range {}..{} ms, runs {ms:?}", ms[0], ms[ms.len() - 1])
+}
+
+/// H13 (P-RECON): how long after an event the first request gets through,
+/// over loopback. Not a check: run it by name with `--ignored --nocapture`
+/// and read what it prints. `NECTARLINK_RECONNECT_CYCLES` sets the cycles
+/// per case (5 by default).
+///
+/// One device stays up and asks; the other has the event:
+/// - path change: the network changed under a live session
+///   ([`Node::network_changed`]);
+/// - drop and return: the session goes, the device is unreachable for 2 s,
+///   then wakes its reconnect loop (as a network coming back does, here
+///   through "Reconnect" after "Stop reconnecting");
+/// - restart: the app stops, stays down 2 s, and starts again.
+///
+/// Each case runs with the device that has the event holding the higher ID
+/// and then the lower, as the reconnect loop treats the two differently.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "measurement: prints reconnect times"]
+async fn reconnect_times() {
+    const DOWN: Duration = Duration::from_secs(2);
+    let cycles: usize =
+        std::env::var("NECTARLINK_RECONNECT_CYCLES").ok().and_then(|n| n.parse().ok()).unwrap_or(5);
+    for back_higher in [true, false] {
+        let mut pc = device("Desktop", DeviceKind::Desktop).await;
+        let mut phone = device("Pixel", DeviceKind::Phone).await;
+        pair_qr(&mut pc, &mut phone).await;
+        let (mut stay, (mut back, back_kind)) =
+            if (phone.node.device_id() > pc.node.device_id()) == back_higher {
+                (pc, (phone, DeviceKind::Phone))
+            } else {
+                (phone, (pc, DeviceKind::Desktop))
+            };
+        let (stay_id, back_id) = (stay.node.device_id(), back.node.device_id());
+        let (mut path, mut dropped, mut restart) = (Vec::new(), Vec::new(), Vec::new());
+        for _ in 0..cycles {
+            back.node.network_changed().await;
+            path.push(first_answer(&stay, back_id).await);
+
+            back.node.set_reconnect(stay_id, false).unwrap();
+            wait_for(&mut stay, "the other device offline", |e| match e {
+                NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == back_id => {
+                    Some(())
+                }
+                _ => None,
+            })
+            .await;
+            tokio::time::sleep(DOWN).await;
+            back.node.set_reconnect(stay_id, true).unwrap();
+            dropped.push(first_answer(&stay, back_id).await);
+
+            back.node.shutdown().await;
+            let TestDevice { node, dir, name, .. } = back;
+            drop(node);
+            tokio::time::sleep(DOWN).await;
+            let started = tokio::time::Instant::now();
+            back = start_in(dir, name, back_kind).await;
+            first_answer(&stay, back_id).await;
+            // From the start of the app, which includes opening its node.
+            restart.push(started.elapsed());
+        }
+        let who = if back_higher { "higher" } else { "lower" };
+        println!("[H13] event on the {who} ID, path change: {}", spread(&path));
+        println!("[H13] event on the {who} ID, drop and return: {}", spread(&dropped));
+        println!("[H13] event on the {who} ID, restart: {}", spread(&restart));
+    }
+}
+
 /// USB only is a switch on the phone: its open LAN session closes, the PC's
 /// dials are refused and never show it online, and turning it off lets the
 /// PC reconnect.
