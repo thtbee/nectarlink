@@ -150,7 +150,11 @@ mod preview;
 mod state;
 mod stream;
 
+// Only Windows has public decoder items (the HEVC probe).
+#[cfg(windows)]
 pub use decode::*;
+#[cfg(not(windows))]
+use decode::*;
 pub use preview::*;
 pub use state::*;
 pub use stream::*;
