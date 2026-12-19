@@ -16,12 +16,7 @@ fn owed_unlock_forgets_cover_everyone_and_go_with_a_new_enrollment() {
     store.upsert_peer(&phone, &info("Pixel"), 1).unwrap();
     store.upsert_peer(&other, &info("Galaxy"), 1).unwrap();
     let owed = |peer: &DeviceId| {
-        store
-            .unlock_forget_pending(peer)
-            .unwrap()
-            .into_iter()
-            .map(|o| (o.kind, o.user))
-            .collect::<Vec<_>>()
+        store.unlock_forget_pending(peer).unwrap().into_iter().map(|o| (o.kind, o.user)).collect::<Vec<_>>()
     };
     let entry = |kind: &str, user: Option<&str>| (kind.to_owned(), user.map(str::to_owned));
     const A: &str = "S-1-5-21-1-2-3-1001";

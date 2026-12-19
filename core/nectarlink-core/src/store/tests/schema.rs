@@ -253,8 +253,7 @@ fn migrates_from_every_schema_version_v7_onward_keeping_its_data() {
         let last_seen = paired_at + 60;
         let now_ms = paired_at * 1000;
         let install = "0123456789abcdef0123456789abcdef";
-        let screen =
-            ScreenShape { v: 1, aspect: 0.46, corners: None, cutouts: vec![], cutout_path: None };
+        let screen = ScreenShape { v: 1, aspect: 0.46, corners: None, cutouts: vec![], cutout_path: None };
 
         // v1 to v4: the peer row with its capabilities, toggles and screen.
         conn.execute(
@@ -355,10 +354,7 @@ fn migrates_from_every_schema_version_v7_onward_keeping_its_data() {
         let unlock = UnlockEntry {
             user: "S-1-5-21-1-2-3-1001".into(),
             user_name: "Bee".into(),
-            sealed: crate::unlock::Sealed {
-                nonce: [7; ring::aead::NONCE_LEN],
-                ciphertext: vec![1, 2, 3, 4],
-            },
+            sealed: crate::unlock::Sealed { nonce: [7; ring::aead::NONCE_LEN], ciphertext: vec![1, 2, 3, 4] },
             wrapped: vec![9, 8, 7],
             enrolled_at: paired_at + 10,
         };
@@ -432,11 +428,7 @@ fn migrates_from_every_schema_version_v7_onward_keeping_its_data() {
         assert_eq!(rec.power, PowerLevel::Assist, "{from}");
         assert_eq!(rec.info.install_id.as_deref(), (start_version >= 8).then_some(install), "{from}");
         let toggles = store.toggles(&peer).unwrap();
-        assert_eq!(
-            (toggles.get("clipboard"), toggles.get("files")),
-            (Some(&false), Some(&true)),
-            "{from}"
-        );
+        assert_eq!((toggles.get("clipboard"), toggles.get("files")), (Some(&false), Some(&true)), "{from}");
 
         // The timeline and its retention.
         assert_eq!(store.timeline_total_count().unwrap(), 1, "{from}");
@@ -465,14 +457,7 @@ fn migrates_from_every_schema_version_v7_onward_keeping_its_data() {
         let summary: Vec<_> = queue
             .iter()
             .map(|q| {
-                (
-                    q.id.as_str(),
-                    q.kind,
-                    q.status.clone(),
-                    q.title.as_str(),
-                    q.bytes_total,
-                    q.files.clone(),
-                )
+                (q.id.as_str(), q.kind, q.status.clone(), q.title.as_str(), q.bytes_total, q.files.clone())
             })
             .collect();
         type QueueRow<'a> = (&'a str, QueueKind, QueueStatus, &'a str, u64, Vec<QueuedFileSpec>);
@@ -507,10 +492,7 @@ fn migrates_from_every_schema_version_v7_onward_keeping_its_data() {
         if start_version >= 12 {
             assert_eq!(
                 owed,
-                vec![
-                    (FORGET_UNLOCK.to_owned(), Some(unlock.user.clone())),
-                    (FORGET_LINUX.to_owned(), None)
-                ],
+                vec![(FORGET_UNLOCK.to_owned(), Some(unlock.user.clone())), (FORGET_LINUX.to_owned(), None)],
                 "{from}"
             );
         } else {
@@ -521,11 +503,7 @@ fn migrates_from_every_schema_version_v7_onward_keeping_its_data() {
         let cancelled = store.list_cancelled_transfers().unwrap();
         if start_version >= 13 {
             assert_eq!(cancelled, vec![(peer, "xfer-cancelled".to_owned())], "{from}");
-            assert_eq!(
-                store.pending_cancel_notifications(&peer).unwrap(),
-                vec!["xfer-cancelled"],
-                "{from}"
-            );
+            assert_eq!(store.pending_cancel_notifications(&peer).unwrap(), vec!["xfer-cancelled"], "{from}");
         } else {
             assert!(cancelled.is_empty(), "{from}");
         }
@@ -550,11 +528,7 @@ fn cleanup_peers_merges_only_the_same_install_id() {
     {
         let conn = Connection::open(dir.path().join(FILE_NAME)).unwrap();
         migrate(&conn).unwrap();
-        let insert = |id: DeviceId,
-                      name: &str,
-                      model: Option<&str>,
-                      install: Option<&str>,
-                      paired: i64| {
+        let insert = |id: DeviceId, name: &str, model: Option<&str>, install: Option<&str>, paired: i64| {
             conn.execute(
                 "INSERT INTO peers (id, name, kind, os, os_ver, model, accent, paired_at, last_seen, install_id)
                      VALUES (?1, ?2, 'phone', 'android', '16', ?3, NULL, ?4, ?4, ?5)",

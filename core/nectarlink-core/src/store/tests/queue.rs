@@ -188,10 +188,7 @@ fn send_queue_fifo_clipboard_replacement_capacity_ttl_recovery_and_reassign() {
     assert_eq!(expired_7d, 1);
     let file_item =
         store.list_send_queue(Some(&peer_a)).unwrap().into_iter().find(|i| i.id == "file-a1").unwrap();
-    assert_eq!(
-        file_item.status,
-        QueueStatus::Expired { error: "Expired (waited more than 7 days)".into() }
-    );
+    assert_eq!(file_item.status, QueueStatus::Expired { error: "Expired (waited more than 7 days)".into() });
 
     // 4. Re-pairing peer ID reassignment moves queued items to the new peer ID:
     // the camera request and the file, as expired clips and links are gone.
@@ -224,10 +221,7 @@ fn send_queue_fifo_clipboard_replacement_capacity_ttl_recovery_and_reassign() {
     assert!(store.remove_queue_item("huge-file").unwrap().is_some());
     // A copy NectarLink would hold counts against the 10 GiB.
     let copied = store.enqueue_send_item("huge-copy", &peer_b, &huge(true), None, now_ms);
-    assert!(
-        matches!(copied, Err(Error::QueueFull(_))),
-        "expected QueueFull for a >10 GiB copy: {copied:?}"
-    );
+    assert!(matches!(copied, Err(Error::QueueFull(_))), "expected QueueFull for a >10 GiB copy: {copied:?}");
 
     for i in 0..MAX_QUEUE_ACTIVE_ITEMS {
         store
@@ -247,10 +241,7 @@ fn send_queue_fifo_clipboard_replacement_capacity_ttl_recovery_and_reassign() {
         None,
         now_ms + 999,
     );
-    assert!(
-        matches!(over_cap, Err(Error::QueueFull(_))),
-        "expected QueueFull at 201st item: {over_cap:?}"
-    );
+    assert!(matches!(over_cap, Err(Error::QueueFull(_))), "expected QueueFull at 201st item: {over_cap:?}");
 }
 
 #[test]
@@ -391,9 +382,7 @@ fn send_queue_preserved_on_clear_history_and_staged_files_deleted_on_all_termina
 
     // Terminal path 4: Expire (isolate q-expire by setting its expires_at earlier than q-unpair)
     store
-        .with(|c| {
-            c.execute("UPDATE send_queue SET expires_at = ?1 WHERE id = 'q-expire'", [now_ms + 100])
-        })
+        .with(|c| c.execute("UPDATE send_queue SET expires_at = ?1 WHERE id = 'q-expire'", [now_ms + 100]))
         .unwrap();
     assert_eq!(store.expire_stale_queue_items(now_ms + 200).unwrap(), 1);
     assert!(
@@ -626,9 +615,7 @@ fn send_queue_wake_ms_ignores_offline_peer_retries_and_clears_retry_delays() {
     // clear_send_queue_retry_delays resets next_retry_ms to 0 for the disconnected peer.
     assert_eq!(store.clear_send_queue_retry_delays(&offline_peer).unwrap(), 1);
     assert_eq!(
-        store
-            .next_queue_wake_ms(&[offline_peer, online_peer], &std::collections::HashSet::new())
-            .unwrap(),
+        store.next_queue_wake_ms(&[offline_peer, online_peer], &std::collections::HashSet::new()).unwrap(),
         Some(item_off.expires_at)
     );
 }
@@ -650,8 +637,7 @@ impl crate::identity::KeyProtector for Flip {
 fn raw_queue_columns(store: &Store) -> Vec<(String, String, String, Option<Vec<u8>>)> {
     store
         .with(|c| {
-            let mut stmt =
-                c.prepare("SELECT title, detail, payload_json, payload_blob FROM send_queue")?;
+            let mut stmt = c.prepare("SELECT title, detail, payload_json, payload_blob FROM send_queue")?;
             let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?;
             rows.collect()
         })
@@ -919,11 +905,8 @@ fn structured_queue_full_errors_report_kind_and_numbers_and_uri_items_bypass_cop
 
     let diag_dir = tempfile::tempdir().unwrap();
     let days = crate::diag::health::days(diag_dir.path());
-    let queue_full_count: u32 = days
-        .iter()
-        .filter_map(|d| d.counts.get("files").and_then(|c| c.get("queue_full")))
-        .copied()
-        .sum();
+    let queue_full_count: u32 =
+        days.iter().filter_map(|d| d.counts.get("files").and_then(|c| c.get("queue_full"))).copied().sum();
     assert!(queue_full_count >= 1, "queue_full refusal must be counted in health diagnostics");
 
     // 3. Oversized clipboard image returns structured ClipboardImageTooLarge.

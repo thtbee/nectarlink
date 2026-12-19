@@ -98,4 +98,3 @@ fn lock_timing_counts_the_wait_and_the_hold_apart() {
     assert!(after.wait_max >= std::time::Duration::from_millis(30), "{after:?}");
     assert!(after.wait_total >= after.wait_max && after.hold_total >= after.hold_max, "{after:?}");
 }
-

@@ -130,8 +130,7 @@ fn peer_lifecycle() {
     assert_eq!(peer.last_seen, None);
     assert!(peer.last_addrs.is_empty());
 
-    let addrs: Vec<SocketAddr> =
-        vec!["10.0.0.2:41641".parse().unwrap(), "[fe80::2]:41641".parse().unwrap()];
+    let addrs: Vec<SocketAddr> = vec!["10.0.0.2:41641".parse().unwrap(), "[fe80::2]:41641".parse().unwrap()];
     store.record_seen(&id, 200, &addrs).unwrap();
     let mut without_accent = info("Pixel 9");
     without_accent.accent = None;
