@@ -98,7 +98,12 @@ pub(super) struct SourceLimit {
 
 impl SourceLimit {
     /// One more for `ip`, unless it already has `per_source` or all have `total`.
-    pub(super) fn try_take(self: &Arc<Self>, ip: IpAddr, per_source: usize, total: usize) -> Option<SourceSlot> {
+    pub(super) fn try_take(
+        self: &Arc<Self>,
+        ip: IpAddr,
+        per_source: usize,
+        total: usize,
+    ) -> Option<SourceSlot> {
         let mut counts = self.counts.lock().unwrap_or_else(|e| e.into_inner());
         let all: usize = counts.values().sum();
         let mine = counts.get(&ip).copied().unwrap_or(0);

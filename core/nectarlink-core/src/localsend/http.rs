@@ -61,7 +61,10 @@ pub(super) async fn read_http_head<S: AsyncRead + Unpin>(stream: &mut S) -> std:
     Ok(HttpHead { method, target, content_length, chunked, prefetched_body })
 }
 
-pub(super) async fn read_http_body<S: AsyncRead + Unpin>(stream: &mut S, head: &HttpHead) -> std::io::Result<Vec<u8>> {
+pub(super) async fn read_http_body<S: AsyncRead + Unpin>(
+    stream: &mut S,
+    head: &HttpHead,
+) -> std::io::Result<Vec<u8>> {
     if head.chunked {
         return read_chunked_vec(stream, &head.prefetched_body, MAX_JSON_BODY_BYTES).await;
     }
@@ -364,7 +367,9 @@ pub(super) async fn write_http_response<S: AsyncWrite + Unpin>(
     stream.flush().await
 }
 
-pub(super) async fn read_http_response<S: AsyncRead + Unpin>(stream: &mut S) -> std::io::Result<HttpResponse> {
+pub(super) async fn read_http_response<S: AsyncRead + Unpin>(
+    stream: &mut S,
+) -> std::io::Result<HttpResponse> {
     let head = read_http_head(stream).await?;
     // For HTTP responses, `head.target` holds the status code (e.g. "200" in "HTTP/1.1 200 OK").
     let status = head.target.parse::<u16>().unwrap_or(500);
