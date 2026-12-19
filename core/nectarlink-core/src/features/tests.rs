@@ -62,11 +62,7 @@ fn pc() -> DeviceFacts {
     facts(DeviceKind::Laptop, "windows", "10.0.26200", PowerLevel::NotApplicable, PC)
 }
 
-fn matrix_with(
-    phone: &DeviceFacts,
-    pc: &DeviceFacts,
-    toggles: &HashMap<String, bool>,
-) -> CapabilityMatrix {
+fn matrix_with(phone: &DeviceFacts, pc: &DeviceFacts, toggles: &HashMap<String, bool>) -> CapabilityMatrix {
     let paths = [ConnectionPath::Lan];
     compute(
         DeviceId([7; 32]),
@@ -264,10 +260,7 @@ fn texts_backup_is_off_until_turned_on_and_needs_both_apps_to_offer_it() {
     assert_eq!(matrix_with(&phone, &desk, &on).state("messages.backup"), Some(FeatureState::Available));
     // A phone or a PC from before it gets nothing new.
     let older_phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, BASIC_PHONE);
-    assert_ne!(
-        matrix_with(&older_phone, &desk, &on).state("messages.backup"),
-        Some(FeatureState::Available)
-    );
+    assert_ne!(matrix_with(&older_phone, &desk, &on).state("messages.backup"), Some(FeatureState::Available));
     assert_ne!(matrix_with(&phone, &pc(), &on).state("messages.backup"), Some(FeatureState::Available));
 }
 
@@ -333,8 +326,7 @@ fn key_mapping_needs_several_fingers_from_the_phone() {
 
 #[test]
 fn old_systems_are_unsupported() {
-    let phone =
-        facts(DeviceKind::Phone, "android", "10", PowerLevel::Elevated, &["mirror.virtual_display"]);
+    let phone = facts(DeviceKind::Phone, "android", "10", PowerLevel::Elevated, &["mirror.virtual_display"]);
     let old_windows = facts(
         DeviceKind::Desktop,
         "windows",
@@ -356,9 +348,7 @@ fn old_systems_are_unsupported() {
     );
     assert_eq!(
         m.state("camera.webcam"),
-        Some(FeatureState::Unsupported {
-            reason: UnsupportedReason::WindowsTooOld { needs_build: 19041 }
-        })
+        Some(FeatureState::Unsupported { reason: UnsupportedReason::WindowsTooOld { needs_build: 19041 } })
     );
 }
 
@@ -388,8 +378,7 @@ fn windows_10_webcam_uses_the_addon_capability() {
     let phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, &caps);
     for addon in [false, true] {
         let caps: &[&str] = if addon { &["camera.virtual", "addon.vcam"] } else { &["camera.virtual"] };
-        let desktop =
-            facts(DeviceKind::Desktop, "windows", "10.0.19045", PowerLevel::NotApplicable, caps);
+        let desktop = facts(DeviceKind::Desktop, "windows", "10.0.19045", PowerLevel::NotApplicable, caps);
         let matrix = matrix_with(&phone, &desktop, &HashMap::new());
         let expected = if addon {
             FeatureState::Available
@@ -581,24 +570,13 @@ fn os_versions_parse() {
 #[test]
 fn linux_unlock_requires_linux_capabilities_and_local_consent() {
     let phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, &[crate::linux_unlock::KEY]);
-    let linux = facts(
-        DeviceKind::Desktop,
-        "linux",
-        "test",
-        PowerLevel::NotApplicable,
-        &[crate::linux_unlock::PC],
-    );
+    let linux =
+        facts(DeviceKind::Desktop, "linux", "test", PowerLevel::NotApplicable, &[crate::linux_unlock::PC]);
     let legacy = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, &[crate::unlock::KEY]);
     let status = |peer, toggles| {
         compute(
             DeviceId([0; 32]),
-            MatrixInputs {
-                local: &linux,
-                peer,
-                paths: &[ConnectionPath::Lan],
-                toggles,
-                peer_allows: None,
-            },
+            MatrixInputs { local: &linux, peer, paths: &[ConnectionPath::Lan], toggles, peer_allows: None },
         )
         .features["device.unlock"]
     };
@@ -666,13 +644,7 @@ fn a_phone_and_a_tablet_get_the_android_pair_features() {
     // On the tablet: the phone's notifications show here.
     let on_tablet = compute(
         DeviceId([1; 32]),
-        MatrixInputs {
-            local: &tablet,
-            peer: &phone,
-            paths: &paths,
-            toggles: &toggles,
-            peer_allows: None,
-        },
+        MatrixInputs { local: &tablet, peer: &phone, paths: &paths, toggles: &toggles, peer_allows: None },
     );
     for id in
         ["pair.battery", "pair.ring", "pair.notifications", "pair.clipboard", "pair.files", "pair.links"]
@@ -688,13 +660,7 @@ fn a_phone_and_a_tablet_get_the_android_pair_features() {
     // access there), so they can't show here until it's granted on the tablet.
     let on_phone = compute(
         DeviceId([2; 32]),
-        MatrixInputs {
-            local: &phone,
-            peer: &tablet,
-            paths: &paths,
-            toggles: &toggles,
-            peer_allows: None,
-        },
+        MatrixInputs { local: &phone, peer: &tablet, paths: &paths, toggles: &toggles, peer_allows: None },
     );
     assert!(matches!(
         on_phone.state("pair.notifications"),
@@ -944,13 +910,7 @@ fn a_phone_switch_locks_the_pc_side_only_once_the_phone_says_so() {
     let on_pc = |allows: Option<&BTreeSet<String>>| {
         compute(
             DeviceId([7; 32]),
-            MatrixInputs {
-                local: &pc,
-                peer: &phone,
-                paths: &paths,
-                toggles: &toggles,
-                peer_allows: allows,
-            },
+            MatrixInputs { local: &pc, peer: &phone, paths: &paths, toggles: &toggles, peer_allows: allows },
         )
     };
     // A 0.1.6 phone never says: nothing is claimed.
@@ -973,13 +933,7 @@ fn a_phone_switch_locks_the_pc_side_only_once_the_phone_says_so() {
     let off: HashMap<String, bool> = HashMap::new();
     let m = compute(
         DeviceId([7; 32]),
-        MatrixInputs {
-            local: &pc,
-            peer: &phone,
-            paths: &paths,
-            toggles: &off,
-            peer_allows: Some(&allows),
-        },
+        MatrixInputs { local: &pc, peer: &phone, paths: &paths, toggles: &off, peer_allows: Some(&allows) },
     );
     assert_eq!(
         m.state("files.storage"),
@@ -1001,8 +955,7 @@ fn a_phone_switch_locks_the_pc_side_only_once_the_phone_says_so() {
 
 #[test]
 fn announced_allows_keep_known_switches_only() {
-    let kept =
-        sanitize_allows(["storage".to_owned(), "nope".to_owned(), String::new(), "mic".to_owned()]);
+    let kept = sanitize_allows(["storage".to_owned(), "nope".to_owned(), String::new(), "mic".to_owned()]);
     assert_eq!(kept.into_iter().collect::<Vec<_>>(), ["mic", "storage"]);
 }
 
@@ -1091,11 +1044,8 @@ fn assist_blocked_wins_over_a_switch_that_is_off() {
     let mut caps = BASIC_PHONE.to_vec();
     caps.push("input.assist_blocked");
     let toggles = HashMap::from([("mirroring".to_owned(), false)]);
-    let m = matrix_with(
-        &facts(DeviceKind::Phone, "android", "12", PowerLevel::Basic, &caps),
-        &pc(),
-        &toggles,
-    );
+    let m =
+        matrix_with(&facts(DeviceKind::Phone, "android", "12", PowerLevel::Basic, &caps), &pc(), &toggles);
     assert_eq!(
         m.state("mirroring.control"),
         Some(FeatureState::Unsupported { reason: UnsupportedReason::HarmonyOs })
@@ -1143,8 +1093,7 @@ fn restart_and_screen_off_work_only_with_a_pc_that_offers_them() {
 fn phone_screen_as_webcam_needs_a_pc_with_camera_screen_and_both_toggles() {
     let mut new_pc_caps = PC.to_vec();
     new_pc_caps.push(crate::WEBCAM_SCREEN);
-    let new_pc =
-        facts(DeviceKind::Laptop, "windows", "10.0.26200", PowerLevel::NotApplicable, &new_pc_caps);
+    let new_pc = facts(DeviceKind::Laptop, "windows", "10.0.26200", PowerLevel::NotApplicable, &new_pc_caps);
     // A 0.1.6 phone: it shares its screen (`mirror.capture`) and knows
     // nothing of `camera.screen`, which it doesn't need.
     let phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, BASIC_PHONE);
@@ -1303,11 +1252,8 @@ fn pinned_capabilities_each_kind_of_device_announces() {
         }
     }
     // What a node starts with unless the app says otherwise (`NodeConfig::new`).
-    let config = crate::NodeConfig::new(
-        "data",
-        local_state(DeviceKind::Desktop, "windows", false, &[]).device,
-        "0",
-    );
+    let config =
+        crate::NodeConfig::new("data", local_state(DeviceKind::Desktop, "windows", false, &[]).device, "0");
     assert_lines("NodeConfig default extras", &config.capabilities, &["camera.continuity"]);
 }
 
@@ -1443,10 +1389,8 @@ fn pinned_capabilities_the_registry_asks_of_each_side() {
             "pc.links: peer=link.open",
         ],
     );
-    let headless: Vec<String> = HEADLESS_FEATURES
-        .iter()
-        .map(|(id, cap)| format!("{id}: server={}", cap.unwrap_or("-")))
-        .collect();
+    let headless: Vec<String> =
+        HEADLESS_FEATURES.iter().map(|(id, cap)| format!("{id}: server={}", cap.unwrap_or("-"))).collect();
     assert_lines(
         "HEADLESS_FEATURES",
         &headless,
