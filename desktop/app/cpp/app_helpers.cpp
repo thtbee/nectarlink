@@ -1,92 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "app_helpers.h"
-#include "video_view.h"
+#include "app_helpers_internal.h"
 
-#include <QtCore/QBuffer>
-#include <QtCore/QByteArray>
-#include <QtCore/QCollator>
-#include <QtCore/QCoreApplication>
-#include <QtCore/QDateTime>
-#include <QtCore/QDir>
-#include <QtCore/QFileInfo>
-#include <QtCore/QLibraryInfo>
-#include <QtCore/QLocale>
-#include <QtCore/QMimeData>
-#include <QtCore/QPointer>
-#include <QtCore/QStorageInfo>
-#include <QtCore/QStringList>
-#include <QtCore/QThread>
-#include <QtCore/QTimeZone>
-#include <QtCore/QTranslator>
-#include <QtCore/QUrl>
-#include <QtCore/QVersionNumber>
-#include <QtCore/QMetaObject>
-#include <QtCore/QtEnvironmentVariables>
-#include <QtGui/QCursor>
-#include <QtGui/QDrag>
-#include <QtGui/QFontDatabase>
-#include <QtGui/QGuiApplication>
-#include <QtGui/QIcon>
-#include <QtGui/QImage>
-#include <QtGui/QImageReader>
-#include <QtGui/QPainter>
-#include <QtGui/QPixmap>
-#include <QtGui/QPixmapCache>
-#include <QtGui/QPlatformSurfaceEvent>
-#include <QtGui/QScreen>
-#include <QtGui/QSessionManager>
-#include <QtGui/QWindow>
-#include <QtQml/QQmlApplicationEngine>
-#include <QtQml/QQmlEngine>
-#include <QtQuick/QQuickWindow>
-#include <algorithm>
-#include <atomic>
-
-#ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#include <malloc.h>
-#endif
-
-#if defined(__linux__) || defined(__APPLE__)
-#include <QtCore/QBuffer>
-#include <QtGui/QAction>
-#include <QtGui/QClipboard>
-#include <QtWidgets/QApplication>
-#include <QtWidgets/QMenu>
-#include <QtWidgets/QSystemTrayIcon>
-#include <chrono>
-#include <condition_variable>
-#include <deque>
-#include <fstream>
-#include <mutex>
-#include <string>
-#include <vector>
-#endif
-
-#ifdef __linux__
-#include "nl_layer_shell_config.h"
-#include <QtGui/QStyleHints>
-#if NECTARLINK_HAS_LAYER_SHELL
-#include <LayerShellQt/window.h>
-#if NECTARLINK_HAS_SHELF_FOCUS_GRAB
-#include "shelf_focus_grab.h"
-#endif
-#include <QtCore/QDir>
-#include <QtGui/QWindow>
-#include <algorithm>
-#include <type_traits>
-#endif
-#endif
-
-#ifdef __APPLE__
-#include <algorithm>
-#include <crt_externs.h>
-#include <QtGui/QKeySequence>
-#include <QtWidgets/QMenuBar>
-#endif
-
-namespace {
 QIcon &appIcon()
 {
     static QIcon icon;
@@ -107,6 +21,7 @@ QList<QPointer<QQmlEngine>> &allEngines()
     return engines;
 }
 
+namespace {
 void remember(QQmlEngine *engine)
 {
     auto &engines = allEngines();
@@ -259,23 +174,9 @@ void register_qml_app_engine(QQmlApplicationEngine &engine)
     installCaptureExclusionFilter();
 }
 
-#include <QtCore/QDateTime>
-#include <QtCore/QFile>
-#include <QtCore/QHash>
-#include <QtCore/QTextStream>
-#include <QtCore/QTimer>
-#include <QtGui/QScreen>
 #ifdef NECTARLINK_QML_DEBUG
 #include <QtQml/qqmldebug.h>
 #endif
-
-#include "frame_stats.h"
-
-#include <chrono>
-#include <cstdio>
-#include <mutex>
-#include <utility>
-#include <vector>
 
 extern "C" void nectarlink_note_qt_fatal(const char *msg, std::size_t len);
 
@@ -1619,7 +1520,6 @@ uint64_t mac_free_space(rust::Str path, bool &ok)
 }
 
 #if defined(__linux__) || defined(__APPLE__)
-namespace {
 std::atomic<bool> &qtEventLoopRunning()
 {
     static std::atomic<bool> running { false };
@@ -1627,38 +1527,12 @@ std::atomic<bool> &qtEventLoopRunning()
 }
 
 #ifdef __linux__
-struct LinuxClipboardWatch {
-    std::mutex mutex;
-    std::condition_variable cv;
-    std::atomic<uint64_t> seq { 1 };
-};
-
 LinuxClipboardWatch &linuxClipboardWatch()
 {
     static LinuxClipboardWatch *watch = new LinuxClipboardWatch();
     return *watch;
 }
 #endif
-
-struct LinuxTrayState {
-    QPointer<QSystemTrayIcon> icon;
-    QPointer<QMenu> menu;
-    QPointer<QAction> takePhotoAction;
-    QPointer<QAction> scanDocumentAction;
-    QPointer<QAction> findPhoneAction;
-    QPointer<QAction> openLinkAction;
-    QPointer<QAction> pauseAction;
-    QPointer<QAction> showIslandAction;
-    bool phoneActionsEnabled = false;
-    bool islandHidden = false;
-#ifdef __APPLE__
-    // The menu bar item is the native one (mac_status_item.mm), not `icon`.
-    bool nativeItem = false;
-#endif
-    std::mutex mutex;
-    std::condition_variable cv;
-    std::deque<std::string> actions;
-};
 
 LinuxTrayState &linuxTray()
 {
@@ -1675,119 +1549,18 @@ void pushTrayAction(const char *action)
     }
     st.cv.notify_all();
 }
-
-template <typename F>
-void runOnQtMainThread(F &&fn)
-{
-    QCoreApplication *app = QCoreApplication::instance();
-    if (!app)
-        return;
-    if (QThread::currentThread() == app->thread()) {
-        fn();
-    } else {
-        QMetaObject::invokeMethod(app, std::forward<F>(fn), Qt::QueuedConnection);
-    }
-}
-
-template <typename F>
-bool runOnQtMainThreadSync(F &&fn, uint32_t timeout_ms = 500)
-{
-    QCoreApplication *app = QCoreApplication::instance();
-    if (!app)
-        return false;
-    if (QThread::currentThread() == app->thread()) {
-        fn();
-        return true;
-    }
-    if (!qtEventLoopRunning().load(std::memory_order_acquire))
-        return false;
-    struct SyncState {
-        std::mutex mutex;
-        std::condition_variable cv;
-        bool started = false;
-        bool done = false;
-        bool cancelled = false;
-    };
-    auto state = std::make_shared<SyncState>();
-    auto task = std::make_shared<std::decay_t<F>>(std::forward<F>(fn));
-    QMetaObject::invokeMethod(
-        app,
-        [state, task]() {
-            {
-                // `fn` often captures the caller's stack by reference, so it
-                // must never run after the caller has given up and returned.
-                std::lock_guard<std::mutex> lock(state->mutex);
-                if (state->cancelled)
-                    return;
-                state->started = true;
-            }
-            (*task)();
-            {
-                std::lock_guard<std::mutex> lock(state->mutex);
-                state->done = true;
-            }
-            state->cv.notify_all();
-        },
-        Qt::QueuedConnection);
-    std::unique_lock<std::mutex> lock(state->mutex);
-    if (state->cv.wait_for(lock, std::chrono::milliseconds(timeout_ms), [&state]() {
-            return state->done;
-        }))
-        return true;
-    if (!state->started) {
-        state->cancelled = true;
-        return false;
-    }
-    // It is already running on the main thread: wait so it can't outlive our stack.
-    state->cv.wait(lock, [&state]() { return state->done; });
-    return true;
-}
-} // namespace
 #endif
 
 #ifdef __APPLE__
-// mac_status_item.mm: NectarLink's menu bar item, native so it can show
-// what's live (Nectar Island in the menu bar). Main thread.
-extern "C" {
-bool nl_mac_status_item_create(void *menu);
-void nl_mac_status_item_destroy(void);
-void nl_mac_status_item_set_icon(const char *path, bool is_template);
-void nl_mac_status_item_set_tooltip(const char *tooltip);
-}
-
 // The menu bar item's clicks, into the tray's action queue.
 extern "C" void nl_mac_tray_push_action(const char *action)
 {
     if (action)
         pushTrayAction(action);
 }
-
-namespace {
-// Reopens the main window when the Dock icon is clicked while NectarLink
-// lives in the menu bar alone.
-class MacDockReopenFilter final : public QObject {
-public:
-    using QObject::QObject;
-
-protected:
-    bool eventFilter(QObject *watched, QEvent *event) override
-    {
-        if (event->type() == QEvent::ApplicationActivate) {
-            const auto windows = QGuiApplication::topLevelWindows();
-            const bool anyVisible = std::any_of(windows.begin(), windows.end(), [](const QWindow *w) {
-                return w && w->isVisible();
-            });
-            if (!anyVisible)
-                pushTrayAction("OPEN");
-        }
-        return QObject::eventFilter(watched, event);
-    }
-};
-} // namespace
 #endif
 
 #if defined(__linux__) || defined(__APPLE__)
-namespace {
 // This process's arguments, as the kernel has them.
 std::vector<std::string> processArguments()
 {
@@ -1807,7 +1580,6 @@ std::vector<std::string> processArguments()
         args.emplace_back("nectarlink");
     return args;
 }
-} // namespace
 #endif
 
 #if defined(__linux__) && NECTARLINK_HAS_LAYER_SHELL
@@ -2069,7 +1841,7 @@ static std::atomic<uint32_t> &linuxTrayDoubleClickMs()
     return ms;
 }
 
-static void readLinuxDoubleClickTime()
+void readLinuxDoubleClickTime()
 {
     const int ms = QGuiApplication::styleHints()->mouseDoubleClickInterval();
     linuxTrayDoubleClickMs().store(ms > 0 ? static_cast<uint32_t>(ms) : 400u, std::memory_order_relaxed);
