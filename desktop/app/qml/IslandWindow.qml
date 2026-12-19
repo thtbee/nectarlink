@@ -229,7 +229,7 @@ Window {
     // transition. A still pill is left alone, and so is the equalizer, which
     // runs on its own clock (eqClock).
     readonly property bool animating:
-        compactTitleClip.shouldMarquee
+        compactView.compactTitleClip.shouldMarquee
         || transitionSettle.running
 
     // The main window, while it's open (App.qml). Its frames move the same clock,
@@ -2005,14 +2005,14 @@ Window {
 
             TapHandler {
                 onTapped: (eventPoint) => {
-                    if (!islandWin.expanded && compactMediaControls.visible) {
-                        const p1 = compactMediaControls.mapFromItem(pillBg, eventPoint.position)
-                        if (p1.x >= 0 && p1.y >= 0 && p1.x <= compactMediaControls.width && p1.y <= compactMediaControls.height)
+                    if (!islandWin.expanded && compactView.compactMediaControls.visible) {
+                        const p1 = compactView.compactMediaControls.mapFromItem(pillBg, eventPoint.position)
+                        if (p1.x >= 0 && p1.y >= 0 && p1.x <= compactView.compactMediaControls.width && p1.y <= compactView.compactMediaControls.height)
                             return
                     }
-                    if (islandWin.expanded && expandedControlsRow.visible) {
-                        const p2 = expandedControlsRow.mapFromItem(pillBg, eventPoint.position)
-                        if (p2.x >= 0 && p2.y >= 0 && p2.x <= expandedControlsRow.width && p2.y <= expandedControlsRow.height)
+                    if (islandWin.expanded && expandedView.expandedControlsRow.visible) {
+                        const p2 = expandedView.expandedControlsRow.mapFromItem(pillBg, eventPoint.position)
+                        if (p2.x >= 0 && p2.y >= 0 && p2.x <= expandedView.expandedControlsRow.width && p2.y <= expandedView.expandedControlsRow.height)
                             return
                     }
                     islandWin.closePanel()
@@ -2044,8 +2044,11 @@ Window {
             // ================================================================
             // COMPACT PILL VIEW (340×40px)
             // ================================================================
-            Item {
+            IslandCompactView {
                 id: compactView
+                islandWin: islandWin
+                property alias compactTitleClip: compactTitleClip
+                property alias compactMediaControls: compactMediaControls
                 objectName: "compactView"
                 anchors.fill: parent
                 anchors.leftMargin: islandWin.small ? 4 : 8
@@ -2386,8 +2389,10 @@ Window {
             // ================================================================
             // EXPANDED PILL VIEW (380×88px on hover or incoming call)
             // ================================================================
-            Item {
+            IslandExpandedView {
                 id: expandedView
+                islandWin: islandWin
+                property alias expandedControlsRow: expandedControlsRow
                 objectName: "expandedView"
                 anchors.fill: parent
                 anchors.leftMargin: 14
