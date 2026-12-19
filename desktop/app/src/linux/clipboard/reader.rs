@@ -188,7 +188,11 @@ pub(super) fn read_os_plain_text(wayland: bool) -> Option<String> {
     None
 }
 
-pub(super) fn enrich_with_last_written_rich(text: String, mut html: Option<String>, mut rtf: Option<String>) -> Clip {
+pub(super) fn enrich_with_last_written_rich(
+    text: String,
+    mut html: Option<String>,
+    mut rtf: Option<String>,
+) -> Clip {
     if html.is_none()
         && rtf.is_none()
         && let Some((prev_text, saved_html, saved_rtf)) =
