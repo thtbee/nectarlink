@@ -201,7 +201,12 @@ pub fn write_private(text: &str) -> Result<(), String> {
     write_text(text, None, None, true)
 }
 
-pub(super) fn write_text(text: &str, html: Option<&str>, rtf: Option<&str>, private: bool) -> Result<(), String> {
+pub(super) fn write_text(
+    text: &str,
+    html: Option<&str>,
+    rtf: Option<&str>,
+    private: bool,
+) -> Result<(), String> {
     write_text_with_history(text, html, rtf, private, false)
 }
 
