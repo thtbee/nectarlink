@@ -14,11 +14,7 @@ pub enum Edit {
 /// so QML delegates keep their state and animate. A row that moved (e.g. an
 /// updated notification going to the top) is removed and inserted again;
 /// the model is never reset.
-pub fn diff<T: PartialEq, K: Eq + std::hash::Hash>(
-    old: &[T],
-    new: &[T],
-    key: impl Fn(&T) -> K,
-) -> Vec<Edit> {
+pub fn diff<T: PartialEq, K: Eq + std::hash::Hash>(old: &[T], new: &[T], key: impl Fn(&T) -> K) -> Vec<Edit> {
     let mut edits = Vec::new();
     if old.is_empty() && new.is_empty() {
         return edits;
