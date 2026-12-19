@@ -41,16 +41,36 @@ Window {
     // its size, so the OS reports the position; refreshed when the work area, scale or screens change.
     property var workArea: AppController.workArea()
     readonly property int workAreaKey: availW * 100000 + availH
+    // Windows can still return the old SPI_GETWORKAREA right as Qt signals a
+    // display change, so re-read once the change settles (#1572).
+    property int workAreaSettleMs: 300
     function refreshWorkArea() {
         workArea = AppController.workArea()
     }
-    onWorkAreaKeyChanged: refreshWorkArea()
+    function scheduleWorkAreaRefresh() {
+        refreshWorkArea()
+        if (islandReady && anchoredPosition)
+            workAreaSettleTimer.restart()
+    }
+    Timer {
+        id: workAreaSettleTimer
+        interval: islandWin.workAreaSettleMs
+        repeat: false
+        onTriggered: {
+            if (!islandWin.anchoredPosition)
+                return
+            islandWin.refreshWorkArea()
+            islandWin.driftRetries = 0
+            islandWin.restorePosition()
+        }
+    }
+    onWorkAreaKeyChanged: scheduleWorkAreaRefresh()
     // workArea comes from the primary monitor (SPI_GETWORKAREA on Windows), so divide by
     // the primary screen's DPR rather than whichever screen Qt momentarily reports (#1507).
     readonly property real dpr: primaryScreen && primaryScreen.devicePixelRatio > 0
         ? primaryScreen.devicePixelRatio
         : (Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1)
-    onDprChanged: refreshWorkArea()
+    onDprChanged: scheduleWorkAreaRefresh()
     readonly property real fallbackX: primaryScreen ? primaryScreen.virtualX : Screen.virtualX
     readonly property real fallbackY: primaryScreen ? primaryScreen.virtualY : Screen.virtualY
     readonly property real areaX: workArea && workArea.width ? workArea.x / dpr : fallbackX
@@ -373,8 +393,22 @@ Window {
 
     // The source picked with the switch button (#472), as "device|player".
     property string mediaPick: ""
-    // How many sources are playing, to offer the switch.
+    // True when `mediaPick` was chosen while paused via the switch button (#1574),
+    // so recomputeMedia() keeps showing it until the user resumes it, switches
+    // away, or its session closes.
+    property bool mediaPickAllowsPaused: false
+    // How many sources are available in the switcher (playing + recently paused).
     property int mediaSources: 0
+    // Whether at least one eligible, visible source is currently playing.
+    property bool hasPlayingMedia: false
+    // Sessions that were playing on the last recompute ("device|player": true),
+    // so pausing retains them in the switcher while their session stays open (#1574).
+    property var lastPlayingMedia: ({})
+    // Recently paused sessions that were playing ("device|player": { seq }),
+    // ordered most recently paused first and capped at `maxPausedMedia` (#1574).
+    property var recentPausedMedia: ({})
+    property int pausedMediaSeq: 0
+    property int maxPausedMedia: 5
     // Sessions dismissed from the Island ("device|player": { pausedSince }),
     // kept hidden through brief pauses until they leave MediaList or play
     // again after `pausedKeepMs` (#876).
@@ -391,13 +425,18 @@ Window {
             && item.artist === hiddenMediaTrack.artist
     }
 
+    function isEligibleMedia(item) {
+        if (!item) return false
+        if (item.deviceId === "local" && !Preferences.nectarIslandPcMedia) return false
+        return true
+    }
+
     // Playing players: phones', and this PC's own when that's on (#472).
     function playingMedia() {
         const playing = []
         for (let i = 0; i < mediaRepeater.count; i++) {
             const item = mediaRepeater.itemAt(i)
-            if (!item || !item.playing) continue
-            if (item.deviceId === "local" && !Preferences.nectarIslandPcMedia) continue
+            if (!isEligibleMedia(item) || !item.playing) continue
             playing.push(item)
         }
         return playing
@@ -410,14 +449,53 @@ Window {
         return list.filter(item => !dismissedMedia[mediaKey(item)] && !isHiddenTrack(item))
     }
 
+    // Recently paused sessions that still exist in MediaList, most recently paused first (#1574).
+    function visiblePausedMedia(byKey) {
+        const entries = []
+        for (const k in recentPausedMedia) {
+            const item = byKey ? byKey[k] : pausedMedia(k)
+            if (!isEligibleMedia(item) || item.playing || item.title.length === 0)
+                continue
+            if (dismissedMedia[k] || isHiddenTrack(item))
+                continue
+            entries.push({ item: item, seq: recentPausedMedia[k].seq || 0 })
+        }
+        entries.sort((a, b) => b.seq - a.seq)
+        return entries.map(e => e.item)
+    }
+
+    // Switchable sources in order: playing first, then most recently paused (#1574).
+    function switchableMedia(playing, byKey) {
+        const active = playing !== undefined ? playing : visiblePlayingMedia()
+        const paused = visiblePausedMedia(byKey)
+        return active.concat(paused)
+    }
+
+    function removeFromMediaHistory(key) {
+        if (lastPlayingMedia[key]) {
+            const nextPlaying = Object.assign({}, lastPlayingMedia)
+            delete nextPlaying[key]
+            lastPlayingMedia = nextPlaying
+        }
+        if (recentPausedMedia[key]) {
+            const nextPaused = Object.assign({}, recentPausedMedia)
+            delete nextPaused[key]
+            recentPausedMedia = nextPaused
+        }
+    }
+
     // Hides only the current song until the next song plays or another player starts (#1507).
     function hideUntilNextSong() {
         if (mode !== "media" || inMenuBar) return
         const key = mediaDeviceId + "|" + mediaPlayerId
         hiddenMediaTrack = { key: key, title: mediaTitle, artist: mediaArtist }
-        if (mediaPick === key)
+        if (mediaPick === key) {
             mediaPick = ""
+            mediaPickAllowsPaused = false
+        }
+        removeFromMediaHistory(key)
         pausedKeep.stop()
+        hasPlayingMedia = false
         mediaTitle = ""
         mediaPlaying = false
         recomputeMedia()
@@ -431,10 +509,14 @@ Window {
             const next = Object.assign({}, dismissedMedia)
             next[key] = { pausedSince: mediaPlaying ? 0 : Date.now() }
             dismissedMedia = next
+            removeFromMediaHistory(key)
         }
-        if (mediaPick === key)
+        if (mediaPick === key) {
             mediaPick = ""
+            mediaPickAllowsPaused = false
+        }
         pausedKeep.stop()
+        hasPlayingMedia = false
         mediaTitle = ""
         mediaPlaying = false
         recomputeMedia()
@@ -445,11 +527,23 @@ Window {
     Timer {
         id: pausedKeep
         interval: islandWin.pausedKeepMs
-        onTriggered: islandWin.recomputeMedia()
+        onTriggered: {
+            islandWin.recentPausedMedia = ({})
+            islandWin.mediaPick = ""
+            islandWin.mediaPickAllowsPaused = false
+            islandWin.recomputeMedia()
+        }
     }
     Timer {
         id: dismissExpireTimer
         onTriggered: islandWin.recomputeMedia()
+    }
+    Connections {
+        target: MediaList
+        function onUpdatingChanged() {
+            if (!MediaList.updating)
+                islandWin.recomputeMedia()
+        }
     }
     function pausedMedia(key) {
         for (let i = 0; i < mediaRepeater.count; i++) {
@@ -459,16 +553,20 @@ Window {
         return null
     }
 
-    // Shows the next playing source.
+    // Shows the next source (playing first, then recently paused, #1574).
     function nextMediaSource() {
-        const playing = visiblePlayingMedia()
-        if (playing.length < 2) return
-        const at = playing.findIndex(item => mediaKey(item) === mediaDeviceId + "|" + mediaPlayerId)
-        mediaPick = mediaKey(playing[(at + 1) % playing.length])
+        const sources = switchableMedia()
+        if (sources.length < 2) return
+        const at = sources.findIndex(item => mediaKey(item) === mediaDeviceId + "|" + mediaPlayerId)
+        const next = sources[(at + 1) % sources.length]
+        mediaPick = mediaKey(next)
+        mediaPickAllowsPaused = !next.playing
         recomputeMedia()
     }
 
     function recomputeMedia() {
+        if (MediaList.updating)
+            return
         const now = Date.now()
         const byKey = {}
         for (let i = 0; i < mediaRepeater.count; i++) {
@@ -522,27 +620,85 @@ Window {
             dismissExpireTimer.stop()
         }
 
-        const allPlaying = playingMedia()
-        const playing = visiblePlayingMedia(allPlaying)
-        mediaSources = playing.length
-        // The one picked while it plays, else a phone's, else this PC's.
-        let best = playing.find(item => mediaKey(item) === mediaPick)
-            || playing.find(item => item.deviceId !== "local")
-            || playing[0]
-            || null
-        if (best) {
-            pausedKeep.stop()
-        } else if (mediaTitle.length > 0) {
-            // Nothing plays: the song that was showing, paused, if it's still there.
-            const paused = pausedMedia(mediaDeviceId + "|" + mediaPlayerId)
-            if (paused && !isHiddenTrack(paused) && (mediaPlaying || pausedKeep.running)) {
-                if (mediaPlaying)
-                    pausedKeep.restart()
-                best = paused
-            } else {
-                pausedKeep.stop()
+        // Track playing -> paused transitions for eligible live sessions (#1574).
+        const nextPlaying = {}
+        const nextPaused = {}
+        for (const k in byKey) {
+            const item = byKey[k]
+            if (!isEligibleMedia(item))
+                continue
+            if (item.playing) {
+                if (!dismissedMedia[k] && !isHiddenTrack(item))
+                    nextPlaying[k] = true
+            } else if (item.title.length > 0 && !dismissedMedia[k] && !isHiddenTrack(item)) {
+                if (lastPlayingMedia[k]) {
+                    pausedMediaSeq += 1
+                    nextPaused[k] = { seq: pausedMediaSeq }
+                } else if (recentPausedMedia[k]) {
+                    nextPaused[k] = recentPausedMedia[k]
+                }
             }
         }
+        // Cap retained paused sessions so long-dead ones don't pile up.
+        const maxPaused = Math.max(0, islandWin.maxPausedMedia)
+        const pausedKeys = Object.keys(nextPaused)
+        if (pausedKeys.length > maxPaused) {
+            pausedKeys.sort((a, b) => (nextPaused[b].seq || 0) - (nextPaused[a].seq || 0))
+            for (let i = maxPaused; i < pausedKeys.length; i++)
+                delete nextPaused[pausedKeys[i]]
+        }
+        lastPlayingMedia = nextPlaying
+        recentPausedMedia = nextPaused
+
+        const allPlaying = playingMedia()
+        const playing = visiblePlayingMedia(allPlaying)
+        const paused = visiblePausedMedia(byKey)
+        const sources = playing.concat(paused)
+        const wasPlayingAny = hasPlayingMedia
+        hasPlayingMedia = playing.length > 0
+
+        // Playing first (keeping an explicit paused pick), then most recently paused.
+        let best = null
+        if (playing.length > 0) {
+            pausedKeep.stop()
+            const picked = sources.find(item => mediaKey(item) === mediaPick)
+            if (picked && (picked.playing || mediaPickAllowsPaused)) {
+                best = picked
+                if (picked.playing)
+                    mediaPickAllowsPaused = false
+            } else {
+                if (mediaPick.length > 0) {
+                    mediaPick = ""
+                    mediaPickAllowsPaused = false
+                }
+                best = playing.find(item => item.deviceId !== "local")
+                    || playing[0]
+                    || null
+            }
+        } else if (paused.length > 0 && (wasPlayingAny || mediaPlaying || pausedKeep.running)) {
+            if (wasPlayingAny || mediaPlaying)
+                pausedKeep.restart()
+            const picked = paused.find(item => mediaKey(item) === mediaPick)
+            if (picked && mediaPickAllowsPaused) {
+                best = picked
+            } else {
+                if (mediaPick.length > 0) {
+                    mediaPick = ""
+                    mediaPickAllowsPaused = false
+                }
+                best = paused[0] || null
+            }
+        } else {
+            pausedKeep.stop()
+            if (mediaPick.length > 0) {
+                mediaPick = ""
+                mediaPickAllowsPaused = false
+            }
+            if (Object.keys(recentPausedMedia).length > 0)
+                recentPausedMedia = ({})
+        }
+
+        mediaSources = best ? sources.length : 0
         if (best) {
             mediaDeviceId = best.deviceId
             mediaPlayerId = best.playerId
@@ -620,7 +776,7 @@ Window {
         return Qt.locale().toString(b / (1024 * 1024), "f", 1) + " MB/s"
     }
 
-    readonly property bool hasMediaCandidate: mediaTitle.length > 0 && (mediaPlaying || pausedKeep.running)
+    readonly property bool hasMediaCandidate: mediaTitle.length > 0 && (mediaPlaying || hasPlayingMedia || pausedKeep.running)
     readonly property string mode: {
         if (Preferences.nectarIslandCalls && PhoneCall.active && !callHidden) return "call"
         if (Preferences.nectarIslandTransfers && ((TransferList.active > 0 && !allTransfersDismissed) || transferJustFinished)) return "transfer"
@@ -1253,7 +1409,7 @@ Window {
     onScreenChanged: {
         if (!islandReady)
             return
-        refreshWorkArea()
+        scheduleWorkAreaRefresh()
         if (anchoredPosition) {
             driftRetries = 0
             Qt.callLater(restorePosition)
@@ -1264,7 +1420,7 @@ Window {
         function onScreensChanged() {
             if (!islandWin.islandReady)
                 return
-            islandWin.refreshWorkArea()
+            islandWin.scheduleWorkAreaRefresh()
             if (islandWin.anchoredPosition) {
                 islandWin.driftRetries = 0
                 Qt.callLater(islandWin.restorePosition)
