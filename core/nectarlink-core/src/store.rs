@@ -5490,6 +5490,308 @@ mod tests {
         }
     }
 
+    /// Each schema from v7 to the one before the latest, filled with rows for
+    /// every table it has, opens with today's code at the latest version with
+    /// every row still readable.
+    #[test]
+    fn migrates_from_every_schema_version_v7_onward_keeping_its_data() {
+        assert!(MIGRATIONS.len() > 7, "there are versions after v7 to start from");
+        for start_version in 7..MIGRATIONS.len() {
+            let conn = Connection::open_in_memory().unwrap();
+            conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+            for sql in &MIGRATIONS[..start_version] {
+                conn.execute_batch(sql).unwrap();
+            }
+            conn.pragma_update(None, "user_version", start_version as i64).unwrap();
+
+            let peer = DeviceId([0x70 + start_version as u8; 32]);
+            let peer_bytes = peer.as_bytes().as_slice();
+            let peer_str = peer.to_string();
+            let paired_at = 1_750_000_000i64 + start_version as i64;
+            let last_seen = paired_at + 60;
+            let now_ms = paired_at * 1000;
+            let install = "0123456789abcdef0123456789abcdef";
+            let screen =
+                ScreenShape { v: 1, aspect: 0.46, corners: None, cutouts: vec![], cutout_path: None };
+
+            // v1 to v4: the peer row with its capabilities, toggles and screen.
+            conn.execute(
+                "INSERT INTO peers (id, name, kind, os, os_ver, model, accent, paired_at, last_seen, last_addrs,
+                                    caps, power, screen)
+                 VALUES (?1, ?2, 'phone', 'android', '16', 'Pixel 9', ?3, ?4, ?5, '192.168.1.20:42718',
+                         'clipboard,files,unlock', 'assist', ?6)",
+                params![
+                    peer_bytes,
+                    format!("Peer-v{start_version}"),
+                    0xFF10B981u32 as i64,
+                    paired_at,
+                    last_seen,
+                    serde_json::to_string(&screen).unwrap(),
+                ],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO peer_toggles (peer, toggle, enabled) VALUES (?1, 'clipboard', 0), (?1, 'files', 1)",
+                params![peer_bytes],
+            )
+            .unwrap();
+
+            // v5: a timeline entry and the retention settings.
+            conn.execute(
+                "INSERT INTO timeline (kind, device_id, device_name, incoming, timestamp, title, detail, target,
+                                       size_bytes, duration_secs, ref_id)
+                 VALUES ('file', ?1, 'Pixel 9', 1, ?2, 'photo.jpg', 'Saved', '/tmp/photo.jpg', 4096, 0, 'xfer-7')",
+                params![peer_bytes, paired_at],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO meta (key, value) VALUES ('timeline_max_days', '45'), ('timeline_max_entries', '1200')",
+                [],
+            )
+            .unwrap();
+
+            // v6: a conversation with two messages.
+            let thread = chat_thread_id("com.google.android.apps.messaging", "Sam");
+            conn.execute(
+                "INSERT INTO chat_threads (peer, thread_id, app, app_name, notification_key, reply_action_id,
+                                           title, is_group, snippet, last_sender, updated_ms, unread, active)
+                 VALUES (?1, ?2, 'com.google.android.apps.messaging', 'Messages', 'msg|7', 'reply', 'Sam', 0,
+                         'See you', 'Sam', ?3, 2, 1)",
+                params![peer_str, thread, now_ms],
+            )
+            .unwrap();
+            for (text, at) in [("Hello", now_ms - 1000), ("See you", now_ms)] {
+                conn.execute(
+                    "INSERT INTO chat_messages (peer, thread_id, sender, text, time_ms, self_sent)
+                     VALUES (?1, ?2, 'Sam', ?3, ?4, 0)",
+                    params![peer_str, thread, text, at],
+                )
+                .unwrap();
+            }
+
+            // v7: a waiting link and a waiting file send.
+            let link_json = serde_json::to_string(&QueuePayload::Link {
+                url: "https://nectarlink.dev".into(),
+                title: Some("NectarLink".into()),
+            })
+            .unwrap();
+            let file = QueuedFileSpec {
+                path: PathBuf::from("/tmp/report.pdf"),
+                uri: None,
+                name: "report.pdf".into(),
+                folder: None,
+                size: 4096,
+                mtime_ms: now_ms - 5000,
+                staged: false,
+                blake3: None,
+            };
+            let files_json = serde_json::to_string(&QueuePayload::Files {
+                files: vec![file.clone()],
+                share_on_arrival: false,
+            })
+            .unwrap();
+            for (id, seq, kind, title, json, bytes, files) in [
+                ("q-link", 1, "link", "NectarLink", &link_json, 0i64, 0i64),
+                ("q-files", 2, "files", "report.pdf", &files_json, 4096, 1),
+            ] {
+                conn.execute(
+                    "INSERT INTO send_queue (id, seq, peer_id, kind, status, created_at, expires_at, title, detail,
+                                             payload_json, bytes_total, files_total)
+                     VALUES (?1, ?2, ?3, ?4, 'waiting', ?5, ?6, ?7, '', ?8, ?9, ?10)",
+                    params![id, seq, peer_str, kind, now_ms, now_ms + 86_400_000, title, json, bytes, files],
+                )
+                .unwrap();
+            }
+
+            // v8: the install ID.
+            if start_version >= 8 {
+                conn.execute("UPDATE peers SET install_id = ?2 WHERE id = ?1", params![peer_bytes, install])
+                    .unwrap();
+            }
+
+            // v9: one Windows user enrolled to unlock with this phone.
+            let unlock = UnlockEntry {
+                user: "S-1-5-21-1-2-3-1001".into(),
+                user_name: "Bee".into(),
+                sealed: crate::unlock::Sealed {
+                    nonce: [7; ring::aead::NONCE_LEN],
+                    ciphertext: vec![1, 2, 3, 4],
+                },
+                wrapped: vec![9, 8, 7],
+                enrolled_at: paired_at + 10,
+            };
+            if start_version >= 9 {
+                conn.execute(
+                    "INSERT INTO unlock_vault (peer, user, user_name, nonce, sealed, wrapped, enrolled_at)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                    params![
+                        peer_bytes,
+                        unlock.user,
+                        unlock.user_name,
+                        unlock.sealed.nonce.as_slice(),
+                        unlock.sealed.ciphertext,
+                        unlock.wrapped,
+                        unlock.enrolled_at
+                    ],
+                )
+                .unwrap();
+            }
+
+            // v10: the older message was deleted on the PC.
+            if start_version >= 10 {
+                conn.execute("UPDATE chat_messages SET deleted = 1 WHERE text = 'Hello'", []).unwrap();
+            }
+
+            // v11: the file send holds no copy of its own (it reads the file in place).
+            if start_version >= 11 {
+                conn.execute("UPDATE send_queue SET staged_bytes = 0 WHERE id = 'q-files'", []).unwrap();
+            }
+
+            // v12: forgets the phone is still owed.
+            if start_version >= 12 {
+                conn.execute(
+                    "INSERT INTO unlock_forget_pending (peer, kind, user) VALUES (?1, ?2, ?3), (?1, ?4, '')",
+                    params![peer_bytes, FORGET_UNLOCK, unlock.user, FORGET_LINUX],
+                )
+                .unwrap();
+            }
+
+            // v13: a transfer cancelled while the phone was away.
+            if start_version >= 13 {
+                conn.execute(
+                    "INSERT INTO cancelled_transfers (peer_id, transfer_id, cancelled_at, notify_peer)
+                     VALUES (?1, 'xfer-cancelled', ?2, 1)",
+                    params![peer_str, paired_at],
+                )
+                .unwrap();
+            }
+
+            let store = Store::init(conn).unwrap();
+            let from = format!("from v{start_version}");
+            let final_ver: i64 =
+                store.with(|c| c.pragma_query_value(None, "user_version", |r| r.get(0))).unwrap();
+            assert_eq!(final_ver as usize, MIGRATIONS.len(), "{from}");
+
+            // The peer, its toggles and its screen.
+            let rec = store.get_peer(&peer).unwrap().expect("peer kept");
+            assert_eq!(rec.info.name, format!("Peer-v{start_version}"), "{from}");
+            assert_eq!(rec.info.kind, DeviceKind::Phone, "{from}");
+            assert_eq!(rec.info.model.as_deref(), Some("Pixel 9"), "{from}");
+            assert_eq!(rec.info.accent, Some(0xFF10B981), "{from}");
+            assert_eq!(rec.info.screen, Some(screen), "{from}");
+            assert_eq!(rec.paired_at, paired_at, "{from}");
+            assert_eq!(rec.last_seen, Some(last_seen), "{from}");
+            assert_eq!(rec.last_addrs, vec!["192.168.1.20:42718".parse::<SocketAddr>().unwrap()], "{from}");
+            assert_eq!(
+                rec.caps,
+                ["clipboard", "files", "unlock"].into_iter().map(String::from).collect::<BTreeSet<_>>(),
+                "{from}"
+            );
+            assert_eq!(rec.power, PowerLevel::Assist, "{from}");
+            assert_eq!(rec.info.install_id.as_deref(), (start_version >= 8).then_some(install), "{from}");
+            let toggles = store.toggles(&peer).unwrap();
+            assert_eq!(
+                (toggles.get("clipboard"), toggles.get("files")),
+                (Some(&false), Some(&true)),
+                "{from}"
+            );
+
+            // The timeline and its retention.
+            assert_eq!(store.timeline_total_count().unwrap(), 1, "{from}");
+            assert_eq!(
+                store.timeline_retention().unwrap(),
+                TimelineRetention { max_days: 45, max_entries: 1200 },
+                "{from}"
+            );
+
+            // The conversation; a message deleted before the upgrade stays hidden.
+            let threads = store.chat_threads(&peer).unwrap();
+            assert_eq!(threads.len(), 1, "{from}");
+            assert_eq!(
+                (threads[0].title.as_str(), threads[0].unread, threads[0].can_reply()),
+                ("Sam", 2, true),
+                "{from}"
+            );
+            let texts: Vec<String> =
+                store.chat_messages(&peer, &thread, 10).unwrap().into_iter().map(|m| m.text).collect();
+            let expected: &[&str] = if start_version >= 10 { &["See you"] } else { &["See you", "Hello"] };
+            assert_eq!(texts, expected, "{from}");
+
+            // The send queue, in order, with what it counts against the cap. Before
+            // v11 a waiting file send counts in full; from v11 its own figure stays.
+            let queue = store.list_send_queue(Some(&peer)).unwrap();
+            let summary: Vec<_> = queue
+                .iter()
+                .map(|q| {
+                    (
+                        q.id.as_str(),
+                        q.kind,
+                        q.status.clone(),
+                        q.title.as_str(),
+                        q.bytes_total,
+                        q.files.clone(),
+                    )
+                })
+                .collect();
+            type QueueRow<'a> = (&'a str, QueueKind, QueueStatus, &'a str, u64, Vec<QueuedFileSpec>);
+            let expected_queue: Vec<QueueRow<'_>> = vec![
+                ("q-link", QueueKind::Link, QueueStatus::Waiting, "NectarLink", 0, vec![]),
+                ("q-files", QueueKind::Files, QueueStatus::Waiting, "report.pdf", 4096, vec![file]),
+            ];
+            assert_eq!(summary, expected_queue, "{from}");
+            let staged: Vec<(String, i64)> = store
+                .with(|c| {
+                    c.prepare("SELECT id, staged_bytes FROM send_queue ORDER BY seq")?
+                        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+                        .collect()
+                })
+                .unwrap();
+            let files_staged = if start_version >= 11 { 0 } else { 4096 };
+            assert_eq!(
+                staged,
+                vec![(String::from("q-link"), 0), (String::from("q-files"), files_staged)],
+                "{from}"
+            );
+
+            // Unlock enrollments and owed forgets.
+            let unlocks = store.unlock_entries(&peer).unwrap();
+            if start_version >= 9 {
+                assert_eq!(unlocks, vec![unlock.clone()], "{from}");
+            } else {
+                assert!(unlocks.is_empty(), "{from}");
+            }
+            let owed: Vec<_> =
+                store.unlock_forget_pending(&peer).unwrap().into_iter().map(|o| (o.kind, o.user)).collect();
+            if start_version >= 12 {
+                assert_eq!(
+                    owed,
+                    vec![
+                        (FORGET_UNLOCK.to_owned(), Some(unlock.user.clone())),
+                        (FORGET_LINUX.to_owned(), None)
+                    ],
+                    "{from}"
+                );
+            } else {
+                assert!(owed.is_empty(), "{from}");
+            }
+
+            // Cancelled transfers, and the newest table takes writes.
+            let cancelled = store.list_cancelled_transfers().unwrap();
+            if start_version >= 13 {
+                assert_eq!(cancelled, vec![(peer, "xfer-cancelled".to_owned())], "{from}");
+                assert_eq!(
+                    store.pending_cancel_notifications(&peer).unwrap(),
+                    vec!["xfer-cancelled"],
+                    "{from}"
+                );
+            } else {
+                assert!(cancelled.is_empty(), "{from}");
+            }
+            store.record_cancelled_transfer(&peer, "xfer-after", paired_at + 1, false).unwrap();
+            assert!(store.is_transfer_cancelled(&peer, "xfer-after").unwrap(), "{from}");
+        }
+    }
+
     #[test]
     fn cleanup_peers_merges_only_the_same_install_id() {
         let dir = tempfile::tempdir().unwrap();
