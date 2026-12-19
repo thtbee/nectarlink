@@ -4,7 +4,7 @@
 
 /// One step turning a list model's rows into new ones.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Edit {
+pub enum Edit {
     Remove(usize),
     Insert(usize),
     Change(usize),
@@ -14,7 +14,7 @@ pub(crate) enum Edit {
 /// so QML delegates keep their state and animate. A row that moved (e.g. an
 /// updated notification going to the top) is removed and inserted again;
 /// the model is never reset.
-pub(crate) fn diff<T: PartialEq, K: Eq + std::hash::Hash>(
+pub fn diff<T: PartialEq, K: Eq + std::hash::Hash>(
     old: &[T],
     new: &[T],
     key: impl Fn(&T) -> K,

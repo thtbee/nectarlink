@@ -54,7 +54,7 @@ pub mod photos;
 pub mod prefs;
 #[allow(unsafe_code)]
 pub mod report;
-mod rows;
+pub(crate) use nectarlink_desktop_logic::rows;
 #[allow(unsafe_code)]
 pub mod setup;
 #[allow(unsafe_code)]

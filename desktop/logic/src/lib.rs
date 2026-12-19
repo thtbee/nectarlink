@@ -10,5 +10,6 @@ pub mod new_settings;
 pub mod photo_exif;
 pub mod qr;
 pub mod quit_watchdog;
+pub mod rows;
 pub mod search;
 pub mod version;
