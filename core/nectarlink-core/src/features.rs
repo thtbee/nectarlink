@@ -2613,4 +2613,404 @@ mod tests {
             Some(locked(UpgradeAction::EnableDeviceToggle("mirroring"), Effort::Instant))
         );
     }
+
+    // ---- Pins (W0-CAP-PIN): the exact capability IDs as of this version ----
+    //
+    // Golden lists, written out by hand, of what the core announces for each
+    // kind of device and what the registry asks of each side. Renaming,
+    // adding, dropping or moving one ID fails them. None of these lists
+    // depends on the OS the core is built for (no `cfg(target_os)` touches
+    // them), so the same lists hold on Windows, macOS, Linux and Android; what
+    // differs by OS is the peer's OS at run time, pinned below per PC OS.
+
+    /// Fails with the actual lines, ready to paste, when they differ.
+    fn assert_lines(what: &str, actual: &[String], expected: &[&str]) {
+        if actual != expected {
+            let pasted: String = actual.iter().map(|l| format!("            {l:?},\n")).collect();
+            panic!("{what} changed; it is now:\n{pasted}");
+        }
+    }
+
+    fn local_state(kind: DeviceKind, os: &str, adb: bool, extra: &[&str]) -> crate::node::LocalState {
+        crate::node::LocalState {
+            app_version: "0.0.0-test".into(),
+            device: DeviceInfo {
+                name: "Test".into(),
+                kind,
+                os: os.into(),
+                os_ver: String::new(),
+                model: None,
+                accent: None,
+                screen: None,
+                install_id: None,
+            },
+            install_key: None,
+            power: PowerLevel::NotApplicable,
+            extra_capabilities: extra.iter().map(|c| (*c).to_owned()).collect(),
+            battery: None,
+            adb,
+        }
+    }
+
+    #[test]
+    fn pinned_capabilities_each_kind_of_device_announces() {
+        const PHONE: &[&str] = &[
+            "core.ping",
+            "device.battery",
+            "device.ring",
+            "files.transfer",
+            "clip.image",
+            "clip.no_history",
+            "media.remote",
+            "link.open",
+            "task.notify",
+            "update.hint",
+            "mirror.pace",
+            "diag.report",
+            "diag.link",
+            "notify.hide",
+            "notify.posted.same_pictures",
+            "chat.messages",
+            "beacon.rotating",
+            "proximity",
+            "beacon.proximity",
+            "beacon.uuid",
+            "proximity.ask",
+        ];
+        const PC: &[&str] = &[
+            "core.ping",
+            "device.battery",
+            "device.ring",
+            "files.transfer",
+            "clip.image",
+            "clip.no_history",
+            "media.remote",
+            "link.open",
+            "task.notify",
+            "update.hint",
+            "mirror.pace",
+            "diag.report",
+            "diag.link",
+            "notify.hide",
+            "notify.posted.same_pictures",
+            "chat.messages",
+            "camera.continuity",
+            "proximity",
+        ];
+        const SERVER: &[&str] = &["core.ping", "device.ring", "files.transfer", "update.hint", "diag.link"];
+        let with = |base: &[&str], more: &[&str]| -> Vec<String> {
+            base.iter().chain(more).map(|c| (*c).to_owned()).collect()
+        };
+        // (case, kind, os, adb, extras, expected)
+        type Case<'a> = (&'a str, DeviceKind, &'a str, bool, &'a [&'a str], Vec<String>);
+        let cases: &[Case<'_>] = &[
+            ("phone", DeviceKind::Phone, "android", false, &[], with(PHONE, &[])),
+            ("tablet", DeviceKind::Tablet, "android", false, &[], with(PHONE, &[])),
+            ("unknown kind on android", DeviceKind::Unknown, "android", false, &[], with(PC, &[])),
+            ("windows desktop", DeviceKind::Desktop, "windows", false, &[], with(PC, &[])),
+            ("macos laptop", DeviceKind::Laptop, "macos", false, &[], with(PC, &[])),
+            ("linux desktop", DeviceKind::Desktop, "linux", false, &[], with(PC, &[])),
+            ("unknown kind on linux", DeviceKind::Unknown, "linux", false, &[], with(PC, &[])),
+            ("linux server", DeviceKind::Server, "linux", false, &[], with(SERVER, &[])),
+            // Watching adb for USB phones adds the Elevated-over-USB capability.
+            ("pc watching adb", DeviceKind::Desktop, "windows", true, &[], with(PC, &["elevated.usb"])),
+            // The app's own extras follow, once each.
+            (
+                "pc with extras",
+                DeviceKind::Desktop,
+                "windows",
+                false,
+                &["camera.continuity", "media.control", "media.control"],
+                with(PC, &["media.control"]),
+            ),
+        ];
+        for (what, kind, os, adb, extra, expected) in cases {
+            let state = local_state(*kind, os, *adb, extra);
+            let caps = state.capabilities();
+            let expected: Vec<&str> = expected.iter().map(String::as_str).collect();
+            assert_lines(what, &caps, &expected);
+            for cap in &caps {
+                assert!(state.offers(cap), "{what}: offers {cap}");
+            }
+        }
+        // What a node starts with unless the app says otherwise (`NodeConfig::new`).
+        let config = crate::NodeConfig::new(
+            "data",
+            local_state(DeviceKind::Desktop, "windows", false, &[]).device,
+            "0",
+        );
+        assert_lines("NodeConfig default extras", &config.capabilities, &["camera.continuity"]);
+    }
+
+    /// One line per feature: the capability IDs it asks of each side, and of
+    /// its weaker partial set after `|`.
+    fn registry_lines(list: &[FeatureDef]) -> Vec<String> {
+        list.iter()
+            .map(|def| {
+                let mut line = format!("{}:{}", def.id, requirement_caps(def.requires));
+                if let Some(partial) = def.partial {
+                    line.push_str(&format!(" | {}:{}", partial.limit, requirement_caps(partial.requires)));
+                }
+                line
+            })
+            .collect()
+    }
+
+    fn requirement_caps(requires: &[Requirement]) -> String {
+        requires
+            .iter()
+            .filter_map(|req| match *req {
+                Requirement::Cap { role: Role::Phone, id, .. } => Some(format!(" phone={id}")),
+                Requirement::Cap { role: Role::Desktop, id, .. } => Some(format!(" desktop={id}")),
+                Requirement::Peer { id, .. } => Some(format!(" peer={id}")),
+                Requirement::Here { id, .. } => Some(format!(" here={id}")),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn pinned_capabilities_the_registry_asks_of_each_side() {
+        assert_lines(
+            "FEATURES",
+            &registry_lines(FEATURES),
+            &[
+                "device.find_phone: phone=device.ring",
+                "device.battery: phone=device.battery",
+                "device.unlock: phone=unlock.key desktop=unlock.pc",
+                "device.unlock_from_phone: phone=unlock.key desktop=unlock.pc.from-phone",
+                "device.pc_actions: desktop=pc.power",
+                "device.pc_hibernate: desktop=pc.power.hibernate",
+                "device.pc_shutdown: desktop=pc.power.shutdown",
+                "device.pc_restart: desktop=pc.power.restart",
+                "device.pc_screen_off: desktop=pc.power.screen-off",
+                "device.links_to_pc: desktop=link.open",
+                "device.links_to_phone: phone=link.open",
+                "toggles.dnd: phone=toggles.dnd desktop=toggles.show",
+                "toggles.ringer: phone=toggles.ringer phone=toggles.dnd desktop=toggles.show | toggles.limit.silent: phone=toggles.ringer desktop=toggles.show",
+                "toggles.flashlight: phone=toggles.flashlight desktop=toggles.show",
+                "toggles.volume: phone=toggles.volume desktop=toggles.show",
+                "toggles.brightness: phone=toggles.brightness desktop=toggles.show",
+                "toggles.wifi: phone=toggles.wifi desktop=toggles.show",
+                "toggles.bluetooth: phone=toggles.bluetooth desktop=toggles.show",
+                "toggles.location: phone=toggles.location desktop=toggles.show",
+                "notifications.mirror: phone=notify.mirror",
+                "notifications.reply: phone=notify.reply",
+                "notifications.sensitive: phone=notify.sensitive",
+                "messages.sms: phone=sms.read phone=sms.send",
+                "messages.backup: phone=backup.read desktop=backup.show",
+                "calls.alerts: phone=call.state",
+                "calls.control: phone=call.state phone=call.control",
+                "calls.log: phone=call.log",
+                "calls.dial: phone=call.dial",
+                "calls.audio: phone=call.control phone=call.audio",
+                "calls.audio_test: phone=call.audio.test",
+                "contacts.read: phone=contacts.read",
+                "clipboard.pc_to_phone: phone=clip.write",
+                "clipboard.auto_phone_to_pc: phone=clip.read.auto | clipboard.limit.manual: phone=clip.share",
+                "files.send: phone=files.transfer desktop=files.transfer",
+                "files.recent_photos: phone=photos.read",
+                "files.recordings: phone=files.transfer desktop=recorder",
+                "files.storage: phone=storage.read phone=storage.write desktop=storage.mount",
+                "files.browse_phone: phone=storage.read",
+                "mirroring.view: phone=mirror.capture desktop=mirror.view",
+                "mirror.windows: desktop=mirror.windows phone=mirror.view",
+                "mirror.camera: desktop=mirror.camera phone=mirror.view",
+                "mirroring.control: phone=mirror.capture phone=mirror.input desktop=mirror.view",
+                "mirroring.app_windows: phone=mirror.virtual_display desktop=mirror.view",
+                "mirroring.audio: phone=mirror.audio desktop=mirror.listen | mirroring.limit.audio_some_apps: phone=mirror.audio.playback desktop=mirror.listen",
+                "mirroring.app_uninstall: phone=mirror.apps.uninstall",
+                "mirroring.app_manage: phone=mirror.apps.manage",
+                "mirroring.app_list_all: phone=mirror.apps.all",
+                "mirroring.key_mapping: phone=mirror.capture phone=mirror.touch.multi desktop=mirror.view",
+                "mirroring.sound_from_phone: phone=mirror.sound desktop=mirror.listen.ask",
+                "mirroring.sound: phone=mirror.sound desktop=mirror.listen",
+                "media.phone_control: phone=media.control desktop=media.remote",
+                "media.pc_control: desktop=media.control phone=media.remote",
+                "media.play_on_phone: desktop=media.stream phone=media.watch",
+                "media.pc_audio: desktop=pc.audio",
+                "camera.webcam: phone=camera.stream desktop=camera.virtual desktop=addon.vcam",
+                "camera.webcam_screen: phone=mirror.capture desktop=camera.screen desktop=camera.virtual desktop=mirror.view",
+                "media.phone_mic: phone=mic.stream desktop=mic.listen",
+                "camera.continuity: phone=camera.capture desktop=camera.continuity",
+                "input.remote: desktop=input.inject",
+                "input.gamepad: desktop=input.gamepad",
+                "input.gestures: desktop=input.gestures",
+                "input.magnifier: desktop=input.magnifier",
+                "input.deck: desktop=deck.actions",
+                "input.pen: desktop=mirror.pen",
+                "remote.pc_files: desktop=files.browse",
+            ],
+        );
+        // `device.unlock` with a Linux PC asks these instead (`evaluate`).
+        let linux_unlock =
+            vec![format!("device.unlock on linux:{}", requirement_caps(LINUX_UNLOCK_REQUIREMENTS))];
+        assert_lines(
+            "LINUX_UNLOCK_REQUIREMENTS",
+            &linux_unlock,
+            &["device.unlock on linux: phone=unlock.linux.key desktop=unlock.linux.pc"],
+        );
+        assert_lines(
+            "ANDROID_PAIR_FEATURES",
+            &registry_lines(ANDROID_PAIR_FEATURES),
+            &[
+                "pair.battery: peer=device.battery",
+                "pair.ring: peer=device.ring",
+                "pair.notifications: peer=notify.mirror here=notify.show",
+                "pair.clipboard: peer=clip.write",
+                "pair.files: peer=files.transfer",
+                "pair.links: peer=link.open",
+                "pair.control: peer=input.inject",
+            ],
+        );
+        assert_lines(
+            "DESKTOP_PAIR_FEATURES",
+            &registry_lines(DESKTOP_PAIR_FEATURES),
+            &[
+                "pc.battery: peer=device.battery",
+                "pc.ring: peer=device.ring",
+                "pc.clipboard: peer=clip.write",
+                "pc.files: peer=files.transfer",
+                "pc.links: peer=link.open",
+            ],
+        );
+        let headless: Vec<String> = HEADLESS_FEATURES
+            .iter()
+            .map(|(id, cap)| format!("{id}: server={}", cap.unwrap_or("-")))
+            .collect();
+        assert_lines(
+            "HEADLESS_FEATURES",
+            &headless,
+            &[
+                "device.find_phone: server=-",
+                "device.battery: server=-",
+                "device.links_to_phone: server=-",
+                "clipboard.pc_to_phone: server=-",
+                "clipboard.auto_phone_to_pc: server=clip.write",
+                "files.send: server=-",
+            ],
+        );
+        let permissions: Vec<String> =
+            PERMISSION_CAPS.iter().map(|(p, ids)| format!("{}: {}", p.as_str(), ids.join(","))).collect();
+        assert_lines(
+            "PERMISSION_CAPS",
+            &permissions,
+            &[
+                "notification_access: notify.mirror,notify.reply,media.control",
+                "phone: call.state,call.control,call.log,call.dial",
+                "contacts: contacts.read",
+                "sms: sms.read,sms.send",
+                "photos: photos.read",
+                "storage: storage.read,storage.write",
+                "camera: camera.stream",
+                "dnd_access: toggles.dnd",
+                "write_settings: toggles.brightness",
+            ],
+        );
+    }
+
+    /// The states of `list`'s features, one line per state with its features.
+    fn state_lines(m: &CapabilityMatrix, list: &[FeatureDef]) -> Vec<String> {
+        let mut by_state: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+        for def in list {
+            let state = match m.state(def.id).expect("every feature has a state") {
+                FeatureState::Available => "available".to_owned(),
+                FeatureState::Partial { limit, upgrade } => {
+                    format!("partial {limit} {:?}", upgrade.map(|u| u.action))
+                }
+                FeatureState::Locked { upgrade } => format!("locked {:?}", upgrade.action),
+                FeatureState::Unsupported { reason } => format!("unsupported {reason:?}"),
+            };
+            by_state.entry(state).or_default().push(def.id);
+        }
+        by_state.into_iter().map(|(state, ids)| format!("{state}: {}", ids.join(" "))).collect()
+    }
+
+    /// A peer that announced no capabilities at all (an old app, or one not
+    /// heard from yet): nothing is claimed for it, and each PC OS shows the
+    /// same phone the states below.
+    #[test]
+    fn pinned_states_for_a_peer_that_announced_nothing() {
+        assert!(sanitize_capabilities(Vec::<String>::new()).is_empty());
+        assert!(phone_permissions(&BTreeSet::new()).is_empty());
+
+        // The same on every PC OS.
+        const SILENT_PHONE_ON_A_PC: &[&str] = &[
+            "available: device.links_to_pc",
+            "locked EnableDeviceToggle(\"backup\"): messages.backup",
+            "locked EnableDeviceToggle(\"unlock\"): device.unlock device.unlock_from_phone",
+            "locked EnablePath(Relay): remote.pc_files",
+            "locked GrantPermission(Camera): camera.webcam camera.continuity",
+            "locked GrantPermission(Contacts): contacts.read",
+            "locked GrantPermission(DoNotDisturb): toggles.dnd toggles.ringer",
+            "locked GrantPermission(NotificationAccess): notifications.mirror notifications.reply media.phone_control",
+            "locked GrantPermission(Phone): calls.alerts calls.control calls.log calls.dial calls.audio",
+            "locked GrantPermission(Photos): files.recent_photos",
+            "locked GrantPermission(Sms): messages.sms",
+            "locked GrantPermission(Storage): files.storage files.browse_phone",
+            "locked GrantPermission(WriteSettings): toggles.brightness",
+            "locked RaisePower(Assist): mirroring.control",
+            "locked RaisePower(Elevated): toggles.wifi toggles.bluetooth toggles.location notifications.sensitive clipboard.auto_phone_to_pc mirroring.app_windows mirroring.audio mirroring.app_uninstall mirroring.app_manage mirroring.app_list_all",
+            "locked UpdateApp(Desktop): device.pc_actions device.pc_hibernate device.pc_shutdown device.pc_restart device.pc_screen_off mirror.windows mirror.camera media.pc_control media.play_on_phone media.pc_audio input.remote input.gamepad input.gestures input.magnifier input.deck input.pen",
+            "locked UpdateApp(Phone): device.find_phone device.battery device.links_to_phone toggles.volume calls.audio_test clipboard.pc_to_phone files.send files.recordings mirroring.view mirroring.key_mapping mirroring.sound_from_phone mirroring.sound camera.webcam_screen media.phone_mic",
+            "unsupported NotOnThisDevice: toggles.flashlight",
+        ];
+        let silent_phone = facts(DeviceKind::Phone, "android", "", PowerLevel::Basic, &[]);
+        for (os, os_ver) in [("windows", "10.0.26200"), ("macos", "15.0"), ("linux", "6.12")] {
+            let kind = if os == "macos" { DeviceKind::Laptop } else { DeviceKind::Desktop };
+            let announced = local_state(kind, os, false, &[]).capabilities();
+            let caps: Vec<&str> = announced.iter().map(String::as_str).collect();
+            let pc = facts(kind, os, os_ver, PowerLevel::NotApplicable, &caps);
+            let m = matrix_with(&silent_phone, &pc, &HashMap::new());
+            assert_lines(
+                &format!("a silent phone seen from {os}"),
+                &state_lines(&m, FEATURES),
+                SILENT_PHONE_ON_A_PC,
+            );
+        }
+
+        let announced = local_state(DeviceKind::Phone, "android", false, &[]).capabilities();
+        let caps: Vec<&str> = announced.iter().map(String::as_str).collect();
+        let phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, &caps);
+        // The same whatever OS the silent PC says it runs.
+        const SILENT_PC_ON_A_PHONE: &[&str] = &[
+            "available: device.find_phone device.battery device.links_to_phone",
+            "locked EnableDeviceToggle(\"backup\"): messages.backup",
+            "locked EnableDeviceToggle(\"unlock\"): device.unlock device.unlock_from_phone",
+            "locked EnablePath(Relay): remote.pc_files",
+            "locked GrantPermission(Camera): camera.webcam camera.continuity",
+            "locked GrantPermission(Contacts): contacts.read",
+            "locked GrantPermission(DoNotDisturb): toggles.dnd toggles.ringer",
+            "locked GrantPermission(NotificationAccess): notifications.mirror notifications.reply media.phone_control",
+            "locked GrantPermission(Phone): calls.alerts calls.control calls.log calls.dial calls.audio",
+            "locked GrantPermission(Photos): files.recent_photos",
+            "locked GrantPermission(Sms): messages.sms",
+            "locked GrantPermission(Storage): files.storage files.browse_phone",
+            "locked GrantPermission(WriteSettings): toggles.brightness",
+            "locked RaisePower(Assist): mirroring.control",
+            "locked RaisePower(Elevated): toggles.wifi toggles.bluetooth toggles.location notifications.sensitive clipboard.auto_phone_to_pc mirroring.app_windows mirroring.audio mirroring.app_uninstall mirroring.app_manage mirroring.app_list_all",
+            "locked UpdateApp(Desktop): device.pc_actions device.pc_hibernate device.pc_shutdown device.pc_restart device.pc_screen_off device.links_to_pc files.send files.recordings mirror.windows mirror.camera media.pc_control media.play_on_phone media.pc_audio input.remote input.gamepad input.gestures input.magnifier input.deck input.pen",
+            "locked UpdateApp(Phone): toggles.volume calls.audio_test clipboard.pc_to_phone mirroring.view mirroring.key_mapping mirroring.sound_from_phone mirroring.sound camera.webcam_screen media.phone_mic",
+            "unsupported NotOnThisDevice: toggles.flashlight",
+        ];
+        for os in ["windows", "macos", "linux"] {
+            let silent_pc = facts(DeviceKind::Desktop, os, "", PowerLevel::NotApplicable, &[]);
+            let paths = [ConnectionPath::Lan];
+            let m = compute(
+                DeviceId([8; 32]),
+                MatrixInputs {
+                    local: &phone,
+                    peer: &silent_pc,
+                    paths: &paths,
+                    toggles: &HashMap::new(),
+                    peer_allows: None,
+                },
+            );
+            assert_lines(
+                &format!("a silent {os} PC seen from a phone"),
+                &state_lines(&m, FEATURES),
+                SILENT_PC_ON_A_PHONE,
+            );
+        }
+    }
 }
