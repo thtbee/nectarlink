@@ -1000,14 +1000,14 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Setup", "Uninstalling needs your permission. Nothing was changed."), // desktop/app/src/bridge/setup.rs
     QT_TRANSLATE_NOOP("Setup", "Updates here will ask for your permission each time."), // desktop/app/src/bridge/setup.rs
     QT_TRANSLATE_NOOP("Setup", "Waiting for permission"), // desktop/app/src/bridge/setup.rs
-    QT_TRANSLATE_NOOP("Shortcuts", "Open Command Palette"), // desktop/app/src/linux/tray.rs
-    QT_TRANSLATE_NOOP("Shortcuts", "Open File Shelf"), // desktop/app/src/linux/tray.rs
-    QT_TRANSLATE_NOOP("Shortcuts", "Scan document with phone"), // desktop/app/src/linux/tray.rs
-    QT_TRANSLATE_NOOP("Shortcuts", "Take photo with phone"), // desktop/app/src/linux/tray.rs
-    QT_TRANSLATE_NOOP("Storage", "%1's files aren't shared with this PC"), // desktop/app/src/storage.rs
-    QT_TRANSLATE_NOOP("Storage", "On the phone, allow All files access for NectarLink."), // desktop/app/src/storage.rs
-    QT_TRANSLATE_NOOP("Storage", "On the phone, turn on Browse this phone's storage in File Explorer in NectarLink."), // desktop/app/src/storage.rs
-    QT_TRANSLATE_NOOP("Storage", "Phone storage folder is not available"), // desktop/app/src/storage.rs
+    QT_TRANSLATE_NOOP("Shortcuts", "Open Command Palette"), // desktop/app/src/linux/tray/hotkeys.rs
+    QT_TRANSLATE_NOOP("Shortcuts", "Open File Shelf"), // desktop/app/src/linux/tray/hotkeys.rs
+    QT_TRANSLATE_NOOP("Shortcuts", "Scan document with phone"), // desktop/app/src/linux/tray/hotkeys.rs
+    QT_TRANSLATE_NOOP("Shortcuts", "Take photo with phone"), // desktop/app/src/linux/tray/hotkeys.rs
+    QT_TRANSLATE_NOOP("Storage", "%1's files aren't shared with this PC"), // desktop/app/src/storage/imp/win.rs
+    QT_TRANSLATE_NOOP("Storage", "On the phone, allow All files access for NectarLink."), // desktop/app/src/storage/imp/win.rs
+    QT_TRANSLATE_NOOP("Storage", "On the phone, turn on Browse this phone's storage in File Explorer in NectarLink."), // desktop/app/src/storage/imp/win.rs
+    QT_TRANSLATE_NOOP("Storage", "Phone storage folder is not available"), // desktop/app/src/storage/imp/mod.rs
     QT_TRANSLATE_NOOP("TextsBackup", "%1 picture messages couldn't be read this time. The next backup tries them again."), // desktop/app/src/bridge/texts_backup.rs
     QT_TRANSLATE_NOOP("TextsBackup", "A phone no longer paired"), // desktop/app/src/bridge/texts_backup.rs
     QT_TRANSLATE_NOOP("TextsBackup", "Backing up call history, %1 looked at"), // desktop/app/src/bridge/texts_backup.rs
