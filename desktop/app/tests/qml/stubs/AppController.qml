@@ -26,7 +26,6 @@ QtObject {
     property var doctorChecks: []
     property string linkTestResults: ""
     property bool linkTestBusy: false
-    property var commandPaletteResults: []
     property double commandPaletteOpenMs: 0
     property bool mediaFlyoutOpen: true
     property bool mediaFlyoutHover: false
@@ -147,7 +146,6 @@ QtObject {
     function closeCommandPalette() { closeCommandPaletteCalls++ }
     function noteCommandPaletteShown() {}
     function runCommandPalette(id) { lastCommandPaletteRun = id }
-    function searchCommandPalette(query) {}
     property string copied: ""
     function copyText(text) { copied = text }
     property int syncNowCalls: 0
