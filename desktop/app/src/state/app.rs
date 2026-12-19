@@ -164,7 +164,11 @@ impl AppState {
         if *device == before { Changes::NONE } else { Changes::DEVICES }
     }
 
-    pub(super) fn update_device_metrics(&mut self, id: &DeviceId, f: impl FnOnce(&mut DeviceView)) -> Changes {
+    pub(super) fn update_device_metrics(
+        &mut self,
+        id: &DeviceId,
+        f: impl FnOnce(&mut DeviceView),
+    ) -> Changes {
         let Some(device) = self.device_mut(id) else { return Changes::NONE };
         let before = device.clone();
         f(device);
