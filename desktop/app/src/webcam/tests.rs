@@ -180,11 +180,8 @@ fn stopping_tells_the_phone_only_about_what_the_webcam_asked_for() {
     let phone = DeviceId([3; 32]);
 
     // Its own share of the phone's screen: the phone stops sharing.
-    let mut s = State {
-        phase: streaming(Source::PhoneScreen, Some(phone)),
-        owns_mirror: true,
-        ..State::default()
-    };
+    let mut s =
+        State { phase: streaming(Source::PhoneScreen, Some(phone)), owns_mirror: true, ..State::default() };
     assert_eq!(take_active(&mut s).0, Some(RemoteStop::Screen(phone)));
     assert_eq!(s.phase, Phase::Idle);
     assert!(!s.owns_mirror);
@@ -217,22 +214,16 @@ fn stopping_tells_the_phone_only_about_what_the_webcam_asked_for() {
 #[test]
 fn the_phone_camera_ends_the_webcams_own_screen_share_and_local_workers() {
     let phone = DeviceId([4; 32]);
-    let mut s = State {
-        phase: streaming(Source::PhoneScreen, Some(phone)),
-        owns_mirror: true,
-        ..State::default()
-    };
+    let mut s =
+        State { phase: streaming(Source::PhoneScreen, Some(phone)), owns_mirror: true, ..State::default() };
     let (screen, local) = yield_to_camera(&mut s);
     assert_eq!(screen, Some(RemoteStop::Screen(phone)));
     assert!(local.is_none());
     assert!(!s.owns_mirror);
 
     // A mirror window's share isn't the webcam's to stop.
-    let mut s = State {
-        phase: streaming(Source::PhoneScreen, Some(phone)),
-        owns_mirror: false,
-        ..State::default()
-    };
+    let mut s =
+        State { phase: streaming(Source::PhoneScreen, Some(phone)), owns_mirror: false, ..State::default() };
     assert_eq!(yield_to_camera(&mut s).0, None);
 
     let worker = StopSignal::new();
