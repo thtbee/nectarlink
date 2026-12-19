@@ -2,6 +2,7 @@
 package app.nectarlink.android.core
 
 import android.Manifest
+import android.app.AppOpsManager
 import android.app.Application
 import android.content.Context
 import android.content.pm.PackageManager
@@ -32,6 +33,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
+import org.robolectric.shadows.ShadowEnvironment
 
 /**
  * The exact capability IDs this phone advertises to PCs, as golden lists
@@ -61,6 +63,20 @@ class CapabilityListPinTest {
         // The Play build sends a different list; these goldens are the GitHub and F-Droid builds'.
         assumeFalse(BuildConfig.PLAY)
         setFeatures(false)
+        // Android 15's Environment.isExternalStorageManager() reads the first external
+        // dir, which Robolectric has none of until one is added.
+        ShadowEnvironment.addExternalDir("emulated-0")
+        allFilesAccess(false)
+    }
+
+    /** All files access (`MANAGE_EXTERNAL_STORAGE`'s app op), which the shadow allows unless told. */
+    private fun allFilesAccess(on: Boolean) {
+        shadowOf(app.getSystemService(AppOpsManager::class.java)).setMode(
+            "android:manage_external_storage",
+            app.applicationInfo.uid,
+            app.packageName,
+            if (on) AppOpsManager.MODE_ALLOWED else AppOpsManager.MODE_IGNORED,
+        )
     }
 
     @After
@@ -167,6 +183,7 @@ class CapabilityListPinTest {
         )
         app.getSharedPreferences("appearance", Context.MODE_PRIVATE).edit()
             .putBoolean("quiet_while_using_pc", true).commit()
+        allFilesAccess(true)
         fakeHelper()
 
         assertGolden(
@@ -196,6 +213,7 @@ class CapabilityListPinTest {
                 "notify.sensitive",
                 "photos.read",
                 "photos.trash-check",
+                "photos.trash",
                 "call.state",
                 "call.control",
                 "call.incall",
@@ -213,6 +231,9 @@ class CapabilityListPinTest {
                 "sms.mark_unread",
                 "sms.delete",
             ) + (if (github) listOf("backup.read") else emptyList()) + listOf(
+                "storage.read",
+                "storage.write",
+                "storage.thumb",
                 "beacon.wake",
                 "camera.stream",
                 "camera.capture",
