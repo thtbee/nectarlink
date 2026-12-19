@@ -715,8 +715,8 @@ Window {
                 if (win.zooming)
                     return
                 if (!win.canControl) {
-                    hintClose.closed = false
-                    hintPulse.restart()
+                    hintBanner.hintClose.closed = false
+                    hintBanner.hintPulse.restart()
                     if (!win.inputBlocked)
                         Mirror.requestControl(win.mirrorKey)
                     return
@@ -780,7 +780,7 @@ Window {
                     return
                 }
                 if (!win.canControl) {
-                    hintClose.closed = false
+                    hintBanner.hintClose.closed = false
                     if (!win.inputBlocked)
                         Mirror.requestControl(win.mirrorKey)
                     return
@@ -1105,7 +1105,7 @@ Window {
         interval: 600
     }
     readonly property bool fullscreenToolbarHovered: fullscreen
-        && (topZoneHover.hovered || toolbarHover.hovered || navHover.hovered || toolbarMenu.opened)
+        && (topZoneHover.hovered || toolbarHover.hovered || navPill.navHover.hovered || toolbarMenu.opened)
     onFullscreenToolbarHoveredChanged: {
         if (fullscreenToolbarHovered)
             fullscreenToolbarTimer.stop()
@@ -1165,12 +1165,12 @@ Window {
         onVisibleChanged: if (!visible) toolbarMenu.close(false)
         readonly property bool toolbarHasFocus: flexibleBtn.activeFocus || lockBtn.activeFocus || copyShotBtn.activeFocus || saveShotBtn.activeFocus
             || recordBtn.activeFocus || stayAwakeBtn.activeFocus || screenOffBtn.activeFocus || rotateBtn.activeFocus || soundBtn.activeFocus
-            || backBtn.activeFocus || homeBtn.activeFocus || recentsBtn.activeFocus || hideToolbarBtn.activeFocus
+            || navPill.backBtn.activeFocus || navPill.homeBtn.activeFocus || navPill.recentsBtn.activeFocus || hideToolbarBtn.activeFocus
             || fullscreenBtn.activeFocus || darkBtn.activeFocus || pinBtn.activeFocus || moreBtn.activeFocus || keysBtn.activeFocus
         // Only while it's wanted: it sits over the app's own top bar (#340).
         // Recording and a dark phone screen show in the window's title instead.
         opacity: win.fullscreen || win.strip > 0 || win.sideStrip > 0 || topZoneHover.hovered || toolbarHover.hovered
-            || navHover.hovered || toolbarWakeTimer.running || toolbarHasFocus || gripDrag.active || toolbarMenu.opened ? 1 : 0
+            || navPill.navHover.hovered || toolbarWakeTimer.running || toolbarHasFocus || gripDrag.active || toolbarMenu.opened ? 1 : 0
         Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
 
         HoverHandler { id: toolbarHover }
@@ -1476,8 +1476,14 @@ Window {
     // The phone's three navigation keys, whole screen only, in every layout.
     // Beside the toolbar when the window is wide enough, under it when it's
     // phone-narrow; beside the side bar's top or bottom, or down its strip.
-    Rectangle {
+    MirrorNavPill {
         id: navPill
+        win: win
+        toolbar: toolbar
+        property alias backBtn: backBtn
+        property alias homeBtn: homeBtn
+        property alias recentsBtn: recentsBtn
+        property alias navHover: navHover
         readonly property bool vertical: win.sideStrip > 0
         readonly property bool besideToolbar: win.sideToolbar || win.width >= toolbar.width + width + 30
         // Beside the toolbar on the window's inner side, or past it, away from the edge.
@@ -1603,8 +1609,23 @@ Window {
     // The compact toolbar's More (the buttons it leaves out), and the
     // toolbar's own menu from a right-click: how it lays out. A click
     // anywhere else, or Esc, closes it.
-    Item {
+    MirrorToolbarMenu {
         id: toolbarMenu
+        win: win
+        video: video
+        toolbarWakeTimer: toolbarWakeTimer
+        keymapImport: keymapImport
+        keymapExport: keymapExport
+        saveShotBtn: saveShotBtn
+        dragOutBtn: dragOutBtn
+        darkBtn: darkBtn
+        flexibleBtn: flexibleBtn
+        stayAwakeBtn: stayAwakeBtn
+        screenOffBtn: screenOffBtn
+        rotateBtn: rotateBtn
+        lockBtn: lockBtn
+        pinBtn: pinBtn
+        hideToolbarBtn: hideToolbarBtn
         property bool opened: false
         // More: the left-out buttons above the layouts.
         property bool withActions: false
@@ -1963,8 +1984,12 @@ Window {
     }
 
     // Brief confirmation pill for screenshots, recordings, file drops, and power toggles.
-    Rectangle {
+    MirrorNoticePill {
         id: noticePill
+        win: win
+        video: video
+        hintBanner: hintBanner
+        mirrorDropArea: mirrorDropArea
         objectName: "mirrorNoticePill"
         readonly property string pillText: mirrorDropArea.enabled && mirrorDropArea.containsDrag
             ? qsTr("Release to send files to %1").arg(win.deviceName.length > 0 ? win.deviceName : qsTr("phone"))
@@ -2023,8 +2048,12 @@ Window {
     }
 
     // How to control it, until the phone allows it.
-    Rectangle {
+    MirrorHintBanner {
         id: hintBanner
+        win: win
+        video: video
+        property alias hintClose: hintClose
+        property alias hintPulse: hintPulse
         LayoutMirroring.enabled: false
         anchors.left: parent.left
         anchors.right: parent.right
@@ -2103,8 +2132,10 @@ Window {
     }
 
     // Once, the first time key mapping turns on (#739): games may not allow it.
-    Rectangle {
+    MirrorKeymapWarning {
         id: keymapWarning
+        win: win
+        video: video
         anchors.fill: parent
         visible: win.keymapWarningOpen
         z: 60
@@ -2160,7 +2191,9 @@ Window {
     }
 
     // Before the picture: waiting for the phone, or why it ended.
-    Rectangle {
+    MirrorStatusOverlay {
+        win: win
+        video: video
         anchors.fill: parent
         visible: win.phase !== "showing" || video.frameSize.width <= 0
         color: Theme.surface
