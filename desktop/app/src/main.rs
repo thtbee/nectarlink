@@ -38,7 +38,7 @@ mod discord_presence;
 mod doctor;
 mod feed;
 mod folder_sync;
-mod fonts;
+pub(crate) use nectarlink_desktop_logic::fonts;
 mod gamepad;
 mod hdc;
 pub(crate) use nectarlink_desktop_logic::home_layout;
