@@ -1,0 +1,323 @@
+// SPDX-License-Identifier: MPL-2.0
+
+use super::*;
+
+#[test]
+fn one_write_at_a_time_per_staging_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let (a, b) = (dir.path().join("a.part"), dir.path().join("b.part"));
+    let first = Writing::take(&a).expect("free");
+    assert!(Writing::take(&a).is_none(), "a second write of the same file waits");
+    assert!(Writing::take(&b).is_some(), "another file is fine");
+    drop(first);
+    assert!(Writing::take(&a).is_some(), "free again once the first is done");
+}
+
+#[test]
+fn renames_never_replace_a_file_and_trash_keeps_both() {
+    let root = tempfile::tempdir().unwrap();
+    let trash = tempfile::tempdir().unwrap();
+    let storage = FolderStorage::new(root.path()).with_trash_dir(trash.path());
+    std::fs::write(root.path().join("a.txt"), "a").unwrap();
+    std::fs::write(root.path().join("b.txt"), "b").unwrap();
+
+    assert!(storage.rename("a.txt", "b.txt", false).is_err());
+    assert_eq!(std::fs::read_to_string(root.path().join("b.txt")).unwrap(), "b");
+    storage.rename("a.txt", "A.txt", false).unwrap();
+    storage.rename("A.txt", "c.txt", false).unwrap();
+
+    // Two photos of the same name trashed one after the other: both kept.
+    std::fs::create_dir(root.path().join("x")).unwrap();
+    std::fs::write(root.path().join("photo.jpg"), "1").unwrap();
+    std::fs::write(root.path().join("x/photo.jpg"), "2").unwrap();
+    storage.delete("photo.jpg", false).unwrap();
+    storage.delete("x/photo.jpg", false).unwrap();
+    let mut kept: Vec<String> = std::fs::read_dir(trash.path())
+        .unwrap()
+        .map(|e| std::fs::read_to_string(e.unwrap().path()).unwrap())
+        .collect();
+    kept.sort();
+    assert_eq!(kept, ["1", "2"]);
+}
+
+// A safe save (#948): the new copy is written beside the file, then
+// renamed over it. Only a file replaces a file, and only when asked.
+#[test]
+fn a_replacing_rename_saves_over_a_file_but_never_a_folder() {
+    let root = tempfile::tempdir().unwrap();
+    let storage = FolderStorage::new(root.path());
+    std::fs::write(root.path().join("db.kdbx"), "old").unwrap();
+    std::fs::write(root.path().join("db.kdbx.tmp"), "new").unwrap();
+    storage.rename("db.kdbx.tmp", "db.kdbx", true).unwrap();
+    assert_eq!(std::fs::read_to_string(root.path().join("db.kdbx")).unwrap(), "new");
+    assert!(!root.path().join("db.kdbx.tmp").exists());
+
+    // Nothing at the target: a plain rename.
+    storage.rename("db.kdbx", "moved.kdbx", true).unwrap();
+    assert_eq!(std::fs::read_to_string(root.path().join("moved.kdbx")).unwrap(), "new");
+
+    std::fs::create_dir(root.path().join("folder")).unwrap();
+    std::fs::write(root.path().join("folder/inside.txt"), "kept").unwrap();
+    assert!(storage.rename("moved.kdbx", "folder", true).is_err());
+    assert_eq!(std::fs::read_to_string(root.path().join("folder/inside.txt")).unwrap(), "kept");
+    std::fs::create_dir(root.path().join("other")).unwrap();
+    std::fs::write(root.path().join("file.txt"), "f").unwrap();
+    assert!(storage.rename("other", "file.txt", true).is_err());
+    assert_eq!(std::fs::read_to_string(root.path().join("file.txt")).unwrap(), "f");
+}
+
+#[test]
+fn staging_ids_are_filename_safe_and_unambiguous() {
+    assert_eq!(staging_id("abcXYZ09-_"), "abcXYZ09-_");
+    for id in ["upload:1", "star*?", "<|>", "a%", "a%3A", "quote\""] {
+        let encoded = staging_id(id);
+        assert!(
+            encoded.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'%')),
+            "{id} became {encoded}"
+        );
+    }
+    assert_eq!(staging_id("upload:1"), "upload%3A1");
+    assert_ne!(staging_id("a:"), staging_id("a%3A"), "escaping must not collide");
+}
+
+#[test]
+fn folder_storage_rejects_traversal_and_symlinks_outside_root() {
+    let root_dir = tempfile::tempdir().unwrap();
+    let outside_dir = tempfile::tempdir().unwrap();
+    std::fs::write(outside_dir.path().join("secret.txt"), b"top secret").unwrap();
+    std::fs::create_dir_all(root_dir.path().join("Documents")).unwrap();
+    std::fs::write(root_dir.path().join("Documents/notes.txt"), b"hello world").unwrap();
+
+    let storage = FolderStorage::new(root_dir.path());
+
+    // Valid operations inside root succeed.
+    let root_entries = storage.list("").unwrap();
+    assert_eq!(root_entries.len(), 1);
+    assert_eq!(root_entries[0].name, "Documents");
+    assert!(root_entries[0].is_dir);
+
+    // Path traversal and absolute paths are rejected.
+    for bad in [
+        "..",
+        "../secret.txt",
+        "Documents/../../secret.txt",
+        "/etc/passwd",
+        "/data/data",
+        "Documents\\notes.txt",
+    ] {
+        assert!(storage.list(bad).is_err(), "{bad}");
+        assert!(storage.open_read(bad).is_err(), "{bad}");
+        assert!(storage.mkdir(bad).is_err(), "{bad}");
+        assert!(storage.delete(bad, true).is_err(), "{bad}");
+    }
+
+    // Non-media file deletion requires confirmation (`confirmed = true`);
+    // media files move to trash when a trash dir is configured.
+    let trash_dir = tempfile::tempdir().unwrap();
+    let storage = storage.with_trash_dir(trash_dir.path());
+    assert_eq!(storage.delete("Documents/notes.txt", false), Err(StorageError::Denied));
+    std::fs::write(root_dir.path().join("Documents/photo.jpg"), b"jpeg").unwrap();
+    storage.delete("Documents/photo.jpg", false).unwrap();
+    assert!(trash_dir.path().join("photo.jpg").exists());
+
+    // Hidden `.nectarlink-part-*` and `*.nectarlink-part` files are excluded from listings.
+    std::fs::write(root_dir.path().join("Documents/.nectarlink-part-notes.txt"), b"part").unwrap();
+    std::fs::write(root_dir.path().join("Documents/.notes.txt.nectarlink-part"), b"part").unwrap();
+    let doc_entries = storage.list("Documents").unwrap();
+    assert_eq!(doc_entries.len(), 1);
+    assert_eq!(doc_entries[0].name, "notes.txt");
+
+    // Blocked prefixes inside root are rejected before creating parent directories.
+    let blocked_sub = root_dir.path().canonicalize().unwrap().join("Private");
+    std::fs::create_dir_all(&blocked_sub).unwrap();
+    let mut storage_with_block = FolderStorage::new(root_dir.path());
+    storage_with_block.blocked_prefixes.push(blocked_sub.clone());
+    assert_eq!(storage_with_block.mkdir("Private/Sub/Nested"), Err(StorageError::Denied));
+    assert!(!blocked_sub.join("Sub").exists(), "must not create directories inside a blocked prefix");
+}
+
+#[test]
+fn removing_a_device_cancels_its_active_storage_streams() {
+    let peer = DeviceId([1; 32]);
+    let other = DeviceId([2; 32]);
+    let mut state = StorageState::default();
+    let (first_id, first) = state.begin_active(peer, false);
+    let (_, second) = state.begin_active(peer, true);
+    let (_, unrelated) = state.begin_active(other, false);
+
+    state.end_active(&peer, first_id);
+    state.remove_peer(&peer);
+
+    assert!(!first.is_cancelled(), "finished streams are not marked active");
+    assert!(second.is_cancelled());
+    assert!(!unrelated.is_cancelled());
+}
+
+#[test]
+fn removing_remote_access_cancels_only_relay_storage_streams() {
+    let peer = DeviceId([1; 32]);
+    let mut state = StorageState::default();
+    let (_, direct) = state.begin_active(peer, false);
+    let (_, relay) = state.begin_active(peer, true);
+
+    state.remove_remote_peer(&peer);
+
+    assert!(!direct.is_cancelled());
+    assert!(relay.is_cancelled());
+}
+
+#[cfg(unix)]
+#[test]
+fn delete_and_rename_operate_on_symlinks_not_their_targets() {
+    use std::os::unix::fs::symlink;
+
+    let root = tempfile::tempdir().unwrap();
+    let trash = tempfile::tempdir().unwrap();
+    let storage = FolderStorage::new(root.path()).with_trash_dir(trash.path());
+
+    std::fs::write(root.path().join("real.jpg"), "photo").unwrap();
+    std::fs::create_dir(root.path().join("real_dir")).unwrap();
+    std::fs::write(root.path().join("real_dir/keep.txt"), "safe").unwrap();
+
+    symlink(root.path().join("real.jpg"), root.path().join("link.jpg")).unwrap();
+    symlink(root.path().join("real_dir"), root.path().join("link_dir")).unwrap();
+    symlink(".", root.path().join("link_root")).unwrap();
+
+    // Media-named symlink must require confirmation and never trash its target.
+    assert_eq!(storage.delete("link.jpg", false), Err(StorageError::Denied));
+    storage.delete("link.jpg", true).unwrap();
+    assert!(std::fs::symlink_metadata(root.path().join("link.jpg")).is_err());
+    assert_eq!(std::fs::read_to_string(root.path().join("real.jpg")).unwrap(), "photo");
+    assert!(std::fs::read_dir(trash.path()).unwrap().next().is_none());
+
+    // Renaming a symlink moves the link, leaving the target untouched.
+    storage.rename("link_dir", "moved_link", false).unwrap();
+    assert!(std::fs::symlink_metadata(root.path().join("link_dir")).is_err());
+    assert!(std::fs::symlink_metadata(root.path().join("moved_link")).unwrap().file_type().is_symlink());
+    assert_eq!(std::fs::read_to_string(root.path().join("real_dir/keep.txt")).unwrap(), "safe");
+
+    // Deleting a directory symlink removes only the link, never the target directory.
+    storage.delete("moved_link", true).unwrap();
+    assert!(std::fs::symlink_metadata(root.path().join("moved_link")).is_err());
+    assert_eq!(std::fs::read_to_string(root.path().join("real_dir/keep.txt")).unwrap(), "safe");
+
+    // Deleting a symlink to `.` removes only the link, never the storage root.
+    storage.delete("link_root", true).unwrap();
+    assert!(std::fs::symlink_metadata(root.path().join("link_root")).is_err());
+    assert!(root.path().exists());
+    assert_eq!(std::fs::read_to_string(root.path().join("real.jpg")).unwrap(), "photo");
+    assert_eq!(std::fs::read_to_string(root.path().join("real_dir/keep.txt")).unwrap(), "safe");
+}
+
+#[test]
+fn storage_list_reply_sorts_dirs_first_case_insensitively_with_tiebreak() {
+    let entry = |name: &str, is_dir: bool| StorageEntry {
+        name: name.into(),
+        size: if is_dir { 42 } else { 10 },
+        modified: 1_700_000_000_000,
+        is_dir,
+    };
+    let raw = vec![
+        entry("zeta.txt", false),
+        entry("beta.txt", false),
+        entry("Beta.txt", false),
+        entry("alpha.txt", false),
+        entry("photos", true),
+        entry("Docs", true),
+        entry("docs", true),
+        entry("../bad", false),
+    ];
+    let env = build_storage_list_reply(raw, 0, Some(7), MAX_FRAME_LEN).unwrap();
+    assert_eq!(env.re, Some(7));
+    let body: StorageEntries = env.expect_body(types::STORAGE_ENTRIES).unwrap();
+    assert!(!body.more);
+    let names: Vec<(&str, bool)> = body.entries.iter().map(|e| (e.name.as_str(), e.is_dir)).collect();
+    assert_eq!(
+        names,
+        vec![
+            ("Docs", true),
+            ("docs", true),
+            ("photos", true),
+            ("alpha.txt", false),
+            ("Beta.txt", false),
+            ("beta.txt", false),
+            ("zeta.txt", false),
+        ]
+    );
+    assert_eq!(body.entries[0].size, 0, "sanitized directories report zero size");
+}
+
+#[test]
+fn storage_list_reply_pages_within_frame_limit_and_matches_wire_format() {
+    let raw: Vec<StorageEntry> = (0..25)
+        .map(|i| StorageEntry {
+            name: format!("file-{i:02}.txt"),
+            size: i as u64 * 100,
+            modified: 1_700_000_000_000 + i as i64,
+            is_dir: false,
+        })
+        .collect();
+
+    // Borrowed serialization matches owned `StorageEntries` byte for byte.
+    for more in [false, true] {
+        let owned =
+            Envelope::new(types::STORAGE_ENTRIES, &StorageEntries { entries: raw[..3].to_vec(), more })
+                .unwrap()
+                .reply_to(Some(9));
+        let borrowed =
+            Envelope::new(types::STORAGE_ENTRIES, &StorageEntriesRef { entries: &raw[..3], more })
+                .unwrap()
+                .reply_to(Some(9));
+        assert_eq!(borrowed.to_cbor(), owned.to_cbor());
+    }
+
+    // Paginating under a tight frame budget preserves offset, more, and order.
+    let limit = 256;
+    let mut collected = Vec::new();
+    let mut pages = 0usize;
+    loop {
+        let env = build_storage_list_reply(raw.clone(), collected.len() as u64, Some(1), limit).unwrap();
+        assert!(env.to_cbor().len() <= limit);
+        let body: StorageEntries = env.expect_body(types::STORAGE_ENTRIES).unwrap();
+        assert!(!body.entries.is_empty());
+        pages += 1;
+        collected.extend(body.entries);
+        if !body.more {
+            break;
+        }
+    }
+    assert!(pages > 1, "must split across multiple pages under a tight limit");
+    assert_eq!(collected, raw);
+
+    // Offset past the end returns an empty page with `more = false`.
+    let tail = build_storage_list_reply(raw, 100, Some(2), limit).unwrap();
+    let tail_body: StorageEntries = tail.expect_body(types::STORAGE_ENTRIES).unwrap();
+    assert!(tail_body.entries.is_empty());
+    assert!(!tail_body.more);
+}
+
+#[tokio::test]
+async fn part_writer_removes_open_file_on_drop_and_keeps_when_disarmed() {
+    let dir = tempfile::tempdir().unwrap();
+    let cancelled = dir.path().join(".0011223344556677.nectarlink-part");
+    {
+        let file =
+            tokio::fs::OpenOptions::new().write(true).create_new(true).open(&cancelled).await.unwrap();
+        let mut writer = PartWriter { file: Some(file), part: PartFile::new(cancelled.clone()) };
+        writer.write_all(b"half a file").await.unwrap();
+        assert!(cancelled.exists());
+        // Dropped while the file handle is still open (Windows requires handle drop before unlink).
+    }
+    assert!(!cancelled.exists(), "part file is removed on cancel/failure even while open");
+
+    let finished = dir.path().join(".8899aabbccddeeff.nectarlink-part");
+    {
+        let file =
+            tokio::fs::OpenOptions::new().write(true).create_new(true).open(&finished).await.unwrap();
+        let mut writer = PartWriter { file: Some(file), part: PartFile::new(finished.clone()) };
+        writer.write_all(b"complete").await.unwrap();
+        writer.flush_and_close().await.unwrap();
+        writer.part.disarm();
+    }
+    assert!(finished.exists(), "disarmed part file is left alone");
+}
