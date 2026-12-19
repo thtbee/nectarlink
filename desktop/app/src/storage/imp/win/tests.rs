@@ -44,21 +44,14 @@ fn files_the_phone_never_had_are_never_removed_as_gone() {
 #[cfg(windows)]
 #[test]
 fn builds_placeholder_metadata_for_files_and_folders() {
-    let file_entry = StorageEntry {
-        name: "photo.jpg".into(),
-        size: 42_000,
-        modified: 1_700_000_000_000,
-        is_dir: false,
-    };
+    let file_entry =
+        StorageEntry { name: "photo.jpg".into(), size: 42_000, modified: 1_700_000_000_000, is_dir: false };
     let wide_file = to_wide_null(&file_entry.name);
     let id_file = b"DCIM/photo.jpg";
     let info_file = build_placeholder_create_info(&file_entry, &wide_file, id_file);
     assert_eq!(info_file.FsMetadata.FileSize, 42_000);
     assert_eq!(info_file.FsMetadata.BasicInfo.FileAttributes, FILE_ATTRIBUTE_NORMAL.0);
-    assert_eq!(
-        info_file.FsMetadata.BasicInfo.LastWriteTime,
-        unix_ms_to_filetime_ticks(1_700_000_000_000)
-    );
+    assert_eq!(info_file.FsMetadata.BasicInfo.LastWriteTime, unix_ms_to_filetime_ticks(1_700_000_000_000));
     assert_eq!(info_file.FileIdentityLength, id_file.len() as u32);
 
     let dir_entry =
@@ -162,8 +155,7 @@ fn only_a_placeholder_can_have_its_data_on_the_phone() {
     const OFFLINE: u32 = 0x0000_1000;
     const RECALL_ON_DATA_ACCESS: u32 = 0x0040_0000;
     const NORMAL: u32 = 0x0000_0080;
-    let state =
-        |flags: &[CF_PLACEHOLDER_STATE]| CF_PLACEHOLDER_STATE(flags.iter().map(|f| f.0).sum());
+    let state = |flags: &[CF_PLACEHOLDER_STATE]| CF_PLACEHOLDER_STATE(flags.iter().map(|f| f.0).sum());
     let plain = state(&[]);
     // A plain file is here whatever its attributes: sparse, just
     // added, or marked by other software.

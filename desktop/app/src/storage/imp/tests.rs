@@ -80,10 +80,7 @@ fn normalizes_relative_paths_and_sanitizes_folder_names() {
     let root = Path::new(r"C:\Users\alice\Nectarlink\Pixel 9");
     assert_eq!(relative_path_under_root(root, root), Some(String::new()));
     assert_eq!(
-        relative_path_under_root(
-            root,
-            Path::new(r"C:\Users\alice\Nectarlink\Pixel 9\DCIM\Camera\a.jpg")
-        ),
+        relative_path_under_root(root, Path::new(r"C:\Users\alice\Nectarlink\Pixel 9\DCIM\Camera\a.jpg")),
         Some("DCIM/Camera/a.jpg".into())
     );
     assert_eq!(
@@ -93,10 +90,7 @@ fn normalizes_relative_paths_and_sanitizes_folder_names() {
     // "İ" lowercases to two characters: the path still splits in the right place.
     let turkish = Path::new(r"C:\Users\alice\Nectarlink\İpek's Phone");
     assert_eq!(
-        relative_path_under_root(
-            turkish,
-            Path::new(r"C:\Users\alice\Nectarlink\İpek's Phone\DCIM\a.jpg")
-        ),
+        relative_path_under_root(turkish, Path::new(r"C:\Users\alice\Nectarlink\İpek's Phone\DCIM\a.jpg")),
         Some("DCIM/a.jpg".into())
     );
     assert_eq!(
@@ -119,4 +113,3 @@ fn phones_with_the_same_name_get_their_own_folders() {
     // A phone with a name of its own keeps its plain folder.
     assert_eq!(folders[&c], "Pixel 9");
 }
-
