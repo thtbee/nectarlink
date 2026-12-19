@@ -268,9 +268,10 @@ fn default_tray_one_colour() -> bool {
 
 /// Declares a tray action setting: its choices as saved in settings.json (the first
 /// is the default, which keeps how the tray behaved before #657), a parser that
-/// falls back to the default, and the live value the tray reads.
+/// falls back to the default, and the live value the tray reads (the runtime
+/// settings' field named like the getter).
 macro_rules! tray_action {
-    ($(#[$doc:meta])* $name:ident, $cell:ident, $get:ident, $set:ident, $default:ident, $normalize:ident,
+    ($(#[$doc:meta])* $name:ident, $get:ident, $set:ident, $default:ident, $normalize:ident,
      [$($variant:ident = $key:literal),+ $(,)?]) => {
         $(#[$doc])*
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -294,8 +295,6 @@ macro_rules! tray_action {
             }
         }
 
-        static $cell: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
-
         fn $default() -> String {
             $name::ALL[0].key().to_owned()
         }
@@ -305,13 +304,12 @@ macro_rules! tray_action {
         }
 
         pub fn $get() -> $name {
-            let raw = $cell.load(std::sync::atomic::Ordering::Relaxed);
-            $name::ALL.get(usize::from(raw)).copied().unwrap_or($name::ALL[0])
+            read_runtime(|s| $name::parse(&s.$get))
         }
 
         fn $set(value: &str) -> $name {
             let action = $name::parse(value);
-            $cell.store(action as u8, std::sync::atomic::Ordering::Relaxed);
+            change_runtime(|s| s.$get = action.key().to_owned());
             action
         }
     };
@@ -319,8 +317,6 @@ macro_rules! tray_action {
 
 /// What a click on the tray icon can do (#657, #914), as saved in settings.json.
 /// Left-click, double-click, middle-click and middle double-click each pick one.
-/// The live value is kept as the action's place in [`TrayClickAction::ALL`], so
-/// the two must stay in the same order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
 pub enum TrayClickAction {
@@ -426,12 +422,10 @@ impl TrayClickAction {
 }
 
 /// Declares one tray click setting: its default (what that click did before
-/// #914), a parser that falls back to it, and the live value the tray reads.
+/// #914), a parser that falls back to it, and the live value the tray reads
+/// (the runtime settings' field named like the getter).
 macro_rules! tray_click {
-    ($(#[$doc:meta])* $cell:ident, $get:ident, $set:ident, $default:ident, $normalize:ident, $fallback:expr) => {
-        $(#[$doc])*
-        static $cell: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new($fallback as u8);
-
+    ($(#[$doc:meta])* $get:ident, $set:ident, $default:ident, $normalize:ident, $fallback:expr) => {
         fn $default() -> String {
             $fallback.key().to_owned()
         }
@@ -440,22 +434,21 @@ macro_rules! tray_click {
             TrayClickAction::parse(value).unwrap_or($fallback).key().to_owned()
         }
 
+        $(#[$doc])*
         #[cfg_attr(target_os = "macos", allow(dead_code))]
         pub fn $get() -> TrayClickAction {
-            let raw = $cell.load(std::sync::atomic::Ordering::Relaxed);
-            TrayClickAction::ALL.get(usize::from(raw)).copied().unwrap_or($fallback)
+            read_runtime(|s| TrayClickAction::parse(&s.$get)).unwrap_or($fallback)
         }
 
         pub fn $set(value: &str) {
             let action = TrayClickAction::parse(value).unwrap_or($fallback);
-            $cell.store(action as u8, std::sync::atomic::Ordering::Relaxed);
+            change_runtime(|s| s.$get = action.key().to_owned());
         }
     };
 }
 
 tray_click!(
     /// What a left-click on the tray icon does.
-    TRAY_LEFT_CLICK,
     tray_left_click,
     set_tray_left_click,
     default_tray_left_click,
@@ -464,7 +457,6 @@ tray_click!(
 );
 tray_click!(
     /// What a double-click on the tray icon does.
-    TRAY_DOUBLE_CLICK,
     tray_double_click,
     set_tray_double_click,
     default_tray_double_click,
@@ -473,7 +465,6 @@ tray_click!(
 );
 tray_click!(
     /// What a middle-click on the tray icon does.
-    TRAY_MIDDLE_CLICK,
     tray_middle_click,
     set_tray_middle_click,
     default_tray_middle_click,
@@ -483,7 +474,6 @@ tray_click!(
 tray_click!(
     /// What a middle double-click on the tray icon does. Nothing by default,
     /// which keeps a middle-click from waiting to see if a second follows.
-    TRAY_MIDDLE_DOUBLE_CLICK,
     tray_middle_double_click,
     set_tray_middle_double_click,
     default_tray_middle_double_click,
@@ -493,7 +483,6 @@ tray_click!(
 
 tray_click!(
     /// What a left-click on the media tray icon does (#1100).
-    MEDIA_TRAY_LEFT_CLICK,
     media_tray_left_click,
     set_media_tray_left_click,
     default_media_tray_left_click,
@@ -503,7 +492,6 @@ tray_click!(
 tray_click!(
     /// What a double-click on the media tray icon does. The same as its click,
     /// so one click never waits for a second.
-    MEDIA_TRAY_DOUBLE_CLICK,
     media_tray_double_click,
     set_media_tray_double_click,
     default_media_tray_double_click,
@@ -512,7 +500,6 @@ tray_click!(
 );
 tray_click!(
     /// What a middle-click on the media tray icon does.
-    MEDIA_TRAY_MIDDLE_CLICK,
     media_tray_middle_click,
     set_media_tray_middle_click,
     default_media_tray_middle_click,
@@ -522,7 +509,6 @@ tray_click!(
 tray_click!(
     /// What a middle double-click on the media tray icon does: the previous
     /// track (#1100), so a middle-click waits a moment before it skips ahead.
-    MEDIA_TRAY_MIDDLE_DOUBLE_CLICK,
     media_tray_middle_double_click,
     set_media_tray_middle_double_click,
     default_media_tray_middle_double_click,
@@ -586,7 +572,6 @@ pub fn normalize_call_media(value: &str) -> String {
 tray_action!(
     /// What scrolling over the tray icon does.
     TrayWheelAction,
-    TRAY_WHEEL,
     tray_wheel,
     store_tray_wheel,
     default_tray_wheel,
@@ -596,7 +581,6 @@ tray_action!(
 tray_action!(
     /// What resting the pointer on the tray icon does.
     TrayHoverAction,
-    TRAY_HOVER,
     tray_hover,
     store_tray_hover,
     default_tray_hover,
@@ -617,9 +601,6 @@ pub fn set_tray_hover(action: &str) {
 /// What resting the pointer on the media tray icon does (#1241): the main
 /// icon's choices, with Now playing by default, as it did before it had a
 /// setting (#1067). Kept apart from the main icon's, which is off by default.
-static MEDIA_TRAY_HOVER: std::sync::atomic::AtomicU8 =
-    std::sync::atomic::AtomicU8::new(TrayHoverAction::Flyout as u8);
-
 fn parse_media_tray_hover(value: &str) -> TrayHoverAction {
     let value = value.trim();
     TrayHoverAction::ALL
@@ -640,41 +621,37 @@ pub fn normalize_media_tray_hover(value: &str) -> String {
 /// What resting the pointer on the media tray icon does now.
 #[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 pub fn media_tray_hover() -> TrayHoverAction {
-    let raw = MEDIA_TRAY_HOVER.load(std::sync::atomic::Ordering::Relaxed);
-    TrayHoverAction::ALL.get(usize::from(raw)).copied().unwrap_or(TrayHoverAction::Flyout)
+    read_runtime(|s| parse_media_tray_hover(&s.media_tray_hover))
 }
 
 /// Sets what resting the pointer on the media tray icon does; the icon
 /// follows at once.
 pub fn set_media_tray_hover(action: &str) {
     let action = parse_media_tray_hover(action);
-    let was = MEDIA_TRAY_HOVER.swap(action as u8, std::sync::atomic::Ordering::Relaxed);
-    if was != action as u8 {
+    let was = change_runtime(|s| std::mem::replace(&mut s.media_tray_hover, action.key().to_owned()));
+    if parse_media_tray_hover(&was) != action {
         crate::bridge::app::media_tray_settings_changed();
     }
 }
 
-/// The media tray icon (#911) is on, and it stays when nothing plays.
-static MEDIA_TRAY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static MEDIA_TRAY_KEEP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// Whether the media tray icon is on.
+/// Whether the media tray icon (#911) is on.
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 pub fn media_tray() -> bool {
-    MEDIA_TRAY.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.media_tray)
 }
 
 /// Whether the media tray icon stays when nothing plays.
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 pub fn media_tray_keep() -> bool {
-    MEDIA_TRAY_KEEP.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.media_tray_keep)
 }
 
 /// Turns the media tray icon on or off, and whether it stays when nothing
 /// plays; the icon follows at once.
 pub fn set_media_tray(on: bool, keep: bool) {
-    use std::sync::atomic::Ordering::Relaxed;
-    let was = (MEDIA_TRAY.swap(on, Relaxed), MEDIA_TRAY_KEEP.swap(keep, Relaxed));
+    let was = change_runtime(|s| {
+        (std::mem::replace(&mut s.media_tray, on), std::mem::replace(&mut s.media_tray_keep, keep))
+    });
     if was != (on, keep) {
         crate::bridge::app::media_tray_settings_changed();
     }
@@ -747,28 +724,8 @@ pub fn normalize_webcam_source(src: &str) -> String {
     }
 }
 
-static CLIPBOARD_AUTO_COPY_FILES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
-static NECTAR_ISLAND: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-/// The Island shows calls (its Calls trigger).
-static NECTAR_ISLAND_CALLS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
-/// On a Mac, the Island in the menu bar (`Settings::menu_bar_status`).
-static MENU_BAR_STATUS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
-static STREAM_PC_AUDIO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static SHARE_PC_STORAGE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static FORWARD_PC_NOTIFICATIONS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static AWAY_MODE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static FLOW_FOLLOW_CLIPBOARD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
-/// The PC's cursor is hidden while its mouse is on the phone beside it (#1329).
-static HIDE_CURSOR_ON_PHONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
-static MIRROR_QUALITY: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
-static MIRROR_FPS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(60);
-static PC_SCREEN_QUALITY: std::sync::Mutex<(i32, i32)> = std::sync::Mutex::new((0, 0));
-static SYNC_PASSWORDS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// Most apps kept out of clipboard history (#1279).
 pub const MAX_CLIPBOARD_EXCLUDED_APPS: usize = 64;
-static CLIPBOARD_EXCLUDED_APPS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
-static CLIPBOARD_HISTORY_EXCLUDED_APPS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
-static CLIPBOARD_EXCLUDED_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 /// How an app on the clipboard exclusion list is handled (#1279).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -809,85 +766,151 @@ pub enum ClipboardPolicy {
     /// Normal clipboard item: synced and recorded in history as usual.
     Allow,
 }
-static KEEP_POPUPS_PAUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static NOTIFICATION_BADGE_ALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// Held while settings are written, and while they're read for a change.
 static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-static USB_DEBUGGING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
-static SYNC_WIFI_ONLY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static SMALLER_COPIED_PHOTO_PNG: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static OPEN_SHARED_FILES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static ENTER_SENDS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static RING_SOUND: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
-/// The folder the user chose for received files (`None` = `Downloads\Nectarlink`).
-static RECEIVED_FOLDER: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
 
-static FOLDER_SYNC_RULES: std::sync::OnceLock<std::sync::Mutex<Vec<crate::folder_sync::FolderSyncRule>>> =
-    std::sync::OnceLock::new();
-static FOLDER_SYNC_INTERVAL_SECS: std::sync::atomic::AtomicU32 =
-    std::sync::atomic::AtomicU32::new(crate::folder_sync::DEFAULT_INTERVAL_SECS);
-static AUTOMATION_RULES: std::sync::OnceLock<std::sync::Mutex<Vec<crate::automations::AutomationRule>>> =
-    std::sync::OnceLock::new();
-/// Phones allowed on this PC to start playing its sound on themselves.
-static PC_AUDIO_PHONES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
-type WindowGeometryState = (Option<String>, Option<i32>, Option<i32>, u32, u32, bool);
-static WINDOW_GEOMETRY: std::sync::Mutex<WindowGeometryState> =
-    std::sync::Mutex::new((None, None, None, DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT, false));
+/// The settings this process runs with.
+///
+/// `runtime` holds the value each part of the app reads through this
+/// module's functions (the tray's clicks, the clipboard lists, the window's
+/// place and the rest). It changes only through their setters, as each value
+/// did when it had a static of its own: saving the file never changes it, as
+/// some of them are only taken up at the next start (USB debugging). Fields
+/// without such a function aren't kept up to date here and are never read.
+struct SettingsStore {
+    runtime: std::sync::RwLock<Settings>,
+    /// Moves whenever either clipboard exclusion list changes.
+    clipboard_excluded_gen: std::sync::atomic::AtomicU64,
+}
+
+impl SettingsStore {
+    /// Every runtime value at its default, as before anything is applied.
+    fn new() -> Self {
+        SettingsStore {
+            runtime: std::sync::RwLock::new(Settings::default()),
+            clipboard_excluded_gen: std::sync::atomic::AtomicU64::new(0),
+        }
+    }
+}
+
+/// The app's settings store.
+static STORE: std::sync::LazyLock<std::sync::Arc<SettingsStore>> =
+    std::sync::LazyLock::new(|| std::sync::Arc::new(SettingsStore::new()));
+
+#[cfg(test)]
+thread_local! {
+    /// A test's own store, while its [`ScopedStore`] lives.
+    static SCOPED_STORE: std::cell::RefCell<Option<std::sync::Arc<SettingsStore>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Runs `f` with the store this thread uses: the app's, or in a test that
+/// asked for one, its own.
+fn with_store<R>(f: impl FnOnce(&SettingsStore) -> R) -> R {
+    #[cfg(test)]
+    if let Some(store) = SCOPED_STORE.with(|scoped| scoped.borrow().clone()) {
+        return f(&store);
+    }
+    let store: &SettingsStore = &STORE;
+    f(store)
+}
+
+/// Reads the runtime settings. `read` runs under the store's lock, so it
+/// must not call back into this module.
+fn read_runtime<R>(read: impl FnOnce(&Settings) -> R) -> R {
+    with_store(|store| read(&store.runtime.read().unwrap_or_else(|e| e.into_inner())))
+}
+
+/// Changes the runtime settings. `change` runs under the store's lock, so
+/// it must not call back into this module; side effects come after it.
+fn change_runtime<R>(change: impl FnOnce(&mut Settings) -> R) -> R {
+    with_store(|store| change(&mut store.runtime.write().unwrap_or_else(|e| e.into_inner())))
+}
+
+/// A store of its own for the test thread that holds it, so tests that set
+/// runtime values never see each other's. The thread goes back to the
+/// store it had when this drops.
+#[cfg(test)]
+struct ScopedStore {
+    previous: Option<std::sync::Arc<SettingsStore>>,
+}
+
+#[cfg(test)]
+impl ScopedStore {
+    fn new() -> Self {
+        let store = std::sync::Arc::new(SettingsStore::new());
+        let previous = SCOPED_STORE.with(|scoped| scoped.borrow_mut().replace(store));
+        ScopedStore { previous }
+    }
+}
+
+#[cfg(test)]
+impl Drop for ScopedStore {
+    fn drop(&mut self) {
+        let previous = self.previous.take();
+        SCOPED_STORE.with(|scoped| *scoped.borrow_mut() = previous);
+    }
+}
 
 pub fn clipboard_auto_copy_received_files() -> bool {
-    CLIPBOARD_AUTO_COPY_FILES.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.clipboard_auto_copy_received_files)
 }
 
 pub fn set_clipboard_auto_copy_received_files(on: bool) {
-    CLIPBOARD_AUTO_COPY_FILES.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.clipboard_auto_copy_received_files = on);
 }
 
-/// Whether a single file shared from the phone opens in its default app on arrival.
+/// How sharp the phone's screen and app windows are.
 pub fn mirror_quality() -> crate::mirror::Quality {
-    crate::mirror::Quality::parse(&MIRROR_QUALITY.lock().unwrap_or_else(|e| e.into_inner()))
+    read_runtime(|s| crate::mirror::Quality::parse(&s.mirror_quality))
 }
 
 /// The frame rate mirroring asks the phone for (#442).
 pub fn mirror_fps() -> u32 {
-    MIRROR_FPS.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.mirror_fps)
 }
 
 pub fn set_mirror_fps(fps: u32) {
-    MIRROR_FPS.store(sane_mirror_fps(fps), std::sync::atomic::Ordering::Relaxed);
+    let fps = sane_mirror_fps(fps);
+    change_runtime(|s| s.mirror_fps = fps);
 }
 
 /// The PC's outgoing screen quality overrides, zero to follow the phone.
 #[cfg(any(windows, target_os = "linux"))]
 pub fn pc_screen_quality() -> (i32, i32) {
-    *PC_SCREEN_QUALITY.lock().unwrap_or_else(|e| e.into_inner())
+    read_runtime(|s| (s.pc_screen_resolution, s.pc_screen_fps))
 }
 
 pub fn set_pc_screen_quality(resolution: i32, fps: i32) {
-    *PC_SCREEN_QUALITY.lock().unwrap_or_else(|e| e.into_inner()) =
-        (sane_pc_screen_resolution(resolution), sane_pc_screen_fps(fps));
+    let (resolution, fps) = (sane_pc_screen_resolution(resolution), sane_pc_screen_fps(fps));
+    change_runtime(|s| {
+        s.pc_screen_resolution = resolution;
+        s.pc_screen_fps = fps;
+    });
 }
 
 pub fn set_mirror_quality(quality: &str) {
-    quality.clone_into(&mut MIRROR_QUALITY.lock().unwrap_or_else(|e| e.into_inner()));
+    change_runtime(|s| quality.clone_into(&mut s.mirror_quality));
 }
 
 /// Whether NectarLink uses phones' USB debugging (adb) at all (#439). Off,
 /// it never asks a phone on a cable for it: no USB connection, pairing,
 /// installing or starting Elevated over USB. Read at startup.
 pub fn usb_debugging() -> bool {
-    USB_DEBUGGING.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.usb_debugging)
 }
 
 pub fn set_usb_debugging(on: bool) {
-    USB_DEBUGGING.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.usb_debugging = on);
 }
 
 pub fn sync_passwords() -> bool {
-    SYNC_PASSWORDS.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.sync_passwords)
 }
 
 pub fn set_sync_passwords(on: bool) {
-    SYNC_PASSWORDS.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.sync_passwords = on);
 }
 
 /// The executable file name from a full path or bare file name, trimmed.
@@ -1008,55 +1031,56 @@ pub fn decide_clipboard_policy(
 /// Apps kept out of clipboard history and clipboard sync (#1279), by
 /// executable file name.
 pub fn clipboard_excluded_apps() -> Vec<String> {
-    CLIPBOARD_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| s.clipboard_excluded_apps.clone())
 }
 
 /// Apps kept out of clipboard history while still syncing their latest copy
 /// (#1279), by executable file name.
 pub fn clipboard_history_excluded_apps() -> Vec<String> {
-    CLIPBOARD_HISTORY_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| s.clipboard_history_excluded_apps.clone())
 }
 
 /// Both live exclusion lists (`(excluded, history_only)`), read together.
 pub fn clipboard_exclusion_lists() -> (Vec<String>, Vec<String>) {
-    let excluded = CLIPBOARD_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).clone();
-    let history_only = CLIPBOARD_HISTORY_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).clone();
-    (excluded, history_only)
+    read_runtime(|s| (s.clipboard_excluded_apps.clone(), s.clipboard_history_excluded_apps.clone()))
 }
 
 /// Replaces both live exclusion lists and bumps the generation counter when
 /// either changes.
 pub fn set_clipboard_exclusion_lists(excluded: Vec<String>, history_only: Vec<String>) {
     let (clean_excluded, clean_history_only) = normalize_clipboard_exclusion_lists(excluded, history_only);
-    let mut ex_guard = CLIPBOARD_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner());
-    let mut hist_guard = CLIPBOARD_HISTORY_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner());
-    if *ex_guard != clean_excluded || *hist_guard != clean_history_only {
-        *ex_guard = clean_excluded;
-        *hist_guard = clean_history_only;
-        CLIPBOARD_EXCLUDED_GEN.fetch_add(1, std::sync::atomic::Ordering::Release);
-    }
+    with_store(|store| {
+        let mut s = store.runtime.write().unwrap_or_else(|e| e.into_inner());
+        if s.clipboard_excluded_apps != clean_excluded
+            || s.clipboard_history_excluded_apps != clean_history_only
+        {
+            s.clipboard_excluded_apps = clean_excluded;
+            s.clipboard_history_excluded_apps = clean_history_only;
+            // Still under the lock, so whoever sees the new count reads the new lists.
+            store.clipboard_excluded_gen.fetch_add(1, std::sync::atomic::Ordering::Release);
+        }
+    });
 }
 
 /// Increments whenever [`set_clipboard_exclusion_lists`] changes either list,
 /// so cached clipboard peeks re-check the owner.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn clipboard_excluded_generation() -> u64 {
-    CLIPBOARD_EXCLUDED_GEN.load(std::sync::atomic::Ordering::Acquire)
+    with_store(|store| store.clipboard_excluded_gen.load(std::sync::atomic::Ordering::Acquire))
 }
 
 /// Cheap check so clipboard reads skip Win32 owner lookups when the full
 /// exclusion list is empty.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn has_clipboard_excluded_apps() -> bool {
-    !CLIPBOARD_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).is_empty()
+    read_runtime(|s| !s.clipboard_excluded_apps.is_empty())
 }
 
 /// Cheap check so clipboard reads skip Win32 owner lookups when both
 /// exclusion lists are empty.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn has_clipboard_exclusion_rules() -> bool {
-    !CLIPBOARD_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).is_empty()
-        || !CLIPBOARD_HISTORY_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).is_empty()
+    read_runtime(|s| !s.clipboard_excluded_apps.is_empty() || !s.clipboard_history_excluded_apps.is_empty())
 }
 
 /// Adds `app` (a file name or full path) to `apps` if valid and not already
@@ -1141,21 +1165,21 @@ pub fn set_clipboard_excluded_app_mode(
 
 /// Whether pausing pop-ups lasts until it's resumed, even across restarts (#442).
 pub fn keep_popups_paused() -> bool {
-    KEEP_POPUPS_PAUSED.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.keep_popups_paused)
 }
 
 pub fn set_keep_popups_paused(on: bool) {
-    KEEP_POPUPS_PAUSED.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.keep_popups_paused = on);
 }
 
 /// Whether the rail's Notifications badge counts everything still on the
 /// phones instead of what came since the page was last open (#1104).
 pub fn notification_badge_all() -> bool {
-    NOTIFICATION_BADGE_ALL.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.notification_badge_all)
 }
 
 pub fn set_notification_badge_all(on: bool) {
-    NOTIFICATION_BADGE_ALL.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.notification_badge_all = on);
 }
 
 /// Saves whether pop-ups are paused, when that's kept across restarts.
@@ -1173,30 +1197,31 @@ pub fn remember_popups_paused(paused: bool) {
 }
 
 pub fn sync_wifi_only() -> bool {
-    SYNC_WIFI_ONLY.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.sync_wifi_only)
 }
 
 pub fn set_sync_wifi_only(on: bool) {
-    SYNC_WIFI_ONLY.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.sync_wifi_only = on);
 }
 
 /// On Linux, scale only the `image/png` clipboard offer so its longest edge is
 /// at most 2048 px while keeping the original JPEG offer (#1352).
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn smaller_copied_photo_png() -> bool {
-    SMALLER_COPIED_PHOTO_PNG.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.smaller_copied_photo_png)
 }
 
 pub fn set_smaller_copied_photo_png(on: bool) {
-    SMALLER_COPIED_PHOTO_PNG.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.smaller_copied_photo_png = on);
 }
 
+/// Whether a single file shared from the phone opens in its default app on arrival.
 pub fn open_shared_files() -> bool {
-    OPEN_SHARED_FILES.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.open_shared_files)
 }
 
 pub fn set_open_shared_files(on: bool) {
-    OPEN_SHARED_FILES.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.open_shared_files = on);
 }
 
 /// "Enter sends messages": Enter presses the app's Send wherever this PC
@@ -1204,29 +1229,30 @@ pub fn set_open_shared_files(on: bool) {
 /// the phone beside it so far.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn enter_sends() -> bool {
-    ENTER_SENDS.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.enter_sends)
 }
 
 pub fn set_enter_sends(on: bool) {
-    ENTER_SENDS.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.enter_sends = on);
 }
 
 /// The sound file chosen for ringing this PC, if any (`None` is the default sound).
 pub fn ring_sound() -> Option<PathBuf> {
-    RING_SOUND.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| s.ring_sound.clone())
 }
 
 pub fn set_ring_sound(path: Option<PathBuf>) {
-    *RING_SOUND.lock().unwrap_or_else(|e| e.into_inner()) = path;
+    change_runtime(|s| s.ring_sound = path);
 }
 
-/// The folder the user chose for received files, if they chose one.
+/// The folder the user chose for received files (`None` = `Downloads\Nectarlink`).
 pub fn received_folder() -> Option<PathBuf> {
-    RECEIVED_FOLDER.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| s.received_folder.clone())
 }
 
 pub fn set_received_folder(folder: Option<PathBuf>) {
-    *RECEIVED_FOLDER.lock().unwrap_or_else(|e| e.into_inner()) = folder.filter(|p| !p.as_os_str().is_empty());
+    let folder = folder.filter(|p| !p.as_os_str().is_empty());
+    change_runtime(|s| s.received_folder = folder);
     crate::core_host::wake_received_folder();
 }
 
@@ -1273,59 +1299,60 @@ pub fn set_screen_edge_drop(on: bool, side: &str) {
 
 #[allow(dead_code)]
 pub fn nectar_island() -> bool {
-    NECTAR_ISLAND.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.nectar_island)
 }
 
 pub fn set_nectar_island(on: bool) {
-    NECTAR_ISLAND.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.nectar_island = on);
 }
 
-/// Whether the Island shows calls. Only a Mac asks (one surface per call).
+/// Whether the Island shows calls (its Calls trigger). Only a Mac asks (one
+/// surface per call).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn nectar_island_calls() -> bool {
-    NECTAR_ISLAND_CALLS.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.nectar_island_calls)
 }
 
 pub fn set_nectar_island_calls(on: bool) {
-    NECTAR_ISLAND_CALLS.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.nectar_island_calls = on);
 }
 
 /// Whether the Island lives in the Mac's menu bar (unless the floating pill
 /// is on). Only a Mac asks.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn menu_bar_status() -> bool {
-    MENU_BAR_STATUS.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.menu_bar_status)
 }
 
 pub fn set_menu_bar_status(on: bool) {
-    MENU_BAR_STATUS.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.menu_bar_status = on);
 }
 
 #[allow(dead_code)]
 pub fn stream_pc_audio_to_phone() -> bool {
-    STREAM_PC_AUDIO.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.stream_pc_audio_to_phone)
 }
 
 pub fn set_stream_pc_audio_to_phone(on: bool) {
-    STREAM_PC_AUDIO.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.stream_pc_audio_to_phone = on);
     crate::pc_audio_stream::set_enabled(on);
     crate::deck::broadcast_live_state();
 }
 
 pub fn share_pc_storage() -> bool {
-    SHARE_PC_STORAGE.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.share_pc_storage)
 }
 
 pub fn set_share_pc_storage(on: bool) {
-    SHARE_PC_STORAGE.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.share_pc_storage = on);
 }
 
 pub fn forward_pc_notifications_to_phone() -> bool {
-    FORWARD_PC_NOTIFICATIONS.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.forward_pc_notifications_to_phone)
 }
 
 pub fn set_forward_pc_notifications_to_phone(on: bool) {
-    FORWARD_PC_NOTIFICATIONS.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.forward_pc_notifications_to_phone = on);
     #[cfg(target_os = "linux")]
     if on {
         crate::pc_notifications::start_listener();
@@ -1334,11 +1361,11 @@ pub fn set_forward_pc_notifications_to_phone(on: bool) {
 
 /// Whether the PC's clipboard goes to the phone when control moves to it (`input_share`).
 pub fn flow_follow_clipboard() -> bool {
-    FLOW_FOLLOW_CLIPBOARD.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.flow_follow_clipboard)
 }
 
 pub fn set_flow_follow_clipboard(on: bool) {
-    FLOW_FOLLOW_CLIPBOARD.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.flow_follow_clipboard = on);
 }
 
 /// "Hide the PC pointer while it's on the phone": the cursor held on the PC
@@ -1346,11 +1373,11 @@ pub fn set_flow_follow_clipboard(on: bool) {
 /// Only Windows has the phone beside it so far.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn hide_cursor_on_phone() -> bool {
-    HIDE_CURSOR_ON_PHONE.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.hide_cursor_on_phone)
 }
 
 pub fn set_hide_cursor_on_phone(on: bool) {
-    HIDE_CURSOR_ON_PHONE.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.hide_cursor_on_phone = on);
 }
 
 /// Sets the phone beside the PC (#107): the mouse goes over to it at that
@@ -1363,16 +1390,14 @@ pub fn set_phone_beside(device: &str, side: &str) {
     let _ = target;
 }
 
-static BESIDE_OPTIONS: std::sync::Mutex<Option<std::collections::HashMap<String, BesideDeviceOptions>>> =
-    std::sync::Mutex::new(None);
-
 /// Per-device Beside this PC options (#1462), keyed by device ID.
 pub fn beside_options_all() -> std::collections::HashMap<String, BesideDeviceOptions> {
-    BESIDE_OPTIONS.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_default()
+    read_runtime(|s| s.beside_options.clone())
 }
 
 pub fn set_beside_options_all(options: std::collections::HashMap<String, BesideDeviceOptions>) {
-    *BESIDE_OPTIONS.lock().unwrap_or_else(|e| e.into_inner()) = Some(normalize_beside_options(options));
+    let options = normalize_beside_options(options);
+    change_runtime(|s| s.beside_options = options);
 }
 
 pub fn set_beside_options_for(device_id: &str, mut options: BesideDeviceOptions) {
@@ -1381,24 +1406,18 @@ pub fn set_beside_options_for(device_id: &str, mut options: BesideDeviceOptions)
         return;
     }
     options.normalize();
-    let mut guard = BESIDE_OPTIONS.lock().unwrap_or_else(|e| e.into_inner());
-    let map = guard.get_or_insert_with(std::collections::HashMap::new);
-    if options == BesideDeviceOptions::default() {
-        map.remove(id);
-    } else {
-        map.insert(id.to_owned(), options);
-    }
+    change_runtime(|s| {
+        if options == BesideDeviceOptions::default() {
+            s.beside_options.remove(id);
+        } else {
+            s.beside_options.insert(id.to_owned(), options);
+        }
+    });
 }
 
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn beside_options_for(device_id: &str) -> BesideDeviceOptions {
-    BESIDE_OPTIONS
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .as_ref()
-        .and_then(|map| map.get(device_id))
-        .cloned()
-        .unwrap_or_default()
+    read_runtime(|s| s.beside_options.get(device_id).cloned()).unwrap_or_default()
 }
 
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -1434,25 +1453,23 @@ pub fn normalize_beside_options(
 
 #[allow(dead_code)]
 pub fn away_mode() -> bool {
-    AWAY_MODE.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.away_mode)
 }
 
 pub fn set_away_mode(on: bool) {
-    AWAY_MODE.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.away_mode = on);
     if let Some(node) = crate::core_host::node() {
         node.set_away_mode(on);
     }
 }
 
-static BATTERY_FULL_THRESHOLD: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(100);
-
 pub fn battery_full_threshold() -> u8 {
-    BATTERY_FULL_THRESHOLD.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.battery_full_threshold)
 }
 
 pub fn set_battery_full_threshold(threshold: u8) {
     let clamped = threshold.clamp(50, 100);
-    BATTERY_FULL_THRESHOLD.store(clamped, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.battery_full_threshold = clamped);
 }
 
 /// The sizes Settings offers, in percent.
@@ -1525,42 +1542,37 @@ fn default_sound_buffer_ms() -> u16 {
     40
 }
 
-static PHONE_SOUND_BUFFER_MS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(40);
-
 /// How much of a phone's sound the PC holds before playing it.
 pub fn phone_sound_buffer_ms() -> u32 {
-    PHONE_SOUND_BUFFER_MS.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| u32::from(s.phone_sound_buffer_ms))
 }
 
 pub fn set_phone_sound_buffer_ms(ms: u16) {
-    PHONE_SOUND_BUFFER_MS.store(u32::from(ms.clamp(20, 500)), std::sync::atomic::Ordering::Relaxed);
+    let ms = ms.clamp(20, 500);
+    change_runtime(|s| s.phone_sound_buffer_ms = ms);
 }
 
 fn default_phone_sound_volume() -> u8 {
     100
 }
 
-static PHONE_SOUND_VOLUME: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(100);
-
-static CLEAR_PHOTO_THUMBNAILS_ON_DISCONNECT: std::sync::atomic::AtomicBool =
-    std::sync::atomic::AtomicBool::new(false);
-
 /// Whether cached photo thumbnails and viewer previews are removed as soon as a phone disconnects (#802).
 pub fn clear_photo_thumbnails_on_disconnect() -> bool {
-    CLEAR_PHOTO_THUMBNAILS_ON_DISCONNECT.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.clear_photo_thumbnails_on_disconnect)
 }
 
 pub fn set_clear_photo_thumbnails_on_disconnect(on: bool) {
-    CLEAR_PHOTO_THUMBNAILS_ON_DISCONNECT.store(on, std::sync::atomic::Ordering::Relaxed);
+    change_runtime(|s| s.clear_photo_thumbnails_on_disconnect = on);
 }
 
 /// How loud a phone's sound plays here, `0..=100` of what it sends (#577).
 pub fn phone_sound_volume() -> u8 {
-    PHONE_SOUND_VOLUME.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.phone_sound_volume)
 }
 
 pub fn set_phone_sound_volume(level: u8) {
-    PHONE_SOUND_VOLUME.store(level.min(100), std::sync::atomic::Ordering::Relaxed);
+    let level = level.min(100);
+    change_runtime(|s| s.phone_sound_volume = level);
 }
 
 /// Sets and saves it, for a change from the phone (its volume keys).
@@ -1579,101 +1591,86 @@ fn default_battery_low_threshold() -> u8 {
     15
 }
 
-static BATTERY_LOW_THRESHOLD: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(15);
-
 /// At or under this (and not charging), a phone's battery is low (#478).
 pub fn battery_low_threshold() -> u8 {
-    BATTERY_LOW_THRESHOLD.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.battery_low_threshold)
 }
 
 pub fn set_battery_low_threshold(threshold: u8) {
-    BATTERY_LOW_THRESHOLD.store(threshold.clamp(5, 50), std::sync::atomic::Ordering::Relaxed);
+    let clamped = threshold.clamp(5, 50);
+    change_runtime(|s| s.battery_low_threshold = clamped);
 }
-
-static NICKNAMES: std::sync::Mutex<Option<std::collections::HashMap<String, String>>> =
-    std::sync::Mutex::new(None);
 
 /// Most apps pinned on one phone.
 pub const MAX_PINNED_APPS: usize = 24;
 
-static PINNED_APPS: std::sync::Mutex<Option<std::collections::HashMap<String, Vec<String>>>> =
-    std::sync::Mutex::new(None);
-
 /// Every phone's pinned apps (#477), by device ID: package names, in order.
 pub fn pinned_apps_all() -> std::collections::HashMap<String, Vec<String>> {
-    PINNED_APPS.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_default()
+    read_runtime(|s| s.pinned_apps.clone())
 }
 
 pub fn set_pinned_apps_all(pins: std::collections::HashMap<String, Vec<String>>) {
-    *PINNED_APPS.lock().unwrap_or_else(|e| e.into_inner()) = Some(pins);
+    change_runtime(|s| s.pinned_apps = pins);
 }
 
 /// `device`'s pinned apps, in the order they were pinned.
 pub fn pinned_apps(device: &str) -> Vec<String> {
-    PINNED_APPS
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .as_ref()
-        .and_then(|m| m.get(device).cloned())
-        .unwrap_or_default()
+    read_runtime(|s| s.pinned_apps.get(device).cloned()).unwrap_or_default()
 }
 
 /// Pins `pkg` on `device` (last, up to [`MAX_PINNED_APPS`]) or unpins it.
 pub fn set_app_pinned(device: &str, pkg: &str, on: bool) {
-    let mut lock = PINNED_APPS.lock().unwrap_or_else(|e| e.into_inner());
-    let map = lock.get_or_insert_default();
-    let list = map.entry(device.to_owned()).or_default();
-    list.retain(|p| p != pkg);
-    if on && list.len() < MAX_PINNED_APPS {
-        list.push(pkg.to_owned());
-    }
-    if list.is_empty() {
-        map.remove(device);
-    }
+    change_runtime(|s| {
+        let map = &mut s.pinned_apps;
+        let list = map.entry(device.to_owned()).or_default();
+        list.retain(|p| p != pkg);
+        if on && list.len() < MAX_PINNED_APPS {
+            list.push(pkg.to_owned());
+        }
+        if list.is_empty() {
+            map.remove(device);
+        }
+    });
 }
-
-static HOME_LAYOUTS: std::sync::Mutex<Option<crate::home_layout::HomeLayouts>> = std::sync::Mutex::new(None);
 
 /// Every phone's Home layout (#476).
 pub fn home_layouts_all() -> crate::home_layout::HomeLayouts {
-    HOME_LAYOUTS.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_default()
+    read_runtime(|s| s.home_layouts.clone())
 }
 
 pub fn set_home_layouts_all(layouts: crate::home_layout::HomeLayouts) {
-    *HOME_LAYOUTS.lock().unwrap_or_else(|e| e.into_inner()) = Some(layouts);
+    change_runtime(|s| s.home_layouts = layouts);
 }
 
-/// Reads or changes the Home layouts in one go.
+/// Reads or changes the Home layouts in one go. `change` runs under the
+/// settings' lock, so it must not call back into this module.
 pub fn with_home_layouts<R>(change: impl FnOnce(&mut crate::home_layout::HomeLayouts) -> R) -> R {
-    let mut lock = HOME_LAYOUTS.lock().unwrap_or_else(|e| e.into_inner());
-    change(lock.get_or_insert_default())
+    change_runtime(|s| change(&mut s.home_layouts))
 }
 
 /// Most devices pinned to the sidebar (#873): more than fits even in a
 /// maximized window, and it keeps the list and its menu short.
 pub const MAX_RAIL_DEVICES: usize = 8;
 
-static RAIL_DEVICES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
-
 /// The devices pinned to the sidebar (#873), by device ID, in the user's order.
 pub fn rail_devices() -> Vec<String> {
-    RAIL_DEVICES.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| s.rail_devices.clone())
 }
 
 pub fn set_rail_devices(devices: Vec<String>) {
-    *RAIL_DEVICES.lock().unwrap_or_else(|e| e.into_inner()) = normalize_rail_devices(devices);
+    let devices = normalize_rail_devices(devices);
+    change_runtime(|s| s.rail_devices = devices);
 }
-
-static SHELF_DEVICE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
 /// The device the Shelf sends to (#1167), by device ID: `None` until one is
 /// picked in the Shelf, and then the device the window shows is used.
 pub fn shelf_device() -> Option<String> {
-    SHELF_DEVICE.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| s.shelf_device.clone())
 }
 
 pub fn set_shelf_device(device: Option<String>) {
-    *SHELF_DEVICE.lock().unwrap_or_else(|e| e.into_inner()) = normalize_shelf_device(device);
+    let device = normalize_shelf_device(device);
+    change_runtime(|s| s.shelf_device = device);
 }
 
 /// A device ID, or nothing for anything that can't be one.
@@ -1734,10 +1731,11 @@ pub fn rail_devices_among(mut devices: Vec<String>, paired: &[String]) -> Vec<St
 /// An unpaired device leaves the sidebar. Changes the list kept here only;
 /// returns whether it was pinned, so the caller can have it saved.
 pub fn unpin_rail_device(id: &str) -> bool {
-    let mut lock = RAIL_DEVICES.lock().unwrap_or_else(|e| e.into_inner());
-    let before = lock.len();
-    lock.retain(|d| d != id);
-    lock.len() != before
+    change_runtime(|s| {
+        let before = s.rail_devices.len();
+        s.rail_devices.retain(|d| d != id);
+        s.rail_devices.len() != before
+    })
 }
 
 /// Default order of the movable pages in the navigation rail (#1062).
@@ -1746,16 +1744,15 @@ pub fn unpin_rail_device(id: &str) -> bool {
 pub const DEFAULT_RAIL_PAGES: &[&str] =
     &["notifications", "messages", "calls", "photos", "apps", "deck", "guide"];
 
-static RAIL_PAGES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
-
 /// The user's order of the movable pages in the sidebar (#1062); empty means
 /// [`DEFAULT_RAIL_PAGES`].
 pub fn rail_pages() -> Vec<String> {
-    RAIL_PAGES.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| s.rail_pages.clone())
 }
 
 pub fn set_rail_pages(pages: Vec<String>) {
-    *RAIL_PAGES.lock().unwrap_or_else(|e| e.into_inner()) = normalize_rail_pages(pages);
+    let pages = normalize_rail_pages(pages);
+    change_runtime(|s| s.rail_pages = pages);
 }
 
 /// The full list of movable rail pages in the effective order: known keys from
@@ -1804,22 +1801,18 @@ pub fn with_rail_page_moved(pages: Vec<String>, page: &str, to: usize) -> Vec<St
     normalize_rail_pages(ordered)
 }
 
-static KEEP_SCREEN_OFF: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
-
-static OWN_NAME: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
-
 /// The name the user gave this PC, or "" to go by its hostname (#648).
 pub fn own_name() -> String {
-    OWN_NAME.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| s.own_name.clone())
 }
 
 pub fn set_own_name(name: String) {
-    *OWN_NAME.lock().unwrap_or_else(|e| e.into_inner()) = name;
+    change_runtime(|s| s.own_name = name);
 }
 
 /// The phones whose screen stays off for mirroring and app windows, by device ID.
 pub fn keep_screen_off_phones() -> Vec<String> {
-    KEEP_SCREEN_OFF.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| s.keep_screen_off.clone())
 }
 
 /// `phones` with `device` in it when `on`, and out of it otherwise.
@@ -1832,41 +1825,43 @@ pub fn with_keep_screen_off(mut phones: Vec<String>, device: &str, on: bool) -> 
 }
 
 pub fn set_keep_screen_off_phones(phones: Vec<String>) {
-    *KEEP_SCREEN_OFF.lock().unwrap_or_else(|e| e.into_inner()) = phones;
+    change_runtime(|s| s.keep_screen_off = phones);
 }
 
 pub fn device_nicknames() -> std::collections::HashMap<String, String> {
-    NICKNAMES.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_default()
+    read_runtime(|s| s.device_nicknames.clone())
 }
 
 pub fn set_device_nicknames(nicknames: std::collections::HashMap<String, String>) {
-    *NICKNAMES.lock().unwrap_or_else(|e| e.into_inner()) = Some(nicknames);
+    change_runtime(|s| s.device_nicknames = nicknames);
 }
 
 pub fn nickname_for(device_id: &str) -> Option<String> {
-    let lock = NICKNAMES.lock().unwrap_or_else(|e| e.into_inner());
-    lock.as_ref()?.get(device_id).cloned().filter(|s| !s.trim().is_empty())
+    read_runtime(|s| s.device_nicknames.get(device_id).cloned()).filter(|s| !s.trim().is_empty())
 }
 
 pub fn set_nickname(device_id: &str, nickname: Option<String>) {
-    let mut lock = NICKNAMES.lock().unwrap_or_else(|e| e.into_inner());
-    let map = lock.get_or_insert_default();
-    if let Some(nick) = nickname.filter(|s| !s.trim().is_empty()) {
-        map.insert(device_id.to_string(), nick.trim().to_string());
-    } else {
-        map.remove(device_id);
-    }
+    let nickname = nickname.filter(|s| !s.trim().is_empty()).map(|nick| nick.trim().to_string());
+    change_runtime(|s| match nickname {
+        Some(nick) => {
+            s.device_nicknames.insert(device_id.to_string(), nick);
+        }
+        None => {
+            s.device_nicknames.remove(device_id);
+        }
+    });
 }
-
-static OBS: std::sync::Mutex<(u16, Option<String>)> = std::sync::Mutex::new((crate::obs::DEFAULT_PORT, None));
 
 /// OBS port and encrypted password, as stored.
 pub fn obs_settings() -> (u16, Option<String>) {
-    OBS.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| (s.obs_port, s.obs_password.clone()))
 }
 
 pub fn set_obs_settings(port: u16, protected_password: Option<String>) {
-    *OBS.lock().unwrap_or_else(|e| e.into_inner()) = (port, protected_password);
+    change_runtime(|s| {
+        s.obs_port = port;
+        s.obs_password = protected_password;
+    });
 }
 
 /// Encrypts an OBS password for storage (DPAPI on Windows, base64 for the file).
@@ -1884,59 +1879,47 @@ pub fn obs_password() -> Option<String> {
 }
 
 pub fn folder_sync_rules() -> Vec<crate::folder_sync::FolderSyncRule> {
-    FOLDER_SYNC_RULES
-        .get_or_init(|| std::sync::Mutex::new(Vec::new()))
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone()
+    read_runtime(|s| s.folder_sync_rules.clone())
 }
 
 pub fn set_folder_sync_rules(rules: Vec<crate::folder_sync::FolderSyncRule>) {
-    *FOLDER_SYNC_RULES
-        .get_or_init(|| std::sync::Mutex::new(Vec::new()))
-        .lock()
-        .unwrap_or_else(|e| e.into_inner()) = rules;
+    change_runtime(|s| s.folder_sync_rules = rules);
     crate::folder_sync::wake_poller();
 }
 
 pub fn folder_sync_interval_secs() -> u32 {
-    FOLDER_SYNC_INTERVAL_SECS.load(std::sync::atomic::Ordering::Relaxed)
+    read_runtime(|s| s.folder_sync_interval_secs)
 }
 
 pub fn set_folder_sync_interval_secs(secs: u32) {
-    FOLDER_SYNC_INTERVAL_SECS
-        .store(crate::folder_sync::sane_interval_secs(secs), std::sync::atomic::Ordering::Relaxed);
+    let secs = crate::folder_sync::sane_interval_secs(secs);
+    change_runtime(|s| s.folder_sync_interval_secs = secs);
     crate::folder_sync::on_interval_changed();
 }
 
 pub fn automation_rules() -> Vec<crate::automations::AutomationRule> {
-    AUTOMATION_RULES
-        .get_or_init(|| std::sync::Mutex::new(Vec::new()))
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone()
+    read_runtime(|s| s.automation_rules.clone())
 }
 
 pub fn set_automation_rules(rules: Vec<crate::automations::AutomationRule>) {
-    *AUTOMATION_RULES
-        .get_or_init(|| std::sync::Mutex::new(Vec::new()))
-        .lock()
-        .unwrap_or_else(|e| e.into_inner()) = rules;
+    change_runtime(|s| s.automation_rules = rules);
     // Phones judge nearness for a "moves away" rule (#862).
     crate::automations::sync_watch();
 }
 
 /// The phones allowed on this PC to start playing its sound on themselves.
 pub fn pc_audio_phones() -> Vec<String> {
-    PC_AUDIO_PHONES.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| s.pc_audio_phones.clone())
 }
 
 pub fn set_pc_audio_phones(phones: Vec<String>) {
-    *PC_AUDIO_PHONES.lock().unwrap_or_else(|e| e.into_inner()) = phones;
+    change_runtime(|s| s.pc_audio_phones = phones);
 }
 
 pub fn window_geometry() -> (Option<String>, Option<i32>, Option<i32>, u32, u32, bool) {
-    WINDOW_GEOMETRY.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    read_runtime(|s| {
+        (s.window_screen.clone(), s.window_x, s.window_y, s.window_width, s.window_height, s.window_maximized)
+    })
 }
 
 pub fn set_window_geometry(
@@ -1949,14 +1932,16 @@ pub fn set_window_geometry(
 ) {
     let screen = screen.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty());
     let (x, y) = if x.is_some() && y.is_some() { (x, y) } else { (None, None) };
-    *WINDOW_GEOMETRY.lock().unwrap_or_else(|e| e.into_inner()) = (
-        screen,
-        x,
-        y,
-        width.clamp(MIN_WINDOW_WIDTH, MAX_WINDOW_WIDTH),
-        height.clamp(MIN_WINDOW_HEIGHT, MAX_WINDOW_HEIGHT),
-        maximized,
-    );
+    let width = width.clamp(MIN_WINDOW_WIDTH, MAX_WINDOW_WIDTH);
+    let height = height.clamp(MIN_WINDOW_HEIGHT, MAX_WINDOW_HEIGHT);
+    change_runtime(|s| {
+        s.window_screen = screen;
+        s.window_x = x;
+        s.window_y = y;
+        s.window_width = width;
+        s.window_height = height;
+        s.window_maximized = maximized;
+    });
 }
 
 /// Per-device options for Beside this PC (#1462, #1411, #1070).
@@ -3264,6 +3249,7 @@ mod tests {
 
     #[test]
     fn pins_keep_their_order_and_unpin_cleanly() {
+        let _store = ScopedStore::new();
         set_pinned_apps_all(std::collections::HashMap::new());
         set_app_pinned("phone", "com.a", true);
         set_app_pinned("phone", "com.b", true);
@@ -5280,6 +5266,7 @@ mod tests {
 
     #[test]
     fn beside_options_default_whole_and_persist_per_device() {
+        let _store = ScopedStore::new();
         let dir = tempfile::tempdir().unwrap();
         // Legacy file without besideOptions keeps default whole-edge crossing.
         fs::write(dir.path().join(FILE_NAME), r#"{ "phoneBeside": "devA", "phoneBesideSide": "right" }"#)
@@ -5895,8 +5882,7 @@ mod tests {
 
     #[test]
     fn every_runtime_value_starts_at_the_default_and_reads_back_what_was_set() {
-        // No other test sets these; the ones that do (pinned apps, Beside
-        // this PC, mirror frame rate, the PC pointer) are left out.
+        let _store = ScopedStore::new();
         let defaults = Settings::default();
         assert_runtime_values(&defaults);
 
@@ -6008,5 +5994,51 @@ mod tests {
 
         set_runtime_values(&defaults);
         assert_runtime_values(&defaults);
+    }
+
+    #[test]
+    fn a_test_store_keeps_its_runtime_values_to_its_own_thread() {
+        let outer = ScopedStore::new();
+        set_own_name("Outer".into());
+        {
+            let _inner = ScopedStore::new();
+            assert_eq!(own_name(), "", "a new store starts at the defaults");
+            set_own_name("Inner".into());
+            assert_eq!(own_name(), "Inner");
+        }
+        assert_eq!(own_name(), "Outer", "the outer store comes back");
+        let elsewhere = std::thread::spawn(|| {
+            let _store = ScopedStore::new();
+            own_name()
+        });
+        assert_eq!(elsewhere.join().unwrap(), "", "another thread never sees it");
+        drop(outer);
+        let _again = ScopedStore::new();
+        assert_eq!(own_name(), "");
+    }
+
+    #[test]
+    fn runtime_values_set_from_many_threads_at_once_all_stay() {
+        let _store = ScopedStore::new();
+        let store = SCOPED_STORE.with(|scoped| scoped.borrow().clone()).unwrap();
+        const THREADS: usize = 8;
+        std::thread::scope(|scope| {
+            for t in 0..THREADS {
+                let store = store.clone();
+                scope.spawn(move || {
+                    // Each thread uses the test's store, not the app's.
+                    SCOPED_STORE.with(|scoped| *scoped.borrow_mut() = Some(store));
+                    for i in 0..50 {
+                        set_app_pinned(&format!("phone{t}"), &format!("com.app{i}"), true);
+                        set_nickname(&format!("phone{t}"), Some(format!("Phone {t}")));
+                    }
+                    SCOPED_STORE.with(|scoped| *scoped.borrow_mut() = None);
+                });
+            }
+        });
+        for t in 0..THREADS {
+            assert_eq!(pinned_apps(&format!("phone{t}")).len(), MAX_PINNED_APPS);
+            assert_eq!(nickname_for(&format!("phone{t}")), Some(format!("Phone {t}")));
+        }
     }
 }
