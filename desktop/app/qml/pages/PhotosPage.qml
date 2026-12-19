@@ -187,7 +187,7 @@ Item {
         if (viewerIndex < 0 || !viewedItem || viewedItem.isVideo)
             return 0
         if (ids.length === 1 && ids[0] === viewedItem.id)
-            return stageImage.rotationTurns
+            return stage.stageImage.rotationTurns
         return 0
     }
     function savePhotoIds(ids, folderUrl, rotationTurns) {
@@ -595,7 +595,7 @@ Item {
             && !page.actionDialogOpen && !ModalStack.top(page.Window.window)
         onActivated: {
             page.confirmViewerDelete = false
-            stageImage.rotateLeft()
+            stage.stageImage.rotateLeft()
         }
     }
     Shortcut {
@@ -605,7 +605,7 @@ Item {
             && !page.actionDialogOpen && !ModalStack.top(page.Window.window)
         onActivated: {
             page.confirmViewerDelete = false
-            stageImage.rotateRight()
+            stage.stageImage.rotateRight()
         }
     }
     Shortcut {
@@ -615,8 +615,9 @@ Item {
                                        page.viewerIndex >= 0 ? viewerBar : toolbar)
     }
 
-    Sheet {
+    PhotosDeleteSheet {
         id: deleteSheet
+        page: page
         property var ids: []
         property string phone: ""
         Column {
@@ -676,8 +677,9 @@ Item {
         }
     }
 
-    Sheet {
+    PhotosMoveSheet {
         id: moveSheet
+        page: page
         property var ids: []
         property string phone: ""
         property string folder: ""
@@ -898,8 +900,11 @@ Item {
                 }
             }
 
-            Row {
+            PhotosToolbarActions {
                 id: normalRightRow
+                page: page
+                gridPane: gridPane
+                defaultFolderPicker: defaultFolderPicker
                 anchors.right: parent.right
                 anchors.rightMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
@@ -1260,6 +1265,8 @@ Item {
                 }
 
                 delegate: PhotoTile {
+                    page: page
+                    grid: grid
                     width: grid.cellWidth
                     height: grid.cellHeight
                 }
@@ -1378,8 +1385,9 @@ Item {
         }
     }
 
-    Rectangle {
+    PhotosTransferCard {
         id: transferCard
+        page: page
         objectName: "photoTransferCard"
         z: 20
         anchors.right: parent.right
@@ -1746,7 +1754,7 @@ Item {
                     label: qsTr("Rotate left")
                     onClicked: {
                         page.confirmViewerDelete = false
-                        stageImage.rotateLeft()
+                        stage.stageImage.rotateLeft()
                     }
                 }
 
@@ -1758,7 +1766,7 @@ Item {
                     label: qsTr("Rotate right")
                     onClicked: {
                         page.confirmViewerDelete = false
-                        stageImage.rotateRight()
+                        stage.stageImage.rotateRight()
                     }
                 }
 
@@ -1855,8 +1863,11 @@ Item {
         }
 
         // Main photo/video stage.
-        Item {
+        PhotosViewerStage {
             id: stage
+            page: page
+            viewerBar: viewerBar
+            property alias stageImage: stageImage
             anchors.top: viewerBar.bottom
             anchors.bottom: parent.bottom
             width: parent.width
@@ -2028,7 +2039,7 @@ Item {
     }
 
     // ---- Album row component ----
-    component AlbumRow: Item {
+    component AlbumRow: PhotosAlbumRow {
         id: albumRow
         property string albumId
         property string title
@@ -2120,7 +2131,7 @@ Item {
     }
 
     // ---- Virtualized GridView cell component ----
-    component PhotoTile: Item {
+    component PhotoTile: PhotosPhotoTile {
         id: tile
         required property int index
         // "photo", or "gap": the empty end of a day's last row.
