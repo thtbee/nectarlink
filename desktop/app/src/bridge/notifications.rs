@@ -1376,13 +1376,13 @@ mod tests {
             key: format!("k{n}"),
             app: format!("com.app{}", n % apps.max(1)),
             app_name: format!("App {}", n % apps.max(1)),
-            title: (n % 7 != 0).then(|| format!("Title {n}")),
+            title: (!n.is_multiple_of(7)).then(|| format!("Title {n}")),
             text: Some(format!("Some notification text, number {n}")),
             sub: None,
             when: 1_760_000_000_000 - n as i64,
             actions: Vec::new(),
             silent: false,
-            ongoing: n % 11 == 0,
+            ongoing: n.is_multiple_of(11),
             sounded: false,
             icon: None,
             image: None,
@@ -1409,13 +1409,15 @@ mod tests {
     /// quarter of them from a second phone, one app hidden and one expanded.
     fn preview_tape(count: usize, apps: usize) -> (AppState, DeviceId) {
         let (phone, other) = (DeviceId([1; 32]), DeviceId([2; 32]));
-        let mut s = AppState::default();
-        s.notifications = (0..count)
-            .map(|n| NotificationView {
-                device: if n % 4 == 3 { other } else { phone },
-                notification: tape_notification(n, apps),
-            })
-            .collect();
+        let mut s = AppState {
+            notifications: (0..count)
+                .map(|n| NotificationView {
+                    device: if n % 4 == 3 { other } else { phone },
+                    notification: tape_notification(n, apps),
+                })
+                .collect(),
+            ..AppState::default()
+        };
         s.set_app_rule("com.app3", AppRule::Hidden);
         s.set_app_expanded("com.app1", true);
         (s, phone)

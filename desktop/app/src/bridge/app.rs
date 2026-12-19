@@ -6861,7 +6861,7 @@ mod tests {
             "mediaFlyoutHoverLeft()",
             "islandShowRequested()",
         ];
-        assert_eq!((invokables.len(), signals.len()), (141, 21));
+        assert_eq!((invokables.len(), signals.len()), (140, 21));
         assert_eq!(sorted(members.invokables), sorted(owned(&invokables)));
         assert_eq!(sorted(members.signals), sorted(owned(&signals)));
     }
