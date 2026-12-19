@@ -806,6 +806,9 @@ struct SettingsStore {
     merge_reads: std::sync::atomic::AtomicU32,
     /// How many times the file was written.
     writes: std::sync::atomic::AtomicU32,
+    /// Called at the points of a save a test stops it at.
+    #[cfg(test)]
+    pause: std::sync::Mutex<Option<PauseHook>>,
 }
 
 impl SettingsStore {
@@ -822,6 +825,8 @@ impl SettingsStore {
             startup_reads: std::sync::atomic::AtomicU32::new(0),
             merge_reads: std::sync::atomic::AtomicU32::new(0),
             writes: std::sync::atomic::AtomicU32::new(0),
+            #[cfg(test)]
+            pause: std::sync::Mutex::new(None),
         }
     }
 
@@ -984,7 +989,13 @@ impl SettingsStore {
         };
         let guard = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let (pending, notify) = self.take_pending();
-        let result = if pending.is_empty() { Ok(()) } else { self.commit_locked(dir, &pending, |_| {}) };
+        let result = if pending.is_empty() {
+            Ok(())
+        } else {
+            #[cfg(test)]
+            self.pause_at(Pause::WriterTookChanges);
+            self.commit_locked(dir, &pending, |_| {})
+        };
         drop(guard);
         if let Err(e) = &result {
             tracing::warn!(error = %e, "can't save settings; trying again");
@@ -1110,6 +1121,31 @@ impl SettingsStore {
             self.writer_wake.notify_all();
             writer =
                 self.writer_wake.wait_timeout(writer, deadline - now).unwrap_or_else(|e| e.into_inner()).0;
+        }
+    }
+}
+
+/// The points of a save a test can stop it at.
+#[cfg(test)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Pause {
+    /// A direct update has saved its file; what it took from the writer
+    /// isn't marked done yet.
+    UpdateSaved,
+    /// The writer thread took the changes waiting for it and is about to
+    /// save them.
+    WriterTookChanges,
+}
+
+#[cfg(test)]
+type PauseHook = std::sync::Arc<dyn Fn(Pause) + Send + Sync>;
+
+#[cfg(test)]
+impl SettingsStore {
+    fn pause_at(&self, at: Pause) {
+        let hook = self.pause.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        if let Some(hook) = hook {
+            hook(at);
         }
     }
 }
@@ -3693,6 +3729,8 @@ impl Settings {
             let (pending, notify) = store.take_pending();
             let result = store.commit_locked(dir, &pending, change);
             drop(guard);
+            #[cfg(test)]
+            store.pause_at(Pause::UpdateSaved);
             store.finish(pending, notify, result.is_ok());
             return result;
         }
@@ -6975,5 +7013,58 @@ mod tests {
         assert!(flush(FLUSH));
         assert!(!Settings::path(dir.path()).exists());
         assert_eq!(writes(), 0);
+    }
+
+    #[test]
+    fn a_change_the_writer_takes_while_an_update_finishes_still_counts() {
+        use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+        use std::sync::mpsc;
+        use std::time::Duration;
+        let _store = ScopedStore::new();
+        let store = SCOPED_STORE.with(|scoped| scoped.borrow().clone()).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        saved(dir.path());
+
+        // Each pause point stops once, says so, and waits to be let go.
+        let (reached_tx, reached) = mpsc::channel::<Pause>();
+        let (go_update_tx, go_update) = mpsc::channel::<()>();
+        let (go_writer_tx, go_writer) = mpsc::channel::<()>();
+        let go = [std::sync::Mutex::new(go_update), std::sync::Mutex::new(go_writer)];
+        let first = [AtomicBool::new(true), AtomicBool::new(true)];
+        *store.pause.lock().unwrap() = Some(std::sync::Arc::new(move |at: Pause| {
+            let index = match at {
+                Pause::UpdateSaved => 0,
+                Pause::WriterTookChanges => 1,
+            };
+            if first[index].swap(false, SeqCst) {
+                let _ = reached_tx.send(at);
+                let _ = go[index].lock().unwrap().recv_timeout(Duration::from_secs(10));
+            }
+        }));
+
+        let update = {
+            let store = store.clone();
+            let dir = dir.path().to_path_buf();
+            std::thread::spawn(move || {
+                SCOPED_STORE.with(|scoped| *scoped.borrow_mut() = Some(store));
+                Settings::update(&dir, |s| s.star_prompt_minutes = 1)
+            })
+        };
+        // The update has saved its file and not yet marked what it took done.
+        assert_eq!(reached.recv_timeout(Duration::from_secs(10)).unwrap(), Pause::UpdateSaved);
+        // A change for the writer, which takes it as soon as it may save.
+        save_in_background(dir.path(), |s| s.community_prompt_count += 1);
+        // Whether the writer got to save it before the update was done.
+        let took = reached.recv_timeout(Duration::from_millis(500));
+        go_update_tx.send(()).unwrap();
+        update.join().unwrap().unwrap();
+        // Made on the settings as they'll be: with the first change in
+        // them, whether the writer holds it or it still waits.
+        save_in_background(dir.path(), |s| s.community_prompt_count += 1);
+        go_writer_tx.send(()).unwrap();
+        assert!(flush(FLUSH));
+        let on_disk = Settings::load(dir.path());
+        assert_eq!(on_disk.star_prompt_minutes, 1);
+        assert_eq!(on_disk.community_prompt_count, 2, "the writer had taken the first change: {took:?}");
     }
 }
