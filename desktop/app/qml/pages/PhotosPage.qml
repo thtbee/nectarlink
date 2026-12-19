@@ -620,6 +620,15 @@ Item {
         page: page
     }
 
+    // The page's objects the grid's delegate needs, under names it doesn't
+    // shadow: a delegate is a component of its own, so `page: page` inside it
+    // would find its own required `page` property before the page's id.
+    QtObject {
+        id: delegateRefs
+        readonly property Item pageItem: page
+        readonly property GridView photoGrid: grid
+    }
+
     FolderDialog {
         id: defaultFolderPicker
         title: qsTr("Choose default folder for saved photos")
@@ -1125,8 +1134,8 @@ Item {
                 }
 
                 delegate: PhotoTile {
-                    page: page
-                    grid: grid
+                    page: delegateRefs.pageItem
+                    grid: delegateRefs.photoGrid
                     width: grid.cellWidth
                     height: grid.cellHeight
                 }
