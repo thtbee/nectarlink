@@ -150,7 +150,6 @@ QtObject {
     function copyText(text) { copied = text }
     property int syncNowCalls: 0
     function syncNow() { syncNowCalls++ }
-    function checkForUpdates() {}
     // How many times the Connection Doctor was opened.
     property int doctorRuns: 0
     function runDoctor() { doctorRuns += 1 }
@@ -302,8 +301,6 @@ QtObject {
     function turnOnBluetoothLink() { turnOnBluetoothLinkCalls++ }
     function pairOverBluetooth() { pairOverBluetoothCalls++ }
     function recheckBluetoothLink() {}
-    property bool canInstallUnattended: false
-    property bool canUpdate: false
     function checkRelays() {}
     function clearClipboardHistory() { recordShelfCall("clearAll", []) }
     function clearUnpinnedClipboardHistory() { recordShelfCall("clearUnpinned", []) }
@@ -331,13 +328,11 @@ QtObject {
     function homeSummary(device) { return "{}" }
     property int homeSummaryRevision: 0
     function hotspotNetwork(device) { return "" }
-    function installUpdate() {}
     property bool localsendEnabled: false
     property string localsendPeersJson: "[]"
     property bool localsendReceiving: false
     function logsUrl() { return "" }
     function networkInterfaces() { return "[]" }
-    function openWhatsNew() {}
     property string pcBeacon: ""
     property string bluetoothLinkStatus: ""
     function pinClipboardHistory(id, pinned) {}
@@ -392,16 +387,9 @@ QtObject {
     property string timelinePreview: "[]"
     function toggleLocalsend(enabled) {}
     function unpair(device) {}
-    property bool updateBusy: false
-    property double updateCheckedAt: 0
-    property double updateProgress: 0
-    property string updateStatus: ""
-    property string updateVersion: ""
     property string version: "0.1.7"
     property string wakeAdapter: ""
     property string wakeState: "none"
     function watchHomeSummary(device) {}
-    function whatsNew() { return JSON.stringify({ version: "0.1.7", mode: "empty", newCount: 0, groups: [], url: "" }) }
-    function markWhatsNewSeen() {}
     function wifiNetworks() { return "[]" }
 }

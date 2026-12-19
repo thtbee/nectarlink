@@ -6461,19 +6461,19 @@ Item {
                             width: parent.width
                             iconPath: StrokeIcons.download
                             title: qsTr("NectarLink %1").arg(AppController.version)
-                            description: AppController.updateStatus.length > 0
-                                         ? AppController.updateStatus
-                                         : !AppController.canUpdate
+                            description: Updater.updateStatus.length > 0
+                                         ? Updater.updateStatus
+                                         : !Updater.canUpdate
                                          ? qsTr("This copy doesn't update itself: it runs from its folder, or it's the Mac app, which doesn't yet.")
-                                         : AppController.updateCheckedAt > 0
-                                         ? qsTr("Last checked %1").arg(new Date(AppController.updateCheckedAt * 1000).toLocaleString(Qt.locale(), Locale.ShortFormat))
+                                         : Updater.updateCheckedAt > 0
+                                         ? qsTr("Last checked %1").arg(new Date(Updater.updateCheckedAt * 1000).toLocaleString(Qt.locale(), Locale.ShortFormat))
                                          : qsTr("Not checked yet.")
                             Row {
                                 spacing: 8
                                 // The download's progress, or a spinner while its size isn't known.
                                 Rectangle {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    visible: AppController.updateBusy && AppController.updateProgress >= 0
+                                    visible: Updater.updateBusy && Updater.updateProgress >= 0
                                     width: 120
                                     height: 4
                                     radius: 2
@@ -6483,27 +6483,27 @@ Item {
                                     Rectangle {
                                         height: parent.height
                                         radius: parent.radius
-                                        width: parent.width * Math.max(0, Math.min(1, AppController.updateProgress))
+                                        width: parent.width * Math.max(0, Math.min(1, Updater.updateProgress))
                                         color: Theme.primary
                                         Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: 180 } }
                                     }
                                 }
                                 Spinner {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    visible: AppController.updateBusy && AppController.updateProgress < 0
+                                    visible: Updater.updateBusy && Updater.updateProgress < 0
                                 }
                                 Button {
-                                    visible: AppController.canUpdate
+                                    visible: Updater.canUpdate
                                     anchors.verticalCenter: parent.verticalCenter
                                     size: "sm"
-                                    variant: AppController.updateVersion.length > 0 ? "fill" : "tonal"
+                                    variant: Updater.updateVersion.length > 0 ? "fill" : "tonal"
                                     iconPath: Icons.refresh
-                                    enabled: !AppController.updateBusy
-                                    text: AppController.updateVersion.length > 0
-                                          ? qsTr("Update to %1").arg(AppController.updateVersion)
+                                    enabled: !Updater.updateBusy
+                                    text: Updater.updateVersion.length > 0
+                                          ? qsTr("Update to %1").arg(Updater.updateVersion)
                                           : qsTr("Check for updates")
-                                    onClicked: AppController.updateVersion.length > 0
-                                               ? AppController.installUpdate() : AppController.checkForUpdates()
+                                    onClicked: Updater.updateVersion.length > 0
+                                               ? Updater.installUpdate() : Updater.checkForUpdates()
                                 }
                             }
                         }
@@ -6517,13 +6517,13 @@ Item {
                                 text: qsTr("Open")
                                 variant: "tonal"
                                 size: "sm"
-                                onClicked: AppController.openWhatsNew()
+                                onClicked: Updater.openWhatsNew()
                             }
                         }
-                        Divider { width: parent.width; visible: AppController.canUpdate }
+                        Divider { width: parent.width; visible: Updater.canUpdate }
                         ListRow {
                             width: parent.width
-                            visible: AppController.canUpdate
+                            visible: Updater.canUpdate
                             iconPath: Icons.refresh
                             title: qsTr("Check for updates")
                             description: Preferences.updateChannel === "nightly"
@@ -6537,7 +6537,7 @@ Item {
                         }
                         ListRow {
                             width: parent.width
-                            visible: AppController.canUpdate
+                            visible: Updater.canUpdate
                             iconPath: StrokeIcons.moon
                             title: qsTr("Update channel")
                             description: (Preferences.updateChannel === "nightly"
@@ -6557,7 +6557,7 @@ Item {
                         }
                         ListRow {
                             width: parent.width
-                            visible: AppController.canInstallUnattended
+                            visible: Updater.canInstallUnattended
                             enabled: Preferences.autoUpdate
                             opacity: enabled ? 1 : 0.5
                             iconPath: StrokeIcons.download

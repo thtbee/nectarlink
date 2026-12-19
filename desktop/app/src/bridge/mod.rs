@@ -70,6 +70,8 @@ pub mod timeline;
 #[allow(unsafe_code)]
 pub mod transfers;
 #[allow(unsafe_code)]
+pub mod updater;
+#[allow(unsafe_code)]
 pub mod web_share;
 #[allow(unsafe_code)]
 pub mod webcam;

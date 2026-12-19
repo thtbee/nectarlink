@@ -53,8 +53,6 @@ pub mod qobject {
         #[qproperty(i32, caps_revision)]
         /// Pop-ups for phone notifications are paused.
         #[qproperty(bool, notifications_paused)]
-        /// Updated since What's new was last closed: it opens by itself (#461).
-        #[qproperty(bool, whats_new_pending, cxx_name = "whatsNewPending")]
         /// Bumped when a device toggle is changed from this PC.
         #[qproperty(i32, toggles_revision)]
         /// Bumped whenever a phone's quick settings toggles change.
@@ -89,9 +87,6 @@ pub mod qobject {
         #[qproperty(bool, link_test_busy)]
         #[qproperty(QString, relay_probes)]
         #[qproperty(bool, relay_check_busy)]
-        /// This copy updates itself (it's installed).
-        #[qproperty(bool, can_update)]
-        #[qproperty(bool, can_install_unattended)]
         /// What this PC's Bluetooth can do for its beacon (#862): "ready",
         /// "broadcasting", "no_adapter", "bt_off", "cant_advertise", or ""
         /// before it's known.
@@ -100,17 +95,6 @@ pub mod qobject {
         /// "bt_off", "not_paired", "ready", "waiting", "connected", or ""
         /// before it's known.
         #[qproperty(QString, bluetooth_link_status)]
-        /// A newer version that's available ("" when none).
-        #[qproperty(QString, update_version)]
-        /// Checking for or installing an update.
-        #[qproperty(bool, update_busy)]
-        /// How far the update's download is, 0 to 1 (-1: not downloading,
-        /// or the size isn't known yet).
-        #[qproperty(f64, update_progress)]
-        /// What the update is doing, for Settings ("" when idle).
-        #[qproperty(QString, update_status)]
-        /// When the update feed last answered, Unix seconds (0: not yet).
-        #[qproperty(f64, update_checked_at)]
         /// Device ID and name of a phone asking to control this PC for the
         /// first time while `remote_input` is off ("" when none).
         #[qproperty(QString, remote_prompt_device_id)]
@@ -441,18 +425,6 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setProximityCalibrating"]
         fn set_proximity_calibrating(self: &AppController, device_id: &QString);
-        /// This build's release notes and the ones before, as JSON (#461).
-        #[qinvokable]
-        #[cxx_name = "whatsNew"]
-        fn whats_new(self: &AppController) -> QString;
-        /// What's new was closed: all of this build's notes are seen.
-        #[qinvokable]
-        #[cxx_name = "markWhatsNewSeen"]
-        fn mark_whats_new_seen(self: Pin<&mut AppController>);
-        /// Opens What's new.
-        #[qinvokable]
-        #[cxx_name = "openWhatsNew"]
-        fn open_whats_new(self: Pin<&mut AppController>);
         #[qinvokable]
         fn unpair(self: Pin<&mut AppController>, device: &QString);
 
@@ -675,13 +647,6 @@ pub mod qobject {
         #[qinvokable]
         fn test_connection(self: Pin<&mut AppController>);
 
-        /// Checks for an update now and says what it found.
-        #[qinvokable]
-        fn check_for_updates(self: Pin<&mut AppController>);
-        /// Downloads and installs the update found.
-        #[qinvokable]
-        fn install_update(self: Pin<&mut AppController>);
-
         /// The folder with the app's logs, as a file URL.
         #[qinvokable]
         fn logs_url(self: &AppController) -> QString;
@@ -826,10 +791,6 @@ pub mod qobject {
         /// Show Share by QR code (#1229).
         #[qsignal]
         fn web_share_requested(self: Pin<&mut AppController>);
-        /// Show What's new.
-        #[qsignal]
-        #[cxx_name = "whatsNewRequested"]
-        fn whats_new_requested(self: Pin<&mut AppController>);
         /// Open the Send files picker on the Home page.
         #[qsignal]
         fn file_picker_requested(self: Pin<&mut AppController>);
@@ -863,7 +824,6 @@ pub struct AppControllerRust {
     has_devices: bool,
     caps_revision: i32,
     notifications_paused: bool,
-    whats_new_pending: bool,
     toggles_revision: i32,
     phone_toggles_revision: i32,
     ringing_from: QString,
@@ -880,15 +840,8 @@ pub struct AppControllerRust {
     doctor_busy: bool,
     link_test_results: QString,
     link_test_busy: bool,
-    can_update: bool,
-    can_install_unattended: bool,
-    update_version: QString,
     pc_beacon: QString,
     bluetooth_link_status: QString,
-    update_busy: bool,
-    update_progress: f64,
-    update_status: QString,
-    update_checked_at: f64,
     remote_prompt_device_id: QString,
     remote_prompt_device_name: QString,
     pc_mirror_prompt_device_id: QString,
@@ -1021,71 +974,6 @@ pub fn toggle_shelf_from_anywhere() {
     if let Some(qt) = controller() {
         let _ = qt.queue(|object| object.toggle_shelf());
     }
-}
-
-/// Downloads and starts the update (from the app or its notification),
-/// showing how far the download is. The app quits for the installer only
-/// once the download is checked; until then it keeps working.
-pub fn install_update_in_background() {
-    let Some(qt) = controller() else { return };
-    let started = qt.queue(|mut object| {
-        if object.update_busy {
-            return;
-        }
-        object.as_mut().set_update_busy(true);
-        object.as_mut().set_update_progress(-1.0);
-        object.as_mut().set_update_status(QString::from(&tr!("App", "Downloading the update…")));
-        let qt = object.qt_thread();
-        let spawned = nectarlink_core::threads::spawn("update-install", move || {
-            let progress_qt = qt.clone();
-            // A panic would leave the update busy until a restart: it's a failure.
-            let result = std::panic::catch_unwind(move || {
-                crate::updater::install(move |done, total| {
-                    let fraction =
-                        if total > 0 { (done as f64 / total as f64).clamp(0.0, 1.0) } else { -1.0 };
-                    let text = if total > 0 {
-                        tr!("App", "Downloading the update · %1 of %2", megabytes(done), megabytes(total))
-                    } else {
-                        tr!("App", "Downloading the update…")
-                    };
-                    let _ = progress_qt.queue(move |mut object| {
-                        object.as_mut().set_update_progress(fraction);
-                        object.as_mut().set_update_status(QString::from(&text));
-                    });
-                })
-            })
-            .unwrap_or_else(|_| Err(tr!("App", "The update couldn't be installed. Try again.")));
-            let _ = qt.queue(move |mut object| match result {
-                Ok(()) => {
-                    object.as_mut().set_update_progress(-1.0);
-                    object.as_mut().set_update_status(QString::from(&tr!(
-                        "App",
-                        "Installing. NectarLink reopens by itself."
-                    )));
-                }
-                Err(message) => {
-                    object.as_mut().set_update_busy(false);
-                    object.as_mut().set_update_progress(-1.0);
-                    object.as_mut().set_update_status(QString::default());
-                    object.toast(QString::from(&message));
-                }
-            });
-        });
-        if spawned.is_none() {
-            object.as_mut().set_update_busy(false);
-            object.as_mut().set_update_progress(-1.0);
-            object.as_mut().set_update_status(QString::default());
-            object.toast(QString::from(&tr!("App", "The update couldn't be installed. Try again.")));
-        }
-    });
-    if started.is_err() {
-        tracing::warn!("can't start the update");
-    }
-}
-
-/// `12.3 MB`, for download progress.
-fn megabytes(bytes: u64) -> String {
-    format!("{:.1} MB", bytes as f64 / 1_000_000.0)
 }
 
 /// Runs a Doctor fix (if any), then the checks, off the UI thread; the
@@ -1236,6 +1124,15 @@ pub(crate) fn toggle_notifications_pause() {
 pub(crate) fn show_message(message: impl Into<String>) {
     let message = message.into();
     set_last_toast_action(None);
+    if let Some(qt) = controller() {
+        let _ = qt.queue(move |object| object.toast(QString::from(&message)));
+    }
+}
+
+/// Shows a short message in the app (from any thread) for a toast of
+/// another singleton, leaving the last toast's action chip as it is.
+pub(crate) fn emit_toast(message: impl Into<String>) {
+    let message = message.into();
     if let Some(qt) = controller() {
         let _ = qt.queue(move |object| object.toast(QString::from(&message)));
     }
@@ -1435,23 +1332,6 @@ pub(crate) fn describe_for(device: DeviceId, error: &Error) -> String {
     }
 }
 
-/// Finds out whether this copy updates itself (on Linux, by asking the package
-/// managers), away from the GUI thread, and tells Settings.
-fn spawn_update_support_refresh(qt: CxxQtThread<qobject::AppController>) {
-    core_host::host().runtime.spawn_blocking(move || {
-        let can_update = crate::updater::can_update();
-        let note = crate::updater::external_update_note();
-        let _ = qt.queue(move |mut object| {
-            if *object.can_update() != can_update {
-                object.as_mut().set_can_update(can_update);
-            }
-            if let Some(note) = note {
-                object.as_mut().set_update_status(QString::from(&note));
-            }
-        });
-    });
-}
-
 #[derive(Default)]
 struct RetentionRefresh {
     scheduled: bool,
@@ -1510,8 +1390,6 @@ impl cxx_qt::Initialize for qobject::AppController {
         self.as_mut().set_on_niri(cfg!(target_os = "linux") && std::env::var_os("NIRI_SOCKET").is_some());
         self.as_mut().set_layer_shell_supported(layer_shell_available());
         self.as_mut().set_notifications_paused(crate::notifications::paused());
-        self.as_mut()
-            .set_whats_new_pending(nectarlink_core::whats_new::pending(&crate::core_host::host().data_dir));
         self.as_mut().set_current_page(QString::from("home"));
         // Queued: Rust also changes the selection, from inside refresh.
         self.as_mut()
@@ -1520,21 +1398,6 @@ impl cxx_qt::Initialize for qobject::AppController {
                 cxx_qt::ConnectionType::QueuedConnection,
             )
             .release();
-        // On Linux, whether this copy updates itself takes a package manager
-        // query: until it's answered, off this thread, it's taken to update.
-        let can_update = crate::updater::can_update_known();
-        self.as_mut().set_can_update(can_update.unwrap_or(true));
-        self.as_mut().set_can_install_unattended(crate::updater::can_install_unattended());
-        if can_update.is_some() {
-            if let Some(note) = crate::updater::external_update_note() {
-                self.as_mut().set_update_status(QString::from(&note));
-            }
-        } else {
-            spawn_update_support_refresh(self.qt_thread());
-        }
-        self.as_mut().set_update_checked_at(crate::updater::last_checked() as f64);
-        // Nothing downloading yet (0 would show an empty bar).
-        self.as_mut().set_update_progress(-1.0);
         self.as_mut().refresh_clipboard_history_policy();
         self.as_mut().set_timeline_preview(QString::from(&super::timeline::preview_json()));
         self.as_mut().set_data_retention_summary(QString::default());
@@ -1572,12 +1435,6 @@ impl cxx_qt::Initialize for qobject::AppController {
         // Laser pointer moves arrive at display refresh rate and only drive the
         // laser overlay, so they don't fan out into the full controller refresh.
         super::subscribe(qt.clone(), Changes::LASER, Self::refresh_laser);
-        super::subscribe(qt.clone(), Changes::UPDATE, |mut object| {
-            // Its name for people: "0.1.5", or "Nightly 7 (Amber Clover)".
-            let version = crate::updater::available().map(|u| u.title()).unwrap_or_default();
-            object.as_mut().set_update_version(QString::from(&version));
-            object.as_mut().set_update_checked_at(crate::updater::last_checked() as f64);
-        });
         super::subscribe(qt.clone(), Changes::CLIPBOARD, |mut object| {
             // The history itself is the ClipboardHistory model's.
             object.as_mut().refresh_clipboard_history_policy();
@@ -2309,7 +2166,7 @@ impl qobject::AppController {
     }
 
     pub fn live_work(&self) -> QString {
-        QString::from(&crate::quit::gather_json(self.update_busy))
+        QString::from(&crate::quit::gather_json(super::updater::busy()))
     }
 
     pub fn has_tray(&self) -> bool {
@@ -2882,19 +2739,6 @@ impl qobject::AppController {
         }
     }
 
-    pub fn whats_new(&self) -> QString {
-        QString::from(&nectarlink_core::whats_new::json(&crate::core_host::host().data_dir))
-    }
-
-    pub fn open_whats_new(self: Pin<&mut Self>) {
-        self.whats_new_requested();
-    }
-
-    pub fn mark_whats_new_seen(mut self: Pin<&mut Self>) {
-        nectarlink_core::whats_new::mark_seen(&crate::core_host::host().data_dir);
-        self.as_mut().set_whats_new_pending(false);
-    }
-
     pub fn can_ask_proximity_on_phone(&self, device_id: &QString) -> bool {
         let Ok(device) = String::from(device_id).parse::<DeviceId>() else { return false };
         core_host::node().is_some_and(|node| node.can_ask_proximity_on_phone(device))
@@ -3428,32 +3272,6 @@ impl qobject::AppController {
                 }
             }
         });
-    }
-
-    pub fn check_for_updates(mut self: Pin<&mut Self>) {
-        if self.update_busy {
-            return;
-        }
-        self.as_mut().set_update_busy(true);
-        let qt = self.qt_thread();
-        let spawned = nectarlink_core::threads::spawn("update-check", move || {
-            let message = std::panic::catch_unwind(|| crate::updater::check_now(true))
-                .unwrap_or_else(|_| Some(tr!("App", "Couldn't check for updates. Try again.")));
-            let _ = qt.queue(move |mut object| {
-                object.as_mut().set_update_busy(false);
-                if let Some(message) = message {
-                    object.toast(QString::from(&message));
-                }
-            });
-        });
-        if spawned.is_none() {
-            self.as_mut().set_update_busy(false);
-            self.toast(QString::from(&tr!("App", "Couldn't check for updates. Try again.")));
-        }
-    }
-
-    pub fn install_update(self: Pin<&mut Self>) {
-        install_update_in_background();
     }
 
     pub fn run_doctor(mut self: Pin<&mut Self>) {
@@ -6408,7 +6226,6 @@ mod tests {
         "hasDevices: bool",
         "capsRevision: i32",
         "notificationsPaused: bool",
-        "whatsNewPending: bool",
         "togglesRevision: i32",
         "phoneTogglesRevision: i32",
         "ringingFrom: QString",
@@ -6427,15 +6244,8 @@ mod tests {
         "linkTestBusy: bool",
         "relayProbes: QString",
         "relayCheckBusy: bool",
-        "canUpdate: bool",
-        "canInstallUnattended: bool",
         "pcBeacon: QString",
         "bluetoothLinkStatus: QString",
-        "updateVersion: QString",
-        "updateBusy: bool",
-        "updateProgress: f64",
-        "updateStatus: QString",
-        "updateCheckedAt: f64",
         "remotePromptDeviceId: QString",
         "remotePromptDeviceName: QString",
         "pcMirrorPromptDeviceId: QString",
@@ -6498,8 +6308,9 @@ mod tests {
     fn app_controller_keeps_every_property_qml_reads() {
         let members = bridge_members(&sources(APP_CONTROLLER_SOURCES));
         // 93 before clipboardHistory and commandPaletteResults became the
-        // ClipboardHistory and PaletteResults models.
-        assert_eq!(APP_CONTROLLER_PROPERTIES.len(), 91);
+        // ClipboardHistory and PaletteResults models, 91 before the split
+        // (pins::BEFORE_SPLIT_PROPERTIES). Moved out since: Updater's 8.
+        assert_eq!(APP_CONTROLLER_PROPERTIES.len(), 83);
         assert_eq!(sorted(members.properties), sorted(owned(APP_CONTROLLER_PROPERTIES)));
     }
 
@@ -6563,9 +6374,6 @@ mod tests {
             "pairOverBluetooth()",
             "recheckBluetoothLink()",
             "setProximityCalibrating(&QString)",
-            "whatsNew() -> QString",
-            "markWhatsNewSeen()",
-            "openWhatsNew()",
             "unpair(&QString)",
             "setReconnect(&QString, bool)",
             "featureState(&QString, &QString) -> QMap_QString_QVariant",
@@ -6619,8 +6427,6 @@ mod tests {
             "runDoctor()",
             "doctorFix(&QString)",
             "testConnection()",
-            "checkForUpdates()",
-            "installUpdate()",
             "logsUrl() -> QString",
             "readLog(&QString) -> QString",
             "openPhoneStorage(&QString)",
@@ -6664,14 +6470,14 @@ mod tests {
             "islandPanelDismissed()",
             "doctorRequested()",
             "webShareRequested()",
-            "whatsNewRequested()",
             "filePickerRequested()",
             "handoffFilePickerRequested()",
             "customizeHomeRequested()",
             "mediaFlyoutHoverLeft()",
             "islandShowRequested()",
         ];
-        assert_eq!((invokables.len(), signals.len()), (140, 21));
+        // 140 and 21 before the split. Moved out since: Updater's 5 and 1.
+        assert_eq!((invokables.len(), signals.len()), (135, 20));
         assert_eq!(sorted(members.invokables), sorted(owned(&invokables)));
         assert_eq!(sorted(members.signals), sorted(owned(&signals)));
     }
@@ -6696,8 +6502,6 @@ mod tests {
             ("relay_probes", &c.relay_probes),
             ("pc_beacon", &c.pc_beacon),
             ("bluetooth_link_status", &c.bluetooth_link_status),
-            ("update_version", &c.update_version),
-            ("update_status", &c.update_status),
             ("remote_prompt_device_id", &c.remote_prompt_device_id),
             ("remote_prompt_device_name", &c.remote_prompt_device_name),
             ("pc_mirror_prompt_device_id", &c.pc_mirror_prompt_device_id),
@@ -6729,7 +6533,6 @@ mod tests {
         for (name, value) in [
             ("has_devices", c.has_devices),
             ("notifications_paused", c.notifications_paused),
-            ("whats_new_pending", c.whats_new_pending),
             ("system_dark", c.system_dark),
             ("reduce_motion", c.reduce_motion),
             ("power_saver", c.power_saver),
@@ -6737,9 +6540,6 @@ mod tests {
             ("doctor_busy", c.doctor_busy),
             ("link_test_busy", c.link_test_busy),
             ("relay_check_busy", c.relay_check_busy),
-            ("can_update", c.can_update),
-            ("can_install_unattended", c.can_install_unattended),
-            ("update_busy", c.update_busy),
             ("pc_mirror_prompt_camera", c.pc_mirror_prompt_camera),
             ("pc_mirror_active", c.pc_mirror_active),
             ("pc_mirror_camera", c.pc_mirror_camera),
@@ -6781,11 +6581,8 @@ mod tests {
             assert_eq!(value, 0, "{name}");
             declared.push(format!("{}: i32", camel(name)));
         }
-        for (name, value) in [
-            ("update_progress", c.update_progress),
-            ("update_checked_at", c.update_checked_at),
-            ("command_palette_open_ms", c.command_palette_open_ms),
-        ] {
+        {
+            let (name, value) = ("command_palette_open_ms", c.command_palette_open_ms);
             assert_eq!(value, 0.0, "{name}");
             declared.push(format!("{}: f64", camel(name)));
         }
@@ -6812,13 +6609,7 @@ mod tests {
                 "on_niri",
                 "layer_shell_supported",
                 "notifications_paused",
-                "whats_new_pending",
                 "current_page",
-                "can_update",
-                "can_install_unattended",
-                "update_status",
-                "update_checked_at",
-                "update_progress",
                 "timeline_preview",
                 "data_retention_summary",
                 "localsend_peers_json",
@@ -6830,8 +6621,6 @@ mod tests {
         for (name, value) in [
             ("version", r#"QString::from(env!("CARGO_PKG_VERSION"))"#),
             ("current_page", r#"QString::from("home")"#),
-            // Nothing downloading: no empty bar.
-            ("update_progress", "-1.0"),
             ("data_retention_summary", "QString::default()"),
             ("localsend_peers_json", r#"QString::from("[]")"#),
             ("shelf_items", "QString::default()"),

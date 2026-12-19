@@ -876,6 +876,7 @@ fn main() {
         .files([
             "src/bridge/native.rs",
             "src/bridge/app.rs",
+            "src/bridge/updater.rs",
             "src/bridge/agents.rs",
             "src/bridge/calls.rs",
             "src/bridge/chat.rs",

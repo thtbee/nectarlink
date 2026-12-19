@@ -935,7 +935,7 @@ NativeWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     iconPath: Icons.whatsNew
                     label: qsTr("What's new")
-                    dot: AppController.whatsNewPending
+                    dot: Updater.whatsNewPending
                     tonal: whatsNewLoader.item ? whatsNewLoader.item.opened : false
                     onClicked: whatsNewLoader.toggle()
                     Component.onCompleted: window.addCaptionHole(whatsNewBtn)
@@ -1197,7 +1197,7 @@ NativeWindow {
         function hide() { if (item) item.close() }
     }
     Connections {
-        target: AppController
+        target: Updater
         function onWhatsNewRequested() {
             if (!whatsNewLoader.item || !whatsNewLoader.item.opened) whatsNewLoader.toggle()
         }
