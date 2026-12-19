@@ -54,9 +54,8 @@ fn the_magnifier_tiles_are_plain_actions_with_their_own_kinds() {
 
 #[test]
 fn a_macro_is_some_ordinary_actions_with_short_pauses() {
-    let ok = DeckAction::Macro {
-        steps: vec![step(DeckAction::MediaPlayPause, 500), step(DeckAction::LockPc, 0)],
-    };
+    let ok =
+        DeckAction::Macro { steps: vec![step(DeckAction::MediaPlayPause, 500), step(DeckAction::LockPc, 0)] };
     assert!(ok.is_valid());
     assert_eq!(ok.kind(), deck_kinds::MACRO);
     assert!(!ok.requires_commands_toggle());
