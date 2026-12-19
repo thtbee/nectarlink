@@ -143,7 +143,6 @@ internal fun MainRoute(
                 Tab.Home -> saveableStateHolder.SaveableStateProvider("tab_home") {
                     HomeRoute(
                         core = core,
-                        state = state,
                         nav = nav,
                         appearance = appearance,
                         preferences = preferences,

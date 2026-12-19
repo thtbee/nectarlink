@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
-import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.core.isClipboard
 import androidx.compose.ui.draw.clip
@@ -103,13 +102,14 @@ internal fun sendQueueCardItems(queue: List<QueueItemUi>): List<QueueItemUi> =
 
 @Composable
 internal fun SendQueueCard(
-    state: CoreState,
+    live: HomeLiveState,
     onCancel: (String) -> Unit,
     onCancelAll: () -> Unit,
     onRetry: (String) -> Unit,
     onClearFinished: () -> Unit,
 ) {
-    val items = remember(state.sendQueue) { sendQueueCardItems(state.sendQueue) }
+    val queue = live.sendQueue.items
+    val items = remember(queue) { sendQueueCardItems(queue) }
     if (items.isEmpty()) return
     val isGlass = LocalGlassTheme.current
 
@@ -134,29 +134,30 @@ internal fun SendQueueCard(
                 modifier = Modifier.weight(1f),
             )
             SendQueueActions(
-                state = state,
+                live = live,
                 onCancel = onCancel,
                 onCancelAll = onCancelAll,
                 onClearFinished = onClearFinished,
             )
         }
         Spacer(Modifier.height(6.dp))
-        SendQueueRows(state = state, limit = null, onCancel = onCancel, onRetry = onRetry)
+        SendQueueRows(live = live, limit = null, onCancel = onCancel, onRetry = onRetry)
     }
 }
 
 /** The send queue's Cancel all and Clear. They touch only what's on its card: a clip in its notice stays. */
 @Composable
 internal fun SendQueueActions(
-    state: CoreState,
+    live: HomeLiveState,
     onCancel: (String) -> Unit,
     onCancelAll: () -> Unit,
     onClearFinished: () -> Unit,
 ) {
-    val items = remember(state.sendQueue) { sendQueueCardItems(state.sendQueue) }
+    val queue = live.sendQueue.items
+    val items = remember(queue) { sendQueueCardItems(queue) }
     val hasActive = items.any { it.status is FfiQueueStatus.Waiting || it.status is FfiQueueStatus.Sending }
     val hasFinished = items.any { it.status is FfiQueueStatus.Failed || it.status is FfiQueueStatus.Expired }
-    val clipsElsewhere = items.size != state.sendQueue.size
+    val clipsElsewhere = items.size != queue.size
     val cancelAll: () -> Unit = if (!clipsElsewhere) onCancelAll else {
         {
             items.filter { it.status is FfiQueueStatus.Waiting || it.status is FfiQueueStatus.Sending }
@@ -200,14 +201,15 @@ internal fun SendQueueActions(
 /** The send queue's rows in the order they go: all of them, or the next [limit] and how many more. */
 @Composable
 internal fun SendQueueRows(
-    state: CoreState,
+    live: HomeLiveState,
     limit: Int?,
     onCancel: (String) -> Unit,
     onRetry: (String) -> Unit,
 ) {
-    val items = remember(state.sendQueue) { sendQueueCardItems(state.sendQueue) }
+    val slice = live.sendQueue
+    val items = remember(slice.items) { sendQueueCardItems(slice.items) }
     val shown = if (limit != null) items.take(limit) else items
-    val showPeerChip = state.devices.size > 1
+    val showPeerChip = slice.showPeerChip
     Column(modifier = Modifier.fillMaxWidth()) {
         shown.forEachIndexed { index, item ->
             if (index > 0) {
@@ -217,7 +219,7 @@ internal fun SendQueueRows(
             }
             SendQueueRow(
                 item = item,
-                transfers = state.transfers,
+                transfers = slice.activeOutgoing,
                 showPeerChip = showPeerChip,
                 onCancel = { onCancel(item.id) },
                 onRetry = { onRetry(item.id) },

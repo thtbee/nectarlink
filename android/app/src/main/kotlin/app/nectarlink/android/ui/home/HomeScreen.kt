@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.home
 
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,10 +40,6 @@ import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
-import app.nectarlink.android.core.CoreState
-import app.nectarlink.android.core.PcFolder
-import app.nectarlink.android.mirror.MirrorSession
-import app.nectarlink.android.recorder.RecorderSession
 import androidx.compose.ui.draw.clip
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.BuildConfig
@@ -52,12 +47,7 @@ import app.nectarlink.android.ui.Disclosures
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
-import app.nectarlink.android.update.AppUpdater
-import app.nectarlink.android.webcam.WebcamSession
 import androidx.compose.runtime.LaunchedEffect
-import app.nectarlink.core.TimelineEntry
-import app.nectarlink.core.TimelinePage
-import app.nectarlink.core.TimelineKind
 import kotlinx.coroutines.delay
 
 // Count the actual Home items, including banners and the setup rows between card groups.
@@ -89,108 +79,31 @@ private class GuideItems(
 /**
  * Home: each paired PC with its connection and quick actions. When a PC
  * makes this phone ring, a banner to stop it comes first.
+ *
+ * What it shows comes in [ui] (selected from the core's state, changing at a human pace)
+ * and [live] (transfer and send progress and the recording clock, read only by the cards
+ * that show them); what it does goes through [actions] (HomeContract.kt).
  */
 @Composable
 fun HomeScreen(
-    state: CoreState,
-    /** The crash card, when there's a crash to offer to report. */
-    crashCard: (@Composable () -> Unit)? = null,
-    onRing: (id: String, on: Boolean) -> Unit,
-    onStopRinging: () -> Unit,
-    onPairNew: () -> Unit,
-    onRefresh: () -> Unit,
-    onPower: (pcId: String, sleep: Boolean) -> Unit,
-    onUnlock: (pcId: String) -> Unit,
-    onHibernate: (pcId: String) -> Unit,
-    onShutdown: (pcId: String) -> Unit = {},
-    onRestart: (pcId: String) -> Unit,
-    onScreenOff: (pcId: String) -> Unit = {},
-    onPhoneSoundOnPc: (pcId: String) -> Unit = {},
-    onWake: (pcId: String) -> Unit,
-    onSetReconnect: (pcId: String, on: Boolean) -> Unit,
-    onRemote: (pcId: String) -> Unit,
-    onDeck: (pcId: String) -> Unit,
-    onDesk: (pcId: String) -> Unit = {},
-    onRecord: (pcId: String) -> Unit,
-    onWebcam: (pcId: String) -> Unit = {},
-    /** Opens the chat with a paired device (#698). */
-    onChat: (deviceId: String) -> Unit = {},
-    updater: AppUpdater,
-    onSendFiles: (pcId: String, uris: List<Uri>) -> Unit,
-    onSendFolder: (pcId: String, tree: Uri) -> Unit,
-    onAccessChanged: () -> Unit,
-    onCancelTransfer: (id: String) -> Unit,
-    onPauseTransfer: (id: String) -> Unit = {},
-    onResumeTransfer: (id: String) -> Unit = {},
-    onAcceptTransfer: (id: String) -> Unit = {},
-    /** Takes the finished transfers off Home's Transfers card. */
-    onClearFinishedTransfers: () -> Unit = {},
-    onCancelQueueItem: (id: String) -> Unit = {},
-    onCancelAllQueueItems: () -> Unit = {},
-    onRetryQueueItem: (id: String) -> Unit = {},
-    onClearFinishedQueueItems: () -> Unit = {},
-    onRefreshLocalSend: () -> Unit = {},
-    onAllowStorage: (pcId: String) -> Unit = {},
-    onDismissStorageRequest: () -> Unit = {},
-    onAcceptWebcamRequest: (app.nectarlink.android.webcam.WebcamRequest) -> Unit = {},
-    onDismissWebcamRequest: () -> Unit = {},
-    onDeclineMicRequest: (pcId: String) -> Unit = {},
-    onStartMic: (pcId: String) -> Unit = {},
-    onStopMic: () -> Unit = {},
-    onCopyClipboardHistory: (id: String) -> Unit = {},
-    onSaveClipboardHistoryImage: suspend (id: String, mime: String?, timestampSecs: Long?) -> Boolean = { _, _, _ -> false },
-    onPinClipboardHistory: (id: String, pinned: Boolean) -> Unit = { _, _ -> },
-    onDeleteClipboardHistory: (id: String) -> Unit = {},
-    onClearClipboardHistory: () -> Unit = {},
-    loadClipboardHistoryImage: suspend (id: String) -> ByteArray? = { null },
-    queryTimelinePage: suspend (kind: TimelineKind?, deviceId: String?, search: String?, offset: UInt) -> TimelinePage? = { _, _, _, _ -> null },
-    onDeleteTimelineEntry: (id: Long) -> Unit = {},
-    onClearTimeline: () -> Unit = {},
-    onResendTimelineEntry: (entry: TimelineEntry) -> Unit = {},
-    onSetPcAudio: (pcId: String, volume: Int?, muted: Boolean?) -> Unit = { _, _, _ -> },
-    onSetPcRadio: (pcId: String, wifi: Boolean?, bluetooth: Boolean?) -> Unit = { _, _, _ -> },
-    onStopKeyboardFromPc: (pcId: String) -> Unit = {},
-    onListPcFiles: (pcId: String, path: String, onResult: (PcFolder) -> Unit) -> Unit = { _, _, onResult ->
-        onResult(PcFolder(emptyList()))
-    },
-    onDownloadPcFile: (pcId: String, remotePath: String, fileName: String, onSaved: (Uri?) -> Unit) -> Unit = { _, _, _, onSaved ->
-        onSaved(null)
-    },
-    mirrorSession: MirrorSession = MirrorSession(),
-    webcamSession: WebcamSession = WebcamSession(),
-    recorderSession: RecorderSession = RecorderSession(),
-    /** The PC this phone's microphone streams to, if any. */
-    micStreamingTo: String? = null,
-    onStopMirror: () -> Unit = {},
-    onOpenWebcam: (pcId: String) -> Unit = {},
-    onStopWebcam: () -> Unit = {},
-    onOpenRecorder: (pcId: String) -> Unit = {},
-    onStopRecorder: () -> Unit = {},
-    showWhatsNewGuideBanner: Boolean = false,
-    onDismissWhatsNewGuide: () -> Unit = {},
-    showHiveInvite: Boolean = false,
-    onTryHive: () -> Unit = {},
-    onDismissHiveInvite: () -> Unit = {},
-    showCommunityInvite: Boolean = false,
-    onJoinDiscord: () -> Unit = {},
-    onDismissCommunityInvite: () -> Unit = {},
-    backgroundServiceEnabled: Boolean = true,
-    onTurnOnBackgroundService: () -> Unit = {},
-    onOpenFeaturesGuide: () -> Unit = {},
-    onOpenWalkthrough: () -> Unit = {},
+    ui: HomeUiState,
+    live: HomeLiveState,
+    actions: HomeActions,
+    modifier: Modifier = Modifier,
+    sessions: HomeSessions = HomeSessions(),
+    notices: HomeNotices = HomeNotices(),
+    slots: HomeSlots = HomeSlots(),
     highlightTarget: GuideHighlightTarget? = null,
-    onHighlightConsumed: () -> Unit = {},
-    onEditingChange: (Boolean) -> Unit = {},
-    onShowUndoSnackbar: (message: String, undoLabel: String, onUndo: () -> Unit) -> Unit = { _, _, _ -> },
     /** How much of the bottom the floating dock covers: the clip notice sits above it. */
     bottomInset: androidx.compose.ui.unit.Dp = 0.dp,
     /** A snackbar is up where the clip notice floats: the notice waits for it to go. */
     snackbarShowing: Boolean = false,
     /** Persisted device ID chosen on Home, if any (#1469). */
     selectedDeviceId: String? = null,
-    onSelectDevice: (String) -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
+    val host = actions.host
+    val mirrorSession = sessions.mirror
+    val devices = ui.devices.devices
     val context = LocalContext.current
     // Google Play build: the installed apps list goes to PCs only once allowed (Disclosures).
     val rememberedDisclosures by Disclosures.rememberedKinds(context).collectAsStateWithLifecycle()
@@ -201,7 +114,7 @@ fun HomeScreen(
     var browseFilesPcId by remember { mutableStateOf<String?>(null) }
     var pulsingTarget by remember { mutableStateOf<GuideHighlightTarget?>(null) }
     // One card at a time: What's new, then trying Hive, then Discord.
-    val communityInviteVisible = showCommunityInvite && !showWhatsNewGuideBanner && !showHiveInvite
+    val communityInviteVisible = notices.showCommunityInvite && !notices.showWhatsNewGuideBanner && !notices.showHiveInvite
     // Keep a screen of cards composed on each side, so scrolling back does not rebuild them.
     @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
     val listState = androidx.compose.foundation.lazy.rememberLazyListState(
@@ -212,8 +125,8 @@ fun HomeScreen(
     // "Allow once?" while this phone can't tell if it's near the PC asking (#862).
     val proximityAsks by app.nectarlink.android.proximity.ProximityPrompts.asks.collectAsStateWithLifecycle()
 
-    val deviceCards = remember(state.devices, state.connectedOrder) {
-        homeDeviceCards(state.devices, state.connectedOrder)
+    val deviceCards = remember(devices, ui.devices.connectedOrder) {
+        homeDeviceCards(devices, ui.devices.connectedOrder)
     }
     val activeDevice = remember(deviceCards, selectedDeviceId) {
         resolveHomeDevice(deviceCards, selectedDeviceId)
@@ -221,7 +134,7 @@ fun HomeScreen(
     LaunchedEffect(deviceCards, selectedDeviceId) {
         val reconciled = reconcileSelectedHomeDeviceId(selectedDeviceId, deviceCards)
         if (reconciled != null && reconciled != selectedDeviceId) {
-            onSelectDevice(reconciled)
+            host.onSelectDevice(reconciled)
         }
     }
     val activeKind = if (activeDevice?.isAndroid == true) HomeDeviceKind.PEER else HomeDeviceKind.PC
@@ -234,10 +147,10 @@ fun HomeScreen(
     val editState = rememberHomeEditState(activeDevice?.id)
 
     LaunchedEffect(editState.editing) {
-        onEditingChange(editState.editing)
+        host.onEditingChange(editState.editing)
     }
     DisposableEffect(Unit) {
-        onDispose { onEditingChange(false) }
+        onDispose { host.onEditingChange(false) }
     }
 
     val core = remember(context) { (context.applicationContext as? NectarlinkApplication)?.core }
@@ -247,11 +160,11 @@ fun HomeScreen(
     }
     val pcPlayers by (core?.pcMedia?.all ?: emptyPcPlayers).collectAsStateWithLifecycle()
     val phonePlayers by (core?.phoneMedia?.players ?: emptyPhonePlayers).collectAsStateWithLifecycle()
-    val mediaEntries = remember(pcPlayers, phonePlayers, state.devices) {
-        mediaEntries(pcPlayers, phonePlayers, state.devices.associate { it.id to it.deckState })
+    val mediaEntries = remember(pcPlayers, phonePlayers, devices) {
+        mediaEntries(pcPlayers, phonePlayers, devices.associate { it.id to it.deckState })
     }
     val soundOnPcId = if (mirrorSession.active && mirrorSession.soundOnly) mirrorSession.pcId else null
-    val soundOnPcName = soundOnPcId?.let { state.nameOf(it) }
+    val soundOnPcName = soundOnPcId?.let { ui.devices.nameOf(it) }
     val soundPcs = remember(deviceCards, soundOnPcId) {
         deviceCards
             .filter { !it.isAndroid && it.online }
@@ -271,7 +184,7 @@ fun HomeScreen(
         val next = HomeSetupPrompt.hide(missing, previous)
         setupHidden = next
         HomeSetupPrompt.saveHidden(context, next)
-        onShowUndoSnackbar(setupHiddenSnackbar, undoLabel) {
+        host.onShowUndoSnackbar(setupHiddenSnackbar, undoLabel) {
             setupHidden = previous
             HomeSetupPrompt.saveHidden(context, previous)
         }
@@ -289,7 +202,7 @@ fun HomeScreen(
         if (revertTo != null && dev != null) {
             val devId = dev.id
             val kind = activeKind
-            onShowUndoSnackbar(savedSnackbar, undoLabel) {
+            host.onShowUndoSnackbar(savedSnackbar, undoLabel) {
                 HomeLayoutStore.save(context, devId, kind, revertTo)
             }
         }
@@ -325,19 +238,19 @@ fun HomeScreen(
     }
     LaunchedEffect(pulsingTarget) {
         val target = pulsingTarget ?: return@LaunchedEffect
-        onHighlightConsumed()
-        if (target == GuideHighlightTarget.HOME_CLIPBOARD_HISTORY && state.clipboardHistory.isEmpty() && state.clipboardHistoryEnabled) {
+        host.onHighlightConsumed()
+        if (target == GuideHighlightTarget.HOME_CLIPBOARD_HISTORY && ui.clipboard.history.isEmpty() && ui.clipboard.enabled) {
             showClipboardHistory = true
-        } else if (target == GuideHighlightTarget.HOME_TIMELINE && state.timeline.isEmpty()) {
+        } else if (target == GuideHighlightTarget.HOME_TIMELINE && ui.timeline.entries.isEmpty()) {
             showTimeline = true
         }
         delay(60)
         val targetKey = when (target) {
-            GuideHighlightTarget.HOME_PAIR_PC -> if (state.devices.isEmpty()) "no_paired_pc_card" else "home_header"
+            GuideHighlightTarget.HOME_PAIR_PC -> if (devices.isEmpty()) "no_paired_pc_card" else "home_header"
             GuideHighlightTarget.HOME_PC_CARD -> if (activeDevice != null) "home_card_${HomeCardIds.PC}" else "no_paired_pc_card"
             GuideHighlightTarget.HOME_PC_AUDIO -> if (activeDevice != null) "home_card_${HomeCardIds.SOUND}" else "no_paired_pc_card"
             GuideHighlightTarget.HOME_SEND_QUEUE -> when {
-                sendQueueCardItems(state.sendQueue).isEmpty() -> "home_header"
+                ui.queue.cardCount == 0 -> "home_header"
                 activeDevice != null && activeLayout != null -> "home_card_${HomeCardIds.SEND_QUEUE}"
                 else -> "send_queue"
             }
@@ -374,7 +287,7 @@ fun HomeScreen(
             if (editState.editing) editState.syncCurrent(resetNext)
             val devId = dev.id
             val kind = activeKind
-            onShowUndoSnackbar(resetSnackbar, undoLabel) {
+            host.onShowUndoSnackbar(resetSnackbar, undoLabel) {
                 HomeLayoutStore.save(context, devId, kind, previous)
                 if (editState.editing) editState.syncCurrent(previous)
             }
@@ -387,7 +300,7 @@ fun HomeScreen(
             val knownPairs = deviceCards.map { it.id to (if (it.isAndroid) HomeDeviceKind.PEER else HomeDeviceKind.PC) }
             val snap = HomeLayoutStore.useForAll(context, current, activeKind, sameKindDevices.map { it.id })
             val msg = if (activeKind == HomeDeviceKind.PC) useAllPcsSnackbar else useAllPeersSnackbar
-            onShowUndoSnackbar(msg, undoLabel) {
+            host.onShowUndoSnackbar(msg, undoLabel) {
                 HomeLayoutStore.restore(context, snap, knownPairs)
             }
         }
@@ -395,11 +308,11 @@ fun HomeScreen(
 
     // Clips waiting for a PC float above the dock rather than sit in the list, so nothing on
     // Home moves when one comes or goes (#1197). The list gets that much more room at its end.
-    val pendingClips = remember(state.sendQueue) { pendingClipsNewestFirst(state.sendQueue) }
+    val pendingClips = ui.queue.pendingClips
     val clipsPending = pendingClips.isNotEmpty() && !editState.editing
-    val autoHidden = remember(activeLayout, mediaEntries.isNotEmpty(), state.localsendEnabled,
-        state.clipboardHistoryEnabled, state.sendQueue, state.transfers.size) {
-        activeLayout?.let { computeAutoHiddenIds(it, state, hasMedia = mediaEntries.isNotEmpty()) }.orEmpty()
+    val autoHidden = remember(activeLayout, mediaEntries.isNotEmpty(), ui.localSend.enabled,
+        ui.clipboard.enabled, ui.queue.cardCount, ui.transferCount) {
+        activeLayout?.let { computeAutoHiddenIds(it, ui, hasMedia = mediaEntries.isNotEmpty()) }.orEmpty()
     }
     var clipNoticeHeight by remember { mutableStateOf(0.dp) }
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -426,10 +339,10 @@ fun HomeScreen(
                     HomeHeader(
                         canEdit = activeDevice != null,
                         reducedMotion = reducedMotion,
-                        onOpenFeaturesGuide = onOpenFeaturesGuide,
+                        onOpenFeaturesGuide = actions.open.onOpenFeaturesGuide,
                         onEdit = ::enterEditMode,
-                        onRefresh = onRefresh,
-                        onPairNew = onPairNew,
+                        onRefresh = host.onRefresh,
+                        onPairNew = actions.open.onPairNew,
                     )
                 }
             }
@@ -439,36 +352,37 @@ fun HomeScreen(
                     DeviceChips(
                         devices = deviceCards,
                         selectedId = activeDevice?.id,
-                        onSelect = onSelectDevice,
+                        onSelect = host.onSelectDevice,
                     )
                 }
             }
 
             if (!editState.editing) {
                 homeStatusStack(
-                    state = state,
+                    ui = ui,
+                    live = live,
                     proximityAsks = proximityAsks,
                     mirrorSession = mirrorSession,
-                    webcamSession = webcamSession,
-                    recorderSession = recorderSession,
-                    micStreamingTo = micStreamingTo,
+                    webcamSession = sessions.webcam,
+                    recorderActive = sessions.recorderActive,
+                    micStreamingTo = sessions.micStreamingTo,
                     pulsingTarget = pulsingTarget,
-                    onOpenFeaturesGuide = onOpenFeaturesGuide,
-                    onOpenWalkthrough = onOpenWalkthrough,
-                    onPairNew = onPairNew,
-                    onStopRinging = onStopRinging,
-                    onStopMirror = onStopMirror,
-                    onOpenWebcam = onOpenWebcam,
-                    onStopWebcam = onStopWebcam,
-                    onOpenRecorder = onOpenRecorder,
-                    onStopRecorder = onStopRecorder,
-                    onStopMic = onStopMic,
-                    onStopKeyboardFromPc = onStopKeyboardFromPc,
-                    onAcceptWebcamRequest = onAcceptWebcamRequest,
-                    onDismissWebcamRequest = onDismissWebcamRequest,
-                    onDeclineMicRequest = onDeclineMicRequest,
-                    onAllowStorage = onAllowStorage,
-                    onDismissStorageRequest = onDismissStorageRequest,
+                    onOpenFeaturesGuide = actions.open.onOpenFeaturesGuide,
+                    onOpenWalkthrough = actions.open.onOpenWalkthrough,
+                    onPairNew = actions.open.onPairNew,
+                    onStopRinging = actions.devices.onStopRinging,
+                    onStopMirror = actions.sessions.onStopMirror,
+                    onOpenWebcam = actions.sessions.onOpenWebcam,
+                    onStopWebcam = actions.sessions.onStopWebcam,
+                    onOpenRecorder = actions.sessions.onOpenRecorder,
+                    onStopRecorder = actions.sessions.onStopRecorder,
+                    onStopMic = actions.sessions.onStopMic,
+                    onStopKeyboardFromPc = actions.devices.onStopKeyboardFromPc,
+                    onAcceptWebcamRequest = actions.sessions.onAcceptWebcamRequest,
+                    onDismissWebcamRequest = actions.sessions.onDismissWebcamRequest,
+                    onDeclineMicRequest = actions.sessions.onDeclineMicRequest,
+                    onAllowStorage = actions.sessions.onAllowStorage,
+                    onDismissStorageRequest = actions.sessions.onDismissStorageRequest,
                 )
             }
 
@@ -480,35 +394,36 @@ fun HomeScreen(
             } else {
                 {
                     homeSetupStack(
-                        state = state,
+                        ui = ui,
+                        live = live,
                         liveCardsOnHome = liveCardsOnHome,
                         appsShared = appsShared,
                         setupHidden = setupHidden,
-                        crashCard = crashCard,
-                        updater = updater,
-                        showWhatsNewGuideBanner = showWhatsNewGuideBanner,
-                        showHiveInvite = showHiveInvite,
+                        crashCard = slots.crashCard,
+                        updateCard = slots.updateCard,
+                        showWhatsNewGuideBanner = notices.showWhatsNewGuideBanner,
+                        showHiveInvite = notices.showHiveInvite,
                         communityInviteVisible = communityInviteVisible,
-                        backgroundServiceEnabled = backgroundServiceEnabled,
+                        backgroundServiceEnabled = notices.backgroundServiceEnabled,
                         pulsingTarget = pulsingTarget,
-                        onDismissWhatsNewGuide = onDismissWhatsNewGuide,
-                        onOpenFeaturesGuide = onOpenFeaturesGuide,
-                        onTryHive = onTryHive,
-                        onDismissHiveInvite = onDismissHiveInvite,
-                        onJoinDiscord = onJoinDiscord,
-                        onDismissCommunityInvite = onDismissCommunityInvite,
-                        onTurnOnBackgroundService = onTurnOnBackgroundService,
-                        onAccessChanged = onAccessChanged,
+                        onDismissWhatsNewGuide = actions.notices.onDismissWhatsNewGuide,
+                        onOpenFeaturesGuide = actions.open.onOpenFeaturesGuide,
+                        onTryHive = actions.notices.onTryHive,
+                        onDismissHiveInvite = actions.notices.onDismissHiveInvite,
+                        onJoinDiscord = actions.notices.onJoinDiscord,
+                        onDismissCommunityInvite = actions.notices.onDismissCommunityInvite,
+                        onTurnOnBackgroundService = actions.notices.onTurnOnBackgroundService,
+                        onAccessChanged = host.onAccessChanged,
                         onHideSetup = ::hideSetupCard,
-                        onCancelQueueItem = onCancelQueueItem,
-                        onCancelAllQueueItems = onCancelAllQueueItems,
-                        onRetryQueueItem = onRetryQueueItem,
-                        onClearFinishedQueueItems = onClearFinishedQueueItems,
-                        onAcceptTransfer = onAcceptTransfer,
-                        onCancelTransfer = onCancelTransfer,
-                        onPauseTransfer = onPauseTransfer,
-                        onResumeTransfer = onResumeTransfer,
-                        onClearFinishedTransfers = onClearFinishedTransfers,
+                        onCancelQueueItem = actions.transfers.onCancelQueueItem,
+                        onCancelAllQueueItems = actions.transfers.onCancelAllQueueItems,
+                        onRetryQueueItem = actions.transfers.onRetryQueueItem,
+                        onClearFinishedQueueItems = actions.transfers.onClearFinishedQueueItems,
+                        onAcceptTransfer = actions.transfers.onAcceptTransfer,
+                        onCancelTransfer = actions.transfers.onCancelTransfer,
+                        onPauseTransfer = actions.transfers.onPauseTransfer,
+                        onResumeTransfer = actions.transfers.onResumeTransfer,
+                        onClearFinishedTransfers = actions.transfers.onClearFinishedTransfers,
                     )
                 }
             }
@@ -520,7 +435,8 @@ fun HomeScreen(
                     kind = activeKind,
                     layout = activeLayout,
                     autoHiddenIds = autoHidden,
-                    state = state,
+                    ui = ui,
+                    live = live,
                     editing = editState.editing,
                     reducedMotion = reducedMotion,
                     mediaEntries = mediaEntries,
@@ -528,7 +444,7 @@ fun HomeScreen(
                     soundOnPcId = soundOnPcId,
                     soundOnPcName = soundOnPcName,
                     mirrorSession = mirrorSession,
-                    micStreamingTo = micStreamingTo,
+                    micStreamingTo = sessions.micStreamingTo,
                     pulsingTarget = pulsingTarget,
                     flashCardId = editState.flashCardId,
                     flashTick = editState.flashTick,
@@ -568,7 +484,7 @@ fun HomeScreen(
                             val hiddenMsg = resources.getString(R.string.home_card_hidden_snackbar, cardTitle)
                             val devId = activeDevice.id
                             val kind = activeKind
-                            onShowUndoSnackbar(hiddenMsg, undoLabel) {
+                            host.onShowUndoSnackbar(hiddenMsg, undoLabel) {
                                 HomeLayoutStore.save(context, devId, kind, previous)
                             }
                         }
@@ -576,30 +492,30 @@ fun HomeScreen(
                     onEnterEdit = ::enterEditMode,
                     onOpenAddCards = { editState.galleryOpen = true },
                     onResetLayout = handleReset,
-                    onWake = onWake,
-                    onSetReconnect = onSetReconnect,
-                    onRemote = onRemote,
-                    onDeck = onDeck,
-                    onDesk = onDesk,
-                    onWebcam = onWebcam,
-                    onSendFiles = onSendFiles,
-                    onSendFolder = onSendFolder,
+                    onWake = actions.devices.onWake,
+                    onSetReconnect = actions.devices.onSetReconnect,
+                    onRemote = actions.open.onRemote,
+                    onDeck = actions.open.onDeck,
+                    onDesk = actions.open.onDesk,
+                    onWebcam = actions.open.onWebcam,
+                    onSendFiles = actions.files.onSendFiles,
+                    onSendFolder = actions.files.onSendFolder,
                     onBrowsePcFiles = { browseFilesPcId = it },
-                    onChat = onChat,
-                    onSetPcAudio = onSetPcAudio,
-                    onPhoneSoundOnPc = onPhoneSoundOnPc,
-                    onStopSound = onStopMirror,
-                    onToggleMic = { on -> if (on) onStartMic(activeDevice.id) else onStopMic() },
-                    onSetPcRadio = onSetPcRadio,
-                    onRecord = onRecord,
-                    onRing = onRing,
-                    onUnlock = onUnlock,
-                    onPower = onPower,
-                    onHibernate = onHibernate,
-                    onShutdown = onShutdown,
-                    onRestart = onRestart,
-                    onScreenOff = onScreenOff,
-                    onRefreshLocalSend = onRefreshLocalSend,
+                    onChat = actions.open.onChat,
+                    onSetPcAudio = actions.devices.onSetPcAudio,
+                    onPhoneSoundOnPc = actions.devices.onPhoneSoundOnPc,
+                    onStopSound = actions.sessions.onStopMirror,
+                    onToggleMic = { on -> if (on) actions.sessions.onStartMic(activeDevice.id) else actions.sessions.onStopMic() },
+                    onSetPcRadio = actions.devices.onSetPcRadio,
+                    onRecord = actions.open.onRecord,
+                    onRing = actions.devices.onRing,
+                    onUnlock = actions.devices.onUnlock,
+                    onPower = actions.devices.onPower,
+                    onHibernate = actions.devices.onHibernate,
+                    onShutdown = actions.devices.onShutdown,
+                    onRestart = actions.devices.onRestart,
+                    onScreenOff = actions.devices.onScreenOff,
+                    onRefreshLocalSend = actions.files.onRefreshLocalSend,
                     onOpenClipboardHistory = { showClipboardHistory = true },
                     onOpenTimeline = { showTimeline = true },
                     onPcMediaCommand = { pc, player, action, position ->
@@ -617,20 +533,20 @@ fun HomeScreen(
                     onPickPcOutput = { pc, output ->
                         core?.setPcAudioOutput(pc, output)
                     },
-                    onCancelQueueItem = onCancelQueueItem,
-                    onCancelAllQueueItems = onCancelAllQueueItems,
-                    onRetryQueueItem = onRetryQueueItem,
-                    onClearFinishedQueueItems = onClearFinishedQueueItems,
-                    onAcceptTransfer = onAcceptTransfer,
-                    onCancelTransfer = onCancelTransfer,
-                    onPauseTransfer = onPauseTransfer,
-                    onResumeTransfer = onResumeTransfer,
-                    onClearFinishedTransfers = onClearFinishedTransfers,
+                    onCancelQueueItem = actions.transfers.onCancelQueueItem,
+                    onCancelAllQueueItems = actions.transfers.onCancelAllQueueItems,
+                    onRetryQueueItem = actions.transfers.onRetryQueueItem,
+                    onClearFinishedQueueItems = actions.transfers.onClearFinishedQueueItems,
+                    onAcceptTransfer = actions.transfers.onAcceptTransfer,
+                    onCancelTransfer = actions.transfers.onCancelTransfer,
+                    onPauseTransfer = actions.transfers.onPauseTransfer,
+                    onResumeTransfer = actions.transfers.onResumeTransfer,
+                    onClearFinishedTransfers = actions.transfers.onClearFinishedTransfers,
                     afterLeadCards = setupStack,
                 )
             } else {
                 setupStack?.invoke(this)
-                if (state.localsendEnabled) {
+                if (ui.localSend.enabled) {
                     item(key = "home_card_${HomeCardIds.LOCAL_SEND}", contentType = "localsend") {
                         Surface(
                             shape = MaterialTheme.shapes.extraLarge,
@@ -644,7 +560,7 @@ fun HomeScreen(
                                         style = MaterialTheme.typography.titleMedium,
                                         modifier = Modifier.weight(1f),
                                     )
-                                    IconButton(onClick = onRefreshLocalSend, modifier = Modifier.size(32.dp)) {
+                                    IconButton(onClick = actions.files.onRefreshLocalSend, modifier = Modifier.size(32.dp)) {
                                         Icon(
                                             painterResource(NectarIcons.Refresh),
                                             contentDescription = stringResource(R.string.action_refresh),
@@ -652,7 +568,7 @@ fun HomeScreen(
                                         )
                                     }
                                 }
-                                LocalSendCardBody(peers = state.localsendPeers, onSendFiles = onSendFiles)
+                                LocalSendCardBody(peers = ui.localSend.peers, onSendFiles = actions.files.onSendFiles)
                             }
                         }
                     }
@@ -684,10 +600,10 @@ fun HomeScreen(
         PendingClipNoticeHost(
             clips = pendingClips,
             visible = clipsPending && !snackbarShowing,
-            showPeerName = state.devices.size > 1,
+            showPeerName = devices.size > 1,
             reducedMotion = reducedMotion,
-            onResend = onRetryQueueItem,
-            onDismiss = onCancelQueueItem,
+            onResend = actions.transfers.onRetryQueueItem,
+            onDismiss = actions.transfers.onCancelQueueItem,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(start = 16.dp, end = 16.dp, bottom = bottomInset + 8.dp)
@@ -700,7 +616,8 @@ fun HomeScreen(
         HomeGallerySheet(
             layout = activeLayout,
             kind = activeKind,
-            state = state,
+            localSendEnabled = ui.localSend.enabled,
+            clipboardHistoryEnabled = ui.clipboard.enabled,
             newCardIds = newCardIds,
             onAddCard = { cardId ->
                 val next = HomeLayoutRules.showCard(activeLayout, cardId, activeKind, visibleLanes = 1)
@@ -744,44 +661,45 @@ fun HomeScreen(
         }
     }
 
-    val browseDevice = browseFilesPcId?.let { state.device(it) }
+    val browseDevice = browseFilesPcId?.let { ui.devices.device(it) }
     if (browseDevice != null) {
         PcFilesSheet(
             device = browseDevice,
-            onListFiles = { path, onResult -> onListPcFiles(browseDevice.id, path, onResult) },
+            onListFiles = { path, onResult -> actions.files.onListPcFiles(browseDevice.id, path, onResult) },
             onDownloadFile = { remotePath, fileName, onSaved ->
-                onDownloadPcFile(browseDevice.id, remotePath, fileName, onSaved)
+                actions.files.onDownloadPcFile(browseDevice.id, remotePath, fileName, onSaved)
             },
             onDismiss = { browseFilesPcId = null },
         )
     }
 
-    if (showClipboardHistory && state.clipboardHistoryEnabled) {
+    if (showClipboardHistory && ui.clipboard.enabled) {
         ClipboardHistoryDialog(
-            entries = state.clipboardHistory,
-            onCopy = onCopyClipboardHistory,
-            onSaveImage = onSaveClipboardHistoryImage,
-            onPin = onPinClipboardHistory,
-            onDelete = onDeleteClipboardHistory,
-            onClearAll = onClearClipboardHistory,
-            loadImage = loadClipboardHistoryImage,
+            entries = ui.clipboard.history,
+            onCopy = actions.clipboard.onCopy,
+            onSaveImage = actions.clipboard.onSaveImage,
+            onPin = actions.clipboard.onPin,
+            onDelete = actions.clipboard.onDelete,
+            onClearAll = actions.clipboard.onClear,
+            loadImage = actions.clipboard.loadImage,
             onDismiss = { showClipboardHistory = false },
         )
     }
 
     if (showTimeline) {
         TimelineDialog(
-            state = state,
-            queryPage = queryTimelinePage,
-            onCopyClip = onCopyClipboardHistory,
-            onSaveClipImage = onSaveClipboardHistoryImage,
-            onResend = onResendTimelineEntry,
-            onDelete = onDeleteTimelineEntry,
-            onClearAll = onClearTimeline,
-            loadClipImage = loadClipboardHistoryImage,
+            timeline = ui.timeline,
+            devices = devices,
+            queryPage = actions.timeline.queryPage,
+            onCopyClip = actions.clipboard.onCopy,
+            onSaveClipImage = actions.clipboard.onSaveImage,
+            onResend = actions.timeline.onResend,
+            onDelete = actions.timeline.onDelete,
+            onClearAll = actions.timeline.onClear,
+            loadClipImage = actions.clipboard.loadImage,
             onOpenChat = { id ->
                 showTimeline = false
-                onChat(id)
+                actions.open.onChat(id)
             },
             onDismiss = { showTimeline = false },
         )
