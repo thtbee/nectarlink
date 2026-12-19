@@ -171,6 +171,13 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Start at login works on Hyprland, sway and other Linux window managers.** The switch wrote an
+  autostart entry that only full desktops such as GNOME and KDE run, so on Hyprland, sway, i3 and the
+  like NectarLink never started. It now picks what the session runs: the autostart entry, a systemd
+  user unit (`nectarlink-autostart.service`) when the session has a graphical systemd target, or a
+  marked block in the compositor's own config (Hyprland, sway, i3, niri, labwc, bspwm, river) when it
+  doesn't. Turning the switch off removes whichever it added, and an entry left over from another
+  way is cleaned up.
 - **Typing with an input method and pasting into app windows work while the phone is locked.**
   Words from the PC's input method (such as Chinese) and pasted text could silently fail in an
   app window while the phone was locked because Android blocks clipboard reads behind the lock
