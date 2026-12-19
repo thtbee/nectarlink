@@ -22,6 +22,7 @@ use tokio::sync::broadcast::error::RecvError;
 mod daemon;
 
 mod args;
+mod commands;
 mod demo;
 mod helpers;
 mod platform;
