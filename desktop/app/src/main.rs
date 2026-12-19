@@ -735,6 +735,10 @@ fn main() -> ExitCode {
     // QML first (it holds references into Qt), then the core.
     quit.at(Step::Ui);
     drop(engine);
+    // The Settings page's last changes are on disk before what follows them stops.
+    if !settings::flush(Duration::from_secs(2)) {
+        tracing::warn!("settings changes weren't all saved before quitting");
+    }
     quit.at(Step::Decoders);
     mirror::stop_decoders();
     quit.at(Step::PcSound);
