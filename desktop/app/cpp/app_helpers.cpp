@@ -285,6 +285,10 @@ public:
         const QString local = QFileInfo(m_root + QLatin1Char('/') + rest.mid(4)).canonicalFilePath();
         if (!local.isEmpty() && local.startsWith(m_root + QLatin1Char('/'), kDevQmlPathCase))
             return QUrl::fromLocalFile(local);
+        // Qt looks for a qmldir in every folder it imports; the source tree has
+        // none, and the compiled one is right, so that isn't worth a warning.
+        if (local.isEmpty() && rest.endsWith(QLatin1String("/qmldir")))
+            return compiled;
         qWarning("dev-qml: %s is %s %s, so the compiled copy is used", qUtf8Printable(rest),
                  local.isEmpty() ? "missing from" : "outside", qUtf8Printable(m_root));
         return compiled;
