@@ -174,7 +174,6 @@ pub mod qobject {
         #[qproperty(QString, continuity_paste_prompt_body)]
         /// Command Palette state and latest open latency measurement.
         #[qproperty(bool, command_palette_open)]
-        #[qproperty(QString, command_palette_results)]
         #[qproperty(f64, command_palette_open_ms)]
         /// Local storage and retention counts/sizes for Settings → Data & storage, as JSON.
         #[qproperty(QString, data_retention_summary)]
@@ -641,15 +640,12 @@ pub mod qobject {
         #[qinvokable]
         fn dismiss_continuity_paste(self: &AppController);
 
-        /// Opens the Command Palette and populates initial results from local state.
+        /// Opens the Command Palette; PaletteResults holds its results.
         #[qinvokable]
         fn open_command_palette(self: Pin<&mut AppController>);
         /// Closes the Command Palette.
         #[qinvokable]
         fn close_command_palette(self: Pin<&mut AppController>);
-        /// Updates the Command Palette search results for `query`.
-        #[qinvokable]
-        fn search_command_palette(self: Pin<&mut AppController>, query: &QString);
         /// Executes a Command Palette item by ID and closes the palette.
         #[qinvokable]
         fn run_command_palette(self: Pin<&mut AppController>, id: &QString);
@@ -926,7 +922,6 @@ pub struct AppControllerRust {
     continuity_paste_prompt_title: QString,
     continuity_paste_prompt_body: QString,
     command_palette_open: bool,
-    command_palette_results: QString,
     command_palette_open_ms: f64,
     data_retention_summary: QString,
     retention_refresh: RetentionRefresh,
@@ -1542,7 +1537,6 @@ impl cxx_qt::Initialize for qobject::AppController {
         self.as_mut().set_update_progress(-1.0);
         self.as_mut().refresh_clipboard_history_policy();
         self.as_mut().set_timeline_preview(QString::from(&super::timeline::preview_json()));
-        self.as_mut().set_command_palette_results(QString::from("[]"));
         self.as_mut().set_data_retention_summary(QString::default());
         self.as_mut().set_localsend_peers_json(QString::from("[]"));
         self.as_mut().set_shelf_items(QString::default());
@@ -2152,9 +2146,8 @@ fn show_now_playing(qt: &CxxQtThread<qobject::AppController>, from_media_tray: b
 
 /// Opens the main window with the Command palette, from the tray's menu or a click on it.
 fn open_command_palette(qt: &CxxQtThread<qobject::AppController>) {
-    let results = crate::command_palette::open();
+    crate::command_palette::open();
     let _ = qt.queue(move |mut object| {
-        object.as_mut().set_command_palette_results(QString::from(&results));
         object.as_mut().set_command_palette_open(true);
         object.activate_requested();
     });
@@ -2601,14 +2594,9 @@ impl qobject::AppController {
     }
 
     fn refresh_palette(mut self: Pin<&mut Self>) {
-        let was_open = self.command_palette_open;
         let is_open = crate::command_palette::is_open();
         self.as_mut().set_command_palette_open(is_open);
         self.as_mut().set_command_palette_open_ms(crate::command_palette::last_open_ms());
-        if is_open && !was_open {
-            let results = crate::command_palette::search("");
-            self.as_mut().set_command_palette_results(QString::from(&results));
-        }
     }
 
     fn refresh_localsend_state(mut self: Pin<&mut Self>) {
@@ -2795,8 +2783,7 @@ impl qobject::AppController {
     }
 
     pub fn open_command_palette(mut self: Pin<&mut Self>) {
-        let results = crate::command_palette::open();
-        self.as_mut().set_command_palette_results(QString::from(&results));
+        crate::command_palette::open();
         self.as_mut().set_command_palette_open(true);
         self.activate_requested();
     }
@@ -2804,11 +2791,6 @@ impl qobject::AppController {
     pub fn close_command_palette(self: Pin<&mut Self>) {
         crate::command_palette::close();
         self.set_command_palette_open(false);
-    }
-
-    pub fn search_command_palette(self: Pin<&mut Self>, query: &QString) {
-        let results = crate::command_palette::search(&String::from(query));
-        self.set_command_palette_results(QString::from(&results));
     }
 
     pub fn file_picker_shown(&self, what: &QString, outcome: &QString) {
@@ -6677,7 +6659,6 @@ mod tests {
         "continuityPastePromptTitle: QString",
         "continuityPastePromptBody: QString",
         "commandPaletteOpen: bool",
-        "commandPaletteResults: QString",
         "commandPaletteOpenMs: f64",
         "dataRetentionSummary: QString",
         "localsendEnabled: bool",
@@ -6706,8 +6687,9 @@ mod tests {
     #[test]
     fn app_controller_keeps_every_property_qml_reads() {
         let members = bridge_members(&sources(APP_CONTROLLER_SOURCES));
-        // 93 before clipboardHistory became the ClipboardHistory model.
-        assert_eq!(APP_CONTROLLER_PROPERTIES.len(), 92);
+        // 93 before clipboardHistory and commandPaletteResults became the
+        // ClipboardHistory and PaletteResults models.
+        assert_eq!(APP_CONTROLLER_PROPERTIES.len(), 91);
         assert_eq!(sorted(members.properties), sorted(owned(APP_CONTROLLER_PROPERTIES)));
     }
 
@@ -6820,7 +6802,6 @@ mod tests {
             "dismissContinuityPaste()",
             "openCommandPalette()",
             "closeCommandPalette()",
-            "searchCommandPalette(&QString)",
             "runCommandPalette(&QString)",
             "noteCommandPaletteShown()",
             "filePickerShown(&QString, &QString)",
@@ -6924,7 +6905,6 @@ mod tests {
             ("continuity_camera_status", &c.continuity_camera_status),
             ("continuity_paste_prompt_title", &c.continuity_paste_prompt_title),
             ("continuity_paste_prompt_body", &c.continuity_paste_prompt_body),
-            ("command_palette_results", &c.command_palette_results),
             ("data_retention_summary", &c.data_retention_summary),
             ("localsend_peers_json", &c.localsend_peers_json),
             ("shelf_items", &c.shelf_items),
@@ -7070,7 +7050,6 @@ mod tests {
                 "update_checked_at",
                 "update_progress",
                 "timeline_preview",
-                "command_palette_results",
                 "data_retention_summary",
                 "localsend_peers_json",
                 "shelf_items",
@@ -7083,7 +7062,6 @@ mod tests {
             ("current_page", r#"QString::from("home")"#),
             // Nothing downloading: no empty bar.
             ("update_progress", "-1.0"),
-            ("command_palette_results", r#"QString::from("[]")"#),
             ("data_retention_summary", "QString::default()"),
             ("localsend_peers_json", r#"QString::from("[]")"#),
             ("shelf_items", "QString::default()"),
@@ -7339,25 +7317,6 @@ mod tests {
         );
     }
 
-    // The Command Palette reads AppController.commandPaletteResults: a list of
-    // its candidates. Searching needs the running host, so the keys are read
-    // from the code and the values' types from the candidate's fields.
-    #[test]
-    fn command_palette_results_keep_the_shape_qml_reads() {
-        fn text<T: Into<serde_json::Value>>(_: &T) {}
-        let _ = |c: &crate::command_palette::PaletteCandidate| {
-            for field in [&c.id, &c.title, &c.subtitle, &c.category, &c.icon, &c.badge, &c.shortcut] {
-                text::<String>(field);
-            }
-        };
-        let _: fn(&str) -> String = crate::command_palette::search;
-        let source = sources(&["src/command_palette.rs", "src/command_palette"]);
-        assert_eq!(
-            json_object_keys(&fn_body(&source, "impl PaletteCandidate {", "to_json")),
-            key_sets(&[&["id", "title", "subtitle", "category", "icon", "badge", "shortcut"]])
-        );
-    }
-
     // The Shelf reads AppController.shelfItems. It's made from the running
     // host, so the keys of each object are read from the code.
     #[test]
@@ -7416,7 +7375,7 @@ mod tests {
     // The list models' delegates read these roles by name.
     #[test]
     fn list_models_keep_every_role_qml_reads() {
-        let models: [(&str, &[&str]); 9] = [
+        let models: [(&str, &[&str]); 10] = [
             (
                 "chat",
                 &[
@@ -7543,6 +7502,7 @@ mod tests {
                     "groupSummary",
                 ],
             ),
+            ("palette_results", &["itemId", "title", "subtitle", "category", "icon", "badge", "shortcut"]),
             (
                 "photos",
                 &[

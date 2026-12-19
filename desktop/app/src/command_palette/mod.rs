@@ -13,7 +13,6 @@ use crate::i18n::tr;
 use std::{collections::HashSet, path::PathBuf, sync::Mutex, time::Instant};
 
 use nectarlink_core::{ClipboardItemKind, DeviceId, LinkState, PhoneToggleValue, TimelineKind};
-use serde_json::{Value, json};
 
 use crate::{
     bridge::app::{describe, show_message},
@@ -23,7 +22,7 @@ use crate::{
     state::Changes,
 };
 
-/// Maximum number of search results serialized to QML per keystroke.
+/// Maximum number of search results QML shows per keystroke.
 const MAX_RESULTS: usize = 24;
 
 /// UI-level navigation or sheet action returned by [`execute`] when a command
@@ -67,20 +66,6 @@ pub(crate) struct PaletteCandidate {
     pub base_boost: i64,
 }
 
-impl PaletteCandidate {
-    fn to_json(&self) -> Value {
-        json!({
-            "id": self.id,
-            "title": self.title,
-            "subtitle": self.subtitle,
-            "category": self.category,
-            "icon": self.icon,
-            "badge": self.badge,
-            "shortcut": self.shortcut,
-        })
-    }
-}
-
 #[derive(Debug, Default)]
 struct PaletteState {
     open: bool,
@@ -108,13 +93,12 @@ pub fn set_preferred_device(id: Option<DeviceId>) {
     with_state(|s| s.preferred_device = id);
 }
 
-/// Opens the Command Palette, snapshots local candidates into memory, notifies
-/// QML via `Changes::PALETTE`, and returns the initial JSON results list.
-pub fn open() -> String {
+/// Opens the Command Palette, snapshots local candidates into memory and
+/// notifies QML via `Changes::PALETTE`. The palette asks for its first
+/// results with an empty [`search`] as it loads.
+pub fn open() {
     let t0 = Instant::now();
     let candidates = build_candidates();
-    let initial = filter_and_rank(&candidates, "");
-    let json = serialize_results(&initial);
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
     with_state(|s| {
         s.open = true;
@@ -123,7 +107,6 @@ pub fn open() -> String {
         s.candidates = candidates;
     });
     core_host::host().hub.changed(Changes::PALETTE);
-    json
 }
 
 /// Closes the Command Palette and frees all cached candidates so it costs
@@ -165,20 +148,15 @@ pub fn last_open_ms() -> f64 {
     with_state(|s| s.last_open_ms)
 }
 
-/// Searches the Command Palette candidates for `query` and returns a JSON array
-/// of matching items ordered by relevance.
-pub fn search(query: &str) -> String {
-    let results = with_state(|s| {
+/// Searches the Command Palette candidates for `query` and returns the
+/// matching items ordered by relevance, at most [`MAX_RESULTS`].
+pub(crate) fn search(query: &str) -> Vec<PaletteCandidate> {
+    with_state(|s| {
         if s.candidates.is_empty() {
             s.candidates = build_candidates();
         }
         filter_and_rank(&s.candidates, query)
-    });
-    serialize_results(&results)
-}
-
-fn serialize_results(items: &[PaletteCandidate]) -> String {
-    Value::Array(items.iter().take(MAX_RESULTS).map(PaletteCandidate::to_json).collect()).to_string()
+    })
 }
 
 mod candidates;

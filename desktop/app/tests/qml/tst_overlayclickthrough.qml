@@ -48,8 +48,8 @@ Item {
             menu.close()
             AppController.closeCommandPaletteCalls = 0
             AppController.lastCommandPaletteRun = ""
-            AppController.commandPaletteResults = JSON.stringify([
-                { id: "open-settings", title: "Open Settings", subtitle: "Preferences", enabled: true },
+            PaletteResults.setResults([
+                { id: "open-settings", title: "Open Settings", subtitle: "Preferences" },
             ])
             DeviceList.clear()
             DeviceList.append({
