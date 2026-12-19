@@ -281,7 +281,10 @@ pub(crate) fn move_or_copy(src: &Path, dst: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-pub(super) fn copy_into_place(dst: &Path, copy: impl FnOnce(&Path) -> std::io::Result<()>) -> std::io::Result<()> {
+pub(super) fn copy_into_place(
+    dst: &Path,
+    copy: impl FnOnce(&Path) -> std::io::Result<()>,
+) -> std::io::Result<()> {
     let part = tempfile::NamedTempFile::new_in(dst.parent().unwrap_or(Path::new(".")))?.into_temp_path();
     copy(&part)?;
     part.persist(dst).map_err(|e| e.error)
@@ -313,7 +316,12 @@ pub(crate) fn free_path(dir: &Path, name: &str) -> PathBuf {
     }
 }
 
-pub(super) fn copy_file_to_clipboard(path: &Path, remove_after: bool, notify_ui: bool, rotation_quarter_turns: u8) {
+pub(super) fn copy_file_to_clipboard(
+    path: &Path,
+    remove_after: bool,
+    notify_ui: bool,
+    rotation_quarter_turns: u8,
+) {
     let mime = match path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
         Some("png") => "image/png",
         _ => "image/jpeg",

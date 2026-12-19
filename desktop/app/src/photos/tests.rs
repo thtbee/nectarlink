@@ -4,8 +4,7 @@ use super::*;
 
 #[test]
 fn a_jpeg_made_to_show_a_photo_is_kept_apart_from_the_photo() {
-    let windows: Vec<String> =
-        ["bmp", "gif", "jpeg", "jpg", "png", "svg", "webp"].map(String::from).to_vec();
+    let windows: Vec<String> = ["bmp", "gif", "jpeg", "jpg", "png", "svg", "webp"].map(String::from).to_vec();
     let got = |name: &str| PathBuf::from(format!("C:/Users/me/Downloads/{name}"));
     // A HEIC the phone made a JPEG of: for the viewer only.
     assert_eq!(viewed_as(Some("IMG_1.HEIC"), &got("IMG_1.jpg"), &windows), ViewedAs::Shown);
@@ -22,9 +21,7 @@ fn a_jpeg_made_to_show_a_photo_is_kept_apart_from_the_photo() {
     assert_eq!(viewed_as(None, &got("IMG_1.jpg"), &windows), ViewedAs::Shown);
     assert!(can_show("Camera/b.JPG", &windows));
     assert!(
-        !can_show("IMG.heic", &windows)
-            && !can_show("no extension", &windows)
-            && !can_show(".jpg", &windows)
+        !can_show("IMG.heic", &windows) && !can_show("no extension", &windows) && !can_show(".jpg", &windows)
     );
 
     // The viewer shows the JPEG; the photo stays what's opened or dragged out.
@@ -160,9 +157,7 @@ fn each_day_starts_a_row_of_its_own() {
 
     // More of the same day only adds at the end.
     gallery_state(|s| s.items.extend((7..9).map(|i| photo_on(i, 2, 1 - i as i64))));
-    let Rows::Patch { keep, changed, appended } = view_since(&shown).rows else {
-        panic!("expected a patch")
-    };
+    let Rows::Patch { keep, changed, appended } = view_since(&shown).rows else { panic!("expected a patch") };
     assert_eq!((keep, changed.len(), kinds(&appended).as_str()), (shown.len(), 0, "pp"));
 
     // Day B fills its row exactly: a new day needs no gap.
@@ -198,9 +193,7 @@ fn a_new_thumbnail_rebuilds_only_its_row() {
         s.thumbs.insert("media:42".into(), PathBuf::from("C:/cache/thumb-42.jpg"));
         s.items.extend((5_000..5_080).map(photo));
     });
-    let Rows::Patch { keep, changed, appended } = view_since(&shown).rows else {
-        panic!("expected a patch")
-    };
+    let Rows::Patch { keep, changed, appended } = view_since(&shown).rows else { panic!("expected a patch") };
     assert_eq!(keep, 5_000);
     assert_eq!(changed.len(), 1);
     assert_eq!(changed[0].0, 42);
@@ -479,8 +472,7 @@ fn scale_10000_photos_in_gallery_sorts_and_queries_smoothly() {
 
 #[test]
 fn grid_thumbs_drain_ahead_of_album_covers_and_pipeline_slots_scale() {
-    let mut s =
-        GalleryState { device: Some(DeviceId([1u8; 32])), generation: 7, ..GalleryState::default() };
+    let mut s = GalleryState { device: Some(DeviceId([1u8; 32])), generation: 7, ..GalleryState::default() };
     s.wanted_album_thumbs.push_back("album:1".into());
     s.wanted_album_thumbs.push_back("album:2".into());
     for i in 0..30 {
