@@ -304,7 +304,10 @@ fn run_x11_hotkey_loop(stop: &AtomicBool, handler: &SharedHandler) {
     }
 }
 
-pub(super) fn spawn_x11_hotkey_thread(stop: Arc<AtomicBool>, handler: Arc<SharedHandler>) -> Option<JoinHandle<()>> {
+pub(super) fn spawn_x11_hotkey_thread(
+    stop: Arc<AtomicBool>,
+    handler: Arc<SharedHandler>,
+) -> Option<JoinHandle<()>> {
     if !has_x11_display() {
         return None;
     }
