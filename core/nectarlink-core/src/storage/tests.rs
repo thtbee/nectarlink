@@ -264,10 +264,9 @@ fn storage_list_reply_pages_within_frame_limit_and_matches_wire_format() {
             Envelope::new(types::STORAGE_ENTRIES, &StorageEntries { entries: raw[..3].to_vec(), more })
                 .unwrap()
                 .reply_to(Some(9));
-        let borrowed =
-            Envelope::new(types::STORAGE_ENTRIES, &StorageEntriesRef { entries: &raw[..3], more })
-                .unwrap()
-                .reply_to(Some(9));
+        let borrowed = Envelope::new(types::STORAGE_ENTRIES, &StorageEntriesRef { entries: &raw[..3], more })
+            .unwrap()
+            .reply_to(Some(9));
         assert_eq!(borrowed.to_cbor(), owned.to_cbor());
     }
 
@@ -301,8 +300,7 @@ async fn part_writer_removes_open_file_on_drop_and_keeps_when_disarmed() {
     let dir = tempfile::tempdir().unwrap();
     let cancelled = dir.path().join(".0011223344556677.nectarlink-part");
     {
-        let file =
-            tokio::fs::OpenOptions::new().write(true).create_new(true).open(&cancelled).await.unwrap();
+        let file = tokio::fs::OpenOptions::new().write(true).create_new(true).open(&cancelled).await.unwrap();
         let mut writer = PartWriter { file: Some(file), part: PartFile::new(cancelled.clone()) };
         writer.write_all(b"half a file").await.unwrap();
         assert!(cancelled.exists());
@@ -312,8 +310,7 @@ async fn part_writer_removes_open_file_on_drop_and_keeps_when_disarmed() {
 
     let finished = dir.path().join(".8899aabbccddeeff.nectarlink-part");
     {
-        let file =
-            tokio::fs::OpenOptions::new().write(true).create_new(true).open(&finished).await.unwrap();
+        let file = tokio::fs::OpenOptions::new().write(true).create_new(true).open(&finished).await.unwrap();
         let mut writer = PartWriter { file: Some(file), part: PartFile::new(finished.clone()) };
         writer.write_all(b"complete").await.unwrap();
         writer.flush_and_close().await.unwrap();
