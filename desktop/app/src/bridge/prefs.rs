@@ -3303,6 +3303,9 @@ fn picked_folder(url: &QString, what: &str) -> Option<PathBuf> {
 }
 
 #[cfg(test)]
+mod init_pin;
+
+#[cfg(test)]
 mod tests {
     use super::new_rule_id;
 
