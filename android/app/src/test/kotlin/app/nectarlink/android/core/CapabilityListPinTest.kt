@@ -34,6 +34,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowBiometricManager
 import org.robolectric.shadows.ShadowEnvironment
 
 /**
@@ -84,7 +86,7 @@ class CapabilityListPinTest {
 
     /** A strong biometric enrolled, which unlocking a PC with this phone needs. */
     private fun strongBiometric(on: Boolean) {
-        val biometrics = shadowOf(app.getSystemService(BiometricManager::class.java))
+        val biometrics = Shadow.extract<ShadowBiometricManager>(app.getSystemService(BiometricManager::class.java))
         biometrics.setCanAuthenticate(on)
         // 0 is Authenticators.EMPTY_SET, hidden from apps.
         biometrics.setAuthenticatorType(if (on) BiometricManager.Authenticators.BIOMETRIC_STRONG else 0)
