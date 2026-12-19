@@ -191,18 +191,13 @@ fn upload_head(content_length: Option<u64>, chunked: bool) -> HttpHead {
 }
 
 /// Streams `body` for an offer of `offered` bytes; returns the result and what was saved.
-async fn stream_upload(
-    head: HttpHead,
-    body: &[u8],
-    offered: u64,
-) -> (Result<(), TransferState>, Vec<u8>) {
+async fn stream_upload(head: HttpHead, body: &[u8], offered: u64) -> (Result<(), TransferState>, Vec<u8>) {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("0.part");
     let mut out = tokio::fs::File::create(&path).await.unwrap();
     let mut stream = body;
     let res =
-        stream_body_to_file(&mut stream, &head, &mut out, offered, &CancellationToken::new(), |_| {})
-            .await;
+        stream_body_to_file(&mut stream, &head, &mut out, offered, &CancellationToken::new(), |_| {}).await;
     out.flush().await.unwrap();
     drop(out);
     (res, std::fs::read(&path).unwrap())
@@ -244,8 +239,7 @@ async fn chunked_upload_stops_each_read_at_the_current_chunk() {
 
 #[tokio::test]
 async fn chunked_upload_must_match_the_offered_size() {
-    let (res, saved) =
-        stream_upload(upload_head(None, true), b"3\r\nhel\r\n2\r\nlo\r\n0\r\n\r\n", 5).await;
+    let (res, saved) = stream_upload(upload_head(None, true), b"3\r\nhel\r\n2\r\nlo\r\n0\r\n\r\n", 5).await;
     assert!(res.is_ok());
     assert_eq!(saved, b"hello");
 
@@ -410,8 +404,7 @@ fn upload_must_come_from_the_session_sender() {
     let sender_ip: IpAddr = sender_v4.into();
     let other_ip: IpAddr = Ipv4Addr::new(192, 168, 1, 99).into();
     let mapped_sender_ip: IpAddr = IpAddr::V6(sender_v4.to_ipv6_mapped());
-    let initial_activity =
-        Instant::now().checked_sub(Duration::from_secs(30)).unwrap_or_else(Instant::now);
+    let initial_activity = Instant::now().checked_sub(Duration::from_secs(30)).unwrap_or_else(Instant::now);
 
     let mut session = UploadSession {
         transfer: Transfer {
@@ -456,10 +449,7 @@ fn upload_must_come_from_the_session_sender() {
 
     // Another address is rejected even with the right file id and token,
     // without marking the file busy or extending the idle timer.
-    assert!(matches!(
-        session.claim_upload(other_ip, "f1", "tok_expected123456"),
-        UploadLookup::Forbidden
-    ));
+    assert!(matches!(session.claim_upload(other_ip, "f1", "tok_expected123456"), UploadLookup::Forbidden));
     assert!(matches!(
         session.claim_upload(other_ip, "missing", "tok_expected123456"),
         UploadLookup::Forbidden
@@ -468,10 +458,7 @@ fn upload_must_come_from_the_session_sender() {
     assert_eq!(session.last_activity, initial_activity);
 
     // The session's sender still needs a matching file id and token.
-    assert!(matches!(
-        session.claim_upload(sender_ip, "f1", "tok_wrong000000000"),
-        UploadLookup::Forbidden
-    ));
+    assert!(matches!(session.claim_upload(sender_ip, "f1", "tok_wrong000000000"), UploadLookup::Forbidden));
     assert!(matches!(session.claim_upload(sender_ip, "f1", "short"), UploadLookup::Forbidden));
     assert!(matches!(
         session.claim_upload(sender_ip, "missing", "tok_expected123456"),
@@ -485,17 +472,11 @@ fn upload_must_come_from_the_session_sender() {
         UploadLookup::Found(0, _, 12, None, _, _)
     ));
     assert!(session.files[0].uploading);
-    assert!(matches!(
-        session.claim_upload(sender_ip, "f1", "tok_expected123456"),
-        UploadLookup::Forbidden
-    ));
+    assert!(matches!(session.claim_upload(sender_ip, "f1", "tok_expected123456"), UploadLookup::Forbidden));
 
     session.files[0].uploading = false;
     session.files[0].uploaded = true;
-    assert!(matches!(
-        session.claim_upload(sender_ip, "f1", "tok_expected123456"),
-        UploadLookup::Forbidden
-    ));
+    assert!(matches!(session.claim_upload(sender_ip, "f1", "tok_expected123456"), UploadLookup::Forbidden));
 }
 
 #[test]
