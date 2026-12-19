@@ -1,0 +1,272 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package app.nectarlink.android.ui.remote
+
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.dp
+
+/**
+ * Fitted video rectangle inside a container of `(containerWidth, containerHeight)`,
+ * accounting for letterbox (top/bottom bars) or pillarbox (left/right bars) offsets.
+ */
+data class VideoViewportRect(
+    val left: Float,
+    val top: Float,
+    val width: Float,
+    val height: Float,
+) {
+    val right: Float get() = left + width
+    val bottom: Float get() = top + height
+
+    fun contains(x: Float, y: Float): Boolean =
+        x >= left && x <= right && y >= top && y <= bottom
+}
+
+/**
+ * How far the PC's screen is zoomed in on the phone: [scale] (1 is the whole
+ * screen) and the picture's shift, as a fraction of the viewport's size, so it
+ * keeps its place when the viewport changes size (rotating, full screen).
+ */
+data class PcZoom(val scale: Float = 1f, val x: Float = 0f, val y: Float = 0f) {
+    val zoomed: Boolean get() = scale > 1f
+}
+
+/**
+ * Sizes the card to the picture's shape within the room offered, never past it: where
+ * there's no height (a very short split-screen window), it's 0 tall rather than sized from
+ * the width alone and drawn over the controls beside it.
+ */
+internal fun Modifier.fitPicture(aspect: Float): Modifier = layout { measurable, constraints ->
+    val fit = PcMirrorMath.fitPicture(constraints.maxWidth, constraints.maxHeight, aspect)
+    val width = constraints.constrainWidth(fit.width)
+    val height = constraints.constrainHeight(fit.height)
+    val placeable = measurable.measure(Constraints.fixed(width, height))
+    layout(width, height) { placeable.place(0, 0) }
+}
+
+/** Which control layout full screen picks from the black space beside the picture. */
+enum class FullScreenControlsLayout { Overlay, IconRails, LabelRails }
+
+/**
+ * Pure coordinate and orientation math for the PC screen viewer (`PcMirrorView`),
+ * shared between the live composable and unit tests in `RemoteMathTest`.
+ */
+object PcMirrorMath {
+    private const val DEFAULT_ASPECT = 16f / 9f
+
+    /**
+     * Computes the exact fitted video rectangle inside a container of `(containerWidth, containerHeight)`
+     * while preserving `videoAspect` (`width / height`), letterboxing or pillarboxing as needed.
+     */
+    /**
+     * The largest [aspect]-shaped size (`width / height`) inside [maxWidth] x [maxHeight]
+     * pixels, never past either: with no height to spare it's 0 tall and 0 wide. An unbounded
+     * side ([Constraints.Infinity]) follows from the other one.
+     */
+    fun fitPicture(maxWidth: Int, maxHeight: Int, aspect: Float): IntSize {
+        val a = if (aspect.isFinite() && aspect > 0f) aspect else DEFAULT_ASPECT
+        val wBounded = maxWidth != Constraints.Infinity
+        val hBounded = maxHeight != Constraints.Infinity
+        if (!wBounded && !hBounded) return IntSize.Zero
+        val w = maxWidth.coerceAtLeast(0)
+        val h = maxHeight.coerceAtLeast(0)
+        // As wide as there's room, unless that's taller than the room.
+        if (wBounded && (!hBounded || w / a <= h)) {
+            return IntSize(w, (w / a).toInt().coerceAtMost(if (hBounded) h else Int.MAX_VALUE))
+        }
+        // As tall as there's room, then as wide as that shape allows.
+        val width = (h * a).toInt()
+        return IntSize(if (wBounded) width.coerceAtMost(w) else width, h)
+    }
+
+    fun computeVideoViewport(
+        containerWidth: Float,
+        containerHeight: Float,
+        videoAspect: Float,
+    ): VideoViewportRect {
+        val cw = containerWidth.coerceAtLeast(1f)
+        val ch = containerHeight.coerceAtLeast(1f)
+        val aspect = if (videoAspect.isFinite() && videoAspect > 0f) videoAspect else DEFAULT_ASPECT
+        val containerAspect = cw / ch
+
+        return if (containerAspect >= aspect) {
+            // Container is wider than the video: pillarbox (bars on left and right).
+            val fittedHeight = ch
+            val fittedWidth = (ch * aspect).coerceAtMost(cw)
+            val left = (cw - fittedWidth) * 0.5f
+            VideoViewportRect(
+                left = left,
+                top = 0f,
+                width = fittedWidth,
+                height = fittedHeight,
+            )
+        } else {
+            // Container is taller than the video: letterbox (bars on top and bottom).
+            val fittedWidth = cw
+            val fittedHeight = (cw / aspect).coerceAtMost(ch)
+            val top = (ch - fittedHeight) * 0.5f
+            VideoViewportRect(
+                left = 0f,
+                top = top,
+                width = fittedWidth,
+                height = fittedHeight,
+            )
+        }
+    }
+
+    /**
+     * Maps a touch point `(touchX, touchY)` in container pixel coordinates into normalized
+     * PC desktop coordinates in `[0f, 1f]`, accounting for letterbox or pillarbox bars.
+     *
+     * When `clampOutside` is `false` and the point falls in the black letterbox/pillarbox bars,
+     * returns `null` so an initial tap on a black bar does not click the edge of the PC screen.
+     */
+    fun mapTouchToNormalized(
+        touchX: Float,
+        touchY: Float,
+        viewport: VideoViewportRect,
+        clampOutside: Boolean = true,
+    ): Pair<Float, Float>? {
+        if (!clampOutside && !viewport.contains(touchX, touchY)) {
+            return null
+        }
+        val vw = viewport.width.coerceAtLeast(1f)
+        val vh = viewport.height.coerceAtLeast(1f)
+        val nx = ((touchX - viewport.left) / vw).coerceIn(0f, 1f)
+        val ny = ((touchY - viewport.top) / vh).coerceIn(0f, 1f)
+        return Pair(nx, ny)
+    }
+
+    /**
+     * Convenience overload that computes the fitted viewport for `(containerWidth, containerHeight)`
+     * and maps `(touchX, touchY)` to normalized PC coordinates in `[0f, 1f]`.
+     */
+    fun mapTouchToNormalized(
+        touchX: Float,
+        touchY: Float,
+        containerWidth: Float,
+        containerHeight: Float,
+        videoAspect: Float,
+        clampOutside: Boolean = true,
+    ): Pair<Float, Float>? {
+        val viewport = computeVideoViewport(containerWidth, containerHeight, videoAspect)
+        return mapTouchToNormalized(touchX, touchY, viewport, clampOutside)
+    }
+
+    fun appRailWidth(sideMargin: Dp, rightInset: Dp): Dp {
+        val rightMargin = sideMargin - rightInset
+        return when {
+            rightMargin >= ICON_RAIL_WIDTH_DP.dp -> rightMargin.coerceAtMost(RAIL_TILE_MAX_WIDTH)
+            rightMargin >= COMPACT_APP_RAIL_WIDTH -> COMPACT_APP_RAIL_WIDTH
+            else -> 0.dp
+        }
+    }
+
+    /** The most the PC's screen zooms in. */
+    const val MAX_ZOOM = 5f
+
+    /** Full-screen side rails appear once each side margin reaches this width (dp). */
+    const val MIN_RAIL_WIDTH_DP = 56f
+
+    /** Rails narrower than this show icon tiles instead of text labels. */
+    const val ICON_RAIL_WIDTH_DP = 72f
+
+    /**
+     * Picks the full-screen controls layout from the side margin beside the picture:
+     * overlay row under 56 dp, icon rails from 56 dp up to 72 dp, label rails at 72 dp and up.
+     */
+    fun fullScreenControlsLayout(railWidthDp: Float): FullScreenControlsLayout = when {
+        !railWidthDp.isFinite() || railWidthDp < MIN_RAIL_WIDTH_DP -> FullScreenControlsLayout.Overlay
+        railWidthDp < ICON_RAIL_WIDTH_DP -> FullScreenControlsLayout.IconRails
+        else -> FullScreenControlsLayout.LabelRails
+    }
+
+    /** Below this a zoom snaps back to the whole screen. */
+    private const val ZOOM_SNAP = 1.03f
+
+    /**
+     * [zoom] after a pinch: scaled by [factor] around the fingers' midpoint
+     * ([focusX], [focusY], in container pixels) and moved by ([panX], [panY]).
+     * What's under the fingers stays under them, and the picture always fills
+     * [viewport], so no black shows at its edges.
+     */
+    fun pinch(
+        zoom: PcZoom,
+        viewport: VideoViewportRect,
+        focusX: Float,
+        focusY: Float,
+        factor: Float,
+        panX: Float,
+        panY: Float,
+    ): PcZoom {
+        val vw = viewport.width.coerceAtLeast(1f)
+        val vh = viewport.height.coerceAtLeast(1f)
+        val step = if (factor.isFinite() && factor > 0f) factor else 1f
+        val scale = (zoom.scale * step).coerceIn(1f, MAX_ZOOM)
+        if (scale < ZOOM_SNAP) return PcZoom()
+        fun shift(focus: Float, start: Float, size: Float, old: Float, pan: Float): Float {
+            // The picture's point under the fingers before the pinch...
+            val under = (focus - start - old * size) / zoom.scale
+            // ...stays under them after it.
+            val moved = focus + pan - start - under * scale
+            return (moved / size).coerceIn(1f - scale, 0f)
+        }
+        return PcZoom(
+            scale = scale,
+            x = shift(focusX, viewport.left, vw, zoom.x, panX),
+            y = shift(focusY, viewport.top, vh, zoom.y, panY),
+        )
+    }
+
+    /**
+     * Where a touch at ([touchX], [touchY]) lands on the unzoomed picture, in
+     * container pixels, so [mapTouchToNormalized] finds the PC's point under
+     * the finger.
+     */
+    fun unzoom(touchX: Float, touchY: Float, viewport: VideoViewportRect, zoom: PcZoom): Pair<Float, Float> {
+        if (!zoom.zoomed) return touchX to touchY
+        val vw = viewport.width.coerceAtLeast(1f)
+        val vh = viewport.height.coerceAtLeast(1f)
+        return Pair(
+            viewport.left + (touchX - viewport.left - zoom.x * vw) / zoom.scale,
+            viewport.top + (touchY - viewport.top - zoom.y * vh) / zoom.scale,
+        )
+    }
+
+    fun isPhysicalLandscape(degrees: Int): Boolean =
+        degrees in 60..120 || degrees in 240..300
+
+    fun isPhysicalPortrait(degrees: Int): Boolean =
+        (degrees in 0..30) || (degrees in 330..359) || (degrees in 150..210)
+
+    fun shouldAutoEnterFullScreen(
+        sensorDegrees: Int,
+        autoRotateEnabled: Boolean,
+        isFullScreen: Boolean,
+        suppressWhileInLandscape: Boolean,
+    ): Boolean =
+        autoRotateEnabled &&
+            !isFullScreen &&
+            !suppressWhileInLandscape &&
+            isPhysicalLandscape(sensorDegrees)
+
+    fun shouldAutoExitFullScreen(
+        sensorDegrees: Int,
+        autoRotateEnabled: Boolean,
+        isFullScreen: Boolean,
+        enteredViaButton: Boolean,
+        sawPhysicalLandscapeSinceEnter: Boolean,
+    ): Boolean =
+        autoRotateEnabled &&
+            isFullScreen &&
+            (!enteredViaButton || sawPhysicalLandscapeSinceEnter) &&
+            isPhysicalPortrait(sensorDegrees)
+}
