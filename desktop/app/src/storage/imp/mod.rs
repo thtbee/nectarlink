@@ -72,9 +72,8 @@ pub fn sync_root_path_for(device: DeviceId) -> Option<PathBuf> {
     if let Some(path) = platform::storage::mounted_path_for(&device) {
         return Some(path);
     }
-    let mut folders = core_host::host()
-        .hub
-        .read(|s| folder_names(s.devices.iter().map(|d| (d.id, d.info.name.as_str()))));
+    let mut folders =
+        core_host::host().hub.read(|s| folder_names(s.devices.iter().map(|d| (d.id, d.info.name.as_str()))));
     Some(base_sync_dir()?.join(folders.remove(&device)?))
 }
 
@@ -84,8 +83,7 @@ pub fn sync_root_path_for(device: DeviceId) -> Option<PathBuf> {
 pub fn folder_names<'a>(
     devices: impl Iterator<Item = (DeviceId, &'a str)>,
 ) -> std::collections::HashMap<DeviceId, String> {
-    let named: Vec<(DeviceId, String)> =
-        devices.map(|(id, name)| (id, sanitize_folder_name(name))).collect();
+    let named: Vec<(DeviceId, String)> = devices.map(|(id, name)| (id, sanitize_folder_name(name))).collect();
     named
         .iter()
         .map(|(id, folder)| {

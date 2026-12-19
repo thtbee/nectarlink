@@ -42,31 +42,30 @@ use windows::{
                 CF_CALLBACK_DELETE_FLAG_IS_UNDELETE, CF_CALLBACK_INFO, CF_CALLBACK_PARAMETERS,
                 CF_CALLBACK_REGISTRATION, CF_CALLBACK_RENAME_FLAG_IS_DIRECTORY,
                 CF_CALLBACK_RENAME_FLAG_SOURCE_IN_SCOPE, CF_CALLBACK_TYPE_FETCH_DATA,
-                CF_CALLBACK_TYPE_FETCH_PLACEHOLDERS, CF_CALLBACK_TYPE_NONE,
-                CF_CALLBACK_TYPE_NOTIFY_DELETE, CF_CALLBACK_TYPE_NOTIFY_DELETE_COMPLETION,
-                CF_CALLBACK_TYPE_NOTIFY_RENAME, CF_CONNECT_FLAG_REQUIRE_FULL_FILE_PATH,
-                CF_CONNECT_FLAG_REQUIRE_PROCESS_INFO, CF_CONNECTION_KEY, CF_CONVERT_FLAG_MARK_IN_SYNC,
-                CF_FS_METADATA, CF_IN_SYNC_STATE_IN_SYNC, CF_IN_SYNC_STATE_NOT_IN_SYNC,
-                CF_OPERATION_INFO, CF_OPERATION_PARAMETERS, CF_OPERATION_PARAMETERS_0,
+                CF_CALLBACK_TYPE_FETCH_PLACEHOLDERS, CF_CALLBACK_TYPE_NONE, CF_CALLBACK_TYPE_NOTIFY_DELETE,
+                CF_CALLBACK_TYPE_NOTIFY_DELETE_COMPLETION, CF_CALLBACK_TYPE_NOTIFY_RENAME,
+                CF_CONNECT_FLAG_REQUIRE_FULL_FILE_PATH, CF_CONNECT_FLAG_REQUIRE_PROCESS_INFO,
+                CF_CONNECTION_KEY, CF_CONVERT_FLAG_MARK_IN_SYNC, CF_FS_METADATA, CF_IN_SYNC_STATE_IN_SYNC,
+                CF_IN_SYNC_STATE_NOT_IN_SYNC, CF_OPERATION_INFO, CF_OPERATION_PARAMETERS,
+                CF_OPERATION_PARAMETERS_0,
                 CF_OPERATION_TRANSFER_PLACEHOLDERS_FLAG_DISABLE_ON_DEMAND_POPULATION, CF_OPERATION_TYPE,
-                CF_OPERATION_TYPE_ACK_DELETE, CF_OPERATION_TYPE_ACK_RENAME,
-                CF_OPERATION_TYPE_TRANSFER_DATA, CF_OPERATION_TYPE_TRANSFER_PLACEHOLDERS,
-                CF_PLACEHOLDER_CREATE_FLAG_MARK_IN_SYNC, CF_PLACEHOLDER_CREATE_INFO,
-                CF_PLACEHOLDER_STATE, CF_PLACEHOLDER_STATE_IN_SYNC, CF_PLACEHOLDER_STATE_INVALID,
-                CF_PLACEHOLDER_STATE_PARTIAL, CF_PLACEHOLDER_STATE_PARTIALLY_ON_DISK,
-                CF_PLACEHOLDER_STATE_PLACEHOLDER, CF_REVERT_FLAG_NONE, CF_SET_IN_SYNC_FLAG_NONE,
-                CfConnectSyncRoot, CfConvertToPlaceholder, CfCreatePlaceholders, CfDisconnectSyncRoot,
-                CfExecute, CfGetPlaceholderStateFromAttributeTag, CfReportProviderProgress,
-                CfRevertPlaceholder, CfSetInSyncState,
+                CF_OPERATION_TYPE_ACK_DELETE, CF_OPERATION_TYPE_ACK_RENAME, CF_OPERATION_TYPE_TRANSFER_DATA,
+                CF_OPERATION_TYPE_TRANSFER_PLACEHOLDERS, CF_PLACEHOLDER_CREATE_FLAG_MARK_IN_SYNC,
+                CF_PLACEHOLDER_CREATE_INFO, CF_PLACEHOLDER_STATE, CF_PLACEHOLDER_STATE_IN_SYNC,
+                CF_PLACEHOLDER_STATE_INVALID, CF_PLACEHOLDER_STATE_PARTIAL,
+                CF_PLACEHOLDER_STATE_PARTIALLY_ON_DISK, CF_PLACEHOLDER_STATE_PLACEHOLDER,
+                CF_REVERT_FLAG_NONE, CF_SET_IN_SYNC_FLAG_NONE, CfConnectSyncRoot, CfConvertToPlaceholder,
+                CfCreatePlaceholders, CfDisconnectSyncRoot, CfExecute, CfGetPlaceholderStateFromAttributeTag,
+                CfReportProviderProgress, CfRevertPlaceholder, CfSetInSyncState,
             },
             FileSystem::{
                 CreateFileW, FILE_ACTION_ADDED, FILE_ACTION_MODIFIED, FILE_ACTION_RENAMED_NEW_NAME,
-                FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_NORMAL, FILE_BASIC_INFO,
-                FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAGS_AND_ATTRIBUTES, FILE_LIST_DIRECTORY,
-                FILE_NOTIFY_CHANGE_DIR_NAME, FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE,
-                FILE_NOTIFY_CHANGE_SIZE, FILE_NOTIFY_INFORMATION, FILE_SHARE_DELETE, FILE_SHARE_READ,
-                FILE_SHARE_WRITE, FILE_WRITE_ATTRIBUTES, FILE_WRITE_DATA, FindClose, FindFirstFileW,
-                OPEN_EXISTING, ReadDirectoryChangesW, WIN32_FIND_DATAW,
+                FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_NORMAL, FILE_BASIC_INFO, FILE_FLAG_BACKUP_SEMANTICS,
+                FILE_FLAGS_AND_ATTRIBUTES, FILE_LIST_DIRECTORY, FILE_NOTIFY_CHANGE_DIR_NAME,
+                FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE, FILE_NOTIFY_CHANGE_SIZE,
+                FILE_NOTIFY_INFORMATION, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
+                FILE_WRITE_ATTRIBUTES, FILE_WRITE_DATA, FindClose, FindFirstFileW, OPEN_EXISTING,
+                ReadDirectoryChangesW, WIN32_FIND_DATAW,
             },
         },
     },
@@ -96,8 +95,7 @@ fn cloud_files_available() -> bool {
     *AVAILABLE.get_or_init(|| {
         // SAFETY: loads a system DLL by name from System32 only; it stays
         // loaded for the delay-load stubs to use.
-        let found =
-            unsafe { LoadLibraryExW(w!("cldapi.dll"), None, LOAD_LIBRARY_SEARCH_SYSTEM32) }.is_ok();
+        let found = unsafe { LoadLibraryExW(w!("cldapi.dll"), None, LOAD_LIBRARY_SEARCH_SYSTEM32) }.is_ok();
         if !found {
             tracing::warn!("cldapi.dll is missing from this Windows install; phone folders are off");
         }
@@ -469,8 +467,7 @@ fn reconcile(desired: &[(DeviceId, String, String, bool)], disabled: &[(DeviceId
     for (id, name, folder, online) in desired {
         let already = get_active_root(id);
         if let Some(existing) = already {
-            if existing.name == *name
-                && existing.root_path.file_name() == Some(std::ffi::OsStr::new(folder))
+            if existing.name == *name && existing.root_path.file_name() == Some(std::ffi::OsStr::new(folder))
             {
                 let was_online = existing.online.swap(*online, Ordering::Relaxed);
                 if *online && !was_online {
@@ -597,8 +594,7 @@ fn register_and_connect(device: DeviceId, name: &str, folder: &str, online: bool
         .join()
         .map_err(|e| format!("GetFolderFromPathAsync.join: {e}"))?;
     info.SetPath(&folder).map_err(|e| format!("SetPath: {e}"))?;
-    info.SetDisplayNameResource(&HSTRING::from(name))
-        .map_err(|e| format!("SetDisplayNameResource: {e}"))?;
+    info.SetDisplayNameResource(&HSTRING::from(name)).map_err(|e| format!("SetDisplayNameResource: {e}"))?;
     info.SetIconResource(&HSTRING::from(&icon_resource)).map_err(|e| format!("SetIconResource: {e}"))?;
     info.SetVersion(&HSTRING::from(env!("CARGO_PKG_VERSION"))).map_err(|e| format!("SetVersion: {e}"))?;
     info.SetHydrationPolicy(StorageProviderHydrationPolicy::Full)
@@ -608,8 +604,7 @@ fn register_and_connect(device: DeviceId, name: &str, folder: &str, online: bool
     info.SetPopulationPolicy(StorageProviderPopulationPolicy::Full)
         .map_err(|e| format!("SetPopulationPolicy: {e}"))?;
     info.SetInSyncPolicy(
-        StorageProviderInSyncPolicy::FileCreationTime
-            | StorageProviderInSyncPolicy::DirectoryCreationTime,
+        StorageProviderInSyncPolicy::FileCreationTime | StorageProviderInSyncPolicy::DirectoryCreationTime,
     )
     .map_err(|e| format!("SetInSyncPolicy: {e}"))?;
     info.SetHardlinkPolicy(StorageProviderHardlinkPolicy::None)
@@ -640,14 +635,8 @@ fn register_and_connect(device: DeviceId, name: &str, folder: &str, online: bool
             Callback: Some(on_fetch_placeholders),
         },
         CF_CALLBACK_REGISTRATION { Type: CF_CALLBACK_TYPE_FETCH_DATA, Callback: Some(on_fetch_data) },
-        CF_CALLBACK_REGISTRATION {
-            Type: CF_CALLBACK_TYPE_NOTIFY_RENAME,
-            Callback: Some(on_notify_rename),
-        },
-        CF_CALLBACK_REGISTRATION {
-            Type: CF_CALLBACK_TYPE_NOTIFY_DELETE,
-            Callback: Some(on_notify_delete),
-        },
+        CF_CALLBACK_REGISTRATION { Type: CF_CALLBACK_TYPE_NOTIFY_RENAME, Callback: Some(on_notify_rename) },
+        CF_CALLBACK_REGISTRATION { Type: CF_CALLBACK_TYPE_NOTIFY_DELETE, Callback: Some(on_notify_delete) },
         CF_CALLBACK_REGISTRATION {
             Type: CF_CALLBACK_TYPE_NOTIFY_DELETE_COMPLETION,
             Callback: Some(on_notify_delete_completion),
@@ -825,11 +814,8 @@ fn transfer_placeholders(
     let mut identities: Vec<Vec<u8>> = Vec::with_capacity(entries.len());
     for entry in &entries {
         wide_names.push(to_wide_null(&entry.name));
-        let rel = if parent_rel.is_empty() {
-            entry.name.clone()
-        } else {
-            format!("{parent_rel}/{}", entry.name)
-        };
+        let rel =
+            if parent_rel.is_empty() { entry.name.clone() } else { format!("{parent_rel}/{}", entry.name) };
         identities.push(rel.into_bytes());
     }
 
@@ -885,8 +871,7 @@ fn failure_status(device: DeviceId, error: &nectarlink_core::Error) -> NTSTATUS 
 /// minutes per phone (Explorer asks again for every folder it shows).
 #[cfg(windows)]
 fn explain_refusal(device: DeviceId, no_all_files_access: bool) {
-    static SHOWN: Mutex<Option<std::collections::HashMap<DeviceId, std::time::Instant>>> =
-        Mutex::new(None);
+    static SHOWN: Mutex<Option<std::collections::HashMap<DeviceId, std::time::Instant>>> = Mutex::new(None);
     {
         let mut shown = lock(&SHOWN);
         let shown = shown.get_or_insert_with(Default::default);
@@ -895,15 +880,11 @@ fn explain_refusal(device: DeviceId, no_all_files_access: bool) {
         }
         shown.insert(device, std::time::Instant::now());
     }
-    let name =
-        core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"));
+    let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"));
     let body = if no_all_files_access {
         tr!("Storage", "On the phone, allow All files access for NectarLink.")
     } else {
-        tr!(
-            "Storage",
-            "On the phone, turn on Browse this phone's storage in File Explorer in NectarLink."
-        )
+        tr!("Storage", "On the phone, turn on Browse this phone's storage in File Explorer in NectarLink.")
     };
     crate::platform::toast::show(crate::platform::toast::Toast {
         device: crate::transfers::TOAST_GROUP.into(),
@@ -1119,8 +1100,7 @@ fn transfer_data_chunk(
     offset: i64,
     status: NTSTATUS,
 ) -> bool {
-    let op_info =
-        make_op_info(connection_key, transfer_key, request_key, CF_OPERATION_TYPE_TRANSFER_DATA);
+    let op_info = make_op_info(connection_key, transfer_key, request_key, CF_OPERATION_TYPE_TRANSFER_DATA);
     let mut op_params = CF_OPERATION_PARAMETERS {
         ParamSize: std::mem::size_of::<CF_OPERATION_PARAMETERS>() as u32,
         Anonymous: CF_OPERATION_PARAMETERS_0 {
@@ -1644,8 +1624,7 @@ fn mark_changed(path: &Path) {
         return;
     };
     // SAFETY: handle is an open file handle with write access.
-    let _ =
-        unsafe { CfSetInSyncState(handle, CF_IN_SYNC_STATE_NOT_IN_SYNC, CF_SET_IN_SYNC_FLAG_NONE, None) };
+    let _ = unsafe { CfSetInSyncState(handle, CF_IN_SYNC_STATE_NOT_IN_SYNC, CF_SET_IN_SYNC_FLAG_NONE, None) };
     // SAFETY: handle came from CreateFileW.
     let _ = unsafe { CloseHandle(handle) };
 }
@@ -1782,11 +1761,8 @@ async fn refresh_known_folders(root: Arc<ActiveRoot>) {
         }
         done += 1;
         refresh_folder(root.clone(), &rel).await;
-        let local = if rel.is_empty() {
-            root.root_path.clone()
-        } else {
-            root.root_path.join(rel.replace('/', "\\"))
-        };
+        let local =
+            if rel.is_empty() { root.root_path.clone() } else { root.root_path.join(rel.replace('/', "\\")) };
         let Ok(children) = std::fs::read_dir(&local) else { continue };
         for child in children.flatten() {
             let path = child.path();
@@ -1837,11 +1813,8 @@ async fn refresh_folder(root: Arc<ActiveRoot>, rel_folder: &str) {
             continue;
         }
         let child_path = local_dir.join(&entry.name);
-        let rel = if rel_folder.is_empty() {
-            entry.name.clone()
-        } else {
-            format!("{rel_folder}/{}", entry.name)
-        };
+        let rel =
+            if rel_folder.is_empty() { entry.name.clone() } else { format!("{rel_folder}/{}", entry.name) };
         // Listed just before the phone deleted it, and gone from here since.
         if !child_path.exists() && !is_removing(&root, &rel) {
             missing.push(entry);
@@ -1855,11 +1828,8 @@ async fn refresh_folder(root: Arc<ActiveRoot>, rel_folder: &str) {
     let mut identities: Vec<Vec<u8>> = Vec::with_capacity(missing.len());
     for entry in &missing {
         wide_names.push(to_wide_null(&entry.name));
-        let rel = if rel_folder.is_empty() {
-            entry.name.clone()
-        } else {
-            format!("{rel_folder}/{}", entry.name)
-        };
+        let rel =
+            if rel_folder.is_empty() { entry.name.clone() } else { format!("{rel_folder}/{}", entry.name) };
         identities.push(rel.into_bytes());
     }
     let mut create_infos: Vec<CF_PLACEHOLDER_CREATE_INFO> = missing
@@ -2020,10 +1990,7 @@ fn parse_notify_buffer(bytes: &[u8]) -> Vec<String> {
         let name_bytes = info.FileNameLength as usize;
         let name_offset = offset + std::mem::offset_of!(FILE_NOTIFY_INFORMATION, FileName);
         if name_offset + name_bytes <= bytes.len()
-            && matches!(
-                info.Action,
-                FILE_ACTION_ADDED | FILE_ACTION_MODIFIED | FILE_ACTION_RENAMED_NEW_NAME
-            )
+            && matches!(info.Action, FILE_ACTION_ADDED | FILE_ACTION_MODIFIED | FILE_ACTION_RENAMED_NEW_NAME)
         {
             // SAFETY: FileName is a UTF-16 slice of `name_bytes / 2` u16 elements.
             let wide = unsafe {
@@ -2049,8 +2016,7 @@ fn parse_notify_buffer(bytes: &[u8]) -> Vec<String> {
 #[cfg(windows)]
 fn fully_listed(full_path: &Path) -> bool {
     placeholder_state(full_path).is_some_and(|state| {
-        (state.0 & CF_PLACEHOLDER_STATE_PLACEHOLDER.0) != 0
-            && (state.0 & CF_PLACEHOLDER_STATE_PARTIAL.0) == 0
+        (state.0 & CF_PLACEHOLDER_STATE_PLACEHOLDER.0) != 0 && (state.0 & CF_PLACEHOLDER_STATE_PARTIAL.0) == 0
     })
 }
 
@@ -2168,8 +2134,7 @@ fn mark_path_in_sync(full_path: &Path, rel_slash: &str, is_dir: bool) {
     if converted.is_err() {
         // Already a placeholder: mark it in sync.
         // SAFETY: handle is valid.
-        let _ =
-            unsafe { CfSetInSyncState(handle, CF_IN_SYNC_STATE_IN_SYNC, CF_SET_IN_SYNC_FLAG_NONE, None) };
+        let _ = unsafe { CfSetInSyncState(handle, CF_IN_SYNC_STATE_IN_SYNC, CF_SET_IN_SYNC_FLAG_NONE, None) };
     }
     // SAFETY: handle was opened with CreateFileW above.
     let _ = unsafe { CloseHandle(handle) };
