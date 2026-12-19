@@ -222,7 +222,6 @@ private fun homeNames(state: CoreState): Map<String, String> {
     state.localsendPeers.forEach { ids += it.id }
     return buildMap<String, String> { ids.forEach { id -> state.nameOf(id)?.let { put(id, it) } } }
 }
-}
 
 /**
  * The fast-changing parts of Home. Each is read only inside the card or banner that shows
