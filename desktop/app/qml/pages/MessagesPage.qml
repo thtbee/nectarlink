@@ -58,14 +58,14 @@ Item {
     }
 
     function commitRecipientInput() {
-        const q = toField.text.trim()
+        const q = chatHeader.toField.text.trim()
         if (q.length === 0)
             return false
         const match = !/\d/.test(q) && recipientMatches.length > 0 ? recipientMatches[0] : null
         const added = match ? addRecipient(match.number, match.name) : addRecipient(q, "")
         // Clear it once it is a chip; when the list is full, keep what was typed.
         if (added || hasRecipient(match ? match.number : q))
-            toField.text = ""
+            chatHeader.toField.text = ""
         return added
     }
 
@@ -76,7 +76,7 @@ Item {
             if (n.length > 0 && out.indexOf(n) < 0)
                 out.push(n)
         }
-        const q = toField.text.trim()
+        const q = chatHeader.toField.text.trim()
         if (q.length > 0) {
             if (!/\d/.test(q) && recipientMatches.length > 0) {
                 const n = recipientMatches[0].number
@@ -179,7 +179,7 @@ Item {
             t.title + " " + (t.lastSender || "")))
 
     // Contacts matching the "To" field when starting a new message.
-    readonly property string recipientQuery: toField.text.trim()
+    readonly property string recipientQuery: chatHeader.toField.text.trim()
     readonly property var recipientMatches: {
         if (!composing || recipientQuery.length === 0) return []
         const chosen = composeRecipients
@@ -192,7 +192,7 @@ Item {
                 const num = nums[j].number || ""
                 const label = nums[j].label || ""
                 // Don't show a suggestion if its number is already selected.
-                if (page.hasRecipient(num) || num === toField.text.trim()) continue
+                if (page.hasRecipient(num) || num === chatHeader.toField.text.trim()) continue
                 // Digits typed as "06 12" or "+33 6 12" find "+33 6 12 34 56 78".
                 const numDigits = num.replace(/\D/g, "")
                 const digitsMatch = queryDigits.length >= 3
@@ -261,7 +261,7 @@ Item {
         Messages.closeThread()
         composing = false
         composeRecipients = []
-        toField.text = ""
+        chatHeader.toField.text = ""
     }
 
     // ---- What can be done with conversations and messages ----
@@ -487,7 +487,7 @@ Item {
         if (Messages.composeTo.length > 0) {
             composing = true
             composeRecipients = []
-            toField.text = ""
+            chatHeader.toField.text = ""
             const parts = Messages.composeTo.split(/[,;]/).map(s => s.trim()).filter(s => s.length > 0)
             if (parts.length === 1)
                 addRecipient(parts[0], Messages.composeName)
@@ -500,8 +500,8 @@ Item {
             const unsent = Messages.draft(unsentKey)
             if (unsent.length > 0) {
                 Messages.saveDraft(unsentKey, "")
-                if (input.text.length === 0)
-                    input.text = unsent
+                if (composer.input.text.length === 0)
+                    composer.input.text = unsent
             }
             Qt.callLater(() => composer.focusText())
         } else if (Messages.thread.length > 0) {
@@ -519,9 +519,9 @@ Item {
                 || (Messages.thread.length === 0 && !composing))
             return
         const body = Messages.takeComposeBody()
-        if (input.text.trim().length === 0) {
-            input.text = body
-            input.cursorPosition = input.length
+        if (composer.input.text.trim().length === 0) {
+            composer.input.text = body
+            composer.input.cursorPosition = composer.input.length
         }
         Qt.callLater(() => composer.focusText())
     }
@@ -594,7 +594,7 @@ Item {
     Component.onDestruction: {
         Messages.setOnScreen(false)
         if (draftKey.length > 0)
-            Messages.saveDraft(draftKey, input.text)
+            Messages.saveDraft(draftKey, composer.input.text)
         Messages.closeThread()
     }
 
@@ -621,8 +621,8 @@ Item {
     }
     Shortcut {
         sequences: [StandardKey.SelectAll]
-        enabled: page.active && (threadSel.active || msgSel.active) && !input.activeFocus
-            && !search.activeFocus && !toField.activeFocus
+        enabled: page.active && (threadSel.active || msgSel.active) && !composer.input.activeFocus
+            && !search.activeFocus && !chatHeader.toField.activeFocus
         onActivated: {
             if (msgSel.active)
                 msgSel.selectAll(page.messageOrder)
@@ -642,7 +642,7 @@ Item {
     }
     Shortcut {
         sequences: [StandardKey.Paste]
-        enabled: page.active && (!!page.openThread || page.composing) && !composer.isChat && !composer.groupBlocked && !input.activeFocus
+        enabled: page.active && (!!page.openThread || page.composing) && !composer.isChat && !composer.groupBlocked && !composer.input.activeFocus
         onActivated: {
             if (Messages.pasteClipboardImage()) {
                 composer.focusText()
@@ -653,8 +653,8 @@ Item {
         Messages.closeThread()
         composing = true
         composeRecipients = []
-        toField.text = ""
-        toField.forceActiveFocus()
+        chatHeader.toField.text = ""
+        chatHeader.toField.forceActiveFocus()
     }
     onDeviceIdChanged: { dropPending(true); composing = false; composeRecipients = []; threadSel.clear(); msgSel.clear(); switchDraft(); load() }
 
@@ -667,9 +667,9 @@ Item {
         if (key === draftKey)
             return
         if (draftKey.length > 0)
-            Messages.saveDraft(draftKey, input.text)
+            Messages.saveDraft(draftKey, composer.input.text)
         draftKey = key
-        input.text = Messages.draft(key)
+        composer.input.text = Messages.draft(key)
     }
 
     // "14:05", "Yesterday", "Tue", or a date.
@@ -1086,6 +1086,8 @@ Item {
                 boundsBehavior: Flickable.StopAtBounds
                 model: archivedModel
                 delegate: ThreadRow {
+                    page: page
+                    threadSel: threadSel
                     required property string json
                     width: archivedList.width
                     thread: JSON.parse(json)
@@ -1121,6 +1123,8 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
             model: threadModel
             delegate: ThreadRow {
+                page: page
+                threadSel: threadSel
                 required property string json
                 width: threadList.width
                 thread: JSON.parse(json)
@@ -1201,8 +1205,12 @@ Item {
             text: qsTr("Select a conversation")
         }
 
-        Item {
+        MessagesChatHeader {
             id: chatHeader
+            page: page
+            msgSel: msgSel
+            composer: composer
+            property alias toField: toField
             visible: !!page.openThread || page.composing
             width: parent.width
             height: page.composing ? Math.max(64, composeHeaderRow.implicitHeight + 24) : 64
@@ -1510,8 +1518,10 @@ Item {
         }
 
         // Contact suggestions when typing a name or number in "To".
-        Rectangle {
+        MessagesContactSuggestions {
             id: contactSuggestions
+            page: page
+            chatHeader: chatHeader
             z: 2
             anchors.top: chatHeader.bottom
             anchors.left: parent.left
@@ -1543,8 +1553,8 @@ Item {
                         Accessible.onPressAction: choose()
                         function choose() {
                             page.addRecipient(modelData.number, modelData.name)
-                            toField.text = ""
-                            toField.forceActiveFocus()
+                            chatHeader.toField.text = ""
+                            chatHeader.toField.forceActiveFocus()
                         }
                         Keys.onPressed: (event) => {
                             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
@@ -1669,6 +1679,9 @@ Item {
                 function onLoadingOlderChanged() { Qt.callLater(messageList.fill) }
             }
             delegate: Bubble {
+                page: page
+                msgSel: msgSel
+                msgImagePreviewSheet: msgImagePreviewSheet
                 required property string json
                 width: messageList.width
                 message: JSON.parse(json)
@@ -1750,8 +1763,14 @@ Item {
         }
 
         // Writing a text or inline chat reply.
-        Rectangle {
+        MessagesComposer {
             id: composer
+            page: page
+            chatHeader: chatHeader
+            messageList: messageList
+            attachmentBar: attachmentBar
+            property alias input: input
+            property alias attachButton: attachButton
             visible: !!page.openThread || page.composing
             readonly property bool isChat: Messages.currentIsChat && !page.composing
             readonly property bool groupSms: !isChat && !!page.openThread && page.openThread.group
@@ -1767,7 +1786,7 @@ Item {
                 && !attachmentBlocked
                 && (isChat ? Messages.currentCanReply : page.ready)
                 && (input.text.trim().length > 0 || validAttachment)
-                && (!page.composing || page.composeRecipients.length > 0 || toField.text.trim().length > 0)
+                && (!page.composing || page.composeRecipients.length > 0 || chatHeader.toField.text.trim().length > 0)
                 && (!page.composing || page.allComposeNumbers().length <= page.recipientLimit)
             function focusText() { input.forceActiveFocus() }
             function send() {
@@ -1787,7 +1806,7 @@ Item {
                 Messages.saveDraft(page.draftKey, "")
                 page.composing = false
                 page.composeRecipients = []
-                toField.text = ""
+                chatHeader.toField.text = ""
             }
             anchors.left: parent.left
             anchors.right: parent.right
@@ -1941,7 +1960,7 @@ Item {
     }
 
     // A conversation in the list.
-    component ThreadRow: Item {
+    component ThreadRow: MessagesThreadRow {
         id: row
         property var thread
         readonly property bool selected: thread.id === Messages.thread
@@ -2161,7 +2180,7 @@ Item {
     }
 
     // A message: right-aligned when sent from the phone.
-    component Bubble: Item {
+    component Bubble: MessagesBubble {
         id: bubble
         property var message
         // The message before it (the page adds what is needed of it to each row).
@@ -2495,8 +2514,9 @@ Item {
     }
 
     // Inline lightbox preview for MMS image attachments.
-    Sheet {
+    MessagesImagePreviewSheet {
         id: msgImagePreviewSheet
+        saveImageDialog: saveImageDialog
         objectName: "imageSheet"
         property string imageUrl: ""
         cardWidth: 680
@@ -2594,12 +2614,16 @@ Item {
     }
 
     // Where to attach from, above the attach button.
-    Item {
+    MessagesAttachMenu {
         id: attachMenu
+        page: page
+        composer: composer
+        imageFileDialog: imageFileDialog
+        phonePicker: phonePicker
         anchors.fill: parent
         z: 60
         visible: page.attachMenuOpen
-        readonly property point origin: page.attachMenuOpen ? attachButton.mapToItem(page, 0, 0) : Qt.point(0, 0)
+        readonly property point origin: page.attachMenuOpen ? composer.attachButton.mapToItem(page, 0, 0) : Qt.point(0, 0)
         onVisibleChanged: if (visible) attachCard.forceActiveFocus(Qt.PopupFocusReason)
 
         Shortcut {
@@ -2615,7 +2639,7 @@ Item {
         Rectangle {
             id: attachCard
             // From the button's left edge, or its right one in a right-to-left language.
-            x: Math.max(8, Math.min(LayoutMirroring.enabled ? attachMenu.origin.x + attachButton.width - width : attachMenu.origin.x,
+            x: Math.max(8, Math.min(LayoutMirroring.enabled ? attachMenu.origin.x + composer.attachButton.width - width : attachMenu.origin.x,
                 page.width - width - 8))
             y: attachMenu.origin.y - height - 6
             width: 220
@@ -2695,8 +2719,9 @@ Item {
 
     // Deleting asks first, and says what it does: on this PC only, or (asked each time, when the
     // phone can) on the phone too, which can't be undone.
-    Sheet {
+    MessagesDeleteSheet {
         id: deleteSheet
+        page: page
         objectName: "deleteSheet"
         cardWidth: 420
         readonly property int count: page.pendingDelete.ids.length
