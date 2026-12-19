@@ -2341,6 +2341,65 @@ async fn a_request_the_peer_ran_fails_and_is_not_sent_again_when_its_answer_is_l
     assert_eq!(rings_started(&phone), 1, "the ring wasn't sent again");
 }
 
+/// A device shutting down takes no new session. The other one dials again
+/// the moment their session ends (at once when something woke it, such as a
+/// sighting or a network change), and a device that let that session in
+/// would show online for a moment after it went offline.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_device_shutting_down_takes_no_new_session() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let phone_addrs = phone.node.direct_addrs().await;
+
+    let mut hold = phone.node.hold_at("shutdown.sessions_closed");
+    let shutdown = tokio::spawn({
+        let node = phone.node.clone();
+        async move { node.shutdown().await }
+    });
+    with_timeout("the phone to close its sessions", hold.reached()).await;
+    // What the phone said before: the PC dials again only after it hears the
+    // session end, and not before its backoff.
+    while phone.events.try_recv().is_ok() {}
+    wait_for(&mut pc, "the phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    pc.node.add_known_addrs(phone_id, &phone_addrs);
+    // No event marks a refused dial. The PC dials within its 1 s backoff, or
+    // at once for the wake above, so this window sees any session let in.
+    // Each session a node registers says the peer's power level first; the
+    // "online" after it is left out when the session already closed, and
+    // the PC may find it closed before registering it at all, but the phone
+    // registers every one it lets in. Ones that come and go at once can
+    // overrun an event stream: a lag counts as having seen them.
+    let pc_id = pc.node.device_id();
+    let quiet_until = tokio::time::Instant::now() + Duration::from_secs(3);
+    loop {
+        let (seen, on) = tokio::select! {
+            seen = pc.events.recv() => (seen, phone_id),
+            seen = phone.events.recv() => (seen, pc_id),
+            _ = tokio::time::sleep_until(quiet_until) => break,
+        };
+        match seen {
+            Ok(
+                NodeEvent::LinkChanged { device, link: LinkState::Online { .. } }
+                | NodeEvent::PeerPowerChanged { device, .. },
+            ) if device == on => panic!("a new session after the phone began shutting down"),
+            Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
+                panic!("{n} events lagged: the devices kept connecting as the phone shut down")
+            }
+            Err(e) => panic!("event stream ended: {e}"),
+            Ok(_) => {}
+        }
+    }
+
+    hold.release();
+    with_timeout("the phone's shutdown", shutdown).await.unwrap();
+}
+
 /// USB only is a switch on the phone: its open LAN session closes, the PC's
 /// dials are refused and never show it online, and turning it off lets the
 /// PC reconnect.
