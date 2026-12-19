@@ -29,16 +29,8 @@ fn a_phone_port_backs_off_while_adb_wont_forward() {
         })
         .collect();
     assert_eq!(waits, [4, 8, 16, 16, 16, 16], "the usual port, with no adb server");
-    assert_eq!(
-        next_port_delay(wait, false, true, false),
-        ADB_RETRY_DELAY,
-        "forwarded again: back to 2 s"
-    );
-    assert_eq!(
-        next_port_delay(ADB_RETRY_DELAY, false, true, false),
-        ADB_RETRY_DELAY,
-        "nobody listening yet"
-    );
+    assert_eq!(next_port_delay(wait, false, true, false), ADB_RETRY_DELAY, "forwarded again: back to 2 s");
+    assert_eq!(next_port_delay(ADB_RETRY_DELAY, false, true, false), ADB_RETRY_DELAY, "nobody listening yet");
     assert_eq!(next_port_delay(Duration::from_secs(16), false, false, true), SPARE_PORT_MAX_DELAY);
     assert_eq!(next_port_delay(Duration::from_secs(16), false, false, false), SPARE_PORT_MAX_DELAY);
     assert_eq!(next_port_delay(Duration::from_secs(16), true, false, false), ADB_RETRY_DELAY);
@@ -141,8 +133,7 @@ fn wakes_nothing_answers_slow_down_until_it_answers() {
 fn waking_names_the_apps_own_protected_components_and_reads_am_errors() {
     let process = Wake::Process.command();
     assert!(
-        process
-            .starts_with("am broadcast -n app.nectarlink/app.nectarlink.android.service.UsbWakeReceiver")
+        process.starts_with("am broadcast -n app.nectarlink/app.nectarlink.android.service.UsbWakeReceiver")
     );
     assert!(Wake::Service.command().starts_with("am start-foreground-service -n app.nectarlink/"));
     assert!(Wake::Service.command().contains("--ez app.nectarlink.extra.FOREGROUND_START true"));
@@ -257,8 +248,7 @@ fn only_a_few_nonces_are_kept() {
 fn only_a_nonce_shaped_string_is_one() {
     let nonces = UsbNonces::default();
     let t0 = Instant::now();
-    for bad in
-        ["", "0011", "+0112233445566778899aabbccddeeff", "00112233445566778899aabbccddeefg", "\u{e9}"]
+    for bad in ["", "0011", "+0112233445566778899aabbccddeeff", "00112233445566778899aabbccddeefg", "\u{e9}"]
     {
         assert!(!nonces.allow(PC, bad, t0), "{bad:?}");
         assert!(!nonces.take(&PC, bad, t0), "{bad:?}");
@@ -387,8 +377,7 @@ fn android_users_read_from_pm() {
 fn prove(answers: &[(&str, &str)]) -> (TunnelProof, Vec<String>) {
     let mut asked = Vec::new();
     let shell = |command: String| {
-        let out =
-            answers.iter().find(|(cmd, _)| command.starts_with(cmd)).map(|(_, out)| (*out).to_owned());
+        let out = answers.iter().find(|(cmd, _)| command.starts_with(cmd)).map(|(_, out)| (*out).to_owned());
         asked.push(command);
         std::future::ready(out)
     };
@@ -491,10 +480,7 @@ fn a_listener_with_no_answer_is_asked_about_again_a_few_times() {
     assert_eq!(pass, TunnelPass::Refused(PHONE), "then it runs without pairing");
     // Answering as another device is final at once; vouching starts the count again.
     let mut unanswered = 0;
-    assert_eq!(
-        pass_after(TunnelProof::Refused, nonce(), PHONE, &mut unanswered),
-        TunnelPass::Refused(PHONE)
-    );
+    assert_eq!(pass_after(TunnelProof::Refused, nonce(), PHONE, &mut unanswered), TunnelPass::Refused(PHONE));
     let mut unanswered = MAX_UNANSWERED_PROBES - 1;
     assert_eq!(
         pass_after(TunnelProof::Vouched, nonce(), PHONE, &mut unanswered),

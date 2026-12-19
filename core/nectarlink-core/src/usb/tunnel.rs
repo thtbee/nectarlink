@@ -20,7 +20,12 @@ pub(super) enum TunnelProof {
 /// owns the provider, then the default user, then each other user, until one is `phone`.
 /// Only a phone whose app adb shows without the provider, at a version from before it,
 /// counts as an older app; nothing else vouches for a listener.
-pub(super) async fn prove_tunnel<F, Fut>(mut shell: F, pc: &DeviceId, nonce: &str, phone: &DeviceId) -> TunnelProof
+pub(super) async fn prove_tunnel<F, Fut>(
+    mut shell: F,
+    pc: &DeviceId,
+    nonce: &str,
+    phone: &DeviceId,
+) -> TunnelProof
 where
     F: FnMut(String) -> Fut,
     Fut: std::future::Future<Output = Option<String>>,
@@ -316,7 +321,11 @@ pub(crate) async fn connect_usb_tunnel(
     Ok(phone_id)
 }
 
-pub(super) async fn wait_retry_or_poke(cancel: &CancellationToken, poke: &tokio::sync::Notify, delay: Duration) -> bool {
+pub(super) async fn wait_retry_or_poke(
+    cancel: &CancellationToken,
+    poke: &tokio::sync::Notify,
+    delay: Duration,
+) -> bool {
     tokio::select! {
         _ = cancel.cancelled() => false,
         _ = poke.notified() => true,
