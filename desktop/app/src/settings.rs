@@ -770,7 +770,7 @@ pub enum ClipboardPolicy {
 /// Held while settings are written, and while they're read for a change.
 static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-/// The settings this process runs with.
+/// The settings this process runs with, and the ones saved on disk.
 ///
 /// `runtime` holds the value each part of the app reads through this
 /// module's functions (the tray's clicks, the clipboard lists, the window's
@@ -778,20 +778,91 @@ static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 /// did when it had a static of its own: saving the file never changes it, as
 /// some of them are only taken up at the next start (USB debugging). Fields
 /// without such a function aren't kept up to date here and are never read.
+///
+/// `saved` is the settings file in `dir` as this process last read or wrote
+/// it: read once, by the first reader at startup (see [`saved`]), and
+/// replaced by every save to `dir` that goes through this module.
 struct SettingsStore {
     runtime: std::sync::RwLock<Settings>,
     /// Moves whenever either clipboard exclusion list changes.
     clipboard_excluded_gen: std::sync::atomic::AtomicU64,
+    /// The data folder `saved` comes from, set by the first read.
+    dir: std::sync::OnceLock<PathBuf>,
+    saved: std::sync::RwLock<Option<std::sync::Arc<Settings>>>,
+    /// How many times `saved` was read from disk: once.
+    startup_reads: std::sync::atomic::AtomicU32,
 }
 
 impl SettingsStore {
-    /// Every runtime value at its default, as before anything is applied.
+    /// Every runtime value at its default, as before anything is applied,
+    /// and nothing read yet.
     fn new() -> Self {
         SettingsStore {
             runtime: std::sync::RwLock::new(Settings::default()),
             clipboard_excluded_gen: std::sync::atomic::AtomicU64::new(0),
+            dir: std::sync::OnceLock::new(),
+            saved: std::sync::RwLock::new(None),
+            startup_reads: std::sync::atomic::AtomicU32::new(0),
         }
     }
+
+    /// Whether `dir` is the data folder this store keeps the saved settings of.
+    fn keeps(&self, dir: &Path) -> bool {
+        self.dir.get().is_some_and(|kept| kept == dir)
+    }
+
+    /// The saved settings, when `dir` is the folder this store keeps.
+    fn saved_in(&self, dir: &Path) -> Option<std::sync::Arc<Settings>> {
+        if !self.keeps(dir) {
+            return None;
+        }
+        self.saved.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// See [`saved`].
+    fn saved(&self, dir: &Path) -> std::sync::Arc<Settings> {
+        if let Some(saved) = self.saved_in(dir) {
+            return saved;
+        }
+        // Under the save lock, so a save can't land between the read and
+        // keeping it: it's in what's read, or it comes after and replaces it.
+        let _guard = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(saved) = self.saved_in(dir) {
+            return saved;
+        }
+        let loaded = std::sync::Arc::new(Settings::load(dir));
+        if self.dir.get().is_none() {
+            self.startup_reads.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            *self.saved.write().unwrap_or_else(|e| e.into_inner()) = Some(loaded.clone());
+            // Set last: a reader that sees the folder finds the settings.
+            let _ = self.dir.set(dir.to_path_buf());
+        }
+        loaded
+    }
+
+    /// Keeps `settings` as what's saved in `dir`, after they were written
+    /// there (or found there unchanged). Called under the save lock.
+    fn note_saved(&self, dir: &Path, settings: &Settings) {
+        if self.keeps(dir) {
+            *self.saved.write().unwrap_or_else(|e| e.into_inner()) =
+                Some(std::sync::Arc::new(settings.clone()));
+        }
+    }
+}
+
+/// The settings saved in `dir`, shared by everything that reads them at
+/// startup: logging, the privacy cleanup before the core starts, the core's
+/// configuration, the runtime values and the Settings page. The file is
+/// read the first time they're asked for; after that this is what this
+/// process last read or wrote there, with every save through this module
+/// in it. A change made to the file by hand meanwhile is picked up by the
+/// next [`Settings::update`], which reads the file, and by
+/// [`Settings::load`], which always does.
+///
+/// Must not be called while a change is being saved (from inside an
+/// update's closure): it takes the save lock.
+pub fn saved(dir: &Path) -> std::sync::Arc<Settings> {
+    with_store(|store| store.saved(dir))
 }
 
 /// The app's settings store.
@@ -3163,7 +3234,9 @@ impl Settings {
     /// Saves atomically: a crash mid-write never leaves a half-written file.
     pub fn save(&self, dir: &Path) -> std::io::Result<()> {
         let _guard = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        self.save_locked(dir)
+        self.save_locked(dir)?;
+        with_store(|store| store.note_saved(dir, self));
+        Ok(())
     }
 
     /// Changes what's saved on disk, read and written under the save lock, so
@@ -3174,10 +3247,11 @@ impl Settings {
         let mut settings = Settings::load(dir);
         let before = settings.clone();
         change(&mut settings);
-        if settings == before {
-            return Ok(());
+        if settings != before {
+            settings.save_locked(dir)?;
         }
-        settings.save_locked(dir)
+        with_store(|store| store.note_saved(dir, &settings));
+        Ok(())
     }
 
     fn save_locked(&self, dir: &Path) -> std::io::Result<()> {
@@ -6040,5 +6114,65 @@ mod tests {
             assert_eq!(pinned_apps(&format!("phone{t}")).len(), MAX_PINNED_APPS);
             assert_eq!(nickname_for(&format!("phone{t}")), Some(format!("Phone {t}")));
         }
+    }
+
+    fn startup_reads() -> u32 {
+        with_store(|store| store.startup_reads.load(std::sync::atomic::Ordering::Relaxed))
+    }
+
+    #[test]
+    fn the_settings_file_is_read_once_for_every_startup_reader() {
+        let _store = ScopedStore::new();
+        let dir = tempfile::tempdir().unwrap();
+        Settings { amoled: true, ..Settings::default() }.save(dir.path()).unwrap();
+        // Logging, the privacy cleanup, the runtime values, the core's
+        // configuration and the Settings page, from threads at once.
+        let store = SCOPED_STORE.with(|scoped| scoped.borrow().clone()).unwrap();
+        let reads: Vec<std::sync::Arc<Settings>> = std::thread::scope(|scope| {
+            let readers: Vec<_> = (0..5)
+                .map(|_| {
+                    let store = store.clone();
+                    let dir = dir.path();
+                    scope.spawn(move || store.saved(dir))
+                })
+                .collect();
+            readers.into_iter().map(|r| r.join().unwrap()).collect()
+        });
+        assert!(reads.iter().all(|r| std::sync::Arc::ptr_eq(r, &reads[0])));
+        assert!(reads[0].amoled);
+        assert!(std::sync::Arc::ptr_eq(&saved(dir.path()), &reads[0]));
+        assert_eq!(startup_reads(), 1);
+
+        // Every save through this module is in it, without another read.
+        Settings::update(dir.path(), |s| s.comb_motion = false).unwrap();
+        let after = saved(dir.path());
+        assert!(after.amoled && !after.comb_motion);
+        assert_eq!(*after, Settings::load(dir.path()));
+        Settings { theme: Theme::Graphite, ..(*after).clone() }.save(dir.path()).unwrap();
+        assert_eq!(saved(dir.path()).theme, Theme::Graphite);
+        assert_eq!(startup_reads(), 1);
+
+        // A change by hand is in the next update, which reads the file.
+        fs::write(Settings::path(dir.path()), r#"{ "amoled": false, "combMotion": false }"#).unwrap();
+        assert!(saved(dir.path()).amoled, "the file isn't read again by itself");
+        Settings::update(dir.path(), |s| s.backdrop = false).unwrap();
+        let after = saved(dir.path());
+        assert!(!after.amoled && !after.backdrop && !after.comb_motion);
+        assert_eq!(startup_reads(), 1);
+
+        // An update that changes nothing still takes in what it read.
+        fs::write(Settings::path(dir.path()), r#"{ "enterSends": true }"#).unwrap();
+        Settings::update(dir.path(), |_| {}).unwrap();
+        assert!(saved(dir.path()).enter_sends);
+
+        // Another folder is read each time and leaves this one alone.
+        let other = tempfile::tempdir().unwrap();
+        Settings { sync_passwords: true, ..Settings::default() }.save(other.path()).unwrap();
+        assert!(saved(other.path()).sync_passwords);
+        Settings::update(other.path(), |s| s.sync_passwords = false).unwrap();
+        assert!(!saved(other.path()).sync_passwords);
+        assert!(!saved(dir.path()).sync_passwords);
+        assert!(saved(dir.path()).enter_sends);
+        assert_eq!(startup_reads(), 1);
     }
 }

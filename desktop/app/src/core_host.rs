@@ -493,7 +493,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     crate::platform::video_probe::load_cached(&data_dir);
     let wake = crate::platform::wol::query_wake_status();
     let config = || {
-        let settings = crate::settings::Settings::load(&data_dir);
+        let settings = crate::settings::saved(&data_dir);
         // The core can start before the settings are applied: its name is read here.
         crate::settings::set_own_name(settings.own_name.clone());
         crate::settings::set_received_folder(settings.received_folder.clone());
@@ -504,7 +504,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         config.away_mode = settings.away_mode;
         #[cfg(target_os = "linux")]
         {
-            config.network_interface = Some(settings.network_interface);
+            config.network_interface = Some(settings.network_interface.clone());
         }
         // This PC's own players, for phones (crate::win::media_sessions).
         config.capabilities = compute_capabilities(None);
