@@ -15,6 +15,27 @@ ModalLayer {
     function open() { opened = true }
     function close() { opened = false }
 
+    // A page with an open sheet isn't unloaded (PageHost): the nearest
+    // ancestor with `openSheets` counts the sheets open in it.
+    property Item _holder: null
+    function _hold(on) {
+        if (on && !_holder) {
+            for (let p = parent; p; p = p.parent) {
+                if (p.openSheets !== undefined) {
+                    _holder = p
+                    p.openSheets += 1
+                    break
+                }
+            }
+        } else if (!on && _holder) {
+            _holder.openSheets -= 1
+            _holder = null
+        }
+    }
+    onOpenedChanged: _hold(opened)
+    Component.onCompleted: if (opened) _hold(true)
+    Component.onDestruction: _hold(false)
+
     Accessible.role: Accessible.Dialog
     Accessible.focusable: topmost
     Accessible.focused: topmost && activeFocus

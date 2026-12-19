@@ -202,6 +202,17 @@ Item {
             Mirror.loadApps(deviceId)
     }
     onActiveChanged: if (active) { loadIfNeeded(); search.forceActiveFocus() }
+
+    // Unloaded a while after it's left (PageHost): the search, "All apps"
+    // and the scroll come back for the same phone.
+    readonly property var scrollViews: [grid, allList]
+    function saveState() { return { device: deviceId, search: search.text, showAll: showAll } }
+    function restoreState(state) {
+        if (state.device !== deviceId)
+            return
+        search.text = state.search
+        showAll = state.showAll
+    }
     onDeviceIdChanged: { search.text = ""; showAll = false; loadIfNeeded() }
     // The full list loads when System apps turns on, and again on Refresh.
     onListingAllChanged: if (listingAll && active) Mirror.loadAllApps(deviceId)

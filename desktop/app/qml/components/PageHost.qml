@@ -3,16 +3,25 @@ import QtQuick
 import QtQuick.Window
 import app.nectarlink
 
-// The main window's pages, kept alive while the window is open.
+// The main window's pages.
 //
-// A page is built the first time it's shown and then kept, so going back to
-// it is instant and it keeps its scroll and what was typed. Only the current
-// page is `active` (pages pause their timers, previews and watchers on it);
-// the others are hidden. Switching crossfades the two pages, the new one
-// rising a few pixels, and the movement starts on the first frame the new
-// page is on screen, so building it never eats the animation. The window is
-// destroyed when it closes to the tray, and its pages with it, so the tray's
-// memory is unchanged.
+// A page is built the first time it's shown. Once left, it's kept for
+// `unloadDelay` ms, so going straight back to it is instant, and then
+// unloaded to give its memory back; pages in `keep` stay while the window is
+// open. An unloaded page comes back where it was: the host keeps the scroll
+// of its `scrollViews`, and what its saveState() returns goes to its
+// restoreState() once it's built again (after pageLoaded, so the window's
+// wiring comes first; restoreState() returning false leaves the scroll as
+// it is). A page with a sheet open, or whose keepLoaded() says it holds work
+// that can't come back that way (a conversation open, an edit, a selection),
+// stays and is asked again later.
+//
+// Only the current page is `active` (pages pause their timers, previews and
+// watchers on it); the others are hidden. Switching crossfades the two
+// pages, the new one rising a few pixels, and the movement starts on the
+// first frame the new page is on screen, so building it never eats the
+// animation. The window is destroyed when it closes to the tray, and its
+// pages with it, so the tray's memory is unchanged.
 //
 // A page that isn't built yet is built one frame after it's asked for: the
 // click shows (the rail moves) before the page's work starts, and the old
@@ -30,6 +39,10 @@ Item {
     // so their first visit is instant too.
     property var preload: []
     property int preloadDelay: 1500
+    // Pages that are never unloaded, by key.
+    property var keep: []
+    // How long a page that was left stays loaded (ms); 0 keeps every page.
+    property int unloadDelay: 3000
     property bool reduceMotion: Theme.reduceMotion
     // How far the new page rises as it fades in.
     property real enterShift: 8
@@ -40,6 +53,8 @@ Item {
     readonly property Item currentItem: _currentItem
     // A page was built (on a visit or a preload); it isn't active yet.
     signal pageLoaded(string key, Item item)
+    // A page that was left was unloaded.
+    signal pageUnloaded(string key)
 
     function itemFor(key) {
         const slot = _slotFor(key)
@@ -54,6 +69,12 @@ Item {
     property var _enterQueued: []
     property var _slots: []
     property bool _preloadDone: false
+    // What unloaded pages had (scroll and their own state), by key.
+    property var _saved: ({})
+    // Keys shown at least once: a preload never builds them again.
+    property var _shown: ({})
+    // Scroll positions still to be put back: { view, y, tries }.
+    property var _scrollRestores: []
     readonly property bool _waitingForFrame: _buildQueued !== null || _enterQueued.length > 0
     readonly property bool _windowShown: Window.window !== null && Window.window.visible
         && Window.window.visibility !== Window.Minimized && Window.window.visibility !== Window.Hidden
@@ -69,6 +90,10 @@ Item {
             preloadTimer.stop()
             _shownSlot = null
             _currentItem = null
+            _saved = {}
+            _shown = {}
+            _scrollRestores = []
+            scrollRestoreTimer.stop()
             const dropped = _slots
             _slots = []
             for (const slot of dropped) {
@@ -104,6 +129,8 @@ Item {
             return
         const previous = _shownSlot
         _shownSlot = slot
+        slot.shown = true
+        _shown[slot.key] = true
         _currentItem = slot.status === Loader.Ready ? slot.item : null
         if (_buildQueued !== null && _buildQueued !== slot)
             _buildQueued = null
@@ -133,6 +160,7 @@ Item {
             slot.item.visible = Qt.binding(() => slot.isCurrent || slot.leaving)
             if ("active" in slot.item)
                 slot.item.active = Qt.binding(() => slot.isCurrent)
+            _restore(slot.key, slot.item)
         }
         if (slot === _shownSlot) {
             _currentItem = slot.status === Loader.Ready ? slot.item : null
@@ -202,6 +230,87 @@ Item {
         }
     }
 
+    // ---- Unloading pages that were left ----
+    // Called by a slot's timer while it isn't shown.
+    function _unload(slot) {
+        if (!live || slot.isCurrent || slot === _shownSlot || slot.status !== Loader.Ready)
+            return
+        // Still fading out, or about to be built or shown: next time.
+        if (slot.leaving || _buildQueued === slot || _enterQueued.indexOf(slot) >= 0)
+            return
+        const item = slot.item
+        if (slot.openSheets > 0 || (typeof item.keepLoaded === "function" && item.keepLoaded()))
+            return
+        const views = Array.isArray(item.scrollViews) ? item.scrollViews : []
+        const saved = { scroll: views.map(view => view ? view.contentY - view.originY : 0) }
+        if (typeof item.saveState === "function")
+            saved.page = item.saveState()
+        _saved[slot.key] = saved
+        _slots = _slots.filter(s => s !== slot)
+        _scrollRestores = _scrollRestores.filter(r => views.indexOf(r.view) < 0)
+        slot.destroy()
+        host.pageUnloaded(slot.key)
+        // The page's script objects go with the next collection.
+        collectTimer.restart()
+    }
+
+    // A page built again after it was unloaded: give it back what it had.
+    function _restore(key, item) {
+        const saved = _saved[key]
+        if (!saved)
+            return
+        delete _saved[key]
+        if (saved.page !== undefined && typeof item.restoreState === "function"
+                && item.restoreState(saved.page) === false)
+            return
+        const views = Array.isArray(item.scrollViews) ? item.scrollViews : []
+        let added = false
+        for (let i = 0; i < views.length && i < saved.scroll.length; i++) {
+            if (views[i] && saved.scroll[i] > 0) {
+                _scrollRestores = _scrollRestores.concat([{ view: views[i], y: saved.scroll[i], tries: 0 }])
+                added = true
+            }
+        }
+        if (added) {
+            _applyScrollRestores()
+            if (_scrollRestores.length > 0)
+                scrollRestoreTimer.start()
+        }
+    }
+
+    // A view's content can arrive over several frames (sections built in the
+    // background, delegates sized as they're made), so each scroll is put back
+    // until it fits, for at most a second, and left alone once the user
+    // scrolls.
+    function _applyScrollRestores() {
+        const left = []
+        for (const r of _scrollRestores) {
+            const view = r.view
+            if (!view || view.moving || view.dragging || r.tries >= 20)
+                continue
+            const max = Math.max(0, view.contentHeight - view.height)
+            const y = Math.min(r.y, max)
+            view.contentY = view.originY + y
+            r.tries += 1
+            if (y < r.y - 0.5)
+                left.push(r)
+        }
+        _scrollRestores = left
+        if (left.length === 0)
+            scrollRestoreTimer.stop()
+    }
+    Timer {
+        id: scrollRestoreTimer
+        interval: 50
+        repeat: true
+        onTriggered: host._applyScrollRestores()
+    }
+    Timer {
+        id: collectTimer
+        interval: 250
+        onTriggered: gc()
+    }
+
     // ---- Idle preload ----
     on_WindowShownChanged: {
         if (_windowShown)
@@ -221,6 +330,9 @@ Item {
             return
         }
         for (const key of preload) {
+            // Visited already: built when it's asked for again.
+            if (_shown[key] === true)
+                continue
             const slot = _ensureSlot(key)
             if (slot && slot.status === Loader.Null) {
                 slot.preload()
@@ -246,6 +358,10 @@ Item {
             property bool leaving: false
             property bool preloading: false
             property real shift: 0
+            // Shown at least once: only those are unloaded once left.
+            property bool shown: false
+            // Sheets open in the page (Sheet counts itself): it stays.
+            property int openSheets: 0
 
             width: host.width
             height: host.height
@@ -255,6 +371,16 @@ Item {
             // the user catches up with) finishes at once.
             asynchronous: !isCurrent
             transform: Translate { y: slot.shift }
+
+            // Unloads the page once it has been out of view for a while, and
+            // asks again every `unloadDelay` while the page wants to stay.
+            Timer {
+                interval: Math.max(1, host.unloadDelay)
+                repeat: true
+                running: host.live && host.unloadDelay > 0 && slot.shown && !slot.isCurrent
+                         && slot.status === Loader.Ready && host.keep.indexOf(slot.key) < 0
+                onTriggered: host._unload(slot)
+            }
 
             function build() {
                 if (status === Loader.Null)

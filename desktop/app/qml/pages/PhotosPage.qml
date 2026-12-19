@@ -514,6 +514,14 @@ Item {
         load()
     }
 
+    // Unloaded a while after it's left (PageHost): the gallery stays with
+    // Photos and the host puts the scroll back. A selection, the viewer or a
+    // move or delete being set up keeps the page.
+    readonly property var scrollViews: [grid, albumsFlick]
+    function keepLoaded() {
+        return selectMode || selectedCount > 0 || viewerIndex >= 0 || banding || actionDialogOpen
+    }
+
     visible: active
 
     // Disarm a pending delete prompt if the user presses another key.

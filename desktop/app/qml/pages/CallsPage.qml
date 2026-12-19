@@ -150,6 +150,23 @@ Item {
         load()
     }
 
+    // Unloaded a while after it's left (PageHost): the tab, the typed number
+    // (unless a new one was asked for), the lists' scroll and, for the same
+    // phone, the search and the contact picked come back.
+    readonly property var scrollViews: [recentList, contactList]
+    function saveState() {
+        return { device: deviceId, tab: tab, dial: dialInput.text, search: search.text, contact: selectedContact }
+    }
+    function restoreState(state) {
+        tab = state.tab
+        if (dialInput.text.length === 0)
+            dialInput.text = state.dial
+        if (state.device !== deviceId)
+            return
+        search.text = state.search
+        selectedContact = state.contact
+    }
+
     visible: active
 
     Shortcut {

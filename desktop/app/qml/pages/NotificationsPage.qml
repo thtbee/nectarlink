@@ -122,6 +122,20 @@ Item {
         value: page.searchQuery
     }
 
+    // Unloaded a while after it's left (PageHost): the list's scroll and the
+    // search come back. A reply being written keeps the page.
+    readonly property var scrollViews: [pageFlick]
+    function saveState() { return { search: searchInput.text } }
+    function restoreState(state) { searchInput.text = state.search }
+    function keepLoaded() {
+        for (let i = 0; i < listRepeater.count; i++) {
+            const row = listRepeater.itemAt(i)
+            if (row && row.replying)
+                return true
+        }
+        return false
+    }
+
     Shortcut {
         sequences: [StandardKey.Find]
         enabled: page.active && searchBox.visible

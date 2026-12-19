@@ -352,6 +352,7 @@ Item {
     function openTarget(target) {
         const parts = String(target || "").split(":")
         if (parts[0] !== "settings" || parts.length < 2) return
+        targetOpened = true
         // settings:quit points at Quit NectarLink, not at a section.
         if (parts[1] === "quit") {
             Qt.callLater(page.focusQuit)
@@ -618,6 +619,23 @@ Item {
         if (onePage)
             folds.open.forEach((id) => markSeen(id))
         leaveSection()
+    }
+
+    // Unloaded a while after it's left (PageHost): the section, the folds,
+    // the search and the scroll come back, unless a link has already opened
+    // a place in it as it was built.
+    property bool targetOpened: false
+    readonly property var scrollViews: [contentFlickable]
+    function saveState() { return { section: currentSection, open: folds.open.slice(), search: searchInput.text } }
+    function restoreState(state) {
+        if (targetOpened)
+            return false
+        folds.open = state.open
+        // Coming back isn't moving on from the section shown while building.
+        visitedSection = ""
+        currentSection = state.section
+        searchInput.text = state.search
+        return true
     }
 
     Connections {

@@ -58,6 +58,16 @@ Item {
         ChatModel.device = ""
     }
 
+    // Unloaded a while after it's left (PageHost): what was typed comes back
+    // for the same device, and the list opens at the latest note. A note
+    // being changed or a picture open keeps the page.
+    function keepLoaded() { return editingId.length > 0 || pictureViewer.opened }
+    function saveState() { return { device: deviceId, draft: input.text } }
+    function restoreState(state) {
+        if (state.device === deviceId && input.text.length === 0)
+            input.text = state.draft
+    }
+
     Connections {
         target: ChatModel
         // Not sent: back in the box, unless something else was typed since.

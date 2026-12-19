@@ -3,11 +3,12 @@ import QtQuick
 import QtTest
 import app.nectarlink
 
-// The main window's pages are kept alive while it's open: going back to a
-// page finds the same page, only the shown one is active, the switch
-// crossfades (opacity and a small rise, no scale), a page not built yet is
-// built a frame after the click while the old one stays on screen, and
-// Settings and Home can be built ahead in idle time.
+// The main window's pages: going back to a page soon finds the same page,
+// only the shown one is active, the switch crossfades (opacity and a small
+// rise, no scale), a page not built yet is built a frame after the click
+// while the old one stays on screen, and Settings and Home can be built
+// ahead in idle time. A page left for a while is unloaded, unless it's kept
+// or busy, and comes back with its scroll and state.
 Item {
     id: root
     width: 640
@@ -21,7 +22,9 @@ Item {
         preloadDelay: 60000
         sourceFor: key => Qt.resolvedUrl("pagehost/StubPage.qml")
         property var loadedKeys: []
+        property var unloadedKeys: []
         onPageLoaded: (key, item) => loadedKeys = loadedKeys.concat([key])
+        onPageUnloaded: (key) => unloadedKeys = unloadedKeys.concat([key])
     }
 
     TestCase {
@@ -32,10 +35,13 @@ Item {
             AppController.reduceMotion = false
             host.preload = []
             host.preloadDelay = 60000
+            host.keep = []
+            host.unloadDelay = 0
             host.enterDuration = 200
             host.exitDuration = 100
             host.current = "home"
             host.loadedKeys = []
+            host.unloadedKeys = []
             host.live = true
             tryVerify(() => host.currentItem !== null, 2000, "the first page is built")
         }
@@ -185,6 +191,117 @@ Item {
             verify(shown === settings, "the visit uses the page built ahead")
             verify(settings.active)
             compare(host.loadedKeys.filter(k => k === "settings").length, 1)
+        }
+
+        function test_a_page_left_is_unloaded_after_a_while() {
+            host.unloadDelay = 150
+            host.keep = ["home"]
+            const settings = go("settings")
+            settle(settings)
+            go("home")
+            tryVerify(() => host.unloadedKeys.length === 1, 3000, "unloaded")
+            compare(host.unloadedKeys, ["settings"])
+            compare(host.itemFor("settings"), null)
+            compare(host.keptKeys(), ["home"])
+        }
+
+        function test_kept_and_current_pages_stay() {
+            host.unloadDelay = 100
+            host.keep = ["home"]
+            const settings = go("settings")
+            settle(settings)
+            wait(400)
+            compare(host.unloadedKeys, [], "neither Home (kept) nor the page on screen")
+            verify(host.itemFor("home") !== null)
+            verify(host.currentItem === settings)
+        }
+
+        function test_going_back_soon_keeps_the_page() {
+            host.unloadDelay = 1500
+            const deck = go("deck")
+            settle(deck)
+            go("home")
+            wait(300)
+            verify(go("deck") === deck, "back within the delay: the same page")
+            tryVerify(() => host.unloadedKeys.length === 1, 4000, "Home, left for longer, is unloaded")
+            compare(host.unloadedKeys, ["home"])
+            verify(host.currentItem === deck)
+        }
+
+        function test_an_unloaded_page_comes_back_where_it_was() {
+            host.unloadDelay = 100
+            host.keep = ["home"]
+            const settings = go("settings")
+            settle(settings)
+            settings.note = "half written"
+            settings.flick.contentY = 1200
+            go("home")
+            tryVerify(() => host.unloadedKeys.length === 1, 3000, "unloaded")
+            const again = go("settings")
+            verify(again !== settings, "built again")
+            compare(again.restoredWith, { note: "half written" })
+            compare(again.note, "half written")
+            tryCompare(again.flick, "contentY", 1200, 2000)
+            compare(host.loadedKeys.filter(k => k === "settings").length, 2)
+        }
+
+        function test_a_busy_page_stays_until_it_is_done() {
+            host.unloadDelay = 100
+            host.keep = ["home"]
+            const calls = go("calls")
+            settle(calls)
+            calls.busy = true
+            go("home")
+            wait(500)
+            compare(host.unloadedKeys, [])
+            verify(host.itemFor("calls") === calls)
+            calls.busy = false
+            tryVerify(() => host.unloadedKeys.length === 1, 3000, "unloaded")
+            compare(host.unloadedKeys, ["calls"])
+        }
+
+        function test_an_open_sheet_keeps_its_page() {
+            host.unloadDelay = 100
+            host.keep = ["home"]
+            const apps = go("apps")
+            settle(apps)
+            apps.sheet.open()
+            compare(slotOf(apps).openSheets, 1)
+            go("home")
+            wait(500)
+            compare(host.unloadedKeys, [], "the sheet and what's in it stay")
+            verify(host.itemFor("apps") === apps)
+            apps.sheet.close()
+            compare(slotOf(apps).openSheets, 0)
+            tryVerify(() => host.unloadedKeys.length === 1, 3000, "unloaded once the sheet is closed")
+        }
+
+        function test_a_page_built_ahead_but_never_shown_stays() {
+            host.unloadDelay = 100
+            host.keep = ["home"]
+            host.preloadDelay = 20
+            host.preload = ["settings"]
+            go("guide")
+            tryVerify(() => host.itemFor("settings") !== null, 3000)
+            go("home")
+            tryVerify(() => host.unloadedKeys.length === 1, 3000, "unloaded")
+            compare(host.unloadedKeys, ["guide"])
+            verify(host.itemFor("settings") !== null, "still ready for its first visit")
+        }
+
+        function test_a_visited_page_is_not_built_ahead_again() {
+            host.unloadDelay = 100
+            host.keep = ["home"]
+            host.preload = ["settings"]
+            const settings = go("settings")
+            settle(settings)
+            go("home")
+            tryVerify(() => host.unloadedKeys.length === 1, 3000, "unloaded")
+            host.preloadDelay = 20
+            host._schedulePreload()
+            wait(300)
+            compare(host.itemFor("settings"), null)
+            compare(host.keptKeys(), ["home"])
         }
     }
 }

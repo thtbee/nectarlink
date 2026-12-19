@@ -40,6 +40,16 @@ Item {
         AppController.openGuideDoc(key)
     }
 
+    // Unloaded a while after it's left (PageHost): the search, the area, the
+    // doc open and the scroll come back.
+    readonly property var scrollViews: [featureList, docBodyFlick]
+    function saveState() { return { search: searchInput.text, area: selectedArea, doc: activeDocKey } }
+    function restoreState(state) {
+        searchInput.text = state.search
+        selectedArea = state.area
+        activeDocKey = state.doc
+    }
+
     component GuideAction: Rectangle {
         id: actionRoot
         readonly property alias hovered: actionHover.hovered

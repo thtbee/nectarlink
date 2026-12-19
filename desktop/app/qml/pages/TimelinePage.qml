@@ -15,6 +15,10 @@ Item {
 
     visible: active
 
+    // Unloaded a while after it's left (PageHost): the search and filters
+    // live in TimelineModel, and the host puts the list's scroll back.
+    readonly property var scrollViews: [listView]
+
     Binding {
         target: TimelineModel
         property: "pageActive"

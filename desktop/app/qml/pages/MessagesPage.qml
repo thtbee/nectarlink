@@ -608,6 +608,22 @@ Item {
         Messages.closeThread()
     }
 
+    // Unloaded a while after it's left (PageHost), but only from the list of
+    // conversations: an open conversation, a new one being written or a
+    // selection keeps the page, since unloading closes the conversation.
+    // The search, the archived fold and the list's scroll come back.
+    readonly property var scrollViews: [threadList]
+    function keepLoaded() {
+        return Messages.thread.length > 0 || composing || threadSel.active || msgSel.active || attachMenuOpen
+    }
+    function saveState() { return { device: deviceId, search: search.text, archived: archivedExpanded } }
+    function restoreState(state) {
+        if (state.device !== deviceId)
+            return
+        search.text = state.search
+        archivedExpanded = state.archived
+    }
+
     // Escape lets go of what a menu, a sheet or a selection has, then leaves the conversation.
     readonly property bool escapeFree: !menu.opened && !deleteSheet.opened && !msgImagePreviewSheet.opened
         && !phonePicker.opened && !page.attachMenuOpen && !threadSel.active && !msgSel.active

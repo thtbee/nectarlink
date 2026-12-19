@@ -665,6 +665,26 @@ Item {
                 verify(page.sectionItem(sectionIds[i]).loaded, sectionIds[i])
         }
 
+        // Unloaded and built again (PageHost): the section, the folds and the
+        // search come back, unless a link opened a place as it was built.
+        function test_an_unloaded_page_comes_back_to_its_section() {
+            const page = make()
+            page.showSection("clipboard", null)
+            const state = page.saveState()
+            compare(state.section, "clipboard")
+            compare(state.search, "")
+            const again = make()
+            compare(again.currentSection, "devices")
+            verify(again.restoreState(state) !== false)
+            compare(again.currentSection, "clipboard")
+            compare(again.saveState(), state)
+
+            const linked = make()
+            linked.openTarget("settings:general")
+            verify(linked.restoreState(state) === false, "the scroll stays where the link put it")
+            compare(linked.currentSection, "general")
+        }
+
         function test_a_link_builds_its_section_at_once() {
             const page = make()
             verify(!page.sectionItem("clipboard").loaded)

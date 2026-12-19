@@ -1010,9 +1010,11 @@ NativeWindow {
                 }
             }
 
-            // Each page is kept once visited, while the window is open (see
-            // PageHost): coming back to one is instant. Settings and Home are
-            // built in idle time after the first page shows.
+            // Home is kept once built, while the window is open; any other
+            // page is unloaded a few seconds after it's left, to give its
+            // memory back, and comes back with its scroll and what was typed
+            // (see PageHost). Settings and Home are built in idle time after
+            // the first page shows.
             PageHost {
                 id: pageHost
                 objectName: "pageHost"
@@ -1023,6 +1025,7 @@ NativeWindow {
                 live: !window.welcome && AppController.status === "ready"
                 current: window.pageKey
                 preload: ["settings", "home"]
+                keep: ["home"]
                 sourceFor: key => window.pageSource(key)
                 onPageLoaded: (key, item) => window.wirePage(key, item)
             }

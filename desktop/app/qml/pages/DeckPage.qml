@@ -19,6 +19,13 @@ Item {
 
     visible: active
 
+    // Unloaded a while after it's left (PageHost): the Deck page shown and
+    // the scroll come back. A tile or page being edited or dragged keeps it.
+    readonly property var scrollViews: [deckFlick]
+    function keepLoaded() { return editorSheet.opened || pageNameSheet.opened || draggedTileIndex >= 0 }
+    function saveState() { return { deckPage: currentPageIndex } }
+    function restoreState(state) { currentPageIndex = state.deckPage }
+
     readonly property var tileStates: JSON.parse(DeckController.tileStatesJson || "{}")
     readonly property var pagesList: {
         try {

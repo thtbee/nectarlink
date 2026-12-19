@@ -68,6 +68,29 @@ Item {
             return row ? findChild(row, "bubble") : null
         }
 
+        // Unloaded and built again (PageHost): what was typed comes back for
+        // the same phone only, and never over what's been typed since.
+        function test_an_unloaded_page_gets_its_draft_back() {
+            page.deviceId = "phone-2"
+            page.deviceId = "phone-1"
+            compare(page.saveState(), { device: "phone-1", draft: "" })
+            page.restoreState({ device: "phone-1", draft: "half a note" })
+            compare(page.saveState().draft, "half a note")
+            page.restoreState({ device: "phone-1", draft: "older" })
+            compare(page.saveState().draft, "half a note", "what's typed since stays")
+            page.deviceId = "phone-2"
+            page.restoreState({ device: "phone-1", draft: "for the other phone" })
+            compare(page.saveState().draft, "", "never in another phone's box")
+        }
+
+        function test_a_note_being_changed_keeps_the_page() {
+            verify(!page.keepLoaded())
+            page.startEditing("n1", "first")
+            verify(page.keepLoaded())
+            page.stopEditing()
+            verify(!page.keepLoaded())
+        }
+
         function test_right_click_menu_deletes_only_the_chosen_note() {
             root.addNote("1", "n1", "First note", false, 1700000000, 0)
             root.addNote("2", "n2", "Second note", true, 1700000060, 1700000000)
