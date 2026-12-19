@@ -1,0 +1,296 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use super::*;
+
+#[derive(Debug, PartialEq)]
+enum PortalCall {
+    Key(&'static str, i32, u32),
+    Motion(u32, f64, f64),
+    Button(i32, u32),
+    Scroll(u32, i32),
+}
+
+#[derive(Clone)]
+struct MockRemoteDesktop(Arc<Mutex<Vec<PortalCall>>>);
+
+#[zbus::interface(name = "org.freedesktop.portal.RemoteDesktop")]
+impl MockRemoteDesktop {
+    fn notify_keyboard_keycode(
+        &self,
+        _session_handle: zbus::zvariant::OwnedObjectPath,
+        _options: HashMap<String, zbus::zvariant::OwnedValue>,
+        keycode: i32,
+        state: u32,
+    ) {
+        self.0.lock().unwrap().push(PortalCall::Key("keycode", keycode, state));
+    }
+
+    fn notify_keyboard_keysym(
+        &self,
+        _session_handle: zbus::zvariant::OwnedObjectPath,
+        _options: HashMap<String, zbus::zvariant::OwnedValue>,
+        keysym: i32,
+        state: u32,
+    ) {
+        self.0.lock().unwrap().push(PortalCall::Key("keysym", keysym, state));
+    }
+
+    fn notify_pointer_motion_absolute(
+        &self,
+        _session_handle: zbus::zvariant::OwnedObjectPath,
+        _options: HashMap<String, zbus::zvariant::OwnedValue>,
+        stream: u32,
+        x: f64,
+        y: f64,
+    ) -> zbus::fdo::Result<()> {
+        self.0.lock().unwrap().push(PortalCall::Motion(stream, x, y));
+        if x == 0.0 {
+            return Err(zbus::fdo::Error::Failed("test motion failure".into()));
+        }
+        Ok(())
+    }
+
+    fn notify_pointer_button(
+        &self,
+        _session_handle: zbus::zvariant::OwnedObjectPath,
+        _options: HashMap<String, zbus::zvariant::OwnedValue>,
+        button: i32,
+        state: u32,
+    ) {
+        self.0.lock().unwrap().push(PortalCall::Button(button, state));
+    }
+
+    fn notify_pointer_axis_discrete(
+        &self,
+        _session_handle: zbus::zvariant::OwnedObjectPath,
+        _options: HashMap<String, zbus::zvariant::OwnedValue>,
+        axis: u32,
+        steps: i32,
+    ) {
+        self.0.lock().unwrap().push(PortalCall::Scroll(axis, steps));
+    }
+}
+
+#[tokio::test]
+async fn screencast_portal_scopes_pointer_but_not_keyboard_to_a_stream() {
+    use std::io::BufRead;
+
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let mut daemon = match Command::new("dbus-daemon")
+        .args(["--session", "--nofork", "--print-address=1"])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+    {
+        Ok(daemon) => daemon,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            eprintln!("skipped: dbus-daemon isn't installed");
+            return;
+        }
+        Err(error) => panic!("can't start dbus-daemon: {error}"),
+    };
+    let mut address = String::new();
+    std::io::BufReader::new(daemon.stdout.take().unwrap()).read_line(&mut address).unwrap();
+    let address = address.trim().to_owned();
+    struct PrivateBus(std::process::Child);
+    impl Drop for PrivateBus {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+    let _private_bus = PrivateBus(daemon);
+
+    let _server = zbus::connection::Builder::address(address.as_str())
+        .unwrap()
+        .name("org.freedesktop.portal.Desktop")
+        .unwrap()
+        .serve_at("/org/freedesktop/portal/desktop", MockRemoteDesktop(calls.clone()))
+        .unwrap()
+        .build()
+        .await
+        .unwrap();
+
+    let calls_from_client = calls.clone();
+    let client_address = address;
+    tokio::task::spawn_blocking(move || {
+        let conn = zbus::blocking::connection::Builder::address(client_address.as_str())
+            .unwrap()
+            .build()
+            .unwrap();
+        let session_path =
+            zbus::zvariant::OwnedObjectPath::try_from("/org/freedesktop/portal/session/test").unwrap();
+        let portal =
+            |stream| RemoteDesktopPortal::for_screencast(conn.clone(), session_path.clone(), stream);
+
+        let keyboard = portal(None);
+        assert!(keyboard.keycode(28, true));
+        assert!(keyboard.keysym(0xff0d, true));
+        let touch = |action, x| MirrorInput::Touch { action, x, y: 0.5, pointer: 0 };
+        keyboard.screencast_pointer(touch(TouchAction::Down, 0.5), || true);
+
+        let first = portal(Some((41, (101, 201))));
+        first.screencast_pointer(touch(TouchAction::Down, 0.5), || false);
+        first.screencast_pointer(touch(TouchAction::Down, 0.5), || true);
+        assert!(first.reset_screencast_pointer(false)); // Turning off remote input releases the press.
+        first.screencast_pointer(touch(TouchAction::Up, 0.5), || true);
+        first.screencast_pointer(touch(TouchAction::Down, 0.5), || true);
+        assert!(first.reset_screencast_pointer(true));
+        first.screencast_pointer(touch(TouchAction::Down, 0.5), || true);
+
+        let second = portal(Some((42, (201, 401))));
+        second.screencast_pointer(touch(TouchAction::Up, 0.5), || true);
+        second.screencast_pointer(touch(TouchAction::Down, 0.0), || true);
+        second.screencast_pointer(touch(TouchAction::Down, 0.5), || true);
+        second.screencast_pointer(touch(TouchAction::Up, 0.0), || true);
+        let scroll = |x| MirrorInput::Scroll { x, y: 0.5, dx: 0.0, dy: 1.0 };
+        second.screencast_pointer(scroll(0.0), || true);
+        second.screencast_pointer(scroll(0.5), || true);
+
+        use PortalCall::*;
+        let left = i32::from(BTN_LEFT);
+        assert_eq!(
+            *calls_from_client.lock().unwrap(),
+            [
+                Key("keycode", 28, 1),
+                Key("keysym", 0xff0d, 1),
+                Motion(41, 50.0, 100.0),
+                Button(left, 1),
+                Button(left, 0),
+                Motion(41, 50.0, 100.0),
+                Button(left, 1),
+                Button(left, 0),
+                Motion(42, 0.0, 200.0),
+                Motion(42, 100.0, 200.0),
+                Button(left, 1),
+                Motion(42, 0.0, 200.0),
+                Button(left, 0),
+                Motion(42, 0.0, 200.0),
+                Motion(42, 100.0, 200.0),
+                Scroll(0, 1),
+            ]
+        );
+    })
+    .await
+    .unwrap();
+}
+
+#[test]
+fn resolves_named_keys_and_shortcuts() {
+    for key in ["win", "meta"] {
+        let (sym, mods) = resolve_key(key).unwrap();
+        assert_eq!(sym, "Super_L");
+        assert!(mods.is_empty());
+        assert_eq!(evdev_key_for_sym(&sym), Some(125));
+    }
+    assert_eq!(resolve_key("enter"), Some(("Return".to_owned(), &[][..])));
+    assert_eq!(resolve_key("up"), Some(("Up".to_owned(), &[][..])));
+    assert_eq!(resolve_key("copy"), Some(("c".to_owned(), &[KeyMod::Ctrl][..])));
+    assert_eq!(resolve_key("paste"), Some(("v".to_owned(), &[KeyMod::Ctrl][..])));
+    assert_eq!(resolve_key("task_view"), Some(("Tab".to_owned(), &[KeyMod::Win][..])));
+    assert_eq!(resolve_key("a"), Some(("a".to_owned(), &[][..])));
+    assert_eq!(resolve_key("A"), Some(("a".to_owned(), &[][..])));
+    assert_eq!(resolve_key("5"), Some(("5".to_owned(), &[][..])));
+    assert_eq!(resolve_key("f5"), Some(("F5".to_owned(), &[][..])));
+    assert_eq!(resolve_key("play_pause"), Some(("XF86AudioPlay".to_owned(), &[][..])));
+    assert_eq!(resolve_key("volume_up"), Some(("XF86AudioRaiseVolume".to_owned(), &[][..])));
+    assert_eq!(resolve_key("print"), Some(("Print".to_owned(), &[][..])));
+    assert!(resolve_key("unknown_key").is_none());
+}
+
+#[test]
+fn maps_evdev_keys_and_unicode_keysyms() {
+    assert_eq!(evdev_key_for_sym("Return"), Some(28));
+    assert_eq!(evdev_key_for_sym("Escape"), Some(1));
+    assert_eq!(evdev_key_for_sym("F5"), Some(63));
+    assert_eq!(evdev_key_for_sym("XF86AudioPlay"), Some(164));
+    assert_eq!(evdev_key_for_mod(KeyMod::Win), 125);
+
+    assert_eq!(char_to_x11_keysym('a'), 0x61);
+    assert_eq!(char_to_x11_keysym('\n'), 0xff0d);
+    assert_eq!(char_to_x11_keysym('é'), 0x00e9);
+    assert_eq!(char_to_x11_keysym('€'), 0x0100_20ac);
+}
+
+#[test]
+fn formats_xdotool_combos_with_preset_and_explicit_modifiers() {
+    assert_eq!(format_xdotool_combo("copy", &[]), Some("ctrl+c".to_owned()));
+    assert_eq!(
+        format_xdotool_combo("k", &[KeyMod::Ctrl, KeyMod::Shift]),
+        Some("ctrl+shift+k".to_owned())
+    );
+    assert_eq!(format_xdotool_combo("tab", &[KeyMod::Alt]), Some("alt+Tab".to_owned()));
+    assert_eq!(format_xdotool_combo("d", &[KeyMod::Win]), Some("super+d".to_owned()));
+    assert_eq!(format_xdotool_combo("f5", &[]), Some("F5".to_owned()));
+}
+
+#[test]
+fn accumulates_subpixel_move_and_scroll_remainders() {
+    let mut s = InputState::default();
+    assert_eq!(s.accumulate_move(0.4, -0.4), (0, 0));
+    assert_eq!(s.accumulate_move(0.4, -0.4), (1, -1));
+    assert_eq!(s.accumulate_move(0.4, -0.4), (0, 0));
+
+    assert_eq!(s.accumulate_scroll(0.3, 0.3), (0, 0));
+    assert_eq!(s.accumulate_scroll(0.3, 0.3), (1, 1));
+}
+
+#[test]
+fn tracks_held_mouse_buttons_and_resets_on_release() {
+    let mut s = InputState::default();
+    s.record_button(MouseButton::Left, ButtonAction::Down);
+    s.record_button(MouseButton::Right, ButtonAction::Click);
+    assert!(s.held_left);
+    assert!(!s.held_right);
+
+    let held = s.take_held_and_reset();
+    assert_eq!(held, (true, false, false));
+    assert!(!s.held_left);
+}
+
+#[test]
+fn maps_normalized_coordinates_and_parses_idle_output() {
+    assert_eq!(normalized_to_pixels(0.0, 0.0, 1920, 1080), (0, 0));
+    assert_eq!(normalized_to_pixels(1.0, 1.0, 1920, 1080), (1919, 1079));
+    assert_eq!(normalized_to_pixels(0.5, 0.5, 1921, 1081), (960, 540));
+
+    assert_eq!(parse_idle_output_ms("8801\n", false), Some(8801));
+    assert_eq!(parse_idle_output_ms("(uint64 4250,)", false), Some(4250));
+    assert_eq!(parse_idle_output_ms("(uint32 19,)", true), Some(19_000));
+    assert_eq!(parse_idle_output_ms("12", true), Some(12_000));
+}
+
+#[test]
+fn taps_in_gamescope_go_to_the_uinput_pointer_first() {
+    use TouchPath::*;
+    // Other desktops keep their order.
+    assert_eq!(touch_paths(false, false), [XTest, Xdotool, MoveThenPress]);
+    assert_eq!(touch_paths(false, true), [MoveThenPress]);
+    // Gamescope tries its pointer first, then whatever the desktop would.
+    assert_eq!(touch_paths(true, false), [UinputPointer, XTest, Xdotool, MoveThenPress]);
+    assert_eq!(touch_paths(true, true), [UinputPointer, MoveThenPress]);
+}
+
+#[test]
+fn the_uinput_pointer_counts_the_screens_pixels() {
+    assert_eq!(normalized_to_pixels(1.0, 1.0, 1280, 800), (axis_max(1280), axis_max(800)));
+    assert_eq!(normalized_to_pixels(0.5, 0.5, 1920, 1080), (960, 540));
+    assert_eq!(axis_max(1), 1);
+}
+
+#[test]
+fn open_xtest_display_closes_connection_when_extension_query_fails() {
+    let mut dummy = 0u8;
+    let fake_dpy = (&raw mut dummy).cast::<c_void>();
+    let mut closed: Vec<*mut c_void> = Vec::new();
+
+    assert!(open_xtest_display(std::ptr::null_mut, |_| 1, |d| closed.push(d)).is_none());
+    assert!(closed.is_empty());
+
+    assert!(open_xtest_display(|| fake_dpy, |_| 0, |d| closed.push(d)).is_none());
+    assert_eq!(closed, vec![fake_dpy]);
+
+    let opened = open_xtest_display(|| fake_dpy, |_| 1, |d| closed.push(d));
+    assert!(opened.is_some());
+    assert_eq!(closed.len(), 1);
+}
