@@ -74,7 +74,7 @@ mod messages;
 mod messages_local;
 mod mirror;
 mod mirror_drag;
-mod new_settings;
+pub(crate) use nectarlink_desktop_logic::new_settings;
 mod notification_store;
 mod notifications;
 mod obs;
