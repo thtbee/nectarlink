@@ -11,7 +11,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use nectarlink_protocol::{
-    DeviceId,
+    DeviceId, capabilities as cap,
     messages::{DeviceInfo, DeviceKind, PowerLevel, platform::ASSIST_BLOCKED},
 };
 
@@ -490,7 +490,7 @@ const HEADLESS_FEATURES: &[(&str, Option<&str>)] = &[
     ("device.battery", None),
     ("device.links_to_phone", None),
     ("clipboard.pc_to_phone", None),
-    ("clipboard.auto_phone_to_pc", Some("clip.write")),
+    ("clipboard.auto_phone_to_pc", Some(cap::CLIP_WRITE)),
     ("files.send", None),
 ];
 
@@ -626,15 +626,15 @@ pub(crate) fn sanitize_allows(allows: impl IntoIterator<Item = String>) -> BTree
 /// Android permission (docs/protocol/capabilities.md). A permission counts
 /// as allowed when the phone announces any of them.
 pub const PERMISSION_CAPS: &[(Permission, &[&str])] = &[
-    (Permission::NotificationAccess, &["notify.mirror", "notify.reply", "media.control"]),
-    (Permission::Phone, &["call.state", "call.control", "call.log", "call.dial"]),
-    (Permission::Contacts, &["contacts.read"]),
-    (Permission::Sms, &["sms.read", "sms.send"]),
-    (Permission::Photos, &["photos.read"]),
-    (Permission::Storage, &["storage.read", "storage.write"]),
-    (Permission::Camera, &["camera.stream"]),
-    (Permission::DoNotDisturb, &["toggles.dnd"]),
-    (Permission::WriteSettings, &["toggles.brightness"]),
+    (Permission::NotificationAccess, &[cap::NOTIFY_MIRROR, cap::NOTIFY_REPLY, cap::MEDIA_CONTROL]),
+    (Permission::Phone, &[cap::CALL_STATE, cap::CALL_CONTROL, cap::CALL_LOG, cap::CALL_DIAL]),
+    (Permission::Contacts, &[cap::CONTACTS_READ]),
+    (Permission::Sms, &[cap::SMS_READ, cap::SMS_SEND]),
+    (Permission::Photos, &[cap::PHOTOS_READ]),
+    (Permission::Storage, &[cap::STORAGE_READ, cap::STORAGE_WRITE]),
+    (Permission::Camera, &[cap::CAMERA_STREAM]),
+    (Permission::DoNotDisturb, &[cap::TOGGLES_DND]),
+    (Permission::WriteSettings, &[cap::TOGGLES_BRIGHTNESS]),
 ];
 
 /// Each Android permission a phone's features use, and whether the phone
