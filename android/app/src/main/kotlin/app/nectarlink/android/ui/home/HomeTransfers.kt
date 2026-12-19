@@ -44,10 +44,10 @@ import app.nectarlink.core.Transfer
 import app.nectarlink.core.TransferDirection
 import app.nectarlink.core.TransferStatus
 
-/** Running transfers and the latest finished ones. */
+/** Running transfers and the latest finished ones. Their progress is read in [TransferRows] only. */
 @Composable
 internal fun TransfersCard(
-    state: CoreState,
+    live: HomeLiveState,
     onAccept: (String) -> Unit,
     onCancel: (String) -> Unit,
     onPause: (String) -> Unit = {},
@@ -84,10 +84,10 @@ internal fun TransfersCard(
                     .semantics { heading() },
             )
             // Its label ends on the card's inset edge, like the other cards' chevrons.
-            TransfersClearButton(state = state, onClearFinished = onClearFinished, modifier = Modifier.offset(x = 6.dp))
+            TransfersClearButton(live = live, onClearFinished = onClearFinished, modifier = Modifier.offset(x = 6.dp))
         }
         TransferRows(
-            state = state,
+            live = live,
             limit = null,
             onAccept = onAccept,
             onCancel = onCancel,
@@ -100,11 +100,11 @@ internal fun TransfersCard(
 /** Clear on Transfers: takes the finished ones off. There only while there are some. */
 @Composable
 internal fun TransfersClearButton(
-    state: CoreState,
+    live: HomeLiveState,
     onClearFinished: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (!state.transfers.any { it.isFinished() }) return
+    if (!live.transfers.transfers.any { it.isFinished() }) return
     val clearDescription = stringResource(R.string.transfers_clear_description)
     TextButton(
         onClick = onClearFinished,
@@ -120,17 +120,21 @@ internal fun TransfersClearButton(
     }
 }
 
-/** The transfers, newest first: all of them, or the latest [limit] and how many more. */
+/**
+ * The transfers, newest first: all of them, or the latest [limit] and how many more.
+ * The one place Home reads transfer progress, so a progress tick recomposes these rows only.
+ */
 @Composable
 internal fun TransferRows(
-    state: CoreState,
+    live: HomeLiveState,
     limit: Int?,
     onAccept: (String) -> Unit,
     onCancel: (String) -> Unit,
     onPause: (String) -> Unit = {},
     onResume: (String) -> Unit = {},
 ) {
-    val shown = if (limit != null) state.transfers.take(limit) else state.transfers
+    val slice = live.transfers
+    val shown = if (limit != null) slice.transfers.take(limit) else slice.transfers
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -138,14 +142,14 @@ internal fun TransferRows(
         shown.forEach { transfer ->
             TransferRow(
                 transfer = transfer,
-                pc = state.nameOf(transfer.deviceId).orEmpty(),
+                pc = slice.names[transfer.deviceId].orEmpty(),
                 onAccept = onAccept,
                 onCancel = onCancel,
                 onPause = onPause,
                 onResume = onResume,
             )
         }
-        MoreRowsNote(count = state.transfers.size - shown.size)
+        MoreRowsNote(count = slice.transfers.size - shown.size)
     }
 }
 

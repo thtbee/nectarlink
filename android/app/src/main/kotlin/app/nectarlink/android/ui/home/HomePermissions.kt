@@ -53,7 +53,6 @@ import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.android.contacts.PhoneContacts
 import app.nectarlink.android.core.BackgroundAccess
-import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.mirror.InputService
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.photos.RecentPhotos
@@ -95,7 +94,7 @@ internal fun openDeveloperOptions(context: android.content.Context) {
 
 @Composable
 internal fun PermissionsSetupCard(
-    state: CoreState,
+    access: HomeAccessSlice,
     missingCount: Int,
     onAccessChanged: () -> Unit,
     appsShared: Boolean = true,
@@ -214,7 +213,7 @@ internal fun PermissionsSetupCard(
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (!state.backgroundUnrestricted) {
+                if (!access.backgroundUnrestricted) {
                     val oemGuide = BackgroundAccess.oemGuideResId()?.let { stringResource(it) }
                     SetupCard(
                         title = stringResource(R.string.background_title),
@@ -226,7 +225,7 @@ internal fun PermissionsSetupCard(
                         runCatching { context.startActivity(BackgroundAccess.requestIntent(context)) }
                     }
                 }
-                if (!state.notificationAccess) {
+                if (!access.notificationAccess) {
                     SetupCard(
                         stringResource(R.string.notifications_title),
                         stringResource(R.string.notifications_off),
@@ -234,7 +233,7 @@ internal fun PermissionsSetupCard(
                         Disclosures.before(context, Disclosures.Kind.Notifications) { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } }
                     }
                 }
-                if (!state.hasElevatedCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_CLIPBOARD_SYNC)) {
+                if (!access.clipboardSync) {
                     SetupCard(
                         title = stringResource(R.string.home_background_clipboard_title),
                         text = stringResource(R.string.home_background_clipboard_body),
@@ -248,8 +247,8 @@ internal fun PermissionsSetupCard(
                         }
                     }
                 }
-                if (!state.inputAccess && !state.assistBlocked &&
-                    !state.hasElevatedCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_INPUT_INJECTION)
+                if (!access.inputAccess && !access.assistBlocked &&
+                    !access.inputInjection
                 ) {
                     SetupCard(
                         stringResource(R.string.control_title),
@@ -258,25 +257,25 @@ internal fun PermissionsSetupCard(
                         Disclosures.before(context, Disclosures.Kind.Control) { InputService.openSettings(context) }
                     }
                 }
-                if (!state.smsAccess) {
+                if (!access.smsAccess) {
                     SetupCard(
                         stringResource(R.string.sms_title),
                         stringResource(R.string.sms_off),
                     ) { smsLauncher.launchDisclosed(context, PhoneSms.permissions) }
                 }
-                if (!state.callAccess) {
+                if (!access.callAccess) {
                     SetupCard(
                         stringResource(R.string.calls_title),
                         stringResource(R.string.calls_off),
                     ) { callsLauncher.launchDisclosed(context, PhoneCalls.permissions) }
                 }
-                if (!state.contactsAccess) {
+                if (!access.contactsAccess) {
                     SetupCard(
                         stringResource(R.string.contacts_title),
                         stringResource(R.string.contacts_off),
                     ) { contactsLauncher.launchDisclosed(context, PhoneContacts.permissions) }
                 }
-                if (!state.photoAccess) {
+                if (!access.photoAccess) {
                     SetupCard(
                         stringResource(R.string.photos_title),
                         stringResource(R.string.photos_off),

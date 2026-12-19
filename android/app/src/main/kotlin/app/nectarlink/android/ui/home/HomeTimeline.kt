@@ -45,7 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
-import app.nectarlink.android.core.CoreState
+import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import android.app.DownloadManager
 import android.content.Intent
@@ -67,7 +67,9 @@ import kotlinx.coroutines.withContext
 
 @Composable
 internal fun TimelineDialog(
-    state: CoreState,
+    timeline: HomeTimelineSlice,
+    /** The paired devices, for the device filter and whether an entry's device is still paired. */
+    devices: List<Device>,
     queryPage: suspend (TimelineKind?, String?, String?, UInt) -> TimelinePage?,
     onCopyClip: (String) -> Unit,
     onSaveClipImage: suspend (id: String, mime: String?, timestampSecs: Long?) -> Boolean = { _, _, _ -> false },
@@ -81,19 +83,19 @@ internal fun TimelineDialog(
     var search by remember { mutableStateOf("") }
     var kindFilter by remember { mutableStateOf<TimelineKind?>(null) }
     var deviceFilter by remember { mutableStateOf<String?>(null) }
-    var pagedEntries by remember { mutableStateOf<List<TimelineEntry>>(state.timeline) }
-    var hasMore by remember { mutableStateOf(state.timelineHasMore) }
+    var pagedEntries by remember { mutableStateOf<List<TimelineEntry>>(timeline.entries) }
+    var hasMore by remember { mutableStateOf(timeline.hasMore) }
     var loadingMore by remember { mutableStateOf(false) }
     // Bumped whenever the list starts over, so a page asked for before that is dropped.
     var listGeneration by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(state.timeline, search, kindFilter, deviceFilter) {
+    LaunchedEffect(timeline.entries, search, kindFilter, deviceFilter) {
         listGeneration++
         val trimmed = search.trim().takeIf { it.isNotEmpty() }
         if (trimmed == null && kindFilter == null && deviceFilter == null) {
-            pagedEntries = state.timeline
-            hasMore = state.timelineHasMore
+            pagedEntries = timeline.entries
+            hasMore = timeline.hasMore
         } else {
             val page = queryPage(kindFilter, deviceFilter, trimmed, 0u)
             pagedEntries = page?.items ?: emptyList()
@@ -150,7 +152,7 @@ internal fun TimelineDialog(
                         )
                     }
                 }
-                if (state.devices.size > 1) {
+                if (devices.size > 1) {
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -160,7 +162,7 @@ internal fun TimelineDialog(
                             onClick = { deviceFilter = null },
                             label = { Text(stringResource(R.string.timeline_filter_all)) },
                         )
-                        state.devices.forEach { dev ->
+                        devices.forEach { dev ->
                             FilterChip(
                                 selected = deviceFilter == dev.id,
                                 onClick = { deviceFilter = dev.id },
@@ -211,7 +213,7 @@ internal fun TimelineDialog(
                                 item(key = entry.id, contentType = "timeline_row") {
                                     TimelineRow(
                                         entry = entry,
-                                        devicePaired = state.device(entry.deviceId) != null,
+                                        devicePaired = devices.any { it.id == entry.deviceId },
                                         onCopyClip = onCopyClip,
                                         onSaveClipImage = onSaveClipImage,
                                         onResend = { onResend(entry) },
@@ -256,7 +258,7 @@ internal fun TimelineDialog(
             }
         },
         dismissButton = {
-            if (state.timeline.isNotEmpty()) {
+            if (timeline.entries.isNotEmpty()) {
                 TextButton(onClick = onClearAll) {
                     Text(stringResource(R.string.timeline_action_clear_all))
                 }
