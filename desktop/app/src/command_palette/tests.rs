@@ -278,3 +278,429 @@ fn close_releases_candidate_memory_to_zero_capacity() {
         assert_eq!(s.candidates.capacity(), 0);
     });
 }
+
+/// The candidates for a given state, built by the same providers the open
+/// palette uses (`build_candidates` itself needs the running app).
+mod built {
+    use super::*;
+    use std::{
+        collections::HashMap,
+        path::{Path, PathBuf},
+    };
+
+    use nectarlink_core::{ClipboardHistoryEntry, HandoffKind, HandoffLink, PhoneToggles, TimelineEntry};
+
+    fn phone(n: u8) -> DeviceId {
+        DeviceId([n; 32])
+    }
+
+    fn clip(id: &str, kind: ClipboardItemKind, text: &str, pinned: bool) -> ClipboardHistoryEntry {
+        ClipboardHistoryEntry {
+            id: id.into(),
+            kind,
+            text: text.into(),
+            mime: None,
+            device_name: "Pixel 9".into(),
+            device_id: Some(phone(1)),
+            incoming: true,
+            timestamp: 1_700_000_000,
+            pinned,
+        }
+    }
+
+    fn timeline(kind: TimelineKind, title: &str, detail: &str, target: &Path) -> TimelineEntry {
+        TimelineEntry {
+            id: 1,
+            kind,
+            device_id: phone(1),
+            device_name: "Pixel 9".into(),
+            incoming: true,
+            timestamp: 1_700_000_000,
+            title: title.into(),
+            detail: detail.into(),
+            target: target.display().to_string(),
+            size_bytes: 0,
+            duration_secs: 0,
+            ref_id: None,
+            clip_available: false,
+            image_data_url: None,
+        }
+    }
+
+    /// A folder of its own, with a photo and a recording that are there.
+    struct Files {
+        dir: PathBuf,
+        photo: PathBuf,
+        recording: PathBuf,
+    }
+
+    impl Files {
+        fn new(name: &str) -> Self {
+            let dir = std::env::temp_dir().join(format!("nl-palette-{name}-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            let photo = dir.join("beach.jpg");
+            let recording = dir.join("memo.m4a");
+            std::fs::write(&photo, b"jpg").unwrap();
+            std::fs::write(&recording, b"m4a").unwrap();
+            Self { dir, photo, recording }
+        }
+    }
+
+    impl Drop for Files {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.dir);
+        }
+    }
+
+    /// Two phones: Pixel 9 (preferred, online) with toggles, conversations,
+    /// contacts and apps, and Galaxy Tab (offline) with nothing; clipboard
+    /// history and timeline entries; a phone number on the clipboard.
+    fn representative(files: &Files) -> PaletteInputs {
+        let (a, b) = (phone(1), phone(2));
+        let mut settings = Settings::default();
+        settings.shelf_hotkey = "Ctrl+Alt+S".into();
+        settings.continuity_photo_hotkey = "Ctrl+Alt+C".into();
+        settings.continuity_scan_hotkey = "Ctrl+Alt+D".into();
+        let devices = vec![(0, a, "Pixel 9".to_owned(), true), (1, b, "Galaxy Tab".to_owned(), false)];
+        let toggles = HashMap::from([(
+            a,
+            PhoneToggles {
+                dnd: true,
+                ringer: "ring".into(),
+                flashlight: None,
+                volume: 50,
+                brightness: 50,
+                wifi: true,
+                bluetooth: false,
+                location: None,
+            },
+        )]);
+        let pixel = DeviceLists {
+            recipients: vec![
+                ("Alice Rivera".into(), "+15550101".into(), "t1".into()),
+                // The same name again, in other case: offered once.
+                ("alice rivera".into(), String::new(), "t2".into()),
+                ("  ".into(), String::new(), "t3".into()),
+                ("Mum".into(), "Mum".into(), "t4".into()),
+            ],
+            contacts: vec![
+                // Already texted above: only the call is new.
+                ("Alice Rivera".into(), "+15550101".into()),
+                ("Bob".into(), "+15550102".into()),
+                ("Bob".into(), "+15550102".into()),
+                (String::new(), "+15550104".into()),
+                ("+15550105".into(), "+15550105".into()),
+            ],
+            apps: vec![
+                ("com.whatsapp".into(), "WhatsApp".into(), None),
+                ("com.slack.10".into(), "Slack".into(), Some("work".into())),
+                ("com.whatsapp.11".into(), "WhatsApp".into(), None),
+                ("org.maps".into(), "Maps".into(), None),
+                ("org.notes".into(), "Notes".into(), None),
+                ("org.clock".into(), "Clock".into(), None),
+            ],
+        };
+        let tab = DeviceLists { recipients: Vec::new(), contacts: Vec::new(), apps: Vec::new() };
+        let clips = vec![
+            clip("c1", ClipboardItemKind::Text, "first line\n\n  second line", false),
+            clip("c2", ClipboardItemKind::Image, "", true),
+            clip("c3", ClipboardItemKind::Text, "   ", false),
+            clip("c4", ClipboardItemKind::Text, &"x".repeat(70), false),
+        ];
+        let entries = vec![
+            timeline(TimelineKind::Photo, "beach.jpg", "2 MB", &files.photo),
+            timeline(TimelineKind::File, "gone.pdf", "", &files.dir.join("gone.pdf")),
+            timeline(TimelineKind::Clip, "text", "", &files.photo),
+            timeline(TimelineKind::Recording, "memo.m4a", "", &files.recording),
+        ];
+        PaletteInputs {
+            settings,
+            primary: primary_device(&devices, Some(a)),
+            devices,
+            toggles,
+            wake_subtitle: "Ready on Ethernet".into(),
+            shelf_open: false,
+            handoff: None,
+            notifications_paused: false,
+            typing_active: false,
+            webcam_streaming: false,
+            device_lists: vec![pixel, tab],
+            recent: Some((clips, entries)),
+            clip: "+1 (415) 555-0199".into(),
+        }
+    }
+
+    fn summary(candidates: &[PaletteCandidate]) -> Vec<String> {
+        candidates
+            .iter()
+            .map(|c| format!("{} | {} | {} | {} | {}", c.id, c.title, c.category, c.badge, c.base_boost))
+            .collect()
+    }
+
+    #[test]
+    fn a_representative_state_builds_these_candidates_in_this_order() {
+        let files = Files::new("golden");
+        let built = candidates(representative(&files));
+        let (a, b) = (phone(1), phone(2));
+        let x60 = "x".repeat(60);
+        let photo = files.photo.display().to_string();
+        let recording = files.recording.display().to_string();
+        let mut expected = vec![
+            format!("action:send_clipboard:{a} | Send clipboard | Actions | Pixel 9 | 95"),
+            format!("action:ring:{a} | Find my phone | Actions | Pixel 9 | 92"),
+            format!("action:open_last_photo:{a} | Open last photo | Actions | Pixel 9 | 90"),
+            format!("action:record_voice:{a} | Record voice | Actions | Pixel 9 | 84"),
+            "action:toggle_shelf | Open Shelf | Actions | Shelf | 91".to_owned(),
+            "action:continuity_photo | Take photo with phone | Actions | Continuity | 88".to_owned(),
+            "action:continuity_scan | Scan document with phone | Actions | Continuity | 86".to_owned(),
+            "action:pause_notifications | Pause phone notifications | Actions |  | 60".to_owned(),
+            "action:open_link | Open copied link on phone | Actions | Handoff | 78".to_owned(),
+            format!("action:mirror_screen:{a} | Mirror phone screen | Actions | Pixel 9 | 80"),
+            format!("action:type_on_phone:{a} | Type on phone with PC keyboard | Actions | Pixel 9 | 79"),
+            format!("action:webcam:{a} | Use phone as webcam | Actions | Pixel 9 | 76"),
+            format!("action:handoff_file:{a} | Hand off document to phone | Actions | Handoff · Doc | 77"),
+            format!(
+                "action:phone_storage:{a} | Browse phone storage in File Explorer | Actions | Pixel 9 | 74"
+            ),
+            format!(
+                "action:send_clipboard:{b} | Send clipboard to Galaxy Tab | Actions | Galaxy Tab (offline) | 68"
+            ),
+            format!("action:ring:{b} | Find Galaxy Tab | Actions | Galaxy Tab (offline) | 66"),
+            format!(
+                "action:open_last_photo:{b} | Open last photo from Galaxy Tab | Actions | Galaxy Tab (offline) | 65"
+            ),
+            "action:wake_pc | Wake PC | Actions | Wake-on-LAN | 72".to_owned(),
+            "action:sync_now | Sync now | Actions |  | 70".to_owned(),
+            "action:doctor | Connection Doctor | Actions |  | 68".to_owned(),
+            "action:web_share | Share by QR code | Actions |  | 66".to_owned(),
+            "action:pair | Pair a new phone | Actions |  | 64".to_owned(),
+            "action:features_guide | Features guide | Actions | Guide | 67".to_owned(),
+            "action:setup_walkthrough | Setup walkthrough | Actions | Setup | 63".to_owned(),
+            "action:customize_home | Customize Home | Actions |  | 62".to_owned(),
+            "action:quit | Quit NectarLink | Actions |  | 1".to_owned(),
+            format!("toggle:{a}:dnd | Toggle Do Not Disturb | Quick Toggles | On | 62"),
+            format!("toggle:{a}:flashlight | Toggle Flashlight | Quick Toggles |  | 61"),
+            format!("toggle:{a}:ringer:normal | Ringer: Sound | Quick Toggles | Pixel 9 | 56"),
+            format!("toggle:{a}:ringer:vibrate | Ringer: Vibrate | Quick Toggles | Pixel 9 | 55"),
+            format!("toggle:{a}:ringer:silent | Ringer: Silent | Quick Toggles | Pixel 9 | 55"),
+            format!("toggle:{a}:wifi | Toggle Wi-Fi | Quick Toggles | On | 54"),
+            format!("toggle:{a}:bluetooth | Toggle Bluetooth | Quick Toggles | Off | 54"),
+            format!("text_thread:{a}:t1 | Text Alice Rivera | Messages | Pixel 9 | 60"),
+            format!("text_thread:{a}:t4 | Text Mum | Messages | Pixel 9 | 60"),
+            format!("call_contact:{a}:+15550101 | Call Alice Rivera | Calls | Pixel 9 | 58"),
+            format!("text_contact:{a}:+15550102\tBob | Text Bob | Messages | Pixel 9 | 52"),
+            format!("call_contact:{a}:+15550102 | Call Bob | Calls | Pixel 9 | 58"),
+            format!("text_contact:{a}:+15550105\t+15550105 | Text +15550105 | Messages | Pixel 9 | 52"),
+            format!("call_contact:{a}:+15550105 | Call +15550105 | Calls | Pixel 9 | 58"),
+            format!("mirror_app:{a}:com.whatsapp\tWhatsApp | Mirror WhatsApp | Mirror Apps | Pixel 9 | 57"),
+            format!("mirror_app:{a}:com.slack.10\tSlack | Mirror Slack | Mirror Apps | Pixel 9 · Work | 57"),
+            format!(
+                "mirror_app:{a}:com.whatsapp.11\tWhatsApp | Mirror WhatsApp | Mirror Apps | Pixel 9 · Clone | 57"
+            ),
+            format!("mirror_app:{a}:org.maps\tMaps | Mirror Maps | Mirror Apps | Pixel 9 | 57"),
+            format!("mirror_app:{a}:org.notes\tNotes | Mirror Notes | Mirror Apps | Pixel 9 | 57"),
+            format!("mirror_app:{a}:org.clock\tClock | Mirror Clock | Mirror Apps | Pixel 9 | 48"),
+        ];
+        for (page, title) in [
+            ("home", "Go to Home"),
+            ("notifications", "Go to Notifications"),
+            ("messages", "Go to Messages"),
+            ("calls", "Go to Calls"),
+            ("photos", "Go to Photos"),
+            ("apps", "Go to Apps & Mirroring"),
+            ("deck", "Go to Media & Deck"),
+            ("timeline", "Go to Timeline"),
+            ("guide", "Go to Features guide"),
+            ("settings", "Go to Settings"),
+        ] {
+            expected.push(format!("nav:{page} | {title} | Navigation | Page | 50"));
+        }
+        expected.extend([
+            "nav_device:0 | Switch to Pixel 9 | Navigation | Device | 49".to_owned(),
+            "nav_device:1 | Switch to Galaxy Tab | Navigation | Device | 49".to_owned(),
+            "clip_copy:c1 | Copy: first line second line | Clipboard |  | 40".to_owned(),
+            "clip_copy:c2 | Copy: Copied image | Clipboard | Pinned | 46".to_owned(),
+            format!("clip_copy:c4 | Copy: {x60}… | Clipboard |  | 40"),
+            format!("timeline_open:{photo} | Open beach.jpg | Recent Activity | Photo | 42"),
+            format!("timeline_open:{recording} | Open memo.m4a | Recent Activity | Recording | 42"),
+        ]);
+        let summary = summary(&built);
+        let (head, copied) = summary.split_at(summary.len() - 2);
+        assert_eq!(head, expected);
+        // Last, the copied number, on the primary phone.
+        assert!(
+            copied[0].starts_with(&format!("call_contact:{a}:")) && copied[0].contains("4155550199"),
+            "{copied:?}"
+        );
+        assert!(copied[1].starts_with(&format!("text_contact:{a}:")), "{copied:?}");
+        assert_eq!(built[built.len() - 2].base_boost, CLIPBOARD_BOOST);
+    }
+
+    #[test]
+    fn the_details_each_provider_fills_in() {
+        let files = Files::new("details");
+        let built = candidates(representative(&files));
+        let find = |id: &str| built.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("{id}"));
+        let a = phone(1);
+
+        let shelf = find("action:toggle_shelf");
+        assert_eq!((shelf.icon.as_str(), shelf.shortcut.as_str()), ("folder", "Ctrl+Alt+S"));
+        assert_eq!(find("action:continuity_photo").shortcut, "Ctrl+Alt+C");
+        assert_eq!(find("action:continuity_scan").shortcut, "Ctrl+Alt+D");
+        assert_eq!(find("action:wake_pc").subtitle, "Ready on Ethernet");
+        let send = find(&format!("action:send_clipboard:{a}"));
+        assert_eq!(send.subtitle, "Send copied text or image to Pixel 9");
+        assert_eq!(send.keywords, "send clipboard copy paste share text image Pixel 9");
+        assert_eq!(find(&format!("text_thread:{a}:t1")).subtitle, "+15550101 · Pixel 9");
+        assert_eq!(find(&format!("text_thread:{a}:t4")).subtitle, "Open conversation on Pixel 9");
+        assert_eq!(find(&format!("call_contact:{a}:+15550105")).subtitle, "Place call on Pixel 9");
+        assert_eq!(find(&format!("call_contact:{a}:+15550102")).subtitle, "+15550102 · Pixel 9");
+        let app = find(&format!("mirror_app:{a}:com.whatsapp\tWhatsApp"));
+        assert_eq!(app.subtitle, "Open WhatsApp in a window from Pixel 9");
+        assert_eq!(app.keywords, "mirror app open launch window WhatsApp com.whatsapp Pixel 9");
+        let clip = find("clip_copy:c1");
+        assert_eq!((clip.subtitle.as_str(), clip.icon.as_str()), ("From Pixel 9", "copy"));
+        let photo = find(&format!("timeline_open:{}", files.photo.display()));
+        assert_eq!((photo.subtitle.as_str(), photo.icon.as_str()), ("2 MB · Pixel 9", "photo"));
+        let recording = find(&format!("timeline_open:{}", files.recording.display()));
+        assert_eq!((recording.subtitle.as_str(), recording.icon.as_str()), ("Pixel 9", "mic"));
+        assert_eq!(find("action:quit").shortcut, if cfg!(target_os = "macos") { "⌘Q" } else { "Ctrl+Q" });
+    }
+
+    #[test]
+    fn what_is_switched_on_changes_the_titles() {
+        let files = Files::new("switched");
+        let a = phone(1);
+        let mut inputs = representative(&files);
+        inputs.shelf_open = true;
+        inputs.notifications_paused = true;
+        inputs.typing_active = true;
+        inputs.webcam_streaming = true;
+        inputs.handoff = Some(HandoffLink {
+            kind: HandoffKind::VideoLink,
+            url: "https://youtu.be/x?t=90".into(),
+            label: "YouTube · 1:30".into(),
+            timestamp_secs: Some(90),
+            map_query: None,
+        });
+        inputs.devices[0].3 = false;
+        inputs.primary = primary_device(&inputs.devices, Some(a));
+        let built = candidates(inputs);
+        let find = |id: &str| built.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("{id}"));
+
+        assert_eq!(find("action:toggle_shelf").title, "Hide Shelf");
+        assert_eq!(find("action:pause_notifications").title, "Resume phone notifications");
+        assert_eq!(find(&format!("action:type_on_phone:{a}")).title, "Stop typing on phone");
+        assert_eq!(find(&format!("action:webcam:{a}")).title, "Stop phone webcam");
+        let link = find("action:open_link");
+        assert_eq!(
+            (link.title.as_str(), link.subtitle.as_str(), link.badge.as_str()),
+            ("Continue copied video on phone", "YouTube · 1:30", "Handoff · Video")
+        );
+        // Both phones offline: the preferred one stays primary, marked offline.
+        assert_eq!(find(&format!("action:send_clipboard:{a}")).badge, "Pixel 9 (offline)");
+        assert_eq!(find("nav_device:0").subtitle, "Offline");
+    }
+
+    #[test]
+    fn with_no_phone_only_this_pcs_actions_and_the_pages_are_offered() {
+        let inputs = PaletteInputs {
+            settings: Settings::default(),
+            devices: Vec::new(),
+            toggles: HashMap::new(),
+            wake_subtitle: "Check Wake-on-LAN status in Settings".into(),
+            primary: None,
+            shelf_open: false,
+            handoff: None,
+            notifications_paused: false,
+            typing_active: false,
+            webcam_streaming: false,
+            device_lists: Vec::new(),
+            recent: None,
+            clip: "+1 (415) 555-0199".into(),
+        };
+        let ids: Vec<String> = candidates(inputs).into_iter().map(|c| c.id).collect();
+        let mut expected: Vec<String> = [
+            "action:toggle_shelf",
+            "action:continuity_photo",
+            "action:continuity_scan",
+            "action:pause_notifications",
+            "action:open_link",
+            "action:wake_pc",
+            "action:sync_now",
+            "action:doctor",
+            "action:web_share",
+            "action:pair",
+            "action:features_guide",
+            "action:setup_walkthrough",
+            "action:quit",
+        ]
+        .map(str::to_owned)
+        .to_vec();
+        for page in [
+            "home",
+            "notifications",
+            "messages",
+            "calls",
+            "photos",
+            "apps",
+            "deck",
+            "timeline",
+            "guide",
+            "settings",
+        ] {
+            expected.push(format!("nav:{page}"));
+        }
+        // No phone to call the copied number from.
+        assert_eq!(ids, expected);
+    }
+
+    #[test]
+    fn the_primary_phone_is_the_preferred_one_while_online() {
+        let (a, b, c) = (phone(1), phone(2), phone(3));
+        let devices = |online: [bool; 3]| -> Vec<PaletteDevice> {
+            [a, b, c]
+                .into_iter()
+                .zip(online)
+                .enumerate()
+                .map(|(i, (id, on))| (i, id, format!("P{i}"), on))
+                .collect()
+        };
+        let primary = |online, preferred| primary_device(&devices(online), preferred).map(|d| d.1);
+        assert_eq!(primary([true, true, true], Some(b)), Some(b));
+        // The preferred phone offline: the first one online.
+        assert_eq!(primary([false, false, true], Some(b)), Some(c));
+        // None online: the preferred one, else the first.
+        assert_eq!(primary([false, false, false], Some(b)), Some(b));
+        assert_eq!(primary([false, false, false], None), Some(a));
+        assert_eq!(primary([false, true, false], None), Some(b));
+        // A preferred phone no longer paired.
+        assert_eq!(primary([false, false, false], Some(phone(9))), Some(a));
+        assert_eq!(primary_device(&[], Some(a)), None);
+    }
+
+    #[test]
+    fn the_built_candidates_rank_as_before() {
+        let files = Files::new("rank");
+        let built = candidates(representative(&files));
+        let top = |q: &str| filter_and_rank(&built, q).first().unwrap().title.clone();
+        assert_eq!(top("wake pc"), "Wake PC");
+        assert_eq!(top("text bob"), "Text Bob");
+        assert_eq!(top("call alice"), "Call Alice Rivera");
+        assert_eq!(top("mirror slack"), "Mirror Slack");
+        assert_eq!(top("do not disturb"), "Toggle Do Not Disturb");
+        assert_eq!(top("find galaxy"), "Find Galaxy Tab");
+        assert_eq!(top("quit"), "Quit NectarLink");
+        // The copied number leads the empty list, which keeps the top 24 by
+        // boost: Quit, at the bottom, is not among them.
+        let all = filter_and_rank(&built, "");
+        assert_eq!(all.len(), MAX_RESULTS);
+        assert!(
+            all[0].id.starts_with("call_contact:") && all[0].title.contains("4155550199"),
+            "{}",
+            all[0].title
+        );
+        assert!(all[1].id.starts_with("text_contact:"));
+        assert!(all.iter().all(|c| c.id != "action:quit"));
+    }
+}
