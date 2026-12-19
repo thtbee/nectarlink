@@ -1275,3 +1275,181 @@ mod tests {
         );
     }
 }
+
+/// The capability IDs this PC advertises, pinned as the strings phones and
+/// other PCs see. Each OS's list is checked on that OS.
+#[cfg(test)]
+mod capability_tests {
+    use super::*;
+
+    /// Advertised first, in this order, on every OS.
+    const EVERY_OS: [&str; 18] = [
+        "pc.power",
+        "clip.write",
+        "photos.show",
+        "camera.continuity",
+        "call.show",
+        "call.silenced",
+        "contacts.show",
+        "sms.show",
+        "backup.show",
+        "toggles.show",
+        "mirror.view",
+        "mirror.app_profiles",
+        "mirror.listen",
+        "mirror.audio.opus",
+        "mirror.listen.ask",
+        "mirror.volume",
+        "mic.listen",
+        "recorder",
+    ];
+
+    /// What `compute_capabilities` advertises before any device's switches
+    /// are read (at start, with no node), built step by step from the same
+    /// probes: each ID, its place and what it is offered under.
+    fn expected_without_node() -> Vec<String> {
+        let mut caps: Vec<&str> = EVERY_OS.to_vec();
+        if crate::platform::shell::can_screen_off() {
+            caps.push("pc.power.screen-off");
+        }
+        #[cfg(target_os = "macos")]
+        {
+            caps.extend(["pc.audio", "storage.mount", "storage.read", "storage.write", "beacon.uuid"]);
+            if crate::platform::vcam::is_available() {
+                caps.extend(["camera.virtual", "camera.screen"]);
+            }
+            // No device has remote input on yet, so no input.inject.
+            caps.push("mirror.pointer");
+        }
+        #[cfg(any(windows, target_os = "linux"))]
+        {
+            caps.extend([
+                "pc.wake",
+                "media.control",
+                "storage.mount",
+                "storage.read",
+                "storage.write",
+                "deck.actions",
+                "pc.audio",
+            ]);
+            if crate::platform::radios::available() {
+                caps.push("pc.radios");
+            }
+            caps.extend(["mirror.pointer", "pc.power.shutdown", "pc.power.restart"]);
+            if crate::platform::shell::can_hibernate() {
+                caps.push("pc.power.hibernate");
+            }
+            #[cfg(windows)]
+            {
+                caps.extend(["camera.virtual", "camera.screen"]);
+                // The startup HEVC probe's answer, once it has run.
+                if crate::webcam::supports_hevc() {
+                    caps.extend(["camera.virtual.hevc", "mirror.decode.hevc"]);
+                }
+                caps.push("media.stream");
+            }
+            #[cfg(target_os = "linux")]
+            {
+                if crate::platform::video_probe::hevc_decode() {
+                    caps.push("mirror.decode.hevc");
+                }
+                if crate::platform::vcam::dll_path().is_some() || crate::platform::vcam::is_registered() {
+                    caps.extend(["camera.virtual", "camera.screen"]);
+                }
+                if crate::platform::window_capture::is_available() && crate::pc_mirror::is_capture_available()
+                {
+                    caps.push("media.stream");
+                }
+            }
+            // No device's switches are read, so only a sharing already on
+            // offers the screen.
+            if crate::pc_mirror::is_active()
+                && !crate::pc_mirror::is_camera_active()
+                && crate::pc_mirror::is_capture_available()
+            {
+                caps.extend(["mirror.capture", "mirror.capture.sound"]);
+                #[cfg(windows)]
+                caps.extend(["mirror.displays", "mirror.windows"]);
+                #[cfg(target_os = "linux")]
+                if crate::pc_mirror::wayland_session() {
+                    caps.push("mirror.displays");
+                }
+            }
+            if crate::pc_mirror::is_camera_available() {
+                caps.push("mirror.camera");
+            }
+            // No device has remote input on yet, so no mirror.input and the rest.
+        }
+        if crate::platform::vcam::is_registered() {
+            caps.push("addon.vcam");
+        }
+        #[cfg(windows)]
+        if crate::platform::unlock::is_registered() {
+            caps.extend(["unlock.pc", "unlock.pc.from-phone"]);
+        }
+        #[cfg(target_os = "linux")]
+        if crate::platform::phone_unlock::available() {
+            caps.push("unlock.linux.pc");
+        }
+        caps.into_iter().map(str::to_owned).collect()
+    }
+
+    #[test]
+    fn the_capabilities_advertised_at_start_are_pinned() {
+        // With unlock with phone set up, working out the list also starts
+        // its pipe, which a test leaves to the app.
+        #[cfg(windows)]
+        if crate::platform::unlock::is_registered() {
+            eprintln!("skipped: unlock with phone is set up on this PC");
+            return;
+        }
+        let caps = compute_capabilities(None);
+        assert_eq!(caps[..EVERY_OS.len()], EVERY_OS);
+        assert_eq!(caps, expected_without_node());
+        let unique: std::collections::BTreeSet<&String> = caps.iter().collect();
+        assert_eq!(unique.len(), caps.len(), "an ID is offered twice: {caps:?}");
+
+        // Windows probes for an HEVC decoder once the core is up; when it
+        // finds one, the camera and the mirror offer HEVC from then on.
+        #[cfg(windows)]
+        {
+            let hevc = crate::webcam::probe_hevc();
+            let caps = compute_capabilities(None);
+            assert_eq!(caps.iter().any(|c| c == "camera.virtual.hevc"), hevc);
+            assert_eq!(caps.iter().any(|c| c == "mirror.decode.hevc"), hevc);
+            assert_eq!(caps, expected_without_node());
+        }
+    }
+
+    #[test]
+    fn the_macos_input_capabilities_are_pinned() {
+        let mut off = Vec::new();
+        append_macos_input_capabilities(&mut off, false);
+        assert_eq!(off, ["mirror.pointer"]);
+        let mut on = Vec::new();
+        append_macos_input_capabilities(&mut on, true);
+        assert_eq!(on, ["mirror.pointer", "input.inject"]);
+    }
+
+    /// Offered only once a device's switch allows it, which takes a running
+    /// node: the switch and the IDs, as phones see them.
+    #[test]
+    fn the_capabilities_a_device_switch_turns_on_keep_their_ids() {
+        let ids = [
+            (nectarlink_core::PC_MIRROR_TOGGLE, "pc_mirror"),
+            (nectarlink_core::MIRROR_CAPTURE, "mirror.capture"),
+            (nectarlink_core::MIRROR_CAPTURE_SOUND, "mirror.capture.sound"),
+            (nectarlink_core::MIRROR_DISPLAYS, "mirror.displays"),
+            (nectarlink_core::MIRROR_WINDOWS, "mirror.windows"),
+            (nectarlink_core::MIRROR_INPUT, "mirror.input"),
+            (nectarlink_core::INPUT_INJECT, "input.inject"),
+            (nectarlink_core::INPUT_GAMEPAD, "input.gamepad"),
+            (nectarlink_core::INPUT_GESTURES, "input.gestures"),
+            (nectarlink_core::INPUT_MAGNIFIER, "input.magnifier"),
+            (nectarlink_core::MIRROR_PEN, "mirror.pen"),
+        ];
+        for (id, pinned) in ids {
+            assert_eq!(id, pinned);
+        }
+    }
+}
