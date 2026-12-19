@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-//! Two small, repeatable probes for the performance program:
+//! Small, repeatable probes for the performance program:
 //!
+//! - `clipboard_receive_growth`: how the core's buffer for a received
+//!   clipboard image grows (`src/clipboard/payload.rs`, included here as
+//!   the same source file): allocations and reallocations for 1, 16 and 32
+//!   MiB images in whole and fragmented reads, the growth steps, and what a
+//!   sender that declares 32 MiB and stalls makes the receiver set aside.
 //! - `mirror_receive_allocations`: how many allocations, and how many bytes,
 //!   reading one video or sound packet costs on the mirror receive path
 //!   (`read_video_packet` behind the same `BufReader` the core uses), and
@@ -11,7 +16,7 @@
 //!   1, 2, 4 and 8 threads, with per-call latency. Wait and hold time on the
 //!   store's lock itself come from the core's own lock probe, not from here.
 //!
-//! Both run in seconds and use fixed seeds, so every run does the same work.
+//! All run in seconds and use fixed seeds, so every run does the same work.
 //! Opt-in (the `perf-tests` feature), and meant for release builds:
 //! `cargo test --release -p nectarlink-core --features perf-tests --test perf_benches -- --ignored --nocapture --test-threads 1`.
 //!
@@ -40,6 +45,11 @@ use nectarlink_core::{
 use nectarlink_protocol::{PacketKind, read_video_packet, video_packet_header};
 use tempfile::TempDir;
 use tokio::io::{AsyncRead, AsyncReadExt, BufReader, ReadBuf};
+
+// The core's receive buffer for clipboard images: the same source the core
+// builds, so the growth measured is the growth shipped.
+#[path = "../src/clipboard/payload.rs"]
+mod payload;
 
 // ---- Counting allocator ----
 
@@ -252,6 +262,104 @@ fn meta_line() {
         std::env::consts::OS,
         std::env::consts::ARCH
     );
+}
+
+// ---- Clipboard receive growth ----
+
+const MIB: usize = 1024 * 1024;
+const CLIP_MAX: usize = nectarlink_protocol::messages::clip::MAX_IMAGE_BYTES as usize;
+
+/// Feeds a fresh payload of `size` declared bytes `received` bytes in
+/// `chunk`-byte pieces. Returns how many times its reservation changed, the
+/// most it held against `max(64 KiB, received)`, and the payload.
+fn grow(size: usize, received: usize, chunk: usize) -> (u32, f64, payload::Payload) {
+    let mut payload = payload::Payload::new(size as u64).expect("valid size");
+    let piece = vec![0x5au8; chunk];
+    let (mut steps, mut worst, mut cap) = (0, 0.0f64, payload.capacity());
+    while payload.received() < received {
+        let n = chunk.min(received - payload.received());
+        payload.push(&piece[..n]);
+        if payload.capacity() != cap {
+            cap = payload.capacity();
+            steps += 1;
+        }
+        worst = worst.max(cap as f64 / (64 * 1024).max(payload.received()) as f64);
+    }
+    (steps, worst, payload)
+}
+
+#[ignore = "benchmark; run with --ignored --nocapture"]
+#[test]
+fn clipboard_receive_growth() {
+    meta_line();
+    // The whole read, as `take_image` does it: one 64 KiB scratch buffer plus
+    // the image's own buffer and its growth.
+    for size in [MIB, 16 * MIB, CLIP_MAX] {
+        let stream: Vec<u8> = (0..size).map(|i| (i % 251) as u8).collect();
+        for chunk in [64 * 1024, 16 * 1024, 1_200] {
+            let read = || {
+                let mut sender = Chunked { data: &stream, pos: 0, chunk };
+                ready(payload::read(&mut sender, size as u64)).expect("the bench stream is whole")
+            };
+            drop(read());
+            let (bytes, counts) = counted(false, read);
+            assert_eq!(bytes, stream, "every byte read");
+            drop(bytes);
+            let mut times = Vec::with_capacity(TIMED_RUNS);
+            for _ in 0..TIMED_RUNS {
+                let started = Instant::now();
+                drop(std::hint::black_box(read()));
+                times.push(started.elapsed().as_secs_f64() * 1e3);
+            }
+            let times = sorted(times);
+            println!(
+                "[PERF] bench=clip_rx case=read size={size} chunk={chunk} allocs={} reallocs={} frees={} \
+                 alloc_bytes={} ms_median={:.3} ms_min={:.3} ms_max={:.3} runs={TIMED_RUNS}",
+                counts.allocs,
+                counts.reallocs,
+                counts.frees,
+                counts.bytes,
+                median(&times),
+                times[0],
+                times[times.len() - 1],
+            );
+        }
+    }
+
+    // The growth steps alone, for whole and fragmented 32 MiB images and for
+    // sizes that aren't a power of two (where a doubling buffer overshoots
+    // the declared size).
+    for (size, chunk) in [
+        (CLIP_MAX, 64 * 1024),
+        (CLIP_MAX, 1_200),
+        (16 * MIB, 64 * 1024),
+        (20 * MIB + 3, 64 * 1024),
+        (MIB, 64 * 1024),
+        (100_000, 64 * 1024),
+    ] {
+        let ((steps, worst, payload), counts) = counted(false, || grow(size, size, chunk));
+        println!(
+            "[PERF] bench=clip_rx case=growth size={size} chunk={chunk} steps={steps} allocs={} reallocs={} \
+             alloc_bytes={} final_capacity={} over_declared={} worst_held_per_received={worst:.2}",
+            counts.allocs,
+            counts.reallocs,
+            counts.bytes,
+            payload.capacity(),
+            payload.capacity().saturating_sub(size),
+        );
+    }
+
+    // A sender that declares 32 MiB, sends a prefix in 64 KiB reads, then
+    // stalls: what the receiver holds meanwhile.
+    for received in [64 * 1024, 64 * 1024 + 1, MIB + 1, 4 * MIB + 1, 16 * MIB + 1] {
+        let (_, worst, payload) = grow(CLIP_MAX, received, 64 * 1024);
+        println!(
+            "[PERF] bench=clip_rx case=stalled size={CLIP_MAX} received={received} held={} \
+             held_per_received={:.2} worst_held_per_received={worst:.2}",
+            payload.capacity(),
+            payload.capacity() as f64 / received as f64,
+        );
+    }
 }
 
 // ---- Mirror receive allocations ----
