@@ -474,19 +474,7 @@ fn build_rows(s: &AppState, search: &str, device: Option<DeviceId>, limit: usize
         let group_count = members.len() as i32;
         let group_expanded = group_count > 1 && s.is_app_expanded(group_key.1);
         let group_summary = if group_count > 1 {
-            members[1..]
-                .iter()
-                .filter_map(|v| {
-                    v.notification
-                        .title
-                        .as_deref()
-                        .filter(|t| !t.trim().is_empty())
-                        .or_else(|| v.notification.text.as_deref().filter(|t| !t.trim().is_empty()))
-                })
-                .map(str::trim)
-                .take(2)
-                .collect::<Vec<_>>()
-                .join(" · ")
+            members[1..].iter().filter_map(|v| summary_line(v)).take(2).collect::<Vec<_>>().join(" · ")
         } else {
             String::new()
         };
@@ -494,6 +482,111 @@ fn build_rows(s: &AppState, search: &str, device: Option<DeviceId>, limit: usize
         if group_expanded {
             for (idx, &member) in members.iter().enumerate().skip(1).take(limit - rows.len()) {
                 rows.push(make_row(s, member, group_count, idx as i32, true, String::new()));
+            }
+        }
+    }
+    rows
+}
+
+/// What an older notification adds to its group's summary: its title, or
+/// its text when the title is blank, trimmed.
+fn summary_line(view: &NotificationView) -> Option<&str> {
+    let n = &view.notification;
+    n.title
+        .as_deref()
+        .filter(|t| !t.trim().is_empty())
+        .or_else(|| n.text.as_deref().filter(|t| !t.trim().is_empty()))
+        .map(str::trim)
+}
+
+/// Home's preview: the first `limit` rows of `device`'s feed, the same rows
+/// [`build_rows`] makes without a search. `build_rows` groups every
+/// notification first, a map entry and a list per app, for the few rows
+/// the card shows; here the apps that reach the preview are found first and
+/// one more pass over the feed counts and summarizes only those.
+fn preview_rows(s: &AppState, device: DeviceId, limit: usize) -> Vec<Row> {
+    enum Entry<'a> {
+        Live(&'a NotificationView),
+        Group(usize),
+    }
+    struct Group<'a> {
+        app: &'a str,
+        lead: &'a NotificationView,
+        expandable: bool,
+        count: usize,
+        /// The members after the lead the preview can show, when expanded.
+        more: Vec<&'a NotificationView>,
+        summary: [&'a str; 2],
+        summary_len: usize,
+    }
+    let most = limit.min(s.notifications.len());
+    let mut entries: Vec<Entry> = Vec::with_capacity(most);
+    let mut groups: Vec<Group> = Vec::new();
+    // Each entry makes at least one row, so `limit` of them are enough.
+    for view in visible(s).filter(|v| v.device == device) {
+        if entries.len() >= limit {
+            break;
+        }
+        if view.notification.live.is_some() {
+            entries.push(Entry::Live(view));
+            continue;
+        }
+        let app = view.notification.app.as_str();
+        if groups.iter().any(|g| g.app == app) {
+            continue;
+        }
+        entries.push(Entry::Group(groups.len()));
+        groups.push(Group {
+            app,
+            lead: view,
+            expandable: s.is_app_expanded(app),
+            count: 0,
+            more: Vec::new(),
+            summary: [""; 2],
+            summary_len: 0,
+        });
+    }
+    if !groups.is_empty() {
+        // A group's app isn't hidden (it came from the visible feed), so
+        // its members need no rule lookup; the first one met is its lead.
+        for view in s.notifications.iter().filter(|v| v.device == device && v.notification.live.is_none()) {
+            let Some(g) = groups.iter_mut().find(|g| g.app == view.notification.app) else {
+                continue;
+            };
+            g.count += 1;
+            if g.count == 1 {
+                continue;
+            }
+            if g.expandable && g.more.len() + 1 < limit {
+                g.more.push(view);
+            }
+            if g.summary_len < 2
+                && let Some(line) = summary_line(view)
+            {
+                g.summary[g.summary_len] = line;
+                g.summary_len += 1;
+            }
+        }
+    }
+    let mut rows = Vec::with_capacity(most);
+    for entry in entries {
+        if rows.len() >= limit {
+            break;
+        }
+        match entry {
+            Entry::Live(view) => rows.push(make_row(s, view, 1, 0, false, String::new())),
+            Entry::Group(i) => {
+                let g = &groups[i];
+                let group_count = g.count as i32;
+                let group_expanded = group_count > 1 && g.expandable;
+                let group_summary =
+                    if group_count > 1 { g.summary[..g.summary_len].join(" · ") } else { String::new() };
+                rows.push(make_row(s, g.lead, group_count, 0, group_expanded, group_summary));
+                if group_expanded {
+                    for (idx, &member) in g.more.iter().enumerate().take(limit - rows.len()) {
+                        rows.push(make_row(s, member, group_count, idx as i32 + 1, true, String::new()));
+                    }
+                }
             }
         }
     }
@@ -607,9 +700,11 @@ impl qobject::NotificationModel {
         let preview = String::from(&self.preview_device);
         if !preview.is_empty() {
             let limit = self.preview_limit.max(0) as usize;
-            let rows = preview.parse::<DeviceId>().ok().filter(|_| limit > 0).map_or_else(Vec::new, |id| {
-                core_host::host().hub.read(|s| build_rows(s, "", Some(id), limit))
-            });
+            let rows = preview
+                .parse::<DeviceId>()
+                .ok()
+                .filter(|_| limit > 0)
+                .map_or_else(Vec::new, |id| core_host::host().hub.read(|s| preview_rows(s, id, limit)));
             self.update_rows(rows);
             return;
         }
@@ -1223,9 +1318,55 @@ mod tests {
         assert_eq!(latest(&s), (String::new(), String::new(), String::new(), String::new(), String::new()));
     }
 
-    /// Home's preview as `refresh` builds it.
-    fn preview_rows(s: &AppState, device: DeviceId, limit: usize) -> Vec<Row> {
-        build_rows(s, "", Some(device), limit)
+    // Home's preview path gives exactly the rows the full feed builder gives
+    // for the same device and limit: random feeds of Live Updates, hidden
+    // and expanded apps, blank titles and texts, two phones, limits 0 to 8.
+    #[test]
+    fn preview_rows_match_build_rows_on_random_feeds() {
+        let phones = [DeviceId([1; 32]), DeviceId([2; 32])];
+        let mut seed = 0x9e37_79b9_7f4a_7c15_u64;
+        let mut next = |n: usize| {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+            ((seed >> 33) as usize) % n
+        };
+        let blank = ["", "  ", "\n"];
+        for case in 0..400 {
+            let mut s = AppState::default();
+            let count = next(40);
+            for n in 0..count {
+                let mut notification = tape_notification(n, 5);
+                notification.app = format!("com.app{}", next(5));
+                if next(4) == 0 {
+                    notification.title = Some(blank[next(3)].into());
+                }
+                if next(4) == 0 {
+                    notification.text = if next(2) == 0 { None } else { Some(format!("  text {n}  ")) };
+                }
+                notification.live = if next(8) == 0 { tape_notification(49, 1).live } else { None };
+                s.notifications.push(NotificationView { device: phones[next(2)], notification });
+            }
+            for app in 0..5 {
+                let app = format!("com.app{app}");
+                match next(5) {
+                    0 => {
+                        s.set_app_rule(&app, AppRule::Hidden);
+                    }
+                    1 | 2 => {
+                        s.set_app_expanded(&app, true);
+                    }
+                    _ => {}
+                }
+            }
+            for phone in phones {
+                for limit in 0..=8 {
+                    assert_eq!(
+                        preview_rows(&s, phone, limit),
+                        build_rows(&s, "", Some(phone), limit),
+                        "case {case}, limit {limit}"
+                    );
+                }
+            }
+        }
     }
 
     /// A notification for the preview tapes: `n` picks its app (one of
