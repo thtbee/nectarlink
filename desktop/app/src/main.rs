@@ -41,7 +41,7 @@ mod folder_sync;
 mod fonts;
 mod gamepad;
 mod hdc;
-mod home_layout;
+pub(crate) use nectarlink_desktop_logic::home_layout;
 // Shared by the Windows and Linux shortcut parsers; the Mac has no global shortcuts yet.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 mod hotkey_keys;
