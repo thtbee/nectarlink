@@ -814,6 +814,16 @@ fn main() {
     if fs::read_to_string(&layer_shell_hdr).ok().as_deref() != Some(&layer_shell_cfg) {
         fs::write(&layer_shell_hdr, layer_shell_cfg).expect("write nl_layer_shell_config.h");
     }
+    // Loading the app's QML from a folder (`--qml-from`, debug builds only):
+    // compiled into the C++ only when the target has debug assertions, the
+    // same switch as the Rust side's `#[cfg(debug_assertions)]`. It is read
+    // from Cargo's target cfg, never this script's own `cfg!(debug_assertions)`,
+    // and not from `NDEBUG`, which cc never defines.
+    let dev_qml = std::env::var_os("CARGO_CFG_DEBUG_ASSERTIONS").is_some();
+    write_if_changed(
+        &out_dir.join("nl_dev_qml_config.h"),
+        format!("#pragma once\n#define NECTARLINK_DEV_QML {}\n", u8::from(dev_qml)),
+    );
 
     let module = QmlModule::new("app.nectarlink")
         .qml_files(QML.iter().map(|f| QmlFile::from(*f)))
