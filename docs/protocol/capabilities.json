@@ -1,0 +1,789 @@
+{
+  "$comment": "Every capability ID a device may announce in hello.caps and hello.update, the single list of them (docs/protocol/capabilities.md says what each does). sent_by: which kind of device sends it, on which OS; an app may send it only when it can provide it right now. needed_by: the features of the core's capability matrix (core/nectarlink-core/src/features/) that ask it of a side, as \"<feature>: <side>\" (a partial set by its limit's ID, Linux unlock as \"device.unlock on linux\"). permission: the Android permission it comes with. Keep the IDs sorted. `cargo xtask capabilities` writes the constants from it and checks it against the pinned lists; the core's tests check needed_by and permission.",
+  "senders": {
+    "phone/android": "The Android app, on a phone or a tablet (with the core's own IDs)",
+    "pc/windows": "The desktop app on Windows (with the core's own IDs)",
+    "pc/linux": "The desktop app on Linux (with the core's own IDs)",
+    "pc/macos": "The desktop app on macOS (with the core's own IDs)",
+    "server": "A server without a screen: nectarlink daemon, on any OS"
+  },
+  "capabilities": [
+    {
+      "id": "addon.vcam",
+      "doc": "The virtual camera add-on is installed",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["camera.webcam: desktop"]
+    },
+    {
+      "id": "backup.read",
+      "doc": "Lets a PC read its texts, picture messages and call history whole, for a backup; only reads. A set it may not read is answered as such",
+      "sent_by": ["phone/android"],
+      "needed_by": ["messages.backup: phone"]
+    },
+    {
+      "id": "backup.show",
+      "doc": "Keeps a backup of a phone's texts, picture messages and call history",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["messages.backup: desktop"]
+    },
+    {
+      "id": "beacon.proximity",
+      "doc": "Judges whether it's near a PC by the PC's Bluetooth beacon",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "beacon.rotating",
+      "doc": "Understands rotating beacons and takes the PC's beacon key (`pc.beacon_key`)",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "beacon.uuid",
+      "doc": "Phone: recognises a PC's beacon sent as a rotating service UUID. PC (macOS): broadcasts its Bluetooth beacon that way",
+      "sent_by": ["phone/android", "pc/macos"]
+    },
+    {
+      "id": "beacon.wake",
+      "doc": "Wants its PC's beacon: it wakes when the PC is near, or Android is looking for the beacon to set that up, so the PC broadcasts it then",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "call.audio",
+      "doc": "Carries a call's sound to a PC and the PC's microphone into the call (`call.audio.start`)",
+      "sent_by": ["phone/android"],
+      "needed_by": ["calls.audio: phone"]
+    },
+    {
+      "id": "call.audio.test",
+      "doc": "Plays a PC's test sound and sends it back, with no call (`call.audio.test.start`): the PC's \"Test call audio\"",
+      "sent_by": ["phone/android"],
+      "needed_by": ["calls.audio_test: phone"]
+    },
+    {
+      "id": "call.control",
+      "doc": "Answers, declines and silences calls when a PC asks",
+      "sent_by": ["phone/android"],
+      "needed_by": ["calls.control: phone", "calls.audio: phone"],
+      "permission": "phone"
+    },
+    {
+      "id": "call.dial",
+      "doc": "Places a call or opens the dialer when a PC asks",
+      "sent_by": ["phone/android"],
+      "needed_by": ["calls.dial: phone"],
+      "permission": "phone"
+    },
+    {
+      "id": "call.incall",
+      "doc": "Mutes, holds and presses keys on the call in progress",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "call.log",
+      "doc": "Lists recent calls",
+      "sent_by": ["phone/android"],
+      "needed_by": ["calls.log: phone"],
+      "permission": "phone"
+    },
+    {
+      "id": "call.show",
+      "doc": "Shows a phone's calls, recent calls and dialer",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "call.silenced",
+      "doc": "Shows a silenced ringing call without playing the ringtone again",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "call.sims",
+      "doc": "Lists its SIMs (`call.sims`) and dials on the one a PC picks",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "call.state",
+      "doc": "Reports incoming and ongoing calls",
+      "sent_by": ["phone/android"],
+      "needed_by": ["calls.alerts: phone", "calls.control: phone"],
+      "permission": "phone"
+    },
+    {
+      "id": "camera.capture",
+      "doc": "Captures a photo or document scan on request",
+      "sent_by": ["phone/android"],
+      "needed_by": ["camera.continuity: phone"]
+    },
+    {
+      "id": "camera.continuity",
+      "doc": "Requests and receives Continuity Camera photos and document scans",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["camera.continuity: desktop"]
+    },
+    {
+      "id": "camera.screen",
+      "doc": "Feeds a phone's screen mirroring stream into the PC's virtual webcam; phones don't offer it",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["camera.webcam_screen: desktop"]
+    },
+    {
+      "id": "camera.stream",
+      "doc": "Streams a camera for webcam use",
+      "sent_by": ["phone/android"],
+      "needed_by": ["camera.webcam: phone"],
+      "permission": "camera"
+    },
+    {
+      "id": "camera.virtual",
+      "doc": "Receives and decodes a phone's camera stream",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["camera.webcam: desktop", "camera.webcam_screen: desktop"]
+    },
+    {
+      "id": "camera.virtual.hevc",
+      "doc": "Decodes H.265 webcam streams; without it a phone sends H.264",
+      "sent_by": ["pc/windows"]
+    },
+    {
+      "id": "chat.messages",
+      "doc": "Takes notes in the chat between two devices",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "clip.image",
+      "doc": "Accepts images on its clipboard",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "clip.no_history",
+      "doc": "Accepts live `no_history` text and images: they land on its clipboard without being recorded in clipboard history",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "clip.read.auto",
+      "doc": "Sends clipboard changes automatically, in the background",
+      "sent_by": ["phone/android"],
+      "needed_by": ["clipboard.auto_phone_to_pc: phone"]
+    },
+    {
+      "id": "clip.share",
+      "doc": "Sends the clipboard when the user taps \"Send\"",
+      "sent_by": ["phone/android"],
+      "needed_by": ["clipboard.limit.manual: phone"]
+    },
+    {
+      "id": "clip.write",
+      "doc": "Accepts clipboard content from another device (a server: when its config takes text)",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos", "server"],
+      "needed_by": ["clipboard.pc_to_phone: phone", "pair.clipboard: peer", "pc.clipboard: peer", "clipboard.auto_phone_to_pc: server"]
+    },
+    {
+      "id": "contacts.read",
+      "doc": "Lists and searches contacts",
+      "sent_by": ["phone/android"],
+      "needed_by": ["contacts.read: phone"],
+      "permission": "contacts"
+    },
+    {
+      "id": "contacts.show",
+      "doc": "Shows a phone's contacts",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "core.ping",
+      "doc": "Answers `ping`",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos", "server"]
+    },
+    {
+      "id": "deck.actions",
+      "doc": "Shares its Deck layout and live tile state and runs Deck actions",
+      "sent_by": ["pc/windows", "pc/linux"],
+      "needed_by": ["input.deck: desktop"]
+    },
+    {
+      "id": "device.battery",
+      "doc": "Sends `event.battery`",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["device.battery: phone", "pair.battery: peer", "pc.battery: peer"]
+    },
+    {
+      "id": "device.ring",
+      "doc": "Rings on `device.ring`, even on silent",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos", "server"],
+      "needed_by": ["device.find_phone: phone", "pair.ring: peer", "pc.ring: peer"]
+    },
+    {
+      "id": "diag.link",
+      "doc": "Answers link test streams (`sink` and `source`)",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos", "server"]
+    },
+    {
+      "id": "diag.report",
+      "doc": "Answers `diag.ask` with its part of a problem report; shares its log only when its user taps Share",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "elevated.usb",
+      "doc": "Starts a USB-connected phone's Elevated helper over adb",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "files.browse",
+      "doc": "Lets a paired phone browse and fetch its files",
+      "sent_by": [],
+      "needed_by": ["remote.pc_files: desktop"]
+    },
+    {
+      "id": "files.transfer",
+      "doc": "Sends and receives files",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos", "server"],
+      "needed_by": ["files.send: phone", "files.send: desktop", "files.recordings: phone", "pair.files: peer", "pc.files: peer"]
+    },
+    {
+      "id": "input.assist_blocked",
+      "doc": "The phone's system won't run NectarLink's accessibility service, so Assist can't give `mirror.input`. A PC shows the phone's screen view-only and says why, and doesn't ask the phone to turn on control (#541)",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "input.gamepad",
+      "doc": "Plugs in a game controller for a phone's Gamepad",
+      "sent_by": ["pc/windows", "pc/linux"],
+      "needed_by": ["input.gamepad: desktop"]
+    },
+    {
+      "id": "input.gestures",
+      "doc": "Does touchpad gestures from the phone: pinch, three and four fingers",
+      "sent_by": ["pc/windows", "pc/linux"],
+      "needed_by": ["input.gestures: desktop"]
+    },
+    {
+      "id": "input.inject",
+      "doc": "Accepts pointer, keyboard and presentation input. A phone or tablet offers it with Elevated, for another phone's touchpad and keyboard (pointer, buttons, wheel, keys and text, no presentation or controller)",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["input.remote: desktop", "pair.control: peer"]
+    },
+    {
+      "id": "input.magnifier",
+      "doc": "Zooms its screen with its magnifier from the phone",
+      "sent_by": ["pc/windows", "pc/linux"],
+      "needed_by": ["input.magnifier: desktop"]
+    },
+    {
+      "id": "link.open",
+      "doc": "Opens web links sent to it",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["device.links_to_pc: desktop", "device.links_to_phone: phone", "pair.links: peer", "pc.links: peer"]
+    },
+    {
+      "id": "media.control",
+      "doc": "Shares its media players for remote control (a phone: needs notification access)",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux"],
+      "needed_by": ["media.phone_control: phone", "media.pc_control: desktop"],
+      "permission": "notification_access"
+    },
+    {
+      "id": "media.remote",
+      "doc": "Shows and controls other devices' media players",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["media.phone_control: desktop", "media.pc_control: phone"]
+    },
+    {
+      "id": "media.stream",
+      "doc": "Streams a player's picture and sound to a phone that watches (Play on phone)",
+      "sent_by": ["pc/windows", "pc/linux"],
+      "needed_by": ["media.play_on_phone: desktop"]
+    },
+    {
+      "id": "media.watch",
+      "doc": "Shows a PC's playback streamed to it (Play on phone)",
+      "sent_by": ["phone/android"],
+      "needed_by": ["media.play_on_phone: phone"]
+    },
+    {
+      "id": "mic.listen",
+      "doc": "Takes a phone's microphone and plays it into an output",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["media.phone_mic: desktop"]
+    },
+    {
+      "id": "mic.stream",
+      "doc": "Streams its microphone when its user agrees",
+      "sent_by": ["phone/android"],
+      "needed_by": ["media.phone_mic: phone"]
+    },
+    {
+      "id": "mirror.app_profiles",
+      "doc": "Distinguishes apps in the phone's secondary Android profiles (`user_id`, `profile_kind`, and `app_user`)",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "mirror.apps.all",
+      "doc": "With `mirror.apps.manage`: lists every app of its main user when a PC asks (preinstalled, without an icon, removed for the user), and takes removing an app for the user and restoring a preinstalled one",
+      "sent_by": ["phone/android"],
+      "needed_by": ["mirroring.app_list_all: phone"]
+    },
+    {
+      "id": "mirror.apps.manage",
+      "doc": "Looks after its apps for a PC: `mirror.apps.manage`, and turned-off apps in `mirror.apps` when a PC asks for them",
+      "sent_by": ["phone/android"],
+      "needed_by": ["mirroring.app_manage: phone"]
+    },
+    {
+      "id": "mirror.apps.uninstall",
+      "doc": "Uninstalls an app a PC asks for, answering once it's gone",
+      "sent_by": ["phone/android"],
+      "needed_by": ["mirroring.app_uninstall: phone"]
+    },
+    {
+      "id": "mirror.apps.uninstall.ask",
+      "doc": "With `mirror.apps.uninstall`: asks the user first in Android's own dialog, so the PC says to confirm on the phone",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "mirror.audio",
+      "doc": "Streams all audio while mirrored",
+      "sent_by": [],
+      "needed_by": ["mirroring.audio: phone"]
+    },
+    {
+      "id": "mirror.audio.opus",
+      "doc": "Plays a phone's sound sent as Opus, about a tenth of the data of PCM",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "mirror.audio.playback",
+      "doc": "Streams audio from apps that allow playback capture",
+      "sent_by": ["phone/android"],
+      "needed_by": ["mirroring.limit.audio_some_apps: phone"]
+    },
+    {
+      "id": "mirror.camera",
+      "doc": "Streams its webcam, instead of its screen, to a phone that views it (`MirrorStart.camera`)",
+      "sent_by": ["pc/linux"],
+      "needed_by": ["mirror.camera: desktop"]
+    },
+    {
+      "id": "mirror.capture",
+      "doc": "Streams its screen to a device that views it (a phone: with the system's capture prompt at Basic)",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux"],
+      "needed_by": ["mirroring.view: phone", "mirroring.control: phone", "mirroring.key_mapping: phone", "camera.webcam_screen: phone"]
+    },
+    {
+      "id": "mirror.capture.sound",
+      "doc": "Sends its sound with its screen to a phone that views it and asks (Sound on phone)",
+      "sent_by": ["pc/windows", "pc/linux"]
+    },
+    {
+      "id": "mirror.decode.hevc",
+      "doc": "Decodes H.265 screen-mirroring streams",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux"]
+    },
+    {
+      "id": "mirror.displays",
+      "doc": "Lists its screens (`mirror.displays`) and shares the one a phone picks (`MirrorStart.display`)",
+      "sent_by": ["pc/windows", "pc/linux"]
+    },
+    {
+      "id": "mirror.input",
+      "doc": "Accepts touch, key and scroll input while mirrored",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux"],
+      "needed_by": ["mirroring.control: phone"]
+    },
+    {
+      "id": "mirror.listen",
+      "doc": "Plays a mirrored phone's sound",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["mirroring.audio: desktop", "mirroring.limit.audio_some_apps: desktop", "mirroring.sound: desktop"]
+    },
+    {
+      "id": "mirror.listen.ask",
+      "doc": "Takes a phone's `mirror.listen.ask` and plays its sound as if its user had turned it on",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["mirroring.sound_from_phone: desktop"]
+    },
+    {
+      "id": "mirror.notification_link",
+      "doc": "Opens a notification's own screen in its app's window when it's clicked on the PC (`notification_key`, `mirror.open_notification`)",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "mirror.pace",
+      "doc": "Reports video packets as they arrive, and paces what it sends by those reports",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "mirror.pen",
+      "doc": "Takes the stylus of a phone viewing its screen as its pen tablet",
+      "sent_by": ["pc/windows", "pc/linux"],
+      "needed_by": ["input.pen: desktop"]
+    },
+    {
+      "id": "mirror.pointer",
+      "doc": "Phone: takes the PC's mouse over the edge of the PC's screen, with a pointer of its own. PC: takes another PC's mouse the same way (`pointer.*`)",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "mirror.screen.pickup",
+      "doc": "Lights its own screen, turned off while mirroring, when it's picked up, and tells the PC (`mirror.notice` `screen_lit_here`)",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "mirror.sound",
+      "doc": "Streams its sound on its own, without the screen",
+      "sent_by": ["phone/android"],
+      "needed_by": ["mirroring.sound_from_phone: phone", "mirroring.sound: phone"]
+    },
+    {
+      "id": "mirror.touch.multi",
+      "doc": "Holds several of the PC's fingers down at once (`pointer` on a `mirror.input` touch), injected as one multi-touch gesture",
+      "sent_by": ["phone/android"],
+      "needed_by": ["mirroring.key_mapping: phone"]
+    },
+    {
+      "id": "mirror.view",
+      "doc": "Shows another device's screen",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["mirroring.view: desktop", "mirror.windows: phone", "mirror.camera: phone", "mirroring.control: desktop", "mirroring.app_windows: desktop", "mirroring.key_mapping: desktop", "camera.webcam_screen: desktop"]
+    },
+    {
+      "id": "mirror.virtual_display",
+      "doc": "Runs apps on displays of their own, shown in windows on the PC",
+      "sent_by": ["phone/android"],
+      "needed_by": ["mirroring.app_windows: phone"]
+    },
+    {
+      "id": "mirror.volume",
+      "doc": "Keeps the phone's sound on the PC at its own volume and shares it both ways: the PC's slider, and the phone's volume keys while its sound plays on the PC (`mirror.volume`)",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "mirror.windows",
+      "doc": "Lists its app windows (`mirror.windows`) and shares the one a phone picks (`MirrorStart.window`)",
+      "sent_by": ["pc/windows"],
+      "needed_by": ["mirror.windows: desktop"]
+    },
+    {
+      "id": "notify.hide",
+      "doc": "Keeps the notifications of apps a PC hides, after `notify.hide`",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "notify.live",
+      "doc": "Includes live progress, timer, and Android 16 Live Update metadata on mirrored notifications",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "notify.mirror",
+      "doc": "Forwards notifications",
+      "sent_by": ["phone/android"],
+      "needed_by": ["notifications.mirror: phone", "pair.notifications: peer"],
+      "permission": "notification_access"
+    },
+    {
+      "id": "notify.posted.same_pictures",
+      "doc": "Takes `notify.posted.same_pictures`: keeps a notification's picture and avatars across its updates, so they needn't be sent again",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "notify.reply",
+      "doc": "Accepts inline replies and actions on notifications",
+      "sent_by": ["phone/android"],
+      "needed_by": ["notifications.reply: phone"],
+      "permission": "notification_access"
+    },
+    {
+      "id": "notify.sensitive",
+      "doc": "Forwards notifications Android hides as sensitive (e.g. one-time codes)",
+      "sent_by": ["phone/android"],
+      "needed_by": ["notifications.sensitive: phone"]
+    },
+    {
+      "id": "notify.show",
+      "doc": "Shows a paired phone's or tablet's notifications",
+      "sent_by": ["phone/android"],
+      "needed_by": ["pair.notifications: here"]
+    },
+    {
+      "id": "os.harmony",
+      "doc": "Runs on Huawei's HarmonyOS: the Android-based versions (4 and older), or the Android app layer of HarmonyOS 5 and later. Says what the phone is, unlocks nothing",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "pc.audio",
+      "doc": "Reports active audio output devices in `deck.state` and accepts `pc.audio.set` volume/mute changes",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["media.pc_audio: desktop"]
+    },
+    {
+      "id": "pc.power",
+      "doc": "Locks or sleeps on request",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["device.pc_actions: desktop"]
+    },
+    {
+      "id": "pc.power.hibernate",
+      "doc": "Can hibernate on request now; not while hibernation is off on the PC",
+      "sent_by": ["pc/windows", "pc/linux"],
+      "needed_by": ["device.pc_hibernate: desktop"]
+    },
+    {
+      "id": "pc.power.restart",
+      "doc": "Can be restarted on request",
+      "sent_by": ["pc/windows", "pc/linux"],
+      "needed_by": ["device.pc_restart: desktop"]
+    },
+    {
+      "id": "pc.power.screen-off",
+      "doc": "Can turn its screens off and leave everything else running; the mouse or keyboard turns them back on",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["device.pc_screen_off: desktop"]
+    },
+    {
+      "id": "pc.power.shutdown",
+      "doc": "Can be shut down on request",
+      "sent_by": ["pc/windows", "pc/linux"],
+      "needed_by": ["device.pc_shutdown: desktop"]
+    },
+    {
+      "id": "pc.radios",
+      "doc": "Reports its Wi-Fi and Bluetooth in `deck.state` and turns them on or off for `pc.radio.set`",
+      "sent_by": ["pc/windows", "pc/linux"]
+    },
+    {
+      "id": "pc.wake",
+      "doc": "Shares network adapter addresses (`pc.wake_info`) so a paired phone can wake it with Wake-on-LAN",
+      "sent_by": ["pc/windows", "pc/linux"]
+    },
+    {
+      "id": "perm.ask",
+      "doc": "Shows its user where to allow what a paired PC asks for (`perm.ask`)",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "photos.delete.ask",
+      "doc": "Moves photos a PC deletes to the trash only after the user confirms on the phone; `photos.delete` answers `0` at once",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "photos.read",
+      "doc": "Announces new photos and screenshots, lists albums and items, serves thumbnails, and sends files on request",
+      "sent_by": ["phone/android"],
+      "needed_by": ["files.recent_photos: phone"],
+      "permission": "photos"
+    },
+    {
+      "id": "photos.show",
+      "doc": "Shows a phone's new photos and gallery",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "photos.trash",
+      "doc": "Moves photos and videos to its trash without asking on the phone (`photos.delete`)",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "photos.trash-check",
+      "doc": "Says whether it can move photos to its trash: a phone with this and without `photos.trash` can't (unless it offers `photos.delete.ask`), and a PC doesn't offer Move",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "proximity",
+      "doc": "Sends (phone) or follows (PC) whether the phone is near the PC",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "proximity.ask",
+      "doc": "Offers its \"When you're away\" settings when a PC asks",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "recorder",
+      "doc": "Saves and converts voice recordings from a phone",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["files.recordings: desktop"]
+    },
+    {
+      "id": "sms.delete",
+      "doc": "Deletes a conversation or some of its messages from the phone's messages when a PC asks, only after its user chose it",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "sms.group",
+      "doc": "Sends one group text (MMS) to several numbers",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "sms.mark_read",
+      "doc": "Marks a conversation's texts read in the phone's messages when a PC asks",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "sms.mark_unread",
+      "doc": "Marks a conversation's latest received text unread in the phone's messages when a PC asks",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "sms.read",
+      "doc": "Lists conversations and messages",
+      "sent_by": ["phone/android"],
+      "needed_by": ["messages.sms: phone"],
+      "permission": "sms"
+    },
+    {
+      "id": "sms.send",
+      "doc": "Sends texts when a PC asks",
+      "sent_by": ["phone/android"],
+      "needed_by": ["messages.sms: phone"],
+      "permission": "sms"
+    },
+    {
+      "id": "sms.show",
+      "doc": "Shows a phone's text messages",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "sms.sims",
+      "doc": "Lists the SIMs it texts from and sends on the one a PC picks",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "storage.mount",
+      "doc": "Mounts a paired phone's shared storage in File Explorer",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["files.storage: desktop"]
+    },
+    {
+      "id": "storage.read",
+      "doc": "Lists folders and reads files in its storage when a paired device asks (a phone: shared storage or picked folders)",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["files.storage: phone", "files.browse_phone: phone"],
+      "permission": "storage"
+    },
+    {
+      "id": "storage.thumb",
+      "doc": "Returns small JPEG thumbnails for photos and videos in its storage",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "storage.write",
+      "doc": "Creates folders, writes files, renames and deletes entries in its storage when a paired device asks",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["files.storage: phone"],
+      "permission": "storage"
+    },
+    {
+      "id": "task.notify",
+      "doc": "Sends or shows watched PC task notifications",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "toggles.bluetooth",
+      "doc": "Turns Bluetooth on or off",
+      "sent_by": ["phone/android"],
+      "needed_by": ["toggles.bluetooth: phone"]
+    },
+    {
+      "id": "toggles.brightness",
+      "doc": "Changes the screen brightness",
+      "sent_by": ["phone/android"],
+      "needed_by": ["toggles.brightness: phone"],
+      "permission": "write_settings"
+    },
+    {
+      "id": "toggles.dnd",
+      "doc": "Turns Do Not Disturb on or off and sets the ringer to `silent`",
+      "sent_by": ["phone/android"],
+      "needed_by": ["toggles.dnd: phone", "toggles.ringer: phone"],
+      "permission": "dnd_access"
+    },
+    {
+      "id": "toggles.flashlight",
+      "doc": "Turns the flashlight on or off",
+      "sent_by": ["phone/android"],
+      "needed_by": ["toggles.flashlight: phone"]
+    },
+    {
+      "id": "toggles.location",
+      "doc": "Turns location on or off",
+      "sent_by": ["phone/android"],
+      "needed_by": ["toggles.location: phone"]
+    },
+    {
+      "id": "toggles.pc_active.opt_in",
+      "doc": "Clears `pc_active` itself on disconnect, so a PC sends only changes of whether its user is at it instead of refreshing it every 30 s",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "toggles.pc_active.want",
+      "doc": "Wants `pc_active` updates right now: \"Quiet while you use the PC\" is on",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "toggles.read",
+      "doc": "Shares quick settings state",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "toggles.ringer",
+      "doc": "Changes the ringer mode between `ring` and `vibrate`",
+      "sent_by": ["phone/android"],
+      "needed_by": ["toggles.ringer: phone", "toggles.limit.silent: phone"]
+    },
+    {
+      "id": "toggles.show",
+      "doc": "Shows a phone's quick settings and sends toggle changes",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["toggles.dnd: desktop", "toggles.ringer: desktop", "toggles.limit.silent: desktop", "toggles.flashlight: desktop", "toggles.volume: desktop", "toggles.brightness: desktop", "toggles.wifi: desktop", "toggles.bluetooth: desktop", "toggles.location: desktop"]
+    },
+    {
+      "id": "toggles.volume",
+      "doc": "Changes the media volume",
+      "sent_by": ["phone/android"],
+      "needed_by": ["toggles.volume: phone"]
+    },
+    {
+      "id": "toggles.wifi",
+      "doc": "Turns Wi-Fi on or off",
+      "sent_by": ["phone/android"],
+      "needed_by": ["toggles.wifi: phone"]
+    },
+    {
+      "id": "unlock.key",
+      "doc": "Holds a wrapped unlock key for a paired Windows PC and releases it after a strong biometric",
+      "sent_by": ["phone/android"],
+      "needed_by": ["device.unlock: phone", "device.unlock_from_phone: phone"]
+    },
+    {
+      "id": "unlock.linux.key",
+      "doc": "Authorizes a paired Linux PC's session-unlock challenge with a biometric-backed signing key",
+      "sent_by": ["phone/android"],
+      "needed_by": ["device.unlock on linux: phone"]
+    },
+    {
+      "id": "unlock.linux.pc",
+      "doc": "Requests a biometric signature to unlock a Linux session",
+      "sent_by": ["pc/linux"],
+      "needed_by": ["device.unlock on linux: desktop"]
+    },
+    {
+      "id": "unlock.pc",
+      "doc": "Unlocks its locked Windows session with a paired phone",
+      "sent_by": ["pc/windows"],
+      "needed_by": ["device.unlock: desktop"]
+    },
+    {
+      "id": "unlock.pc.from-phone",
+      "doc": "Takes `unlock.from-phone` so a paired phone can start a Windows unlock",
+      "sent_by": ["pc/windows"],
+      "needed_by": ["device.unlock_from_phone: desktop"]
+    },
+    {
+      "id": "update.hint",
+      "doc": "Sends and takes `event.update` (new NectarLink builds)",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos", "server"]
+    },
+    {
+      "id": "wallpaper.send",
+      "doc": "Sends its home-screen wallpaper to a PC that shows it on Home, or why it can't",
+      "sent_by": ["phone/android"]
+    }
+  ]
+}
