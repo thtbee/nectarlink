@@ -1,0 +1,762 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+fn text(id: &str, body: &str, date: i64, outgoing: bool, status: Option<&str>) -> super::SmsMessage {
+    super::SmsMessage {
+        id: id.into(),
+        thread: "1".into(),
+        address: "+100".into(),
+        body: body.into(),
+        date,
+        outgoing,
+        status: status.map(Into::into),
+        parts: Vec::new(),
+        sim: None,
+    }
+}
+
+#[test]
+fn a_text_sent_from_here_stays_until_the_phone_lists_it() {
+    let shown = vec![
+        text("local:1000:1", "on my way", 1_000, true, Some("sent")),
+        text("local:2000:2", "not this one", 2_000, true, Some("failed")),
+        text("7", "hi", 500, false, None),
+    ];
+    // The phone hasn't stored it yet (or never will): both stay.
+    let kept = super::unlisted_local(&shown, &[text("7", "hi", 500, false, None)]);
+    assert_eq!(kept.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(), ["local:1000:1", "local:2000:2"]);
+    // Its stored copy arrived, dated a little later: only the failed one stays.
+    let page =
+        vec![text("8", " on my way", 4_000, true, Some("sent")), text("7", "hi", 500, false, None)];
+    let kept = super::unlisted_local(&shown, &page);
+    assert_eq!(kept.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(), ["local:2000:2"]);
+    // An incoming text with the same words, or one sent long before, isn't its copy.
+    let page = vec![
+        text("9", "on my way", 1_500, false, None),
+        text("10", "on my way", 1_000 - super::SENT_MATCH_MS - 1, true, Some("sent")),
+    ];
+    assert_eq!(super::unlisted_local(&shown, &page).len(), 2);
+}
+
+fn sms_thread(id: &str, name: &str, number: &str, snippet: &str, date: i64) -> super::SmsThread {
+    super::SmsThread {
+        id: id.into(),
+        addresses: vec![number.into()],
+        names: vec![name.into()],
+        snippet: snippet.into(),
+        date,
+        unread: 0,
+        fresh: None,
+        photo: None,
+    }
+}
+
+fn sms_text(id: &str, body: &str, date: i64, outgoing: bool) -> super::SmsMessage {
+    super::SmsMessage {
+        id: id.into(),
+        thread: "t".into(),
+        address: "a".into(),
+        body: body.into(),
+        date,
+        outgoing,
+        status: None,
+        parts: Vec::new(),
+        sim: None,
+    }
+}
+
+#[test]
+fn a_text_notification_finds_its_conversation_by_name_or_number() {
+    let threads = vec![
+        sms_thread("1", "Alice", "+1 555-0100", "see you", 100),
+        sms_thread("2", "", "+44 20 7946 0958", "hello", 200),
+        sms_thread("3", "Alice", "+1 555-0199", "on my way", 300),
+    ];
+    // By the contact's name, preferring the one whose latest text it is.
+    assert_eq!(super::thread_for_notification(&threads, "alice", "see you", 400).as_deref(), Some("1"));
+    // Otherwise the most recent.
+    assert_eq!(super::thread_for_notification(&threads, "Alice", "other", 400).as_deref(), Some("3"));
+    // A number, written differently than the phone's.
+    assert_eq!(
+        super::thread_for_notification(&threads, "020 7946 0958", "hello", 200).as_deref(),
+        Some("2")
+    );
+    assert_eq!(super::thread_for_notification(&threads, "Bob", "hi", 400), None);
+    // A title that isn't a number never matches by digits.
+    assert_eq!(super::thread_for_notification(&threads, "Order 7946 0958", "hi", 400), None);
+}
+
+#[test]
+fn a_text_notification_finds_its_message() {
+    // Newest first.
+    let messages = vec![
+        sms_text("3", "ok", 300, true),
+        sms_text("2", "On my way, back in ten minutes", 250, false),
+        sms_text("1", "On my way, back in ten minutes", 100, false),
+    ];
+    assert_eq!(
+        super::message_for_notification(&messages, "On my way, back in ten minutes", 260).as_deref(),
+        Some("2")
+    );
+    assert_eq!(
+        super::message_for_notification(&messages, "On my way, back in ten minutes", 90).as_deref(),
+        Some("1")
+    );
+    // The notification cut a long text short.
+    assert_eq!(
+        super::message_for_notification(&messages, "On my way, back in…", 255).as_deref(),
+        Some("2")
+    );
+    // What was sent from the phone isn't a notification's.
+    assert_eq!(super::message_for_notification(&messages, "ok", 300), None);
+    assert_eq!(super::message_for_notification(&messages, "", 300), None);
+}
+
+#[test]
+fn a_text_goes_out_on_the_sim_picked_then_the_conversations_then_the_default() {
+    let sim = |id: &str| nectarlink_core::CallSim { id: id.into(), label: format!("SIM {id}") };
+    let message = |sim: Option<&str>| super::SmsMessage {
+        id: "m".into(),
+        thread: "t".into(),
+        address: "a".into(),
+        body: "b".into(),
+        date: 1,
+        outgoing: false,
+        status: None,
+        parts: Vec::new(),
+        sim: sim.map(Into::into),
+    };
+    // One SIM, or none listed: nothing to pick.
+    let mut s = super::State {
+        sims: super::CallSims { sims: vec![sim("1")], default: Some("1".into()) },
+        ..Default::default()
+    };
+    assert_eq!(s.sim(), None);
+
+    s.sims = super::CallSims { sims: vec![sim("1"), sim("2")], default: None };
+    assert_eq!(s.sim().as_deref(), Some("1"), "the first, with no default");
+    s.sims.default = Some("2".into());
+    assert_eq!(s.sim().as_deref(), Some("2"), "the phone's default");
+
+    // In a conversation, the SIM its newest message used, skipping ones that don't say.
+    s.thread = Some("t".into());
+    s.messages = vec![message(None), message(Some("1")), message(Some("2"))];
+    assert_eq!(s.sim().as_deref(), Some("1"));
+    // A SIM that's gone since doesn't count.
+    s.messages = vec![message(Some("9"))];
+    assert_eq!(s.sim().as_deref(), Some("2"));
+
+    // Picked here wins, for that conversation only.
+    s.chosen_sims.insert("t".into(), "1".into());
+    assert_eq!(s.sim().as_deref(), Some("1"));
+    s.thread = None;
+    s.messages.clear();
+    assert_eq!(s.sim().as_deref(), Some("2"), "a new conversation has its own");
+}
+
+#[test]
+fn recent_conversations_are_bounded_and_keep_the_latest() {
+    let mut s = super::State::default();
+    let message = |id: &str| super::SmsMessage {
+        id: id.into(),
+        thread: "t".into(),
+        address: "a".into(),
+        body: "b".into(),
+        date: 1,
+        outgoing: false,
+        status: None,
+        parts: Vec::new(),
+        sim: None,
+    };
+    for i in 0..(super::RECENT_CONVERSATIONS + 3) {
+        super::remember_recent(&mut s, i.to_string(), vec![message("m")]);
+    }
+    assert_eq!(s.recent.len(), super::RECENT_CONVERSATIONS);
+    assert!(!s.recent.iter().any(|(t, _)| t == "0"), "the oldest went");
+    super::remember_recent(&mut s, "5".into(), vec![message("new")]);
+    assert_eq!(s.recent.last().unwrap().0, "5", "reading one again makes it the latest");
+    assert_eq!(s.recent.iter().filter(|(t, _)| t == "5").count(), 1);
+}
+
+#[test]
+fn a_conversation_read_here_stops_counting_until_something_newer_arrives() {
+    let mut s = super::State::default();
+    assert!(super::note_seen(&mut s, "t", 100).is_none(), "no phone open, nothing to save");
+    assert_eq!(s.seen["t"], 100);
+    assert!(super::note_seen(&mut s, "t", 100).is_none(), "already known");
+    super::note_seen(&mut s, "t", 200);
+    assert_eq!(s.seen["t"], 200);
+}
+
+use super::*;
+
+fn thread(addresses: &[&str], names: &[&str]) -> SmsThread {
+    SmsThread {
+        id: "1".into(),
+        addresses: addresses.iter().map(|a| (*a).into()).collect(),
+        names: names.iter().map(|n| (*n).into()).collect(),
+        snippet: String::new(),
+        date: 0,
+        unread: 0,
+        fresh: None,
+        photo: None,
+    }
+}
+
+#[test]
+fn conversations_are_named_by_contact_or_number() {
+    assert_eq!(title_of(&thread(&["+1555"], &["Sam"])), "Sam");
+    assert_eq!(title_of(&thread(&["+1555", "+1666"], &["Sam", ""])), "Sam, +1666");
+    assert_eq!(title_of(&thread(&["+1555"], &[])), "+1555");
+}
+
+#[test]
+fn the_badge_counts_the_new_texts_and_the_rest_are_only_unread() {
+    let mut t = thread(&["+1555"], &["Sam"]);
+    t.unread = 3;
+    // A phone that doesn't tell them apart: all of them.
+    assert_eq!(thread_json(&t, None)["fresh"], 3);
+    t.fresh = Some(1);
+    let json = thread_json(&t, None);
+    assert_eq!((json["unread"].as_u64(), json["fresh"].as_u64()), (Some(3), Some(1)));
+    t.fresh = Some(0);
+    assert_eq!(thread_json(&t, None)["fresh"], 0);
+    // Never more than the unread.
+    t.fresh = Some(9);
+    assert_eq!(thread_json(&t, None)["fresh"], 3);
+}
+
+#[test]
+fn drafts_outlive_the_page_and_go_when_emptied() {
+    save_draft("dev|t1".into(), "half a reply".into());
+    assert_eq!(draft("dev|t1"), "half a reply");
+    assert_eq!(draft("dev|t2"), "");
+    save_draft("dev|t1".into(), String::new());
+    assert_eq!(draft("dev|t1"), "");
+}
+
+#[test]
+fn a_reply_that_didnt_go_out_stays_when_the_conversation_is_read_again() {
+    let record = |id: i64, text: &str| ChatMessageRecord {
+        id,
+        peer: DeviceId([1; 32]),
+        thread_id: "chat:a".into(),
+        sender: None,
+        text: text.into(),
+        time_ms: 1,
+        self_sent: true,
+        avatar: None,
+    };
+    let mut s = State { failed_replies: vec![record(-5, "unsent")], ..State::default() };
+    set_chat_messages(&mut s, "chat:a", vec![record(1, "from the phone")]);
+    assert_eq!(s.chat_messages.len(), 2);
+    assert_eq!(chat_message_json(&s.chat_messages[1], true)["status"], "failed");
+    assert_eq!(chat_message_json(&record(-6, "x"), false)["status"], "pending");
+    set_chat_messages(&mut s, "chat:b", Vec::new());
+    assert!(s.chat_messages.is_empty(), "only in its own conversation");
+}
+
+#[test]
+fn only_the_latest_pick_can_finish_in_the_same_composer() {
+    let pending =
+        |id| StagedAttachment { pending: Some(id), name: "same.jpg".into(), ..Default::default() };
+    let mut s = State { staged_attachment: Some(pending(2)), ..Default::default() };
+    assert!(!s.finish_attachment(1, Some(StagedAttachment::default())));
+    assert!(s.pending_attachment(2));
+    s.staged_attachment = None;
+    assert!(!s.finish_attachment(2, Some(StagedAttachment::default())));
+    s.staged_attachment = Some(pending(3));
+    assert!(s.finish_attachment(3, Some(StagedAttachment::default())));
+    assert!(!s.pending_attachment(3));
+}
+
+#[test]
+fn a_growing_attachment_stops_after_the_first_excess_byte() {
+    assert_eq!(read_attachment(std::io::repeat(1), 9).unwrap().len(), 10);
+    assert_eq!(read_attachment(&b"fits"[..], 9).unwrap(), b"fits");
+}
+
+#[test]
+fn a_deleted_chat_stays_hidden_when_a_notification_brings_its_messages_back() {
+    let record = |id: i64, time_ms: i64| ChatMessageRecord {
+        id,
+        peer: DeviceId([1; 32]),
+        thread_id: "chat:a".into(),
+        sender: Some("Ana".into()),
+        text: format!("message {id}"),
+        time_ms,
+        self_sent: false,
+        avatar: None,
+    };
+    let mut local = crate::messages_local::Local::default();
+    local.delete_thread("chat:a", 200);
+    // The store has them again (stored anew, so with new row IDs) next to a new one.
+    let stored = [record(9, 300), record(7, 100), record(8, 200)];
+    let shown = shown_chat_messages(&stored, &local, "chat:a");
+    assert_eq!(shown.iter().map(|m| m.id).collect::<Vec<_>>(), [9], "only what came after");
+    let shown = shown_chat_messages(&stored, &crate::messages_local::Local::default(), "chat:a");
+    assert_eq!(shown.iter().map(|m| m.id).collect::<Vec<_>>(), [7, 8, 9], "oldest first otherwise");
+}
+
+#[test]
+fn one_time_codes_are_found() {
+    let found = |body: &str| one_time_code(body);
+    assert_eq!(
+        found(
+            "Dear Customer,
+243928 is your one time password (OTP)."
+        ),
+        Some("243928".into())
+    );
+    assert_eq!(found("840941 is your OTP to create JioID"), Some("840941".into()));
+    assert_eq!(found("740421 is OTP for Aadhaar (XX3465) valid for 10 mins"), Some("740421".into()));
+    // Google's "G-482193" is typed without the "G-".
+    assert_eq!(found("G-482193 is your Google verification code."), Some("482193".into()));
+    assert_eq!(found("Your code is AB4821CD"), None, "letters stuck to it");
+    assert_eq!(found("Use code 1234-5678"), Some("12345678".into()));
+    assert_eq!(found("Payment received for Rs. 2000 - thanks"), None, "no code words");
+    assert_eq!(found("Your code is ready. Pay Rs.5000 at the counter"), None, "an amount");
+    assert_eq!(found("OTP 12"), None, "too short");
+    assert_eq!(found("PIN 1,234 used"), None, "a formatted number");
+}
+
+#[test]
+fn a_named_recipient_replaces_the_previous_chat_without_losing_read_dates() {
+    let phone = DeviceId([5; 32]);
+    let mut s = State { device: Some(phone), thread: Some("old".into()), ..State::default() };
+    s.seen.insert("old".into(), 99);
+    assert_eq!(select_chat(&mut s, phone, "BANK-ALERT".into(), String::new(), ""), None);
+    assert_eq!(s.thread, None);
+    assert_eq!(s.compose_to.as_deref(), Some("BANK-ALERT"));
+    assert_eq!(s.seen["old"], 99);
+}
+
+#[test]
+fn numbers_match_however_they_are_written() {
+    assert_eq!(digits("+1 (555) 010-0100"), digits("5550100100"));
+    assert_eq!(digits("12"), "12");
+}
+
+#[test]
+fn a_picture_too_big_for_a_message_is_made_to_fit() {
+    use crate::platform::image::{Bitmap, encode_png};
+    // Noise, so the PNG is big and a JPEG of it still isn't small.
+    let (width, height) = (1600u32, 1200u32);
+    let mut seed = 0x2545_F491_u32;
+    let bgra: Vec<u8> = (0..width * height * 4)
+        .map(|i| {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            if i % 4 == 3 { 255 } else { (seed >> 24) as u8 }
+        })
+        .collect();
+    let png = encode_png(&Bitmap { width, height, bgra }).expect("a PNG");
+    assert!(png.len() > MAX_ATTACHMENT_BYTES);
+    let Some(jpeg) = shrink_to_fit("image/png", &png) else {
+        // Qt without its JPEG writer (a bare test environment) can't shrink.
+        eprintln!("no JPEG writer in this Qt: skipped");
+        return;
+    };
+    assert!(jpeg.len() <= MAX_ATTACHMENT_BYTES);
+    assert!(jpeg.starts_with(b"\xff\xd8\xff"));
+    assert_eq!(shrink_to_fit("image/png", &png[..1000]), None, "what already fits is left alone");
+    assert_eq!(shrink_to_fit("image/gif", &png), None, "an animation isn't flattened");
+}
+
+#[test]
+fn attachment_sizes_and_url_paths_are_formatted() {
+    assert_eq!(format_attachment_size(512), "512 B");
+    assert_eq!(format_attachment_size(245 * 1024), "245 KB");
+    assert_eq!(format_attachment_size(1_468_006), "1.4 MB");
+    if cfg!(windows) {
+        assert_eq!(
+            url_to_path("file:///C:/Users/Sam/My%20Photo.png"),
+            PathBuf::from("C:/Users/Sam/My Photo.png")
+        );
+    }
+    // Linux and macOS paths stay absolute.
+    assert_eq!(
+        url_to_path("file:///home/alice/Pictures/a%20b.png"),
+        PathBuf::from("/home/alice/Pictures/a b.png")
+    );
+    assert_eq!(url_to_path("file://server/share/a.png"), PathBuf::from("//server/share/a.png"));
+    assert_eq!(url_to_path("/already/a/path.png"), PathBuf::from("/already/a/path.png"));
+}
+
+#[test]
+fn what_was_done_to_a_conversation_shows_in_its_row() {
+    let mut local = messages_local::Local::default();
+    let mut row = json!({ "unread": 0, "snippet": "see you" });
+    mark_thread(&mut row, &local, "7", 100);
+    assert_eq!((row["unread"].as_u64(), row["markedUnread"].as_bool()), (Some(0), Some(false)));
+
+    // Marked unread counts as one text, and more when the phone has more.
+    local.mark_unread("7");
+    local.delete_messages("7", [("sms:1", 100)], Some(100));
+    mark_thread(&mut row, &local, "7", 100);
+    assert_eq!((row["unread"].as_u64(), row["markedUnread"].as_bool()), (Some(1), Some(true)));
+    assert_eq!(row["snippet"].as_str(), Some(""));
+    let mut busy = json!({ "unread": 4, "snippet": "x" });
+    mark_thread(&mut busy, &local, "7", 100);
+    assert_eq!(busy["unread"], 4);
+
+    // A newer message: its own text.
+    let mut fresh = json!({ "unread": 1, "snippet": "new text" });
+    mark_thread(&mut fresh, &local, "7", 200);
+    assert_eq!(fresh["snippet"].as_str(), Some("new text"));
+}
+
+/// Tests that set the page's state take turns: it's one for the whole app.
+static PAGE_STATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// A deleted conversation leaves the list, and shows again with a newer message.
+#[test]
+fn a_deleted_conversation_leaves_the_list_until_a_newer_message() {
+    let _turn = PAGE_STATE.lock().unwrap_or_else(|e| e.into_inner());
+    let device = DeviceId([9; 32]);
+    let threads = ["1", "2", "3"].map(|id| {
+        sms_thread(id, "Person", &format!("+1555{id}"), "hello", 100 + id.parse::<i64>().unwrap())
+    });
+    state(|s| {
+        *s = State { device: Some(device), threads: threads.to_vec(), ..State::default() };
+    });
+    messages_local::update(device, |l| l.delete_thread("2", 102));
+    let ids = |v: &View| -> Vec<String> {
+        v.threads.as_array().unwrap().iter().map(|t| t["id"].as_str().unwrap().to_owned()).collect()
+    };
+
+    assert_eq!(ids(&view()), ["3", "1"]);
+    state(|s| s.threads[1].date = 500);
+    assert_eq!(ids(&view()), ["2", "3", "1"]);
+
+    messages_local::forget(device);
+    state(|s| *s = State::default());
+}
+
+#[test]
+fn a_conversation_back_after_a_deletion_counts_only_newer_texts() {
+    // Four unread on the phone, one received after the deletion at 100.
+    assert_eq!(unread_after(4, 100, [300, 90, 80, 70]), 1);
+    assert_eq!(unread_after(4, 100, [300, 200, 150, 120, 110]), 4, "never more than the phone says");
+    assert_eq!(unread_after(2, 100, []), 0);
+}
+
+/// What the page asks about a phone no longer shown, or a conversation no
+/// longer open, is dropped: IDs repeat from phone to phone.
+#[test]
+fn a_request_for_another_phone_changes_nothing() {
+    let _turn = PAGE_STATE.lock().unwrap_or_else(|e| e.into_inner());
+    let shown = DeviceId([10; 32]);
+    let before = DeviceId([11; 32]);
+    let threads = ["1", "2"].map(|id| sms_thread(id, "Person", "+15550", "hello", 100));
+    state(|s| {
+        *s = State {
+            device: Some(shown),
+            threads: threads.to_vec(),
+            thread: Some("1".into()),
+            ..State::default()
+        };
+    });
+    delete_threads(before, vec!["1".into()], false);
+    mark_threads_unread(before, vec!["2".into()]);
+    delete_messages(before, "1".into(), vec!["sms:1".into()], false);
+    delete_messages(shown, "2".into(), vec!["sms:1".into()], false);
+    assert_eq!(messages_local::read(before), messages_local::Local::default());
+    assert_eq!(messages_local::read(shown), messages_local::Local::default());
+    assert_eq!(state(|s| s.thread.clone()).as_deref(), Some("1"), "still open");
+    state(|s| *s = State::default());
+}
+
+#[test]
+fn a_phone_that_could_not_delete_is_told_in_words_and_never_by_its_own_reason() {
+    let said = |e: Error| delete_problem(&e);
+    for e in [Error::Offline, Error::Timeout, Error::NotPaired, Error::Network("x".into())] {
+        assert!(said(e).contains("isn't connected"));
+    }
+    assert!(said(Error::Denied).contains("turned off"));
+    assert!(said(Error::Unsupported).contains("doesn't delete"));
+    let refused = said(Error::Protocol("INTERNAL: the phone couldn't do it".into()));
+    assert!(refused.contains("refused"), "{refused}");
+    // The PC's own side is always said to be done, and the phone's reason is not repeated.
+    for e in [Error::Offline, Error::Denied, Error::Unsupported, Error::Protocol("secret".into())] {
+        let text = said(e);
+        assert!(text.contains("removed from this PC only"), "{text}");
+        assert!(!text.contains("secret") && !text.contains("INTERNAL"));
+    }
+}
+
+#[test]
+fn a_picture_is_saved_under_its_own_kind_of_name() {
+    assert_eq!(picture_mime(b"\x89PNG\r\n\x1a\nrest"), "image/png");
+    assert_eq!(picture_mime(b"\xff\xd8\xff\xe0"), "image/jpeg");
+    assert_eq!(picture_mime(b""), "image/jpeg");
+    let suggestion = picture_save_suggestion("file:///cache/sms-part-1.png");
+    assert!(suggestion.starts_with("file://") && suggestion.ends_with("/Picture.png"), "{suggestion}");
+    assert!(picture_save_suggestion("file:///cache/sms-part-2").ends_with("/Picture.jpg"));
+}
+
+#[test]
+fn hiding_chat_apps_keeps_sms_and_rcs_in_view() {
+    let _turn = PAGE_STATE.lock().unwrap_or_else(|e| e.into_inner());
+    let device = DeviceId([12; 32]);
+    let make_chat =
+        |thread_id: &str, app: &str, app_name: &str, title: &str, updated_ms: i64| ChatThreadRecord {
+            peer: device,
+            thread_id: thread_id.into(),
+            app: app.into(),
+            app_name: app_name.into(),
+            notification_key: thread_id.into(),
+            reply_action_id: Some("r1".into()),
+            title: title.into(),
+            is_group: false,
+            snippet: "hi".into(),
+            last_sender: None,
+            updated_ms,
+            unread: 1,
+            active: true,
+            avatar: None,
+            app_icon: None,
+        };
+    let rcs = make_chat(
+        "chat:com.google.android.apps.messaging:carol",
+        "com.google.android.apps.messaging",
+        "Google Messages",
+        "Carol",
+        150,
+    );
+    let telegram = make_chat(
+        "chat:org.telegram.messenger:alice",
+        "org.telegram.messenger",
+        "Telegram",
+        "Alice",
+        200,
+    );
+    set_show_chat_apps(true);
+    state(|s| {
+        *s = State {
+            device: Some(device),
+            threads: vec![sms_thread("1", "Bob", "+1555", "sms", 100)],
+            chat_threads: vec![telegram.clone(), rcs.clone()],
+            thread: Some(telegram.thread_id.clone()),
+            app_filter: String::new(),
+            status: Status::Ready,
+            ..State::default()
+        };
+    });
+
+    let shown = view();
+    assert_eq!(shown.threads.as_array().unwrap().len(), 3);
+    assert!(shown.has_chat_threads);
+    assert_eq!(shown.available_apps.as_array().unwrap().len(), 4);
+
+    // With a third-party chat and filter active, turning chat apps off hides Telegram
+    // and closes/clears them while keeping SMS and RCS threads from the phone's SMS app.
+    state(|s| s.app_filter = "org.telegram.messenger".into());
+    set_show_chat_apps(false);
+    let sms_and_rcs = view();
+    let ids: Vec<&str> =
+        sms_and_rcs.threads.as_array().unwrap().iter().map(|t| t["id"].as_str().unwrap()).collect();
+    assert_eq!(ids, ["chat:com.google.android.apps.messaging:carol", "1"]);
+    assert!(sms_and_rcs.has_chat_threads);
+    assert_eq!(sms_and_rcs.thread, None, "an open third-party chat closes when chat apps are turned off");
+    assert_eq!(sms_and_rcs.app_filter, "");
+    assert_eq!(sms_and_rcs.available_apps.as_array().unwrap().len(), 3);
+    assert!(chat_app_visible("com.google.android.apps.messaging"));
+    assert!(!chat_app_visible("org.telegram.messenger"));
+
+    // An open RCS chat from an SMS app stays open when turning third-party chat apps off.
+    set_show_chat_apps(true);
+    state(|s| s.thread = Some(rcs.thread_id.clone()));
+    set_show_chat_apps(false);
+    assert_eq!(state(|s| s.thread.clone()), Some(rcs.thread_id.clone()));
+
+    // Without RCS threads, only SMS remains and chat filter chips hide.
+    state(|s| {
+        s.chat_threads = vec![telegram];
+        s.thread = None;
+    });
+    let sms_only = view();
+    let ids: Vec<&str> =
+        sms_only.threads.as_array().unwrap().iter().map(|t| t["id"].as_str().unwrap()).collect();
+    assert_eq!(ids, ["1"]);
+    assert!(!sms_only.has_chat_threads);
+    assert_eq!(sms_only.available_apps.as_array().unwrap().len(), 2);
+
+    set_show_chat_apps(true);
+    state(|s| *s = State::default());
+}
+
+#[test]
+fn mark_all_read_respects_active_app_filter_and_hidden_apps() {
+    let _turn = PAGE_STATE.lock().unwrap_or_else(|e| e.into_inner());
+    let device = DeviceId([13; 32]);
+    let make_chat = |thread_id: &str, app: &str, unread: u32| ChatThreadRecord {
+        peer: device,
+        thread_id: thread_id.into(),
+        app: app.into(),
+        app_name: app.into(),
+        notification_key: thread_id.into(),
+        reply_action_id: None,
+        title: thread_id.into(),
+        is_group: false,
+        snippet: "hi".into(),
+        last_sender: None,
+        updated_ms: 200,
+        unread,
+        active: true,
+        avatar: None,
+        app_icon: None,
+    };
+    let mut s = State {
+        device: Some(device),
+        threads: vec![SmsThread { unread: 2, ..sms_thread("t1", "Sam", "+1555", "hi", 150) }],
+        chat_threads: vec![
+            make_chat("chat:com.whatsapp:1", "com.whatsapp", 3),
+            make_chat("chat:org.telegram.messenger:1", "org.telegram.messenger", 4),
+        ],
+        ..State::default()
+    };
+
+    assert!(filter_matches_sms(""));
+    assert!(filter_matches_sms(" sms "));
+    assert!(!filter_matches_sms("com.whatsapp"));
+    assert!(filter_matches_chat("", "com.whatsapp"));
+    assert!(!filter_matches_chat("sms", "com.whatsapp"));
+    assert!(filter_matches_chat("com.whatsapp", "com.whatsapp"));
+    assert!(!filter_matches_chat("com.whatsapp", "org.telegram.messenger"));
+
+    // Filter to WhatsApp: only WhatsApp chat is cleared; SMS and Telegram remain untouched.
+    let hidden = std::collections::BTreeSet::from(["org.telegram.messenger".to_owned()]);
+    let done = mark_read_in_state(&mut s, &hidden, ReadScope::Filter("com.whatsapp"));
+    assert!(!done.seen_changed);
+    assert_eq!(done.clear_local, ["chat:com.whatsapp:1"]);
+    assert!(done.sms_for_phone.is_empty());
+    assert_eq!(done.chats_read, ["chat:com.whatsapp:1"]);
+    assert_eq!(s.chat_threads[0].unread, 0);
+    assert_eq!(s.chat_threads[1].unread, 4);
+    assert!(!s.seen.contains_key("t1"));
+
+    // Filter to "sms": SMS seen timestamp advances, hidden Telegram stays unread.
+    let done = mark_read_in_state(&mut s, &hidden, ReadScope::Filter("sms"));
+    assert!(done.seen_changed);
+    assert_eq!(done.clear_local, ["t1"]);
+    assert_eq!(done.sms_for_phone, [("t1".to_owned(), 150)]);
+    assert!(done.chats_read.is_empty());
+    assert_eq!(s.seen.get("t1").copied(), Some(150));
+
+    // A filter on an app since hidden marks what the list shows: everything still shown.
+    let done = mark_read_in_state(&mut s, &hidden, ReadScope::Filter("org.telegram.messenger"));
+    assert_eq!(done.clear_local, ["t1", "chat:com.whatsapp:1"]);
+    assert!(done.chats_read.is_empty());
+    assert_eq!(s.chat_threads[1].unread, 4);
+
+    state(|s| *s = State::default());
+}
+
+/// Mark as read on chosen conversations: only those, and the phone is asked only about the
+/// texts it calls unread.
+#[test]
+fn mark_read_on_chosen_conversations_marks_only_those() {
+    // Which chats are shown is the app's: another test may be changing it.
+    let _turn = PAGE_STATE.lock().unwrap_or_else(|e| e.into_inner());
+    let device = DeviceId([14; 32]);
+    let chat = |thread_id: &str, app: &str, unread: u32| ChatThreadRecord {
+        peer: device,
+        thread_id: thread_id.into(),
+        app: app.into(),
+        app_name: app.into(),
+        notification_key: thread_id.into(),
+        reply_action_id: None,
+        title: thread_id.into(),
+        is_group: false,
+        snippet: "hi".into(),
+        last_sender: None,
+        updated_ms: 200,
+        unread,
+        active: true,
+        avatar: None,
+        app_icon: None,
+    };
+    let mut s = State {
+        device: Some(device),
+        threads: vec![
+            SmsThread { unread: 2, ..sms_thread("t1", "Sam", "+1555", "hi", 150) },
+            sms_thread("t2", "Ada", "+1556", "hi", 160),
+            SmsThread { unread: 1, ..sms_thread("t3", "Lin", "+1557", "hi", 170) },
+        ],
+        chat_threads: vec![
+            chat("chat:com.whatsapp:1", "com.whatsapp", 3),
+            chat("chat:com.whatsapp:2", "com.whatsapp", 5),
+        ],
+        ..State::default()
+    };
+    let hidden = std::collections::BTreeSet::new();
+    let ids: std::collections::BTreeSet<String> =
+        ["t1", "t2", "chat:com.whatsapp:1"].map(String::from).into();
+    let done = mark_read_in_state(&mut s, &hidden, ReadScope::Ids(&ids));
+    assert!(done.seen_changed);
+    assert_eq!(done.clear_local, ["t1", "t2", "chat:com.whatsapp:1"]);
+    assert_eq!(done.sms_for_phone, [("t1".to_owned(), 150)], "t2 is read on the phone already");
+    assert_eq!(done.chats_read, ["chat:com.whatsapp:1"]);
+    assert_eq!((s.seen.get("t1").copied(), s.seen.get("t2").copied()), (Some(150), Some(160)));
+    assert!(!s.seen.contains_key("t3"), "not chosen");
+    assert_eq!((s.chat_threads[0].unread, s.chat_threads[1].unread), (0, 5));
+
+    // Again: nothing new to save; the phone still calls t1 unread until it says otherwise.
+    let done = mark_read_in_state(&mut s, &hidden, ReadScope::Ids(&ids));
+    assert!(!done.seen_changed);
+    assert!(done.chats_read.is_empty());
+    assert_eq!(done.sms_for_phone, [("t1".to_owned(), 150)]);
+}
+
+/// Archived conversations are listed apart, still with their unread count.
+#[test]
+fn archived_conversations_are_listed_apart() {
+    let _turn = PAGE_STATE.lock().unwrap_or_else(|e| e.into_inner());
+    let device = DeviceId([15; 32]);
+    let threads = ["1", "2", "3"].map(|id| SmsThread {
+        unread: 1,
+        ..sms_thread(id, "Person", &format!("+1555{id}"), "hello", 100 + id.parse::<i64>().unwrap())
+    });
+    state(|s| {
+        *s = State { device: Some(device), threads: threads.to_vec(), ..State::default() };
+    });
+    messages_local::update(device, |l| {
+        l.archive_thread("1");
+        l.archive_thread("3");
+    });
+    let ids = |list: &Value| -> Vec<String> {
+        list.as_array().unwrap().iter().map(|t| t["id"].as_str().unwrap().to_owned()).collect()
+    };
+    let v = view();
+    assert_eq!(ids(&v.threads), ["2"]);
+    assert_eq!(ids(&v.archived_threads), ["3", "1"], "newest first");
+    assert!(v.archived_threads.as_array().unwrap().iter().all(|t| t["archived"] == true));
+    assert_eq!(v.archived_threads[0]["unread"], 1);
+    assert_eq!(v.threads[0]["archived"], false);
+
+    messages_local::update(device, |l| l.unarchive_thread("3"));
+    let v = view();
+    assert_eq!(ids(&v.threads), ["3", "2"]);
+    assert_eq!(ids(&v.archived_threads), ["1"]);
+
+    messages_local::forget(device);
+    state(|s| *s = State::default());
+}
+
+#[test]
+fn a_text_link_starts_on_a_phone_that_can_text() {
+    use super::pick_link_phone as pick;
+    // Each phone: (can text from here, connected).
+    let phones = [(true, false), (false, true), (true, true), (true, true)];
+    assert_eq!(pick(Some(3), &phones), Some(3), "the one shown");
+    assert_eq!(pick(Some(1), &phones), Some(2), "the one shown can't text");
+    assert_eq!(pick(Some(0), &phones), Some(2), "the one shown is away");
+    assert_eq!(pick(None, &phones), Some(2));
+    assert_eq!(pick(Some(9), &phones), Some(2), "gone from the list");
+    let away = [(false, true), (true, false), (true, false)];
+    assert_eq!(pick(Some(2), &away), Some(2), "none connected: the one shown");
+    assert_eq!(pick(Some(0), &away), Some(1), "none connected: the first that can text");
+    assert_eq!(pick(Some(0), &[(false, true), (false, false)]), None);
+    assert_eq!(pick(None, &[]), None);
+}
