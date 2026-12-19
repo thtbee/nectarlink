@@ -10,8 +10,6 @@ Row {
     required property Item gridPane
     required property FolderDialog defaultFolderPicker
 
-    anchors.right: parent.right
-    anchors.rightMargin: 16
     anchors.verticalCenter: parent.verticalCenter
     spacing: 8
     visible: page.selectedCount === 0 && !page.selectMode

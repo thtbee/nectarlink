@@ -839,6 +839,8 @@ Item {
 
             PhotosToolbarActions {
                 id: normalRightRow
+                anchors.right: parent.right
+                anchors.rightMargin: 16
                 page: page
                 gridPane: gridPane
                 defaultFolderPicker: defaultFolderPicker

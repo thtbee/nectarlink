@@ -49,8 +49,6 @@ Rectangle {
         page.composeRecipients = []
         chatHeader.toField.text = ""
     }
-    anchors.left: parent.left
-    anchors.right: parent.right
     anchors.bottom: parent.bottom
     anchors.margins: 16
     height: Math.min(Math.max(input.contentHeight + 22, 48), 160)

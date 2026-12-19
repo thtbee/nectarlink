@@ -1370,6 +1370,8 @@ Item {
         // Writing a text or inline chat reply.
         MessagesComposer {
             id: composer
+            anchors.left: parent.left
+            anchors.right: parent.right
             page: page
             chatHeader: chatHeader
             messageList: messageList
