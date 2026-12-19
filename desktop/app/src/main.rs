@@ -933,7 +933,23 @@ fn run_setup_window(mode: setup::Mode) -> ExitCode {
     ExitCode::from(u8::try_from(code).unwrap_or(1))
 }
 
+/// When `main` started: the `[PERF]` cold-start line counts from here.
+static MAIN_STARTED: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+
+/// Called once a run, from `NativeWindow` (`cpp/native_window.cpp`), when the
+/// app's first window (the main window, or setup on a first run) presents its
+/// first frame. Logged at info in debug and release builds.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn nectarlink_note_first_frame() {
+    if let Some(started) = MAIN_STARTED.get() {
+        // Printed as `[PERF] cold_start_first_frame_ms=<ms>`.
+        tracing::info!(cold_start_first_frame_ms = started.elapsed().as_millis(), "[PERF]");
+    }
+}
+
 fn main() -> ExitCode {
+    MAIN_STARTED.get_or_init(std::time::Instant::now);
     #[cfg(windows)]
     if std::env::args_os().skip(1).eq([std::ffi::OsString::from(platform::doctor::FIX_FIREWALL)]) {
         return if platform::doctor::allow_this_copy() { ExitCode::SUCCESS } else { ExitCode::FAILURE };
