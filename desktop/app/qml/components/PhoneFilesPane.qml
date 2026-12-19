@@ -44,9 +44,9 @@ Item {
     function syncRows() {
         const next = parse(PhoneFiles.rows)
         const sameFolder = listedFolder === PhoneFiles.folder
-        const y = fileList.contentY
-        const cursorPath = fileList.currentIndex >= 0 && fileList.currentIndex < rows.length
-            ? rows[fileList.currentIndex].path : ""
+        const y = listArea.fileList.contentY
+        const cursorPath = listArea.fileList.currentIndex >= 0 && listArea.fileList.currentIndex < rows.length
+            ? rows[listArea.fileList.currentIndex].path : ""
         rows = next
         rowModel.clear()
         if (next.length > 0)
@@ -61,11 +61,11 @@ Item {
                     break
                 }
             }
-            fileList.currentIndex = index
-            Qt.callLater(() => fileList.contentY = Math.max(0, Math.min(y, fileList.contentHeight - fileList.height)))
+            listArea.fileList.currentIndex = index
+            Qt.callLater(() => listArea.fileList.contentY = Math.max(0, Math.min(y, listArea.fileList.contentHeight - listArea.fileList.height)))
         } else {
-            fileList.currentIndex = -1
-            fileList.positionViewAtBeginning()
+            listArea.fileList.currentIndex = -1
+            listArea.fileList.positionViewAtBeginning()
         }
     }
     function urlStrings(list) {
@@ -90,19 +90,19 @@ Item {
         if (!ready) return
         clearSelection()
         editingPath = true
-        pathField.text = shownPath(PhoneFiles.folder)
-        pathField.selectAll()
-        pathField.forceActiveFocus()
+        toolbar.pathField.text = shownPath(PhoneFiles.folder)
+        toolbar.pathField.selectAll()
+        toolbar.pathField.forceActiveFocus()
     }
     function goToTypedPath() {
-        const problem = PhoneFiles.goToPath(pathField.text)
+        const problem = PhoneFiles.goToPath(toolbar.pathField.text)
         if (problem.length > 0) {
             pathProblem = problem
             return
         }
-        typedPath = pathField.text
+        typedPath = toolbar.pathField.text
         editingPath = false
-        fileList.forceActiveFocus()
+        listArea.fileList.forceActiveFocus()
     }
     function leavePath() {
         editingPath = false
@@ -353,8 +353,8 @@ Item {
     onConfirmDeleteChanged: {
         if (confirmDelete) {
             deleteTimer.restart()
-            if (typeof deleteButton.Accessible.announce === "function")
-                deleteButton.Accessible.announce(deletePrompt)
+            if (typeof toolbar.deleteButton.Accessible.announce === "function")
+                toolbar.deleteButton.Accessible.announce(deletePrompt)
         } else {
             deleteTimer.stop()
         }
@@ -400,7 +400,7 @@ Item {
     }
     // A key on a row picked nothing yet: it acts on the row the cursor is on.
     function selectCurrentIfNone() {
-        if (selectedCount === 0 && fileList.currentIndex >= 0) selectOnly(fileList.currentIndex)
+        if (selectedCount === 0 && listArea.fileList.currentIndex >= 0) selectOnly(listArea.fileList.currentIndex)
     }
 
     function load() {
@@ -435,7 +435,7 @@ Item {
             pane.clearSelection()
             pane.dragHint = false
             pane.dragPaths = []
-            searchField.text = ""
+            toolbar.searchField.text = ""
             pane.searchOpen = false
             pane.editingPath = false
             pane.pathProblem = ""
@@ -445,8 +445,8 @@ Item {
         function onPathProblemChanged() {
             if (PhoneFiles.pathProblem.length > 0 && pane.typedPath.length > 0 && !pane.editingPath) {
                 pane.editingPath = true
-                pathField.text = pane.typedPath
-                pathField.forceActiveFocus()
+                toolbar.pathField.text = pane.typedPath
+                toolbar.pathField.forceActiveFocus()
             }
         }
     }
@@ -459,7 +459,7 @@ Item {
     Shortcut {
         sequences: [StandardKey.Find]
         enabled: pane.active && pane.ready && pane.visible
-        onActivated: searchBox.open()
+        onActivated: toolbar.searchBox.open()
     }
 
     FolderDialog {
@@ -710,8 +710,18 @@ Item {
         readonly property bool compact: width < 620
 
         // Toolbar: where you are and what you can do, or what's picked.
-        Item {
+        PhoneFilesToolbar {
             id: toolbar
+            pane: pane
+            folderPane: folderPane
+            fileList: listArea.fileList
+            menu: menu
+            addFilesPicker: addFilesPicker
+            property alias crumbArea: crumbArea
+            property alias pathField: pathField
+            property alias searchBox: searchBox
+            property alias searchField: searchField
+            property alias deleteButton: deleteButton
             width: parent.width
             height: 56
             readonly property bool picking: pane.selectedCount > 0
@@ -1329,8 +1339,9 @@ Item {
         }
 
         // Column heads: a click sorts by that column, again turns it round.
-        Item {
+        PhoneFilesHeads {
             id: heads
+            pane: pane
             anchors.top: untrashableBar.bottom
             width: parent.width
             height: visible ? 30 : 0
@@ -1361,10 +1372,15 @@ Item {
             }
         }
 
-        Item {
+        PhoneFilesListArea {
             id: listArea
+            pane: pane
+            heads: heads
+            menu: menu
+            rowModel: rowModel
             anchors.top: heads.bottom
             anchors.bottom: jobBar.top
+            property alias fileList: fileList
             width: parent.width
 
             ScrollRail { flick: fileList }
@@ -1760,8 +1776,9 @@ Item {
         }
 
         // The job running, with its progress and Stop.
-        Rectangle {
+        PhoneFilesJobBar {
             id: jobBar
+            pane: pane
             objectName: "filesJob"
             anchors.bottom: parent.bottom
             width: parent.width
@@ -1899,7 +1916,7 @@ Item {
     // The folders "…" in the path bar holds, nearest last.
     function foldedEntries() {
         const out = []
-        for (let i = 0; i < crumbArea.firstShown && i < crumbs.length; i++) {
+        for (let i = 0; i < toolbar.crumbArea.firstShown && i < crumbs.length; i++) {
             const c = crumbs[i]
             out.push({ key: "crumb:" + c.path, label: c.name.length > 0 ? c.name : deviceName,
                        icon: i === 0 ? Icons.phone : Icons.folder })
@@ -1964,8 +1981,9 @@ Item {
     }
 
     // Rename, or name a new folder.
-    Sheet {
+    PhoneFilesNameSheet {
         id: nameSheet
+        fileList: listArea.fileList
         objectName: "filesNameSheet"
         property string mode: "rename"
         property string path
