@@ -133,6 +133,16 @@ Item {
     // What is selected: conversations in the list, or messages in the open one.
     Selection { id: threadSel }
     Selection { id: msgSel }
+    // The page's objects the list delegates below need, under names they don't
+    // shadow: a delegate is a component of its own, so `page: page` inside one
+    // would find its own required `page` property before the page's id.
+    QtObject {
+        id: delegateRefs
+        readonly property Item pageItem: page
+        readonly property Selection threadSelection: threadSel
+        readonly property Selection messageSelection: msgSel
+        readonly property Sheet imagePreviewSheet: msgImagePreviewSheet
+    }
     // The conversations that can be seen, in the order they show: the archived ones first, while
     // their section is open. Select all, Shift + click and the selection follow it.
     readonly property var threadOrder: (archivedExpanded ? shownArchivedThreads.map(t => t.id) : [])
@@ -1086,8 +1096,8 @@ Item {
                 boundsBehavior: Flickable.StopAtBounds
                 model: archivedModel
                 delegate: ThreadRow {
-                    page: page
-                    threadSel: threadSel
+                    page: delegateRefs.pageItem
+                    threadSel: delegateRefs.threadSelection
                     required property string json
                     width: archivedList.width
                     thread: JSON.parse(json)
@@ -1123,8 +1133,8 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
             model: threadModel
             delegate: ThreadRow {
-                page: page
-                threadSel: threadSel
+                page: delegateRefs.pageItem
+                threadSel: delegateRefs.threadSelection
                 required property string json
                 width: threadList.width
                 thread: JSON.parse(json)
@@ -1274,9 +1284,9 @@ Item {
                 function onLoadingOlderChanged() { Qt.callLater(messageList.fill) }
             }
             delegate: Bubble {
-                page: page
-                msgSel: msgSel
-                msgImagePreviewSheet: msgImagePreviewSheet
+                page: delegateRefs.pageItem
+                msgSel: delegateRefs.messageSelection
+                msgImagePreviewSheet: delegateRefs.imagePreviewSheet
                 required property string json
                 width: messageList.width
                 message: JSON.parse(json)
