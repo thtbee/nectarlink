@@ -57,7 +57,7 @@ NectarLink is built around a shared Rust core library (`nectarlink-core`) that i
 Pure wire-protocol crate with no runtime IO or platform dependencies beyond `tokio::io::{AsyncRead, AsyncWrite}` for stream framing.
 
 - **Envelope and Framing (`src/frame.rs`, `src/messages.rs`)**: Implements unsigned LEB128 length-prefixed CBOR `Envelope` encoding (`ciborium`), with a 1 MiB frame ceiling (`MAX_FRAME_LEN = 1,048,576` bytes).
-- **Capabilities (`src/messages.rs`)**: Each service's capability names (`files.transfer`, `sms.read`, `mirror.capture` and so on) live with its message types. [`docs/protocol/capabilities.md`](../protocol/capabilities.md) lists them all.
+- **Capabilities (`src/capabilities.rs`, `src/messages.rs`)**: Each service's capability names (`files.transfer`, `sms.read`, `mirror.capture` and so on) still sit with its message types. `src/capabilities.rs` has one constant for every ID, generated from [`docs/protocol/capabilities.json`](../protocol/capabilities.json); see [The capability list](#the-capability-list) below. [`docs/protocol/capabilities.md`](../protocol/capabilities.md) says what each one does.
 - **Pairing Primitives (`src/pairing.rs`)**: Defines the `nectarlink://pair` URI parser/serializer, `ALPN_PAIR` (`"nectarlink-pair/0"`), `ALPN_SESSION` (`"nectarlink/0"`), QR HMAC proof calculation, and 6-digit Short Authentication String (SAS) derivation.
 - **Video Packetizer (`src/video.rs`)**: Encodes and decodes real-time video packets (`VideoKind::Config`, `VideoKind::Frame`, `VideoKind::Keyframe`) with microsecond timestamps and an 8 MiB packet limit (`MAX_VIDEO_PACKET`).
 
@@ -65,13 +65,46 @@ Pure wire-protocol crate with no runtime IO or platform dependencies beyond `tok
 
 The central networking, USB/ADB transport, persistence, and feature runtime.
 
-- **Node and Session Engine (`src/node.rs`, `src/session.rs`)**: Manages the `iroh::Endpoint`, accepts incoming `ALPN_PAIR` and `ALPN_SESSION` connections, runs the `hello` / `hello.update` capability handshake, maintains per-peer connection state, and multiplexes control messages, bulk streams, and QUIC datagrams.
-- **Zero-Shell-Out ADB & USB Tunnel (`core/nectarlink-adb`, `src/usb.rs`)**: Speaks the ADB host protocol directly over TCP (`127.0.0.1:5037`, or the port in `ANDROID_ADB_SERVER_PORT`) to track attached USB Android devices via `host:track-devices` without spawning `adb.exe` subprocesses per poll, configures port forwards (`host-serial:<serial>:forward:tcp:0;tcp:53319`), and opens a TCP-carried UDP tunnel (`NLQU` header) so `iroh` QUIC datagrams traverse the USB cable with full TLS 1.3 encryption and congestion control. When nothing answers on the port (a phone set to USB only stops while idle), the PC wakes the app with `am broadcast` to its `UsbWakeReceiver`, and starts its service with `am start-foreground-service` once a phone that says `usb_only` in its hello is connected; both components ask for `android.permission.DUMP`, which keeps ordinary apps out, though a user can grant it to an app, so they only start things. Before it opens a tunnel to a phone it isn't paired with, the PC checks with `dumpsys package` that the app owns the `AdbProbeProvider` authority, asks the provider through `content query` to keep a one-time nonce for this PC, and repeats the nonce in its hello; the provider answers only the shell or root, by the caller's UID, and names the phone. A listener the provider doesn't name gets a tunnel but no pairing without pairing mode, from either side. The phone pairs without pairing mode only over a tunnel whose hello carried a nonce kept for the PC it names, since any app on the phone can reach the loopback port (protocol §9.3).
-- **Persistence (`src/store.rs`)**: Embedded SQLite database (`nectarlink.db`, schema version 12, 9 tables) storing paired devices, per-device capability toggles, key-value settings, unified timeline entries, `MessagingStyle` chat threads/messages, the persistent FIFO send queue (`send_queue`), and PC unlock vault/pending-forget records (`unlock_vault`, `unlock_forget_pending`).
-- **Resumable Transfers (`src/transfer.rs`)**: Implements `files.v0` multi-file transfers with BLAKE3 integrity verification (`blake3`), `.part` byte-offset resume, pause/resume/cancel semantics, and automatic queueing when a peer is offline or mid-disconnect.
+- **Node and Session Engine (`src/node.rs`, `src/session.rs` and `src/session/`)**: Manages the `iroh::Endpoint`, accepts incoming `ALPN_PAIR` and `ALPN_SESSION` connections, runs the `hello` / `hello.update` capability handshake, maintains per-peer connection state, and multiplexes control messages, bulk streams, and QUIC datagrams.
+- **Zero-Shell-Out ADB & USB Tunnel (`core/nectarlink-adb`, `src/usb/`)**: Speaks the ADB host protocol directly over TCP (`127.0.0.1:5037`, or the port in `ANDROID_ADB_SERVER_PORT`) to track attached USB Android devices via `host:track-devices` without spawning `adb.exe` subprocesses per poll, configures port forwards (`host-serial:<serial>:forward:tcp:0;tcp:53319`), and opens a TCP-carried UDP tunnel (`NLQU` header) so `iroh` QUIC datagrams traverse the USB cable with full TLS 1.3 encryption and congestion control. When nothing answers on the port (a phone set to USB only stops while idle), the PC wakes the app with `am broadcast` to its `UsbWakeReceiver`, and starts its service with `am start-foreground-service` once a phone that says `usb_only` in its hello is connected; both components ask for `android.permission.DUMP`, which keeps ordinary apps out, though a user can grant it to an app, so they only start things. Before it opens a tunnel to a phone it isn't paired with, the PC checks with `dumpsys package` that the app owns the `AdbProbeProvider` authority, asks the provider through `content query` to keep a one-time nonce for this PC, and repeats the nonce in its hello; the provider answers only the shell or root, by the caller's UID, and names the phone. A listener the provider doesn't name gets a tunnel but no pairing without pairing mode, from either side. The phone pairs without pairing mode only over a tunnel whose hello carried a nonce kept for the PC it names, since any app on the phone can reach the loopback port (protocol §9.3).
+- **Persistence (`src/store/`)**: Embedded SQLite database (`nectarlink.db`, schema version 12, 9 tables) storing paired devices, per-device capability toggles, key-value settings, unified timeline entries, `MessagingStyle` chat threads/messages, the persistent FIFO send queue (`send_queue`), and PC unlock vault/pending-forget records (`unlock_vault`, `unlock_forget_pending`).
+- **Resumable Transfers (`src/transfer/`)**: Implements `files.v0` multi-file transfers with BLAKE3 integrity verification (`blake3`), `.part` byte-offset resume, pause/resume/cancel semantics, and automatic queueing when a peer is offline or mid-disconnect.
 - **Perceptual Color Engine (`src/palette.rs`)**: Extracts Material You HCT + OKLab 15-role light and dark color palettes (`ThemeScheme`) from album cover art.
-- **Encrypted Clipboard Vault (`src/clipboard_history.rs`)**: Stores recent text and image clips in encrypted files (`clipboard_history.enc` with `NLCB\x01` header and `clipboard_images/<id>.enc` with `NLCI\x01` header) sealed directly with the platform `KeyProtector` (Windows DPAPI or Android Keystore AES-256-GCM).
-- **Interoperability (`src/localsend.rs`, `src/handoff.rs`)**: Implements LocalSend v2 HTTP/HTTPS discovery and file transfer compatibility (`UDP/TCP 53317`) and cross-device reading/document continuation (`handoff`).
+- **Encrypted Clipboard Vault (`src/clipboard_history/`)**: Stores recent text and image clips in encrypted files (`clipboard_history.enc` with `NLCB\x01` header and `clipboard_images/<id>.enc` with `NLCI\x01` header) sealed directly with the platform `KeyProtector` (Windows DPAPI or Android Keystore AES-256-GCM).
+- **Interoperability (`src/localsend/`, `src/handoff.rs`)**: Implements LocalSend v2 HTTP/HTTPS discovery and file transfer compatibility (`UDP/TCP 53317`) and cross-device reading/document continuation (`handoff`).
+- **Capability Matrix (`src/features/`)**: For every feature and paired device, whether it works, works in part, needs something the user can do, or can't work. `features/registry.rs` holds the table of what each feature needs; `features/mod.rs` holds the types and the pure rules.
+
+The largest files are directories now. Each keeps its old module path, so `crate::store::Store` and the rest are where they were; the parent file or `mod.rs` holds the module's public face and the children hold the parts:
+
+```text
+core/nectarlink-core/src/
+  node.rs                 the Node; each reconnect step is decided by a pure
+                          function (dial_step, from a DialView) and tested alone
+  session.rs              one live session to a peer
+  session/                handshake.rs (hello), dispatch.rs (reading and routing
+                          messages), streams.rs (control and media streams),
+                          paths.rs (which addresses may be dialled), tests.rs
+  store/                  mod.rs (the Store, its one connection and lock_conn),
+                          schema.rs (migrations), peers.rs, chat.rs, timeline.rs,
+                          queue.rs (send queue), relays.rs, unlock.rs, rows.rs
+                          (row readers), types.rs, tests/ (one file per area)
+  transfer/               mod.rs, send.rs, recv.rs, staging.rs, tests/
+  usb/                    mod.rs, adb.rs (probing the phone through adb),
+                          tunnel.rs (the NLQU tunnel), workers.rs (one worker per
+                          plugged-in phone), tests.rs
+  mirror/                 mod.rs, phone.rs, pc.rs, stream.rs, audio.rs, tests.rs
+  clipboard_history/      mod.rs, index.rs (the encrypted index), images.rs, tests.rs
+  localsend/              mod.rs, client.rs, server.rs, http.rs, tls.rs, dto.rs,
+                          state.rs, tests.rs
+  storage/                mod.rs, client.rs, folder.rs (the phone's served root), tests.rs
+  proximity/              mod.rs, judge.rs, tuning.rs, state.rs, phone.rs, pc.rs,
+                          wire_words.rs, tests.rs
+  deck/                   mod.rs, layout.rs, validate.rs, tests.rs
+  features/               mod.rs, registry.rs, tests.rs
+  web_share.rs            with web_share/serve.rs, zip.rs, page.html, tests.rs
+```
+
+With the `perf-tests` feature, every place that takes the store's database lock goes through `Store::lock_conn`, which also times the wait for the lock and how long it was held (`nectarlink_core::lock_timing`). Without the feature it is the plain lock.
 
 ### 3. `core/nectarlink-ffi`
 
@@ -85,11 +118,17 @@ UniFFI `0.33` bridge (`src/lib.rs`) compiled via `cargo-ndk` into `libnectarlink
 
 Command-line binary (`nectarlink`) in `core/nectarlink-cli/` for headless operation, scripted integration testing, `notify-when` task completion alerts, and diagnostic commands (`id`, `pair`, `qr-host`, `send`, `status`).
 
+`main.rs` parses the arguments (`args.rs`) and starts the node; `run.rs` sends each command to its handler. The handlers live in `commands/`, one file per area (`devices.rs`, `files.rs`, `comms.rs`, `phone.rs`, `storage.rs`, `mirror_media.rs`, `diagnostics.rs`). Shared helpers are in `helpers/` (`output.rs`, `parsers.rs`, `recording.rs`, `watch.rs`), and `platform.rs` holds what differs by OS. `tests/cli_contract.rs` pins every help page, bad input, exit code and JSON error; `tests/cli_dispatch.rs` pins what each command does once `run()` sends it.
+
 ### 5. `desktop/app` (`nectarlink-desktop`)
 
 The desktop client for Windows, Linux and macOS, combining a Rust service host with a Qt 6.12 Quick/QML user interface bridged via `cxx-qt` `0.10`.
 
-- **Qt Bridges (`desktop/app/src/bridge/`)**: One bridge per area (`app.rs`, `devices.rs`, `messages.rs`, `calls.rs`, `photos.rs`, `media.rs`, `mirror.rs`, `transfers.rs`, `prefs.rs` and others) exposes state and actions to QML. Design tokens come from `qml/Tokens.qml` and `qml/Theme.qml`.
+- **Qt Bridges (`desktop/app/src/bridge/`)**: One bridge per area (`app.rs`, `devices.rs`, `messages.rs`, `calls.rs`, `photos.rs`, `media.rs`, `mirror.rs`, `transfers.rs`, `prefs.rs` and others) exposes state and actions to QML. Design tokens come from `qml/Tokens.qml` and `qml/Theme.qml`. Every `#[cxx_qt::bridge]` file sits directly in `bridge/`, never in a folder of its own: two tests in `bridge/mod.rs` read that folder (not its subfolders) to check the names QML sees. `AppController` (`bridge/app.rs`) is being split into 7 singletons.
+- **List models (`bridge/clipboard_history.rs`, `bridge/palette_results.rs`)**: The clipboard history (`ClipboardHistory`) and the Command Palette's results (`PaletteResults`) reach QML as `QAbstractListModel` singletons, not as a JSON string QML parses. On a change the model works out the row edits (`diff` in the logic crate's `rows.rs`) and applies them as inserts, removals and changes, with only the roles that differ. A new clip or a pin sends QML one row, not the whole history; typing in the palette keeps the rows that still match, and their delegates. The model is never reset. Home's clipboard sheet, the Shelf, Settings and the Shelf's Clear sheet read `ClipboardHistory`; `CommandPalette.qml` reads `PaletteResults`.
+- **UI state (`desktop/app/src/state/`)**: What the UI shows, kept in plain Rust. The core's events and the UI's own commands fold into `AppState` (`app.rs`, `events.rs`, `history.rs`, `notifications.rs`, `transfers.rs`, `views.rs`), and `hub.rs` tells the Qt objects which parts changed. Nothing here touches Qt, so it is unit-tested.
+- **Settings (`desktop/app/src/settings.rs`)**: One `SettingsStore` holds the settings the process runs with and the settings file as last read or written. The file is read once at startup, by the first reader, and that read is shared by everything else that starts up. Changes handed to the store (`save_changes` from the Settings page, `save_in_background` from the rest of the app) go to one writer thread (`save-settings`). It saves changes, not whole settings: it reads the file, applies the changed keys and writes it whole (temp file, flush, rename), so an edit made by hand meanwhile is kept. A burst of changes becomes one save, a failed save is tried again (500 ms, doubling to 30 s), and the thread ends after 10 s with nothing to do. `Settings::update` still saves on the caller's thread. Every save, there or on the writer thread, takes the same save lock, so saves happen one at a time and in order.
+- **Startup (`desktop/app/src/main.rs`, `desktop/app/src/bootstrap/`)**: `main.rs` declares the modules and runs startup. Its helpers sit in `bootstrap/`: `options.rs` (command-line options), `startup.rs` and `ui_check.rs` (`--ui-check`). In debug builds, `dev_qml.rs` can load the QML from a folder instead of the compiled module (see [QML from disk](building-and-testing.md#qml-from-disk-debug-builds-only)).
 - **Platform Modules (`desktop/app/src/win/`, `desktop/app/src/linux/`)**: The same interface on each system: audio, clipboard, input, tray, video, storage integration and so on. `crate::win` resolves to the module for the system being built.
 - **Shared Desktop Modules (`desktop/app/src/`)**:
   - `mirror.rs`: Phone screen mirroring and app windows, with hardware video decoding.
@@ -100,9 +139,56 @@ The desktop client for Windows, Linux and macOS, combining a Rust service host w
   - `local_api.rs`: Opt-in localhost HTTP/SSE server (`127.0.0.1:53320`) for CLI, PowerToys, Raycast, and Stream Deck integrations.
   - `win/share_target.rs` and `send_to.rs`: Windows Share Target activation, and files sent from File Explorer's or a Linux file manager's **Send to**.
   - `setup.rs` (with `bridge/setup.rs` and `qml/setup/`): The installer's and uninstaller's window. The NSIS installer (`desktop/installer/nectarlink.nsi`) unpacks the app and starts it with `--setup`; the uninstall entry starts the installed app with `--remove`. The window runs the NSIS installer or uninstaller silently with administrator rights and shows its progress.
-  - `updater.rs` and `feed.rs`: Update checks against the channel feed (see the [security model](security-model.md#automatic-updates-and-release-verification)), SHA-256 verified downloads, and the installer or package for the kind of install.
+  - `updater/` and `feed.rs`: Update checks against the channel feed (see the [security model](security-model.md#automatic-updates-and-release-verification)), SHA-256 verified downloads, and the installer or package for the kind of install.
 
-### 6. `desktop/vcam` (`nectarlink-vcam`)
+The largest files are directories now. Each `mod.rs` keeps the old module path, and the tests sit beside the parts:
+
+```text
+desktop/app/src/
+  mirror/          window, state, decode, audio, adaptive, input, record, apps
+  pc_mirror/       mod.rs, imp/ (mod.rs, win.rs, linux.rs)
+  pc_audio_stream/ mixer.rs, imp/ (mod.rs, win.rs, linux.rs, mac.rs)
+  storage/         mod.rs, imp/ (mod.rs, win.rs, unix.rs)
+  messages/        state, view, json, threads, actions, attachments, events
+  photos/          state, gallery, viewer, cache, thumbs, deliver, share, actions
+  phone_files/     state, browse, kind, sort, names, paths, thumbs, jobs, edit,
+                   drag, transfer
+  folder_sync/     rules, patterns, plan, baseline, pcfs, phonefs, runner
+  updater/         schedule, lookup, channel, install_kind, install, paths,
+                   download, prompt, service
+  command_palette/ candidates (one provider per kind of result, in order),
+                   rank, execute
+  webcam/          state, stream, decode, preview
+  calls/           state, page, media
+  local_api/       server, http, routes, token
+  mirror_drag/     state, view, jobs, tray
+  recordings/      audio, names
+  hdc/             worker, commands, input, saved, ui
+  state/           see UI state above
+  bootstrap/       see Startup above
+  win/             clipboard/, media_sessions/, tray/, unlock/ (each a folder of parts)
+  linux/           clipboard/, input/, storage/, tray/, mp4/
+  mac/             storage/
+```
+
+`settings.rs`, `main.rs`, `bridge/app.rs` and `bridge/prefs.rs` keep their paths. `win/clipboard.rs`, `win/unlock.rs`, `win/media_sessions.rs`, `win/tray.rs`, `linux/tray.rs` and `linux/mp4.rs` also keep theirs (some are named by path elsewhere) and declare their parts as child modules.
+
+- **C++ helpers (`desktop/app/cpp/`)**: `app_helpers.h` is the one header the Rust side calls (`bridge/native.rs`); its code is split by concern. `app_helpers.cpp` keeps engine setup and shared glue, and `app_helpers_internal.h` shares what the other files need from it. `frame_log.cpp` holds Qt's message handler and `NECTARLINK_FRAME_LOG`; `drag_guard.cpp` the one-drag-at-a-time guard; `i18n_helpers.cpp` the translators; `quit_watch.cpp` session end and quitting; `unix_event_loop.cpp` the Linux and macOS event loop glue; `mac_helpers.cpp` the macOS Dock and menu bar helpers; `linux_layer_shell.cpp` the Wayland layer shell for overlay windows; `linux_media_tray.cpp` the Linux media tray icon.
+- **QML (`desktop/app/qml/`)**: Windows at the top (`App.qml`, `MainWindow.qml`, `IslandWindow.qml`, `ShelfWindow.qml`, `MirrorWindow.qml` and others), pages in `pages/`, and parts in `components/`. Sections of the largest pages and windows are components of their own, named after their page (`MessagesComposer.qml`, `PhotosViewerStage.qml`, `DeckTileGrid.qml`, `NowPlayingTrack.qml`, `MainTopBar.qml`, `IslandCompactView.qml`, `ShelfEditSheet.qml`, `WalkthroughPairStep.qml` and so on). They sit directly in `components/`, which the QML tests pick up without a list, and take what they need from the page as `required` properties. Each file is listed in `desktop/app/build.rs`.
+
+### 6. `desktop/logic` (`nectarlink-desktop-logic`)
+
+The desktop app's logic that needs no Qt, in a crate of its own so its tests build and run without Qt (`cargo test -p nectarlink-desktop-logic`). It has no `cxx`, no `cxx-qt` and no `build.rs`. It is GPL-3.0-or-later like the app, and only the app depends on it. CI tests it in the Qt-free core job (`CORE_CRATES` in `.github/workflows/ci.yml`).
+
+- `home_layout.rs` and `home_layout/` (`catalog.rs`, `grid.rs`, `history.rs`): Home's cards, their order, columns and sizes, and the rules that change them.
+- `rows.rs`: the row edits that turn one list into another, for the list models.
+- `search.rs`: folding search text, and pinyin for Chinese names.
+- `photo_exif.rs`: lossless JPEG rotation through the EXIF orientation tag.
+- `fonts.rs`, `icons.rs`, `menu_bar_island.rs`, `new_settings.rs`, `qr.rs`, `quit_watchdog.rs` and `version.rs`.
+
+The app takes each module under its old name (`pub(crate) use nectarlink_desktop_logic::search;` in `main.rs`), so `crate::search::...` still works inside the app. Being Qt-free doesn't mean free of I/O: `photo_exif.rs` and `icons.rs` write files, and `quit_watchdog.rs` starts a thread.
+
+### 7. `desktop/vcam` (`nectarlink-vcam`)
 
 A standalone Windows virtual camera COM DLL (`nectarlink_vcam.dll`). On Windows 11 it's a Media Foundation media source started through `IMFVirtualCamera` and run by the Frame Server. On Windows 10, which has no virtual cameras, the same DLL holds a DirectShow capture filter (`directshow.rs` and `directshow.cpp`, built on the MIT-licensed DirectShow Base Classes in `third_party/directshow-baseclasses`). The filter is registered in the video input category and runs inside each camera app's own process, reading the app's `Local\NectarlinkVcamFrame_v2` mapping in the same session.
 
@@ -110,13 +196,25 @@ A standalone Windows virtual camera COM DLL (`nectarlink_vcam.dll`). On Windows 
 - Supports `RGB32` (`PIXEL_FORMAT_RGB32 = 0`) and `NV12` (`PIXEL_FORMAT_NV12 = 1`) frames up to `3840x2160` (`MAX_WIDTH = 3840`, `MAX_HEIGHT = 2160`, `MAX_FRAME_BYTES = 33,177,600`) with a 64-byte `SharedHeader` (signature `0x4E4C5643` / `"NLVC"`, `VERSION = 1`).
 - Writers update payload bytes between odd and even sequence numbers (`seq`), allowing camera consumers (Zoom, Teams, Meet, OBS) to read frames without cross-process mutexes.
 
-### 7. `android/app` (`app.nectarlink`, Kotlin namespace `app.nectarlink.android`)
+### 8. `android/app` (`app.nectarlink`, Kotlin namespace `app.nectarlink.android`)
 
 The Android application written in Kotlin with Jetpack Compose (`applicationId = "app.nectarlink"`, `namespace = "app.nectarlink.android"`, `compileSdk = 37.1`, `targetSdk = 37`, `minSdk = 26`).
 
 - **Foreground Service (`service/ConnectionService.kt`)**: Hosts the `NectarlinkNode` singleton, maintains wake/Wi-Fi locks as needed (`service/NetworkAwake.kt`: held while a stream or a file transfer over Wi-Fi runs), and coordinates the feature handlers, one package per area (`sms`, `calls`, `contacts`, `media`, `photos`, `storage`, `recorder`, `toggles`, `webcam`, `mirror`).
 - **Notification Listener (`notifications/NotificationListener.kt`)**: Implements `NotificationListenerService` to stream active notifications, `MessagingStyle` conversation threads, inline replies, and action invocations.
 - **Elevated Helper (`elevated/Elevated.kt`, `elevated/InputServer.kt`, `elevated/AppDisplay.kt`, `elevated/LoopbackAdb.kt`, `elevated/ShizukuShell.kt`)**: An optional privileged helper process launched via `app_process` (`app.nectarlink.android.elevated.InputServer <token>`) under `shell` (`UID 2000` via on-device Wireless Debugging TLS pairing or USB ADB). It binds a loopback TCP socket (`127.0.0.1:<ephemeral_port>`) and requires a 24-byte (48-hex-char) per-session `SecureRandom` token on the first line (verified in constant time with `MessageDigest.isEqual`), injects touch/key/scroll events through `android.hardware.input.IInputManager` and `/dev/uhid`, and creates virtual displays (`DisplayManager.createVirtualDisplay` in `AppDisplay.kt`) for per-app window streaming (`mirror.apps.v0`).
+- **App shell (`ui/`)**: `MainActivity.kt` holds the activity and hands over to `App` (`ui/App.kt`). `AppNav` (`AppNav.kt`) is where the app is: the tab, the screen over it and what each screen opened with, each its own saveable state, so a screen reads only what it shows. `AppShell` (`AppShell.kt`) picks the screen for the route and animates between them. The routes are composables of their own: `MainRoute` (Home and Settings under the floating dock, `FloatingDock.kt`), `HomeRoute`, and `ScreenRoutes.kt` for the walkthrough, the features guide and reports. `AppRoutes.kt` picks the screen for a PC's feature.
+- **Home (`ui/home/`)**: `HomeScreen` takes a `HomeUiState` and a `HomeActions` (`HomeContract.kt`), not the core's whole state. `HomeRoute` picks each slice of `CoreState` that Home shows (devices, access, requests, clipboard, timeline, LocalSend, the send queue's summary) with pure selectors, collected through `distinctUntilChanged`, so a change Home doesn't show recomposes nothing on it. What changes many times a second (transfer progress, a queued file's bytes, the recording clock) is kept out of `HomeUiState`; `HomeLiveState` hands it only to the card that shows it. `HomeActions` groups what Home can do by purpose. The cards live in files of their own (`HomeBanners.kt`, `HomePermissions.kt`, `HomeTransfers.kt`, `HomeSendQueue.kt`, `HomeTimeline.kt`, `HomePcFiles.kt`, `HomePcAudio.kt`, `HomeClipboardDialog.kt`).
+- **PC screen viewer (`ui/remote/`)**: `PcMirrorView.kt` shows a PC's screen. One `DecoderSession` (`DecoderSession.kt`) owns the decoder for one surface and one stream: it queues the PC's packets, drains output onto the surface and asks for keyframes. It reaches the codec through a small `VideoCodec` interface, so JVM tests run it on a fake codec and a virtual clock. The output drainer runs every 12 ms while packets come or the decoder still owes a frame, then backs off to once a second on a still screen. Controls, gestures, pickers and the math are in `PcMirrorControls.kt`, `PcMirrorGestures.kt`, `PcMirrorPickers.kt` and `PcMirrorMath.kt`; the remote's touchpad, air mouse, presentation, voice typing and window picker have files of their own too.
+- **Capability IDs (`core/CapabilityIds.kt`)**: Generated from the capability list, like the core's constants. The phone names the capabilities it announces through it.
+
+## The capability list
+
+[`docs/protocol/capabilities.json`](../protocol/capabilities.json) is the one list of capability IDs a device may announce in `hello.caps` and `hello.update`. For each ID it gives a line of what it means, which kinds of device send it (`phone/android`, `pc/windows`, `pc/linux`, `pc/macos`, `server`), which features of the capability matrix need it and of which side, and the Android permission it comes with.
+
+`cargo xtask capabilities` (`tools/xtask/src/capabilities.rs`) writes one constant per ID from it, for the core (`core/nectarlink-protocol/src/capabilities.rs`) and for the Android app (`core/CapabilityIds.kt`). Both files say they are generated; don't edit them. Before writing, it holds the list against the IDs each app is pinned to announce: the core's (`features/tests.rs`), the desktop app's (`core_host.rs`), the Android app's (`CapabilityListPinTest.kt`) and the server's (`nectarlink daemon`). An ID one of them sends that the list doesn't give that kind of device, or the other way round, fails. The core's own tests check which features need each ID and the permissions.
+
+`cargo xtask capabilities --check` fails when either generated file is out of date. CI and `scripts/check.ps1` run it.
 
 ## Discovery and Transport Architecture
 
@@ -125,7 +223,7 @@ NectarLink uses `iroh` (`1.3`) to run a single QUIC + TLS 1.3 endpoint per devic
 | Path | Discovery Mechanism | Transport Path | Latency & Bandwidth Profile |
 |---|---|---|---|
 | `ConnectionPath::Lan` | mDNS (`iroh-mdns-address-lookup`, service name `"nectarlink"`; on PCs on every LAN interface, through a patched copy in `third_party/`) + cached direct socket addresses from `peers.last_addrs` | Direct UDP QUIC between LAN IPv4/IPv6 sockets | Lowest latency, full Wi-Fi / Ethernet throughput |
-| `ConnectionPath::Usb` | `core/nectarlink-adb` device tracker (`127.0.0.1:5037`) forwarding to `127.0.0.1:53319` (`DEFAULT_USB_PORT`) | QUIC UDP datagrams framed over TCP (`NLQU` header in `src/usb.rs`) via `adb forward` | Zero Wi-Fi dependency, deterministic wired latency |
+| `ConnectionPath::Usb` | `core/nectarlink-adb` device tracker (`127.0.0.1:5037`) forwarding to `127.0.0.1:53319` (`DEFAULT_USB_PORT`) | QUIC UDP datagrams framed over TCP (`NLQU` header, `src/usb/`) via `adb forward` | Zero Wi-Fi dependency, deterministic wired latency |
 | `ConnectionPath::UsbNetwork` | The phone's USB tethering (RNDIS or NCM): the PC sees one more network and finds the phone there like on any LAN. A direct path is labelled this way when its remote address falls in the subnet of a USB network adapter (`src/usb_net.rs`: the adapter's description on Windows, the `rndis_host` / `cdc_ncm` driver on Linux, `rndis*` / `ncm*` / `usb*` on Android) | Direct UDP QUIC over the tethering link; with the adb tunnel up too, the label follows the path QUIC selected | Same cable as adb, without adb's TCP framing; shares the phone's mobile data unless the tethering has no upstream |
 | `ConnectionPath::Relay` | Opt-in **Connect over mobile data** (`away_mode = true`) enabling `n0_dns` Pkarr lookup and `RelayMode::Default` | End-to-end TLS 1.3 encrypted QUIC relayed via `iroh` DERP/relay servers | Works across cellular and different networks; subject to relay capability guards |
 
