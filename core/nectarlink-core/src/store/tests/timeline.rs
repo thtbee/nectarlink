@@ -24,10 +24,7 @@ fn a_chat_note_is_changed_and_deleted_only_in_its_own_chat() {
     store.insert_timeline(&entry(TimelineKind::Message, b, true), 100).unwrap();
     assert!(!store.chat_note_exists(&a, "chat:x").unwrap());
     assert!(!store.edit_chat_note(&a, "chat:x", true, "changed").unwrap(), "not A's note");
-    assert!(
-        !store.edit_chat_note(&b, "chat:x", false, "changed").unwrap(),
-        "B wrote it, not this device"
-    );
+    assert!(!store.edit_chat_note(&b, "chat:x", false, "changed").unwrap(), "B wrote it, not this device");
     assert!(!store.delete_chat_note(&a, "chat:x").unwrap(), "the link stays");
     assert!(store.edit_chat_note(&b, "chat:x", true, "changed").unwrap());
     assert!(store.delete_chat_note(&b, "chat:x").unwrap());
@@ -56,12 +53,10 @@ fn chat_history_clear_is_local_to_one_chats_notes() {
     let (phone, other) = (DeviceId([6; 32]), DeviceId([7; 32]));
     let note = chat_history_entry(phone, 100);
     let incoming = store.insert_timeline(&note, 100).unwrap();
-    let outgoing =
-        store.insert_timeline(&NewTimelineEntry { incoming: false, ..note.clone() }, 100).unwrap();
+    let outgoing = store.insert_timeline(&NewTimelineEntry { incoming: false, ..note.clone() }, 100).unwrap();
     let other_note = store.insert_timeline(&chat_history_entry(other, 100), 100).unwrap();
-    let file = store
-        .insert_timeline(&NewTimelineEntry { kind: TimelineKind::File, ..note.clone() }, 100)
-        .unwrap();
+    let file =
+        store.insert_timeline(&NewTimelineEntry { kind: TimelineKind::File, ..note.clone() }, 100).unwrap();
     let other_message = store.insert_timeline(&NewTimelineEntry { ref_id: None, ..note }, 100).unwrap();
 
     assert!(store.has_chat_notes(&phone).unwrap());
@@ -86,9 +81,8 @@ fn chat_history_retention_keeps_the_cutoff_and_newer_notes() {
     let boundary =
         store.insert_timeline(&NewTimelineEntry { timestamp: cutoff, ..note.clone() }, now).unwrap();
     let recent = store.insert_timeline(&chat_history_entry(DeviceId([7; 32]), now), now).unwrap();
-    let file = store
-        .insert_timeline(&NewTimelineEntry { kind: TimelineKind::File, ..note.clone() }, now)
-        .unwrap();
+    let file =
+        store.insert_timeline(&NewTimelineEntry { kind: TimelineKind::File, ..note.clone() }, now).unwrap();
     let other_message = store
         .insert_timeline(&NewTimelineEntry { ref_id: Some("sms:note".into()), ..note.clone() }, now)
         .unwrap();
@@ -284,12 +278,10 @@ fn timeline_5000_entries_paging_is_fast() {
             .unwrap();
     }
     let started = std::time::Instant::now();
-    let page0 = store
-        .query_timeline(&TimelineQuery { offset: 0, limit: 100, ..Default::default() }, &[])
-        .unwrap();
-    let page25 = store
-        .query_timeline(&TimelineQuery { offset: 2500, limit: 100, ..Default::default() }, &[])
-        .unwrap();
+    let page0 =
+        store.query_timeline(&TimelineQuery { offset: 0, limit: 100, ..Default::default() }, &[]).unwrap();
+    let page25 =
+        store.query_timeline(&TimelineQuery { offset: 2500, limit: 100, ..Default::default() }, &[]).unwrap();
     let elapsed = started.elapsed();
     // Default cap is 5,000 entries, so oldest 50 were auto-purged.
     assert_eq!(page0.total, 5_000);
@@ -302,9 +294,7 @@ fn timeline_5000_entries_paging_is_fast() {
 
 #[test]
 fn data_retention_counts_and_clear_all_preserves_peers_and_meta() {
-    use nectarlink_protocol::messages::{
-        Notification, NotificationChatMessage, NotificationConversation,
-    };
+    use nectarlink_protocol::messages::{Notification, NotificationChatMessage, NotificationConversation};
     let store = Store::in_memory().unwrap();
     let peer = DeviceId([8; 32]);
     let now = 1_700_000_000i64;
@@ -315,8 +305,7 @@ fn data_retention_counts_and_clear_all_preserves_peers_and_meta() {
     store.set_timeline_retention(TimelineRetention { max_days: 30, max_entries: 5000 }, now).unwrap();
 
     // Seed timeline entries (2 File + 1 Link).
-    for (i, kind) in [TimelineKind::File, TimelineKind::File, TimelineKind::Link].into_iter().enumerate()
-    {
+    for (i, kind) in [TimelineKind::File, TimelineKind::File, TimelineKind::Link].into_iter().enumerate() {
         store
             .insert_timeline(
                 &NewTimelineEntry {

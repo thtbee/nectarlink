@@ -104,20 +104,17 @@ fn chat_notifications_deduplicate_reply_and_prune() {
 
 #[test]
 fn a_deleted_chat_message_stays_deleted_when_the_notification_repeats_it() {
-    use nectarlink_protocol::messages::{
-        Notification, NotificationChatMessage, NotificationConversation,
-    };
+    use nectarlink_protocol::messages::{Notification, NotificationChatMessage, NotificationConversation};
     let store = Store::in_memory().unwrap();
     let peer = DeviceId([8u8; 32]);
     let now_ms = 1_760_000_000_000i64;
-    let message =
-        |sender: Option<&str>, text: &str, time: i64, self_sent: bool| NotificationChatMessage {
-            sender: sender.map(str::to_owned),
-            text: text.into(),
-            time,
-            self_sent,
-            avatar: None,
-        };
+    let message = |sender: Option<&str>, text: &str, time: i64, self_sent: bool| NotificationChatMessage {
+        sender: sender.map(str::to_owned),
+        text: text.into(),
+        time,
+        self_sent,
+        avatar: None,
+    };
     let note = |messages: Vec<NotificationChatMessage>| Notification {
         key: "wa|maya".into(),
         app: "com.whatsapp".into(),

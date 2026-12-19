@@ -143,7 +143,10 @@ pub(super) const SELECT_CHAT_THREADS: &str = "SELECT thread_id, app, app_name, n
      title, is_group, snippet, last_sender, updated_ms, unread, active, avatar, app_icon \
      FROM chat_threads";
 
-pub(super) fn row_to_chat_thread(peer: &DeviceId, row: &rusqlite::Row<'_>) -> rusqlite::Result<ChatThreadRecord> {
+pub(super) fn row_to_chat_thread(
+    peer: &DeviceId,
+    row: &rusqlite::Row<'_>,
+) -> rusqlite::Result<ChatThreadRecord> {
     let is_group: i64 = row.get(6)?;
     let unread: i64 = row.get(10)?;
     let active: i64 = row.get(11)?;
@@ -166,7 +169,10 @@ pub(super) fn row_to_chat_thread(peer: &DeviceId, row: &rusqlite::Row<'_>) -> ru
     })
 }
 
-pub(super) fn row_to_chat_message(peer: &DeviceId, row: &rusqlite::Row<'_>) -> rusqlite::Result<ChatMessageRecord> {
+pub(super) fn row_to_chat_message(
+    peer: &DeviceId,
+    row: &rusqlite::Row<'_>,
+) -> rusqlite::Result<ChatMessageRecord> {
     let self_sent: i64 = row.get(5)?;
     Ok(ChatMessageRecord {
         id: row.get(0)?,

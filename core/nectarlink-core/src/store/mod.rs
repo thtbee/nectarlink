@@ -353,7 +353,6 @@ impl Store {
         *cache = Some(retention);
         Ok(retention)
     }
-
 }
 
 #[cfg(test)]
