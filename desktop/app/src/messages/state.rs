@@ -1,0 +1,478 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use super::*;
+
+/// What the Messages page can show.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Status {
+    /// No phone chosen yet.
+    #[default]
+    Idle,
+    Loading,
+    Ready,
+    /// The phone isn't connected.
+    Offline,
+    /// Messages are off for this phone (here or there).
+    Off,
+    /// The phone doesn't share messages (no permission, or an old app).
+    Unsupported,
+    Failed,
+}
+
+impl Status {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Status::Idle => "idle",
+            Status::Loading => "loading",
+            Status::Ready => "ready",
+            Status::Offline => "offline",
+            Status::Off => "off",
+            Status::Unsupported => "unsupported",
+            Status::Failed => "failed",
+        }
+    }
+
+    pub(crate) fn of(error: &Error) -> Status {
+        match error {
+            Error::Denied => Status::Off,
+            Error::Unsupported => Status::Unsupported,
+            Error::Offline | Error::NotPaired | Error::Timeout => Status::Offline,
+            _ => Status::Failed,
+        }
+    }
+}
+
+/// An image staged in the composer to be sent as an MMS attachment.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(super) struct StagedAttachment {
+    pub(super) pending: Option<u64>,
+    pub(super) name: String,
+    pub(super) mime: String,
+    pub(super) data: Vec<u8>,
+    pub(super) preview_path: Option<PathBuf>,
+    pub(super) preview_url: String,
+    pub(super) size_text: String,
+    pub(super) error: String,
+}
+
+#[derive(Debug, Default)]
+pub(super) struct State {
+    pub(super) device: Option<DeviceId>,
+    pub(super) status: Status,
+    pub(super) threads: Vec<SmsThread>,
+    pub(super) chat_threads: Vec<ChatThreadRecord>,
+    /// The open conversation (`chat:...` for MessagingStyle chats, or SMS thread ID).
+    pub(super) thread: Option<String>,
+    /// Its SMS messages, newest first.
+    pub(super) messages: Vec<SmsMessage>,
+    /// Its MessagingStyle chat messages, when `thread` starts with `"chat:"`.
+    pub(super) chat_messages: Vec<ChatMessageRecord>,
+    /// Older messages may exist (SMS threads only).
+    pub(super) more: bool,
+    pub(super) loading_older: bool,
+    pub(super) sending: bool,
+    /// Pictures fetched, by part ID.
+    pub(super) pictures: HashMap<String, PathBuf>,
+    /// Contact/conversation photos saved, by thread ID.
+    pub(super) photos: HashMap<String, PathBuf>,
+    /// App icons saved, by Android package name.
+    pub(super) app_icons: HashMap<String, PathBuf>,
+    /// A number pre-filled in the new-message box (from Calls / Contacts).
+    pub(super) compose_to: Option<String>,
+    pub(super) compose_name: Option<String>,
+    /// Text a clicked link starts the message with (#1057), until the page
+    /// puts it in the box of the conversation now open or being written.
+    pub(super) compose_body: Option<String>,
+    /// Active app filter (`""` = All, `"sms"` = SMS only, or package name).
+    pub(super) app_filter: String,
+    /// Staged MMS image attachment for the current SMS composer.
+    pub(super) staged_attachment: Option<StagedAttachment>,
+    /// Conversations read lately, so opening one again is instant while the
+    /// phone is asked for what's new. The most recent is last.
+    pub(super) recent: Vec<(String, Vec<SmsMessage>)>,
+    /// When each conversation was last read here, by thread ID. Android lets only
+    /// the default SMS app mark texts read, so the phone keeps counting them.
+    pub(super) seen: HashMap<String, i64>,
+    /// The SIMs the phone texts from (#474), once asked.
+    pub(super) sims: CallSims,
+    pub(super) sims_loaded: bool,
+    /// The SIM picked here, by conversation ("" for a new one).
+    pub(super) chosen_sims: HashMap<String, String>,
+    /// Bumped when the phone changes, so late answers are dropped.
+    pub(super) generation: u64,
+    /// Chat replies that didn't go out, kept (marked "Not sent") when the
+    /// conversation is read again from the database, which never had them.
+    pub(super) failed_replies: Vec<ChatMessageRecord>,
+    /// The text a notification opened this conversation for, to show and
+    /// highlight (SMS threads only).
+    pub(super) focus_message: Option<String>,
+}
+
+/// What was typed and not sent, by `"<device>|<conversation>"` (`""` for a new
+/// message), kept while the app runs so a page change doesn't lose it.
+static DRAFTS: Mutex<Option<HashMap<String, String>>> = Mutex::new(None);
+
+/// Keeps `text` as the draft for `key`; an empty one is dropped.
+pub fn save_draft(key: String, text: String) {
+    let mut drafts = DRAFTS.lock().unwrap_or_else(|e| e.into_inner());
+    let drafts = drafts.get_or_insert_default();
+    if text.is_empty() {
+        drafts.remove(&key);
+    } else {
+        drafts.insert(key, text);
+    }
+}
+
+/// The draft kept for `key`, or nothing.
+pub fn draft(key: &str) -> String {
+    DRAFTS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .and_then(|d| d.get(key).cloned())
+        .unwrap_or_default()
+}
+
+/// What the open chat `thread` shows of `messages`, oldest first: what came
+/// before the conversation was deleted here stays hidden, also when a later
+/// notification brings the same messages back into the store.
+pub(super) fn shown_chat_messages<'a>(
+    messages: &'a [ChatMessageRecord],
+    local: &messages_local::Local,
+    thread: &str,
+) -> Vec<&'a ChatMessageRecord> {
+    let mut shown: Vec<&ChatMessageRecord> =
+        messages.iter().filter(|m| !local.thread_hidden(thread, m.time_ms)).collect();
+    shown.sort_by(|a, b| a.time_ms.cmp(&b.time_ms).then_with(|| a.id.cmp(&b.id)));
+    shown
+}
+
+/// Shows `messages` read for `thread`, with the replies to it that didn't go out.
+pub(super) fn set_chat_messages(s: &mut State, thread: &str, mut messages: Vec<ChatMessageRecord>) {
+    messages.extend(s.failed_replies.iter().filter(|m| m.thread_id == thread).cloned());
+    s.chat_messages = messages;
+}
+
+impl State {
+    /// The SIM a text in the open conversation goes out on: the one picked
+    /// here, else the one the conversation last used, else the phone's
+    /// default, else the first. `None` with fewer than two SIMs.
+    pub(super) fn sim(&self) -> Option<String> {
+        let sims = &self.sims.sims;
+        if sims.len() < 2 {
+            return None;
+        }
+        let listed = |id: &&str| sims.iter().any(|s| s.id == *id);
+        let key = self.thread.as_deref().unwrap_or_default();
+        self.chosen_sims
+            .get(key)
+            .map(String::as_str)
+            .filter(listed)
+            .or_else(|| {
+                // Messages are newest first.
+                self.thread.as_ref()?;
+                self.messages.iter().find_map(|m| m.sim.as_deref().filter(listed))
+            })
+            .or(self.sims.default.as_deref().filter(listed))
+            .or(sims.first().map(|s| s.id.as_str()))
+            .map(str::to_owned)
+    }
+}
+
+/// Whether reading a text conversation here marks it read on the phone too.
+pub(super) static MARK_READ_ON_PHONE: AtomicBool = AtomicBool::new(false);
+
+/// Whether Messages is on screen: a conversation left open in a window that's
+/// closed to the tray or minimized isn't being read.
+static ON_SCREEN: AtomicBool = AtomicBool::new(false);
+
+/// Messages came on screen or went off it; on, the open conversation counts as read.
+pub fn set_on_screen(on: bool) {
+    ON_SCREEN.store(on, Ordering::Relaxed);
+    if on {
+        mark_open_read();
+    }
+}
+
+/// Conversations the phone was asked to mark read, as of their latest message:
+/// asked once until something newer arrives, unless the ask failed for a reason
+/// that may pass (the link was down).
+pub(super) static MARKED: Mutex<Option<HashSet<(DeviceId, String, i64)>>> = Mutex::new(None);
+
+pub fn set_mark_read_on_phone(on: bool) {
+    MARK_READ_ON_PHONE.store(on, Ordering::Relaxed);
+    // Turned on: conversations open or unread now are worth asking about again.
+    MARKED.lock().unwrap_or_else(|e| e.into_inner()).take();
+    // The page says whether marking unread reaches the phone.
+    if let Some(host) = core_host::try_host() {
+        host.hub.changed(Changes::MESSAGES);
+    }
+    if on {
+        mark_open_read();
+    }
+}
+
+/// Whether MessagingStyle app chats (Telegram, WhatsApp, etc.) are shown
+/// in the Messages tab alongside SMS (#865).
+static SHOW_CHAT_APPS: AtomicBool = AtomicBool::new(true);
+
+pub fn show_chat_apps() -> bool {
+    SHOW_CHAT_APPS.load(Ordering::Relaxed)
+}
+
+/// Whether a mirrored chat thread from `app` is shown in Messages under the
+/// current setting: RCS threads from the phone's SMS app (`SMS_APPS`) always
+/// stay visible, while third-party chat apps follow `show_chat_apps_in_messages` (#865).
+pub(crate) fn chat_app_visible(app: &str) -> bool {
+    show_chat_apps() || SMS_APPS.contains(&app)
+}
+
+pub fn set_show_chat_apps(on: bool) {
+    let prev = SHOW_CHAT_APPS.swap(on, Ordering::Relaxed);
+    if prev == on {
+        return;
+    }
+    state(|s| {
+        if !on {
+            if let Some(open) = s.thread.as_deref().filter(|t| t.starts_with("chat:"))
+                && s.chat_threads
+                    .iter()
+                    .find(|c| c.thread_id == open)
+                    .is_none_or(|c| !chat_app_visible(&c.app))
+            {
+                s.thread = None;
+                s.focus_message = None;
+                s.compose_to = None;
+                s.compose_name = None;
+                s.messages.clear();
+                s.chat_messages.clear();
+                s.more = false;
+                s.staged_attachment = None;
+            }
+            if !s.app_filter.is_empty() && s.app_filter != "sms" && !chat_app_visible(&s.app_filter) {
+                s.app_filter.clear();
+            }
+        } else if has_visible_chats(s) && matches!(s.status, Status::Idle | Status::Loading) {
+            s.status = Status::Ready;
+        }
+    });
+    if core_host::try_host().is_some() {
+        changed();
+        crate::badges::publish();
+    }
+}
+
+pub(super) fn has_visible_chats(s: &State) -> bool {
+    s.chat_threads.iter().any(|ct| chat_app_visible(&ct.app))
+}
+
+/// Asks the phone to mark the open text conversation read, if the setting is
+/// on and it has texts the phone calls unread. The phone says no unless it
+/// offers it (Elevated), which is fine: it's asked once per latest message.
+pub(super) fn mark_open_read() {
+    if !MARK_READ_ON_PHONE.load(Ordering::Relaxed) || !ON_SCREEN.load(Ordering::Relaxed) {
+        return;
+    }
+    let Some((device, thread, date)) = state(|s| {
+        let thread = s.thread.clone().filter(|t| !t.starts_with("chat:"))?;
+        let t = s.threads.iter().find(|t| t.id == thread && t.unread > 0)?;
+        Some((s.device?, thread, t.date))
+    }) else {
+        return;
+    };
+    ask_phone_mark_read(device, vec![(thread, date)]);
+}
+
+/// Asks the phone to mark `threads` read, each as of its latest message and
+/// once until something newer arrives, one at a time. A phone that doesn't
+/// offer it won't later, so it isn't asked about the rest; any other failure
+/// (the link was down, a timeout) leaves the rest to ask again at the next chance.
+pub(super) fn ask_phone_mark_read(device: DeviceId, threads: Vec<(String, i64)>) {
+    let to_ask: Vec<(String, i64)> = {
+        let mut guard = MARKED.lock().unwrap_or_else(|e| e.into_inner());
+        let set = guard.get_or_insert_default();
+        threads.into_iter().filter(|(thread, date)| set.insert((device, thread.clone(), *date))).collect()
+    };
+    if to_ask.is_empty() {
+        return;
+    }
+    let Some(node) = core_host::node() else {
+        forget_marked(device, &to_ask);
+        return;
+    };
+    tracing::info!(device = %device.short(), count = to_ask.len(), "asking the phone to mark conversations read");
+    core_host::spawn(async move {
+        let mut marked = false;
+        for (i, (thread, _)) in to_ask.iter().enumerate() {
+            if let Err(e) = node.sms_mark_read(device, thread.clone()).await {
+                tracing::info!(device = %device.short(), error = %e, "the phone didn't mark a conversation read");
+                if !matches!(e, nectarlink_core::Error::Unsupported) {
+                    forget_marked(device, &to_ask[i..]);
+                }
+                break;
+            }
+            // Shown read here at once; the phone's own list follows.
+            state(|s| {
+                if s.device == Some(device)
+                    && let Some(t) = s.threads.iter_mut().find(|t| t.id == *thread)
+                {
+                    t.unread = 0;
+                }
+            });
+            marked = true;
+        }
+        if marked {
+            changed();
+        }
+    });
+}
+
+/// Lets `threads` be asked about again.
+fn forget_marked(device: DeviceId, threads: &[(String, i64)]) {
+    let mut guard = MARKED.lock().unwrap_or_else(|e| e.into_inner());
+    let set = guard.get_or_insert_default();
+    for (thread, date) in threads {
+        set.remove(&(device, thread.clone(), *date));
+    }
+}
+
+/// How many conversations [`State::recent`] keeps.
+pub(super) const RECENT_CONVERSATIONS: usize = 16;
+
+static STATE: Mutex<Option<State>> = Mutex::new(None);
+
+pub(super) fn state<T>(f: impl FnOnce(&mut State) -> T) -> T {
+    f(STATE.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default())
+}
+
+pub(super) fn changed() {
+    core_host::host().hub.changed(Changes::MESSAGES);
+}
+
+/// Drops in-memory SMS threads and messages while the window is closed to the
+/// tray; reopening the Messages page reloads them.
+pub fn release_idle_resources() {
+    let mut released = false;
+    state(|s| {
+        if !s.sending
+            && (s.device.is_some()
+                || !s.threads.is_empty()
+                || !s.chat_threads.is_empty()
+                || !s.messages.is_empty()
+                || !s.chat_messages.is_empty())
+        {
+            let generation = s.generation.wrapping_add(1);
+            *s = State { generation, ..State::default() };
+            released = true;
+        }
+    });
+    if released {
+        changed();
+    }
+}
+
+pub(super) fn files_dir() -> PathBuf {
+    crate::notifications::images_dir()
+}
+
+pub(super) fn is_message_cache_file(name: &str) -> bool {
+    name.starts_with("sms-") || name.starts_with("mms-") || name.starts_with("chat-")
+}
+
+/// Clears cached SMS/MMS threads, messages, and downloaded attachment/avatar files on disk.
+pub fn clear_cache() {
+    if let Ok(entries) = std::fs::read_dir(files_dir()) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.file_name().and_then(|n| n.to_str()).is_some_and(is_message_cache_file) {
+                let _ = std::fs::remove_file(path);
+            }
+        }
+    }
+    state(|s| {
+        s.generation = s.generation.wrapping_add(1);
+        s.threads.clear();
+        s.chat_threads.clear();
+        s.messages.clear();
+        s.chat_messages.clear();
+        s.pictures.clear();
+        s.photos.clear();
+        s.app_icons.clear();
+        s.staged_attachment = None;
+        s.more = false;
+        s.loading_older = false;
+        s.recent.clear();
+        s.seen.clear();
+    });
+    changed();
+}
+
+fn seen_file(device: DeviceId) -> PathBuf {
+    // Named like the rest of this cache, so clearing it clears this too.
+    files_dir().join(format!("sms-seen-{device}.json"))
+}
+
+pub(super) fn load_seen(device: DeviceId) -> HashMap<String, i64> {
+    std::fs::read(seen_file(device)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+
+/// What was read here on `device`, by conversation, to the date of the latest message.
+pub(crate) fn seen_for(device: DeviceId) -> HashMap<String, i64> {
+    state(|s| if s.device == Some(device) { Some(s.seen.clone()) } else { None })
+        .unwrap_or_else(|| load_seen(device))
+}
+
+/// The conversation open on `device`, if it's the one shown.
+pub(crate) fn open_thread_of(device: DeviceId) -> Option<String> {
+    state(|s| if s.device == Some(device) { s.thread.clone() } else { None })
+}
+
+/// Remembers reading `thread`'s messages up to `date`.
+pub(super) fn note_seen(s: &mut State, thread: &str, date: i64) -> Option<(DeviceId, HashMap<String, i64>)> {
+    if s.seen.get(thread).is_some_and(|seen| *seen >= date) {
+        return None;
+    }
+    s.seen.insert(thread.to_owned(), date);
+    Some((s.device?, s.seen.clone()))
+}
+
+pub(super) fn save_seen(device: DeviceId, seen: &HashMap<String, i64>) {
+    let Ok(bytes) = serde_json::to_vec(seen) else { return };
+    let _ = std::fs::create_dir_all(files_dir());
+    if let Err(e) = std::fs::write(seen_file(device), bytes) {
+        tracing::debug!(error = %e, "can't save which texts were read");
+    }
+}
+
+/// Puts `messages`, the conversation being left, among the recent ones.
+pub(super) fn remember_recent(s: &mut State, thread: String, messages: Vec<SmsMessage>) {
+    s.recent.retain(|(t, _)| *t != thread);
+    if !messages.is_empty() {
+        s.recent.push((thread, messages));
+    }
+    if s.recent.len() > RECENT_CONVERSATIONS {
+        s.recent.remove(0);
+    }
+}
+
+/// Returns `(cached_sms_threads, cached_sms_messages, attachment_bytes)` for the
+/// Data & storage summary in Settings.
+pub fn cache_stats() -> (usize, usize, u64) {
+    let (threads, messages) = state(|s| (s.threads.len(), s.messages.len()));
+    let bytes: u64 = std::fs::read_dir(files_dir())
+        .ok()
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name();
+            let name_str = name.to_str()?;
+            if !is_message_cache_file(name_str) {
+                return None;
+            }
+            let meta = e.metadata().ok()?;
+            meta.is_file().then_some(meta.len())
+        })
+        .sum();
+    (threads, messages, bytes)
+}
