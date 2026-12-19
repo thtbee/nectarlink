@@ -38,18 +38,18 @@ FocusScope {
             Preferences.walkthroughStep = step
         if (bodyFlick)
             bodyFlick.contentY = 0
-        if (honeycombCanvas)
-            honeycombCanvas.requestPaint()
+        if (honeycombStage.honeycombCanvas)
+            honeycombStage.honeycombCanvas.requestPaint()
     }
 
     onHasPairedDeviceChanged: {
-        if (honeycombCanvas)
-            honeycombCanvas.requestPaint()
+        if (honeycombStage.honeycombCanvas)
+            honeycombStage.honeycombCanvas.requestPaint()
     }
 
     onPairJoinProgressChanged: {
-        if (honeycombCanvas)
-            honeycombCanvas.requestPaint()
+        if (honeycombStage.honeycombCanvas)
+            honeycombStage.honeycombCanvas.requestPaint()
     }
 
     Connections {
@@ -60,8 +60,8 @@ FocusScope {
                 walkthrough.step = clamped
         }
         function onStartWithWindowsChanged() {
-            if (honeycombCanvas)
-                honeycombCanvas.requestPaint()
+            if (honeycombStage.honeycombCanvas)
+                honeycombStage.honeycombCanvas.requestPaint()
         }
     }
 
@@ -145,8 +145,8 @@ FocusScope {
                 next[entry.name] = Boolean(entry.on)
         }
         deviceTogglesMap = next
-        if (honeycombCanvas)
-            honeycombCanvas.requestPaint()
+        if (honeycombStage.honeycombCanvas)
+            honeycombStage.honeycombCanvas.requestPaint()
     }
 
     function isDeviceToggleOn(name) {
@@ -159,8 +159,8 @@ FocusScope {
         deviceTogglesMap = next
         if (activeDeviceId !== "")
             AppController.setDeviceToggle(activeDeviceId, name, on)
-        if (honeycombCanvas)
-            honeycombCanvas.requestPaint()
+        if (honeycombStage.honeycombCanvas)
+            honeycombStage.honeycombCanvas.requestPaint()
     }
 
     readonly property var parsedDoctorChecks: {
@@ -245,20 +245,20 @@ FocusScope {
         // The switch goes back with the revision; this says why.
         function onDeviceToggleFailed(device, name, reason) { AppController.toast(reason) }
         function onToastsEnabledChanged() {
-            if (honeycombCanvas)
-                honeycombCanvas.requestPaint()
+            if (honeycombStage.honeycombCanvas)
+                honeycombStage.honeycombCanvas.requestPaint()
         }
         function onDoctorChecksChanged() {
-            if (honeycombCanvas)
-                honeycombCanvas.requestPaint()
+            if (honeycombStage.honeycombCanvas)
+                honeycombStage.honeycombCanvas.requestPaint()
         }
     }
 
     Connections {
         target: Theme
         function onDarkChanged() {
-            if (honeycombCanvas)
-                honeycombCanvas.requestPaint()
+            if (honeycombStage.honeycombCanvas)
+                honeycombStage.honeycombCanvas.requestPaint()
         }
     }
 
@@ -357,7 +357,10 @@ FocusScope {
                 spacing: 12
 
                 // Unified Honeycomb Cell Stage (fixed height across all 7 steps)
-                Rectangle {
+                WalkthroughStage {
+                    id: honeycombStage
+                    walkthrough: walkthrough
+                    property alias honeycombCanvas: honeycombCanvas
                     Layout.fillWidth: true
                     Layout.preferredHeight: 148
                     implicitWidth: 640
@@ -713,7 +716,8 @@ FocusScope {
                         spacing: 14
 
                         // STEP 0: Welcome
-                        ColumnLayout {
+                        WalkthroughWelcomeStep {
+                            walkthrough: walkthrough
                             Layout.fillWidth: true
                             spacing: 14
                             visible: walkthrough.step === 0
@@ -844,7 +848,8 @@ FocusScope {
                         }
 
                         // STEP 1: Privacy promise
-                        ColumnLayout {
+                        WalkthroughPrivacyStep {
+                            walkthrough: walkthrough
                             Layout.fillWidth: true
                             spacing: 12
                             visible: walkthrough.step === 1
@@ -932,7 +937,8 @@ FocusScope {
                         }
 
                         // STEP 2: Install NectarLink on your phone
-                        ColumnLayout {
+                        WalkthroughInstallStep {
+                            walkthrough: walkthrough
                             Layout.fillWidth: true
                             spacing: 12
                             visible: walkthrough.step === 2
@@ -1100,7 +1106,8 @@ FocusScope {
                         }
 
                         // STEP 3: Pair your phone and PC
-                        ColumnLayout {
+                        WalkthroughPairStep {
+                            walkthrough: walkthrough
                             Layout.fillWidth: true
                             spacing: 14
                             visible: walkthrough.step === 3
@@ -1148,7 +1155,8 @@ FocusScope {
                         }
 
                         // STEP 4: Choose what to share
-                        ColumnLayout {
+                        WalkthroughShareStep {
+                            walkthrough: walkthrough
                             Layout.fillWidth: true
                             spacing: 14
                             visible: walkthrough.step === 4
@@ -1425,7 +1433,8 @@ FocusScope {
                         }
 
                         // STEP 5: Optional setup
-                        ColumnLayout {
+                        WalkthroughOptionalStep {
+                            walkthrough: walkthrough
                             Layout.fillWidth: true
                             spacing: 12
                             visible: walkthrough.step === 5
@@ -1655,7 +1664,8 @@ FocusScope {
                         }
 
                         // STEP 6: You are set (no duplicate action buttons inside card)
-                        ColumnLayout {
+                        WalkthroughDoneStep {
+                            walkthrough: walkthrough
                             Layout.fillWidth: true
                             spacing: 12
                             visible: walkthrough.step === 6
