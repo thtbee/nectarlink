@@ -209,8 +209,7 @@ unsafe fn dl_sym<T: Copy>(lib: *mut std::ffi::c_void, name: &std::ffi::CStr) -> 
 pub(super) fn openh264_enc_api() -> Option<&'static OpenH264EncApi> {
     static API: std::sync::OnceLock<Option<OpenH264EncApi>> = std::sync::OnceLock::new();
     API.get_or_init(|| unsafe {
-        let candidates =
-            [c"libopenh264.so.8", c"libopenh264.so.7", c"libopenh264.so.6", c"libopenh264.so"];
+        let candidates = [c"libopenh264.so.8", c"libopenh264.so.7", c"libopenh264.so.6", c"libopenh264.so"];
         let mut lib = std::ptr::null_mut();
         for name in candidates {
             lib = libc::dlopen(name.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL);
@@ -411,12 +410,7 @@ impl OpenH264Encoder {
             let v_ptr = y_ptr.add(y_size + quarter);
             let pic = SSourcePicture {
                 i_color_format: 23, // videoFormatI420
-                i_stride: [
-                    w as std::ffi::c_int,
-                    (w / 2) as std::ffi::c_int,
-                    (w / 2) as std::ffi::c_int,
-                    0,
-                ],
+                i_stride: [w as std::ffi::c_int, (w / 2) as std::ffi::c_int, (w / 2) as std::ffi::c_int, 0],
                 p_data: [y_ptr, u_ptr, v_ptr, std::ptr::null_mut()],
                 i_pic_width: w as std::ffi::c_int,
                 i_pic_height: h as std::ffi::c_int,
@@ -456,10 +450,8 @@ impl OpenH264Encoder {
                     {
                         continue;
                     }
-                    let nal_lens = std::slice::from_raw_parts(
-                        layer.p_nal_length_in_byte,
-                        layer.i_nal_count as usize,
-                    );
+                    let nal_lens =
+                        std::slice::from_raw_parts(layer.p_nal_length_in_byte, layer.i_nal_count as usize);
                     let total_bytes: usize = nal_lens.iter().map(|&n| n.max(0) as usize).sum();
                     if total_bytes == 0 {
                         continue;
@@ -485,10 +477,8 @@ impl OpenH264Encoder {
                     {
                         continue;
                     }
-                    let nal_lens = std::slice::from_raw_parts(
-                        layer.p_nal_length_in_byte,
-                        layer.i_nal_count as usize,
-                    );
+                    let nal_lens =
+                        std::slice::from_raw_parts(layer.p_nal_length_in_byte, layer.i_nal_count as usize);
                     let total_bytes: usize = nal_lens.iter().map(|&n| n.max(0) as usize).sum();
                     if total_bytes == 0 {
                         continue;
@@ -543,15 +533,20 @@ impl ScreenEncoder {
             Err(error) => tracing::debug!(%error, "Hardware H.264 unavailable; using OpenH264"),
         }
         if codec != "h264" {
-            return Err(
-                "HEVC hardware encoding requires FFmpeg development libraries at build time".into()
-            );
+            return Err("HEVC hardware encoding requires FFmpeg development libraries at build time".into());
         }
         OpenH264Encoder::new(width, height, fps, bitrate).map(Self::OpenH264)
     }
 
     #[cfg(linux_ffmpeg_video)]
-    pub(super) fn next_encoder(&mut self, codec: &str, width: u32, height: u32, fps: u32, bitrate: u32) -> bool {
+    pub(super) fn next_encoder(
+        &mut self,
+        codec: &str,
+        width: u32,
+        height: u32,
+        fps: u32,
+        bitrate: u32,
+    ) -> bool {
         if let Self::Hardware(encoder) = self {
             if encoder.next_device() {
                 return true;
@@ -814,8 +809,7 @@ pub(super) fn primary_screen_dimensions() -> (u32, u32) {
     with_x11_display(|api, dpy| unsafe {
         let root = (api.default_root_window)(dpy);
         let mut attrs: XWindowAttributes = std::mem::zeroed();
-        if (api.get_window_attributes)(dpy, root, &mut attrs) != 0 && attrs.width > 0 && attrs.height > 0
-        {
+        if (api.get_window_attributes)(dpy, root, &mut attrs) != 0 && attrs.width > 0 && attrs.height > 0 {
             Some((attrs.width as u32, attrs.height as u32))
         } else {
             None
@@ -831,10 +825,7 @@ pub(super) fn x11_pointer() -> Option<((i32, i32), (u32, u32))> {
     with_x11_display(|api, dpy| unsafe {
         let root = (api.default_root_window)(dpy);
         let mut attrs: XWindowAttributes = std::mem::zeroed();
-        if (api.get_window_attributes)(dpy, root, &mut attrs) == 0
-            || attrs.width <= 0
-            || attrs.height <= 0
-        {
+        if (api.get_window_attributes)(dpy, root, &mut attrs) == 0 || attrs.width <= 0 || attrs.height <= 0 {
             return None;
         }
         let mut root_ret: std::ffi::c_ulong = 0;
@@ -953,12 +944,8 @@ fn has_executable(name: &str) -> bool {
 #[cfg(target_os = "linux")]
 pub(crate) fn pipewire_capture_installed() -> bool {
     has_executable("gst-launch-1.0")
-        && platform::run_cmd_timeout(
-            "gst-inspect-1.0",
-            &["--exists", "pipewiresrc"],
-            Duration::from_secs(2),
-        )
-        .is_some_and(|out| out.status.success())
+        && platform::run_cmd_timeout("gst-inspect-1.0", &["--exists", "pipewiresrc"], Duration::from_secs(2))
+            .is_some_and(|out| out.status.success())
 }
 
 /// [`pipewire_capture_installed`], checked once: the capabilities are worked
@@ -1192,9 +1179,7 @@ impl WaylandScreenCaster {
         }
         let latest = self.latest_frame.lock().unwrap_or_else(|e| e.into_inner());
         let reason = match latest.as_ref() {
-            Some(frame) if frame.received.elapsed() >= FRAME_TIMEOUT => {
-                "capture stopped supplying frames"
-            }
+            Some(frame) if frame.received.elapsed() >= FRAME_TIMEOUT => "capture stopped supplying frames",
             Some(frame)
                 if frame.black_since.is_some_and(|at| frame.received - at >= WAYLAND_BLACK_TIMEOUT) =>
             {
@@ -1332,10 +1317,7 @@ pub(super) fn capture_screen(
     with_x11_display(|api, dpy| unsafe {
         let root = (api.default_root_window)(dpy);
         let mut attrs: XWindowAttributes = std::mem::zeroed();
-        if (api.get_window_attributes)(dpy, root, &mut attrs) == 0
-            || attrs.width <= 0
-            || attrs.height <= 0
-        {
+        if (api.get_window_attributes)(dpy, root, &mut attrs) == 0 || attrs.width <= 0 || attrs.height <= 0 {
             return None;
         }
         let full_w = attrs.width;
@@ -1392,8 +1374,8 @@ pub(super) fn capture_screen(
             let src_row = (*img).data.add(sy * bytes_per_line);
             let dst_row_offset = (y as usize) * (dst_w as usize) * 4;
             for x in 0..dst_w {
-                let sx = ((u64::from(x) * u64::from(src_w)) / u64::from(dst_w)).min(u64::from(src_w - 1))
-                    as usize;
+                let sx =
+                    ((u64::from(x) * u64::from(src_w)) / u64::from(dst_w)).min(u64::from(src_w - 1)) as usize;
                 let px = src_row.add(sx * bpp);
                 let dst_idx = dst_row_offset + (x as usize) * 4;
                 bgra[dst_idx] = *px;

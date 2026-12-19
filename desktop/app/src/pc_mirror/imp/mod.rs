@@ -24,34 +24,33 @@ use windows::Win32::{
         Direct3D11::{D3D11_TEXTURE2D_DESC, ID3D11Device, ID3D11Texture2D},
         Dxgi::{DXGI_ERROR_DEVICE_HUNG, DXGI_ERROR_DEVICE_REMOVED, DXGI_ERROR_DEVICE_RESET, IDXGIDevice},
         Gdi::{
-            BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleBitmap, CreateCompatibleDC,
-            DESKTOPHORZRES, DESKTOPVERTRES, DeleteDC, DeleteObject, GetDC, GetDIBits, GetDeviceCaps,
-            HALFTONE, ReleaseDC, SRCCOPY, SelectObject, SetStretchBltMode, StretchBlt,
+            BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleBitmap, CreateCompatibleDC, DESKTOPHORZRES,
+            DESKTOPVERTRES, DeleteDC, DeleteObject, GetDC, GetDIBits, GetDeviceCaps, HALFTONE, ReleaseDC,
+            SRCCOPY, SelectObject, SetStretchBltMode, StretchBlt,
         },
     },
     Media::MediaFoundation::{
         CODECAPI_AVEncCommonMeanBitRate, CODECAPI_AVEncCommonRateControlMode,
-        CODECAPI_AVEncMPVDefaultBPictureCount, CODECAPI_AVEncMPVGOPSize,
-        CODECAPI_AVEncVideoForceKeyFrame, CODECAPI_AVLowLatencyMode, ICodecAPI, IMF2DBuffer,
-        IMF2DBuffer2, IMFActivate, IMFAsyncCallback, IMFAsyncCallback_Impl, IMFAsyncResult,
-        IMFAttributes, IMFDXGIDeviceManager, IMFMediaBuffer, IMFMediaEventGenerator, IMFMediaType,
-        IMFSample, IMFShutdown, IMFTransform, MEError, METransformDrainComplete, METransformHaveOutput,
-        METransformNeedInput, MF_E_NOTACCEPTING, MF_E_OPERATION_CANCELLED, MF_E_SHUTDOWN,
-        MF_E_TRANSFORM_NEED_MORE_INPUT, MF_E_TRANSFORM_STREAM_CHANGE, MF_LOW_LATENCY, MF_MT_AVG_BITRATE,
-        MF_MT_DEFAULT_STRIDE, MF_MT_FRAME_RATE, MF_MT_FRAME_SIZE, MF_MT_INTERLACE_MODE, MF_MT_MAJOR_TYPE,
+        CODECAPI_AVEncMPVDefaultBPictureCount, CODECAPI_AVEncMPVGOPSize, CODECAPI_AVEncVideoForceKeyFrame,
+        CODECAPI_AVLowLatencyMode, ICodecAPI, IMF2DBuffer, IMF2DBuffer2, IMFActivate, IMFAsyncCallback,
+        IMFAsyncCallback_Impl, IMFAsyncResult, IMFAttributes, IMFDXGIDeviceManager, IMFMediaBuffer,
+        IMFMediaEventGenerator, IMFMediaType, IMFSample, IMFShutdown, IMFTransform, MEError,
+        METransformDrainComplete, METransformHaveOutput, METransformNeedInput, MF_E_NOTACCEPTING,
+        MF_E_OPERATION_CANCELLED, MF_E_SHUTDOWN, MF_E_TRANSFORM_NEED_MORE_INPUT,
+        MF_E_TRANSFORM_STREAM_CHANGE, MF_LOW_LATENCY, MF_MT_AVG_BITRATE, MF_MT_DEFAULT_STRIDE,
+        MF_MT_FRAME_RATE, MF_MT_FRAME_SIZE, MF_MT_INTERLACE_MODE, MF_MT_MAJOR_TYPE,
         MF_MT_MPEG_SEQUENCE_HEADER, MF_MT_PIXEL_ASPECT_RATIO, MF_MT_SUBTYPE, MF_SA_D3D11_AWARE,
         MF_TRANSFORM_ASYNC, MF_TRANSFORM_ASYNC_UNLOCK, MF2DBuffer_LockFlags_Write, MFCreate2DMediaBuffer,
         MFCreateAlignedMemoryBuffer, MFCreateAttributes, MFCreateDXGIDeviceManager,
         MFCreateDXGISurfaceBuffer, MFCreateMediaType, MFCreateMemoryBuffer, MFCreateSample,
-        MFCreateTrackedSample, MFMediaType_Video, MFSampleExtension_CleanPoint,
-        MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_ADAPTER_LUID, MFT_ENUM_FLAG_ASYNCMFT,
-        MFT_ENUM_FLAG_HARDWARE, MFT_ENUM_FLAG_LOCALMFT, MFT_ENUM_FLAG_SORTANDFILTER,
-        MFT_ENUM_FLAG_SYNCMFT, MFT_FRIENDLY_NAME_Attribute, MFT_MESSAGE_COMMAND_DRAIN,
-        MFT_MESSAGE_COMMAND_FLUSH, MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, MFT_MESSAGE_NOTIFY_END_OF_STREAM,
-        MFT_MESSAGE_NOTIFY_END_STREAMING, MFT_MESSAGE_NOTIFY_START_OF_STREAM,
-        MFT_MESSAGE_SET_D3D_MANAGER, MFT_OUTPUT_DATA_BUFFER, MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES,
-        MFT_OUTPUT_STREAM_PROVIDES_SAMPLES, MFT_REGISTER_TYPE_INFO, MFT_TRANSFORM_CLSID_Attribute,
-        MFTEnum2, MFVideoFormat_H264, MFVideoFormat_HEVC, MFVideoFormat_NV12,
+        MFCreateTrackedSample, MFMediaType_Video, MFSampleExtension_CleanPoint, MFT_CATEGORY_VIDEO_ENCODER,
+        MFT_ENUM_ADAPTER_LUID, MFT_ENUM_FLAG_ASYNCMFT, MFT_ENUM_FLAG_HARDWARE, MFT_ENUM_FLAG_LOCALMFT,
+        MFT_ENUM_FLAG_SORTANDFILTER, MFT_ENUM_FLAG_SYNCMFT, MFT_FRIENDLY_NAME_Attribute,
+        MFT_MESSAGE_COMMAND_DRAIN, MFT_MESSAGE_COMMAND_FLUSH, MFT_MESSAGE_NOTIFY_BEGIN_STREAMING,
+        MFT_MESSAGE_NOTIFY_END_OF_STREAM, MFT_MESSAGE_NOTIFY_END_STREAMING,
+        MFT_MESSAGE_NOTIFY_START_OF_STREAM, MFT_MESSAGE_SET_D3D_MANAGER, MFT_OUTPUT_DATA_BUFFER,
+        MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES, MFT_OUTPUT_STREAM_PROVIDES_SAMPLES, MFT_REGISTER_TYPE_INFO,
+        MFT_TRANSFORM_CLSID_Attribute, MFTEnum2, MFVideoFormat_H264, MFVideoFormat_HEVC, MFVideoFormat_NV12,
         MFVideoInterlace_Progressive, eAVEncCommonRateControlMode_LowDelayVBR,
     },
     System::{Com::CoTaskMemFree, Variant::VARIANT},
@@ -464,9 +463,10 @@ pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
     let (input_portal, scoped_pointer);
     {
         let guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-        let Some(active) = guard.as_ref().filter(|s| {
-            s.peer == *peer && !s.watching && s.window.is_none() && !s.camera && s.video_ready
-        }) else {
+        let Some(active) = guard
+            .as_ref()
+            .filter(|s| s.peer == *peer && !s.watching && s.window.is_none() && !s.camera && s.video_ready)
+        else {
             return;
         };
         #[cfg(target_os = "linux")]
@@ -555,9 +555,9 @@ pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
 pub fn handle_pen(peer: &DeviceId, samples: &[nectarlink_core::PenSample]) {
     let viewing = {
         let guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-        let active = guard.as_ref().filter(|s| {
-            s.peer == *peer && !s.watching && s.window.is_none() && !s.camera && s.video_ready
-        });
+        let active = guard
+            .as_ref()
+            .filter(|s| s.peer == *peer && !s.watching && s.window.is_none() && !s.camera && s.video_ready);
         // The pen draws on the screen this session shows, whatever
         // another session set before it.
         #[cfg(windows)]
@@ -878,9 +878,7 @@ fn capture_once(
                     }
                 }
             }
-            raw_target
-                .map(|target| WaylandScreenCaster::start(runtime, portal, target, dims))
-                .transpose()?
+            raw_target.map(|target| WaylandScreenCaster::start(runtime, portal, target, dims)).transpose()?
         };
         (caster, Some(dims))
     } else {
@@ -889,8 +887,8 @@ fn capture_once(
     // The PC's webcam instead of its screen, at its own shape.
     #[cfg(target_os = "linux")]
     let (mut camera, camera_dims) = if options.camera {
-        let found = platform::pc_camera::find()
-            .ok_or_else(|| anyhow::anyhow!("this PC has no webcam to share"))?;
+        let found =
+            platform::pc_camera::find().ok_or_else(|| anyhow::anyhow!("this PC has no webcam to share"))?;
         let dims = target_dimensions(found.width, found.height, options.max_size);
         (Some(platform::pc_camera::CameraCapture::start(&found, dims)?), Some(dims))
     } else {
@@ -1268,8 +1266,7 @@ fn capture_once(
                 Ok(true) => {
                     if portal.draws_pointer() {
                         let (w, h) = caster.size;
-                        if let Some((cx, cy)) = drawn_pointer.place(x11_pointer(), (w, h), Instant::now())
-                        {
+                        if let Some((cx, cy)) = drawn_pointer.place(x11_pointer(), (w, h), Instant::now()) {
                             draw_cursor_pointer(&mut bgra, w, h, cx, cy);
                         }
                     }
@@ -1277,8 +1274,7 @@ fn capture_once(
                         force_keyframe.store(true, Ordering::Relaxed);
                     }
                     if last_video.get_or_insert_with(Instant::now).elapsed() >= Duration::from_secs(12) {
-                        capture_failed =
-                            Some(anyhow::anyhow!("the video encoder stopped producing frames"));
+                        capture_failed = Some(anyhow::anyhow!("the video encoder stopped producing frames"));
                         break;
                     }
                 }
@@ -1311,8 +1307,7 @@ fn capture_once(
         // A keyframe on request comes from the running encoder. Rebuilding it (a new
         // stream config plus a full keyframe) is the fallback for encoders that can't.
         let requested_kf = force_keyframe.swap(false, Ordering::SeqCst);
-        let keyframe_in_place =
-            requested_kf && encoder.as_mut().is_some_and(|enc| enc.request_keyframe());
+        let keyframe_in_place = requested_kf && encoder.as_mut().is_some_and(|enc| enc.request_keyframe());
         #[cfg(linux_gst_nvenc)]
         let keyframe_in_place = keyframe_in_place
             || if requested_kf && nvenc_target.is_some() {
@@ -1322,15 +1317,12 @@ fn capture_once(
                 false
             };
         let need_reinit = encoder.is_none()
-            || (requested_kf
-                && !keyframe_in_place
-                && last_reinit.elapsed() >= Duration::from_millis(1400));
+            || (requested_kf && !keyframe_in_place && last_reinit.elapsed() >= Duration::from_millis(1400));
 
         if need_reinit {
             #[cfg(windows)]
             let init_result = if let Some((ref dev, luid)) = gpu_device {
-                match new_pc_gpu_encoder_with_fallback(&mut codec, dst_w, dst_h, fps, bitrate, dev, luid)
-                {
+                match new_pc_gpu_encoder_with_fallback(&mut codec, dst_w, dst_h, fps, bitrate, dev, luid) {
                     Ok(enc) => Ok(enc),
                     Err(error) => {
                         tracing::info!(%error, "D3D11-aware hardware encoder unavailable; using CPU fallback");
@@ -1371,8 +1363,7 @@ fn capture_once(
                     tracing::warn!(error = %e, codec, "PC mirror encoder init failed");
                     #[cfg(target_os = "linux")]
                     if wayland.is_some() || camera.is_some() {
-                        capture_failed =
-                            Some(anyhow::anyhow!("couldn't initialize the video encoder: {e}"));
+                        capture_failed = Some(anyhow::anyhow!("couldn't initialize the video encoder: {e}"));
                     }
                     break;
                 }
@@ -1577,8 +1568,7 @@ fn capture_once(
                     if !packets.is_empty()
                         && let Some(cfg) = pending_config.take()
                     {
-                        if matches!(sender.send(PacketKind::Config, 0, cfg.to_cbor()), MirrorSend::Closed)
-                        {
+                        if matches!(sender.send(PacketKind::Config, 0, cfg.to_cbor()), MirrorSend::Closed) {
                             break;
                         }
                         let mut active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
@@ -1604,8 +1594,7 @@ fn capture_once(
                                 force_keyframe.store(true, Ordering::SeqCst);
                                 // The link is slower than the stream: ask for less, at most every
                                 // 2 s. A phone that reports what it gets lets this be measured instead.
-                                if !link_measured && last_rate_change.elapsed() >= Duration::from_secs(2)
-                                {
+                                if !link_measured && last_rate_change.elapsed() >= Duration::from_secs(2) {
                                     let lower = (bitrate / 4 * 3).max(MIN_BITRATE);
                                     if lower < bitrate && enc.set_bitrate(lower) {
                                         bitrate = lower;
@@ -1639,9 +1628,7 @@ fn capture_once(
                     }
                     // Clean for 10 s: step the bitrate back up toward what the phone asked for.
                     let clean = last_drop.is_none_or(|t| t.elapsed() >= Duration::from_secs(10));
-                    if clean
-                        && bitrate < max_bitrate
-                        && last_rate_change.elapsed() >= Duration::from_secs(10)
+                    if clean && bitrate < max_bitrate && last_rate_change.elapsed() >= Duration::from_secs(10)
                     {
                         let higher = (bitrate / 4 * 5).min(max_bitrate);
                         if enc.set_bitrate(higher) {

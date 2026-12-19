@@ -23,10 +23,7 @@ pub(super) fn video_encoder_activations(
     let flags = if adapter.is_some() {
         MFT_ENUM_FLAG_HARDWARE | MFT_ENUM_FLAG_SORTANDFILTER
     } else {
-        MFT_ENUM_FLAG_SYNCMFT
-            | MFT_ENUM_FLAG_ASYNCMFT
-            | MFT_ENUM_FLAG_LOCALMFT
-            | MFT_ENUM_FLAG_SORTANDFILTER
+        MFT_ENUM_FLAG_SYNCMFT | MFT_ENUM_FLAG_ASYNCMFT | MFT_ENUM_FLAG_LOCALMFT | MFT_ENUM_FLAG_SORTANDFILTER
     };
     let mut activates: *mut Option<IMFActivate> = std::ptr::null_mut();
     let mut count = 0u32;
@@ -56,8 +53,7 @@ pub(super) fn video_encoder_activations(
                 if let Some(activation) = entry.take() {
                     let info = CandidateInfo {
                         clsid: activation.GetGUID(&MFT_TRANSFORM_CLSID_Attribute).unwrap_or_default(),
-                        name: allocated_string(&activation, &MFT_FRIENDLY_NAME_Attribute)
-                            .unwrap_or_default(),
+                        name: allocated_string(&activation, &MFT_FRIENDLY_NAME_Attribute).unwrap_or_default(),
                         adapter,
                     };
                     candidates.push(Candidate { source: CandidateSource::Activate(activation), info });
@@ -148,9 +144,7 @@ pub(super) fn usable_candidates(
         if codec == "h265" && info.adapter.is_none() {
             continue;
         }
-        if info.clsid != windows::core::GUID::zeroed()
-            && !seen.insert((info.clsid.to_u128(), info.adapter))
-        {
+        if info.clsid != windows::core::GUID::zeroed() && !seen.insert((info.clsid.to_u128(), info.adapter)) {
             continue;
         }
         if let Some(reason) = encoder_key(info, codec, surface, &identity).and_then(|key| skip(&key)) {
@@ -194,9 +188,8 @@ pub(super) fn encoder_key(
 #[cfg(windows)]
 pub(super) fn adapter_identity(luid: u64) -> Option<Adapter> {
     static KNOWN: Mutex<Vec<(u64, Adapter)>> = Mutex::new(Vec::new());
-    let known = |known: &Vec<(u64, Adapter)>| {
-        known.iter().find(|(id, _)| *id == luid).map(|(_, adapter)| *adapter)
-    };
+    let known =
+        |known: &Vec<(u64, Adapter)>| known.iter().find(|(id, _)| *id == luid).map(|(_, adapter)| *adapter);
     if let Some(adapter) = known(&KNOWN.lock().unwrap_or_else(|e| e.into_inner())) {
         return Some(adapter);
     }
@@ -278,9 +271,7 @@ impl Candidate {
     pub(super) fn activate(&self) -> windows::core::Result<IMFTransform> {
         match &self.source {
             // SAFETY: activates the encoder this candidate stands for.
-            CandidateSource::Activate(activation) => unsafe {
-                activation.ActivateObject::<IMFTransform>()
-            },
+            CandidateSource::Activate(activation) => unsafe { activation.ActivateObject::<IMFTransform>() },
             #[cfg(test)]
             CandidateSource::Fake(make) => make(),
         }
@@ -409,8 +400,8 @@ impl IMFAsyncCallback_Impl for EncoderEventCallback_Impl {
 }
 
 #[cfg(windows)]
-unsafe fn global_interface_table()
--> windows::core::Result<windows::Win32::System::Com::IGlobalInterfaceTable> {
+unsafe fn global_interface_table() -> windows::core::Result<windows::Win32::System::Com::IGlobalInterfaceTable>
+{
     use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
     const CLSID_STD_GLOBAL_INTERFACE_TABLE: windows::core::GUID =
         windows::core::GUID::from_u128(0x00000323_0000_0000_c000_000000000046);
@@ -567,10 +558,8 @@ unsafe fn configure_codec_api(api: &ICodecAPI, fps: u32, bitrate: u32) {
         let _ = api.SetValue(&CODECAPI_AVLowLatencyMode, &VARIANT::from(true));
         let _ = api.SetValue(&CODECAPI_AVEncMPVDefaultBPictureCount, &VARIANT::from(0u32));
         let _ = api.SetValue(&CODECAPI_AVEncCommonRateControlMode, &VARIANT::from(rate_control));
-        let _ = api.SetValue(
-            &CODECAPI_AVEncCommonMeanBitRate,
-            &VARIANT::from(bitrate.clamp(500_000, 20_000_000)),
-        );
+        let _ = api
+            .SetValue(&CODECAPI_AVEncCommonMeanBitRate, &VARIANT::from(bitrate.clamp(500_000, 20_000_000)));
         let _ = api.SetValue(&CODECAPI_AVEncMPVGOPSize, &VARIANT::from(fps.max(1) * 2));
     }
 }
@@ -713,11 +702,8 @@ impl ScreenEncoder {
             }
             transform.SetInputType(0, Some(&in_type), 0)?;
 
-            let seq_header = transform
-                .GetOutputCurrentType(0)
-                .ok()
-                .and_then(|t| sequence_header(&t))
-                .unwrap_or_default();
+            let seq_header =
+                transform.GetOutputCurrentType(0).ok().and_then(|t| sequence_header(&t)).unwrap_or_default();
 
             let output = OutputInfo::of(&transform)?;
             let output_sample = if output.provides_samples { None } else { Some(output.allocate()?) };
@@ -1340,9 +1326,8 @@ impl ScreenEncoder {
             }
             let new_type = chosen.or(first).ok_or_else(|| windows::core::Error::from(E_FAIL))?;
             self.transform.SetOutputType(0, Some(&new_type), 0)?;
-            let header = sequence_header(&new_type).or_else(|| {
-                self.transform.GetOutputCurrentType(0).ok().and_then(|t| sequence_header(&t))
-            });
+            let header = sequence_header(&new_type)
+                .or_else(|| self.transform.GetOutputCurrentType(0).ok().and_then(|t| sequence_header(&t)));
             if let Some(header) = header {
                 self.seq_header = header;
             }
@@ -1698,9 +1683,7 @@ fn capture_rect(
             return None;
         }
         let (src_x, src_y, src_w, src_h) = match region {
-            Some(r) => {
-                (r.left, r.top, (r.right - r.left).max(1) as u32, (r.bottom - r.top).max(1) as u32)
-            }
+            Some(r) => (r.left, r.top, (r.right - r.left).max(1) as u32, (r.bottom - r.top).max(1) as u32),
             None => {
                 let phys_w = GetDeviceCaps(Some(hdc_screen), DESKTOPHORZRES);
                 let phys_h = GetDeviceCaps(Some(hdc_screen), DESKTOPVERTRES);

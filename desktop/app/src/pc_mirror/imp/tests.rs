@@ -95,8 +95,7 @@ fn encoder_failures_advance_to_the_next_candidate() {
     let stop = AtomicBool::new(false);
     let mut packets = 0;
     for i in 0..8 {
-        packets +=
-            encoder.as_mut().unwrap().encode(&input, i * 333_333, 333_333, &stop).unwrap().len();
+        packets += encoder.as_mut().unwrap().encode(&input, i * 333_333, 333_333, &stop).unwrap().len();
     }
     assert!(packets > 0);
     assert!(ScreenEncoder::next_encoder(&mut encoder, "h264", 320, 240, 30, 2_000_000));
@@ -171,11 +170,7 @@ fn encoders_are_shut_down_before_the_next_one_starts() {
 fn listed(name: &'static str, clsid: u128, adapter: Option<u64>) -> Candidate {
     Candidate {
         source: CandidateSource::Fake(Box::new(|| Err(E_FAIL.into()))),
-        info: CandidateInfo {
-            clsid: windows::core::GUID::from_u128(clsid),
-            name: name.into(),
-            adapter,
-        },
+        info: CandidateInfo { clsid: windows::core::GUID::from_u128(clsid), name: name.into(), adapter },
     }
 }
 
@@ -183,13 +178,9 @@ fn listed(name: &'static str, clsid: u128, adapter: Option<u64>) -> Candidate {
 #[cfg(windows)]
 #[test]
 fn the_encoder_dll_is_named_by_its_file() {
-    let amd =
-        r"C:\Windows\System32\DriverStore\FileRepository\u0398765.inf_amd64_1\B1\amdh264enc64.dll";
+    let amd = r"C:\Windows\System32\DriverStore\FileRepository\u0398765.inf_amd64_1\B1\amdh264enc64.dll";
     assert_eq!(dll_file_name(amd).as_deref(), Some("amdh264enc64.dll"));
-    assert_eq!(
-        dll_file_name(r#""C:\Windows\System32\mfh264enc.dll""#).as_deref(),
-        Some("mfh264enc.dll")
-    );
+    assert_eq!(dll_file_name(r#""C:\Windows\System32\mfh264enc.dll""#).as_deref(), Some("mfh264enc.dll"));
     assert_eq!(dll_file_name("amdh264enc64.dll").as_deref(), Some("amdh264enc64.dll"));
     assert_eq!(dll_file_name(r"C:\Windows\"), None);
     assert_eq!(dll_file_name("  "), None);
@@ -211,15 +202,8 @@ const INTEL: Adapter =
 fn encoders_that_failed_are_left_out_and_each_is_tried_once() {
     let mut memory = encoder_memory::Memory::load(None, 1);
     let failed =
-        encoder_key(&listed("intel", 1, Some(7)).info, "h264", Surface::Gpu, |_| Some(INTEL))
-            .unwrap();
-    memory.record_failure(
-        &failed,
-        "output_wait",
-        ERROR_TIMEOUT.to_hresult().0,
-        20_000,
-        Instant::now(),
-    );
+        encoder_key(&listed("intel", 1, Some(7)).info, "h264", Surface::Gpu, |_| Some(INTEL)).unwrap();
+    memory.record_failure(&failed, "output_wait", ERROR_TIMEOUT.to_hresult().0, 20_000, Instant::now());
     let candidates = || {
         vec![
             listed("intel", 1, Some(7)),
@@ -247,15 +231,8 @@ fn encoders_that_failed_are_left_out_and_each_is_tried_once() {
 fn hevc_that_fails_in_hardware_gives_way_to_h264() {
     let mut memory = encoder_memory::Memory::load(None, 1);
     for codec in ["h265", "h264"] {
-        let key = encoder_key(&listed("amd", 3, Some(7)).info, codec, Surface::Gpu, |_| Some(INTEL))
-            .unwrap();
-        memory.record_failure(
-            &key,
-            "process_output",
-            MF_E_TRANSFORM_STREAM_CHANGE.0,
-            20_000,
-            Instant::now(),
-        );
+        let key = encoder_key(&listed("amd", 3, Some(7)).info, codec, Surface::Gpu, |_| Some(INTEL)).unwrap();
+        memory.record_failure(&key, "process_output", MF_E_TRANSFORM_STREAM_CHANGE.0, 20_000, Instant::now());
     }
     let now = Instant::now();
     let skip = |key: &EncoderKey| memory.skip(key, 20_000, now);
@@ -313,8 +290,7 @@ fn encoder_logs_say_which_encoder_and_gpu() {
         // subscriber, which tracing may remember as nobody listening.
         tracing::callsite::rebuild_interest_cache();
         working.log_ready();
-        let (mut silent, _log) =
-            fake_encoder(FakeConfig { depth: u32::MAX, ..FakeConfig::default() });
+        let (mut silent, _log) = fake_encoder(FakeConfig { depth: u32::MAX, ..FakeConfig::default() });
         silent.info = info.clone();
         let error = feed(&mut silent, 60).unwrap_err();
         tracing::callsite::rebuild_interest_cache();
@@ -388,8 +364,7 @@ fn fake_encoder(
 ) -> (ScreenEncoder, Arc<Mutex<crate::platform::fake_encoder_mft::FakeLog>>) {
     ensure_mf_started().unwrap();
     let (transform, log) = crate::platform::fake_encoder_mft::FakeEncoder::create(config);
-    let encoder =
-        ScreenEncoder::from_transform("h264", transform, 320, 240, 30, 2_000_000, None).unwrap();
+    let encoder = ScreenEncoder::from_transform("h264", transform, 320, 240, 30, 2_000_000, None).unwrap();
     (encoder, log)
 }
 
@@ -413,10 +388,7 @@ fn feed(encoder: &mut ScreenEncoder, frames: i64) -> windows::core::Result<Vec<(
 /// Feeds frames 33 ms apart for `time`, then collects what's still to
 /// come.
 #[cfg(windows)]
-fn feed_for(
-    encoder: &mut ScreenEncoder,
-    time: Duration,
-) -> windows::core::Result<Vec<(bool, Vec<u8>)>> {
+fn feed_for(encoder: &mut ScreenEncoder, time: Duration) -> windows::core::Result<Vec<(bool, Vec<u8>)>> {
     let nv12 = vec![128u8; 320 * 240 * 3 / 2];
     let stop = AtomicBool::new(false);
     let mut packets = Vec::new();
@@ -442,10 +414,7 @@ fn feed_for(
 /// machine the encoder may ask too late for some ticks), then
 /// collects what's still to come.
 #[cfg(windows)]
-fn feed_until(
-    encoder: &mut ScreenEncoder,
-    inputs: u32,
-) -> windows::core::Result<Vec<(bool, Vec<u8>)>> {
+fn feed_until(encoder: &mut ScreenEncoder, inputs: u32) -> windows::core::Result<Vec<(bool, Vec<u8>)>> {
     let nv12 = vec![128u8; 320 * 240 * 3 / 2];
     let stop = AtomicBool::new(false);
     let mut packets = Vec::new();
@@ -501,8 +470,7 @@ fn a_buffering_async_encoder_gets_frames_until_it_answers() {
 #[test]
 fn a_stream_change_on_an_async_encoder_waits_for_the_next_output_event() {
     use crate::platform::fake_encoder_mft::{FakeConfig, SEQUENCE_HEADER};
-    let (mut encoder, log) =
-        fake_encoder(FakeConfig { stream_change: true, ..FakeConfig::default() });
+    let (mut encoder, log) = fake_encoder(FakeConfig { stream_change: true, ..FakeConfig::default() });
     let packets = feed(&mut encoder, 4).unwrap();
     assert!(!packets.is_empty());
     let (key, first) = &packets[0];
@@ -552,11 +520,8 @@ fn live_streaming_settings_go_in_before_the_media_types() {
 #[test]
 fn output_samples_follow_what_the_encoder_says() {
     use crate::platform::fake_encoder_mft::FakeConfig;
-    let (mut encoder, log) = fake_encoder(FakeConfig {
-        provides_samples: false,
-        can_provide: true,
-        ..FakeConfig::default()
-    });
+    let (mut encoder, log) =
+        fake_encoder(FakeConfig { provides_samples: false, can_provide: true, ..FakeConfig::default() });
     assert!(!feed_until(&mut encoder, 3).unwrap().is_empty());
     {
         let log = log.lock().unwrap();
@@ -665,8 +630,8 @@ fn empty_outputs_count_as_the_encoder_working() {
     let empty_for = START_TIME + Duration::from_millis(300);
     assert!(empty_for * 2 < START_GIVE_UP);
     let (mut encoder, log) = fake_encoder(FakeConfig { empty_for, ..FakeConfig::default() });
-    let packets = feed_for(&mut encoder, empty_for + Duration::from_millis(500))
-        .expect("empty outputs are progress");
+    let packets =
+        feed_for(&mut encoder, empty_for + Duration::from_millis(500)).expect("empty outputs are progress");
     assert!(!packets.is_empty());
     assert!(packets[0].0, "the first real output is the keyframe");
     let log = log.lock().unwrap();
@@ -756,8 +721,7 @@ fn a_keyframe_that_never_comes_is_given_up_on() {
     assert!(asked >= 3, "asked {asked} times");
     encoder.note_failure(&error);
     let key = encoder.memory_key().unwrap();
-    let skipped =
-        encoder_memory::with(|memory| memory.skip(&key, encoder_memory::today(), Instant::now()));
+    let skipped = encoder_memory::with(|memory| memory.skip(&key, encoder_memory::today(), Instant::now()));
     assert_eq!(skipped, None, "it started: not a failure to start");
 }
 
@@ -777,10 +741,7 @@ fn frames_after_a_change_of_parameters_wait_for_the_next_keyframe() {
     let packets = feed_until(&mut encoder, 12).unwrap();
     let changed_at = log.lock().unwrap().changed_at.expect("the stream changed");
     let frame = |bytes: &[u8]| u64::from(*bytes.last().unwrap());
-    assert!(
-        packets.iter().any(|(key, bytes)| !key && frame(bytes) < changed_at),
-        "frames went out before"
-    );
+    assert!(packets.iter().any(|(key, bytes)| !key && frame(bytes) < changed_at), "frames went out before");
     let after: Vec<_> = packets.iter().filter(|(_, bytes)| frame(bytes) >= changed_at).collect();
     assert!(!after.is_empty());
     assert!(after[0].0, "the first frame after the change is a keyframe");
@@ -816,11 +777,8 @@ fn a_refused_frame_costs_one_request_not_all() {
 #[test]
 fn an_encoder_refusing_every_frame_it_asks_for_is_given_up_on() {
     use crate::platform::{encoder_pump::START_TIME, fake_encoder_mft::FakeConfig};
-    let (mut encoder, log) = fake_encoder(FakeConfig {
-        refuse_first: u32::MAX,
-        ask_after_refusal: true,
-        ..FakeConfig::default()
-    });
+    let (mut encoder, log) =
+        fake_encoder(FakeConfig { refuse_first: u32::MAX, ask_after_refusal: true, ..FakeConfig::default() });
     let started = Instant::now();
     let error = feed(&mut encoder, 300).expect_err("a stream with no frames in it");
     assert_eq!(error.code(), ERROR_TIMEOUT.to_hresult());
@@ -837,8 +795,7 @@ fn an_encoder_refusing_every_frame_it_asks_for_is_given_up_on() {
 #[test]
 fn a_burst_of_requests_at_the_start_is_used() {
     use crate::platform::fake_encoder_mft::FakeConfig;
-    let (mut encoder, log) =
-        fake_encoder(FakeConfig { need_burst: 3, depth: 3, ..FakeConfig::default() });
+    let (mut encoder, log) = fake_encoder(FakeConfig { need_burst: 3, depth: 3, ..FakeConfig::default() });
     let packets = feed_until(&mut encoder, 8).unwrap();
     assert_eq!(packets.len(), 6, "3 frames in before the first output");
     assert!(encoder.pump.counts().need_inputs >= 3 + 7);
@@ -894,8 +851,7 @@ fn an_encoder_finishes_its_work_before_it_is_shut_down() {
 #[test]
 fn an_error_event_stops_the_encoder() {
     use crate::platform::fake_encoder_mft::FakeConfig;
-    let (mut encoder, _log) =
-        fake_encoder(FakeConfig { error_after: Some(2), ..FakeConfig::default() });
+    let (mut encoder, _log) = fake_encoder(FakeConfig { error_after: Some(2), ..FakeConfig::default() });
     let error = feed(&mut encoder, 10).unwrap_err();
     assert_eq!(error.code(), windows::Win32::Foundation::E_FAIL);
     assert_eq!(encoder.failure, Some(Stage::Event));
@@ -908,11 +864,8 @@ fn an_error_event_stops_the_encoder() {
 #[test]
 fn a_keyframe_lost_to_a_stream_change_is_asked_for_again() {
     use crate::platform::fake_encoder_mft::FakeConfig;
-    let (mut encoder, log) = fake_encoder(FakeConfig {
-        stream_change: true,
-        drop_idr_on_change: true,
-        ..FakeConfig::default()
-    });
+    let (mut encoder, log) =
+        fake_encoder(FakeConfig { stream_change: true, drop_idr_on_change: true, ..FakeConfig::default() });
     let packets = feed(&mut encoder, 8).unwrap();
     assert!(!packets.is_empty());
     assert!(packets[0].0, "the stream starts with a keyframe");
@@ -1170,8 +1123,7 @@ fn hevc_encoder_round_trips_when_available() {
                 assert!(has_h265_irap(&data), "keyframes must contain an HEVC IRAP NAL");
                 assert!(has_h265_parameters(&data), "keyframes must carry VPS, SPS and PPS");
             }
-            decoded_picture |=
-                !dec.decode(&data, i as u64 * 33_333).expect("decode packet").is_empty();
+            decoded_picture |= !dec.decode(&data, i as u64 * 33_333).expect("decode packet").is_empty();
         }
     }
     assert!(produced_packets > 0, "encoder must emit H.265 access units");
@@ -1250,13 +1202,7 @@ fn display_thumbnails_capture_connected_monitors() {
             bitmap.width == bitmap.height
                 || (bitmap.width < bitmap.height) == (display.width() < display.height())
         );
-        eprintln!(
-            "{} × {} → {} × {}",
-            display.width(),
-            display.height(),
-            bitmap.width,
-            bitmap.height
-        );
+        eprintln!("{} × {} → {} × {}", display.width(), display.height(), bitmap.width, bitmap.height);
     }
 }
 
@@ -1271,10 +1217,7 @@ fn captures_a_browsers_video() {
     let wanted = std::env::var("NECTARLINK_TEST_TAB").expect("NECTARLINK_TEST_TAB");
     // SAFETY: COM for this test's thread.
     let _ = unsafe {
-        windows::Win32::System::Com::CoInitializeEx(
-            None,
-            windows::Win32::System::Com::COINIT_MULTITHREADED,
-        )
+        windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED)
     };
     crate::platform::browser::use_physical_pixels();
     let window = window_for("Chrome", &wanted).expect("the test tab's window");
@@ -1295,8 +1238,7 @@ fn keyframes_come_on_request_without_rebuilding_the_encoder() {
     #[cfg(windows)]
     let mut enc = new_pc_encoder("h264", w, h, 30, 2_000_000).expect("ScreenEncoder");
     #[cfg(target_os = "linux")]
-    let mut enc =
-        ScreenEncoder::OpenH264(OpenH264Encoder::new(w, h, 30, 2_000_000).expect("OpenH264"));
+    let mut enc = ScreenEncoder::OpenH264(OpenH264Encoder::new(w, h, 30, 2_000_000).expect("OpenH264"));
     let mut nv12 = Vec::new();
     bgra_to_nv12(&vec![128u8; (w as usize) * (h as usize) * 4], w as usize, h as usize, &mut nv12);
     let stop = AtomicBool::new(false);
@@ -1421,8 +1363,7 @@ fn gpu_bgra_to_nv12_and_surface_encoder_round_trip_when_available() {
     for i in 0..8 {
         let frame = converter.convert_pooled(&src_tex, None).unwrap();
         packets.extend(
-            encode_gpu_frame(&mut enc, frame, i * 333_333, 333_333, &stop)
-                .expect("encode GPU surface"),
+            encode_gpu_frame(&mut enc, frame, i * 333_333, 333_333, &stop).expect("encode GPU surface"),
         );
     }
     assert!(!packets.is_empty(), "D3D11-aware encoder must emit H.264 access units");
@@ -1431,10 +1372,7 @@ fn gpu_bgra_to_nv12_and_surface_encoder_round_trip_when_available() {
     // one may still be busy at its turn when frames come this fast.
     let pooled = converter.pooled_frames();
     let min = crate::platform::screen_capture::MIN_POOLED_FRAMES;
-    assert!(
-        (min..=min + 2).contains(&pooled),
-        "{pooled} textures for an encoder that answers each frame"
-    );
+    assert!((min..=min + 2).contains(&pooled), "{pooled} textures for an encoder that answers each frame");
 }
 
 /// An encoder that keeps reading frames while it takes the next ones:
@@ -1460,16 +1398,13 @@ fn gpu_frames_held_by_the_encoder_are_not_drawn_over() {
 
     // Holds the last 3: the pool grows past them and stays there.
     let (transform, log) = FakeEncoder::create(FakeConfig { hold: 3, ..FakeConfig::default() });
-    let mut enc =
-        ScreenEncoder::from_transform("h264", transform, w, h, 30, 2_000_000, None).unwrap();
+    let mut enc = ScreenEncoder::from_transform("h264", transform, w, h, 30, 2_000_000, None).unwrap();
     let mut held: std::collections::VecDeque<usize> = Default::default();
     for i in 0..20 {
         let frame = converter.convert_pooled(&src_tex, None).unwrap().expect("a free texture");
         let raw = frame.texture().as_raw() as usize;
         assert!(!held.contains(&raw), "frame {i} went into a texture the encoder holds");
-        assert!(
-            !encode_gpu_frame(&mut enc, Some(frame), i * 333_333, 333_333, &stop).unwrap().is_empty()
-        );
+        assert!(!encode_gpu_frame(&mut enc, Some(frame), i * 333_333, 333_333, &stop).unwrap().is_empty());
         held.push_back(raw);
         if held.len() > 3 {
             held.pop_front();
@@ -1484,8 +1419,7 @@ fn gpu_frames_held_by_the_encoder_are_not_drawn_over() {
     // Holds more than there may be: frames are skipped, none drawn over.
     let (transform, _log) =
         FakeEncoder::create(FakeConfig { hold: MAX_POOLED_FRAMES + 4, ..FakeConfig::default() });
-    let mut enc =
-        ScreenEncoder::from_transform("h264", transform, w, h, 30, 2_000_000, None).unwrap();
+    let mut enc = ScreenEncoder::from_transform("h264", transform, w, h, 30, 2_000_000, None).unwrap();
     let mut skipped = 0;
     for i in 0..12 {
         let frame = converter.convert_pooled(&src_tex, None).unwrap();
@@ -1527,10 +1461,8 @@ fn frames_take_turns_for_an_encoder_that_lets_go_early() {
     };
     ensure_mf_started().unwrap();
     let stop = AtomicBool::new(false);
-    let (transform, log) =
-        FakeEncoder::create(FakeConfig { keep_textures: 3, ..FakeConfig::default() });
-    let mut enc =
-        ScreenEncoder::from_transform("h264", transform, w, h, 30, 2_000_000, None).unwrap();
+    let (transform, log) = FakeEncoder::create(FakeConfig { keep_textures: 3, ..FakeConfig::default() });
+    let mut enc = ScreenEncoder::from_transform("h264", transform, w, h, 30, 2_000_000, None).unwrap();
     for i in 0..12 {
         let tick = Instant::now();
         let frame = converter.convert_pooled(&src_tex, None).unwrap().expect("a free texture");
