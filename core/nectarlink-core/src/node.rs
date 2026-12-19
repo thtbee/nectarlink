@@ -2847,6 +2847,13 @@ impl Shared {
         // Read before the sessions lock, which the proximity side doesn't nest in.
         let held_while_away = self.holds_while_away(&peer);
         let mut sessions = lock(&self.sessions);
+        // Shutting down: `Node::shutdown` cancels, then takes the sessions under
+        // this lock, so one registered after that would outlive it.
+        if self.cancel.is_cancelled() {
+            drop(sessions);
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), SHUTTING_DOWN);
+            return None;
+        }
         if let Some(existing) = sessions.get(&peer).filter(|s| s.is_alive()) {
             let tie_break = existing.dialer != dialer && existing.dialer < dialer;
             let keep_existing = match (is_usb, existing.path()) {
@@ -3124,7 +3131,7 @@ impl Shared {
         // Reconnecting was turned off while this dialed: no hello, so the other
         // device doesn't register a session this one would close at once.
         let Some(_handshake) = self.begin_handshake(peer, conn_ref) else {
-            tracing::debug!(peer = %peer.short(), "not greeting: reconnecting is off for this device");
+            tracing::debug!(peer = %peer.short(), "not greeting: shutting down, or reconnecting is off for this device");
             return Err(Error::Declined);
         };
         let hello = session::local_hello(self);
@@ -3161,14 +3168,21 @@ impl Shared {
         }
     }
 
-    /// Starts a session handshake with `peer` over `conn`, unless reconnecting to
-    /// it is off: then `conn` is closed as turned away, and `None`. The switch is
-    /// read and the handshake recorded under one lock, and turning it off closes
-    /// what's recorded afterwards ([`Self::close_handshakes`]), so a handshake that
-    /// saw it on is closed: it can't greet the other device (which would register
-    /// the session and show this one online) or register here after the switch.
+    /// Starts a session handshake with `peer` over `conn`, unless this node is
+    /// shutting down or reconnecting to `peer` is off: then `conn` is closed
+    /// (as turned away, for the switch), and `None`. Each is read and the
+    /// handshake recorded under one lock, and shutting down or turning the
+    /// switch off closes what's recorded afterwards ([`Self::close_handshakes`]),
+    /// so a handshake that saw neither is closed: it can't greet the other
+    /// device (which would register the session and show this one online) or
+    /// register here after either.
     fn begin_handshake(&self, peer: DeviceId, conn: &Connection) -> Option<Handshake<'_>> {
         let mut handshakes = lock(&self.handshakes);
+        if self.cancel.is_cancelled() {
+            drop(handshakes);
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), SHUTTING_DOWN);
+            return None;
+        }
         if !self.reconnects(&peer) {
             drop(handshakes);
             conn.close(VarInt::from_u32(CLOSE_NORMAL), RECONNECT_OFF);
@@ -3184,6 +3198,14 @@ impl Shared {
         let running = lock(&self.handshakes).remove(peer).unwrap_or_default();
         for conn in running {
             conn.close(VarInt::from_u32(CLOSE_NORMAL), RECONNECT_OFF);
+        }
+    }
+
+    /// Closes every session handshake under way: this node is shutting down.
+    fn close_all_handshakes(&self) {
+        let running: Vec<_> = lock(&self.handshakes).drain().flat_map(|(_, conns)| conns).collect();
+        for conn in running {
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), SHUTTING_DOWN);
         }
     }
 
@@ -3640,6 +3662,9 @@ fn closed_as_reconnect_off(conn: &Connection) -> bool {
 
 /// The reason a device gives when it turns away one it isn't reconnecting to.
 const RECONNECT_OFF: &[u8] = b"reconnect off";
+/// The reason a device shutting down gives for a connection it turns away:
+/// the same as for the sessions it closes ([`Node::shutdown`]).
+const SHUTTING_DOWN: &[u8] = b"shutdown";
 
 /// A session handshake under way with a peer ([`Shared::begin_handshake`]);
 /// dropped once the session is registered or the handshake failed.
@@ -3684,7 +3709,7 @@ impl ProtocolHandler for SessionProtocol {
         // moment on each try. A switch turned off while the handshake runs closes
         // it (`Shared::begin_handshake`).
         let Some(_handshake) = shared.begin_handshake(peer, &conn) else {
-            tracing::debug!(peer = %peer.short(), "refusing incoming session: reconnecting is off for this device");
+            tracing::debug!(peer = %peer.short(), "refusing incoming session: shutting down, or reconnecting is off for this device");
             return Err(AcceptError::from_err(Error::Declined));
         };
         if !shared.wait_connection_allowed(&conn).await {
@@ -4333,12 +4358,17 @@ impl Node {
     /// Stops all sessions and networking.
     pub async fn shutdown(&self) {
         self.shared.cancel.cancel();
+        // No new sessions from here on: a handshake started before is closed, and
+        // later ones are refused (`Shared::begin_handshake`, `register_session`).
+        // The router still accepts until it shuts down below, and a device that
+        // saw its session close dials again at once when something woke it.
+        self.shared.close_all_handshakes();
         self.stop_ringing().await;
         crate::elevated_usb::stop_all(&self.shared);
         self.shared.localsend.stop(&self.shared);
         let sessions: Vec<_> = lock(&self.shared.sessions).drain().map(|(_, s)| s).collect();
         for session in sessions {
-            session.close(CLOSE_NORMAL, b"shutdown");
+            session.close(CLOSE_NORMAL, SHUTTING_DOWN);
         }
         #[cfg(feature = "test-support")]
         self.shared.holds.pass("shutdown.sessions_closed").await;
