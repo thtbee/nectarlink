@@ -5347,4 +5347,395 @@ mod tests {
         assert!(!beside_options_all().contains_key("devA"));
         set_beside_options_all(std::collections::HashMap::new());
     }
+
+    /// Every key the settings file holds, as saved. Settings keys are never
+    /// renamed (a file from an older or newer build must still read), so a
+    /// change to this list is a change to the file format.
+    const ALWAYS_SAVED_KEYS: [&str; 160] = [
+        "agentAccessEnabled",
+        "agentReadOnly",
+        "amoled",
+        "autoClipboard",
+        "autoCopyOtp",
+        "autoUpdate",
+        "awayMode",
+        "backdrop",
+        "batteryAlerts",
+        "batteryFullThreshold",
+        "batteryLowThreshold",
+        "bluetoothLink",
+        "callMedia",
+        "callMediaSkipQuiet",
+        "chatRetentionDays",
+        "clearCopiedOtp",
+        "clearPhotoThumbnailsOnDisconnect",
+        "clipboardAutoCopyReceivedFiles",
+        "clipboardHistory",
+        "clipboardMoveToTop",
+        "closeChoiceMade",
+        "closeToTray",
+        "colorMode",
+        "combMotion",
+        "commandPaletteHotkey",
+        "communityPromptAt",
+        "communityPromptCount",
+        "communityPromptDone",
+        "communityPromptDue",
+        "continuityPhotoHotkey",
+        "continuityScanHotkey",
+        "dailyCount",
+        "detailedLog",
+        "disconnectAlerts",
+        "discordPresence",
+        "enterSends",
+        "exclusivePlayback",
+        "flowFollowClipboard",
+        "fluentBackdrop",
+        "folderSyncIntervalSecs",
+        "fontFamily",
+        "forwardPcNotificationsToPhone",
+        "hideCursorOnPhone",
+        "hideFromScreenCapture",
+        "hideMirrorToolbar",
+        "hiveInviteDismissed",
+        "holdWhenLocked",
+        "installUpdates",
+        "keepPopupsPaused",
+        "language",
+        "localApiEnabled",
+        "localApiPort",
+        "localApiPrivate",
+        "localContactsSystem",
+        "markReadOnPhone",
+        "mediaActiveAtBottom",
+        "mediaLayout",
+        "mediaPlayerOrder",
+        "mediaShowOpenApp",
+        "mediaSolidColour",
+        "mediaTime",
+        "mediaTray",
+        "mediaTrayDoubleClick",
+        "mediaTrayHover",
+        "mediaTrayKeep",
+        "mediaTrayLeftClick",
+        "mediaTrayMiddleClick",
+        "mediaTrayMiddleDoubleClick",
+        "mediaView",
+        "menuBarStatus",
+        "mirrorFps",
+        "mirrorQuality",
+        "mirrorToolbarBottom",
+        "mirrorToolbarLayout",
+        "mirrorToolbarLeft",
+        "mirrorToolbarOutside",
+        "muteWhileWatched",
+        "nectarIsland",
+        "nectarIslandCalls",
+        "nectarIslandEdge",
+        "nectarIslandLook",
+        "nectarIslandMedia",
+        "nectarIslandNotifications",
+        "nectarIslandPcMedia",
+        "nectarIslandPosition",
+        "nectarIslandShow",
+        "nectarIslandSize",
+        "nectarIslandSmall",
+        "nectarIslandStepAside",
+        "nectarIslandTransfers",
+        "networkInterface",
+        "notificationBadgeAll",
+        "notificationHistoryDays",
+        "notificationMedia",
+        "notificationSound",
+        "obsPassword",
+        "obsPort",
+        "offlineClipboardRetry",
+        "openSharedFiles",
+        "ownName",
+        "pauseMediaOnCall",
+        "pcScreenFps",
+        "pcScreenResolution",
+        "phoneMicGain",
+        "phonePicture",
+        "phoneSoundBufferMs",
+        "phoneSoundVolume",
+        "popupsPaused",
+        "quietWhenLocked",
+        "recordingsFormat",
+        "rightClickLongPress",
+        "screenEdgeDrop",
+        "screenEdgeDropSide",
+        "seed",
+        "seenNewSettings",
+        "sendToMenu",
+        "settingsLayout",
+        "settingsLayoutOffer",
+        "settingsLayoutOfferDone",
+        "sharePcStorage",
+        "shelfControls",
+        "shelfHotkey",
+        "showChatAppsInMessages",
+        "smallerCopiedPhotoPng",
+        "starPromptDone",
+        "starPromptMinutes",
+        "starPromptUpdated",
+        "streamPcAudioToPhone",
+        "suggestClipboardActions",
+        "syncDnd",
+        "syncPasswords",
+        "syncWifiOnly",
+        "textRendering",
+        "textSize",
+        "theme",
+        "timelineRetentionDays",
+        "trayDoubleClick",
+        "trayHover",
+        "trayIconDefaultApplied",
+        "trayLeftClick",
+        "trayMiddleClick",
+        "trayMiddleDoubleClick",
+        "trayOneColour",
+        "trayWheel",
+        "typeOtpHotkey",
+        "typeOtpHotkeyOn",
+        "uiScale",
+        "updateChannel",
+        "usbDebugging",
+        "walkthroughCompleted",
+        "walkthroughStep",
+        "webcamCamera",
+        "webcamHeight",
+        "webcamMirror",
+        "webcamSource",
+        "webcamTorch",
+        "whatsNewDismissed",
+        "windowHeight",
+        "windowMaximized",
+        "windowWidth",
+    ];
+    const SAVED_WHEN_SET_KEYS: [&str; 28] = [
+        "automationRules",
+        "besideOptions",
+        "callMic",
+        "clipboardExcludedApps",
+        "clipboardHistoryExcludedApps",
+        "deviceNicknames",
+        "folderSyncRules",
+        "homeLayouts",
+        "keepScreenOff",
+        "mediaPlayerCustomOrder",
+        "pcAudioPhones",
+        "phoneBeside",
+        "phoneBesideSide",
+        "phoneMicOutput",
+        "pinnedApps",
+        "railDevices",
+        "railPages",
+        "receivedFolder",
+        "recordingsFolder",
+        "ringSound",
+        "shelfDevice",
+        "shelfGeometry",
+        "startWithWindows",
+        "webcamFile",
+        "webcamPhone",
+        "windowScreen",
+        "windowX",
+        "windowY",
+    ];
+
+    fn sorted_keys(value: &serde_json::Value) -> Vec<&str> {
+        let mut keys: Vec<&str> =
+            value.as_object().expect("a JSON object").keys().map(String::as_str).collect();
+        keys.sort_unstable();
+        keys
+    }
+
+    #[test]
+    fn defaults_save_every_key_except_the_ones_left_out_when_empty() {
+        let saved = serde_json::to_value(Settings::default()).unwrap();
+        assert_eq!(sorted_keys(&saved), ALWAYS_SAVED_KEYS);
+        let mut all: Vec<&str> =
+            ALWAYS_SAVED_KEYS.iter().chain(SAVED_WHEN_SET_KEYS.iter()).copied().collect();
+        all.sort_unstable();
+        all.dedup();
+        assert_eq!(all.len(), ALWAYS_SAVED_KEYS.len() + SAVED_WHEN_SET_KEYS.len(), "a key is in both lists");
+    }
+
+    #[test]
+    fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = Settings::path(dir.path());
+        // Defaults everywhere (they are what sanitizing leaves as they are),
+        // plus a value for every field that is left out of the file when empty.
+        let full = Settings {
+            media_player_custom_order: vec!["spotify".into()],
+            keep_screen_off: vec!["abc".to_owned()],
+            device_nicknames: std::collections::HashMap::from([("abc".to_owned(), "Work phone".to_owned())]),
+            pinned_apps: std::collections::HashMap::from([(
+                "abc".to_owned(),
+                vec!["com.example.notes".to_owned()],
+            )]),
+            home_layouts: {
+                let catalog = crate::home_layout::Catalog::phone();
+                let mut layouts = crate::home_layout::HomeLayouts::default();
+                let hidden = catalog
+                    .default
+                    .apply(&crate::home_layout::Op::Hide { card: "chat".into() }, &catalog)
+                    .unwrap();
+                layouts.set("abc", hidden);
+                layouts.set(crate::home_layout::DEFAULT_PHONE, catalog.default.clone());
+                layouts.corrupt = Some("{\"cards\":7}".into());
+                layouts
+            },
+            rail_devices: vec!["def".to_owned(), "abc".to_owned()],
+            rail_pages: vec![
+                "messages".to_owned(),
+                "notifications".to_owned(),
+                "calls".to_owned(),
+                "photos".to_owned(),
+                "apps".to_owned(),
+                "deck".to_owned(),
+                "guide".to_owned(),
+            ],
+            shelf_device: Some("ybndrfg8".to_owned()),
+            shelf_geometry: Some([20, 100, 440, 600]),
+            start_with_windows: Some(true),
+            recordings_folder: Some(PathBuf::from("recordings")),
+            webcam_phone: Some("abc".to_owned()),
+            phone_mic_output: Some("{0.0.0.00000000}.{cable}".into()),
+            call_mic: Some("{0.0.1.00000000}.{headset}".into()),
+            webcam_file: Some("clip.mp4".into()),
+            received_folder: Some(PathBuf::from("received")),
+            clipboard_excluded_apps: vec!["KeePassXC.exe".into()],
+            clipboard_history_excluded_apps: vec!["Signal.exe".into()],
+            phone_beside: "abc".into(),
+            phone_beside_side: "left".into(),
+            beside_options: std::collections::HashMap::from([(
+                "abc".to_owned(),
+                BesideDeviceOptions {
+                    zone_position: "middle".into(),
+                    zone_height: 25,
+                    dwell_ms: 0,
+                    drag_to_scroll: true,
+                },
+            )]),
+            folder_sync_rules: vec![crate::folder_sync::FolderSyncRule {
+                id: "rule".into(),
+                phone_id: "abc".into(),
+                phone_folder: "DCIM/Camera".into(),
+                pc_folder: "photos".into(),
+                mode: crate::folder_sync::MODE_TWO_WAY.into(),
+                enabled: true,
+                remove_deleted: true,
+                ignore_patterns: vec!["*.tmp".into()],
+                include_dotfiles: true,
+            }],
+            automation_rules: vec![crate::automations::AutomationRule {
+                id: "rule".into(),
+                name: "Quiet calls".into(),
+                enabled: true,
+                trigger: "call_ringing".into(),
+                action_kind: "mute_pc".into(),
+                action_arg: String::new(),
+            }],
+            pc_audio_phones: vec!["abc".into()],
+            obs_password: Some("obs".into()),
+            window_screen: Some("DP-1".into()),
+            window_x: Some(180),
+            window_y: Some(120),
+            ring_sound: Some(PathBuf::from("bell.ogg")),
+            ..Settings::default()
+        };
+        let expected = serde_json::to_value(&full).unwrap();
+        let mut all: Vec<&str> =
+            ALWAYS_SAVED_KEYS.iter().chain(SAVED_WHEN_SET_KEYS.iter()).copied().collect();
+        all.sort_unstable();
+        assert_eq!(sorted_keys(&expected), all, "every field is in the file");
+        assert_eq!(
+            sorted_keys(&expected["shelfControls"]),
+            [
+                "autoCloseSeconds",
+                "closeOnCopy",
+                "edgeEnabled",
+                "edgeHeight",
+                "edgeIndicator",
+                "edgeLeft",
+                "edgeOffset",
+                "edgeThickness",
+                "pasteOnDoubleClick",
+                "pinnedCollapsed",
+                "showClipDevice",
+            ]
+        );
+        assert_eq!(
+            sorted_keys(&expected["besideOptions"]["abc"]),
+            ["dragToScroll", "dwellMs", "zoneHeight", "zonePosition"]
+        );
+        assert_eq!(
+            sorted_keys(&expected["folderSyncRules"][0]),
+            [
+                "enabled",
+                "id",
+                "ignorePatterns",
+                "includeDotfiles",
+                "mode",
+                "pcFolder",
+                "phoneFolder",
+                "phoneId",
+                "removeDeleted",
+            ]
+        );
+        assert_eq!(
+            sorted_keys(&expected["automationRules"][0]),
+            ["actionArg", "actionKind", "enabled", "id", "name", "trigger"]
+        );
+
+        // A newer build's keys, at the top and inside nested objects.
+        let mut file = expected.clone();
+        file["someFutureSetting"] = serde_json::json!(true);
+        file["anotherFutureSetting"] = serde_json::json!({ "nested": [1, 2], "on": null });
+        file["shelfControls"]["futureShelfOption"] = serde_json::json!(3);
+        file["besideOptions"]["abc"]["futureZoneOption"] = serde_json::json!("x");
+        file["folderSyncRules"][0]["futureRuleOption"] = serde_json::json!(false);
+        file["automationRules"][0]["futureRuleOption"] = serde_json::json!("y");
+        fs::write(&path, serde_json::to_string_pretty(&file).unwrap()).unwrap();
+
+        // They don't stop the file from loading, and saving drops them; every
+        // known key and value comes back exactly as it was.
+        let loaded = Settings::load(dir.path());
+        assert_eq!(loaded, full);
+        assert!(!dir.path().join("desktop-settings.json.corrupt").exists());
+        loaded.save(dir.path()).unwrap();
+        let saved: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(saved, expected);
+
+        // An update that changes nothing writes nothing, so a newer build's key
+        // stays on disk until something really changes.
+        fs::write(&path, r#"{ "theme": "graphite", "someFutureSetting": 1 }"#).unwrap();
+        Settings::update(dir.path(), |_| {}).unwrap();
+        let text = fs::read_to_string(&path).unwrap();
+        assert!(text.contains("someFutureSetting"), "{text}");
+        assert!(!text.contains("seed"), "{text}");
+        Settings::update(dir.path(), |s| s.amoled = true).unwrap();
+        let saved: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert!(saved.get("someFutureSetting").is_none());
+        assert_eq!(saved["theme"], "graphite");
+        assert_eq!(saved["amoled"], true);
+        assert_eq!(sorted_keys(&saved), ALWAYS_SAVED_KEYS);
+
+        // A legacy snake_case name reads into its field and is saved under
+        // the current name only.
+        fs::write(&path, r#"{ "accent": "ocean", "close_to_tray": false, "local_api_port": 54321 }"#)
+            .unwrap();
+        Settings::load(dir.path()).save(dir.path()).unwrap();
+        let saved: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(saved["seed"], "ocean");
+        assert_eq!(saved["closeToTray"], false);
+        assert_eq!(saved["localApiPort"], 54321);
+        for legacy in ["accent", "close_to_tray", "local_api_port"] {
+            assert!(saved.get(legacy).is_none(), "{legacy}");
+        }
+        assert_eq!(sorted_keys(&saved), ALWAYS_SAVED_KEYS);
+    }
 }
