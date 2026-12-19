@@ -35,6 +35,10 @@ pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &We
         };
         session.traffic.received(&env.t, received_len);
         let env = if env.re.is_some() {
+            #[cfg(feature = "test-support")]
+            if let Some(shared) = shared.upgrade() {
+                shared.holds.pass(&format!("reply:{}", env.t)).await;
+            }
             match session.complete(env) {
                 Ok(()) => continue,
                 Err(env) => env,
