@@ -403,20 +403,6 @@ QtObject {
                 mainLoader.item.saveWindowState()
             Qt.quit()
         }
-        function onRingingFromChanged() {
-            if (AppController.ringingFrom.length > 0) {
-                app.showMain()
-                if (app.mainWindow)
-                    app.mainWindow.flash()
-            }
-        }
-        function onRemotePromptDeviceIdChanged() {
-            if (AppController.remotePromptDeviceId.length > 0) {
-                app.showMain()
-                if (app.mainWindow)
-                    app.mainWindow.flash()
-            }
-        }
         function onShelfOpenChanged() {
             app.syncShelfWindow()
         }
@@ -425,6 +411,25 @@ QtObject {
         }
         function onEdgeDropOpenChanged() {
             app.syncEdgeDropWindow()
+        }
+    }
+
+    // A ringing PC or a phone asking to control it brings the window up.
+    readonly property Connections prompts: Connections {
+        target: Prompts
+        function onRingingFromChanged() {
+            if (Prompts.ringingFrom.length > 0) {
+                app.showMain()
+                if (app.mainWindow)
+                    app.mainWindow.flash()
+            }
+        }
+        function onRemotePromptDeviceIdChanged() {
+            if (Prompts.remotePromptDeviceId.length > 0) {
+                app.showMain()
+                if (app.mainWindow)
+                    app.mainWindow.flash()
+            }
         }
     }
 

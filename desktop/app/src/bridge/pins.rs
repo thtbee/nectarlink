@@ -309,6 +309,7 @@ pub(super) const OWNERS: &[(&str, &[&str])] = &[
     ("Updater", &["src/bridge/updater.rs"]),
     ("Appearance", &["src/bridge/appearance.rs"]),
     ("Diagnostics", &["src/bridge/diagnostics.rs"]),
+    ("Prompts", &["src/bridge/prompts.rs"]),
 ];
 
 /// Every property QML read on AppController before the split, with its type.

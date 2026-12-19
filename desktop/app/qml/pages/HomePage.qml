@@ -664,7 +664,7 @@ Item {
         }
         readonly property bool canAnimateHero: !Theme.reduceMotion && !page.resizing && home.visible && page.visible
                                                && Qt.application.state === Qt.ApplicationActive
-        readonly property bool ringing: AppController.ringingDevices.includes(home.deviceId)
+        readonly property bool ringing: Prompts.ringingDevices.includes(home.deviceId)
         // Which player Now playing shows, in the phone card or in its own card
         // (shared with the tray flyout).
         readonly property NowPlayingSelection media: NowPlayingSelection {
@@ -1939,7 +1939,7 @@ Item {
                     case "sendFiles": home.pickFiles(); break
                     case "sendFolder": home.pickFolder(); break
                     case "sendClipboard": AppController.sendClipboard(home.deviceId); break
-                    case "findPhone": AppController.ring(home.deviceId, !home.ringing); break
+                    case "findPhone": Prompts.ring(home.deviceId, !home.ringing); break
                     case "continuity": AppController.startContinuityCamera("photo"); break
                     case "webcam":
                         if (webcamHere)
@@ -3284,7 +3284,7 @@ Item {
         function feature(id) {
             return AppController.capsRevision >= 0 ? AppController.featureState(deviceId, id) : ({})
         }
-        readonly property bool ringing: AppController.ringingDevices.includes(pcHome.deviceId)
+        readonly property bool ringing: Prompts.ringingDevices.includes(pcHome.deviceId)
 
         Card {
             width: parent.width
@@ -3385,7 +3385,7 @@ Item {
                 iconPath: Icons.ring
                 feature: pcHome.feature("pc.ring")
                 active: pcHome.ringing
-                onClicked: AppController.ring(pcHome.deviceId, !pcHome.ringing)
+                onClicked: Prompts.ring(pcHome.deviceId, !pcHome.ringing)
             }
         }
 

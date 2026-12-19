@@ -5,11 +5,11 @@ import app.nectarlink
 // Asks whether a phone may view this PC's screen or webcam.
 Sheet {
 
-    opened: AppController.pcMirrorPromptDeviceId.length > 0
+    opened: Prompts.pcMirrorPromptDeviceId.length > 0
     cardWidth: 460
     onOpenedChanged: {
-        if (!opened && AppController.pcMirrorPromptDeviceId.length > 0)
-            AppController.dismissPcMirrorPrompt()
+        if (!opened && Prompts.pcMirrorPromptDeviceId.length > 0)
+            Prompts.dismissPcMirrorPrompt()
     }
     Column {
         width: parent.width
@@ -17,24 +17,24 @@ Sheet {
         Avatar {
             anchors.horizontalCenter: parent.horizontalCenter
             width: 56; height: 56
-            iconPath: AppController.pcMirrorPromptCamera ? Icons.video : Icons.mirror
+            iconPath: Prompts.pcMirrorPromptCamera ? Icons.video : Icons.mirror
             emphasized: true
         }
         Txt {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: AppController.pcMirrorPromptCamera
-                ? qsTranslate("MainWindow", "Allow %1 to view this PC's webcam?").arg(AppController.pcMirrorPromptDeviceName)
-                : qsTranslate("MainWindow", "Allow %1 to view this PC's screen?").arg(AppController.pcMirrorPromptDeviceName)
+            text: Prompts.pcMirrorPromptCamera
+                ? qsTranslate("MainWindow", "Allow %1 to view this PC's webcam?").arg(Prompts.pcMirrorPromptDeviceName)
+                : qsTranslate("MainWindow", "Allow %1 to view this PC's screen?").arg(Prompts.pcMirrorPromptDeviceName)
             role: "headline"
             wrapMode: Text.WordWrap
         }
         Txt {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: AppController.pcMirrorPromptCamera
-                ? qsTranslate("MainWindow", "%1 wants to see the video from this PC's webcam. It can only watch: no sound, no control.").arg(AppController.pcMirrorPromptDeviceName)
-                : qsTranslate("MainWindow", "%1 wants to view this PC's screen. Control needs Remote mouse, keyboard & Deck in Settings.").arg(AppController.pcMirrorPromptDeviceName)
+            text: Prompts.pcMirrorPromptCamera
+                ? qsTranslate("MainWindow", "%1 wants to see the video from this PC's webcam. It can only watch: no sound, no control.").arg(Prompts.pcMirrorPromptDeviceName)
+                : qsTranslate("MainWindow", "%1 wants to view this PC's screen. Control needs Remote mouse, keyboard & Deck in Settings.").arg(Prompts.pcMirrorPromptDeviceName)
             role: "body"
             muted: true
             wrapMode: Text.WordWrap
@@ -45,16 +45,16 @@ Sheet {
             Button {
                 variant: "text"
                 text: qsTranslate("MainWindow", "Not now")
-                onClicked: AppController.dismissPcMirrorPrompt()
+                onClicked: Prompts.dismissPcMirrorPrompt()
             }
             Button {
                 variant: "tonal"
                 text: qsTranslate("MainWindow", "Allow")
-                onClicked: AppController.allowPcMirrorOnce(AppController.pcMirrorPromptDeviceId)
+                onClicked: Prompts.allowPcMirrorOnce(Prompts.pcMirrorPromptDeviceId)
             }
             Button {
                 text: qsTranslate("MainWindow", "Allow for this device")
-                onClicked: AppController.allowPcMirrorDevice(AppController.pcMirrorPromptDeviceId)
+                onClicked: Prompts.allowPcMirrorDevice(Prompts.pcMirrorPromptDeviceId)
             }
         }
     }

@@ -63,6 +63,8 @@ mod pins;
 #[allow(unsafe_code)]
 pub mod prefs;
 #[allow(unsafe_code)]
+pub mod prompts;
+#[allow(unsafe_code)]
 pub mod report;
 pub(crate) use nectarlink_desktop_logic::rows;
 #[allow(unsafe_code)]

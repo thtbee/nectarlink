@@ -47,20 +47,20 @@ Item {
     // centered, and slides aside rather than overlap the title or the actions.
     Rectangle {
         id: sharingPill
-        readonly property bool shown: AppController.pcMirrorActive
+        readonly property bool shown: Prompts.pcMirrorActive
         readonly property bool rtl: LayoutMirroring.enabled
         readonly property real titleEnd: rtl ? parent.width - pageTitle.x : pageTitle.x + pageTitle.width
         readonly property real actionsStart: rtl ? parent.width - topBarActions.x - topBarActions.width : topBarActions.x
         readonly property real room: actionsStart - titleEnd - 32
         readonly property real offset: Math.max(titleEnd + 16,
             Math.min((parent.width - width) / 2, actionsStart - width - 16))
-        readonly property bool camera: AppController.pcMirrorCamera
+        readonly property bool camera: Prompts.pcMirrorCamera
         readonly property string fullText: camera
-            ? (AppController.pcMirrorDeviceName.length > 0
-                ? qsTranslate("MainWindow", "Sharing webcam with %1").arg(AppController.pcMirrorDeviceName)
+            ? (Prompts.pcMirrorDeviceName.length > 0
+                ? qsTranslate("MainWindow", "Sharing webcam with %1").arg(Prompts.pcMirrorDeviceName)
                 : qsTranslate("MainWindow", "Sharing webcam"))
-            : AppController.pcMirrorDeviceName.length > 0
-                ? qsTranslate("MainWindow", "Sharing screen with %1").arg(AppController.pcMirrorDeviceName)
+            : Prompts.pcMirrorDeviceName.length > 0
+                ? qsTranslate("MainWindow", "Sharing screen with %1").arg(Prompts.pcMirrorDeviceName)
                 : qsTranslate("MainWindow", "Sharing screen")
 
         height: 34
@@ -141,7 +141,7 @@ Item {
             Accessible.name: sharingPill.camera
                 ? qsTranslate("MainWindow", "Stop sharing this PC's webcam")
                 : qsTranslate("MainWindow", "Stop sharing this PC's screen")
-            onClicked: AppController.stopPcMirror()
+            onClicked: Prompts.stopPcMirror()
             Component.onCompleted: window.addCaptionHole(stopSharing)
         }
     }

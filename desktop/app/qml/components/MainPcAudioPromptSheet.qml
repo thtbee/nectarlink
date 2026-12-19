@@ -5,11 +5,11 @@ import app.nectarlink
 // Asks whether a phone may play this PC's sound.
 Sheet {
 
-    opened: AppController.pcAudioPromptDeviceId.length > 0
+    opened: Prompts.pcAudioPromptDeviceId.length > 0
     cardWidth: 460
     onOpenedChanged: {
-        if (!opened && AppController.pcAudioPromptDeviceId.length > 0)
-            AppController.dismissPcAudioPrompt()
+        if (!opened && Prompts.pcAudioPromptDeviceId.length > 0)
+            Prompts.dismissPcAudioPrompt()
     }
     Column {
         width: parent.width
@@ -23,14 +23,14 @@ Sheet {
         Txt {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: qsTranslate("MainWindow", "Play this PC's sound on %1?").arg(AppController.pcAudioPromptDeviceName)
+            text: qsTranslate("MainWindow", "Play this PC's sound on %1?").arg(Prompts.pcAudioPromptDeviceName)
             role: "headline"
             wrapMode: Text.WordWrap
         }
         Txt {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: qsTranslate("MainWindow", "%1 asked to play everything this PC plays, calls included, on itself.").arg(AppController.pcAudioPromptDeviceName)
+            text: qsTranslate("MainWindow", "%1 asked to play everything this PC plays, calls included, on itself.").arg(Prompts.pcAudioPromptDeviceName)
             role: "body"
             muted: true
             wrapMode: Text.WordWrap
@@ -41,16 +41,16 @@ Sheet {
             Button {
                 variant: "text"
                 text: qsTranslate("MainWindow", "Not now")
-                onClicked: AppController.dismissPcAudioPrompt()
+                onClicked: Prompts.dismissPcAudioPrompt()
             }
             Button {
                 variant: "tonal"
                 text: qsTranslate("MainWindow", "Allow")
-                onClicked: AppController.allowPcAudioOnce(AppController.pcAudioPromptDeviceId)
+                onClicked: Prompts.allowPcAudioOnce(Prompts.pcAudioPromptDeviceId)
             }
             Button {
                 text: qsTranslate("MainWindow", "Allow for this device")
-                onClicked: AppController.allowPcAudioDevice(AppController.pcAudioPromptDeviceId)
+                onClicked: Prompts.allowPcAudioDevice(Prompts.pcAudioPromptDeviceId)
             }
         }
     }

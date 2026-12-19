@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! `AppController`: app-wide state and commands for QML (core status, this
-//! PC, capabilities, ringing, appearance) plus the tray icon.
+//! PC, capabilities, the main window's page and device, the devices'
+//! switches) plus the tray icon. Updates, appearance, diagnostics and
+//! prompts have their own singletons (updater.rs, appearance.rs,
+//! diagnostics.rs, prompts.rs).
 
 use crate::i18n::tr;
 use std::{
@@ -13,7 +16,7 @@ use std::{
 
 use cxx_qt::{CxxQtThread, CxxQtType, Threading};
 use cxx_qt_lib::{
-    QHash, QHashPair_QString_QVariant, QList, QMap, QMapPair_QString_QVariant, QString, QStringList, QVariant,
+    QHash, QHashPair_QString_QVariant, QList, QMap, QMapPair_QString_QVariant, QString, QVariant,
 };
 use nectarlink_core::{DeviceId, Error, FeatureState, LinkState, PhoneToggleValue, features::Upgrade};
 
@@ -26,8 +29,6 @@ use crate::{
 #[cxx_qt::bridge]
 pub mod qobject {
     unsafe extern "C++" {
-        include!("cxx-qt-lib/qstringlist.h");
-        type QStringList = cxx_qt_lib::QStringList;
         include!("cxx-qt-lib/qstring.h");
         type QString = cxx_qt_lib::QString;
         include!("cxx-qt-lib/qmap.h");
@@ -57,27 +58,7 @@ pub mod qobject {
         #[qproperty(i32, toggles_revision)]
         /// Bumped whenever a phone's quick settings toggles change.
         #[qproperty(i32, phone_toggles_revision)]
-        /// Name of the device making this PC ring ("" when not ringing).
-        #[qproperty(QString, ringing_from)]
-        #[qproperty(QStringList, ringing_devices)]
         #[qproperty(QString, version)]
-        /// Device ID and name of a phone asking to control this PC for the
-        /// first time while `remote_input` is off ("" when none).
-        #[qproperty(QString, remote_prompt_device_id)]
-        #[qproperty(QString, remote_prompt_device_name)]
-        /// Device ID and name of a phone asking to view this PC's screen
-        /// while `pc_mirror` is off ("" when none), plus active sharing indicator.
-        #[qproperty(QString, pc_mirror_prompt_device_id)]
-        #[qproperty(QString, pc_mirror_prompt_device_name)]
-        /// Whether that phone asks for this PC's webcam rather than its screen.
-        #[qproperty(bool, pc_mirror_prompt_camera)]
-        /// Device ID and name of a phone asking to play this PC's sound on
-        /// itself, not allowed here yet ("" when none).
-        #[qproperty(QString, pc_audio_prompt_device_id)]
-        #[qproperty(QString, pc_audio_prompt_device_name)]
-        #[qproperty(bool, pc_mirror_active)]
-        #[qproperty(QString, pc_mirror_device_name)]
-        #[qproperty(bool, pc_mirror_camera)]
         /// Whether the presentation laser pointer overlay is showing, and its
         /// normalized position on the primary screen (`0.0..=1.0`).
         #[qproperty(bool, laser_active)]
@@ -317,40 +298,6 @@ pub mod qobject {
         #[qinvokable]
         fn activate_shelf_item(self: &AppController, kind: &QString, action: &QString, id_or_path: &QString);
 
-        /// Asks a paired device to ring (or stop).
-        #[qinvokable]
-        fn ring(self: Pin<&mut AppController>, device: &QString, on: bool);
-        /// Stops this PC ringing.
-        #[qinvokable]
-        fn stop_ringing(self: Pin<&mut AppController>);
-        /// Allows a paired phone to control this PC's mouse and keyboard (from
-        /// the one-time prompt sheet).
-        #[qinvokable]
-        fn allow_remote_input(self: Pin<&mut AppController>, device: &QString);
-        /// Dismisses the one-time remote input prompt without enabling the toggle.
-        #[qinvokable]
-        fn dismiss_remote_prompt(self: Pin<&mut AppController>);
-        /// Allows a paired phone to view this PC's screen for the current session only.
-        #[qinvokable]
-        fn allow_pc_mirror_once(self: Pin<&mut AppController>, device: &QString);
-        /// Allows a paired phone to view this PC's screen and enables `pc_mirror` for that device.
-        #[qinvokable]
-        fn allow_pc_mirror_device(self: Pin<&mut AppController>, device: &QString);
-        /// Dismisses the reverse-mirror consent prompt without allowing screen capture.
-        #[qinvokable]
-        fn dismiss_pc_mirror_prompt(self: Pin<&mut AppController>);
-        /// Plays this PC's sound on the phone that asked, this time.
-        #[qinvokable]
-        fn allow_pc_audio_once(self: Pin<&mut AppController>, device: &QString);
-        /// Plays this PC's sound on the phone that asked, and lets it start that itself from now on.
-        #[qinvokable]
-        fn allow_pc_audio_device(self: Pin<&mut AppController>, device: &QString);
-        /// Turns down a phone's ask to play this PC's sound.
-        #[qinvokable]
-        fn dismiss_pc_audio_prompt(self: Pin<&mut AppController>);
-        /// Immediately stops sharing this PC's screen with any phone.
-        #[qinvokable]
-        fn stop_pc_mirror(self: Pin<&mut AppController>);
         /// Reconnects to phones that aren't connected and syncs connected
         /// ones (notifications, media).
         #[qinvokable]
@@ -715,19 +662,7 @@ pub struct AppControllerRust {
     notifications_paused: bool,
     toggles_revision: i32,
     phone_toggles_revision: i32,
-    ringing_from: QString,
-    ringing_devices: QStringList,
     version: QString,
-    remote_prompt_device_id: QString,
-    remote_prompt_device_name: QString,
-    pc_mirror_prompt_device_id: QString,
-    pc_mirror_prompt_device_name: QString,
-    pc_mirror_prompt_camera: bool,
-    pc_audio_prompt_device_id: QString,
-    pc_audio_prompt_device_name: QString,
-    pc_mirror_active: bool,
-    pc_mirror_device_name: QString,
-    pc_mirror_camera: bool,
     laser_active: bool,
     laser_x: f32,
     laser_y: f32,
@@ -1817,7 +1752,65 @@ fn waiting_in_queue(s: &crate::state::AppState) -> usize {
         .count()
 }
 
-fn ring_device(device: DeviceId, on: bool) {
+/// Sets one of this PC's switches for a device, as `setDeviceToggle` does,
+/// for another singleton (a prompt's Allow): AppController answers with
+/// `deviceToggleFailed` or the next `togglesRevision`.
+pub(super) fn set_device_switch(device: &QString, name: &QString, on: bool) {
+    if let Some(qt) = controller() {
+        write_device_toggle(qt, device, name, on);
+    }
+}
+
+/// [`qobject::AppController::set_device_toggle`], answering on `qt`.
+fn write_device_toggle(qt: CxxQtThread<qobject::AppController>, device: &QString, name: &QString, on: bool) {
+    let (Some(id), Some(node)) = (super::parse_device(device), core_host::node()) else { return };
+    let name_str = String::from(name);
+    // Turned off, control and screen sharing stop now, not after the write.
+    if name_str == "remote_input" && !on {
+        #[cfg(target_os = "linux")]
+        crate::pc_mirror::release_screencast_pointer(&id);
+        crate::remote::stop_all(id);
+    }
+    if name_str == "pc_mirror" && !on {
+        crate::pc_mirror::stop_screen_for(&id);
+    }
+    if name_str == nectarlink_core::PC_CAMERA_TOGGLE && !on {
+        crate::pc_mirror::stop_camera_for(&id);
+    }
+    crate::switch_worker::run(move || {
+        if let Err(e) = node.set_device_toggle(id, &name_str, on) {
+            let reason = describe(&e);
+            let _ = qt.queue(move |mut object| {
+                object.as_mut().device_toggle_failed(
+                    QString::from(&id.to_string()),
+                    QString::from(&name_str),
+                    QString::from(&reason),
+                );
+                let revision = object.toggles_revision.wrapping_add(1);
+                object.as_mut().set_toggles_revision(revision);
+            });
+            return;
+        }
+        #[cfg(windows)]
+        if name_str == "remote_input" && !on {
+            // Cover steps accepted between the switch moving and the write.
+            crate::platform::magnifier::reset_for(id);
+        }
+        #[cfg(windows)]
+        if name_str == nectarlink_core::unlock::TOGGLE {
+            qobject::AppController::unlock_toggled(qt.clone(), id, on);
+        }
+        if name_str == "storage" {
+            crate::storage::sync();
+        }
+        let _ = qt.queue(move |mut object| {
+            object.as_mut().device_toggle_written(id, &name_str, on);
+        });
+    });
+}
+
+/// Asks a paired device to ring (or stop), as Find my phone does.
+pub(super) fn ring_device(device: DeviceId, on: bool) {
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
         if let Err(e) = node.ring(device, on).await {
@@ -1943,37 +1936,14 @@ impl qobject::AppController {
         let (
             status,
             devices,
-            ringing,
-            ringing_devices,
             online,
             current_is_online,
             caps_version,
             toggles_version,
             battery,
-            remote_prompt,
-            pc_mirror_prompt,
-            pc_audio_prompt,
-            pc_mirror_peer_name,
             laser,
             waiting_count,
         ) = hub.read(|s| {
-            let ringing =
-                s.ringing_from.map(|id| s.name_of(&id).unwrap_or_else(|| id.short())).unwrap_or_default();
-            let ringing_devices = s.ringing_devices.iter().map(|id| QString::from(&id.to_string())).collect();
-            let remote_prompt = s.remote_prompt.map(|id| {
-                let name = s.name_of(&id).unwrap_or_else(|| id.short());
-                (id.to_string(), name)
-            });
-            let pc_mirror_prompt = s.pc_mirror_prompt.as_ref().map(|(id, options)| {
-                let name = s.name_of(id).unwrap_or_else(|| id.short());
-                (id.to_string(), name, options.camera)
-            });
-            let pc_audio_prompt = s.pc_audio_prompt.map(|id| {
-                let name = s.name_of(&id).unwrap_or_else(|| id.short());
-                (id.to_string(), name)
-            });
-            let pc_mirror_peer_name =
-                crate::pc_mirror::active_peer().map(|id| s.name_of(&id).unwrap_or_else(|| id.short()));
             let connected: Vec<_> =
                 s.devices.iter().filter(|d| matches!(d.link, LinkState::Online { .. })).collect();
             let current_is_online = usize::try_from(current_idx)
@@ -1985,17 +1955,11 @@ impl qobject::AppController {
             (
                 s.core_status(),
                 s.devices.len(),
-                ringing,
-                ringing_devices,
                 connected.len(),
                 current_is_online,
                 s.matrices_version,
                 s.toggles_version,
                 battery,
-                remote_prompt,
-                pc_mirror_prompt,
-                pc_audio_prompt,
-                pc_mirror_peer_name,
                 s.laser,
                 waiting_count,
             )
@@ -2029,22 +1993,6 @@ impl qobject::AppController {
         self.as_mut().set_status(QString::from(status_text));
         self.as_mut().set_error(QString::from(&error));
         self.as_mut().set_has_devices(devices > 0);
-        self.as_mut().set_ringing_from(QString::from(&ringing));
-        self.as_mut().set_ringing_devices(ringing_devices);
-        let (prompt_id, prompt_name) = remote_prompt.unwrap_or_default();
-        self.as_mut().set_remote_prompt_device_id(QString::from(&prompt_id));
-        self.as_mut().set_remote_prompt_device_name(QString::from(&prompt_name));
-        let (mirror_prompt_id, mirror_prompt_name, mirror_prompt_camera) =
-            pc_mirror_prompt.unwrap_or_default();
-        self.as_mut().set_pc_mirror_prompt_device_id(QString::from(&mirror_prompt_id));
-        self.as_mut().set_pc_mirror_prompt_device_name(QString::from(&mirror_prompt_name));
-        self.as_mut().set_pc_mirror_prompt_camera(mirror_prompt_camera);
-        let (audio_prompt_id, audio_prompt_name) = pc_audio_prompt.unwrap_or_default();
-        self.as_mut().set_pc_audio_prompt_device_id(QString::from(&audio_prompt_id));
-        self.as_mut().set_pc_audio_prompt_device_name(QString::from(&audio_prompt_name));
-        self.as_mut().set_pc_mirror_active(pc_mirror_peer_name.is_some());
-        self.as_mut().set_pc_mirror_device_name(QString::from(&pc_mirror_peer_name.unwrap_or_default()));
-        self.as_mut().set_pc_mirror_camera(crate::pc_mirror::is_camera_active());
         self.as_mut().apply_laser(laser);
         // Truncation is fine: QML only compares revisions for equality.
         self.as_mut().set_caps_revision(caps_version as i32);
@@ -2355,12 +2303,6 @@ impl qobject::AppController {
         }
     }
 
-    pub fn ring(self: Pin<&mut Self>, device: &QString, on: bool) {
-        if let Some(id) = super::parse_device(device) {
-            ring_device(id, on);
-        }
-    }
-
     pub fn can_ask_proximity_on_phone(&self, device_id: &QString) -> bool {
         let Ok(device) = String::from(device_id).parse::<DeviceId>() else { return false };
         core_host::node().is_some_and(|node| node.can_ask_proximity_on_phone(device))
@@ -2396,98 +2338,6 @@ impl qobject::AppController {
         if let Some(node) = core_host::node() {
             core_host::spawn(async move { node.refresh().await });
         }
-    }
-
-    pub fn stop_ringing(self: Pin<&mut Self>) {
-        if let Some(node) = core_host::node() {
-            core_host::spawn(async move { node.stop_ringing().await });
-        }
-    }
-
-    pub fn allow_remote_input(mut self: Pin<&mut Self>, device: &QString) {
-        self.as_mut().set_device_toggle(device, &QString::from("remote_input"), true);
-        core_host::host()
-            .hub
-            .update(|s| if s.remote_prompt.take().is_some() { Changes::REMOTE } else { Changes::NONE });
-    }
-
-    pub fn dismiss_remote_prompt(self: Pin<&mut Self>) {
-        core_host::host()
-            .hub
-            .update(|s| if s.remote_prompt.take().is_some() { Changes::REMOTE } else { Changes::NONE });
-    }
-
-    pub fn allow_pc_mirror_once(self: Pin<&mut Self>, device: &QString) {
-        let Some(id) = super::parse_device(device) else { return };
-        let options = take_pc_mirror_prompt(id);
-        // The webcam and the screen are allowed apart.
-        let camera = options.as_ref().is_some_and(|o| o.camera);
-        if let Some(node) = core_host::node() {
-            if camera {
-                node.set_pc_camera_session_allowed(id, true);
-            } else {
-                node.set_pc_mirror_session_allowed(id, true);
-            }
-        }
-        if let Some(opts) = options {
-            if let Err(reason) = crate::pc_mirror::start(id, opts) {
-                tracing::warn!(%reason, "can't share this PC's screen");
-            }
-        } else {
-            core_host::refresh_capabilities();
-        }
-    }
-
-    pub fn allow_pc_mirror_device(mut self: Pin<&mut Self>, device: &QString) {
-        let Some(id) = super::parse_device(device) else { return };
-        let options = take_pc_mirror_prompt(id);
-        let camera = options.as_ref().is_some_and(|o| o.camera);
-        let toggle =
-            if camera { nectarlink_core::PC_CAMERA_TOGGLE } else { nectarlink_core::PC_MIRROR_TOGGLE };
-        self.as_mut().set_device_toggle(device, &QString::from(toggle), true);
-        if let Some(node) = core_host::node() {
-            if camera {
-                node.set_pc_camera_session_allowed(id, true);
-            } else {
-                node.set_pc_mirror_session_allowed(id, true);
-            }
-        }
-        if let Some(opts) = options
-            && let Err(reason) = crate::pc_mirror::start(id, opts)
-        {
-            tracing::warn!(%reason, "can't share this PC's screen");
-        }
-    }
-
-    pub fn dismiss_pc_mirror_prompt(self: Pin<&mut Self>) {
-        core_host::host()
-            .hub
-            .update(|s| if s.pc_mirror_prompt.take().is_some() { Changes::REMOTE } else { Changes::NONE });
-    }
-
-    pub fn allow_pc_audio_once(self: Pin<&mut Self>, device: &QString) {
-        let Some(id) = super::parse_device(device) else { return };
-        if take_pc_audio_prompt(id) {
-            crate::deck::play_on_phone(Some(id));
-        }
-    }
-
-    pub fn allow_pc_audio_device(self: Pin<&mut Self>, device: &QString) {
-        let Some(id) = super::parse_device(device) else { return };
-        crate::deck::allow_pc_audio_phone(id);
-        if take_pc_audio_prompt(id) {
-            crate::deck::play_on_phone(Some(id));
-        }
-    }
-
-    pub fn dismiss_pc_audio_prompt(self: Pin<&mut Self>) {
-        core_host::host()
-            .hub
-            .update(|s| if s.pc_audio_prompt.take().is_some() { Changes::REMOTE } else { Changes::NONE });
-    }
-
-    pub fn stop_pc_mirror(self: Pin<&mut Self>) {
-        crate::pc_mirror::stop_all();
     }
 
     pub fn unpair(self: Pin<&mut Self>, device: &QString) {
@@ -2740,51 +2590,7 @@ impl qobject::AppController {
     /// what follows it run on the switches' thread, in order; the revision
     /// moves when it's written, or `deviceToggleFailed` says why it wasn't.
     pub fn set_device_toggle(self: Pin<&mut Self>, device: &QString, name: &QString, on: bool) {
-        let (Some(id), Some(node)) = (super::parse_device(device), core_host::node()) else { return };
-        let name_str = String::from(name);
-        // Turned off, control and screen sharing stop now, not after the write.
-        if name_str == "remote_input" && !on {
-            #[cfg(target_os = "linux")]
-            crate::pc_mirror::release_screencast_pointer(&id);
-            crate::remote::stop_all(id);
-        }
-        if name_str == "pc_mirror" && !on {
-            crate::pc_mirror::stop_screen_for(&id);
-        }
-        if name_str == nectarlink_core::PC_CAMERA_TOGGLE && !on {
-            crate::pc_mirror::stop_camera_for(&id);
-        }
-        let qt = self.qt_thread();
-        crate::switch_worker::run(move || {
-            if let Err(e) = node.set_device_toggle(id, &name_str, on) {
-                let reason = describe(&e);
-                let _ = qt.queue(move |mut object| {
-                    object.as_mut().device_toggle_failed(
-                        QString::from(&id.to_string()),
-                        QString::from(&name_str),
-                        QString::from(&reason),
-                    );
-                    let revision = object.toggles_revision.wrapping_add(1);
-                    object.as_mut().set_toggles_revision(revision);
-                });
-                return;
-            }
-            #[cfg(windows)]
-            if name_str == "remote_input" && !on {
-                // Cover steps accepted between the switch moving and the write.
-                crate::platform::magnifier::reset_for(id);
-            }
-            #[cfg(windows)]
-            if name_str == nectarlink_core::unlock::TOGGLE {
-                Self::unlock_toggled(qt.clone(), id, on);
-            }
-            if name_str == "storage" {
-                crate::storage::sync();
-            }
-            let _ = qt.queue(move |mut object| {
-                object.as_mut().device_toggle_written(id, &name_str, on);
-            });
-        });
+        write_device_toggle(self.qt_thread(), device, name, on);
     }
 
     /// The rest of a device's switch once it's written, on the GUI thread.
@@ -5111,37 +4917,6 @@ fn feature_state_map(state: Option<FeatureState>) -> QMap<QMapPair_QString_QVari
     map
 }
 
-/// Clears the ask to play this PC's sound on `device`; whether it was that phone's.
-fn take_pc_audio_prompt(device: DeviceId) -> bool {
-    let mut was = false;
-    core_host::host().hub.update(|s| {
-        if s.pc_audio_prompt == Some(device) {
-            s.pc_audio_prompt = None;
-            was = true;
-            Changes::REMOTE
-        } else {
-            Changes::NONE
-        }
-    });
-    was
-}
-
-/// Takes the open "view this PC" prompt if it's `id`'s, with what it asked for.
-fn take_pc_mirror_prompt(id: DeviceId) -> Option<nectarlink_core::MirrorStart> {
-    let mut options = None;
-    core_host::host().hub.update(|s| {
-        if let Some((prompt_id, opts)) = s.pc_mirror_prompt.take() {
-            if prompt_id == id {
-                options = Some(opts);
-            } else {
-                s.pc_mirror_prompt = Some((prompt_id, opts));
-            }
-        }
-        Changes::REMOTE
-    });
-    options
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -5443,19 +5218,7 @@ mod tests {
         "notificationsPaused: bool",
         "togglesRevision: i32",
         "phoneTogglesRevision: i32",
-        "ringingFrom: QString",
-        "ringingDevices: QStringList",
         "version: QString",
-        "remotePromptDeviceId: QString",
-        "remotePromptDeviceName: QString",
-        "pcMirrorPromptDeviceId: QString",
-        "pcMirrorPromptDeviceName: QString",
-        "pcMirrorPromptCamera: bool",
-        "pcAudioPromptDeviceId: QString",
-        "pcAudioPromptDeviceName: QString",
-        "pcMirrorActive: bool",
-        "pcMirrorDeviceName: QString",
-        "pcMirrorCamera: bool",
         "laserActive: bool",
         "laserX: f32",
         "laserY: f32",
@@ -5507,8 +5270,8 @@ mod tests {
         // 93 before clipboardHistory and commandPaletteResults became the
         // ClipboardHistory and PaletteResults models, 91 before the split
         // (pins::BEFORE_SPLIT_PROPERTIES). Moved out since: Updater's 8,
-        // Appearance's 7, Diagnostics' 11.
-        assert_eq!(APP_CONTROLLER_PROPERTIES.len(), 65);
+        // Appearance's 7, Diagnostics' 11, Prompts' 12.
+        assert_eq!(APP_CONTROLLER_PROPERTIES.len(), 53);
         assert_eq!(sorted(members.properties), sorted(owned(APP_CONTROLLER_PROPERTIES)));
     }
 
@@ -5553,17 +5316,6 @@ mod tests {
             "startShelfDrag(&QString, &QString, &QString) -> bool",
             "dropToShelf(&QString, &QList_QVariant, &QString)",
             "activateShelfItem(&QString, &QString, &QString)",
-            "ring(&QString, bool)",
-            "stopRinging()",
-            "allowRemoteInput(&QString)",
-            "dismissRemotePrompt()",
-            "allowPcMirrorOnce(&QString)",
-            "allowPcMirrorDevice(&QString)",
-            "dismissPcMirrorPrompt()",
-            "allowPcAudioOnce(&QString)",
-            "allowPcAudioDevice(&QString)",
-            "dismissPcAudioPrompt()",
-            "stopPcMirror()",
             "syncNow()",
             "toggleNotificationsPaused()",
             "canAskProximityOnPhone(&QString) -> bool",
@@ -5654,8 +5406,8 @@ mod tests {
             "islandShowRequested()",
         ];
         // 140 and 21 before the split. Moved out since: Updater's 5 and 1,
-        // Appearance's 1, Diagnostics' 19 and 1.
-        assert_eq!((invokables.len(), signals.len()), (115, 19));
+        // Appearance's 1, Diagnostics' 19 and 1, Prompts' 11.
+        assert_eq!((invokables.len(), signals.len()), (104, 19));
         assert_eq!(sorted(members.invokables), sorted(owned(&invokables)));
         assert_eq!(sorted(members.signals), sorted(owned(&signals)));
     }
@@ -5670,15 +5422,7 @@ mod tests {
             ("error", &c.error),
             ("device_name", &c.device_name),
             ("device_id", &c.device_id),
-            ("ringing_from", &c.ringing_from),
             ("version", &c.version),
-            ("remote_prompt_device_id", &c.remote_prompt_device_id),
-            ("remote_prompt_device_name", &c.remote_prompt_device_name),
-            ("pc_mirror_prompt_device_id", &c.pc_mirror_prompt_device_id),
-            ("pc_mirror_prompt_device_name", &c.pc_mirror_prompt_device_name),
-            ("pc_audio_prompt_device_id", &c.pc_audio_prompt_device_id),
-            ("pc_audio_prompt_device_name", &c.pc_audio_prompt_device_name),
-            ("pc_mirror_device_name", &c.pc_mirror_device_name),
             ("current_page", &c.current_page),
             ("pending_dial", &c.pending_dial),
             ("clipboard_history_policy", &c.clipboard_history_policy),
@@ -5700,9 +5444,6 @@ mod tests {
         for (name, value) in [
             ("has_devices", c.has_devices),
             ("notifications_paused", c.notifications_paused),
-            ("pc_mirror_prompt_camera", c.pc_mirror_prompt_camera),
-            ("pc_mirror_active", c.pc_mirror_active),
-            ("pc_mirror_camera", c.pc_mirror_camera),
             ("laser_active", c.laser_active),
             ("on_niri", c.on_niri),
             ("layer_shell_supported", c.layer_shell_supported),
@@ -5750,8 +5491,6 @@ mod tests {
             assert_eq!(value, 0.0, "{name}");
             declared.push(format!("{}: f32", camel(name)));
         }
-        assert_eq!(c.ringing_devices, QStringList::default());
-        declared.push("ringingDevices: QStringList".to_owned());
         // These are all of them.
         assert_eq!(sorted(declared), sorted(owned(APP_CONTROLLER_PROPERTIES)));
     }

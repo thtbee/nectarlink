@@ -5,7 +5,7 @@ import app.nectarlink
 // Says the phone is ringing this PC, with a way to stop it.
 Sheet {
 
-    opened: AppController.ringingFrom.length > 0
+    opened: Prompts.ringingFrom.length > 0
     dismissable: false
     cardWidth: 380
     Column {
@@ -15,14 +15,14 @@ Sheet {
         Txt {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: qsTranslate("MainWindow", "%1 is ringing this PC").arg(AppController.ringingFrom)
+            text: qsTranslate("MainWindow", "%1 is ringing this PC").arg(Prompts.ringingFrom)
             role: "headline"
             wrapMode: Text.WordWrap
         }
         Button {
             anchors.horizontalCenter: parent.horizontalCenter
             text: qsTranslate("MainWindow", "Stop ringing")
-            onClicked: AppController.stopRinging()
+            onClicked: Prompts.stopRinging()
         }
     }
 }

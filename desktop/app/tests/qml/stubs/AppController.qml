@@ -4,7 +4,6 @@ import QtQuick
 
 // Stands in for the Rust AppController in QML tests.
 QtObject {
-    property list<string> ringingDevices
     property string currentPage: "home"
     property string highlightTarget: ""
     property int capsRevision: 0
@@ -303,7 +302,6 @@ QtObject {
     property bool localsendReceiving: false
     function pinClipboardHistory(id, pinned) {}
     function refreshLocalsend() {}
-    function ring(device, on) {}
     function sendClipboard(device) {}
     // The Shelf (ShelfWindow.qml): what it was given and what it asked for.
     property string shelfItems: ""
