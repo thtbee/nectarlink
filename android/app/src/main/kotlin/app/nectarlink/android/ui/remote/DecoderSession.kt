@@ -97,6 +97,10 @@ internal class DecoderSession(
     /** Wakes a backed-off drainer when a packet goes in. */
     private val wakes = Channel<Unit>(Channel.CONFLATED)
 
+    // Pictures queued into the codec and pictures drained from it, under codecLock.
+    private var framesQueued = 0L
+    private var framesDrained = 0L
+
     /**
      * Feeds [packets] (with [latestKeyframe] first, once subscribed, so none is
      * missed in between) until cancelled or the decoder fails. [onRendered]
@@ -114,7 +118,7 @@ internal class DecoderSession(
                 if (drainOutputs()) onRendered()
                 // A wake left by a packet that the idle time below already counts.
                 wakes.tryReceive()
-                val wait = drainWait(clock() - lastActivity)
+                val wait = drainWait(clock() - lastActivity, owesFrames())
                 if (wait <= DRAIN_MS) {
                     delay(wait)
                 } else if (withTimeoutOrNull(wait) { wakes.receive() } != null) {
@@ -191,6 +195,7 @@ internal class DecoderSession(
             inBuf.clear()
             inBuf.put(bytes)
             codec.queueInputBuffer(inIdx, 0, bytes.size, timeUs, flags)
+            if ((flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0) framesQueued++
             return true
         } else {
             codec.queueInputBuffer(inIdx, 0, 0, 0L, 0)
@@ -208,6 +213,7 @@ internal class DecoderSession(
                 val outIdx = codec.dequeueOutputBuffer(0L)
                 if (outIdx >= 0) {
                     codec.releaseOutputBuffer(outIdx, true)
+                    framesDrained++
                     if (rendered.compareAndSet(false, true)) {
                         newlyRendered = true
                     }
@@ -220,6 +226,9 @@ internal class DecoderSession(
         }
         return newlyRendered
     }
+
+    /** Whether the codec still owes a picture for a packet queued into it. */
+    private fun owesFrames(): Boolean = synchronized(codecLock) { framesQueued > framesDrained }
 
     private fun queuePacket(packet: Core.PcMirrorPacket): Boolean {
         if (packet.keyframe && h264) {
@@ -248,6 +257,13 @@ internal class DecoderSession(
         /** The longest the output drainer sleeps while the PC's screen is still. */
         const val DRAIN_MAX_MS = 1_000L
 
+        /**
+         * How long after the last packet the drainer keeps to [DRAIN_MS] while
+         * the codec owes a picture. Past it the codec is taken to have dropped
+         * the picture, or to hold it until the next input, and the drainer backs off.
+         */
+        const val OWED_HOLD_MAX_MS = 1_000L
+
         /** How long to wait for a first frame before asking the PC for a keyframe again. */
         const val KEYFRAME_RETRY_MS = 1_500L
 
@@ -256,11 +272,13 @@ internal class DecoderSession(
 
         /**
          * The output drainer's wait after a drain made [idleMs] after the last
-         * packet went in (or the session started): [DRAIN_MS] while packets come,
-         * then 24, 48, 96 ms and so on while none does, up to [DRAIN_MAX_MS].
+         * packet went in (or the session started): [DRAIN_MS] while packets come
+         * or the codec [owesFrames] (for up to [OWED_HOLD_MAX_MS]), then 24, 48,
+         * 96 ms and so on, up to [DRAIN_MAX_MS].
          */
-        fun drainWait(idleMs: Long): Long {
+        fun drainWait(idleMs: Long, owesFrames: Boolean = false): Long {
             if (idleMs < DRAIN_MS) return DRAIN_MS
+            if (owesFrames && idleMs < OWED_HOLD_MAX_MS) return DRAIN_MS
             if (idleMs >= DRAIN_MAX_MS) return DRAIN_MAX_MS
             return (java.lang.Long.highestOneBit(idleMs / DRAIN_MS) * 2 * DRAIN_MS).coerceAtMost(DRAIN_MAX_MS)
         }
