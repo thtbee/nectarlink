@@ -8,6 +8,7 @@ import android.view.Surface
 import app.nectarlink.android.core.Core
 import java.nio.ByteBuffer
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** The calls a [DecoderSession] makes on its video decoder, so tests can pass a fake. */
 internal interface VideoCodec {
@@ -88,6 +90,13 @@ internal class DecoderSession(
     private var askedKeyframe = false
     private var lastSeq = 0L
 
+    /** When a packet last went in, or the session started on its surface. */
+    @Volatile
+    private var lastActivity = gateStart
+
+    /** Wakes a backed-off drainer when a packet goes in. */
+    private val wakes = Channel<Unit>(Channel.CONFLATED)
+
     /**
      * Feeds [packets] (with [latestKeyframe] first, once subscribed, so none is
      * missed in between) until cancelled or the decoder fails. [onRendered]
@@ -98,11 +107,20 @@ internal class DecoderSession(
         latestKeyframe: () -> Core.PcMirrorPacket?,
         onRendered: suspend () -> Unit,
     ): Unit = coroutineScope {
-        // Periodic output drainer so static PC screens render even when no new packet arrives.
+        // Output drainer, so frames the decoder finishes after their packet still reach the
+        // surface: every 12 ms while packets come, backing off while the PC's screen is still.
         val drainJob = launch {
             while (isActive && surfaceValid()) {
                 if (drainOutputs()) onRendered()
-                delay(DRAIN_MS)
+                // A wake left by a packet that the idle time below already counts.
+                wakes.tryReceive()
+                val wait = drainWait(clock() - lastActivity)
+                if (wait <= DRAIN_MS) {
+                    delay(wait)
+                } else if (withTimeoutOrNull(wait) { wakes.receive() } != null) {
+                    // A packet went in while backed off: drain 12 ms after it.
+                    delay(DRAIN_MS)
+                }
             }
         }
 
@@ -128,7 +146,10 @@ internal class DecoderSession(
                     }
                     lastSeq = maxOf(lastSeq, packet.seq)
                     if (!admit(packet)) return@collect
-                    if (queuePacket(packet)) onRendered()
+                    val first = queuePacket(packet)
+                    lastActivity = clock()
+                    wakes.trySend(Unit)
+                    if (first) onRendered()
                 }
         } finally {
             watchdogJob.cancel()
@@ -221,14 +242,28 @@ internal class DecoderSession(
     }
 
     companion object {
-        /** How often the output drainer runs. */
+        /** How often the output drainer runs while packets come. */
         const val DRAIN_MS = 12L
+
+        /** The longest the output drainer sleeps while the PC's screen is still. */
+        const val DRAIN_MAX_MS = 1_000L
 
         /** How long to wait for a first frame before asking the PC for a keyframe again. */
         const val KEYFRAME_RETRY_MS = 1_500L
 
         /** How long queueing a packet waits for a free input buffer. */
         const val INPUT_TIMEOUT_US = 10_000L
+
+        /**
+         * The output drainer's wait after a drain made [idleMs] after the last
+         * packet went in (or the session started): [DRAIN_MS] while packets come,
+         * then 24, 48, 96 ms and so on while none does, up to [DRAIN_MAX_MS].
+         */
+        fun drainWait(idleMs: Long): Long {
+            if (idleMs < DRAIN_MS) return DRAIN_MS
+            if (idleMs >= DRAIN_MAX_MS) return DRAIN_MAX_MS
+            return (java.lang.Long.highestOneBit(idleMs / DRAIN_MS) * 2 * DRAIN_MS).coerceAtMost(DRAIN_MAX_MS)
+        }
 
         /**
          * Creates a [mime] decoder for a [width] x [height] picture, binds it to
