@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use super::*;
+
+#[test]
+fn stay_awake_is_shown_for_full_screen_and_app_windows_that_need_it() {
+    assert!(shows_stay_awake(MIRROR_SCREEN, android_release("14")));
+    assert!(!shows_stay_awake(1, android_release("17.1")));
+    assert!(!shows_stay_awake(1, android_release("14")));
+    assert!(shows_stay_awake(1, android_release("13")));
+    assert!(shows_stay_awake(1, android_release("")));
+}
+
+#[test]
+fn zoom_moves_in_steps_and_stops_at_what_the_phone_takes() {
+    assert_eq!(zoomed(100, 1), 110);
+    assert_eq!(zoomed(100, -2), 80);
+    assert_eq!(zoomed(190, 3), 200);
+    assert_eq!(zoomed(60, -5), 50);
+}
+
+#[test]
+fn app_windows_apply_smoother_and_keep_android_size_limits() {
+    let smoother = app_options(Quality::Smoother, false);
+    assert_eq!((smoother.max_size, smoother.bitrate, smoother.fps), (1280, 4_000_000, 60));
+    let sharper = app_options(Quality::Sharper, false);
+    assert_eq!((sharper.max_size, sharper.bitrate), (1920, 20_000_000));
+    assert_eq!(app_options(Quality::Smoother, true).max_size, OPTIONS.max_size);
+}
+
+#[test]
+fn balanced_is_exactly_what_mirroring_always_asked_for() {
+    assert_eq!(OPTIONS.max_size, 1920);
+    assert_eq!(OPTIONS.fps, 60);
+    assert_eq!(OPTIONS.bitrate, 8_000_000);
+    let balanced = screen_options(Quality::Balanced, false);
+    assert_eq!((balanced.max_size, balanced.fps, balanced.bitrate), (1920, 60, 8_000_000));
+}
+
+#[test]
+fn adaptive_steps_down_when_behind_and_back_up_slowly() {
+    use adaptive::{Verdict, judge, next_level};
+    let ms = Duration::from_millis;
+    let s = Duration::from_secs;
+    // #464's log: decode 14-38 ms, most frames skipped.
+    assert_eq!(judge(40, 472, ms(40 * 45)), Verdict::Behind);
+    assert_eq!(judge(0, 12, Duration::ZERO), Verdict::Behind);
+    assert_eq!(judge(240, 2, ms(240 * 5)), Verdict::Easy);
+    assert_eq!(judge(240, 30, ms(240 * 5)), Verdict::Fine);
+    assert_eq!(judge(240, 0, ms(240 * 12)), Verdict::Fine);
+    // A static screen sends little and drops nothing: not behind.
+    assert_eq!(judge(3, 0, ms(3 * 5)), Verdict::Easy);
+
+    assert_eq!(next_level(0, Verdict::Behind, s(0), s(0)), Some(1));
+    assert_eq!(next_level(1, Verdict::Behind, s(0), s(5)), Some(2));
+    assert_eq!(next_level(2, Verdict::Behind, s(0), s(5)), None, "the lowest step stays");
+    assert_eq!(next_level(1, Verdict::Easy, s(30), s(200)), None, "not easy for long enough");
+    assert_eq!(next_level(1, Verdict::Easy, s(120), s(30)), None, "changed too recently");
+    assert_eq!(next_level(1, Verdict::Easy, s(120), s(120)), Some(0));
+    assert_eq!(next_level(0, Verdict::Easy, s(500), s(500)), None);
+    assert_eq!(next_level(1, Verdict::Fine, s(0), s(500)), None);
+
+    let step = |q| screen_options(q, false);
+    assert_eq!(step(Quality::Adaptive(0)).max_size, 1920);
+    assert_eq!(
+        (step(Quality::Adaptive(1)).max_size, step(Quality::Adaptive(1)).bitrate),
+        (1280, 4_000_000)
+    );
+    assert_eq!(
+        (step(Quality::Adaptive(2)).max_size, step(Quality::Adaptive(2)).bitrate),
+        (960, 2_000_000)
+    );
+    assert_eq!(screen_options(Quality::Adaptive(2), true).max_size, 1920, "the relay stays Balanced");
+}
+
+#[test]
+fn a_settings_file_without_a_quality_or_with_an_unknown_one_is_balanced() {
+    assert_eq!(Quality::parse(""), Quality::Balanced);
+    assert_eq!(Quality::parse("ultra"), Quality::Balanced);
+    for quality in [Quality::Balanced, Quality::Sharper, Quality::Smoother, Quality::Adaptive(0)] {
+        assert_eq!(Quality::parse(quality.name()), quality);
+    }
+}
+
+#[test]
+fn the_relay_always_gets_balanced_and_every_option_keeps_the_frame_rate() {
+    for quality in [Quality::Sharper, Quality::Smoother] {
+        let relayed = screen_options(quality, true);
+        assert_eq!((relayed.max_size, relayed.bitrate), (OPTIONS.max_size, OPTIONS.bitrate));
+        assert_eq!(screen_options(quality, false).fps, OPTIONS.fps);
+        assert!(screen_options(quality, false).is_valid());
+    }
+    assert!(screen_options(Quality::Sharper, false).max_size > OPTIONS.max_size);
+    assert!(screen_options(Quality::Smoother, false).bitrate < OPTIONS.bitrate);
+}
+
+#[test]
+fn the_frame_rate_follows_settings_but_not_past_60_over_the_relay() {
+    crate::settings::set_mirror_fps(120);
+    assert_eq!(with_frame_rate(OPTIONS, false).fps, 120);
+    assert_eq!(with_frame_rate(OPTIONS, true).fps, 60);
+    crate::settings::set_mirror_fps(30);
+    assert_eq!(with_frame_rate(OPTIONS, true).fps, 30);
+    crate::settings::set_mirror_fps(45);
+    assert_eq!(crate::settings::mirror_fps(), 60, "only 30, 60, 90 or 120");
+    assert!(with_frame_rate(app_options(Quality::Smoother, false), false).is_valid());
+}
+
+#[test]
+fn only_a_started_stream_with_no_picture_asks_again() {
+    assert!(retry_at_balanced(true, true));
+    assert!(!retry_at_balanced(false, true), "it showed a picture, or asked for Balanced");
+    assert!(!retry_at_balanced(true, false), "declined on the phone, or closed here");
+}

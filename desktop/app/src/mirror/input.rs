@@ -1,0 +1,664 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use super::*;
+
+/// `perm.ask` target sent by "Notify phone" so Android posts a high-priority
+/// notification that opens Settings > System & power (`PermissionAsks.kt`).
+pub(super) const CONTROL_ASK_WHAT: &str = "power";
+/// "Notify phone" also runs on every click and wheel tick over a picture the
+/// phone won't let us control, so the phone is asked at most this often.
+pub(super) const CONTROL_ASK_EVERY: Duration = Duration::from_secs(30);
+/// When each phone was last asked to turn on control (#1312).
+static LAST_CONTROL_ASK: Mutex<Option<HashMap<DeviceId, Instant>>> = Mutex::new(None);
+
+/// Whether `device` may be asked again now, noting the ask if so.
+pub(super) fn control_ask_due(device: DeviceId, now: Instant) -> bool {
+    let mut last = LAST_CONTROL_ASK.lock().unwrap_or_else(|e| e.into_inner());
+    let map = last.get_or_insert_with(HashMap::new);
+    if map.get(&device).is_some_and(|at| now.duration_since(*at) < CONTROL_ASK_EVERY) {
+        return false;
+    }
+    map.insert(device, now);
+    true
+}
+
+/// Phone currently receiving PC keyboard input without screen mirroring.
+pub fn keyboard_device() -> Option<DeviceId> {
+    state(|s| s.keyboard_device)
+}
+
+/// Starts or stops remote keyboard typing on `device` without screen mirroring.
+pub fn set_remote_keyboard(device: Option<DeviceId>) {
+    let prev = state(|s| {
+        let prev = s.keyboard_device;
+        s.keyboard_device = device;
+        prev
+    });
+    if prev == device {
+        return;
+    }
+    if let Some(old) = prev {
+        input(Window::screen(old), nectarlink_core::MirrorInput::Key { key: "keyboard_off".into() });
+    }
+    if let Some(new) = device {
+        input(Window::screen(new), nectarlink_core::MirrorInput::Key { key: "keyboard_on".into() });
+    }
+    core_host::host().hub.changed(Changes::MIRROR);
+}
+
+/// Toggles remote keyboard typing on `device` without screen mirroring.
+pub fn toggle_remote_keyboard(device: DeviceId) {
+    if keyboard_device() == Some(device) {
+        set_remote_keyboard(None);
+    } else {
+        set_remote_keyboard(Some(device));
+    }
+}
+
+/// Sends a special key (`"enter"`, `"backspace"`, `"delete"`, `"left"`, `"right"`, `"up"`, `"down"`, `"tab"`, `"back"`, `"home"`)
+/// to `device` while remote keyboard mode is active.
+pub fn keyboard_press(device: DeviceId, key_name: String) {
+    if keyboard_device() == Some(device) {
+        input(Window::screen(device), nectarlink_core::MirrorInput::Key { key: key_name });
+    }
+}
+
+/// Sends typed text to `device` while remote keyboard mode is active, splitting into protocol-sized chunks.
+pub fn keyboard_text(device: DeviceId, text: String) {
+    if keyboard_device() != Some(device) || text.is_empty() {
+        return;
+    }
+    let window = Window::screen(device);
+    let mut piece = String::new();
+    for c in text.chars() {
+        if piece.len() + c.len_utf8() > nectarlink_core::MIRROR_MAX_TEXT_BYTES {
+            input(window, nectarlink_core::MirrorInput::Text { text: std::mem::take(&mut piece) });
+        }
+        piece.push(c);
+    }
+    if !piece.is_empty() {
+        input(window, nectarlink_core::MirrorInput::Text { text: piece });
+    }
+}
+
+/// Pastes the PC's current clipboard text onto `device` while remote keyboard mode is active.
+pub fn keyboard_paste(device: DeviceId) {
+    if keyboard_device() != Some(device) {
+        return;
+    }
+    if let crate::platform::clipboard::Clip::Text { text, .. } = crate::platform::clipboard::read_for_paste()
+    {
+        keyboard_text(device, text);
+    }
+}
+
+/// The PC's mouse, keyboard, and gamepad on a mirrored screen or app window,
+/// sent in order. A HarmonyOS phone set up for HDC gets it that way (#541).
+pub fn input(window: Window, input: nectarlink_core::MirrorInput) {
+    if crate::hdc::controls(&window) {
+        crate::hdc::input(window, input);
+        return;
+    }
+    static QUEUE: std::sync::OnceLock<
+        tokio::sync::mpsc::UnboundedSender<(Window, nectarlink_core::MirrorInput)>,
+    > = std::sync::OnceLock::new();
+    let queue = QUEUE.get_or_init(|| {
+        let (queue, mut inputs) =
+            tokio::sync::mpsc::unbounded_channel::<(Window, nectarlink_core::MirrorInput)>();
+        core_host::spawn(async move {
+            while let Some((window, input)) = inputs.recv().await {
+                if let Some(node) = core_host::node()
+                    && let Err(e) = node.mirror_input(window.device, window.session, input).await
+                {
+                    tracing::debug!(error = %e, "input didn't reach the phone");
+                }
+            }
+        });
+        queue
+    });
+    let _ = queue.send((window, input));
+}
+
+/// Resolves the currently active or showing mirror window.
+fn active_or_showing_window() -> Option<Window> {
+    state(|s| {
+        if let Some(active) = s.active_window
+            && s.windows.get(&active).is_some_and(|w| matches!(w.phase, Phase::Showing))
+        {
+            return Some(active);
+        }
+        s.windows.iter().find(|(_, shown)| matches!(shown.phase, Phase::Showing)).map(|(w, _)| *w)
+    })
+}
+
+pub(super) fn dropped_paths(urls: &QStringList) -> Vec<PathBuf> {
+    QList::<QString>::from(urls)
+        .iter()
+        .filter_map(|url| QUrl::from(url).to_local_file())
+        .map(|path| PathBuf::from(String::from(&path)))
+        .filter(|path| path.is_absolute() && (path.is_file() || path.is_dir()))
+        .collect()
+}
+
+/// The Android apps (.apk files) among dropped or picked files, which a
+/// phone offers to install (#442, #762); anything else is left out.
+pub fn apk_paths(urls: &QStringList) -> Vec<PathBuf> {
+    dropped_paths(urls)
+        .into_iter()
+        .filter(|path| path.is_file() && path.extension().is_some_and(|e| e.eq_ignore_ascii_case("apk")))
+        .collect()
+}
+
+/// Sends files to the phone shown in the window that received the drop.
+pub fn drop_files(window: Window, urls: &QStringList) -> bool {
+    let paths = dropped_paths(urls);
+    if paths.is_empty() || !matches!(phase(&window), Some(Phase::Showing)) {
+        return false;
+    }
+    let online = core_host::host()
+        .hub
+        .read(|s| s.device(&window.device).is_some_and(|d| matches!(d.link, LinkState::Online { .. })));
+    if !online {
+        return false;
+    }
+    let notice = if paths.len() == 1 {
+        let name = paths[0].file_name().and_then(|n| n.to_str()).unwrap_or("file");
+        tr!("Mirror", "Sending %1…", name)
+    } else {
+        tr!("Mirror", "Sending %1 files…", paths.len())
+    };
+    set_notice(window, notice);
+    crate::transfers::send(window.device, paths);
+    true
+}
+
+/// Whether the phone said its system won't take this PC's taps and keys
+/// (`input.assist_blocked`, HarmonyOS 5 and later, #541), from the state of
+/// its `mirroring.control`. Its whole-screen window then shows it view-only,
+/// says why, and never asks the phone to turn control on.
+pub fn input_blocked(control: Option<nectarlink_core::FeatureState>) -> bool {
+    matches!(
+        control,
+        Some(nectarlink_core::FeatureState::Unsupported {
+            reason: nectarlink_core::features::UnsupportedReason::HarmonyOs
+        })
+    )
+}
+
+/// [`input_blocked`] for a paired phone, as this PC last heard from it.
+pub(crate) fn phone_input_blocked(device: &DeviceId) -> bool {
+    core_host::host()
+        .hub
+        .read(|s| input_blocked(s.matrices.get(device).and_then(|m| m.state("mirroring.control"))))
+}
+
+/// Requests remote input control from the phone for `key` and shows a guidance banner.
+pub fn request_control(key: &str) {
+    let Some(window) = Window::parse(key) else { return };
+    // The phone can't turn control on (#541): no notice that says it can, and
+    // no touch to wake a prompt it never shows.
+    if window.session == MIRROR_SCREEN && phone_input_blocked(&window.device) {
+        return;
+    }
+    set_notice_for(
+        window,
+        tr!("Mirror", "On your phone, tap Allow / turn on Control from your PC in NectarLink"),
+        CONTROL_NOTICE_DURATION,
+    );
+    // Ask through `perm.ask` so Android posts a high-priority notification
+    // opening Settings > System & power (#1312); keep the wake touch below
+    // for older Android builds and phones with notifications muted.
+    if let Some(node) = core_host::node().filter(|_| control_ask_due(window.device, Instant::now())) {
+        let device = window.device;
+        core_host::spawn(async move {
+            if let Err(e) = node.ask_peer(device, CONTROL_ASK_WHAT).await {
+                tracing::debug!(peer = %device.short(), error = %e, "perm.ask for control skipped");
+            }
+        });
+    }
+    input(
+        window,
+        nectarlink_core::MirrorInput::Touch {
+            action: nectarlink_core::TouchAction::Up,
+            x: 0.5,
+            y: 0.5,
+            pointer: 0,
+        },
+    );
+}
+
+/// Notifies PC-to-phone cursor/keyboard Flow when the mouse enters `key`.
+pub fn enter_window(key: &str) {
+    if let Some(win) = Window::parse(key) {
+        state(|s| {
+            s.active_window = Some(win);
+        });
+        crate::input_share::enter_remote(win.device);
+    }
+}
+
+/// Notifies PC-to-phone cursor/keyboard Flow when the mouse leaves a mirror window.
+pub fn leave_window() {
+    let _ = crate::input_share::leave_remote();
+}
+
+/// Records text that arrived from a remote device so focus/hover sync never echoes it back.
+#[allow(dead_code)]
+pub fn note_remote_clipboard(text: &str) {
+    let normalized = text.replace("\r\n", "\n");
+    state(|s| {
+        s.last_focus_clip = Some(normalized);
+    });
+}
+
+/// Synchronizes the clipboard from PC to `device` only if the clipboard contains new text.
+pub fn sync_clipboard_for_device(device: DeviceId) {
+    let Some(node) = core_host::node() else { return };
+    let can_send = core_host::host().hub.read(|s| {
+        s.matrices.get(&device).and_then(|m| m.state("clipboard.pc_to_phone"))
+            == Some(nectarlink_core::FeatureState::Available)
+    });
+    if !can_send {
+        return;
+    }
+
+    // A History only app's copy still goes, kept out of history (#1279).
+    if let (crate::platform::clipboard::Clip::Text { text, html, rtf }, no_history) =
+        crate::platform::clipboard::read_for_sync()
+        && !text.is_empty()
+    {
+        let normalized = text.replace("\r\n", "\n");
+        let changed = state(|s| {
+            if s.last_focus_clip.as_deref() == Some(normalized.as_str()) {
+                false
+            } else {
+                s.last_focus_clip = Some(normalized);
+                true
+            }
+        });
+        if changed {
+            core_host::spawn(async move {
+                let _ =
+                    node.send_clipboard_rich_with_options(device, text, html, rtf, false, no_history).await;
+            });
+        }
+    }
+}
+
+/// Sends the PC's clipboard to the phone when `window` gains focus, if
+/// "Clipboard follows control" is on.
+pub fn sync_clipboard_on_focus(window: Window) {
+    state(|s| {
+        s.active_window = Some(window);
+    });
+    if crate::settings::flow_follow_clipboard() {
+        sync_clipboard_for_device(window.device);
+    }
+}
+
+/// Standard XInput / Xbox left thumbstick deadzone.
+#[allow(dead_code)]
+pub const LEFT_THUMB_DEADZONE: i16 = 7849;
+/// Standard XInput / Xbox right thumbstick deadzone.
+#[allow(dead_code)]
+pub const RIGHT_THUMB_DEADZONE: i16 = 8689;
+/// Standard XInput / Xbox trigger threshold.
+#[allow(dead_code)]
+pub const TRIGGER_THRESHOLD: u8 = 30;
+
+/// Normalized controller snapshot forwarded via [`nectarlink_core::MirrorInput::Gamepad`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct GamepadState {
+    pub buttons: u16,
+    pub lx: i16,
+    pub ly: i16,
+    pub rx: i16,
+    pub ry: i16,
+    pub lt: u8,
+    pub rt: u8,
+}
+
+impl GamepadState {
+    /// Converts this controller snapshot into a [`nectarlink_core::MirrorInput::Gamepad`] message.
+    pub fn to_mirror_input(self) -> nectarlink_core::MirrorInput {
+        nectarlink_core::MirrorInput::Gamepad {
+            buttons: self.buttons,
+            lx: self.lx,
+            ly: self.ly,
+            rx: self.rx,
+            ry: self.ry,
+            lt: self.lt,
+            rt: self.rt,
+        }
+    }
+}
+
+#[allow(dead_code)]
+fn deadzone_axis(val: i16, deadzone: i16) -> i16 {
+    if val.saturating_abs() <= deadzone { 0 } else { val }
+}
+
+/// Applies stick deadzones and trigger thresholds so idle controller noise does
+/// not generate redundant [`nectarlink_core::MirrorInput::Gamepad`] frames.
+#[allow(dead_code)]
+pub fn normalize_gamepad_state(raw: GamepadState) -> GamepadState {
+    GamepadState {
+        buttons: raw.buttons,
+        lx: deadzone_axis(raw.lx, LEFT_THUMB_DEADZONE),
+        ly: deadzone_axis(raw.ly, LEFT_THUMB_DEADZONE),
+        rx: deadzone_axis(raw.rx, RIGHT_THUMB_DEADZONE),
+        ry: deadzone_axis(raw.ry, RIGHT_THUMB_DEADZONE),
+        lt: if raw.lt <= TRIGGER_THRESHOLD { 0 } else { raw.lt },
+        rt: if raw.rt <= TRIGGER_THRESHOLD { 0 } else { raw.rt },
+    }
+}
+
+#[cfg(windows)]
+#[allow(unsafe_code)]
+fn poll_xinput_gamepad() -> Option<GamepadState> {
+    use windows::Win32::UI::Input::XboxController::{XINPUT_STATE, XInputGetState};
+    for user_index in 0..4u32 {
+        let mut xstate = XINPUT_STATE::default();
+        // SAFETY: xstate is a valid stack-allocated XINPUT_STATE for slot 0..3.
+        if unsafe { XInputGetState(user_index, &mut xstate) } == 0 {
+            let gp = xstate.Gamepad;
+            return Some(normalize_gamepad_state(GamepadState {
+                buttons: gp.wButtons.0,
+                lx: gp.sThumbLX,
+                ly: gp.sThumbLY,
+                rx: gp.sThumbRX,
+                ry: gp.sThumbRY,
+                lt: gp.bLeftTrigger,
+                rt: gp.bRightTrigger,
+            }));
+        }
+    }
+    None
+}
+
+#[cfg(windows)]
+fn poll_winrt_gamepad() -> Option<GamepadState> {
+    use windows::Gaming::Input::{Gamepad, GamepadButtons};
+    let gamepads = Gamepad::Gamepads().ok()?;
+    if gamepads.Size().ok()? == 0 {
+        return None;
+    }
+    let pad = gamepads.GetAt(0).ok()?;
+    let reading = pad.GetCurrentReading().ok()?;
+    let b = reading.Buttons;
+    let mut buttons = 0u16;
+    if (b & GamepadButtons::DPadUp) != GamepadButtons::None {
+        buttons |= 0x0001;
+    }
+    if (b & GamepadButtons::DPadDown) != GamepadButtons::None {
+        buttons |= 0x0002;
+    }
+    if (b & GamepadButtons::DPadLeft) != GamepadButtons::None {
+        buttons |= 0x0004;
+    }
+    if (b & GamepadButtons::DPadRight) != GamepadButtons::None {
+        buttons |= 0x0008;
+    }
+    if (b & GamepadButtons::Menu) != GamepadButtons::None {
+        buttons |= 0x0010;
+    }
+    if (b & GamepadButtons::View) != GamepadButtons::None {
+        buttons |= 0x0020;
+    }
+    if (b & GamepadButtons::LeftThumbstick) != GamepadButtons::None {
+        buttons |= 0x0040;
+    }
+    if (b & GamepadButtons::RightThumbstick) != GamepadButtons::None {
+        buttons |= 0x0080;
+    }
+    if (b & GamepadButtons::LeftShoulder) != GamepadButtons::None {
+        buttons |= 0x0100;
+    }
+    if (b & GamepadButtons::RightShoulder) != GamepadButtons::None {
+        buttons |= 0x0200;
+    }
+    if (b & GamepadButtons::A) != GamepadButtons::None {
+        buttons |= 0x1000;
+    }
+    if (b & GamepadButtons::B) != GamepadButtons::None {
+        buttons |= 0x2000;
+    }
+    if (b & GamepadButtons::X) != GamepadButtons::None {
+        buttons |= 0x4000;
+    }
+    if (b & GamepadButtons::Y) != GamepadButtons::None {
+        buttons |= 0x8000;
+    }
+    let scale_axis = |v: f64| -> i16 { (v.clamp(-1.0, 1.0) * f64::from(i16::MAX)).round() as i16 };
+    let scale_trigger = |v: f64| -> u8 { (v.clamp(0.0, 1.0) * 255.0).round() as u8 };
+    Some(normalize_gamepad_state(GamepadState {
+        buttons,
+        lx: scale_axis(reading.LeftThumbstickX),
+        ly: scale_axis(reading.LeftThumbstickY),
+        rx: scale_axis(reading.RightThumbstickX),
+        ry: scale_axis(reading.RightThumbstickY),
+        lt: scale_trigger(reading.LeftTrigger),
+        rt: scale_trigger(reading.RightTrigger),
+    }))
+}
+
+#[cfg(windows)]
+fn poll_gamepad() -> Option<GamepadState> {
+    poll_xinput_gamepad().or_else(poll_winrt_gamepad)
+}
+
+#[cfg(target_os = "linux")]
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub(super) struct JsEvent {
+    pub(super) time: u32,
+    pub(super) value: i16,
+    pub(super) type_: u8,
+    pub(super) number: u8,
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn apply_js_event(state: &mut GamepadState, ev: JsEvent) {
+    let kind = ev.type_ & !0x80; // Mask out JS_EVENT_INIT (0x80).
+    match kind {
+        0x01 => {
+            // JS_EVENT_BUTTON
+            let mask: u16 = match ev.number {
+                0 => 0x1000,  // A
+                1 => 0x2000,  // B
+                2 => 0x4000,  // X
+                3 => 0x8000,  // Y
+                4 => 0x0100,  // LB
+                5 => 0x0200,  // RB
+                6 => 0x0020,  // View / Back
+                7 => 0x0010,  // Menu / Start
+                9 => 0x0040,  // LThumb
+                10 => 0x0080, // RThumb
+                12 => 0x0001, // DPad Up
+                13 => 0x0002, // DPad Down
+                14 => 0x0004, // DPad Left
+                15 => 0x0008, // DPad Right
+                _ => 0,
+            };
+            if mask != 0 {
+                if ev.value != 0 {
+                    state.buttons |= mask;
+                } else {
+                    state.buttons &= !mask;
+                }
+            }
+        }
+        0x02 => {
+            // JS_EVENT_AXIS
+            match ev.number {
+                0 => state.lx = ev.value,
+                1 => state.ly = ev.value.saturating_neg(),
+                2 => {
+                    state.lt = ((i32::from(ev.value) + 32768) * 255 / 65535).clamp(0, 255) as u8;
+                }
+                3 => state.rx = ev.value,
+                4 => state.ry = ev.value.saturating_neg(),
+                5 => {
+                    state.rt = ((i32::from(ev.value) + 32768) * 255 / 65535).clamp(0, 255) as u8;
+                }
+                6 => {
+                    state.buttons &= !(0x0004 | 0x0008);
+                    if ev.value < 0 {
+                        state.buttons |= 0x0004; // DPad Left
+                    } else if ev.value > 0 {
+                        state.buttons |= 0x0008; // DPad Right
+                    }
+                }
+                7 => {
+                    state.buttons &= !(0x0001 | 0x0002);
+                    if ev.value < 0 {
+                        state.buttons |= 0x0001; // DPad Up
+                    } else if ev.value > 0 {
+                        state.buttons |= 0x0002; // DPad Down
+                    }
+                }
+                _ => {}
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Whether `/dev/input/js{n}` is a game controller: one with the gamepad
+/// buttons (`BTN_GAMEPAD`), unlike a sensor or a flight stick.
+#[cfg(target_os = "linux")]
+fn is_gamepad(n: usize) -> bool {
+    std::fs::read_to_string(format!("/sys/class/input/js{n}/device/capabilities/key"))
+        .is_ok_and(|caps| has_key(&caps, BTN_GAMEPAD, usize::BITS))
+}
+
+/// The first gamepad button (`BTN_SOUTH`).
+#[cfg(any(target_os = "linux", test))]
+pub(super) const BTN_GAMEPAD: u32 = 0x130;
+
+/// Whether a sysfs key bitmap (hex words, most significant first, each
+/// `word_bits` wide) has `code` set.
+#[cfg(any(target_os = "linux", test))]
+pub(super) fn has_key(caps: &str, code: u32, word_bits: u32) -> bool {
+    let words: Vec<&str> = caps.split_whitespace().collect();
+    let index = (code / word_bits) as usize;
+    let Some(word) = words.len().checked_sub(index + 1).and_then(|i| words.get(i)) else { return false };
+    u64::from_str_radix(word, 16).is_ok_and(|w| w >> (code % word_bits) & 1 == 1)
+}
+
+#[cfg(target_os = "linux")]
+pub(super) struct LinuxGamepadPoller {
+    fd: std::ffi::c_int,
+    pub(super) state: GamepadState,
+}
+
+#[cfg(target_os = "linux")]
+impl Default for LinuxGamepadPoller {
+    fn default() -> Self {
+        Self { fd: -1, state: GamepadState::default() }
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[allow(unsafe_code)]
+fn poll_gamepad() -> Option<GamepadState> {
+    static POLLER: Mutex<LinuxGamepadPoller> = Mutex::new(LinuxGamepadPoller {
+        fd: -1,
+        state: GamepadState { buttons: 0, lx: 0, ly: 0, rx: 0, ry: 0, lt: 0, rt: 0 },
+    });
+    let mut poller = POLLER.lock().unwrap_or_else(|e| e.into_inner());
+    if poller.fd < 0 {
+        let paths = [c"/dev/input/js0", c"/dev/input/js1", c"/dev/input/js2", c"/dev/input/js3"];
+        for (n, path) in paths.into_iter().enumerate() {
+            // Not every joystick device is a controller: a laptop's accelerometer
+            // is one too, and its tilt read as a held stick scrolled the phone (#332).
+            if !is_gamepad(n) {
+                continue;
+            }
+            let fd = unsafe { libc::open(path.as_ptr(), libc::O_RDONLY | libc::O_NONBLOCK) };
+            if fd >= 0 {
+                poller.fd = fd;
+                poller.state = GamepadState::default();
+                break;
+            }
+        }
+    }
+    if poller.fd < 0 {
+        return None;
+    }
+
+    loop {
+        let mut ev = JsEvent { time: 0, value: 0, type_: 0, number: 0 };
+        let n = unsafe {
+            libc::read(poller.fd, (&mut ev as *mut JsEvent).cast(), std::mem::size_of::<JsEvent>())
+        };
+        if n == std::mem::size_of::<JsEvent>() as isize {
+            apply_js_event(&mut poller.state, ev);
+        } else if n < 0 {
+            let err = std::io::Error::last_os_error().raw_os_error().unwrap_or(0);
+            if err == libc::EAGAIN || err == libc::EWOULDBLOCK {
+                break;
+            }
+            unsafe {
+                libc::close(poller.fd);
+            }
+            poller.fd = -1;
+            poller.state = GamepadState::default();
+            return None;
+        } else {
+            unsafe {
+                libc::close(poller.fd);
+            }
+            poller.fd = -1;
+            poller.state = GamepadState::default();
+            return None;
+        }
+    }
+
+    Some(normalize_gamepad_state(poller.state))
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+fn poll_gamepad() -> Option<GamepadState> {
+    None
+}
+
+pub(super) fn ensure_gamepad_loop() {
+    static RUNNING: AtomicBool = AtomicBool::new(false);
+    if RUNNING.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    core_host::spawn(async move {
+        let mut last_state = GamepadState::default();
+        loop {
+            let target = active_or_showing_window().filter(|w| matches!(phase(w), Some(Phase::Showing)));
+            let Some(window) = target else {
+                RUNNING.store(false, Ordering::Release);
+                // A window that started showing just now found the loop still
+                // running and left it to this one.
+                let showing =
+                    active_or_showing_window().is_some_and(|w| matches!(phase(&w), Some(Phase::Showing)));
+                if showing && !RUNNING.swap(true, Ordering::AcqRel) {
+                    continue;
+                }
+                break;
+            };
+            match poll_gamepad() {
+                Some(current) => {
+                    if current != last_state {
+                        last_state = current;
+                        input(window, current.to_mirror_input());
+                    }
+                    tokio::time::sleep(Duration::from_millis(16)).await;
+                }
+                None => {
+                    if last_state != GamepadState::default() {
+                        last_state = GamepadState::default();
+                        input(window, last_state.to_mirror_input());
+                    }
+                    tokio::time::sleep(Duration::from_millis(250)).await;
+                }
+            }
+        }
+    });
+}
