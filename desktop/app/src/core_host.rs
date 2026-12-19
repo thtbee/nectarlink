@@ -1527,4 +1527,216 @@ mod capability_tests {
             assert_eq!(id, pinned);
         }
     }
+
+    /// A check `push_switch_capabilities` asked, in the order it asked.
+    #[cfg(any(windows, target_os = "linux"))]
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum Asked {
+        Capture,
+        #[cfg(target_os = "linux")]
+        Wayland,
+        Camera,
+        Input,
+        Gamepad,
+        Magnifier,
+        Pen,
+    }
+
+    /// Answers given in place of this PC's probes, noting what was asked.
+    #[cfg(any(windows, target_os = "linux"))]
+    #[derive(Default)]
+    struct Answers {
+        capture: bool,
+        #[cfg(target_os = "linux")]
+        wayland: bool,
+        camera: bool,
+        input: bool,
+        gamepad: bool,
+        magnifier: bool,
+        pen: bool,
+        asked: std::cell::RefCell<Vec<Asked>>,
+    }
+
+    #[cfg(any(windows, target_os = "linux"))]
+    impl Answers {
+        fn all(answer: bool) -> Self {
+            Self {
+                capture: answer,
+                #[cfg(target_os = "linux")]
+                wayland: answer,
+                camera: answer,
+                input: answer,
+                gamepad: answer,
+                magnifier: answer,
+                pen: answer,
+                asked: Default::default(),
+            }
+        }
+
+        fn ask(&self, check: Asked, answer: bool) -> bool {
+            self.asked.borrow_mut().push(check);
+            answer
+        }
+
+        fn asked(&self) -> Vec<Asked> {
+            self.asked.borrow().clone()
+        }
+    }
+
+    #[cfg(any(windows, target_os = "linux"))]
+    impl SwitchChecks for Answers {
+        fn capture_available(&self) -> bool {
+            self.ask(Asked::Capture, self.capture)
+        }
+
+        #[cfg(target_os = "linux")]
+        fn wayland_session(&self) -> bool {
+            self.ask(Asked::Wayland, self.wayland)
+        }
+
+        fn camera_available(&self) -> bool {
+            self.ask(Asked::Camera, self.camera)
+        }
+
+        fn input_available(&self) -> bool {
+            self.ask(Asked::Input, self.input)
+        }
+
+        fn gamepad_supported(&self) -> bool {
+            self.ask(Asked::Gamepad, self.gamepad)
+        }
+
+        fn magnifier_available(&self) -> bool {
+            self.ask(Asked::Magnifier, self.magnifier)
+        }
+
+        fn pen_available(&self) -> bool {
+            self.ask(Asked::Pen, self.pen)
+        }
+    }
+
+    #[cfg(any(windows, target_os = "linux"))]
+    fn switched(pc_mirror: bool, remote_input: bool, answers: &Answers) -> Vec<String> {
+        let mut caps = Vec::new();
+        push_switch_capabilities(&mut caps, pc_mirror, remote_input, answers);
+        caps
+    }
+
+    /// With both switches off, only the webcam may be offered, and only the
+    /// webcam and input checks are asked.
+    #[cfg(any(windows, target_os = "linux"))]
+    #[test]
+    fn with_no_switch_on_only_the_webcam_is_offered() {
+        let answers = Answers::all(true);
+        assert_eq!(switched(false, false, &answers), ["mirror.camera"]);
+        assert_eq!(answers.asked(), [Asked::Camera, Asked::Input]);
+
+        let answers = Answers::all(false);
+        assert!(switched(false, false, &answers).is_empty());
+        assert_eq!(answers.asked(), [Asked::Camera, Asked::Input]);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn the_pc_mirror_switch_offers_the_screen_where_it_can_be_captured() {
+        let answers = Answers { capture: true, ..Answers::default() };
+        assert_eq!(
+            switched(true, false, &answers),
+            ["mirror.capture", "mirror.capture.sound", "mirror.displays", "mirror.windows"]
+        );
+        assert_eq!(answers.asked(), [Asked::Capture, Asked::Camera, Asked::Input]);
+
+        let answers = Answers { capture: false, ..Answers::default() };
+        assert!(switched(true, false, &answers).is_empty());
+        assert_eq!(answers.asked(), [Asked::Capture, Asked::Camera, Asked::Input]);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_pc_mirror_switch_offers_the_screen_where_it_can_be_captured() {
+        // On Wayland the portal picks the monitors, so the phone may pick too.
+        let answers = Answers { capture: true, wayland: true, ..Answers::default() };
+        assert_eq!(
+            switched(true, false, &answers),
+            ["mirror.capture", "mirror.capture.sound", "mirror.displays"]
+        );
+        assert_eq!(answers.asked(), [Asked::Capture, Asked::Wayland, Asked::Camera, Asked::Input]);
+
+        let answers = Answers { capture: true, wayland: false, ..Answers::default() };
+        assert_eq!(switched(true, false, &answers), ["mirror.capture", "mirror.capture.sound"]);
+
+        // Nothing to capture: the Wayland session isn't asked.
+        let answers = Answers { capture: false, wayland: true, ..Answers::default() };
+        assert!(switched(true, false, &answers).is_empty());
+        assert_eq!(answers.asked(), [Asked::Capture, Asked::Camera, Asked::Input]);
+    }
+
+    #[cfg(any(windows, target_os = "linux"))]
+    #[test]
+    fn the_remote_input_switch_offers_input_where_it_can_be_injected() {
+        let answers =
+            Answers { input: true, gamepad: true, magnifier: true, pen: true, ..Answers::default() };
+        assert_eq!(
+            switched(false, true, &answers),
+            [
+                "mirror.input",
+                "input.inject",
+                "input.gamepad",
+                "input.gestures",
+                "input.magnifier",
+                "mirror.pen"
+            ]
+        );
+        assert_eq!(
+            answers.asked(),
+            [Asked::Camera, Asked::Input, Asked::Gamepad, Asked::Magnifier, Asked::Pen]
+        );
+
+        // Gestures come with input; the gamepad, magnifier and pen only where they work.
+        let answers = Answers { input: true, ..Answers::default() };
+        assert_eq!(switched(false, true, &answers), ["mirror.input", "input.inject", "input.gestures"]);
+
+        // No way to inject input: nothing, and the extras aren't asked.
+        let answers =
+            Answers { input: false, gamepad: true, magnifier: true, pen: true, ..Answers::default() };
+        assert!(switched(false, true, &answers).is_empty());
+        assert_eq!(answers.asked(), [Asked::Camera, Asked::Input]);
+    }
+
+    /// Everything on: the screen, then the webcam, then input, in that order.
+    #[cfg(any(windows, target_os = "linux"))]
+    #[test]
+    fn everything_switched_on_keeps_its_order() {
+        let answers = Answers::all(true);
+        let mut expected = vec!["mirror.capture", "mirror.capture.sound", "mirror.displays"];
+        #[cfg(windows)]
+        expected.push("mirror.windows");
+        expected.extend([
+            "mirror.camera",
+            "mirror.input",
+            "input.inject",
+            "input.gamepad",
+            "input.gestures",
+            "input.magnifier",
+            "mirror.pen",
+        ]);
+        assert_eq!(switched(true, true, &answers), expected);
+        let mut asked = vec![Asked::Capture];
+        #[cfg(target_os = "linux")]
+        asked.push(Asked::Wayland);
+        asked.extend([Asked::Camera, Asked::Input, Asked::Gamepad, Asked::Magnifier, Asked::Pen]);
+        assert_eq!(answers.asked(), asked);
+    }
+
+    /// This PC's own answers, with both switches off and no sharing on, give
+    /// what `compute_capabilities` offers at start between the probes before
+    /// and the add-on after: at most the webcam.
+    #[cfg(any(windows, target_os = "linux"))]
+    #[test]
+    fn this_pcs_answers_with_no_switch_on_offer_at_most_the_webcam() {
+        let mut caps = Vec::new();
+        push_switch_capabilities(&mut caps, false, false, &SystemChecks);
+        let webcam = crate::pc_mirror::is_camera_available();
+        assert_eq!(caps, if webcam { vec!["mirror.camera".to_owned()] } else { Vec::new() });
+    }
 }
