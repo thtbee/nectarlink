@@ -314,8 +314,7 @@ fn snapshot_process_parents() -> std::collections::HashMap<u32, u32> {
     use windows::Win32::{
         Foundation::CloseHandle,
         System::Diagnostics::ToolHelp::{
-            CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW,
-            TH32CS_SNAPPROCESS,
+            CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
         },
     };
     let mut map = std::collections::HashMap::new();
@@ -324,10 +323,8 @@ fn snapshot_process_parents() -> std::collections::HashMap<u32, u32> {
         let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
             return map;
         };
-        let mut entry = PROCESSENTRY32W {
-            dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
-            ..Default::default()
-        };
+        let mut entry =
+            PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
         if Process32FirstW(snap, &mut entry).is_ok() {
             loop {
                 if entry.th32ProcessID != 0 {
@@ -399,10 +396,8 @@ impl SessionWatcher {
         let Some(enumerator) = &self.enumerator else { return };
         // SAFETY: Enumerates active render endpoints and caches IAudioSessionManager2 handles.
         unsafe {
-            let new_default = enumerator
-                .GetDefaultAudioEndpoint(eRender, eConsole)
-                .ok()
-                .and_then(|d| device_id_string(&d));
+            let new_default =
+                enumerator.GetDefaultAudioEndpoint(eRender, eConsole).ok().and_then(|d| device_id_string(&d));
             if new_default != self.default_id {
                 self.default_id = new_default;
             }
@@ -664,8 +659,7 @@ fn capture_and_stream_once() -> Result<(), String> {
             }
             w.drain_subtractors(now);
             while let Some(mixed) = w.mixer.pop_ready(now) {
-                let pcm_bytes =
-                    encode_f32_gated(&mixed, channels, &mut enhancer, &mut silence_tail_packets);
+                let pcm_bytes = encode_f32_gated(&mixed, channels, &mut enhancer, &mut silence_tail_packets);
                 if !pcm_bytes.is_empty()
                     && matches!(
                         tx.try_send((rate, 2, pcm_bytes)),

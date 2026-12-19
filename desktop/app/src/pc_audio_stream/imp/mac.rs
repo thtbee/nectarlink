@@ -179,8 +179,7 @@ pub(super) fn run_loopback_worker() {
 
 #[cfg(target_os = "macos")]
 fn capture_and_stream_once(permission_warned: bool) -> Result<(), MacLoopbackError> {
-    let node =
-        core_host::node().ok_or_else(|| MacLoopbackError::Other("core node not running".into()))?;
+    let node = core_host::node().ok_or_else(|| MacLoopbackError::Other("core node not running".into()))?;
     let peers = online_peers(&node);
     let wanted = target();
     let Some(peer) = super::pick_target(wanted, &peers) else {

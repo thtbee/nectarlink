@@ -13,8 +13,8 @@ use std::{
 use windows::Win32::{
     Media::Audio::{
         AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK,
-        IAudioCaptureClient, IAudioClient, IMMDeviceEnumerator, MMDeviceEnumerator, WAVEFORMATEX,
-        eConsole, eRender,
+        IAudioCaptureClient, IAudioClient, IMMDeviceEnumerator, MMDeviceEnumerator, WAVEFORMATEX, eConsole,
+        eRender,
     },
     System::{
         Com::{CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree},
@@ -157,10 +157,7 @@ struct SpeakerEnhancer {
 impl SpeakerEnhancer {
     fn new(sample_rate: u32) -> Self {
         let sr = sample_rate as f32;
-        Self {
-            low_shelf: Biquad::low_shelf(sr, 155.0, 3.5),
-            high_shelf: Biquad::high_shelf(sr, 3800.0, 1.5),
-        }
+        Self { low_shelf: Biquad::low_shelf(sr, 155.0, 3.5), high_shelf: Biquad::high_shelf(sr, 3800.0, 1.5) }
     }
 
     #[inline]

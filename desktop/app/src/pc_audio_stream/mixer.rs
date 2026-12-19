@@ -56,8 +56,7 @@ pub(super) fn select_subtraction_pids(
         if pid == 0 || unique.contains(&pid) {
             continue;
         }
-        if is_self_or_descendant(pid, self_pid, parents) || is_self_or_descendant(self_pid, pid, parents)
-        {
+        if is_self_or_descendant(pid, self_pid, parents) || is_self_or_descendant(self_pid, pid, parents) {
             continue;
         }
         unique.push(pid);

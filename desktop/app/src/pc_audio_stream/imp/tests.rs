@@ -119,10 +119,7 @@ fn format_monitor_source_name_appends_monitor_suffix_or_uses_default() {
         format_monitor_source_name(Some("alsa_output.pci-0000_00_1f.3.analog-stereo\n")),
         "alsa_output.pci-0000_00_1f.3.analog-stereo.monitor"
     );
-    assert_eq!(
-        format_monitor_source_name(Some("alsa_output.pci.monitor")),
-        "alsa_output.pci.monitor"
-    );
+    assert_eq!(format_monitor_source_name(Some("alsa_output.pci.monitor")), "alsa_output.pci.monitor");
     assert_eq!(format_monitor_source_name(Some("  ")), "@DEFAULT_MONITOR@");
     assert_eq!(format_monitor_source_name(None), "@DEFAULT_MONITOR@");
 
@@ -133,11 +130,7 @@ fn format_monitor_source_name_appends_monitor_suffix_or_uses_default() {
 
     let targeted_pw = pw_record_loopback_args("alsa_output.pci-0000_00_1f.3.analog-stereo.monitor");
     assert!(targeted_pw.windows(2).any(|w| w == ["-P", "stream.capture.sink=true"]));
-    assert!(
-        targeted_pw
-            .windows(2)
-            .any(|w| w == ["--target", "alsa_output.pci-0000_00_1f.3.analog-stereo"])
-    );
+    assert!(targeted_pw.windows(2).any(|w| w == ["--target", "alsa_output.pci-0000_00_1f.3.analog-stereo"]));
     assert_eq!(targeted_pw.last().map(String::as_str), Some("-"));
 }
 
