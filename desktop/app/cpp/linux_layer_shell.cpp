@@ -1,0 +1,677 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app_helpers_internal.h"
+
+#if defined(__linux__) && NECTARLINK_HAS_LAYER_SHELL
+namespace {
+template <typename T, typename = void>
+struct HasActivateOnShow : std::false_type {};
+template <typename T>
+struct HasActivateOnShow<T, std::void_t<decltype(std::declval<T *>()->setActivateOnShow(false))>>
+    : std::true_type {};
+
+template <typename T, typename = void>
+struct HasWantsActiveScreen : std::false_type {};
+template <typename T>
+struct HasWantsActiveScreen<T, std::void_t<decltype(std::declval<T *>()->setWantsToBeOnActiveScreen(true))>>
+    : std::true_type {};
+
+bool layerShellPluginAvailable()
+{
+    static const bool available = []() {
+        for (const QString &base : QCoreApplication::libraryPaths()) {
+            const QDir dir(base + QStringLiteral("/wayland-shell-integration"));
+            if (!dir.entryList({ QStringLiteral("*layer-shell*.so") }, QDir::Files).isEmpty())
+                return true;
+        }
+        return false;
+    }();
+    return available;
+}
+
+void syncIslandLayer(QWindow *win, LayerShellQt::Window *ls)
+{
+    if (!win || !ls)
+        return;
+
+    const QString pos = win->property("position").toString();
+    const bool atBottom = win->property("atBottom").toBool();
+
+    // Match IslandWindow.qml's edge (8 px) and horizontal side (6 px) offsets.
+    constexpr int kEdgeMargin = 8;
+    constexpr int kSideMargin = 6;
+    const LayerShellQt::Window::Anchor vAnchor =
+        atBottom ? LayerShellQt::Window::AnchorBottom : LayerShellQt::Window::AnchorTop;
+    const int top = atBottom ? 0 : kEdgeMargin;
+    const int bottom = atBottom ? kEdgeMargin : 0;
+
+    LayerShellQt::Window::Anchors anchors(vAnchor);
+    QMargins margins(0, top, 0, bottom);
+    if (pos == QLatin1String("left")) {
+        anchors |= LayerShellQt::Window::AnchorLeft;
+        margins.setLeft(kSideMargin);
+    } else if (pos == QLatin1String("right")) {
+        anchors |= LayerShellQt::Window::AnchorRight;
+        margins.setRight(kSideMargin);
+    }
+
+    if (ls->anchors() == anchors && ls->margins() == margins)
+        return;
+    ls->setAnchors(anchors);
+    ls->setMargins(margins);
+    if (win->isVisible())
+        win->requestUpdate();
+}
+
+void syncLaserLayer(QWindow *win, LayerShellQt::Window *ls)
+{
+    if (!win || !ls)
+        return;
+
+    const int tx = win->property("targetX").toInt();
+    const int ty = win->property("targetY").toInt();
+    const QMargins margins(std::max(0, tx), std::max(0, ty), 0, 0);
+    if (ls->margins() == margins)
+        return;
+    ls->setMargins(margins);
+    if (win->isVisible())
+        win->requestUpdate();
+}
+
+// Promotes NectarLink's overlay windows (Island, Shelf, Laser) to native
+// wlr-layer-shell surfaces on Wayland compositors that advertise
+// zwlr_layer_shell_v1, leaving MainWindow and MirrorWindow as xdg_toplevels.
+void attachLayerShellOverlay(QWindow *win)
+{
+    if (!win)
+        return;
+
+    const QString name = win->objectName();
+    const bool isIsland = name == QLatin1String("nectarIsland");
+    const bool isShelf = name == QLatin1String("nectarShelf");
+    const bool isLaser = name == QLatin1String("nectarLaser");
+    if (!isIsland && !isShelf && !isLaser)
+        return;
+
+    if (win->property("_nl_ls_attached").toBool()) {
+        if (isIsland)
+            syncIslandLayer(win, LayerShellQt::Window::get(win));
+        else if (isLaser)
+            syncLaserLayer(win, LayerShellQt::Window::get(win));
+#if NECTARLINK_HAS_SHELF_FOCUS_GRAB
+        else if (isShelf)
+            syncShelfFocusGrab(win);
+#endif
+        return;
+    }
+
+    // LayerShellQt::Window must be attached before the QWindow becomes visible;
+    // if a window slipped through already visible, tear down its xdg surface
+    // once and re-show it as a layer surface.
+    const bool wasVisible = win->isVisible();
+    if (wasVisible) {
+        win->hide();
+        win->destroy();
+    }
+
+    auto *ls = LayerShellQt::Window::get(win);
+    ls->setExclusiveZone(-1);
+    if constexpr (HasActivateOnShow<LayerShellQt::Window>::value)
+        ls->setActivateOnShow(isShelf);
+    if constexpr (HasWantsActiveScreen<LayerShellQt::Window>::value) {
+        ls->setWantsToBeOnActiveScreen(true);
+    } else {
+        ls->setScreenConfiguration(LayerShellQt::Window::ScreenFromCompositor);
+    }
+
+    if (isIsland) {
+        ls->setLayer(LayerShellQt::Window::LayerTop);
+        ls->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
+        ls->setScope(QStringLiteral("nectarlink-island"));
+        win->setProperty("layerShellActive", true);
+        win->setProperty("_nl_ls_attached", true);
+        syncIslandLayer(win, ls);
+    } else if (isShelf) {
+        ls->setLayer(LayerShellQt::Window::LayerTop);
+        ls->setAnchors(LayerShellQt::Window::Anchors(LayerShellQt::Window::AnchorRight));
+        ls->setMargins(QMargins(0, 0, 12, 0));
+        ls->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityOnDemand);
+        ls->setScope(QStringLiteral("nectarlink-shelf"));
+        win->setProperty("_nl_ls_attached", true);
+#if NECTARLINK_HAS_SHELF_FOCUS_GRAB
+        syncShelfFocusGrab(win);
+#endif
+    } else if (isLaser) {
+        ls->setLayer(LayerShellQt::Window::LayerOverlay);
+        ls->setAnchors(LayerShellQt::Window::Anchors(
+            LayerShellQt::Window::AnchorTop | LayerShellQt::Window::AnchorLeft));
+        ls->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
+        ls->setScope(QStringLiteral("nectarlink-laser"));
+        win->setProperty("_nl_ls_attached", true);
+        syncLaserLayer(win, ls);
+    }
+
+    if (wasVisible)
+        win->show();
+}
+
+class WaylandLayerShellFilter final : public QObject {
+public:
+    using QObject::QObject;
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (event->type() == QEvent::Show) {
+            if (auto *win = qobject_cast<QWindow *>(watched)) {
+                if (win->property("_nl_ls_attached").toBool()) {
+                    const QString name = win->objectName();
+                    if (name == QLatin1String("nectarIsland"))
+                        syncIslandLayer(win, LayerShellQt::Window::get(win));
+                    else if (name == QLatin1String("nectarLaser"))
+                        syncLaserLayer(win, LayerShellQt::Window::get(win));
+                }
+            }
+        }
+        return QObject::eventFilter(watched, event);
+    }
+};
+} // namespace
+#endif
+
+bool linux_layer_shell_ready()
+{
+#if defined(__linux__) && NECTARLINK_HAS_LAYER_SHELL
+    return QGuiApplication::platformName().startsWith(QLatin1String("wayland"))
+        && layerShellPluginAvailable();
+#else
+    return false;
+#endif
+}
+
+void linux_attach_layer_shell_overlays()
+{
+#if defined(__linux__) && NECTARLINK_HAS_LAYER_SHELL
+    if (!linux_layer_shell_ready())
+        return;
+    for (QWindow *win : QGuiApplication::topLevelWindows())
+        attachLayerShellOverlay(win);
+#endif
+}
+
+std::unique_ptr<QGuiApplication> create_qt_app()
+{
+#if defined(__linux__) || defined(__APPLE__)
+    // The real arguments, as on the other systems: QML reads --minimized and
+    // --send-to from them (#336). Qt keeps pointers to them, so they live on.
+    static std::vector<std::string> s_args = processArguments();
+    static std::vector<char *> s_argv_list = [] {
+        std::vector<char *> list;
+        for (std::string &arg : s_args)
+            list.push_back(arg.data());
+        list.push_back(nullptr);
+        return list;
+    }();
+    static int s_argc = static_cast<int>(s_args.size());
+#ifdef __linux__
+    // Let Linux desktops such as COSMIC provide the file picker through the portal.
+    if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORMTHEME"))
+        qputenv("QT_QPA_PLATFORMTHEME", "xdgdesktopportal");
+#endif
+    auto app = std::unique_ptr<QGuiApplication>(new QApplication(s_argc, s_argv_list.data()));
+#ifdef __linux__
+    // On Wayland this is the app id, which is how the dock finds our icon and name.
+    QGuiApplication::setDesktopFileName(QStringLiteral("nectarlink"));
+#if NECTARLINK_HAS_LAYER_SHELL
+    if (linux_layer_shell_ready())
+        app->installEventFilter(new WaylandLayerShellFilter(app.get()));
+#endif
+#endif
+    QObject::connect(app.get(), &QCoreApplication::aboutToQuit, app.get(), []() {
+        qtEventLoopRunning().store(false, std::memory_order_release);
+    });
+    QMetaObject::invokeMethod(
+        app.get(),
+        []() {
+            qtEventLoopRunning().store(true, std::memory_order_release);
+        },
+        Qt::QueuedConnection);
+#ifdef __linux__
+    if (QClipboard *cb = QGuiApplication::clipboard()) {
+        QObject::connect(cb, &QClipboard::dataChanged, cb, []() {
+            linux_clipboard_notify_external();
+        });
+    }
+#endif
+    return app;
+#else
+    static int s_argc = 1;
+    static char s_arg0[] = "nectarlink";
+    static char *s_argv[] = { s_arg0, nullptr };
+    return std::make_unique<QGuiApplication>(s_argc, s_argv);
+#endif
+}
+
+#ifdef __linux__
+// The desktop's double-click time, read on the GUI thread when the tray is set
+// up and on each click, for the tray thread that tells one click from two (#914).
+static std::atomic<uint32_t> &linuxTrayDoubleClickMs()
+{
+    static std::atomic<uint32_t> ms { 400 };
+    return ms;
+}
+
+void readLinuxDoubleClickTime()
+{
+    const int ms = QGuiApplication::styleHints()->mouseDoubleClickInterval();
+    linuxTrayDoubleClickMs().store(ms > 0 ? static_cast<uint32_t>(ms) : 400u, std::memory_order_relaxed);
+}
+#endif
+
+void linux_tray_setup(
+    rust::Str icon_path,
+    rust::Str tooltip,
+    rust::Str open_label,
+    rust::Str now_playing_label,
+    rust::Str command_palette_label,
+    rust::Str shelf_label,
+    rust::Str take_photo_label,
+    rust::Str scan_document_label,
+    rust::Str find_phone_label,
+    rust::Str open_link_label,
+    rust::Str pause_notifications_label,
+    rust::Str show_island_label,
+    rust::Str quit_label)
+{
+#if defined(__linux__) || defined(__APPLE__)
+    const QString iconPath = QString::fromUtf8(icon_path.data(), static_cast<qsizetype>(icon_path.size()));
+    const QString tooltipStr = QString::fromUtf8(tooltip.data(), static_cast<qsizetype>(tooltip.size()));
+    const QString openStr = QString::fromUtf8(open_label.data(), static_cast<qsizetype>(open_label.size()));
+    const QString nowPlayingStr = QString::fromUtf8(now_playing_label.data(), static_cast<qsizetype>(now_playing_label.size()));
+    const QString paletteStr = QString::fromUtf8(command_palette_label.data(), static_cast<qsizetype>(command_palette_label.size()));
+    const QString shelfStr = QString::fromUtf8(shelf_label.data(), static_cast<qsizetype>(shelf_label.size()));
+    const QString photoStr = QString::fromUtf8(take_photo_label.data(), static_cast<qsizetype>(take_photo_label.size()));
+    const QString scanStr = QString::fromUtf8(scan_document_label.data(), static_cast<qsizetype>(scan_document_label.size()));
+    const QString findPhoneStr = QString::fromUtf8(find_phone_label.data(), static_cast<qsizetype>(find_phone_label.size()));
+    const QString openLinkStr = QString::fromUtf8(open_link_label.data(), static_cast<qsizetype>(open_link_label.size()));
+    const QString pauseStr = QString::fromUtf8(pause_notifications_label.data(), static_cast<qsizetype>(pause_notifications_label.size()));
+    const QString showIslandStr = QString::fromUtf8(show_island_label.data(), static_cast<qsizetype>(show_island_label.size()));
+    const QString quitStr = QString::fromUtf8(quit_label.data(), static_cast<qsizetype>(quit_label.size()));
+
+    runOnQtMainThread([=]() {
+        if (!qobject_cast<QApplication *>(QCoreApplication::instance()))
+            return;
+        auto &st = linuxTray();
+#ifdef __APPLE__
+        // The native item goes before the menu it shows.
+        if (st.nativeItem) {
+            nl_mac_status_item_destroy();
+            st.nativeItem = false;
+        }
+#endif
+        if (st.icon) {
+            st.icon->hide();
+            delete st.icon.data();
+        }
+        if (st.menu) {
+            delete st.menu.data();
+        }
+        {
+            std::lock_guard<std::mutex> lock(st.mutex);
+            st.actions.clear();
+        }
+
+        // Menu order matches win/tray.rs:
+        // Take Photo, Scan Document, Separator, Open, Now playing, Command Palette, Shelf, Find Phone, Open Link, Separator, Quit.
+        const bool enabled = st.phoneActionsEnabled;
+        auto *menu = new QMenu();
+        QAction *takePhoto = menu->addAction(photoStr);
+        takePhoto->setEnabled(enabled);
+        QObject::connect(takePhoto, &QAction::triggered, menu, []() { pushTrayAction("TAKE_PHOTO"); });
+
+        QAction *scanDoc = menu->addAction(scanStr);
+        scanDoc->setEnabled(enabled);
+        QObject::connect(scanDoc, &QAction::triggered, menu, []() { pushTrayAction("SCAN_DOCUMENT"); });
+
+        menu->addSeparator();
+        QObject::connect(menu->addAction(openStr), &QAction::triggered, menu, []() { pushTrayAction("OPEN"); });
+        if (!nowPlayingStr.isEmpty()) {
+            QObject::connect(menu->addAction(nowPlayingStr), &QAction::triggered, menu, []() { pushTrayAction("NOW_PLAYING"); });
+        }
+        QObject::connect(menu->addAction(paletteStr), &QAction::triggered, menu, []() { pushTrayAction("COMMAND_PALETTE"); });
+        QObject::connect(menu->addAction(shelfStr), &QAction::triggered, menu, []() { pushTrayAction("SHELF"); });
+
+        QAction *showIsland = menu->addAction(showIslandStr);
+        showIsland->setVisible(st.islandHidden);
+        QObject::connect(showIsland, &QAction::triggered, menu, []() { pushTrayAction("SHOW_ISLAND"); });
+
+        QAction *findPhone = menu->addAction(findPhoneStr);
+        findPhone->setEnabled(enabled);
+        QObject::connect(findPhone, &QAction::triggered, menu, []() { pushTrayAction("FIND_PHONE"); });
+
+        QAction *openLink = menu->addAction(openLinkStr);
+        openLink->setEnabled(enabled);
+        QObject::connect(openLink, &QAction::triggered, menu, []() { pushTrayAction("OPEN_LINK"); });
+
+        QAction *pause = menu->addAction(pauseStr);
+        QObject::connect(pause, &QAction::triggered, menu, []() { pushTrayAction("PAUSE_NOTIFICATIONS"); });
+
+        menu->addSeparator();
+        QObject::connect(menu->addAction(quitStr), &QAction::triggered, menu, []() { pushTrayAction("QUIT"); });
+
+        st.menu = menu;
+        st.takePhotoAction = takePhoto;
+        st.scanDocumentAction = scanDoc;
+        st.findPhoneAction = findPhone;
+        st.openLinkAction = openLink;
+        st.pauseAction = pause;
+        st.showIslandAction = showIsland;
+
+#ifdef __APPLE__
+        // The native menu bar item with this menu; Qt's tray icon only when it can't be made.
+        if (nl_mac_status_item_create(static_cast<void *>(menu->toNSMenu()))) {
+            st.nativeItem = true;
+            nl_mac_status_item_set_tooltip(tooltipStr.toUtf8().constData());
+            if (!iconPath.isEmpty())
+                nl_mac_status_item_set_icon(iconPath.toUtf8().constData(), false);
+            if (auto *app = QCoreApplication::instance())
+                app->installEventFilter(new MacDockReopenFilter(menu));
+            return;
+        }
+#endif
+
+#ifdef __linux__
+        readLinuxDoubleClickTime();
+#endif
+        auto *tray = new QSystemTrayIcon(QCoreApplication::instance());
+        QIcon icon = appIcon();
+        if (icon.isNull() && !iconPath.isEmpty())
+            icon = QIcon(iconPath);
+        tray->setIcon(icon);
+        tray->setToolTip(tooltipStr);
+        tray->setContextMenu(menu);
+        QObject::connect(tray, &QSystemTrayIcon::activated, tray, [](QSystemTrayIcon::ActivationReason reason) {
+#ifdef __linux__
+            // The tray thread decides what each click does (tray_clicks.rs).
+            readLinuxDoubleClickTime();
+            if (reason == QSystemTrayIcon::Trigger)
+                pushTrayAction("LEFT_CLICK");
+            else if (reason == QSystemTrayIcon::DoubleClick)
+                pushTrayAction("DOUBLE_CLICK");
+            else if (reason == QSystemTrayIcon::MiddleClick)
+                pushTrayAction("MIDDLE_CLICK");
+#else
+            if (reason == QSystemTrayIcon::Trigger || reason == QSystemTrayIcon::DoubleClick)
+                pushTrayAction("OPEN");
+#endif
+        });
+        tray->show();
+
+#ifdef __APPLE__
+        // Reopen the main window when the user clicks the Dock icon while hidden in the tray.
+        if (auto *app = QCoreApplication::instance()) {
+            app->installEventFilter(new MacDockReopenFilter(tray));
+        }
+#endif
+
+        st.icon = tray;
+    });
+#else
+    (void)icon_path;
+    (void)tooltip;
+    (void)open_label;
+    (void)now_playing_label;
+    (void)command_palette_label;
+    (void)shelf_label;
+    (void)take_photo_label;
+    (void)scan_document_label;
+    (void)find_phone_label;
+    (void)open_link_label;
+    (void)pause_notifications_label;
+    (void)show_island_label;
+    (void)quit_label;
+#endif
+}
+
+void linux_tray_set_pause_label(rust::Str label)
+{
+#if defined(__linux__) || defined(__APPLE__)
+    const QString text = QString::fromUtf8(label.data(), static_cast<qsizetype>(label.size()));
+    runOnQtMainThread([text]() {
+        if (auto *action = linuxTray().pauseAction.data())
+            action->setText(text);
+    });
+#else
+    (void)label;
+#endif
+}
+
+void linux_tray_set_tooltip(rust::Str tooltip)
+{
+#if defined(__linux__) || defined(__APPLE__)
+    const QString tooltipStr = QString::fromUtf8(tooltip.data(), static_cast<qsizetype>(tooltip.size()));
+    runOnQtMainThread([tooltipStr]() {
+#ifdef __APPLE__
+        if (linuxTray().nativeItem) {
+            nl_mac_status_item_set_tooltip(tooltipStr.toUtf8().constData());
+            return;
+        }
+#endif
+        if (auto *icon = linuxTray().icon.data())
+            icon->setToolTip(tooltipStr);
+    });
+#else
+    (void)tooltip;
+#endif
+}
+
+void linux_tray_set_one_colour(bool one_colour, rust::Str icon_name, rust::Str icon_path)
+{
+#if defined(__linux__)
+    const QString name = QString::fromUtf8(icon_name.data(), static_cast<qsizetype>(icon_name.size()));
+    const QString path = QString::fromUtf8(icon_path.data(), static_cast<qsizetype>(icon_path.size()));
+    runOnQtMainThread([one_colour, name, path]() {
+        auto *tray = linuxTray().icon.data();
+        if (!tray)
+            return;
+        // A theme icon goes to the panel by name, so a panel that recolors
+        // icons (KDE Plasma) matches it to its own colors (#555).
+        QIcon icon = one_colour ? QIcon::fromTheme(name) : QIcon();
+        if (icon.isNull())
+            icon = appIcon();
+        if (icon.isNull() && !path.isEmpty())
+            icon = QIcon(path);
+        tray->setIcon(icon);
+    });
+#elif defined(__APPLE__)
+    (void)icon_name;
+    const QString path = QString::fromUtf8(icon_path.data(), static_cast<qsizetype>(icon_path.size()));
+    runOnQtMainThread([one_colour, path]() {
+        if (linuxTray().nativeItem) {
+            // A template image when it's the one-colour glyph.
+            if (!path.isEmpty())
+                nl_mac_status_item_set_icon(path.toUtf8().constData(), one_colour);
+            return;
+        }
+        auto *tray = linuxTray().icon.data();
+        if (!tray)
+            return;
+        QIcon icon;
+        if (one_colour && !path.isEmpty()) {
+            // A black glyph at 2x, as a mask: the menu bar draws it white or
+            // black to match itself (a template image).
+            QPixmap glyph(path);
+            if (!glyph.isNull()) {
+                glyph.setDevicePixelRatio(2.0);
+                icon = QIcon(glyph);
+                icon.setIsMask(true);
+            }
+        }
+        if (icon.isNull())
+            icon = appIcon();
+        if (icon.isNull() && !path.isEmpty())
+            icon = QIcon(path);
+        tray->setIcon(icon);
+    });
+#else
+    (void)one_colour;
+    (void)icon_name;
+    (void)icon_path;
+#endif
+}
+
+void linux_tray_set_find_phone_enabled(bool enabled)
+{
+#if defined(__linux__) || defined(__APPLE__)
+    runOnQtMainThread([enabled]() {
+        auto &st = linuxTray();
+        st.phoneActionsEnabled = enabled;
+        if (auto *act = st.takePhotoAction.data())
+            act->setEnabled(enabled);
+        if (auto *act = st.scanDocumentAction.data())
+            act->setEnabled(enabled);
+        if (auto *act = st.findPhoneAction.data())
+            act->setEnabled(enabled);
+        if (auto *act = st.openLinkAction.data())
+            act->setEnabled(enabled);
+    });
+#else
+    (void)enabled;
+#endif
+}
+
+void linux_tray_set_island_hidden(bool hidden)
+{
+#if defined(__linux__) || defined(__APPLE__)
+    runOnQtMainThread([hidden]() {
+        auto &st = linuxTray();
+        st.islandHidden = hidden;
+        if (auto *act = st.showIslandAction.data())
+            act->setVisible(hidden);
+    });
+#else
+    (void)hidden;
+#endif
+}
+
+void linux_tray_teardown()
+{
+#if defined(__linux__) || defined(__APPLE__)
+    auto &st = linuxTray();
+    st.cv.notify_all();
+    runOnQtMainThread([]() {
+        auto &s = linuxTray();
+#ifdef __APPLE__
+        // Before the menu it shows.
+        if (s.nativeItem) {
+            nl_mac_status_item_destroy();
+            s.nativeItem = false;
+        }
+#endif
+        if (s.icon) {
+            s.icon->hide();
+            delete s.icon.data();
+        }
+        if (s.menu) {
+            delete s.menu.data();
+        }
+        s.takePhotoAction = nullptr;
+        s.scanDocumentAction = nullptr;
+        s.findPhoneAction = nullptr;
+        s.openLinkAction = nullptr;
+        s.pauseAction = nullptr;
+        s.showIslandAction = nullptr;
+    });
+#endif
+}
+
+rust::String linux_tray_wait_action(uint32_t timeout_ms)
+{
+#if defined(__linux__) || defined(__APPLE__)
+    auto &st = linuxTray();
+    std::unique_lock<std::mutex> lock(st.mutex);
+    if (st.actions.empty() && timeout_ms > 0) {
+        st.cv.wait_for(lock, std::chrono::milliseconds(timeout_ms));
+    }
+    if (!st.actions.empty()) {
+        std::string next = std::move(st.actions.front());
+        st.actions.pop_front();
+        return rust::String(next);
+    }
+#else
+    (void)timeout_ms;
+#endif
+    return rust::String();
+}
+
+uint32_t linux_tray_double_click_ms()
+{
+#ifdef __linux__
+    return linuxTrayDoubleClickMs().load(std::memory_order_relaxed);
+#else
+    return 400;
+#endif
+}
+
+bool linux_tray_is_available()
+{
+#if defined(__linux__) || defined(__APPLE__)
+    bool available = false;
+    if (runOnQtMainThreadSync([&available]() {
+            available = QSystemTrayIcon::isSystemTrayAvailable();
+        })) {
+        return available;
+    }
+#endif
+    return false;
+}
+
+rust::Vec<int32_t> linux_tray_anchor()
+{
+    rust::Vec<int32_t> out;
+#ifdef __linux__
+    int32_t vals[12] = {};
+    bool ok = false;
+    if (runOnQtMainThreadSync([&]() {
+            QRect geom;
+            if (auto *icon = linuxTray().icon.data()) {
+                geom = icon->geometry();
+            }
+            if (geom.width() <= 0 || geom.height() <= 0) {
+                const QPoint pos = QCursor::pos();
+                if (QGuiApplication::screenAt(pos)) {
+                    geom = QRect(pos.x() - 12, pos.y() - 12, 24, 24);
+                }
+            }
+            if (geom.width() > 0 && geom.height() > 0) {
+                QScreen *screen = QGuiApplication::screenAt(geom.center());
+                if (!screen)
+                    screen = QGuiApplication::primaryScreen();
+                if (!screen)
+                    return;
+                const QRect mon = screen->geometry();
+                const QRect work = screen->availableGeometry();
+                if (mon.width() <= 0 || mon.height() <= 0 || work.width() <= 0 || work.height() <= 0)
+                    return;
+                vals[0] = geom.x();
+                vals[1] = geom.y();
+                vals[2] = geom.width();
+                vals[3] = geom.height();
+                vals[4] = mon.x();
+                vals[5] = mon.y();
+                vals[6] = mon.width();
+                vals[7] = mon.height();
+                vals[8] = work.x();
+                vals[9] = work.y();
+                vals[10] = work.width();
+                vals[11] = work.height();
+                ok = true;
+            }
+        })
+        && ok) {
+        out.reserve(12);
+        for (int32_t v : vals)
+            out.push_back(v);
+    }
+#endif
+    return out;
+}
