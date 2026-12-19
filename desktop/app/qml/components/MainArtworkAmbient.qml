@@ -8,7 +8,7 @@ import app.nectarlink
 // cards and text stay crisp over it.
 Item {
     id: artworkAmbient
-    required property Window window
+    required property NativeWindow window
 
     anchors.fill: parent
     opacity: Theme.ambientBlurActive ? 1.0 : 0.0

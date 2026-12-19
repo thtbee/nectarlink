@@ -6,7 +6,7 @@ import app.nectarlink
 // The main window's title bar: back to Home, the page's title and the
 // screen sharing pill. Its action buttons are placed with it in MainWindow.
 Item {
-    required property Window window
+    required property NativeWindow window
     required property Item topBarActions
 
     height: Theme.topBarHeight
