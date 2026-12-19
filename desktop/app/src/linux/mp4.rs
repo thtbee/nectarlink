@@ -67,6 +67,18 @@ fn civil_from_days(days_since_epoch: i64) -> (i32, u32, u32) {
     (year as i32, m, d)
 }
 
+// The children are named by path: macOS includes this file with
+// `#[path = "../linux/mp4.rs"]` (`mac/mod.rs`), which would otherwise look
+// for them next to it instead of in `mp4/`.
+#[path = "mp4/aac.rs"]
+mod aac;
+#[path = "mp4/annexb.rs"]
+mod annexb;
+#[path = "mp4/boxes.rs"]
+mod boxes;
+#[path = "mp4/recorder.rs"]
+mod recorder;
+
 /// Splits an Annex-B byte stream into individual NAL payloads (without start codes).
 pub fn split_annexb(data: &[u8]) -> Vec<&[u8]> {
     let mut starts = Vec::new();
