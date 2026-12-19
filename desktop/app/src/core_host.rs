@@ -16,6 +16,7 @@ use std::{
 };
 
 use nectarlink_core::{DeviceInfo, DeviceKind, LinkState, Node, NodeConfig, Platform};
+use nectarlink_protocol::capabilities as cap;
 use tokio::{
     runtime::Runtime,
     sync::{Notify, broadcast::error::RecvError},
@@ -210,9 +211,9 @@ const _: () =
 /// mirroring stay omitted on macOS.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn append_macos_input_capabilities(caps: &mut Vec<String>, remote_input_enabled: bool) {
-    caps.push(nectarlink_core::MIRROR_POINTER.into());
+    caps.push(cap::MIRROR_POINTER.into());
     if remote_input_enabled {
-        caps.push(nectarlink_core::INPUT_INJECT.into());
+        caps.push(cap::INPUT_INJECT.into());
     }
 }
 
@@ -221,95 +222,95 @@ fn append_macos_input_capabilities(caps: &mut Vec<String>, remote_input_enabled:
 /// least one paired device (or actively sharing).
 pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
     let mut caps = vec![
-        "pc.power".into(),
+        cap::PC_POWER.into(),
         // Another PC's clipboard lands here (#432); phones already send theirs.
-        "clip.write".into(),
-        nectarlink_core::PHOTOS_SHOW.into(),
-        nectarlink_core::CAMERA_CONTINUITY.into(),
-        nectarlink_core::CALLS_SHOW.into(),
-        nectarlink_core::CALLS_SILENCED.into(),
-        nectarlink_core::CONTACTS_SHOW.into(),
-        nectarlink_core::SMS_SHOW.into(),
+        cap::CLIP_WRITE.into(),
+        cap::PHOTOS_SHOW.into(),
+        cap::CAMERA_CONTINUITY.into(),
+        cap::CALL_SHOW.into(),
+        cap::CALL_SILENCED.into(),
+        cap::CONTACTS_SHOW.into(),
+        cap::SMS_SHOW.into(),
         // Keeps a backup of a phone's texts and calls, once both allow it (#755).
-        nectarlink_core::backup::SHOW.into(),
-        nectarlink_core::TOGGLES_SHOW.into(),
-        nectarlink_core::MIRROR_VIEW.into(),
-        nectarlink_core::MIRROR_APP_PROFILES.into(),
-        nectarlink_core::MIRROR_LISTEN.into(),
+        cap::BACKUP_SHOW.into(),
+        cap::TOGGLES_SHOW.into(),
+        cap::MIRROR_VIEW.into(),
+        cap::MIRROR_APP_PROFILES.into(),
+        cap::MIRROR_LISTEN.into(),
         // The phone's sound may come as Opus, about a tenth of PCM's data (#1043);
         // the core's decoder is built in (PLAYS_OPUS, checked above).
-        nectarlink_core::MIRROR_AUDIO_OPUS.into(),
-        nectarlink_core::MIRROR_LISTEN_ASK.into(),
-        nectarlink_core::MIRROR_VOLUME.into(),
-        nectarlink_core::MIC_LISTEN.into(),
-        nectarlink_core::RECORDER.into(),
+        cap::MIRROR_AUDIO_OPUS.into(),
+        cap::MIRROR_LISTEN_ASK.into(),
+        cap::MIRROR_VOLUME.into(),
+        cap::MIC_LISTEN.into(),
+        cap::RECORDER.into(),
     ];
     // Screens off, the rest left running: only where that doesn't also sleep the PC.
     if crate::platform::shell::can_screen_off() {
-        caps.push(nectarlink_core::PC_SCREEN_OFF.into());
+        caps.push(cap::PC_POWER_SCREEN_OFF.into());
     }
     #[cfg(target_os = "macos")]
     {
-        caps.push(nectarlink_core::PC_AUDIO.into());
-        caps.push(nectarlink_core::STORAGE_MOUNT.into());
-        caps.push(nectarlink_core::STORAGE_READ.into());
-        caps.push(nectarlink_core::STORAGE_WRITE.into());
+        caps.push(cap::PC_AUDIO.into());
+        caps.push(cap::STORAGE_MOUNT.into());
+        caps.push(cap::STORAGE_READ.into());
+        caps.push(cap::STORAGE_WRITE.into());
         // Its beacon is a rotating service UUID (#862).
-        caps.push(nectarlink_core::proximity::BEACON_UUID_CAP.into());
+        caps.push(cap::BEACON_UUID.into());
     }
     #[cfg(any(windows, target_os = "linux"))]
     {
-        caps.push(nectarlink_core::PC_WAKE.into());
-        caps.push("media.control".into());
-        caps.push(nectarlink_core::STORAGE_MOUNT.into());
-        caps.push(nectarlink_core::STORAGE_READ.into());
-        caps.push(nectarlink_core::STORAGE_WRITE.into());
-        caps.push(nectarlink_core::DECK_ACTIONS.into());
-        caps.push(nectarlink_core::PC_AUDIO.into());
+        caps.push(cap::PC_WAKE.into());
+        caps.push(cap::MEDIA_CONTROL.into());
+        caps.push(cap::STORAGE_MOUNT.into());
+        caps.push(cap::STORAGE_READ.into());
+        caps.push(cap::STORAGE_WRITE.into());
+        caps.push(cap::DECK_ACTIONS.into());
+        caps.push(cap::PC_AUDIO.into());
         // Wi-Fi and Bluetooth for phones, where there are any (#636).
         if crate::platform::radios::available() {
-            caps.push(nectarlink_core::PC_RADIOS.into());
+            caps.push(cap::PC_RADIOS.into());
         }
         // Another PC's mouse, over the edge of its screen (D432).
-        caps.push(nectarlink_core::MIRROR_POINTER.into());
-        caps.push(nectarlink_core::PC_SHUTDOWN.into());
+        caps.push(cap::MIRROR_POINTER.into());
+        caps.push(cap::PC_POWER_SHUTDOWN.into());
         // Restarts the way it shuts down: `shutdown /r`, or `systemctl reboot`.
-        caps.push(nectarlink_core::PC_RESTART.into());
+        caps.push(cap::PC_POWER_RESTART.into());
         // Only while hibernation is on: Windows can turn it off (#355).
         if crate::platform::shell::can_hibernate() {
-            caps.push(nectarlink_core::PC_HIBERNATE.into());
+            caps.push(cap::PC_POWER_HIBERNATE.into());
         }
         #[cfg(windows)]
         {
-            caps.push(nectarlink_core::WEBCAM_VIRTUAL.into());
-            caps.push(nectarlink_core::WEBCAM_SCREEN.into());
+            caps.push(cap::CAMERA_VIRTUAL.into());
+            caps.push(cap::CAMERA_SCREEN.into());
             if crate::webcam::supports_hevc() {
-                caps.push(nectarlink_core::WEBCAM_HEVC.into());
-                caps.push(nectarlink_core::MIRROR_HEVC.into());
+                caps.push(cap::CAMERA_VIRTUAL_HEVC.into());
+                caps.push(cap::MIRROR_DECODE_HEVC.into());
             }
-            caps.push(nectarlink_core::MEDIA_STREAM.into());
+            caps.push(cap::MEDIA_STREAM.into());
         }
         #[cfg(target_os = "linux")]
         {
             // As far as known without opening the GPU here (#1179):
             // `video_probe` adds it once a probe process has answered.
             if crate::platform::video_probe::hevc_decode() {
-                caps.push(nectarlink_core::MIRROR_HEVC.into());
+                caps.push(cap::MIRROR_DECODE_HEVC.into());
             }
             if crate::platform::vcam::dll_path().is_some() || crate::platform::vcam::is_registered() {
-                caps.push(nectarlink_core::WEBCAM_VIRTUAL.into());
-                caps.push(nectarlink_core::WEBCAM_SCREEN.into());
+                caps.push(cap::CAMERA_VIRTUAL.into());
+                caps.push(cap::CAMERA_SCREEN.into());
             }
             if crate::platform::window_capture::is_available() && crate::pc_mirror::is_capture_available() {
-                caps.push(nectarlink_core::MEDIA_STREAM.into());
+                caps.push(cap::MEDIA_STREAM.into());
             }
         }
     }
     #[cfg(target_os = "macos")]
     {
         if crate::platform::vcam::is_available() {
-            caps.push(nectarlink_core::WEBCAM_VIRTUAL.into());
-            caps.push(nectarlink_core::WEBCAM_SCREEN.into());
+            caps.push(cap::CAMERA_VIRTUAL.into());
+            caps.push(cap::CAMERA_SCREEN.into());
         }
     }
     #[cfg(any(windows, target_os = "linux"))]
@@ -337,26 +338,26 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
     append_macos_input_capabilities(&mut caps, remote_input_enabled);
     #[cfg(any(windows, target_os = "linux"))]
     if pc_mirror_enabled && crate::pc_mirror::is_capture_available() {
-        caps.push(nectarlink_core::MIRROR_CAPTURE.into());
+        caps.push(cap::MIRROR_CAPTURE.into());
         // A phone viewing this PC may have its sound too (Sound on phone).
-        caps.push(nectarlink_core::MIRROR_CAPTURE_SOUND.into());
+        caps.push(cap::MIRROR_CAPTURE_SOUND.into());
         // A phone viewing this PC picks which screen (#442).
         #[cfg(windows)]
         {
-            caps.push(nectarlink_core::MIRROR_DISPLAYS.into());
-            caps.push(nectarlink_core::MIRROR_WINDOWS.into());
+            caps.push(cap::MIRROR_DISPLAYS.into());
+            caps.push(cap::MIRROR_WINDOWS.into());
         }
         // On Wayland, the monitors picked in the portal for this sharing (#885).
         #[cfg(target_os = "linux")]
         if crate::pc_mirror::wayland_session() {
-            caps.push(nectarlink_core::MIRROR_DISPLAYS.into());
+            caps.push(cap::MIRROR_DISPLAYS.into());
         }
     }
     // A phone may view this PC's webcam. Offered whether or not a phone may
     // yet: it asks, and this PC asks its user (`pc_camera`).
     #[cfg(any(windows, target_os = "linux"))]
     if crate::pc_mirror::is_camera_available() {
-        caps.push(nectarlink_core::MIRROR_CAMERA.into());
+        caps.push(cap::MIRROR_CAMERA.into());
     }
     #[cfg(windows)]
     let input_available = true;
@@ -364,33 +365,33 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
     let input_available = crate::platform::input::is_available();
     #[cfg(any(windows, target_os = "linux"))]
     if remote_input_enabled && input_available {
-        caps.push(nectarlink_core::MIRROR_INPUT.into());
-        caps.push(nectarlink_core::INPUT_INJECT.into());
+        caps.push(cap::MIRROR_INPUT.into());
+        caps.push(cap::INPUT_INJECT.into());
         if crate::gamepad::is_supported() {
-            caps.push(nectarlink_core::INPUT_GAMEPAD.into());
+            caps.push(cap::INPUT_GAMEPAD.into());
         }
-        caps.push(nectarlink_core::INPUT_GESTURES.into());
+        caps.push(cap::INPUT_GESTURES.into());
         if crate::magnifier::is_available() {
-            caps.push(nectarlink_core::INPUT_MAGNIFIER.into());
+            caps.push(cap::INPUT_MAGNIFIER.into());
         }
         // The phone's stylus as a pen tablet, while it views this PC's screen.
         if crate::pen_player::is_available() {
-            caps.push(nectarlink_core::MIRROR_PEN.into());
+            caps.push(cap::MIRROR_PEN.into());
         }
     }
     if crate::platform::vcam::is_registered() {
-        caps.push(nectarlink_core::WEBCAM_ADDON_VCAM.into());
+        caps.push(cap::ADDON_VCAM.into());
     }
     // Unlock with phone: only once the credential provider is in place.
     #[cfg(windows)]
     if crate::platform::unlock::is_registered() {
-        caps.push(nectarlink_core::unlock::PC.into());
-        caps.push(nectarlink_core::unlock::FROM_PHONE.into());
+        caps.push(cap::UNLOCK_PC.into());
+        caps.push(cap::UNLOCK_PC_FROM_PHONE.into());
         crate::platform::unlock::serve();
     }
     #[cfg(target_os = "linux")]
     if crate::platform::phone_unlock::available() {
-        caps.push(nectarlink_protocol::messages::linux_unlock::CAP_PC.into());
+        caps.push(cap::UNLOCK_LINUX_PC.into());
     }
     caps
 }
