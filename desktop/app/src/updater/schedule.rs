@@ -1,0 +1,220 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use super::*;
+
+/// Checks soon (at most every [`MIN_BETWEEN`]), not waiting for the next turn.
+pub fn check_soon() {
+    let (soon, wake) = &SOON;
+    *soon.lock().unwrap_or_else(|e| e.into_inner()) = true;
+    wake.notify_all();
+}
+
+/// Waits up to `limit`; true when [`check_soon`] asked meanwhile.
+fn wait_for_soon(limit: Duration) -> bool {
+    let (soon, wake) = &SOON;
+    let guard = soon.lock().unwrap_or_else(|e| e.into_inner());
+    let (mut guard, _) =
+        wake.wait_timeout_while(guard, limit, |asked| !*asked).unwrap_or_else(|e| e.into_inner());
+    std::mem::take(&mut *guard)
+}
+
+/// How long until the next check: by channel, and twice as long on battery.
+fn check_every() -> Duration {
+    check_every_for(channel(), crate::platform::on_battery())
+}
+
+pub(super) fn check_every_for(channel: Channel, on_battery: bool) -> Duration {
+    let every = match channel {
+        Channel::Nightly => NIGHTLY_EVERY,
+        Channel::Stable => STABLE_EVERY,
+    };
+    if on_battery { every * 2 } else { every }
+}
+
+/// Checks soon after startup, then on the channel's schedule ([`check_every`])
+/// or sooner when asked ([`check_soon`]), while automatic checks are on.
+/// Whether this copy updates itself is found on that thread, never the caller's.
+pub fn start() {
+    let spawned = std::thread::Builder::new().name("updates".into()).spawn(|| {
+        if !can_update() {
+            // No update checks here, but the daily count and a report that
+            // couldn't be sent still go.
+            std::thread::sleep(FIRST_CHECK);
+            loop {
+                crate::bridge::report::follow_up();
+                std::thread::sleep(Duration::from_secs(6 * 3600));
+            }
+        }
+        std::thread::sleep(FIRST_CHECK);
+        loop {
+            let checked = Instant::now();
+            if AUTO.load(Ordering::Relaxed) {
+                check_now(false);
+            }
+            crate::bridge::report::follow_up();
+            // While an update waits to install itself, look for a quiet moment.
+            let next_check = checked + check_every();
+            while let Some(left) = next_check.checked_duration_since(Instant::now()) {
+                if AUTO.load(Ordering::Relaxed)
+                    && AUTO_INSTALL.load(Ordering::Relaxed)
+                    && available().is_some()
+                    && quiet()
+                    && task_may_install()
+                    && task_registered()
+                {
+                    tracing::info!("installing the update at a quiet moment");
+                    if let Some((started, update)) = prepare_install() {
+                        match stage(&update, |_, _| {}) {
+                            Err(e) => {
+                                tracing::info!(error = %e, "the automatic update couldn't be downloaded yet")
+                            }
+                            Ok(_)
+                                if eligible(started, *revision(), channel(), &update)
+                                    && AUTO.load(Ordering::Relaxed)
+                                    && AUTO_INSTALL.load(Ordering::Relaxed) =>
+                            {
+                                if let Err(e) = install_with_task(false) {
+                                    tracing::warn!(error = e, "the automatic update didn't start");
+                                }
+                            }
+                            Ok(_) => {}
+                        }
+                    }
+                }
+                if wait_for_soon(left.min(LOOK_FOR_QUIET)) {
+                    // Asked early: check now, or once the minimum gap is over.
+                    if let Some(wait) = (checked + MIN_BETWEEN).checked_duration_since(Instant::now()) {
+                        std::thread::sleep(wait);
+                    }
+                    break;
+                }
+            }
+        }
+    });
+    if let Err(e) = spawned {
+        tracing::warn!(error = %e, "won't check for updates");
+    }
+}
+
+/// Checks now (blocking). `told`: the user asked, so say "up to date" too.
+/// Returns what to tell the user.
+pub fn check_now(told: bool) -> Option<String> {
+    if CHECKING.swap(true, Ordering::AcqRel) {
+        return None;
+    }
+    let started = *revision();
+    let result = latest();
+    let current = revision();
+    CHECKING.store(false, Ordering::Release);
+    if *current != started || matches!(&result, Ok(Some(u)) if !eligible(started, *current, channel(), u)) {
+        return None;
+    }
+    match result {
+        Ok(Some(update)) => {
+            mark_checked();
+            let new = found().as_ref() != Some(&update);
+            *found() = Some(update.clone());
+            core_host::host().hub.update(|_| Changes::UPDATE);
+            if new {
+                announce(&update);
+            }
+            Some(tr!("Updater", "NectarLink %1 is available.", update.title()))
+        }
+        Ok(None) => {
+            mark_checked();
+            // Nothing newer on this channel now (it may have just changed):
+            // what was found before isn't for this install anymore.
+            if found().take().is_some() {
+                toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
+                core_host::host().hub.update(|_| Changes::UPDATE);
+            }
+            told.then(|| tr!("Updater", "NectarLink is up to date."))
+        }
+        Err(e) => {
+            tracing::info!(error = %e, "couldn't check for updates");
+            told.then(|| tr!("Updater", "Couldn't check for updates. Check your internet connection."))
+        }
+    }
+}
+
+/// When the update feed last answered, in Unix seconds; 0 if it never has.
+pub fn last_checked() -> u64 {
+    let known = LAST_CHECKED.load(Ordering::Relaxed);
+    if known != 0 {
+        return known;
+    }
+    let saved = std::fs::read_to_string(core_host::host().data_dir.join(LAST_CHECKED_FILE))
+        .ok()
+        .and_then(|text| text.trim().parse().ok())
+        .unwrap_or(0);
+    LAST_CHECKED.store(saved, Ordering::Relaxed);
+    saved
+}
+
+pub(super) fn mark_checked() {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    LAST_CHECKED.store(now, Ordering::Relaxed);
+    if let Err(e) = std::fs::write(core_host::host().data_dir.join(LAST_CHECKED_FILE), now.to_string()) {
+        tracing::debug!(error = %e, "couldn't keep the update check's time");
+    }
+    core_host::host().hub.update(|_| Changes::UPDATE);
+}
+
+fn announce(update: &Update) {
+    toast::show(toast::Toast {
+        device: TOAST_GROUP.into(),
+        key: AVAILABLE_TOAST_KEY.into(),
+        title: tr!("Updater", "NectarLink %1 is available", update.title()),
+        body: tr!("Updater", "Update now, or later from Settings."),
+        attribution: "NectarLink".into(),
+        icon: None,
+        image: None,
+        actions: vec![(ACTION_UPDATE.into(), tr!("Updater", "Update"))],
+        reply: None,
+        silent: true,
+        progress: None,
+        call: false,
+        persistent: false,
+    });
+}
+
+/// Nobody has used the PC for a while, and nothing is going on that an update
+/// would cut off: mirroring, an app window, a transfer, a call, screen sharing
+/// or the webcam.
+pub(super) fn quiet() -> bool {
+    if crate::platform::input::is_user_active_within_ms(QUIET_FOR.as_millis() as u32) {
+        return false;
+    }
+    let mirroring = crate::mirror::windows().iter().any(|(_, shown)| {
+        matches!(shown.phase, crate::mirror::Phase::Asking | crate::mirror::Phase::Showing)
+    });
+    let transferring = core_host::host().hub.read(|s| {
+        s.transfers.iter().any(|t| {
+            matches!(
+                t.transfer.state,
+                nectarlink_core::TransferState::Running | nectarlink_core::TransferState::Waiting
+            )
+        })
+    });
+    let calling = crate::calls::active_or_ringing(None).is_some();
+    let webcam = !matches!(crate::webcam::phase(), crate::webcam::Phase::Idle);
+    !(mirroring || transferring || calling || webcam || crate::pc_mirror::is_active())
+}
+
+/// Whether the installer registered [`TASK`] on this PC.
+#[cfg(windows)]
+pub(super) fn task_registered() -> bool {
+    let Some(windows) = crate::platform::admin_folder::windows_dir() else { return false };
+    std::process::Command::new(windows.join(r"System32\schtasks.exe"))
+        .args(["/Query", "/TN", TASK])
+        .creation_flags(CREATE_NO_WINDOW)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
+#[cfg(not(windows))]
+pub(super) fn task_registered() -> bool {
+    false
+}

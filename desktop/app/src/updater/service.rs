@@ -1,0 +1,353 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use super::*;
+
+/// Starts [`TASK`], and quits so the installer can replace this copy; a
+/// hidden relauncher opens the new version afterwards. `shown`: open its
+/// window again (the user asked for the update) rather than start in the tray.
+#[cfg(windows)]
+pub(super) fn install_with_task(shown: bool) -> Result<(), String> {
+    let windows = crate::platform::admin_folder::windows_dir().ok_or("Windows didn't say where it is")?;
+    let update = available().ok_or("no update")?;
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    spawn_relauncher(&exe, env!("CARGO_PKG_VERSION"), shown)?;
+    let mut cmd = std::process::Command::new(windows.join(r"System32\schtasks.exe"));
+    cmd.args(["/Run", "/TN", TASK]).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+    cmd.creation_flags(CREATE_NO_WINDOW);
+    let started = cmd.status().map_err(|e| e.to_string())?;
+    if !started.success() {
+        return Err(format!("schtasks /Run: {started}"));
+    }
+    tracing::info!(version = update.version, "updating; quitting for the installer");
+    crate::bridge::app::request_quit();
+    Ok(())
+}
+
+// Only Windows and Linux relaunch after an update; the Mac app doesn't update itself yet.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub(super) fn relaunch_version_allowed(version: &str) -> bool {
+    version.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+'))
+}
+
+#[cfg(not(windows))]
+pub(super) fn install_with_task(_shown: bool) -> Result<(), String> {
+    Err(format!("{TASK} requires Windows"))
+}
+
+/// A hidden PowerShell that waits (up to ten minutes) until something other
+/// than `version`, the one running now, is installed and the installer has
+/// finished, then opens the app again. Not a particular new version: the task
+/// installs the latest, which can be newer than the one this copy knew about.
+#[cfg(windows)]
+pub(super) fn spawn_relauncher(exe: &Path, version: &str, shown: bool) -> Result<(), String> {
+    // Both come from this program (its own path, and a version the release
+    // check already parsed); checked again so they can't break out of the
+    // script's quotes.
+    let exe =
+        exe.to_str().filter(|e| !e.contains('\'') && !e.contains('\n')).ok_or("unusual install path")?;
+    if !relaunch_version_allowed(version) {
+        return Err("unusual version".into());
+    }
+    let arguments = if shown { UPDATED_ARG.to_owned() } else { format!("--minimized {UPDATED_ARG}") };
+    let script = relauncher_script(exe, version, &arguments);
+    hidden_powershell(&script).spawn().map(|_| ()).map_err(|e| format!("relauncher: {e}"))
+}
+
+/// PowerShell running `script` with no window, and still running after this app
+/// quits. Not `DETACHED_PROCESS`: without a console PowerShell exits at once,
+/// reporting success, and never runs the script.
+#[cfg(windows)]
+pub(super) fn hidden_powershell(script: &str) -> std::process::Command {
+    let encoded: Vec<u8> = script.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    // From the Windows folder, never whatever comes first on PATH: the update task runs as SYSTEM.
+    let exe = crate::platform::admin_folder::windows_dir()
+        .map(|windows| windows.join(r"System32\WindowsPowerShell\v1.0\powershell.exe"))
+        .unwrap_or_else(|| "powershell.exe".into());
+    let mut cmd = std::process::Command::new(exe);
+    cmd.args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand"])
+        .arg(data_encoding::BASE64.encode(&encoded))
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    cmd.creation_flags(CREATE_NO_WINDOW);
+    cmd
+}
+
+#[cfg(not(windows))]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub(super) fn spawn_relauncher(exe: &Path, version: &str, shown: bool) -> Result<(), String> {
+    let exe =
+        exe.to_str().filter(|e| !e.contains('\'') && !e.contains('\n')).ok_or("unusual install path")?;
+    if !relaunch_version_allowed(version) {
+        return Err("unusual version".into());
+    }
+    let mut cmd = std::process::Command::new("sh");
+    cmd.arg("-c").arg("sleep 2 && exec \"$@\"").arg("sh").arg(exe);
+    if !shown {
+        cmd.arg("--minimized");
+    }
+    cmd.arg(UPDATED_ARG);
+    cmd.stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("relauncher: {e}"))
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(super) fn relauncher_script(exe: &str, version: &str, arguments: &str) -> String {
+    let start = if arguments.is_empty() {
+        format!("Start-Process -FilePath '{exe}'")
+    } else {
+        format!("Start-Process -FilePath '{exe}' -ArgumentList '{arguments}'")
+    };
+    format!(
+        "$key = 'HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Nectarlink'\n\
+         $log = Join-Path (Split-Path -Parent '{exe}') 'update.log'\n\
+         $since = Get-Date\n\
+         $deadline = $since.AddMinutes(10)\n\
+         Start-Sleep -Seconds 3\n\
+         while ((Get-Date) -lt $deadline) {{\n\
+           $installed = (Get-ItemProperty -Path $key -Name DisplayVersion -ErrorAction SilentlyContinue).DisplayVersion\n\
+           $running = Get-Process -ErrorAction SilentlyContinue | Where-Object {{ $_.Name -like 'Nectarlink-*-setup' }}\n\
+           if ($installed -and $installed -ne '{version}' -and -not $running) {{ break }}\n\
+           $logged = Get-Item -LiteralPath $log -ErrorAction SilentlyContinue\n\
+           if ($logged -and $logged.LastWriteTime -gt $since -and -not $running) {{\n\
+             $last = Get-Content -LiteralPath $log -Tail 1 -ErrorAction SilentlyContinue\n\
+             if ($last -and $last -notmatch 'installing') {{ break }}\n\
+           }}\n\
+           Start-Sleep -Seconds 2\n\
+         }}\n\
+         {start}\n"
+    )
+}
+
+/// The task's job (as SYSTEM, from [`SERVICE_ARG`]): installs the latest
+/// release if it's newer than this copy. Writes what it did to `update.log`
+/// beside the program, where only administrators can write.
+pub fn run_service() -> ExitCode {
+    let log_path =
+        std::env::current_exe().ok().and_then(|exe| exe.parent().map(|dir| dir.join("update.log")));
+    let log = |message: &str| {
+        // log-ok: the update service's own fixed lines, also written to update.log.
+        tracing::info!("{message}");
+        if let Some(path) = &log_path {
+            let line = format!("{} {message}\n", unix_seconds_now());
+            let _ = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .and_then(|mut f| std::io::Write::write_all(&mut f, line.as_bytes()));
+        }
+    };
+    if let Some(why) = machine_auto().refusal() {
+        log(why);
+        return ExitCode::SUCCESS;
+    }
+    if let Some(channel) = read_service_channel() {
+        *CHANNEL.lock().unwrap_or_else(|e| e.into_inner()) = Some(channel);
+    }
+    install_latest(&log, false)
+}
+
+/// After the administrator prompt, when there's no update task (Windows):
+/// does what the task does, on the channel the user follows, and opens the
+/// new version once it's installed. The app only asks; this copy of
+/// NectarLink, installed where only administrators can write, finds the
+/// release, and checks and runs a copy that only administrators can change.
+pub fn run_elevated(channel: Option<&str>) -> ExitCode {
+    if let Some(channel) = channel.and_then(Channel::parse) {
+        *CHANNEL.lock().unwrap_or_else(|e| e.into_inner()) = Some(channel);
+    }
+    let log = |message: &str| tracing::info!(step = %message, "update");
+    install_latest(&log, true)
+}
+
+/// Where the update service or the elevated update stopped, as its exit
+/// code: the app reads it after the administrator prompt, and Task Scheduler
+/// shows it as the task's last result.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum ServiceExit {
+    /// The feed couldn't be read.
+    Check = 2,
+    /// The update found isn't one the service installs ([`service_accepts`]).
+    Refused = 3,
+    /// No folder only administrators can change for the download.
+    NoFolder = 4,
+    /// The installer couldn't be copied or downloaded, or didn't match.
+    Download = 5,
+    /// The installer didn't start.
+    Start = 6,
+}
+
+impl ServiceExit {
+    const ALL: [ServiceExit; 5] = [
+        ServiceExit::Check,
+        ServiceExit::Refused,
+        ServiceExit::NoFolder,
+        ServiceExit::Download,
+        ServiceExit::Start,
+    ];
+
+    pub(super) fn code(self) -> ExitCode {
+        ExitCode::from(self as u8)
+    }
+
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub(super) fn from_code(code: u32) -> Option<Self> {
+        Self::ALL.into_iter().find(|exit| *exit as u32 == code)
+    }
+
+    /// For the app's log.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub(super) fn reason(self) -> &'static str {
+        match self {
+            ServiceExit::Check => "couldn't read the update feed",
+            ServiceExit::Refused => "the update isn't one to install",
+            ServiceExit::NoFolder => "no folder only administrators can change for the download",
+            ServiceExit::Download => "the installer couldn't be fetched, or didn't match",
+            ServiceExit::Start => "the installer didn't start",
+        }
+    }
+}
+
+/// Installs the latest release if it's newer than this copy, from a copy in
+/// [`service_dir`] checked there; with `open_after`, the installer opens the
+/// new version (`/RUN`).
+fn install_latest(log: &dyn Fn(&str), open_after: bool) -> ExitCode {
+    let update = match latest() {
+        Ok(Some(update)) => update,
+        Ok(None) => {
+            log("up to date");
+            return ExitCode::SUCCESS;
+        }
+        Err(e) => {
+            log(&format!("couldn't check: {e}"));
+            return ServiceExit::Check.code();
+        }
+    };
+    if let Err(why) = service_accepts(&update, channel(), env!("CARGO_PKG_VERSION")) {
+        log(&format!("{} not installed: {why}", update.version));
+        return ServiceExit::Refused.code();
+    }
+    let dir = match service_dir() {
+        Ok(dir) => dir,
+        Err(e) => {
+            log(&format!("no folder for the download: {e}"));
+            return ServiceExit::NoFolder.code();
+        }
+    };
+    let verified = match download_verified(&update, &dir) {
+        Ok(verified) => verified,
+        Err(e) => {
+            let _ = std::fs::remove_dir_all(&dir);
+            log(&format!("{} not installed: {e}", update.version));
+            return ServiceExit::Download.code();
+        }
+    };
+    let path = &verified.path;
+    // Not waited for: the installer replaces this program, which must not be running.
+    #[cfg(windows)]
+    let spawned = {
+        let mut cmd = std::process::Command::new(path);
+        cmd.arg("/S");
+        if open_after {
+            cmd.arg("/RUN");
+        }
+        cmd.creation_flags(CREATE_NO_WINDOW | DETACHED_PROCESS);
+        cmd.spawn()
+    };
+    #[cfg(not(windows))]
+    let spawned = {
+        let _ = open_after;
+        let name = path.file_name().and_then(|s| s.to_str()).unwrap_or_default();
+        if name.ends_with(".deb") {
+            std::process::Command::new("sh")
+                .args(["-c", "apt-get install -y -- \"$1\" || dpkg -i -- \"$1\"", "sh"])
+                .arg(path)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn()
+        } else if name.ends_with(".rpm") {
+            std::process::Command::new("sh")
+                .args(["-c", RPM_INSTALL_COMMAND, "sh"])
+                .arg(path)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn()
+        } else if name.ends_with(".tar.gz") {
+            std::process::Command::new("sh")
+                .args([
+                    "-e",
+                    "-c",
+                    "tar -C \"$2\" -xzf \"$1\" && set -- \"$2\"/Nectarlink-*/install.sh && [ -x \"$1\" ] && \"$1\"",
+                    "sh",
+                ])
+                .arg(path)
+                .arg(&dir)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn()
+        } else {
+            // An AppImage replaces itself from the app; the service can't.
+            Err(std::io::Error::other(format!("{name} isn't installed by the update service")))
+        }
+    };
+    let exit = match spawned {
+        Ok(_) => {
+            log(&format!("installing {}", update.version));
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            log(&format!("couldn't start the installer: {e}"));
+            ServiceExit::Start.code()
+        }
+    };
+    // Held until the installer has started (see `Verified`).
+    drop(verified);
+    exit
+}
+
+/// What the update service installs, checked again however the update was
+/// found: a build strictly newer than `current`, a release when `channel` is
+/// Stable, an installer for this kind of install from this repository's
+/// releases, and a SHA-256 to check it by.
+pub(super) fn service_accepts(update: &Update, channel: Channel, current: &str) -> Result<(), &'static str> {
+    service_accepts_for(update, channel, current, install_suffixes())
+}
+
+pub(super) fn service_accepts_for(
+    update: &Update,
+    channel: Channel,
+    current: &str,
+    suffixes: &[&str],
+) -> Result<(), &'static str> {
+    let official =
+        |url: &str| url.starts_with(RELEASE_DOWNLOADS) && !url[RELEASE_DOWNLOADS.len()..].contains("..");
+    if version::compare(&update.version, current).is_none() || !is_newer(&update.version, current) {
+        return Err("not newer than the installed version");
+    }
+    if channel == Channel::Stable && version::channel_of(&update.version) != Channel::Stable {
+        return Err("not a release, and this PC follows Stable");
+    }
+    if !suffixes.iter().any(|suffix| is_installer_name(&update.installer_name, suffix)) {
+        return Err("not an installer for this PC");
+    }
+    if !official(&update.installer_url) {
+        return Err("not from this project's releases");
+    }
+    if update.sha256.len() != 64 || !update.sha256.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Err("no checksum to check it by");
+    }
+    Ok(())
+}
+
+/// Seconds since 1970, for the log (no calendar needed).
+fn unix_seconds_now() -> String {
+    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    format!("[{secs}]")
+}

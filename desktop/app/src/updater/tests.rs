@@ -1,0 +1,727 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#[test]
+fn a_release_line_is_major_and_minor() {
+    assert_eq!(super::release_line("0.1.6-nightly.14"), Some((0, 1)));
+    assert_eq!(super::release_line("0.2.0"), Some((0, 2)));
+    assert_eq!(super::release_line("1.0.0-nightly.3+canary.abc"), Some((1, 0)));
+    assert_eq!(super::release_line("junk"), None);
+    assert!(!super::new_release_line("0.1.6-nightly.13", "0.1.6-nightly.14"));
+    assert!(!super::new_release_line("0.1.5", "0.1.6"));
+    assert!(super::new_release_line("0.1.9", "0.2.0-nightly.1"));
+}
+
+#[test]
+fn notes_only_open_on_the_projects_page() {
+    let ok = "https://github.com/thtbee/nectarlink/releases/tag/v0.1.6";
+    assert_eq!(notes_url(ok), ok);
+    for bad in [
+        "https://evil.example/thtbee/nectarlink",
+        "https://github.com/thtbee/nectarlink.evil.example/x",
+        "http://github.com/thtbee/nectarlink/releases",
+        "https://github.com/thtbee/nectarlink/releases\" onclick",
+        "file:///C:/Windows/System32/calc.exe",
+    ] {
+        assert_eq!(notes_url(bad), "https://github.com/thtbee/nectarlink/releases", "{bad}");
+    }
+}
+
+use super::*;
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_replaced_binary_is_started_again_from_its_own_path() {
+    use std::path::PathBuf;
+    assert_eq!(
+        strip_deleted(PathBuf::from("/usr/bin/nectarlink-desktop (deleted)")),
+        PathBuf::from("/usr/bin/nectarlink-desktop")
+    );
+    assert_eq!(
+        strip_deleted(PathBuf::from("/usr/bin/nectarlink-desktop")),
+        PathBuf::from("/usr/bin/nectarlink-desktop")
+    );
+}
+
+/// A feed for 9.0.0 with every kind of file, as feed.rs leaves it.
+fn feed9() -> feed::Feed {
+    let files = [
+        ("Nectarlink-9.0.0-x64-setup.exe", "setup"),
+        ("Nectarlink-9.0.0-arm64-setup.exe", "setup-arm64"),
+        ("Nectarlink-9.0.0-x86_64.AppImage", "appimage-x64"),
+        ("nectarlink_9.0.0_amd64.deb", "deb-amd64"),
+        ("nectarlink-9.0.0-1.x86_64.rpm", "rpm-x86_64"),
+        ("Nectarlink-9.0.0-aarch64.AppImage", "appimage-arm64"),
+        ("nectarlink_9.0.0_arm64.deb", "deb-arm64"),
+        ("nectarlink-9.0.0-1.aarch64.rpm", "rpm-aarch64"),
+        ("Nectarlink-9.0.0-linux-x86_64.tar.gz", "tarball-x64"),
+        ("Nectarlink-9.0.0-linux-aarch64.tar.gz", "tarball-arm64"),
+    ];
+    feed::Feed {
+        schema: 1,
+        channel: "stable".into(),
+        version: "9.0.0".into(),
+        name: None,
+        published: None,
+        notes: "https://github.com/thtbee/nectarlink/releases/tag/v9".into(),
+        files: files
+            .iter()
+            .map(|(name, path)| feed::FeedFile {
+                name: (*name).into(),
+                url: format!("{RELEASE_DOWNLOADS}v9/{path}"),
+                sha256: "a".repeat(64),
+                size: 1,
+            })
+            .collect(),
+    }
+}
+
+/// Really starts it, because the way it's started decides if the script runs.
+#[cfg(windows)]
+#[test]
+fn the_relauncher_really_runs_its_script() {
+    let dir = tempfile::tempdir().unwrap();
+    let marker = dir.path().join("ran");
+    let script = format!("Set-Content -LiteralPath '{}' -Value ran", marker.display());
+    let mut child = hidden_powershell(&script).spawn().unwrap();
+    child.wait().unwrap();
+    assert!(marker.exists(), "PowerShell exited without running the script");
+}
+
+#[test]
+fn the_relauncher_waits_for_another_version_then_opens_the_app() {
+    let script = relauncher_script(
+        r"C:\Program Files\Nectarlink\nectarlink-desktop.exe",
+        "0.2.0",
+        "--minimized --updated",
+    );
+    // Any other version counts: the task installs the latest, not the one asked for.
+    assert!(script.contains("$installed -and $installed -ne '0.2.0'"));
+    assert!(script.contains("Nectarlink-*-setup"));
+    assert!(script.contains(
+        r"Start-Process -FilePath 'C:\Program Files\Nectarlink\nectarlink-desktop.exe' -ArgumentList '--minimized --updated'"
+    ));
+    let shown = relauncher_script(r"C:\Program Files\Nectarlink\nectarlink-desktop.exe", "0.2.0", "");
+    assert!(!shown.contains("-ArgumentList"));
+}
+
+#[test]
+fn notices_a_newer_version_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let current = env!("CARGO_PKG_VERSION");
+    // A first run, then the same version again: no update.
+    assert_eq!(note_running_version(dir.path()), None);
+    assert_eq!(note_running_version(dir.path()), None);
+    // An older version ran before this one: updated, said once.
+    std::fs::write(dir.path().join(LAST_VERSION_FILE), "0.0.1\n").unwrap();
+    assert_eq!(note_running_version(dir.path()).as_deref(), Some("0.0.1"));
+    assert_eq!(note_running_version(dir.path()), None);
+    assert_eq!(std::fs::read_to_string(dir.path().join(LAST_VERSION_FILE)).unwrap(), current);
+    // Going back to an older build isn't an update.
+    std::fs::write(dir.path().join(LAST_VERSION_FILE), "999.0.0").unwrap();
+    assert_eq!(note_running_version(dir.path()), None);
+}
+
+#[test]
+fn the_relauncher_accepts_canary_build_metadata() {
+    assert!(relaunch_version_allowed("0.1.7-nightly.1+canary.abc1234"));
+}
+
+#[test]
+fn the_relauncher_refuses_paths_and_versions_that_could_break_its_quotes() {
+    let odd = Path::new(r"C:\Program Files\it's\nectarlink-desktop.exe");
+    assert!(spawn_relauncher(odd, "0.2.0", false).is_err());
+    let fine = Path::new(r"C:\Program Files\Nectarlink\nectarlink-desktop.exe");
+    assert!(spawn_relauncher(fine, "0.2.0'; Remove-Item x; '", false).is_err());
+}
+
+#[test]
+fn installer_names_that_are_not_plain_file_names_are_refused() {
+    for name in [r"..\..\evil-x64-setup.exe", "Nectarlink-9/../x-x64-setup.exe", "evil-x64-setup.exe"] {
+        let mut found = feed9();
+        found.files[0].name = name.into();
+        assert!(feed_update_for(&found, "0.0.1", &["-x64-setup.exe"]).is_none(), "{name}");
+    }
+}
+
+#[test]
+fn a_feed_becomes_an_update_when_newer_with_a_file_for_this_install() {
+    let x64 = feed_update_for(&feed9(), "0.0.1", &["-x64-setup.exe"]).unwrap();
+    assert_eq!(
+        (x64.version.as_str(), x64.installer_url.as_str(), x64.sha256.as_str()),
+        (
+            "9.0.0",
+            "https://github.com/thtbee/nectarlink/releases/download/v9/setup",
+            "a".repeat(64).as_str()
+        )
+    );
+    let arm64 = feed_update_for(&feed9(), "0.0.1", &["-arm64-setup.exe"]).unwrap();
+    assert_eq!(
+        (arm64.installer_name.as_str(), arm64.installer_url.as_str()),
+        (
+            "Nectarlink-9.0.0-arm64-setup.exe",
+            "https://github.com/thtbee/nectarlink/releases/download/v9/setup-arm64"
+        )
+    );
+    assert!(feed_update_for(&feed9(), "9.0.0", &["-x64-setup.exe"]).is_none(), "not newer");
+    assert!(feed_update_for(&feed9(), "0.0.1", &[".dmg"]).is_none(), "no file for this install");
+}
+
+#[test]
+fn matches_linux_appimage_and_deb_files() {
+    let appimage = feed_update_for(&feed9(), "0.0.1", &["-x86_64.AppImage"]).unwrap();
+    assert_eq!(
+        (appimage.installer_name.as_str(), appimage.installer_url.as_str()),
+        (
+            "Nectarlink-9.0.0-x86_64.AppImage",
+            "https://github.com/thtbee/nectarlink/releases/download/v9/appimage-x64"
+        )
+    );
+    let deb = feed_update_for(&feed9(), "0.0.1", &["_amd64.deb"]).unwrap();
+    assert_eq!(
+        (deb.installer_name.as_str(), deb.installer_url.as_str()),
+        (
+            "nectarlink_9.0.0_amd64.deb",
+            "https://github.com/thtbee/nectarlink/releases/download/v9/deb-amd64"
+        )
+    );
+    #[cfg(target_os = "linux")]
+    {
+        let (appimage_name, deb_name, rpm_name, tarball_name) = if cfg!(target_arch = "aarch64") {
+            (
+                "Nectarlink-9.0.0-aarch64.AppImage",
+                "nectarlink_9.0.0_arm64.deb",
+                "nectarlink-9.0.0-1.aarch64.rpm",
+                "Nectarlink-9.0.0-linux-aarch64.tar.gz",
+            )
+        } else {
+            (
+                "Nectarlink-9.0.0-x86_64.AppImage",
+                "nectarlink_9.0.0_amd64.deb",
+                "nectarlink-9.0.0-1.x86_64.rpm",
+                "Nectarlink-9.0.0-linux-x86_64.tar.gz",
+            )
+        };
+        let pick = |found: &feed::Feed, kind| feed_update_for(found, "0.0.1", linux_suffixes(kind));
+        assert_eq!(pick(&feed9(), LinuxInstallKind::AppImage).unwrap().installer_name, appimage_name);
+        assert_eq!(pick(&feed9(), LinuxInstallKind::Deb).unwrap().installer_name, deb_name);
+        assert!(PRIVILEGED_DEB_INSTALL_SCRIPT.contains("install -d -m 0700 -o 0 -g 0"));
+        assert!(PRIVILEGED_DEB_INSTALL_SCRIPT.contains("sha256sum -c --status -"));
+        assert!(PRIVILEGED_DEB_INSTALL_SCRIPT.contains("dpkg -i -- \"$dst\""));
+        assert_eq!(pick(&feed9(), LinuxInstallKind::Rpm).unwrap().installer_name, rpm_name);
+        assert_eq!(pick(&feed9(), LinuxInstallKind::Tarball).unwrap().installer_name, tarball_name);
+        assert!(PRIVILEGED_RPM_INSTALL_SCRIPT.contains("sha256sum -c --status -"));
+        assert!(PRIVILEGED_RPM_INSTALL_SCRIPT.contains("dnf install -y --nogpgcheck -- \"$1\""));
+        // Only our unsigned file skips the signature check, not the repositories' packages.
+        for script in [PRIVILEGED_RPM_INSTALL_SCRIPT, RPM_INSTALL_COMMAND] {
+            assert!(script.contains("zypper --non-interactive install --allow-unsigned-rpm -- \"$1\""));
+            assert!(!script.contains("--no-gpg-checks"));
+        }
+        // An RPM install never falls back to a tarball, a second copy in /opt.
+        let mut no_rpm = feed9();
+        no_rpm.files.retain(|f| !f.name.ends_with(".rpm"));
+        assert!(pick(&no_rpm, LinuxInstallKind::Rpm).is_none());
+        // Nor does an AppImage take a .deb: it would stay as old as it was.
+        let mut no_appimage = feed9();
+        no_appimage.files.retain(|f| !f.name.ends_with(".AppImage"));
+        assert!(pick(&no_appimage, LinuxInstallKind::AppImage).is_none());
+        // Externally managed packages (AUR/pacman, Nix, Flatpak) never pull a tarball.
+        assert!(pick(&feed9(), LinuxInstallKind::ExternallyManaged).is_none());
+    }
+}
+
+#[test]
+fn linux_install_kind_treats_aur_and_system_packages_as_externally_managed() {
+    // AUR nectarlink-bin unpacks the .deb into /usr/lib/nectarlink without dpkg.
+    assert_eq!(
+        classify_linux_install(
+            false,
+            Some("/usr/lib/nectarlink/nectarlink-desktop"),
+            false,
+            false,
+            true,
+            false
+        ),
+        LinuxInstallKind::ExternallyManaged
+    );
+    // Even without pacman, a /usr copy not owned by dpkg or rpm isn't a tarball.
+    assert_eq!(
+        classify_linux_install(
+            false,
+            Some("/usr/lib/nectarlink/nectarlink-desktop"),
+            false,
+            false,
+            false,
+            false
+        ),
+        LinuxInstallKind::ExternallyManaged
+    );
+    // A pacman-owned package placed in /opt/nectarlink still belongs to pacman.
+    assert_eq!(
+        classify_linux_install(
+            false,
+            Some("/opt/nectarlink/nectarlink-desktop"),
+            false,
+            false,
+            true,
+            false
+        ),
+        LinuxInstallKind::ExternallyManaged
+    );
+    assert_eq!(
+        classify_linux_install(
+            false,
+            Some("/nix/store/abc-nectarlink/bin/nectarlink-desktop"),
+            false,
+            false,
+            false,
+            false
+        ),
+        LinuxInstallKind::ExternallyManaged
+    );
+    assert_eq!(
+        classify_linux_install(false, Some("/app/bin/nectarlink-desktop"), false, false, false, true),
+        LinuxInstallKind::ExternallyManaged
+    );
+    // Official installs still pick their matching updater.
+    assert_eq!(
+        classify_linux_install(
+            true,
+            Some("/tmp/.mount_Nectar/usr/bin/nectarlink-desktop"),
+            false,
+            false,
+            false,
+            false
+        ),
+        LinuxInstallKind::AppImage
+    );
+    assert_eq!(
+        classify_linux_install(
+            false,
+            Some("/usr/lib/nectarlink/nectarlink-desktop"),
+            true,
+            false,
+            false,
+            false
+        ),
+        LinuxInstallKind::Deb
+    );
+    assert_eq!(
+        classify_linux_install(
+            false,
+            Some("/usr/lib/nectarlink/nectarlink-desktop"),
+            false,
+            true,
+            false,
+            false
+        ),
+        LinuxInstallKind::Rpm
+    );
+    assert_eq!(
+        classify_linux_install(
+            false,
+            Some("/opt/nectarlink/nectarlink-desktop"),
+            false,
+            false,
+            false,
+            false
+        ),
+        LinuxInstallKind::Tarball
+    );
+    assert_eq!(
+        classify_linux_install(
+            false,
+            Some("/home/user/.local/share/nectarlink-app/nectarlink-desktop"),
+            false,
+            false,
+            false,
+            false
+        ),
+        LinuxInstallKind::Tarball
+    );
+}
+
+#[test]
+fn the_install_kind_is_found_once_and_then_read_without_waiting() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let found = FoundOnce::new();
+    let searches = AtomicUsize::new(0);
+    let find = || {
+        searches.fetch_add(1, Ordering::SeqCst);
+        LinuxInstallKind::ExternallyManaged
+    };
+    assert_eq!(found.known(), None, "nothing known before the first search");
+    assert_eq!(found.get_or_find(find), LinuxInstallKind::ExternallyManaged);
+    assert_eq!(found.get_or_find(|| LinuxInstallKind::Deb), LinuxInstallKind::ExternallyManaged);
+    assert_eq!(found.known(), Some(LinuxInstallKind::ExternallyManaged));
+    assert_eq!(searches.load(Ordering::SeqCst), 1, "the package managers are asked once");
+}
+
+#[test]
+fn callers_at_the_same_moment_share_one_search() {
+    use std::sync::{
+        Barrier,
+        atomic::{AtomicUsize, Ordering},
+    };
+    let found = FoundOnce::new();
+    let searches = AtomicUsize::new(0);
+    let start = Barrier::new(4);
+    std::thread::scope(|scope| {
+        let kinds: Vec<_> = (0..4)
+            .map(|_| {
+                scope.spawn(|| {
+                    start.wait();
+                    found.get_or_find(|| {
+                        searches.fetch_add(1, Ordering::SeqCst);
+                        std::thread::sleep(std::time::Duration::from_millis(50));
+                        LinuxInstallKind::Tarball
+                    })
+                })
+            })
+            .collect();
+        for kind in kinds {
+            assert_eq!(kind.join().unwrap(), LinuxInstallKind::Tarball);
+        }
+    });
+    assert_eq!(searches.load(Ordering::SeqCst), 1);
+    assert_eq!(found.known(), Some(LinuxInstallKind::Tarball));
+}
+
+#[test]
+fn linux_staging_dir_is_absolute_and_under_nectarlink_updates() {
+    let dir = staging_dir();
+    assert!(dir.is_absolute(), "staging_dir must be absolute: {}", dir.display());
+    assert!(dir.ends_with("updates"));
+}
+
+#[test]
+fn staging_clears_only_our_installers() {
+    assert!(is_old_installer("Nectarlink-0.1.5-x64-setup.exe"));
+    assert!(is_old_installer("Nectarlink-0.1.6-nightly.13-x64-setup.exe.part"));
+    assert!(is_old_installer("nectarlink_0.1.5_amd64.deb"));
+    for name in
+        ["identity.key", "settings.json", "api-token.json", "notes.txt", "Nectarlink", "update-channel"]
+    {
+        assert!(!is_old_installer(name), "{name}");
+    }
+}
+
+#[test]
+fn only_regular_files_are_read_from_the_shared_folder() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("update-channel");
+    assert!(!is_regular_file(&file));
+    assert!(!is_regular_file(dir.path()));
+    std::fs::write(&file, "nightly").unwrap();
+    assert!(is_regular_file(&file));
+}
+
+fn service_update(version: &str) -> Update {
+    Update {
+        version: version.into(),
+        name: None,
+        notes_url: String::new(),
+        installer_url: format!("{RELEASE_DOWNLOADS}v{version}/Nectarlink-{version}-x64-setup.exe"),
+        installer_name: format!("Nectarlink-{version}-x64-setup.exe"),
+        sha256: "a".repeat(64),
+        size: 0,
+    }
+}
+
+const SETUP: &[&str] = &["-x64-setup.exe"];
+
+#[test]
+fn the_service_installs_only_a_newer_official_build_for_its_channel() {
+    let ok = |u: &Update, channel| service_accepts_for(u, channel, "0.1.5", SETUP);
+    assert_eq!(ok(&service_update("0.1.6"), Channel::Stable), Ok(()));
+    assert_eq!(ok(&service_update("0.1.6-nightly.3"), Channel::Nightly), Ok(()));
+    // A release is for nightly installs too, a nightly never for stable ones.
+    assert_eq!(ok(&service_update("0.1.6"), Channel::Nightly), Ok(()));
+    assert!(ok(&service_update("0.1.6-nightly.3"), Channel::Stable).is_err());
+    // Never the same version again, an older one, or something that isn't a version.
+    for version in ["0.1.5", "0.1.4", "0.1.5-nightly.9", "latest", ""] {
+        assert!(ok(&service_update(version), Channel::Nightly).is_err(), "{version}");
+    }
+}
+
+#[test]
+fn the_service_needs_our_download_and_a_checksum() {
+    let ok = |u: &Update| service_accepts_for(u, Channel::Stable, "0.1.5", SETUP);
+    for url in [
+        "https://example.com/Nectarlink-0.1.6-x64-setup.exe".to_owned(),
+        "https://github.com/someone/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-x64-setup.exe"
+            .to_owned(),
+        format!(
+            "{RELEASE_DOWNLOADS}../../../someone/x/releases/download/v1/Nectarlink-0.1.6-x64-setup.exe"
+        ),
+    ] {
+        let mut moved = service_update("0.1.6");
+        moved.installer_url = url.clone();
+        assert!(ok(&moved).is_err(), "{url}");
+    }
+    for name in ["setup.exe", "Nectarlink-0.1.6.msi", r"..\Nectarlink-0.1.6-x64-setup.exe"] {
+        let mut renamed = service_update("0.1.6");
+        renamed.installer_name = name.into();
+        assert!(ok(&renamed).is_err(), "{name}");
+    }
+    let mut unchecked = service_update("0.1.6");
+    unchecked.sha256 = String::new();
+    assert!(ok(&unchecked).is_err(), "nothing to check it by");
+    let mut short = service_update("0.1.6");
+    short.sha256 = "abc".into();
+    assert!(ok(&short).is_err());
+    let mut odd = service_update("0.1.6");
+    odd.sha256 = "g".repeat(64);
+    assert!(ok(&odd).is_err());
+}
+
+#[test]
+fn the_shared_switch_reads_on_off_or_nothing() {
+    assert_eq!(parse_service_auto("off"), Some(false));
+    assert_eq!(parse_service_auto("on\r\n"), Some(true));
+    for other in ["", "no", "0", "false", "offf"] {
+        assert_eq!(parse_service_auto(other), None, "{other}");
+    }
+}
+
+#[test]
+fn the_task_installs_only_when_no_account_turned_it_off() {
+    let auto = |trusted, someone_off, legacy| MachineAuto { trusted, someone_off, legacy };
+    assert!(auto(true, false, None).task_installs());
+    assert!(auto(true, false, Some(true)).task_installs());
+    // Any account's "off", or one from the shared file of earlier versions.
+    assert!(!auto(true, true, None).task_installs());
+    assert!(!auto(true, true, Some(true)).task_installs(), "another account's \"on\" doesn't lift it");
+    assert!(!auto(true, false, Some(false)).task_installs());
+    // A folder anyone could remove a marker from can't say nobody turned it off.
+    assert!(!auto(false, false, None).task_installs());
+    assert!(!auto(false, false, Some(true)).task_installs());
+    assert_eq!(auto(true, true, None).refusal(), Some("automatic updates are off on this PC"));
+    assert_ne!(auto(false, false, None).refusal(), auto(true, true, None).refusal());
+}
+
+#[test]
+fn files_in_the_shared_folder_are_read_only_a_little_way() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("update-channel");
+    assert_eq!(read_small_file(&file), None);
+    std::fs::write(&file, "nightly").unwrap();
+    assert_eq!(read_small_file(&file).as_deref(), Some("nightly"));
+    assert_eq!(Channel::parse(&read_small_file(&file).unwrap()), Some(Channel::Nightly));
+    // A long file isn't read at all.
+    std::fs::write(&file, format!("nightly{}", " ".repeat(100_000))).unwrap();
+    assert_eq!(read_small_file(&file), None);
+    for other in ["beta", "Nightly", "stable\0", "../stable"] {
+        std::fs::write(&file, other).unwrap();
+        assert_eq!(Channel::parse(&read_small_file(&file).unwrap()), None, "{other}");
+    }
+    assert_eq!(read_small_file(dir.path()), None, "a folder isn't read");
+}
+
+/// SHA-256 of `hello`.
+const HELLO_SHA256: &str = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824";
+
+#[cfg(windows)]
+#[test]
+fn the_service_folder_is_under_the_windows_folder_and_never_the_users_temp() {
+    let parents = service_parents(Path::new(r"C:\Windows"));
+    assert_eq!(parents, [PathBuf::from(r"C:\Windows\SystemTemp"), PathBuf::from(r"C:\Windows\Temp")]);
+    let windows = crate::platform::admin_folder::windows_dir().unwrap();
+    let user_temp = std::env::temp_dir();
+    for parent in service_parents(&windows) {
+        assert!(parent.starts_with(&windows), "{}", parent.display());
+        assert!(!parent.starts_with(&user_temp), "{}", parent.display());
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn download_folders_someone_else_made_are_left_alone() {
+    let parent = tempfile::tempdir().unwrap();
+    let theirs = parent.path().join(format!("{SERVICE_DIR_PREFIX}0011223344556677"));
+    std::fs::create_dir(&theirs).unwrap();
+    std::fs::write(theirs.join("keep.txt"), "mine").unwrap();
+    remove_old_service_dirs(parent.path());
+    assert!(theirs.join("keep.txt").is_file());
+}
+
+#[test]
+fn download_folder_names_are_new_each_time() {
+    let a = new_service_dir_name().unwrap();
+    let b = new_service_dir_name().unwrap();
+    assert!(a.starts_with(SERVICE_DIR_PREFIX) && a.len() == SERVICE_DIR_PREFIX.len() + 16, "{a}");
+    assert_ne!(a, b);
+}
+
+#[test]
+fn only_a_file_with_the_releases_checksum_is_held_for_running() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("Nectarlink-0.1.6-x64-setup.exe");
+    std::fs::write(&path, "hello").unwrap();
+    assert!(open_checked(&path, HELLO_SHA256).is_ok());
+    assert_eq!(open_checked(&path, &"0".repeat(64)).unwrap_err(), "checksum mismatch");
+    assert!(open_checked(dir.path(), HELLO_SHA256).is_err(), "a folder isn't an installer");
+    assert!(open_checked(&dir.path().join("missing.exe"), HELLO_SHA256).is_err());
+}
+
+#[cfg(windows)]
+#[test]
+fn a_held_installer_cannot_be_changed_renamed_or_deleted() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("Nectarlink-0.1.6-x64-setup.exe");
+    std::fs::write(&path, "hello").unwrap();
+    let held = open_checked(&path, HELLO_SHA256).unwrap();
+    assert!(std::fs::OpenOptions::new().write(true).open(&path).is_err());
+    assert!(std::fs::rename(&path, dir.path().join("other.exe")).is_err());
+    assert!(std::fs::remove_file(&path).is_err());
+    // Reading, the way Windows opens a program to start it, still works.
+    assert_eq!(std::fs::read(&path).unwrap(), b"hello");
+    drop(held);
+    std::fs::write(&path, "changed").unwrap();
+}
+
+#[test]
+fn the_apps_download_is_copied_into_a_new_file_only() {
+    let dir = tempfile::tempdir().unwrap();
+    let staged = dir.path().join("staged.exe");
+    std::fs::write(&staged, "hello").unwrap();
+    let copy = dir.path().join("copy.exe");
+    copy_installer(&staged, &copy, 5).unwrap();
+    assert_eq!(std::fs::read(&copy).unwrap(), b"hello");
+    // Something already there is neither used nor replaced.
+    std::fs::write(&copy, "already here").unwrap();
+    assert!(copy_installer(&staged, &copy, 5).is_err());
+    assert_eq!(std::fs::read(&copy).unwrap(), b"already here");
+    // A folder isn't copied.
+    let other = dir.path().join("other.exe");
+    assert!(copy_installer(dir.path(), &other, 0).is_err());
+    assert!(!other.exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn the_apps_download_is_never_read_through_a_link() {
+    let dir = tempfile::tempdir().unwrap();
+    let real = dir.path().join("real.exe");
+    std::fs::write(&real, "hello").unwrap();
+    let link = dir.path().join("link.exe");
+    std::os::unix::fs::symlink(&real, &link).unwrap();
+    let copy = dir.path().join("copy.exe");
+    assert!(copy_installer(&link, &copy, 5).is_err());
+    assert!(!copy.exists());
+    assert!(open_checked(&link, HELLO_SHA256).is_err());
+    assert_eq!(read_small_file(&link), None);
+}
+
+#[cfg(unix)]
+#[test]
+fn temp_staging_parent_requires_private_owned_directory() {
+    use std::os::unix::fs::PermissionsExt;
+    let euid = current_euid();
+
+    let fresh = tempfile::tempdir().unwrap();
+    let created = ensure_private_temp_parent(fresh.path(), euid).unwrap();
+    assert!(is_private_dir(&created, euid));
+
+    // Group/world-accessible parent is rejected.
+    let loose = tempfile::tempdir().unwrap();
+    let loose_parent = loose.path().join(format!("nectarlink-{euid}"));
+    std::fs::create_dir(&loose_parent).unwrap();
+    std::fs::set_permissions(&loose_parent, std::fs::Permissions::from_mode(0o755)).unwrap();
+    assert!(ensure_private_temp_parent(loose.path(), euid).is_err());
+
+    // Symlink parent is rejected even when pointing at a 0700 directory.
+    let linked = tempfile::tempdir().unwrap();
+    let target = linked.path().join("real");
+    std::fs::create_dir(&target).unwrap();
+    std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let link = linked.path().join(format!("nectarlink-{euid}"));
+    std::os::unix::fs::symlink(&target, &link).unwrap();
+    assert!(ensure_private_temp_parent(linked.path(), euid).is_err());
+
+    // Regular file in place of the directory is rejected.
+    let file_base = tempfile::tempdir().unwrap();
+    std::fs::write(file_base.path().join(format!("nectarlink-{euid}")), "x").unwrap();
+    assert!(ensure_private_temp_parent(file_base.path(), euid).is_err());
+}
+
+#[test]
+fn the_installer_may_only_be_the_size_the_feed_gives() {
+    const MB: u64 = 1024 * 1024;
+    assert!(installer_size_fits(45 * MB, 45 * MB));
+    assert!(!installer_size_fits(45 * MB + 1, 45 * MB));
+    assert!(!installer_size_fits(45 * MB - 1, 45 * MB));
+    // A feed without sizes: anything up to the most an installer may be.
+    assert!(installer_size_fits(45 * MB, 0));
+    assert!(installer_size_fits(MAX_INSTALLER, 0));
+    assert!(!installer_size_fits(MAX_INSTALLER + 1, 0));
+    // Never more than that, whatever the feed says.
+    assert!(!installer_size_fits(MAX_INSTALLER + 1, MAX_INSTALLER + 1));
+    assert_eq!(installer_limit(45 * MB), 45 * MB);
+    assert_eq!(installer_limit(0), MAX_INSTALLER);
+    assert_eq!(installer_limit(u64::MAX), MAX_INSTALLER);
+}
+
+#[test]
+fn a_download_of_the_wrong_size_is_not_copied() {
+    let dir = tempfile::tempdir().unwrap();
+    let staged = dir.path().join("staged.exe");
+    std::fs::write(&staged, "hello, and then some").unwrap();
+    let copy = dir.path().join("copy.exe");
+    assert!(copy_installer(&staged, &copy, 5).is_err());
+    assert!(!copy.exists(), "nothing is left behind");
+    // Sparse: large on paper, nothing written.
+    let sparse = dir.path().join("sparse.exe");
+    std::fs::File::create(&sparse).unwrap().set_len(MAX_INSTALLER + 1).unwrap();
+    assert!(copy_installer(&sparse, &copy, 0).is_err());
+    assert!(!copy.exists());
+}
+
+#[test]
+fn the_feeds_size_reaches_the_update() {
+    let mut found = feed9();
+    found.files[0].size = 47_240_305;
+    let update = feed_update_for(&found, "0.0.1", &["-x64-setup.exe"]).unwrap();
+    assert_eq!(update.size, 47_240_305);
+}
+
+#[test]
+fn check_schedule_is_hourly_on_nightly_and_twelve_hours_on_stable() {
+    assert_eq!(check_every_for(Channel::Nightly, false), Duration::from_secs(3600));
+    assert_eq!(check_every_for(Channel::Stable, false), Duration::from_secs(12 * 3600));
+    // Battery doubles the interval on either channel.
+    assert_eq!(check_every_for(Channel::Nightly, true), Duration::from_secs(2 * 3600));
+    assert_eq!(check_every_for(Channel::Stable, true), Duration::from_secs(24 * 3600));
+    // Canary builds carry `+canary.<commit>` metadata on a nightly version and follow Nightly.
+    assert_eq!(version::channel_of("0.1.7-nightly.3+canary.abc"), Channel::Nightly);
+}
+
+#[test]
+fn a_channel_switch_retires_in_flight_checks_and_downloads() {
+    let nightly = service_update("0.1.7-nightly.8");
+    let stable = service_update("0.1.7");
+    assert!(!eligible(1, 2, Channel::Stable, &stable));
+    assert!(!eligible(1, 3, Channel::Nightly, &nightly));
+    for result in [Ok(None), Err("offline".into())] {
+        let (fallback, _) = refresh_before_install(nightly.clone(), || result);
+        assert!(!eligible(1, 1, Channel::Stable, &fallback));
+        assert!(eligible(1, 1, Channel::Nightly, &fallback));
+    }
+    assert!(eligible(1, 1, Channel::Nightly, &stable));
+}
+
+#[test]
+fn install_recheck_takes_newer_build_and_falls_back_on_error() {
+    let old = service_update("0.1.7-nightly.8");
+    let newer = service_update("0.1.7-nightly.9");
+    let (picked, refreshed) = refresh_before_install(old.clone(), || Ok(Some(newer.clone())));
+    assert_eq!(picked, newer);
+    assert!(refreshed);
+
+    let (kept, refreshed) = refresh_before_install(old.clone(), || Err("offline".into()));
+    assert_eq!(kept, old);
+    assert!(!refreshed);
+
+    let (kept_none, refreshed) = refresh_before_install(old.clone(), || Ok(None));
+    assert_eq!(kept_none, old);
+    assert!(!refreshed);
+}
