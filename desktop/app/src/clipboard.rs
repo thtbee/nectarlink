@@ -430,7 +430,7 @@ fn on_copy(clip: Clip, no_history: bool) {
     let skip_history = node.clipboard_history_policy().0;
     core_host::spawn(async move {
         let Some(content) = Content::from_clip(clip).await else { return };
-        for device in devices {
+        for (device, content) in one_each(devices, content) {
             // Automatic: nothing to tell the user if a phone can't take it.
             if let Err(e) = content.send(&node, device, skip_history, no_history).await {
                 tracing::debug!(device = %device.short(), error = %e, "clipboard not sent");
@@ -439,7 +439,20 @@ fn on_copy(clip: Clip, no_history: bool) {
     });
 }
 
+/// Pairs each device with its own copy of `value`: earlier devices get clones,
+/// made one at a time as the loop reaches them, and the last gets `value`
+/// itself, so a single recipient never copies a large image.
+fn one_each<D, T: Clone>(devices: Vec<D>, value: T) -> impl Iterator<Item = (D, T)> {
+    let last = devices.len().saturating_sub(1);
+    let mut value = Some(value);
+    devices.into_iter().enumerate().filter_map(move |(i, device)| {
+        let copy = if i == last { value.take() } else { value.clone() };
+        copy.map(|copy| (device, copy))
+    })
+}
+
 /// What goes to a phone.
+#[derive(Clone)]
 enum Content {
     Text { text: String, html: Option<String>, rtf: Option<String> },
     Png(Vec<u8>),
@@ -463,7 +476,7 @@ impl Content {
     }
 
     async fn send(
-        &self,
+        self,
         node: &Node,
         device: DeviceId,
         skip_history: bool,
@@ -471,22 +484,14 @@ impl Content {
     ) -> Result<(), Error> {
         match self {
             Content::Text { text, html, rtf } => {
-                node.send_clipboard_rich_with_options(
-                    device,
-                    text.clone(),
-                    html.clone(),
-                    rtf.clone(),
-                    skip_history,
-                    no_history,
-                )
-                .await
+                node.send_clipboard_rich_with_options(device, text, html, rtf, skip_history, no_history).await
             }
             Content::Png(png) if png.len() as u64 > CLIP_MAX_IMAGE_BYTES => Err(Error::TooLarge),
             Content::Png(png) => {
                 node.send_clipboard_image_with_options(
                     device,
                     "image/png".into(),
-                    png.clone(),
+                    png,
                     skip_history,
                     no_history,
                 )
@@ -725,6 +730,29 @@ mod tests {
     #[test]
     fn history_is_an_empty_list_without_a_node() {
         assert_eq!(history_json(), "[]");
+    }
+
+    // An image sent to several devices is copied for each one but the last,
+    // which gets the original buffer; every device gets the same bytes.
+    #[test]
+    fn the_last_device_gets_the_original_buffer() {
+        let png: Vec<u8> = (0..=255).cycle().take(64 * 1024).collect();
+        let (bytes, original) = (png.clone(), png.as_ptr());
+        let sent: Vec<(u8, Vec<u8>)> = one_each(vec![1, 2, 3], png).collect();
+        assert_eq!(sent.iter().map(|(device, _)| *device).collect::<Vec<_>>(), [1, 2, 3]);
+        assert!(sent.iter().all(|(_, copy)| *copy == bytes));
+        assert_ne!(sent[0].1.as_ptr(), original);
+        assert_ne!(sent[1].1.as_ptr(), original);
+        assert_eq!(sent[2].1.as_ptr(), original);
+
+        let png = bytes.clone();
+        let original = png.as_ptr();
+        let sent: Vec<(u8, Vec<u8>)> = one_each(vec![7], png).collect();
+        assert_eq!(sent.len(), 1);
+        assert_eq!(sent[0].1.as_ptr(), original);
+        assert_eq!(sent[0].1, bytes);
+
+        assert_eq!(one_each(Vec::<u8>::new(), bytes).count(), 0);
     }
 
     #[test]
