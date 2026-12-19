@@ -37,10 +37,7 @@ fn other_sites_cant_send_files() {
         pairs.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect()
     };
     assert!(same_origin(&headers(&[("host", "192.168.1.5:5000")])));
-    assert!(same_origin(&headers(&[
-        ("host", "192.168.1.5:5000"),
-        ("origin", "http://192.168.1.5:5000")
-    ])));
+    assert!(same_origin(&headers(&[("host", "192.168.1.5:5000"), ("origin", "http://192.168.1.5:5000")])));
     assert!(!same_origin(&headers(&[("host", "192.168.1.5:5000"), ("origin", "https://evil.example")])));
     assert!(!same_origin(&headers(&[("origin", "http://192.168.1.5:5000")])));
 }
@@ -210,13 +207,11 @@ async fn a_browser_downloads_an_offered_file() {
         "and it's said"
     );
 
-    let list =
-        exchange(&share, format!("GET /{TOKEN}/list HTTP/1.1\r\nHost: h\r\n\r\n").into_bytes()).await;
+    let list = exchange(&share, format!("GET /{TOKEN}/list HTTP/1.1\r\nHost: h\r\n\r\n").into_bytes()).await;
     assert!(list.starts_with("HTTP/1.1 200"));
     assert!(list.contains("\"name\":\"notes.txt\"") && list.contains("\"size\":11"));
 
-    let got =
-        exchange(&share, format!("GET /{TOKEN}/f/1 HTTP/1.1\r\nHost: h\r\n\r\n").into_bytes()).await;
+    let got = exchange(&share, format!("GET /{TOKEN}/f/1 HTTP/1.1\r\nHost: h\r\n\r\n").into_bytes()).await;
     assert!(got.starts_with("HTTP/1.1 200"));
     assert!(got.contains("Content-Length: 11\r\n"));
     assert!(got.ends_with("\r\n\r\nhello there"));
@@ -224,8 +219,7 @@ async fn a_browser_downloads_an_offered_file() {
     assert_eq!((activity.way, activity.state, activity.done), (Way::ToBrowser, ActivityState::Done, 11));
 
     share.remove_file(1);
-    let gone =
-        exchange(&share, format!("GET /{TOKEN}/f/1 HTTP/1.1\r\nHost: h\r\n\r\n").into_bytes()).await;
+    let gone = exchange(&share, format!("GET /{TOKEN}/f/1 HTTP/1.1\r\nHost: h\r\n\r\n").into_bytes()).await;
     assert!(gone.starts_with("HTTP/1.1 404"));
 }
 
@@ -247,10 +241,7 @@ async fn a_folder_downloads_as_one_zip() {
     assert_eq!((offered[0].size, offered[0].kind.clone()), (12, OfferedKind::Folder { files: 2 }));
 
     let list = exchange(&share, get("list")).await;
-    assert!(
-        list.contains("\"name\":\"Holiday photos.zip\"") && list.contains("\"folder\":true"),
-        "{list}"
-    );
+    assert!(list.contains("\"name\":\"Holiday photos.zip\"") && list.contains("\"folder\":true"), "{list}");
 
     let raw = exchange_bytes(&share, get("f/1")).await;
     let split = raw.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
@@ -272,12 +263,8 @@ async fn a_folder_downloads_as_one_zip() {
     let length = length as u64;
     assert_eq!((activity.state, activity.done, activity.total), (ActivityState::Done, length, length));
 
-    let head =
-        exchange(&share, format!("HEAD /{TOKEN}/f/1 HTTP/1.1\r\nHost: h\r\n\r\n").into_bytes()).await;
-    assert!(
-        head.contains(&format!("Content-Length: {length}\r\n")),
-        "HEAD tells the same length: {head}"
-    );
+    let head = exchange(&share, format!("HEAD /{TOKEN}/f/1 HTTP/1.1\r\nHost: h\r\n\r\n").into_bytes()).await;
+    assert!(head.contains(&format!("Content-Length: {length}\r\n")), "HEAD tells the same length: {head}");
     std::fs::remove_dir_all(&folder).unwrap();
     let gone = exchange(&share, get("f/1")).await;
     assert!(gone.starts_with("HTTP/1.1 410"), "{gone}");
@@ -297,8 +284,7 @@ async fn text_shows_on_the_page_and_isnt_a_download() {
     assert_eq!(offered[0].kind, OfferedKind::Text("Wi-Fi: \"Home\"\npassword <b>hunter2</b>".into()));
 
     let list = exchange(&share, get("list")).await;
-    let body: serde_json::Value =
-        serde_json::from_str(&list[list.find("\r\n\r\n").unwrap() + 4..]).unwrap();
+    let body: serde_json::Value = serde_json::from_str(&list[list.find("\r\n\r\n").unwrap() + 4..]).unwrap();
     assert_eq!(body["texts"][0]["text"], "Wi-Fi: \"Home\"\npassword <b>hunter2</b>");
     assert_eq!(body["files"].as_array().unwrap().len(), 0);
     assert_eq!(body["text"]["copy"], "Copy");
@@ -400,21 +386,13 @@ fn uploads_fit_the_share_and_the_drive() {
     assert_eq!(room_for(0, 0, 10, &[Some(10 * gib), None]), Ok(()));
     assert_eq!(room_for(0, 0, 10, &[None, None]), Ok(()), "unknown free space doesn't refuse");
     assert_eq!(room_for(MAX_RECEIVED - 5, 0, 10, &[None]), Err(Refused::TooBig));
-    assert_eq!(
-        room_for(0, MAX_RECEIVED - 5, 10, &[None]),
-        Err(Refused::TooBig),
-        "uploads under way count"
-    );
+    assert_eq!(room_for(0, MAX_RECEIVED - 5, 10, &[None]), Err(Refused::TooBig), "uploads under way count");
     assert_eq!(
         room_for(0, 0, gib, &[Some(10 * gib), Some(gib)]),
         Err(Refused::NoRoom),
         "the margin stays free"
     );
-    assert_eq!(
-        room_for(0, 5 * gib, 5 * gib, &[Some(10 * gib)]),
-        Err(Refused::NoRoom),
-        "nor set-aside bytes"
-    );
+    assert_eq!(room_for(0, 5 * gib, 5 * gib, &[Some(10 * gib)]), Err(Refused::NoRoom), "nor set-aside bytes");
 }
 
 #[tokio::test]
@@ -480,10 +458,7 @@ async fn stopping_mid_upload_removes_the_partial_file() {
         assert!(started.elapsed() < Duration::from_secs(5), "the upload never started");
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
-    assert!(
-        names_in(&staging).iter().any(|n| n.ends_with(".part")),
-        "it's written to the staging folder"
-    );
+    assert!(names_in(&staging).iter().any(|n| n.ends_with(".part")), "it's written to the staging folder");
 
     share.stop();
     tokio::time::timeout(Duration::from_secs(5), server).await.expect("a stop ends the upload").unwrap();
@@ -594,10 +569,7 @@ async fn the_page_is_locked_down() {
 #[test]
 fn the_script_is_named_by_its_hash() {
     // SHA-256 of "abc", base64.
-    assert_eq!(
-        script_hash("<p><script>abc</script></p>"),
-        "ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0="
-    );
+    assert_eq!(script_hash("<p><script>abc</script></p>"), "ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=");
     assert_eq!(PAGE.matches("<script>").count(), 1, "the CSP names one inline script");
 }
 
