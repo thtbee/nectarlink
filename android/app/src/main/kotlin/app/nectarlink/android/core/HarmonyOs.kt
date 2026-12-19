@@ -20,10 +20,10 @@ import app.nectarlink.android.mirror.InputService
  */
 object HarmonyOs {
     /** Announced to PCs on any HarmonyOS (docs/protocol/capabilities.md). */
-    const val CAP_HARMONY = "os.harmony"
+    const val CAP_HARMONY = CapabilityIds.OS_HARMONY
 
     /** Announced to PCs while the system won't run Assist. */
-    const val CAP_ASSIST_BLOCKED = "input.assist_blocked"
+    const val CAP_ASSIST_BLOCKED = CapabilityIds.INPUT_ASSIST_BLOCKED
 
     /** Visits to the accessibility settings that leave Assist off before it counts as refused. */
     const val FAILED_VISITS_TO_BLOCK = 2

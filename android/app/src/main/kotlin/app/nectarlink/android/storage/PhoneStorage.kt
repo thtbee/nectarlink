@@ -25,6 +25,7 @@ import android.provider.Settings
 import android.util.Size
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.BuildConfig
+import app.nectarlink.android.core.CapabilityIds
 import app.nectarlink.android.photos.MAX_THUMB_BYTES
 import app.nectarlink.android.photos.THUMB_PX
 import app.nectarlink.android.photos.encodeJpegThumbnail
@@ -902,7 +903,7 @@ class PhoneStorage(
 
         /** Capabilities offered by this phone's storage service when access is granted. */
         fun capabilities(context: Context): List<String> =
-            if (hasAnyAccess(context)) listOf("storage.read", "storage.write", "storage.thumb") else emptyList()
+            if (hasAnyAccess(context)) listOf(CapabilityIds.STORAGE_READ, CapabilityIds.STORAGE_WRITE, CapabilityIds.STORAGE_THUMB) else emptyList()
 
         /**
          * Intent to open Android's "All files access" settings screen for NectarLink. Where
