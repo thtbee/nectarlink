@@ -65,6 +65,10 @@ pub(crate) struct Options {
     pub(crate) ui_check: bool,
     /// `--version` / `-V`: print the version and exit.
     pub(crate) version: bool,
+    /// `--qml-from <dir>` (debug builds only): load the app's QML from a
+    /// folder instead of the compiled module, see `dev_qml`.
+    #[cfg(debug_assertions)]
+    pub(crate) qml_from: Option<PathBuf>,
 }
 
 #[cfg(windows)]
@@ -146,6 +150,16 @@ pub(crate) fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(ite
             Some("--version" | "-V") => {
                 in_share = false;
                 options.version = true;
+            }
+            #[cfg(debug_assertions)]
+            Some(dev_qml::ARG) => {
+                in_share = false;
+                options.qml_from = args.next().map(PathBuf::from);
+            }
+            #[cfg(debug_assertions)]
+            Some(arg) if arg.strip_prefix(dev_qml::ARG).is_some_and(|rest| rest.starts_with('=')) => {
+                in_share = false;
+                options.qml_from = arg.split_once('=').map(|(_, dir)| PathBuf::from(dir));
             }
             Some(setup::SETUP_ARG) => {
                 in_share = false;

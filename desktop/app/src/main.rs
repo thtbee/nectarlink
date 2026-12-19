@@ -33,6 +33,8 @@ mod core_host;
 mod crash_events;
 mod deck;
 mod deck_images;
+#[cfg(debug_assertions)]
+mod dev_qml;
 mod disconnect_alerts;
 mod discord_presence;
 mod doctor;
@@ -214,6 +216,10 @@ fn run_setup_window(mode: setup::Mode) -> ExitCode {
     }
     bridge::native::ffi::apply_app_icon();
     let mut engine = QQmlApplicationEngine::new();
+    #[cfg(debug_assertions)]
+    if let Some(engine) = engine.as_mut() {
+        dev_qml::install(engine, &std::env::temp_dir().join("nectarlink-devqml-setup"));
+    }
     if let Some(engine) = engine.as_mut() {
         engine.load(&QUrl::from("qrc:/qt/qml/app/nectarlink/qml/setup/SetupWindow.qml"));
     }
@@ -258,6 +264,11 @@ fn main() -> ExitCode {
         return code;
     }
     let options = parse_options();
+    #[cfg(debug_assertions)]
+    if let Err(e) = dev_qml::init(options.qml_from.as_deref()) {
+        eprintln!("nectarlink: {e}");
+        return ExitCode::FAILURE;
+    }
     if matches!(options.tel, Some(Err(()))) || matches!(options.sms, Some(Err(()))) {
         return ExitCode::FAILURE;
     }
@@ -651,6 +662,8 @@ fn main() -> ExitCode {
     let mut engine = QQmlApplicationEngine::new();
     if let Some(mut engine) = engine.as_mut() {
         bridge::native::ffi::register_qml_app_engine(engine.as_mut());
+        #[cfg(debug_assertions)]
+        dev_qml::install(engine.as_mut(), &data_dir.join("devqml"));
         engine.load(&QUrl::from("qrc:/qt/qml/app/nectarlink/qml/App.qml"));
     }
     // Requests left while no instance was running, then this launch's own.
@@ -848,6 +861,22 @@ mod tests {
         assert!(!opts.minimized);
         assert_eq!(opts.data_dir, Some(PathBuf::from(r"C:\Temp\nectarlink-test")));
         assert!(!parse_options_from(["--minimized"].into_iter().map(OsString::from)).ui_check);
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn parse_options_takes_the_qml_folder_without_sharing_it() {
+        let cases: [&[&str]; 2] = [
+            &["--qml-from", r"C:\src\qml", "--data-dir", "t"],
+            &[r"--qml-from=C:\src\qml", "--data-dir", "t"],
+        ];
+        for args in cases {
+            let opts = parse_options_from(args.iter().map(OsString::from));
+            assert_eq!(opts.qml_from, Some(PathBuf::from(r"C:\src\qml")), "{args:?}");
+            assert_eq!(opts.data_dir, Some(PathBuf::from("t")));
+            assert!(opts.share.is_none() && !opts.minimized, "{args:?}");
+        }
+        assert_eq!(parse_options_from(["--minimized"].into_iter().map(OsString::from)).qml_from, None);
     }
 
     #[test]

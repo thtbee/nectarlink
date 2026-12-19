@@ -110,6 +110,14 @@ QIcon &appIcon();
 QPointer<QQmlEngine> &qmlEngineRef();
 QList<QPointer<QQmlEngine>> &allEngines();
 
+#include "nl_dev_qml_config.h"
+#if NECTARLINK_DEV_QML
+// The `file:` URL of the folder `--qml-from` loads QML from, ending in `/`,
+// or null when QML is the compiled module's. Set once, before the first
+// load; read by the message handler (frame_log.cpp) on any thread.
+std::atomic<const QString *> &devQmlUrlPrefix();
+#endif
+
 #if defined(__linux__) || defined(__APPLE__)
 // unix_event_loop.cpp
 std::atomic<bool> &qtEventLoopRunning();
