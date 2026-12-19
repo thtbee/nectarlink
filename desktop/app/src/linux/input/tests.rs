@@ -114,14 +114,11 @@ async fn screencast_portal_scopes_pointer_but_not_keyboard_to_a_stream() {
     let calls_from_client = calls.clone();
     let client_address = address;
     tokio::task::spawn_blocking(move || {
-        let conn = zbus::blocking::connection::Builder::address(client_address.as_str())
-            .unwrap()
-            .build()
-            .unwrap();
+        let conn =
+            zbus::blocking::connection::Builder::address(client_address.as_str()).unwrap().build().unwrap();
         let session_path =
             zbus::zvariant::OwnedObjectPath::try_from("/org/freedesktop/portal/session/test").unwrap();
-        let portal =
-            |stream| RemoteDesktopPortal::for_screencast(conn.clone(), session_path.clone(), stream);
+        let portal = |stream| RemoteDesktopPortal::for_screencast(conn.clone(), session_path.clone(), stream);
 
         let keyboard = portal(None);
         assert!(keyboard.keycode(28, true));
@@ -215,10 +212,7 @@ fn maps_evdev_keys_and_unicode_keysyms() {
 #[test]
 fn formats_xdotool_combos_with_preset_and_explicit_modifiers() {
     assert_eq!(format_xdotool_combo("copy", &[]), Some("ctrl+c".to_owned()));
-    assert_eq!(
-        format_xdotool_combo("k", &[KeyMod::Ctrl, KeyMod::Shift]),
-        Some("ctrl+shift+k".to_owned())
-    );
+    assert_eq!(format_xdotool_combo("k", &[KeyMod::Ctrl, KeyMod::Shift]), Some("ctrl+shift+k".to_owned()));
     assert_eq!(format_xdotool_combo("tab", &[KeyMod::Alt]), Some("alt+Tab".to_owned()));
     assert_eq!(format_xdotool_combo("d", &[KeyMod::Win]), Some("super+d".to_owned()));
     assert_eq!(format_xdotool_combo("f5", &[]), Some("F5".to_owned()));
