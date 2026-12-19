@@ -13,7 +13,11 @@
 //! - `icons [--check]`: the desktop app's icon font, `Icons.qml` and the
 //!   Linux symbolic icon, from `docs/design/icons.json` (see `icons.rs`).
 //! - `hicolor <dir>`: the mark as the Linux packages' hicolor icons.
+//! - `capabilities [--check]`: the capability ID constants for the core and
+//!   the Android app, from `docs/protocol/capabilities.json` (see
+//!   `capabilities.rs`).
 
+mod capabilities;
 mod icons;
 // The mark, drawn in code (the app's own `mark.rs`), for the icons above.
 #[path = "../../../desktop/app/src/mark.rs"]
@@ -46,10 +50,12 @@ fn main() -> ExitCode {
         ["icons"] => icons::run(false),
         ["icons", "--check"] => icons::run(true),
         ["hicolor", rest @ ..] => icons::hicolor(rest),
+        ["capabilities"] => capabilities::run(false),
+        ["capabilities", "--check"] => capabilities::run(true),
         _ => {
             eprintln!(
                 "usage: cargo xtask tokens [--check] | strings [--check] | icons [--check] | hicolor <dir> \
-                 | notices <out> [--target <triple>]... [--qt <dir> --shipped <dir>]"
+                 | capabilities [--check] | notices <out> [--target <triple>]... [--qt <dir> --shipped <dir>]"
             );
             return ExitCode::from(2);
         }
