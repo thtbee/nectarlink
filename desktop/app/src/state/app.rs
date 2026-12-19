@@ -1,0 +1,232 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use super::*;
+
+pub fn unix_ms(time: SystemTime) -> i64 {
+    time.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
+}
+
+/// Finished transfers kept in the list.
+pub const MAX_FINISHED_TRANSFERS: usize = 20;
+
+/// The most notifications kept; the oldest go first.
+pub const MAX_NOTIFICATIONS: usize = 200;
+
+#[derive(Debug, Default)]
+pub struct AppState {
+    pub status: Option<CoreStatus>,
+    /// What this PC's Bluetooth can do for its beacon, once known (#862).
+    pub own_beacon: Option<nectarlink_core::PcBeacon>,
+    /// Where the Bluetooth link stands, once its loop has looked (#313).
+    pub bluetooth_link: Option<crate::bluetooth_link::LinkStatus>,
+    /// Paired devices, in pairing order.
+    pub devices: Vec<DeviceView>,
+    pub discovered: Vec<DiscoveredDevice>,
+    pub pairing: PairingView,
+    pub matrices: HashMap<DeviceId, CapabilityMatrix>,
+    /// Bumped whenever `matrices` changes.
+    pub matrices_version: u32,
+    /// Latest quick settings toggles per paired phone.
+    pub toggles: HashMap<DeviceId, PhoneToggles>,
+    /// Bumped whenever `toggles` changes.
+    pub toggles_version: u32,
+    /// The device that asked this PC to ring, while it rings.
+    pub ringing_from: Option<DeviceId>,
+    pub ringing_devices: BTreeSet<DeviceId>,
+    /// Phone notifications, newest first.
+    pub notifications: Vec<NotificationView>,
+    /// Bumped whenever an alertable (non-live, `AppRule::Show`) notification is
+    /// posted with new or changed content and kept in `notifications`, so
+    /// Nectar Island alerts on real arrivals (including same-key updates)
+    /// without reacting to Live Updates, Quiet apps, snapshots or undo.
+    pub notification_alert_revision: u32,
+    /// The `(device, key)` of the most recent notification that bumped
+    /// `notification_alert_revision`, while it is still in `notifications`.
+    pub last_alert_notification: Option<(DeviceId, String)>,
+    /// App icon files by package name.
+    pub app_icons: HashMap<String, PathBuf>,
+    /// Picture files of notifications that have one, by device and key.
+    pub notification_images: HashMap<(DeviceId, String), PathBuf>,
+    /// Replies sent from this PC, per notification, oldest first.
+    pub replies: HashMap<(DeviceId, String), Vec<SentReply>>,
+    /// File transfers, newest first.
+    pub transfers: Vec<TransferView>,
+    /// Media players on paired devices, each device's in its order.
+    pub media: Vec<PlayerView>,
+    /// Apps that sent notifications (package → name), and the user's rules
+    /// for those that aren't shown normally.
+    pub app_names: BTreeMap<String, String>,
+    pub app_rules: BTreeMap<String, AppRule>,
+    pub newer_app_rules: BTreeMap<String, serde_json::Value>,
+    /// Apps whose notification groups are currently expanded in the feed.
+    pub expanded_apps: BTreeSet<String>,
+    /// Most recently dismissed notification(s) for in-feed undo.
+    pub last_dismissed: Vec<NotificationView>,
+    pub last_dismissed_label: String,
+    /// Notifications cleared here, by device and key, with the post time they
+    /// had. The phone can't always remove them (missed calls, alarms) or
+    /// isn't reachable yet, and its next list (after a reconnect, or Refresh)
+    /// mustn't bring them back. A newer post under the same key shows again.
+    pub cleared: HashMap<(DeviceId, String), i64>,
+    /// Notifications that went away, newest first, while history is kept.
+    pub history: Vec<HistoryEntry>,
+    pub history_enabled: bool,
+    /// Phone asking to control this PC for the first time while `remote_input` is off.
+    pub remote_prompt: Option<DeviceId>,
+    /// Phone asking to view this PC's screen while `pc_mirror` is off.
+    pub pc_mirror_prompt: Option<(DeviceId, nectarlink_core::MirrorStart)>,
+    /// Phone asking to play this PC's sound on itself, not allowed here yet.
+    pub pc_audio_prompt: Option<DeviceId>,
+    /// Active laser pointer overlay (`(device, x, y)` in `0.0..=1.0`).
+    pub laser: Option<(DeviceId, f32, f32)>,
+    /// This PC's physical adapters and Wake-on-LAN readiness.
+    pub wake: crate::platform::wol::WakeStatus,
+    /// Whether LocalSend LAN interop is enabled and whether port 53317 is bound for receiving.
+    pub localsend_enabled: bool,
+    pub localsend_receiving: bool,
+    /// Discovered LocalSend peers on the LAN.
+    pub localsend_peers: Vec<LocalSendPeer>,
+    /// Persistent outbound queue items waiting for an offline device or in flight.
+    pub send_queue: Vec<nectarlink_core::QueueItem>,
+}
+
+impl AppState {
+    pub fn core_status(&self) -> CoreStatus {
+        self.status.clone().unwrap_or(CoreStatus::Starting)
+    }
+
+    pub fn device(&self, id: &DeviceId) -> Option<&DeviceView> {
+        self.devices.iter().find(|d| d.id == *id)
+    }
+
+    pub(super) fn device_mut(&mut self, id: &DeviceId) -> Option<&mut DeviceView> {
+        self.devices.iter_mut().find(|d| d.id == *id)
+    }
+
+    /// A name for any device we know of (paired, nearby, or LocalSend peer).
+    /// If the user set a custom nickname for a paired device on this PC, it takes precedence.
+    pub fn name_of(&self, id: &DeviceId) -> Option<String> {
+        crate::settings::nickname_for(&id.to_string())
+            .or_else(|| self.device(id).map(|d| d.info.name.clone()))
+            .or_else(|| self.discovered.iter().find(|d| d.id == *id).and_then(|d| d.name.clone()))
+            .or_else(|| self.localsend_peers.iter().find(|p| p.id == *id).map(|p| p.alias.clone()))
+    }
+
+    /// Sorts paired devices so connected (`Online`) phones appear first, then
+    /// `Connecting`, then `Offline` (most recently seen first, falling back to
+    /// `paired_at` order).
+    pub(super) fn sort_devices(&mut self) {
+        let tier = |link: &LinkState| match link {
+            LinkState::Online { .. } => 0u8,
+            LinkState::Connecting => 1u8,
+            LinkState::Offline { .. } => 2u8,
+        };
+        let last_seen = |link: &LinkState| match link {
+            LinkState::Offline { last_seen } => last_seen.unwrap_or(0),
+            _ => 0,
+        };
+        self.devices.sort_by(|a, b| {
+            tier(&a.link)
+                .cmp(&tier(&b.link))
+                .then_with(|| last_seen(&b.link).cmp(&last_seen(&a.link)))
+                .then_with(|| a.paired_at.cmp(&b.paired_at))
+        });
+    }
+
+    /// Replaces the device list (at startup, or after an event-channel lag).
+    /// Preserves event-only fields (`battery`, `power`, and while not offline,
+    /// `proximity`) for still-paired devices so a lag resync stays aligned with
+    /// [`nectarlink_core::Resync`].
+    pub fn set_devices(&mut self, devices: Vec<PairedDevice>) -> Changes {
+        let mut previous: HashMap<DeviceId, DeviceView> = self.devices.drain(..).map(|d| (d.id, d)).collect();
+        self.devices = devices
+            .into_iter()
+            .map(|d| {
+                let mut view = DeviceView::from(d);
+                if let Some(prev) = previous.remove(&view.id) {
+                    view.battery = prev.battery;
+                    view.power = prev.power;
+                    if !matches!(view.link, LinkState::Offline { .. }) {
+                        view.proximity = prev.proximity;
+                    }
+                }
+                view
+            })
+            .collect();
+        self.sort_devices();
+        Changes::DEVICES
+    }
+
+    pub(super) fn update_device(&mut self, id: &DeviceId, f: impl FnOnce(&mut DeviceView)) -> Changes {
+        let Some(device) = self.device_mut(id) else { return Changes::NONE };
+        let before = device.clone();
+        f(device);
+        if *device == before { Changes::NONE } else { Changes::DEVICES }
+    }
+
+    pub(super) fn update_device_metrics(&mut self, id: &DeviceId, f: impl FnOnce(&mut DeviceView)) -> Changes {
+        let Some(device) = self.device_mut(id) else { return Changes::NONE };
+        let before = device.clone();
+        f(device);
+        if *device == before { Changes::NONE } else { Changes::DEVICE_METRICS }
+    }
+
+    pub(super) fn apply_pairing(&mut self, event: &PairingEvent) -> Changes {
+        let next = match event {
+            PairingEvent::SasCode { peer, code } => {
+                PairingView::Comparing { peer: *peer, code: code.clone() }
+            }
+            PairingEvent::Paired(device) => {
+                PairingView::Paired { device: device.id, name: device.info.name.clone() }
+            }
+            PairingEvent::Failed(failure) => {
+                // The core reports failures of attempts the UI isn't showing
+                // (e.g. a stranger's wrong code while idle); keep idle then.
+                if self.pairing == PairingView::Idle {
+                    return Changes::NONE;
+                }
+                PairingView::Failed(failure.clone())
+            }
+        };
+        self.set_pairing(next)
+    }
+
+    pub fn set_matrix(&mut self, matrix: CapabilityMatrix) -> Changes {
+        self.matrices.insert(matrix.device, matrix);
+        self.matrices_version = self.matrices_version.wrapping_add(1);
+        Changes::CAPABILITIES
+    }
+
+    pub fn set_toggles(&mut self, device: DeviceId, toggles: Option<PhoneToggles>) -> Changes {
+        let changed = match toggles {
+            Some(t) if self.toggles.get(&device) == Some(&t) => false,
+            Some(t) => {
+                self.toggles.insert(device, t);
+                true
+            }
+            None => self.toggles.remove(&device).is_some(),
+        };
+        if changed {
+            self.toggles_version = self.toggles_version.wrapping_add(1);
+            Changes::TOGGLES
+        } else {
+            Changes::NONE
+        }
+    }
+
+    pub fn set_pairing(&mut self, next: PairingView) -> Changes {
+        if self.pairing == next {
+            return Changes::NONE;
+        }
+        self.pairing = next;
+        Changes::PAIRING
+    }
+
+    pub fn set_wake(&mut self, next: crate::platform::wol::WakeStatus) -> Changes {
+        if self.wake == next {
+            return Changes::NONE;
+        }
+        self.wake = next;
+        Changes::STATUS
+    }
+}

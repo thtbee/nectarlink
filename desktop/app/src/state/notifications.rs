@@ -1,0 +1,253 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use super::*;
+
+impl AppState {
+    /// Updates an existing live notification in place (so `ListView.add` animations
+    /// don't re-run on progress updates) or inserts at its sorted position.
+    pub(super) fn upsert_notification(&mut self, device: DeviceId, mut notification: Notification) -> Changes {
+        notification.icon = None;
+        notification.image = None;
+        let mut changes = Changes::NONE;
+        if self.app_names.get(&notification.app) != Some(&notification.app_name) {
+            self.app_names.insert(notification.app.clone(), notification.app_name.clone());
+            changes |= Changes::APPS;
+        }
+        if notification.live.is_some()
+            && let Some(existing) = self.notifications.iter_mut().find(|n| {
+                n.device == device && n.notification.key == notification.key && n.notification.live.is_some()
+            })
+        {
+            existing.notification = notification;
+            return changes;
+        }
+        self.notifications.retain(|n| !(n.device == device && n.notification.key == notification.key));
+        changes | self.insert_notification(device, notification)
+    }
+
+    /// Adds a notification (live items first, then newest first), without its icon.
+    pub(super) fn insert_notification(&mut self, device: DeviceId, mut notification: Notification) -> Changes {
+        // Icons and pictures live on disk (see crate::notifications).
+        notification.icon = None;
+        notification.image = None;
+        let mut changes = Changes::NONE;
+        if self.app_names.get(&notification.app) != Some(&notification.app_name) {
+            self.app_names.insert(notification.app.clone(), notification.app_name.clone());
+            changes |= Changes::APPS;
+        }
+        let is_live = notification.live.is_some();
+        let at = self.notifications.partition_point(|n| {
+            let existing_live = n.notification.live.is_some();
+            match (existing_live, is_live) {
+                (true, false) => true,
+                (false, true) => false,
+                _ => n.notification.when >= notification.when,
+            }
+        });
+        self.notifications.insert(at, NotificationView { device, notification });
+        self.notifications.truncate(MAX_NOTIFICATIONS);
+        changes
+    }
+
+    /// The rule for an app's notifications.
+    pub fn app_rule(&self, app: &str) -> AppRule {
+        self.app_rules.get(app).copied().unwrap_or_default()
+    }
+
+    /// Whether `notification` can alert on Nectar Island: non-live and from an
+    /// app whose rule allows pop-ups (`AppRule::Show`).
+    pub fn is_alertable_notification(&self, notification: &Notification) -> bool {
+        notification.live.is_none() && self.app_rule(&notification.app) == AppRule::Show
+    }
+
+    /// The apps whose notifications are hidden on the PC; their chats stay
+    /// out of Messages too (#530).
+    pub fn hidden_apps(&self) -> BTreeSet<String> {
+        self.app_rules
+            .iter()
+            .filter(|(_, rule)| **rule == AppRule::Hidden)
+            .map(|(app, _)| app.clone())
+            .collect()
+    }
+
+    pub fn set_app_rule(&mut self, app: &str, rule: AppRule) -> Changes {
+        let replaced = self.newer_app_rules.remove(app).is_some();
+        let changed = match rule {
+            AppRule::Show => self.app_rules.remove(app).is_some(),
+            rule => self.app_rules.insert(app.to_owned(), rule) != Some(rule),
+        };
+        if changed || replaced {
+            Changes::APPS | Changes::NOTIFICATIONS | Changes::HISTORY | Changes::MESSAGES
+        } else {
+            Changes::NONE
+        }
+    }
+
+    /// Takes an app off the Settings list (#1063), with what was kept for it:
+    /// its name, its rule and whether its group was open. Its icon file stays,
+    /// shared with Apps and history. Its next notification brings it back as
+    /// a new app, shown normally.
+    pub fn forget_app(&mut self, app: &str) -> Changes {
+        self.newer_app_rules.remove(app);
+        let named = self.app_names.remove(app).is_some();
+        let rule = self.app_rules.remove(app);
+        let expanded = self.expanded_apps.remove(app);
+        let mut changes = Changes::NONE;
+        if named || rule.is_some() || expanded {
+            changes |= Changes::APPS;
+        }
+        if rule.is_some() {
+            changes |= Changes::NOTIFICATIONS | Changes::HISTORY | Changes::MESSAGES;
+        }
+        if expanded {
+            changes |= Changes::NOTIFICATIONS;
+        }
+        changes
+    }
+
+    /// Whether an app's notification group is expanded in the PC feed.
+    pub fn is_app_expanded(&self, app: &str) -> bool {
+        self.expanded_apps.contains(app)
+    }
+
+    pub fn set_app_expanded(&mut self, app: &str, expanded: bool) -> Changes {
+        let changed =
+            if expanded { self.expanded_apps.insert(app.to_owned()) } else { self.expanded_apps.remove(app) };
+        if changed { Changes::APPS | Changes::NOTIFICATIONS } else { Changes::NONE }
+    }
+
+    pub fn toggle_app_expanded(&mut self, app: &str) -> Changes {
+        let next = !self.is_app_expanded(app);
+        self.set_app_expanded(app, next)
+    }
+
+    /// Records a user-initiated dismissal so the feed can offer Undo.
+    /// Whether `n` is a post the user cleared here.
+    pub fn is_cleared(&self, device: DeviceId, n: &Notification) -> bool {
+        self.cleared.get(&(device, n.key.clone())).is_some_and(|&when| when == n.when)
+    }
+
+    /// Remembers that the user cleared a notification here (before it's removed).
+    pub fn mark_cleared(&mut self, device: DeviceId, key: &str) {
+        if let Some(n) = self.notifications.iter().find(|n| n.device == device && n.notification.key == key) {
+            self.cleared.insert((device, key.to_owned()), n.notification.when);
+        }
+    }
+
+    pub fn record_dismissed(&mut self, views: Vec<NotificationView>, label: String) -> Changes {
+        if views.is_empty() {
+            return Changes::NONE;
+        }
+        self.clear_undo();
+        self.last_dismissed = views;
+        self.last_dismissed_label = label;
+        Changes::NOTIFICATIONS
+    }
+
+    /// Restores the most recently dismissed notification(s) to the PC feed.
+    pub fn undo_dismiss(&mut self) -> Changes {
+        let views = std::mem::take(&mut self.last_dismissed);
+        self.last_dismissed_label.clear();
+        if views.is_empty() {
+            return Changes::NONE;
+        }
+        let mut changes = Changes::NOTIFICATIONS;
+        for view in views {
+            let before = self.history.len();
+            self.history
+                .retain(|h| !(h.device == view.device && h.notification.key == view.notification.key));
+            if self.history.len() != before {
+                changes |= Changes::HISTORY;
+            }
+            self.notifications
+                .retain(|n| !(n.device == view.device && n.notification.key == view.notification.key));
+            self.cleared.remove(&(view.device, view.notification.key.clone()));
+            changes |= self.insert_notification(view.device, view.notification);
+        }
+        changes
+    }
+
+    pub fn clear_undo(&mut self) -> Changes {
+        if self.last_dismissed.is_empty() && self.last_dismissed_label.is_empty() {
+            return Changes::NONE;
+        }
+        for view in self.last_dismissed.drain(..) {
+            if !self
+                .notifications
+                .iter()
+                .any(|n| n.device == view.device && n.notification.key == view.notification.key)
+            {
+                self.notification_images.remove(&(view.device, view.notification.key));
+            }
+        }
+        self.last_dismissed_label.clear();
+        Changes::NOTIFICATIONS
+    }
+
+    /// Records where a notification's picture is stored.
+    pub fn set_notification_image(&mut self, key: (DeviceId, String), path: PathBuf) -> Changes {
+        if self.notification_images.get(&key) == Some(&path) {
+            return Changes::NONE;
+        }
+        self.notification_images.insert(key, path);
+        Changes::NOTIFICATIONS
+    }
+
+    /// Applies a notification event along with where its pictures were saved
+    /// (`None`: the notification came without one).
+    pub fn apply_with_images(
+        &mut self,
+        event: &NodeEvent,
+        images: Vec<((DeviceId, String), Option<PathBuf>)>,
+    ) -> Changes {
+        // A snapshot leaves pictures out when it runs short of room, so there a
+        // missing picture only means "none" for a notification this PC hasn't
+        // seen yet (a new post under a reused key). Single posts always carry theirs.
+        let unchanged: Vec<(DeviceId, String)> = match event {
+            NodeEvent::NotificationsReset { device, items } => items
+                .iter()
+                .filter(|n| {
+                    n.image.is_none()
+                        && self.notifications.iter().any(|v| {
+                            v.device == *device
+                                && v.notification.key == n.key
+                                && v.notification.when == n.when
+                                && v.notification.title == n.title
+                                && v.notification.text == n.text
+                        })
+                })
+                .map(|n| (*device, n.key.clone()))
+                .collect(),
+            _ => Vec::new(),
+        };
+        let mut changes = self.apply(event);
+        for (key, path) in images {
+            if self.cleared.contains_key(&key)
+                && !self.notifications.iter().any(|n| n.device == key.0 && n.notification.key == key.1)
+            {
+                continue;
+            }
+            changes |= match path {
+                Some(path) => self.set_notification_image(key, path),
+                None if unchanged.contains(&key) => Changes::NONE,
+                None => self.clear_notification_image(&key),
+            };
+        }
+        changes
+    }
+
+    /// Forgets a notification's picture. Apps reuse a key for new posts (X
+    /// does), and one without a picture must not show the previous one's.
+    pub fn clear_notification_image(&mut self, key: &(DeviceId, String)) -> Changes {
+        if self.notification_images.remove(key).is_some() { Changes::NOTIFICATIONS } else { Changes::NONE }
+    }
+
+    /// Records where an app's icon is stored.
+    pub fn set_app_icon(&mut self, app: &str, path: PathBuf) -> Changes {
+        if self.app_icons.get(app) == Some(&path) {
+            return Changes::NONE;
+        }
+        self.app_icons.insert(app.to_owned(), path);
+        Changes::NOTIFICATIONS | Changes::APPS
+    }
+}
