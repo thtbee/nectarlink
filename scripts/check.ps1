@@ -103,12 +103,14 @@ try {
         Invoke-Step "Generated tokens" { cargo xtask tokens --check }
         Invoke-Step "Generated strings" { cargo xtask strings --check }
         Invoke-Step "Generated icons" { cargo xtask icons --check }
+        Invoke-Step "Generated capabilities" { cargo xtask capabilities --check }
 
     } else {
         Invoke-Step "Generated files" {
             cargo xtask tokens --check
             if ($LASTEXITCODE -eq 0) { cargo xtask strings --check }
             if ($LASTEXITCODE -eq 0) { cargo xtask icons --check }
+            if ($LASTEXITCODE -eq 0) { cargo xtask capabilities --check }
         }
     }
 

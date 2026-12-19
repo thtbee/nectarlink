@@ -52,7 +52,11 @@ CHECKS_ONLY = re.compile(
 # (desktop/logic) is tested with the core crates; its Home layout tests and
 # the Android app's read the shared Home layout cases.
 CORE = re.compile(
-    r"^(core/|tools/xtask/|desktop/logic/|docs/design/(tokens|home-layout-cases)\.json$|CHANGELOG\.md$)"
+    r"^(core/|tools/xtask/|desktop/logic/|docs/design/(tokens|home-layout-cases)\.json$|CHANGELOG\.md$"
+    # The capability list, its Kotlin output and the pins its check reads.
+    r"|docs/protocol/capabilities\.json$|desktop/app/src/core_host\.rs$"
+    r"|android/app/src/main/kotlin/app/nectarlink/android/core/CapabilityIds\.kt$"
+    r"|android/app/src/test/kotlin/app/nectarlink/android/core/CapabilityListPinTest\.kt$)"
 )
 DESKTOP = re.compile(
     r"^(desktop/(?!packaging/)|scripts/|assets/|tools/xtask/"
