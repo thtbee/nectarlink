@@ -191,7 +191,12 @@ pub(crate) async fn verify_adb_peer(
 /// What the next tunnel's hello carries after adb said `proof` about the listener that
 /// answered as `phone`. `unanswered` counts the probes in a row that got no answer: the
 /// next tunnel asks again, until [`MAX_UNANSWERED_PROBES`], then the listener is refused.
-pub(super) fn pass_after(proof: TunnelProof, nonce: String, phone: DeviceId, unanswered: &mut u32) -> TunnelPass {
+pub(super) fn pass_after(
+    proof: TunnelProof,
+    nonce: String,
+    phone: DeviceId,
+    unanswered: &mut u32,
+) -> TunnelPass {
     match proof {
         TunnelProof::Vouched => {
             *unanswered = 0;

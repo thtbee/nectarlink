@@ -257,7 +257,12 @@ pub(crate) fn start_adb_watcher(shared: &Arc<Shared>, adb_addr: SocketAddr) {
 /// something answers. While adb itself won't forward (its server is gone,
 /// or the phone went offline in it), the usual port backs off too, until a
 /// poke says adb is back.
-pub(super) fn next_port_delay(previous: Duration, answered: bool, default_port: bool, forward_failed: bool) -> Duration {
+pub(super) fn next_port_delay(
+    previous: Duration,
+    answered: bool,
+    default_port: bool,
+    forward_failed: bool,
+) -> Duration {
     if forward_failed {
         let most = if default_port { ADB_RETRY_MAX_DELAY } else { SPARE_PORT_MAX_DELAY };
         (previous * 2).clamp(ADB_RETRY_DELAY, most)
