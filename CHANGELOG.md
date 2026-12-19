@@ -118,6 +118,12 @@ change things that need a step from you, and its notes say so.
   images. Turn on **Save copied images automatically** in **Settings › Clipboard** to save them
   without tapping. Thanks to [@jcfun](https://github.com/jcfun) for the idea
   ([#1361](https://github.com/thtbee/nectarlink/issues/1361)).
+- **See what's waiting on the app's icon.** The count of texts you haven't read here and missed
+  calls you haven't looked at, for every paired phone, now shows on the Dock icon and beside the
+  menu bar icon on a Mac, as a number on the launcher entry (where the dock supports it, as GNOME's
+  Dash to Dock and KDE Plasma do) and a dot on the tray icon on Linux, and as a dot on the taskbar
+  button and the tray icon on Windows. It's on by default; **Settings › Notifications › Badge on
+  the app icon** turns it off.
 - **See your PC's webcam on your phone.** On a Linux PC with a webcam, the phone's **Webcam**
   screen now goes both ways: pick **PC → Phone** and tap **View PC webcam** to watch it over the
   same encrypted connection, at home or away. The PC asks the first time, and **Share PC webcam to

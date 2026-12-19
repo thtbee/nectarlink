@@ -9,6 +9,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod agents;
+mod app_badge;
 #[cfg(test)]
 mod app_links;
 mod app_shortcuts;

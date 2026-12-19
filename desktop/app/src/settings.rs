@@ -2194,6 +2194,10 @@ pub struct Settings {
     /// Copy one-time codes from phone notifications and SMS automatically.
     #[serde(alias = "auto_copy_otp", alias = "smart_otp_auto_copy")]
     pub auto_copy_otp: bool,
+    /// The count of unread texts and missed calls on the app's icons: the Dock,
+    /// the taskbar and the tray.
+    #[serde(default = "default_true")]
+    pub app_icon_badge: bool,
     /// Take an automatically copied one-time code off the clipboard after 45
     /// seconds, if it's still there (Discussion #744).
     #[serde(default = "default_true")]
@@ -2783,6 +2787,7 @@ impl Default for Settings {
             offline_clipboard_retry: default_offline_clipboard_retry(),
             suggest_clipboard_actions: true,
             auto_copy_otp: false,
+            app_icon_badge: true,
             clear_copied_otp: true,
             mark_read_on_phone: false,
             show_chat_apps_in_messages: true,
@@ -3076,6 +3081,7 @@ impl Settings {
         crate::platform::bluetooth_link::set_enabled(self.bluetooth_link);
         crate::state::set_history_days(self.notification_history_days);
         set_notification_badge_all(self.notification_badge_all);
+        crate::app_badge::set_enabled(self.app_icon_badge);
         set_mirror_quality(&self.mirror_quality);
         set_mirror_fps(self.mirror_fps);
         set_pc_screen_quality(self.pc_screen_resolution, self.pc_screen_fps);
@@ -3464,6 +3470,7 @@ mod tests {
             offline_clipboard_retry: "1h".into(),
             suggest_clipboard_actions: false,
             auto_copy_otp: true,
+            app_icon_badge: false,
             clear_copied_otp: false,
             mark_read_on_phone: true,
             show_chat_apps_in_messages: false,

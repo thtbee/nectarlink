@@ -1709,6 +1709,9 @@ impl Tray {
             if ONE_COLOUR.load(Ordering::Acquire) {
                 set_one_colour(true);
             }
+            if super::badge::waiting() {
+                crate::bridge::native::ffi::linux_tray_set_badge(true);
+            }
             let stop_clone = Arc::clone(&stop);
             let handler_clone = Arc::clone(&shared_handler);
             if let Ok(handle) = std::thread::Builder::new().name("tray-qt-actions".into()).spawn(move || {

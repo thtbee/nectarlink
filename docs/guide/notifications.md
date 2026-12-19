@@ -25,6 +25,16 @@ NectarLink mirrors your phone's notifications to your PC in real time. You can r
 4. Click the `x` button on any notification (or focus it with Tab or the Up and Down arrow keys and press `Delete`) to clear it. Click the copy icon to copy a notification's text, or click **Clear all** at the top of the page to clear every notification (or every notification from the phone you filtered to). It asks first, and it stays hidden while you search. Dismissals synchronize both ways: clearing a notification on your PC removes it from your phone's notification shade, and swiping it away on your phone removes it from your PC. After you dismiss a notification, group, or feed on the PC, a brief **Undo** bar lets you restore it locally if you clicked by mistake.
 5. Click a notification card on your PC while `Elevated` is active (on Android 11+) to open that phone app directly on your PC in its own `app window`. On Android 12 or newer, the window opens on the notification's own conversation or screen, as tapping it on the phone would, and a notification that a tap would clear is cleared from the phone. If that app's window is already open, the notification opens in it and the window comes to the front. When the app can't open it in the window (the notification is gone from the phone, or Android doesn't allow it), the window shows the app's start screen.
 
+### Badge on the App Icon
+
+The count of texts you haven't read here and missed calls you haven't looked at, for every paired phone together, shows on NectarLink's icons so you can tell something's waiting without opening it:
+
+- **macOS:** a number on the Dock icon and beside the menu bar icon. While something is live in the menu bar (a call, a transfer), that shows instead.
+- **Windows:** a red dot on the taskbar button and on the tray icon.
+- **Linux:** a red dot on the tray icon, and a number on the launcher entry in docks that show Unity launcher badges (GNOME's Dash to Dock, KDE Plasma's task manager). Stock GNOME has neither, and shows nothing there.
+
+It counts the same texts and calls as the rail's badges, and clears as you read them. Turn it off with **Badge on the app icon** in **Settings › Notifications**. It's on by default.
+
 ### Replying Inline and Running Notification Actions
 
 1. When a notification supports direct reply (such as a chat message or email), click **Reply** on the notification card in the app or type directly into the Windows notification popup.
