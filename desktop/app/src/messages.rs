@@ -2720,11 +2720,16 @@ struct OpenFor {
 
 static NOTIFICATION: Mutex<Option<OpenFor>> = Mutex::new(None);
 
+/// Whether a notification from `app` is a text Messages can show for `device`.
+pub fn shows_notification(device: DeviceId, app: &str) -> bool {
+    SMS_APPS.contains(&app) && messages_available(device)
+}
+
 /// Opens the conversation a text's notification is from, with its message in
 /// view. False when the notification isn't from an SMS app, or when Messages
 /// can't show this phone's texts (permission off, or SMS not shared).
 pub fn open_from_notification(device: DeviceId, n: TextNotification) -> bool {
-    if !SMS_APPS.contains(&n.app.as_str()) || !messages_available(device) {
+    if !shows_notification(device, &n.app) {
         return false;
     }
     open_device(device);

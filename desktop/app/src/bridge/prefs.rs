@@ -98,6 +98,8 @@ pub mod qobject {
         #[qproperty(bool, suggest_clipboard_actions)]
         /// Copy one-time codes from phone notifications and SMS automatically.
         #[qproperty(bool, auto_copy_otp)]
+        /// Open a text or call notification clicked in the app's list in Messages or Calls.
+        #[qproperty(bool, open_notifications_in_app, cxx_name = "openNotificationsInApp")]
         /// Take an automatically copied code off the clipboard after 45 seconds.
         #[qproperty(bool, clear_copied_otp, cxx_name = "clearCopiedOtp")]
         /// Mark a text conversation read on the phone when it's read here.
@@ -806,6 +808,7 @@ pub struct PreferencesRust {
     offline_clipboard_retry: QString,
     suggest_clipboard_actions: bool,
     auto_copy_otp: bool,
+    open_notifications_in_app: bool,
     clear_copied_otp: bool,
     mark_read_on_phone: bool,
     show_chat_apps_in_messages: bool,
@@ -1025,6 +1028,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
         crate::clipboard::set_suggest_actions(settings.suggest_clipboard_actions);
         self.as_mut().set_auto_copy_otp(settings.auto_copy_otp);
         crate::notifications::set_auto_copy_otp(settings.auto_copy_otp);
+        self.as_mut().set_open_notifications_in_app(settings.open_notifications_in_app);
+        crate::notifications::set_open_in_app(settings.open_notifications_in_app);
         self.as_mut().set_clear_copied_otp(settings.clear_copied_otp);
         crate::otp::set_clear_copied(settings.clear_copied_otp);
         self.as_mut().set_mark_read_on_phone(settings.mark_read_on_phone);
@@ -1398,6 +1403,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_auto_copy_otp_changed(|p| {
                 crate::notifications::set_auto_copy_otp(p.auto_copy_otp);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_open_notifications_in_app_changed(|p| {
+                crate::notifications::set_open_in_app(p.open_notifications_in_app);
                 p.save();
             })
             .release();
@@ -2951,6 +2962,7 @@ impl qobject::Preferences {
             .into(),
             suggest_clipboard_actions: p.suggest_clipboard_actions,
             auto_copy_otp: p.auto_copy_otp,
+            open_notifications_in_app: p.open_notifications_in_app,
             clear_copied_otp: p.clear_copied_otp,
             mark_read_on_phone: p.mark_read_on_phone,
             show_chat_apps_in_messages: p.show_chat_apps_in_messages,
