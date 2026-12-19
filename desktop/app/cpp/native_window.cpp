@@ -8,6 +8,10 @@
 #include <QtQuick/QSGRendererInterface>
 
 #include <algorithm>
+#include <atomic>
+
+// main.rs: logs the [PERF] cold_start_first_frame_ms line.
+extern "C" void nectarlink_note_first_frame();
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -481,6 +485,13 @@ NativeWindow::NativeWindow(QWindow *parent)
     setPersistentSceneGraph(false);
     setPersistentGraphics(false);
     connect(this, &QQuickWindow::sceneGraphInitialized, this, &NativeWindow::checkAdapter, Qt::DirectConnection);
+    // The first frame the app presents, once a run. Direct: frameSwapped comes
+    // on the render thread, and a queued stamp would be late.
+    connect(this, &QQuickWindow::frameSwapped, this, [] {
+        static std::atomic<bool> noted { false };
+        if (!noted.exchange(true))
+            nectarlink_note_first_frame();
+    }, Qt::ConnectionType(Qt::DirectConnection | Qt::SingleShotConnection));
     connect(this, &QWindow::visibilityChanged, this, [this](QWindow::Visibility) {
         emit windowVisibilityChanged();
     });
