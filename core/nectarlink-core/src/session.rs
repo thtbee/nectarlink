@@ -1167,6 +1167,10 @@ fn is_background_rpc(t: &str) -> bool {
             | types::MIRROR_APP_UNINSTALL
             // The phone runs a command and checks it worked.
             | types::MIRROR_APP_MANAGE
+            // Read-only position query; Android's helper runs `dumpsys input`
+            // and can wait up to 2 s, so running it inline stalls `pointer.move`
+            // and heartbeats (#1455).
+            | types::POINTER_WHERE
             | types::WEBCAM_START
             | types::CAMERA_CAPTURE_REQUEST
             | types::STORAGE_LIST
@@ -1937,12 +1941,13 @@ mod tests {
             types::MIRROR_APP_MANAGE,
             types::MIRROR_WINDOWS,
             types::MIRROR_DISPLAYS,
+            types::POINTER_WHERE,
             types::UNLOCK_REQUEST,
         ] {
             assert!(is_background_rpc(t), "{t}");
         }
         // Order matters for these.
-        for t in [types::PING, types::MEDIA_COMMAND] {
+        for t in [types::PING, types::MEDIA_COMMAND, types::POINTER_MOVE] {
             assert!(!is_background_rpc(t), "{t}");
         }
         // Every request the phone may ask its owner about first ("Allow

@@ -440,8 +440,8 @@ fn watch(
     Ok(())
 }
 
-/// Every session but NectarLink's own, the one Windows considers current
-/// first.
+/// Every session but NectarLink's own, playing ones first (with Windows'
+/// current session first within each group).
 fn snapshot(
     live: &[(GlobalSystemMediaTransportControlsSession, String)],
     current: Option<&GlobalSystemMediaTransportControlsSession>,
@@ -474,8 +474,14 @@ fn snapshot(
             paused_for_call(|s| s.observe_playing(&p.id, now));
         }
     }
-    players.sort_by_key(|(is_current, p)| (!*is_current, !p.playing));
+    sort_snapshot(&mut players);
     players.into_iter().map(|(_, p)| p).collect()
+}
+
+/// Orders Windows media sessions with playing players first, then Windows'
+/// current session within each group (#1574).
+fn sort_snapshot(players: &mut [(bool, MediaPlayer)]) {
+    players.sort_by_key(|(is_current, p)| (!p.playing, !*is_current));
 }
 
 /// Whether a session's app ID is NectarLink's own: the process's ID, or the
@@ -1558,5 +1564,23 @@ mod tests {
             strip_instance_suffix("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify#2"),
             "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"
         );
+    }
+
+    #[test]
+    fn snapshot_sort_puts_playing_before_paused_and_current_first_in_each_group() {
+        let make = |id: &str, is_playing: bool| MediaPlayer {
+            id: id.into(),
+            playing: is_playing,
+            ..playing("Song", None, false)
+        };
+        let mut list = vec![
+            (true, make("ytm-rs", false)),
+            (false, make("chrome", true)),
+            (false, make("vlc", false)),
+            (true, make("spotify", true)),
+        ];
+        sort_snapshot(&mut list);
+        let ids: Vec<&str> = list.iter().map(|(_, p)| p.id.as_str()).collect();
+        assert_eq!(ids, ["spotify", "chrome", "ytm-rs", "vlc"]);
     }
 }

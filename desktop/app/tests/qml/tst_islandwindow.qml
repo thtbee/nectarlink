@@ -89,10 +89,16 @@ Item {
             TransferList.openedIds = []
             TransferList.shownInFolderIds = []
             MediaList.clear()
+            MediaList.updating = false
             MediaList.lastCommands = []
             MediaList.phoneSoundStates = ({})
             MediaList.lastPhoneSound = null
             island.mediaPick = ""
+            island.mediaPickAllowsPaused = false
+            island.lastPlayingMedia = ({})
+            island.recentPausedMedia = ({})
+            island.pausedMediaSeq = 0
+            island.maxPausedMedia = 5
             island.pausedKeepMs = 5 * 60 * 1000
             island.dismissedMedia = ({})
             island.hiddenMediaTrack = null
@@ -114,6 +120,7 @@ Item {
             Preferences.nectarIslandSmall = false
             island.briefMs = 5000
             island.briefShown = false
+            island.workAreaSettleMs = 300
             AppController.workAreaForTest = null
             island.workArea = AppController.workArea()
             AppController.islandAwareForTest = false
@@ -385,10 +392,11 @@ Item {
             compare(island.primaryLabel, "Transfer complete")
         }
 
-        function player(device, id, title) {
+        function player(device, id, title, isPlaying) {
             MediaList.append({
                 deviceId: device, playerId: id, app: id, title: title, artist: "", art: "",
-                playing: true, canPlay: true, canPause: true, canNext: true, canPrevious: true,
+                playing: isPlaying === undefined ? true : Boolean(isPlaying),
+                canPlay: true, canPause: true, canNext: true, canPrevious: true,
                 duration: 0, position: 0, positionAt: 0
             })
         }
@@ -1735,14 +1743,19 @@ Item {
             eSwitch.Accessible.pressAction()
             compare(island.primaryLabel, "On the PC")
 
-            // Pausing every player flips Play/Pause labels to "Play" and hides source switch.
+            // Pausing every player flips Play/Pause labels to "Play" while keeping
+            // recently paused sessions switchable until only one session remains (#1574).
             MediaList.lastCommands = []
             MediaList.setProperty(0, "playing", false)
             MediaList.setProperty(1, "playing", false)
             island.recomputeMedia()
             compare(cPlay.Accessible.name, "Play")
             compare(ePlay.Accessible.name, "Play")
-            verify(!eSwitch.visible)
+            verify(eSwitch.visible, "both recently paused players stay switchable")
+            eSwitch.Accessible.pressAction()
+            compare(island.primaryLabel, "On the PC")
+            MediaList.remove(1)
+            verify(!eSwitch.visible, "closing the other session hides the switcher")
             ePlay.Accessible.pressAction()
             compare(MediaList.lastCommands.length, 1)
             compare(MediaList.lastCommands[0].action, "play")
@@ -2264,6 +2277,189 @@ Item {
                 AppController.workAreaForTest = null
                 island.refreshWorkArea()
             }
+        }
+
+        // #1572: Windows can return the old work area right as a resolution change
+        // fires; the settle timer re-reads it and re-centres the anchored Island.
+        function test_work_area_settle_recentres_after_stale_first_read() {
+            if (island.onWayland)
+                skip("Wayland lets the user drag the Island")
+            const dpr = island.dpr
+            const oldArea = { x: 0, y: 0, width: Math.round(1920 * dpr), height: Math.round(1040 * dpr) }
+            const newArea = { x: 0, y: 0, width: Math.round(1280 * dpr), height: Math.round(680 * dpr) }
+            const oldCenterX = Math.round((oldArea.width / dpr - island.width) / 2)
+            const newCenterX = Math.round((newArea.width / dpr - island.width) / 2)
+            AppController.workAreaForTest = oldArea
+            island.refreshWorkArea()
+            island.workAreaSettleMs = 60
+            player("phone", "spotify", "Song")
+            island.recomputeMedia()
+            try {
+                tryVerify(() => island.visible)
+                compare(island.targetX, oldCenterX)
+                tryCompare(island, "x", oldCenterX, 1000)
+
+                // First read during the trigger still sees the stale rect.
+                island.scheduleWorkAreaRefresh()
+                compare(island.targetX, oldCenterX, "first read still sees stale work area")
+
+                // OS updates the work area before the settle timer fires.
+                AppController.workAreaForTest = newArea
+                tryCompare(island, "targetX", newCenterX, 1000)
+                tryCompare(island, "x", newCenterX, 1000)
+                tryCompare(island, "y", 8, 1000)
+
+                // Also re-asserts position after settle when drift retries were exhausted
+                // and the work area itself did not change on the second read.
+                island.driftRetries = 4
+                island.setX(12)
+                island.scheduleWorkAreaRefresh()
+                tryCompare(island, "x", newCenterX, 1000)
+                tryCompare(island, "y", 8, 1000)
+
+                // Menu-bar mode is not anchored and does not schedule the settle refresh.
+                inTheMenuBar()
+                verify(!island.anchoredPosition)
+                island.scheduleWorkAreaRefresh()
+                AppController.workAreaForTest = oldArea
+                wait(island.workAreaSettleMs * 2)
+                compare(island.workArea.width, newArea.width)
+            } finally {
+                island.onMac = false
+                Preferences.nectarIsland = true
+                island.workAreaSettleMs = 300
+                AppController.workAreaForTest = null
+                island.refreshWorkArea()
+                island.driftRetries = 0
+            }
+        }
+
+        // #1574: Pausing one of two playing PC players keeps it in the switcher
+        // so the user can switch back to it and resume playback from the Island.
+        function test_paused_pc_player_stays_switchable_and_resumable() {
+            Preferences.nectarIslandPcMedia = true
+            player("local", "chrome", "YouTube Video")
+            player("local", "ytm-rs", "YTM-RS Song")
+            compare(island.mode, "media")
+            compare(island.mediaSources, 2)
+            compare(island.primaryLabel, "YouTube Video")
+
+            // Pause YouTube while YTM-RS keeps playing: YTM-RS shows first, YouTube stays in the switcher.
+            MediaList.setProperty(0, "playing", false)
+            compare(island.mode, "media")
+            compare(island.primaryLabel, "YTM-RS Song")
+            compare(island.mediaPlaying, true)
+            compare(island.mediaSources, 2, "paused YouTube stays switchable")
+
+            // Switch back to the paused YouTube session and resume it.
+            island.nextMediaSource()
+            compare(island.mode, "media", "Island stays visible on the paused pick")
+            compare(island.primaryLabel, "YouTube Video")
+            compare(island.mediaPlaying, false)
+            compare(island.mediaSources, 2)
+
+            MediaList.lastCommands = []
+            island.runMenuAction("media:playPause")
+            compare(MediaList.lastCommands.length, 1)
+            compare(MediaList.lastCommands[0].device, "local")
+            compare(MediaList.lastCommands[0].player, "chrome")
+            compare(MediaList.lastCommands[0].action, "play")
+
+            // Resuming YouTube keeps it shown and playing.
+            MediaList.setProperty(0, "playing", true)
+            compare(island.primaryLabel, "YouTube Video")
+            compare(island.mediaPlaying, true)
+            compare(island.mediaSources, 2)
+
+            // Closing the paused player's session drops it from the switcher.
+            MediaList.setProperty(1, "playing", false)
+            compare(island.mediaSources, 2)
+            MediaList.remove(1)
+            compare(island.mediaSources, 1)
+            compare(island.primaryLabel, "YouTube Video")
+        }
+
+        // #1574: Order is playing first, then most recently paused; capped by
+        // maxPausedMedia, and never-played paused sessions are excluded.
+        function test_paused_switcher_orders_most_recently_paused_and_respects_limit() {
+            Preferences.nectarIslandPcMedia = true
+            island.maxPausedMedia = 2
+
+            // Already-paused session that was never playing does not enter the switcher.
+            player("local", "vlc", "Idle VLC", false)
+            compare(island.mode, "idle")
+
+            player("local", "p1", "Track 1")
+            player("local", "p2", "Track 2")
+            player("local", "p3", "Track 3")
+            player("local", "p4", "Track 4")
+            compare(island.mediaSources, 4, "never-played VLC stays out")
+
+            // Pause p1, then p2, then p3 while p4 keeps playing.
+            MediaList.setProperty(1, "playing", false)
+            MediaList.setProperty(2, "playing", false)
+            MediaList.setProperty(3, "playing", false)
+
+            // Limit of 2 paused sessions evicts p1 (oldest paused), keeping p3 then p2.
+            compare(island.mediaSources, 3, "p4 playing + 2 most recently paused")
+            compare(island.primaryLabel, "Track 4")
+            island.nextMediaSource()
+            compare(island.primaryLabel, "Track 3", "most recently paused comes first")
+            island.nextMediaSource()
+            compare(island.primaryLabel, "Track 2", "older paused comes next")
+            island.nextMediaSource()
+            compare(island.primaryLabel, "Track 4", "wraps back to playing; evicted p1 and idle VLC stay out")
+        }
+
+        // #1574: Reordering rows during a MediaList refresh (remove + insert as paused)
+        // must not drop a playing player from the paused switcher.
+        function test_paused_player_survives_atomic_medialist_reorder() {
+            Preferences.nectarIslandPcMedia = true
+            player("local", "ytm-rs", "YTM-RS Song")
+            player("local", "chrome", "YouTube Video")
+            compare(island.mediaSources, 2)
+
+            // Simulate MediaList.refresh() moving a paused session via Remove + Insert.
+            MediaList.updating = true
+            MediaList.remove(0)
+            player("local", "ytm-rs", "YTM-RS Song", false)
+            MediaList.updating = false
+
+            compare(island.mode, "media")
+            compare(island.primaryLabel, "YouTube Video")
+            compare(island.mediaSources, 2, "reordered paused player stays switchable")
+            island.nextMediaSource()
+            compare(island.primaryLabel, "YTM-RS Song")
+            compare(island.mediaPlaying, false)
+        }
+
+        // #1574: When every player pauses, recently paused ones stay switchable
+        // through pausedKeep and clear cleanly once the keep window expires.
+        function test_all_paused_players_stay_switchable_until_keep_window_expires() {
+            Preferences.nectarIslandPcMedia = true
+            island.pausedKeepMs = 80
+            player("local", "chrome", "YouTube Video")
+            player("local", "ytm-rs", "YTM-RS Song")
+
+            MediaList.setProperty(0, "playing", false)
+            MediaList.setProperty(1, "playing", false)
+            compare(island.mode, "media")
+            compare(island.primaryLabel, "YTM-RS Song", "most recently paused shows first")
+            compare(island.mediaSources, 2)
+
+            island.nextMediaSource()
+            compare(island.primaryLabel, "YouTube Video")
+            compare(island.mediaPlaying, false)
+
+            // After pausedKeep expires, the Island goes idle and drops old paused history.
+            tryCompare(island, "mode", "idle", 1000)
+            compare(island.mediaSources, 0)
+
+            // Starting a new player later does not resurrect the expired paused sessions.
+            player("local", "spotify", "Fresh Song")
+            compare(island.mode, "media")
+            compare(island.primaryLabel, "Fresh Song")
+            compare(island.mediaSources, 1)
         }
     }
 }
