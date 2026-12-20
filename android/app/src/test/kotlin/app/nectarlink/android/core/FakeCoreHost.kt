@@ -4,6 +4,7 @@ package app.nectarlink.android.core
 import android.content.Context
 import app.nectarlink.core.NectarlinkException
 import app.nectarlink.core.NectarlinkNode
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -43,8 +44,12 @@ internal class FakeCoreHost(override val context: Context) : CoreHost {
         _state.update(transform)
     }
 
+    /** While set, [awaitStart] waits on it, as Core's waits on a start in progress. */
+    @Volatile var startInProgress: CompletableDeferred<Unit>? = null
+
     override suspend fun awaitStart() {
         synchronized(this) { starts++ }
+        startInProgress?.await()
     }
 
     override fun message(text: String) {
