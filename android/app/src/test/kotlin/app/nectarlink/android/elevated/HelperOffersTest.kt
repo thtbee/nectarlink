@@ -25,6 +25,29 @@ class HelperOffersTest {
         assertFalse(HelperOffers.appProfiles(gone))
     }
 
+    /** #1424: touching the phone lights its screen, dark for a PC, where the helper can tell. */
+    @Test
+    fun screen_pickup_is_offered_by_a_connected_helper_that_reads_the_touchscreen_outside_the_play_build() {
+        assertTrue(HelperOffers.screenPickup(play = false, connected = true, helperSaid = true, serviceDarkens = false))
+        // Play Protect takes reading the phone's input devices for a keylogger.
+        assertFalse(HelperOffers.screenPickup(play = true, connected = true, helperSaid = true, serviceDarkens = false))
+        // Gone, unable to read the touchscreen, or the system service darkens the screen instead.
+        assertFalse(HelperOffers.screenPickup(play = false, connected = false, helperSaid = true, serviceDarkens = false))
+        assertFalse(HelperOffers.screenPickup(play = false, connected = true, helperSaid = false, serviceDarkens = false))
+        assertFalse(HelperOffers.screenPickup(play = false, connected = true, helperSaid = true, serviceDarkens = true))
+    }
+
+    /** The Play build's helper never lists the phone's input devices, let alone opens them. */
+    @Test
+    fun the_play_builds_helper_never_reads_the_phones_input_devices() {
+        var listed = 0
+        val devices = listOf(PhysicalInput.Device("/dev/input/event2", "touch", PhysicalInput.Kind.TOUCHSCREEN))
+        assertEquals(emptyList<PhysicalInput.Device>(), InputServer.pickupDevicesFor(play = true) { listed++; devices })
+        assertEquals(0, listed)
+        assertEquals(devices, InputServer.pickupDevicesFor(play = false) { listed++; devices })
+        assertEquals(1, listed)
+    }
+
     @Test
     fun app_management_is_for_the_main_user_outside_the_play_build() {
         assertTrue(HelperOffers.appManage(play = false, connected = true, mainUser = true))

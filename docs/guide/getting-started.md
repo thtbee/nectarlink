@@ -6,11 +6,11 @@ This guide walks you through installing NectarLink on Windows, Linux, macOS and 
 
 | Platform | Minimum Version | Notes |
 | :--- | :--- | :--- |
-| **Windows PC** | Windows 10 (version 2004 or newer) or Windows 11, 64-bit | On Windows 10 the phone as webcam shows in 64-bit apps that use DirectShow, at 720p or 1080p. The Mica backdrop needs Windows 11 (build 22000 or newer). The phone's storage in File Explorer has only been tested on Windows 11. |
+| **Windows PC** | Windows 10 (version 2004 or newer) or Windows 11, 64-bit | On Windows 10 the phone as webcam shows in 64-bit apps that use DirectShow, at 720p or 1080p. The Mica backdrop needs Windows 11 22H2 (build 22621) or newer. The phone's storage in File Explorer has only been tested on Windows 11. |
 | **Linux PC** | Ubuntu 24.04 or newer, Debian 13, Fedora 40 or newer, or another distribution from 2024 on (glibc 2.39 or newer), 64-bit Intel or AMD, or 64-bit ARM from 0.1.7 | X11 or Wayland. The phone as a webcam needs the `v4l2loopback` driver, which the install command sets up. |
 | **Mac (preview)** | macOS 14.4 or newer, Apple silicon or Intel | A preview: mirroring, recording, the phone's sound and microphone, the menu bar icon, the Mac's sound on the phone (macOS asks for Screen Recording permission the first time) the phone's storage in Finder and the rest of the shared features work. The phone as a webcam needs NectarLink signed with an Apple Developer ID, which the preview isn't yet. |
 | **Android Phone or Tablet** | Android 8.0 (API 26) or newer | Android 10+ required for internal audio capture during mirroring; Android 11+ required for on-device Wireless Debugging (`Elevated`) and `app window` streaming; Android 12+ required for `Elevated` in-call mute/hold/speaker controls. |
-| **Network** | Shared Wi-Fi / LAN, USB cable, or **Connect over mobile data** | By default, all device-to-device traffic travels directly over your local network or a USB data cable without leaving your LAN (installed copies also check GitHub Releases over HTTPS for app updates and send an anonymous daily count you can turn off; see [Privacy and Security](privacy-and-security.md)). |
+| **Network** | Shared Wi-Fi / LAN, USB cable, or **Connect over mobile data** | By default, all device-to-device traffic travels directly over your local network or a USB data cable without leaving your LAN (installed copies also check GitHub Releases over HTTPS for app updates and most send a daily count you can turn off; see [Privacy and Security](privacy-and-security.md)). |
 
 ## Installing NectarLink
 
@@ -157,13 +157,23 @@ If you have USB debugging (`adb`) enabled on your phone, NectarLink detects the 
 
 If you turn on **USB tethering** on the phone, NectarLink connects through that network as well, and picks between it and `adb` as it connects. When the connection goes over the tethering, Home says **USB network**. Android's USB tethering also shares the phone's mobile data with the PC, so leave it off unless you want that. **Connection Doctor › Test the connection** shows the round trip and speed of the way you're connected, to compare the two.
 
-The phone pairs this way, without its pairing screen open, only with a PC that reached it through `adb`: the PC first hands it a one-time key over `adb`, which other apps on the phone can't do. If you decline or the pairing fails, the phone pairs over USB only with its pairing screen open for the next few minutes: open **Pair with your PC** on the phone and plug the cable in again, or pair by QR code. A PC on NectarLink 0.1.5 or older sends no key, so the phone pairs with it over USB only with its pairing screen open; update the PC, or pair by QR code or the 6-digit code.
+The phone pairs this way, without its pairing screen open, only with a PC that reached it through `adb`: the PC first hands it a one-time key over `adb`, which other apps on the phone can't do. If you decline or the pairing fails, the phone pairs over USB only with its pairing screen open for the next few minutes: open **Pair with your PC** on the phone and plug the cable in again, or pair by QR code. A PC on NectarLink 0.1.6 or older doesn't hand over that key, so the phone pairs with it over USB only with its pairing screen open; update the PC, or pair by QR code or the 6-digit code.
 
 ### Several Devices
 
 The device at the bottom of the sidebar, above the **+** button, is the one the pages show; click it to pick another. To keep the ones you use most a click away, pin them: open that list and click the pin next to a device, or turn on **Pin to the sidebar** in **Settings › Devices**. Pinned devices stand in the sidebar in your order, each with a dot that shows whether it's connected and a count of what's new on it. A long name takes two lines when there's room, and the whole name is in its tooltip. Drag one to change the order, or focus it and press `Ctrl+Shift+Up` or `Ctrl+Shift+Down` (`Cmd` on a Mac). Right-click one, or press `Shift+F10`, to move or unpin it. Devices that aren't pinned are under **More**, which stands for the device the pages show when that one isn't pinned.
 
 In a shorter window the pinned devices drop their names (hover one to see its name and whether it's connected), and when even that doesn't fit, the last ones move to the top of the **More** list. Up to 8 devices can be pinned. Unpairing a device unpins it.
+
+### Reordering Sidebar Pages
+
+You can arrange the page buttons in the left rail (**Notifications**, **Messages**, **Calls**, **Photos**, **Apps**, **Deck** and **Guide**) to match how you use the app. **Home** stays first and **Settings** stays last.
+
+- **Drag** a page button (or press and hold it, then drag) to a new spot; the other buttons slide aside and a highlight marks where it will land. Let go away from the rail, or press `Esc`, to cancel.
+- **Keyboard:** focus a page button and press `Alt+Up` or `Alt+Down` (`Option` on a Mac), or `Ctrl+Shift+Up` / `Ctrl+Shift+Down`.
+- **Menu or sheet:** right-click any button in the rail (or press `Shift+F10` or the Menu key) to move it up or down, open **Reorder pages…**, or pick **Reset order**. **Settings › Appearance › Sidebar pages** has **Reorder pages** and **Reset order** as well.
+
+Your order is saved across restarts and applies in every theme and compact rail height, separate from pinned devices.
 
 ### Bluetooth When There's No Network
 

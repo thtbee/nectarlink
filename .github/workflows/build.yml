@@ -92,8 +92,17 @@ jobs:
           CARGO_PROFILE_RELEASE_DEBUG: limited
           CARGO_PROFILE_RELEASE_STRIP: none
         run: ./scripts/package.ps1
+      - name: The release build has no dev-only QML loading
+        run: python3 scripts/check-no-dev-qml.py target/package/Nectarlink/nectarlink-desktop.exe
       - name: Check the packaged QML modules have what they import
         run: python scripts/check-qml-modules.py --qml target/package/Nectarlink/qml --os windows --app-qml desktop/app/qml
+      - name: Check the staged Qt notices
+        shell: pwsh
+        run: |
+          if (-not (Select-String -Path target/package/Nectarlink/THIRD-PARTY-NOTICES.txt -Pattern '^Third-party code inside Qt$' -Quiet)) { exit 1 }
+      - name: Open the main window, with no QML warnings
+        shell: pwsh
+        run: ./scripts/ui-check.ps1
       - name: Keep the debug symbols
         shell: pwsh
         run: |
@@ -155,8 +164,14 @@ jobs:
           CARGO_PROFILE_RELEASE_DEBUG: limited
           CARGO_PROFILE_RELEASE_STRIP: none
         run: ./scripts/package.ps1 -Arch arm64
+      - name: The release build has no dev-only QML loading
+        run: python3 scripts/check-no-dev-qml.py target/package/Nectarlink/nectarlink-desktop.exe
       - name: Check the packaged QML modules have what they import
         run: python scripts/check-qml-modules.py --qml target/package/Nectarlink/qml --os windows --app-qml desktop/app/qml
+      - name: Check the staged Qt notices
+        shell: pwsh
+        run: |
+          if (-not (Select-String -Path target/package/Nectarlink/THIRD-PARTY-NOTICES.txt -Pattern '^Third-party code inside Qt$' -Quiet)) { exit 1 }
       - name: Keep the debug symbols
         shell: pwsh
         run: |
@@ -272,6 +287,8 @@ jobs:
           # The aarch64 CLI archive comes from the linux-arm64-cli job.
           if [ "$(uname -m)" = x86_64 ]; then bash ./desktop/packaging/linux/build-cli-tarball.sh "$VERSION"; fi
           cp desktop/packaging/linux/install.sh dist/install.sh
+      - name: The release build has no dev-only QML loading
+        run: python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop
       - name: Check video adapters in each package
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
@@ -298,6 +315,7 @@ jobs:
             (cd /tmp && "$GITHUB_WORKSPACE"/dist/*.AppImage --appimage-extract "usr/share/doc/nectarlink/$doc" >/dev/null)
             test -s "/tmp/squashfs-root/usr/share/doc/nectarlink/$doc"
           done
+          grep -q '^Third-party code inside Qt$' /tmp/squashfs-root/usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt
           ls -l dist
       - name: Check that each package starts
         # A package that doesn't start must not ship. The .deb goes into a
@@ -310,11 +328,14 @@ jobs:
           docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/desktop/packaging/linux:/scripts:ro" \
             -v /tmp/appimage/squashfs-root:/appimage:ro ubuntu:24.04 bash -euc '
             apt-get update -qq
+            # The image leaves out /usr/share/doc. Real systems keep it, so this test does too.
+            rm -f /etc/dpkg/dpkg.cfg.d/excludes
             DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends /dist/*.deb >/dev/null
             nectarlink-desktop --version
             # The CLI and the units of the headless node (#731).
             nectarlink --version
             nectarlink daemon --check >/dev/null
+            grep -q "^Third-party code inside Qt$" /usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt
             test -f /usr/lib/systemd/user/nectarlink-node.service
             test -f /usr/lib/systemd/system/nectarlink-node.service
             # --version loads no platform plugin or QML module: check every
@@ -322,10 +343,13 @@ jobs:
             # app loads, qt-bundle.sh) finds what it links.
             bash /scripts/check-libraries.sh /usr/lib/nectarlink
             mkdir /tarball && tar -xzf /dist/*.tar.gz -C /tarball
+            grep -q "^Third-party code inside Qt$" /tarball/Nectarlink-*/THIRD-PARTY-NOTICES.txt
             bash /scripts/check-libraries.sh /tarball/Nectarlink-*
             bash /scripts/check-libraries.sh /appimage/usr'
           docker run --rm -v "$PWD/dist:/dist:ro" fedora:40 bash -euc '
-            dnf install -y -q --nogpgcheck /dist/*.rpm >/dev/null
+            # The image installs no docs (tsflags=nodocs). Real systems do.
+            dnf install -y -q --nogpgcheck --setopt=tsflags= /dist/*.rpm >/dev/null
+            grep -q "^Third-party code inside Qt$" /usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt
             nectarlink-desktop --version'
           APPIMAGE_EXTRACT_AND_RUN=1 ./dist/*.AppImage --version
           # The AppImage says where its updates are, and its .zsync is there (#672).
@@ -362,6 +386,8 @@ jobs:
           # and removing just it leaves exactly the libraries the app needs.
           docker run --rm -v "$PWD/dist:/dist:ro" ubuntu:24.04 sh -euc '
             apt-get update -qq
+            # The image leaves out /usr/share/doc. Real systems keep it, so this test does too.
+            rm -f /etc/dpkg/dpkg.cfg.d/excludes
             DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends /dist/*.deb >/dev/null
             apt-get remove -y -qq nectarlink >/dev/null
             useradd -m user
@@ -459,6 +485,10 @@ jobs:
           "$tools/apksigner" sign --v4-signing-enabled false --ks "$key" --ks-key-alias nectarlink \
             --ks-pass env:STORE_PASSWORD --key-pass env:STORE_PASSWORD --out "$out" "$RUNNER_TEMP/aligned.apk"
           "$tools/apksigner" verify --print-certs "$out"
+      - name: Check 16 KB ELF alignment in the signed APK
+        run: |
+          python3 .github/scripts/check_apk_alignment.py "out/Nectarlink-${VERSION}-android.apk" \
+            "$ANDROID_HOME/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
       - name: Keep the code map
         # The release APK is minified, so a crash report from the phone names
         # classes like HomeScreenKt$$ExternalSyntheticLambda120. R8's mapping
@@ -506,6 +536,8 @@ jobs:
           aqtsource: git+https://github.com/miurahr/aqtinstall.git@5a49f2b391ae8ee1d3c0dd87f8b33c1d49a4deb7
       - name: Build and stage the universal app
         run: PREPARE_BUNDLE="$RUNNER_TEMP/NectarLink.app" bash desktop/packaging/macos/build-dmg.sh
+      - name: The release build has no dev-only QML loading
+        run: python3 scripts/check-no-dev-qml.py target/*-apple-darwin/release/nectarlink-desktop
       - name: Sign the finished app and package the DMG
         env:
           APPLE_CERT_P12: ${{ secrets.APPLE_CERT_P12 }}
@@ -573,7 +605,7 @@ jobs:
           lipo -archs "$MNT/NectarLink.app/Contents/MacOS/nectarlink-desktop"
           "$MNT/NectarLink.app/Contents/MacOS/nectarlink-desktop" --version
           ls "$MNT/NectarLink.app/Contents/Resources/"nectarlink_*.qm
-          test -s "$MNT/NectarLink.app/Contents/Resources/THIRD-PARTY-NOTICES.txt"
+          grep -q '^Third-party code inside Qt$' "$MNT/NectarLink.app/Contents/Resources/THIRD-PARTY-NOTICES.txt"
           test -s "$MNT/NectarLink.app/Contents/Resources/LICENSE"
           test -x "$MNT/NectarLink.app/Contents/MacOS/nectarlink-agent"
           # The camera extension, both architectures, signed.

@@ -18,10 +18,13 @@ function Get-ExpectedLicense([string]$path) {
 try {
     $extensions = @(".rs", ".qml", ".cpp", ".h", ".hpp", ".ps1", ".sh", ".kt", ".kts")
     # third_party/ is other projects' code under its own license (LICENSE).
-    $files = @(git ls-files --cached --others --exclude-standard) |
+    $paths = @(git ls-files --cached --others --exclude-standard)
+    if ($LASTEXITCODE -ne 0) { throw "git ls-files exited with $LASTEXITCODE" }
+    $files = @($paths |
         Where-Object { $_ -notlike "third_party/*" } |
         Where-Object { $extensions -contains [System.IO.Path]::GetExtension($_) } |
-        Where-Object { Test-Path $_ }
+        Where-Object { Test-Path $_ })
+    if ($files.Count -eq 0) { throw "No source files found for the license check" }
     $problems = 0
     foreach ($file in $files) {
         $head = Get-Content $file -TotalCount 5 -ErrorAction SilentlyContinue

@@ -231,8 +231,10 @@ pub fn set_speaker_volume(level: u8) -> Result<(), String> {
     {
         return Ok(());
     }
-    let _ = super::run_cmd_timeout("pactl", &["set-sink-volume", "@DEFAULT_SINK@", &arg], CMD_TIMEOUT);
-    Ok(())
+    pactl_done(
+        super::run_cmd_timeout("pactl", &["set-sink-volume", "@DEFAULT_SINK@", &arg], CMD_TIMEOUT),
+        "set the speaker volume",
+    )
 }
 
 /// Sets the default speaker endpoint's mute state.
@@ -243,8 +245,20 @@ pub fn set_speaker_mute(muted: bool) -> Result<(), String> {
     {
         return Ok(());
     }
-    let _ = super::run_cmd_timeout("pactl", &["set-sink-mute", "@DEFAULT_SINK@", flag], CMD_TIMEOUT);
-    Ok(())
+    pactl_done(
+        super::run_cmd_timeout("pactl", &["set-sink-mute", "@DEFAULT_SINK@", flag], CMD_TIMEOUT),
+        "set the speaker mute",
+    )
+}
+
+/// `Ok` when `pactl`, tried after `wpctl` failed, ran and succeeded: callers
+/// keep their crash-recovery notes and report errors on anything else.
+fn pactl_done(out: Option<std::process::Output>, what: &str) -> Result<(), String> {
+    match out {
+        Some(out) if out.status.success() => Ok(()),
+        Some(out) => Err(format!("pactl couldn't {what}: {}", String::from_utf8_lossy(&out.stderr).trim())),
+        None => Err(format!("neither wpctl nor pactl could {what}")),
+    }
 }
 
 /// Steps the default speaker volume up by one increment (2%) and unmutes if muted.
@@ -421,6 +435,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_failed_or_missing_pactl_is_an_error() {
+        use std::os::unix::process::ExitStatusExt;
+        let output = |code: i32| std::process::Output {
+            status: std::process::ExitStatus::from_raw(code << 8),
+            stdout: Vec::new(),
+            stderr: b"Connection failure\n".to_vec(),
+        };
+        assert!(pactl_done(Some(output(0)), "set the speaker mute").is_ok());
+        let failed = pactl_done(Some(output(1)), "set the speaker mute").unwrap_err();
+        assert!(failed.contains("Connection failure"), "{failed}");
+        assert!(pactl_done(None, "set the speaker volume").is_err());
+    }
+
+    #[test]
     fn parse_wpctl_volume_handles_normal_and_muted_lines() {
         assert_eq!(parse_wpctl_volume("Volume: 0.45\n"), Some((45, false)));
         assert_eq!(parse_wpctl_volume("Volume: 0.72 [MUTED]\n"), Some((72, true)));
@@ -523,6 +551,10 @@ Audio
 
     #[test]
     fn volume_stepping_increments_by_two_percent_and_unmutes_on_up() {
+        // Needs a running sound server, which CI runners don't have.
+        if speaker_state().is_none() {
+            return;
+        }
         let _ = set_speaker_volume(40);
         let _ = set_speaker_mute(true);
         let (vol_up, muted_after_up) = speaker_volume_up().unwrap();

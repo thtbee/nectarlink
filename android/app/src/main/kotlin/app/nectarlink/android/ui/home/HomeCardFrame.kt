@@ -16,6 +16,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -177,8 +178,9 @@ internal fun HomeCardFrame(
         }
     }
 
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val chevronRotation by animateFloatAsState(
-        targetValue = if (entry.folded && !editing) -90f else 0f,
+        targetValue = if (entry.folded && !editing) (if (rtl) 90f else -90f) else 0f,
         animationSpec = if (reducedMotion) {
             tween(0)
         } else {
@@ -587,18 +589,11 @@ internal fun HomeCardFrame(
                             content()
                         }
                         if (editing) {
-                            // Live but inert: absorbs touch without dimming content.
+                            // Block taps on the content but leave drags to the Home list.
                             Box(
                                 modifier = Modifier
                                     .matchParentSize()
-                                    .pointerInput(Unit) {
-                                        awaitPointerEventScope {
-                                            while (true) {
-                                                val event = awaitPointerEvent()
-                                                event.changes.forEach { it.consume() }
-                                            }
-                                        }
-                                    },
+                                    .pointerInput(Unit) { detectTapGestures {} },
                             )
                         }
                     }

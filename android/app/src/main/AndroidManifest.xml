@@ -388,6 +388,11 @@
             android:name=".banking.BankingPause$ResumeReceiver"
             android:exported="false" />
 
+        <!-- "Save" action on a received clipboard image notification (#1361). -->
+        <receiver
+            android:name=".clipboard.ClipboardNotifications$SaveReceiver"
+            android:exported="false" />
+
         <!-- The PC's mouse and keyboard on the mirrored screen (Assist); the
              user turns it on in Android's accessibility settings. Enabled here
              so an update keeps it on for those who had it; while it's off,
@@ -489,6 +494,15 @@
             android:exported="true"
             android:excludeFromRecents="true"
             android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- The folder picker, for phone storage on the PC where All files access
+             isn't offered: the Play build, and Android 10's scoped storage. -->
+        <activity
+            android:name=".storage.PickFolderActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 

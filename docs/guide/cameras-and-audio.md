@@ -11,6 +11,7 @@ NectarLink lets your PC use your phone's cameras and audio hardware in five ways
 | Feature | Requirements |
 | :--- | :--- |
 | **Phone as webcam** | `Standard` power level. Android **Camera** permission (`CAMERA`, requested when you start the webcam) for the phone's camera, or **Screen mirroring** on for **Phone screen**. **Webcam** switch on the phone's card in PC **Settings › Camera** (on by default). Local PC sources (**Video file**, **PC window**) work without a phone. To use the camera in other apps, click **Set up** next to **Virtual camera add-on** in PC **Settings › Camera** and approve the administrator prompt. |
+| **PC webcam on the phone** | A Linux PC with a webcam. The PC asks the first time a phone wants it; **Share PC webcam to phone** on the phone's card in PC **Settings › Camera** (off by default) allows it from then on. Both apps need NectarLink 0.1.8 or later. |
 | **Continuity Camera (Take photo / Scan document)** | `Standard` power level. Android **Camera** permission. **Webcam** toggle enabled. |
 | **Phone as speaker (Stream PC audio to phone)** | `Standard` power level. **Media controls** switch on the phone's card in PC **Settings › Sound and media** (on by default). |
 | **Phone as microphone** | `Standard` power level. Android **Microphone** permission (`RECORD_AUDIO`, requested the first time). **Phone as microphone** switch on the phone's card in PC **Settings › Sound and media** (on by default). On Windows, a virtual audio cable such as VB-CABLE, so other apps can pick it as a microphone. |
@@ -38,7 +39,7 @@ On a Mac, the add-on is the **NectarLink Webcam** camera extension inside Nectar
 
 1. Start the webcam from either side:
    - **From your phone**: Tap **Webcam** on the Android Home screen and tap **Start webcam**.
-   - **From your PC**: Open **Settings › Camera** (or click the webcam control on Home) and click **Start webcam**. For your privacy, **starting the webcam from the PC posts a confirmation request on your phone** (`<PC> wants to use your camera`) so your phone's camera never opens without your consent on the phone. To skip the tap for a PC you trust, turn on **Start the camera and microphone without asking** on that PC's page in the phone's **Settings › Your devices** (`Elevated`; off by default). Its webcam and microphone requests then start right away, even with the phone locked, and the **Stop** notification and Android's camera dot still show.
+   - **From your PC**: Click **Phone as webcam** in the quick actions on the phone's Home, or open **Settings › Camera** and click **Start webcam**. The tile starts the source you chose last; its corner button (**Webcam source**) picks another and starts it, from the phone's camera or screen, a window on this PC, or a video file (see [Switching the source from Home](#switching-the-source-from-home)). For your privacy, **starting the webcam from the PC posts a confirmation request on your phone** (`<PC> wants to use your camera`) so your phone's camera never opens without your consent on the phone. To skip the tap for a PC you trust, turn on **Start the camera and microphone without asking** on that PC's page in the phone's **Settings › Your devices** (`Elevated`; off by default). Its webcam and microphone requests then start right away, even with the phone locked, and the **Stop** notification and Android's camera dot still show.
 2. While streaming, you can adjust the webcam from either your phone or your PC:
    - **Source** (`Settings › Camera` on PC): Choose what feeds **NectarLink Webcam**:
      - **Camera**: Your phone's back or front camera (default).
@@ -52,14 +53,29 @@ On a Mac, the add-on is the **NectarLink Webcam** camera extension inside Nectar
    - **Mirror image**: Horizontally flip the video feed in PC **Settings › Camera**.
 3. Open your video conferencing app and select **NectarLink Webcam** as your camera.
 
+#### Switching the Source from Home
+
+Home has the quick controls; **Settings › Camera** keeps all of them.
+
+- The **Phone as webcam** tile in the quick actions starts and stops the webcam. While it's off, the tile says which source it starts: the one you chose last (**Phone camera**, **Phone screen**, **Window: *title*** or **Video: *file***). If that source can't start from this phone (a window or video file with none picked yet, or the phone's screen on a phone that can't share it as a webcam), it starts the phone's camera and keeps your choice in Settings.
+- The tile's corner button, **Webcam source**, opens a menu: **Phone camera**, **Phone screen** (when the phone can share its screen as a webcam), **A window on this PC…** (Windows, and Linux under X11), which lists the windows open now, and **Choose a video file…** (Windows), with the file you picked last above it. Picking one starts the webcam on it, or switches to it while the webcam runs. The menu also has **Open in a window** and **Webcam settings**. From the keyboard, `Tab` to the button and press `Space` or `Enter`: the arrow keys move through the menu, and focus goes back to the button when it closes.
+- While the webcam runs, the **Webcam** card on Home shows it, with the same menu on its source button (such as **Phone camera**), next to **Back**/**Front**, the resolution and **Mirror**. A window or video file shows on the Home of every phone, since it belongs to none of them.
+- A phone's camera or screen picked on a phone's Home comes from that phone.
+
 #### The Camera in Its Own Window
 
-To see the camera bigger than the preview on Home, click **Open in a window** (the small window icon) on the **Phone as webcam** tile or on the webcam card on Home. The window shows the same picture apps get from **NectarLink Webcam**, so a video call keeps its camera while the window is open.
+To see the camera bigger than the preview on Home, click **Open in a window** (the small window icon) on the webcam card on Home, or choose it from the **Phone as webcam** tile's **Webcam source** menu. It's for the phone's camera or screen; with a window or video file streaming, the card doesn't offer it. The window shows the same picture apps get from **NectarLink Webcam**, so a video call keeps its camera while the window is open.
 
 - Drag the picture to move the window, and drag its edges to resize it. It keeps the picture's shape.
 - Point at the window to show its buttons: switch between the front and back cameras, turn the picture a quarter (`Ctrl+R`; only the window turns, not what apps see), keep it on top (on by default), minimize it, and close it. On macOS there's no minimize button.
 - If the camera wasn't streaming, opening the window starts it, with the same request on the phone as **Start webcam**, and closing the window stops it. If it was already streaming, closing the window leaves it running. If the camera stops while the window is open, **Start camera** in the window starts it again.
 - The window opens where you left it, at the same size. While it's minimized, the PC doesn't draw it.
+
+#### The Other Way: Your PC's Webcam on Your Phone
+
+On a Linux PC with a webcam, the phone can watch it, for example to check on a room while you're away. On your phone, tap **Webcam** on the PC's card, then pick **PC → Phone** at the top and tap **View PC webcam**. The first time, the PC asks **Allow <phone> to view this PC's webcam?**: **Allow** lets it this once, **Allow for this device** turns on **Share PC webcam to phone** for that phone in PC **Settings › Camera**. This permission is separate from sharing the screen: a phone that may see the screen still asks for the webcam.
+
+It's view only and without sound. The PC turns its camera on only while the phone shows it, and off when you tap **Stop viewing** or leave the screen. **Full screen** shows it bigger. The PC uses its first webcam, never **NectarLink Webcam** (your phone's own camera on the PC). If another app is using the webcam, the phone says the PC couldn't share it. Turning off **Share PC webcam to phone** stops a view that's on.
 
 ### 2. Continuity Camera: Take a Photo or Scan a Document
 
@@ -106,6 +122,7 @@ To hear what your phone plays (music, videos, app sounds) through your PC's spea
 - The sound goes compressed (Opus), about 16 KB/s instead of 190 KB/s, when both apps are 0.1.7 or later and the phone runs Android 10 or later. That keeps it smooth over a slow connection or the relay. With an older app on either side, it goes uncompressed as before.
 - On Linux, the PC plays it with `pacat`, `pw-play` or `aplay` (in `pulseaudio-utils`, `pipewire-bin` or `alsa-utils`). With none of them, the PC says so and stops, rather than leave the phone sharing into nothing.
 - Your phone goes quiet while its sound plays on the PC. Without `Elevated` it turns its media volume down to 0 and back up when you turn this off (if you turned the volume up yourself meanwhile, yours stays).
+- When your phone's sound stops playing on the PC (turned off on the PC or the phone, or if the connection drops), NectarLink pauses media that was playing on the phone so it doesn't suddenly play from the phone's speaker, like unplugging headphones. Calls are not paused. Turn off **Pause when the sound stops playing on the PC** in the phone's **Settings › Sound and media** to let playback continue on the phone instead.
 - Use **Volume** next to **Stop** in the phone's sharing banner to change the PC playback level. The chevron folds the slider, and the banner follows the PC's **Phone sound volume** slider and Android's cast volume.
 - Opening the phone's mirror window takes over, since that brings the sound with the picture. Turn it off on the PC, or tap **Stop** on the phone.
 
@@ -136,6 +153,7 @@ Use your phone's microphone to record voice notes, interviews, or meeting memos 
 ## What the Options Do
 
 - **Stream PC audio to phone** (`Settings › Sound and media` on PC, default: **Off**): Streams real-time Windows system audio to your connected phone.
+- **Pause when the sound stops playing on the PC** (`Settings › Sound and media` on phone, default: **On**): Pauses media playing on your phone when its sound stops playing on the PC or the connection drops, so it doesn't keep playing from the phone's speaker. Calls are not paused.
 - **Mute this PC while a phone plays its sound** (`Settings › Sound and media` on PC, Windows and Linux, default: **On**): Mutes the PC's speakers while a phone plays its sound and puts them back afterwards. On Linux it applies to **Play on phone** and **Sound on phone**, not to **Phone as speaker**.
 - **Media during calls** (`Settings › Calls` on PC, default: **Pause**): Pauses PC media, lowers this PC's volume, or does nothing while your phone rings or is in a call, and puts it back when the call ends. **Not for calls my phone keeps quiet** (default: **On**) leaves it alone while a call rings that Do Not Disturb, vibrate or silent keeps quiet on the phone.
 - **Phone as microphone** (`Settings › Sound and media` on PC): **Start** asks the phone for its microphone. **Output** picks where its sound plays: a virtual audio cable's input (picked by itself when there is one), or speakers to listen in.

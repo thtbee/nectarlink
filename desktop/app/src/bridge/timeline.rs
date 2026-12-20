@@ -49,6 +49,7 @@ pub mod qobject {
         #[qproperty(i32, count)]
         #[qproperty(bool, has_any)]
         #[qproperty(bool, has_more)]
+        #[qproperty(bool, page_active)]
         #[qproperty(QString, search_query)]
         #[qproperty(QString, kind_filter)]
         #[qproperty(QString, device_filter)]
@@ -157,6 +158,8 @@ pub struct TimelineModelRust {
     count: i32,
     has_any: bool,
     has_more: bool,
+    page_active: bool,
+    refresh_pending: bool,
     search_query: QString,
     kind_filter: QString,
     device_filter: QString,
@@ -213,12 +216,26 @@ fn role_value(row: &Row, role: &str) -> QVariant {
     }
 }
 
+impl TimelineModelRust {
+    fn take_refresh(&mut self) -> bool {
+        self.refresh_pending = !self.page_active;
+        self.page_active
+    }
+}
+
 impl cxx_qt::Initialize for qobject::TimelineModel {
     fn initialize(mut self: Pin<&mut Self>) {
         self.as_mut().on_search_query_changed(Self::reset_and_refresh).release();
         self.as_mut().on_kind_filter_changed(Self::reset_and_refresh).release();
         self.as_mut().on_device_filter_changed(Self::reset_and_refresh).release();
-        self.as_mut().refresh();
+        self.as_mut().rust_mut().refresh_pending = true;
+        self.as_mut()
+            .on_page_active_changed(|model| {
+                if model.page_active && model.refresh_pending {
+                    model.refresh();
+                }
+            })
+            .release();
         super::subscribe(
             self.qt_thread(),
             Changes::TIMELINE | Changes::DEVICES | Changes::CLIPBOARD | Changes::STATUS,
@@ -246,7 +263,11 @@ impl qobject::TimelineModel {
         self.refresh_with_limit(PAGE_SIZE);
     }
 
-    fn refresh(self: Pin<&mut Self>) {
+    fn refresh(mut self: Pin<&mut Self>) {
+        // Clipboard and status changes can arrive long after leaving the page.
+        if !self.as_mut().rust_mut().take_refresh() {
+            return;
+        }
         let loaded = (self.rows.len() as u32).clamp(PAGE_SIZE, 5_000);
         self.refresh_with_limit(loaded);
     }
@@ -316,7 +337,7 @@ impl qobject::TimelineModel {
     }
 
     pub fn load_more(mut self: Pin<&mut Self>) {
-        if !self.has_more {
+        if !self.page_active || !self.has_more {
             return;
         }
         let Some(node) = core_host::node() else { return };
@@ -913,6 +934,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn hidden_changes_need_only_one_refresh_on_return() {
+        let mut model = TimelineModelRust::default();
+        for _ in 0..10 {
+            assert!(!model.take_refresh());
+        }
+        model.page_active = true;
+        assert!(model.refresh_pending && model.take_refresh());
+        assert!(!model.refresh_pending);
+    }
+
+    #[test]
     fn notes_show_their_first_line_and_offer_the_rest() {
         let note = |text: &str| TimelineEntry {
             detail: text.into(),
@@ -1029,7 +1061,7 @@ mod tests {
         assert!(!can_copy_pdf);
     }
 
-    // What Home's Timeline card reads from AppController.timelinePreview:
+    // What Home's Timeline card reads from ClipboardOverlays.timelinePreview:
     // field names, types and kind names stay put.
     #[test]
     fn preview_rows_keep_the_shape_qml_reads() {
@@ -1077,5 +1109,120 @@ mod tests {
     #[test]
     fn preview_is_an_empty_list_without_a_node() {
         assert_eq!(preview_json(), "[]");
+    }
+
+    /// build_rows without the hub: each entry's own device name.
+    fn rows_of(entries: &[TimelineEntry]) -> Vec<Row> {
+        let mut prev_ts = 0;
+        entries
+            .iter()
+            .map(|entry| {
+                let device_name = entry.device_name.clone();
+                let (
+                    title,
+                    subtitle,
+                    thumb_url,
+                    primary_path,
+                    item_count,
+                    can_open,
+                    can_show,
+                    can_copy,
+                    can_send,
+                ) = describe_entry(entry, &device_name);
+                let row = Row {
+                    entry: entry.clone(),
+                    prev_timestamp: prev_ts,
+                    device_name,
+                    title,
+                    subtitle,
+                    full_text: if entry.kind == TimelineKind::Message {
+                        note_full_text(entry)
+                    } else {
+                        clip_full_text(entry)
+                    },
+                    thumb_url,
+                    primary_path,
+                    item_count,
+                    can_open,
+                    can_show_in_folder: can_show,
+                    can_copy,
+                    can_send_again: can_send,
+                };
+                prev_ts = entry.timestamp;
+                row
+            })
+            .collect()
+    }
+
+    /// H5 measurement for timelinePreview: what ClipboardOverlays' refresh of
+    /// Home's Timeline card costs on the UI thread. It runs on every
+    /// clipboard, timeline, devices, status and capabilities change, and
+    /// preview_json reads the latest 8 entries, describes each, makes the
+    /// JSON (an image clip's preview as a data URL), and the setter's QString
+    /// and compare follow; Home parses it only when it differs. The tape is
+    /// mostly refreshes where the 8 don't change (a device or status change)
+    /// and every 10th a new entry at the top, every 3rd entry an image clip.
+    /// The node's SQLite page read isn't timed here (it needs a node).
+    ///
+    /// cargo test -p nectarlink-desktop --release timeline_preview_update_cost -- --ignored --nocapture
+    ///
+    /// NECTARLINK_BENCH_UPDATES (default 500), NECTARLINK_BENCH_PREVIEW_KB (32)
+    /// and NECTARLINK_BENCH_IMAGE_EVERY (3).
+    #[test]
+    #[ignore = "a measurement: run it with --ignored --nocapture"]
+    fn timeline_preview_update_cost() {
+        use crate::bridge::bench::{env_or, spread, timed};
+
+        let updates = env_or("NECTARLINK_BENCH_UPDATES", 500).max(10);
+        let preview =
+            format!("data:image/png;base64,{}", "A".repeat(env_or("NECTARLINK_BENCH_PREVIEW_KB", 32) << 10));
+        let image_every = env_or("NECTARLINK_BENCH_IMAGE_EVERY", 3).max(1);
+        let entry = |n: usize| {
+            let image = n.is_multiple_of(image_every);
+            TimelineEntry {
+                id: n as i64,
+                title: if image { "Image clip".into() } else { format!("copied text {n}, a link or a note") },
+                image_data_url: image.then(|| preview.clone()),
+                timestamp: 1_700_000_000 + n as i64,
+                clip_available: true,
+                ..sample_entry(TimelineKind::Clip, String::new())
+            }
+        };
+        let mut entries: Vec<TimelineEntry> = (0..8).rev().map(entry).collect();
+        let mut next = 8;
+
+        let (mut refresh_ns, mut sent, mut bytes) = (Vec::with_capacity(updates), 0usize, 0usize);
+        let mut last = QString::default();
+        for update in 0..updates {
+            if update % 10 == 9 {
+                entries.insert(0, entry(next));
+                entries.truncate(8);
+                next += 1;
+            }
+            // preview_json after the page read, then the setter's compare.
+            let ((json, changed), ns) = timed(|| {
+                let items: Vec<serde_json::Value> =
+                    rows_of(&entries).into_iter().map(preview_item_json).collect();
+                let json = serde_json::Value::Array(items).to_string();
+                let q = QString::from(&json);
+                let changed = q != last;
+                last = q;
+                (json, changed)
+            });
+            refresh_ns.push(ns);
+            if changed {
+                sent += 1;
+                bytes += json.len();
+            }
+        }
+        println!(
+            "[PERF] timeline preview: {updates} refreshes of 8 entries, a {}-byte image preview every {image_every}",
+            preview.len()
+        );
+        println!(
+            "[PERF] old  refresh: {}; {sent} of {updates} refreshes changed it, {} bytes per change",
+            spread(&mut refresh_ns),
+            bytes / sent.max(1)
+        );
     }
 }

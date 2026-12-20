@@ -20,6 +20,11 @@ use crate::{call_volume, platform::media_sessions, settings::CallMedia};
 const SOUND_WINDOW: Duration = Duration::from_millis(1500);
 /// Media during notification sounds: a [`CallMedia`], by its place in `CallMedia::ALL`.
 static NOTIFICATION_MEDIA: AtomicU8 = AtomicU8::new(CallMedia::Nothing as u8);
+
+// Keep the stored choice intact when the platform has no local player sessions.
+pub fn effective(media: CallMedia, can_pause: bool) -> CallMedia {
+    if !can_pause && media == CallMedia::Pause { CallMedia::Nothing } else { media }
+}
 static WORKER: OnceLock<Option<Sender<Event>>> = OnceLock::new();
 
 enum Event {
@@ -42,7 +47,7 @@ pub fn notification(sounded: bool) {
         .get(usize::from(NOTIFICATION_MEDIA.load(Ordering::Relaxed)))
         .copied()
         .unwrap_or(CallMedia::Nothing);
-    if let Some(media) = notification_mode(sounded, media) {
+    if let Some(media) = notification_mode(sounded, effective(media, !cfg!(target_os = "macos"))) {
         send(Event::Notification(media));
     }
 }
@@ -68,7 +73,9 @@ pub fn call_sound_here() {
 
 /// An automation pauses PC media for good: nothing plays it again.
 pub fn pause_for_automation() {
-    send(Event::AutomationPause);
+    if !cfg!(target_os = "macos") {
+        send(Event::AutomationPause);
+    }
 }
 
 /// NectarLink is quitting: returns once a notification's change is undone.
@@ -219,6 +226,14 @@ fn run(receiver: Receiver<Event>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn no_player_sessions_leave_pause_inert_without_changing_volume() {
+        assert_eq!(effective(CallMedia::Pause, false), CallMedia::Nothing);
+        assert_eq!(effective(CallMedia::Pause, true), CallMedia::Pause);
+        assert_eq!(effective(CallMedia::Lower, false), CallMedia::Lower);
+        assert_eq!(effective(CallMedia::Nothing, false), CallMedia::Nothing);
+    }
 
     #[test]
     fn quiet_notifications_and_the_default_setting_leave_media_alone() {

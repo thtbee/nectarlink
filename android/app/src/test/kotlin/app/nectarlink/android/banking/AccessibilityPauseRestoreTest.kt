@@ -14,6 +14,15 @@ class AccessibilityPauseRestoreTest {
     private val layout = "example.layout/.LayoutService"
 
     @Test
+    fun `the accessibility flag follows the last service out and back`() {
+        val empty = AccessibilityServices.withoutExact(automation, setOf(automationLong))
+        assertEquals(0, AccessibilityServices.enabledFlag(empty))
+        val restored = AccessibilityServices.restorePaused("", automation, setOf(automationLong))
+        assertEquals(1, AccessibilityServices.enabledFlag(restored))
+        assertEquals(1, AccessibilityServices.enabledFlag(AccessibilityServices.withoutExact("$reader:$automation", setOf(automation))))
+    }
+
+    @Test
     fun `restores paused services in their original order and spelling`() {
         assertEquals(
             listOf(layout, reader, automation, captions),

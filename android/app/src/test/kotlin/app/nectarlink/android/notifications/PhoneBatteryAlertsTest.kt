@@ -140,6 +140,17 @@ class PhoneBatteryAlertsTest {
     }
 
     @Test
+    fun unchangedBatteryAfterSleepRemindsOnlyOnce() {
+        val w = seen()
+        w.report(80, powered = true, now = 0L)
+        snooze(0L, w)
+        assertEquals(false, w.reminderDue(SNOOZE_MS - 1))
+        assertEquals(true, w.reminderDue(2 * SNOOZE_MS))
+        assertEquals(Decision(Alert.Unplug(80)), w.report(80, powered = true, now = 2 * SNOOZE_MS))
+        assertEquals(false, w.reminderDue(2 * SNOOZE_MS))
+    }
+
+    @Test
     fun unpluggingCancelsASnoozedReminder() {
         val w = seen()
         w.report(80, powered = true, now = 0L)

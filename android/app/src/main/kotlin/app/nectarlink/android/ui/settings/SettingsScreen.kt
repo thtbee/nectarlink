@@ -54,8 +54,10 @@ import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.core.StoreCapabilities
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.ui.AppLanguage
+import app.nectarlink.android.ui.rememberScreenFrameRates
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.glassModalContainerColor
@@ -97,6 +99,8 @@ internal class SettingsEnv(
     val onSetPcMediaNotification: (Boolean) -> Unit,
     val volumeKeysControlPc: Boolean,
     val onSetVolumeKeysControlPc: (Boolean) -> Unit,
+    val pauseMediaOnPcSoundStop: Boolean,
+    val onSetPauseMediaOnPcSoundStop: (Boolean) -> Unit,
     val pcSoundBufferMs: Int,
     val onSetPcSoundBufferMs: (Int) -> Unit,
     val quietWhileUsingPc: Boolean,
@@ -191,6 +195,8 @@ internal fun SettingsScreen(
     onSetPcMediaNotification: (Boolean) -> Unit = {},
     volumeKeysControlPc: Boolean = true,
     onSetVolumeKeysControlPc: (Boolean) -> Unit = {},
+    pauseMediaOnPcSoundStop: Boolean = true,
+    onSetPauseMediaOnPcSoundStop: (Boolean) -> Unit = {},
     pcSoundBufferMs: Int = 40,
     onSetPcSoundBufferMs: (Int) -> Unit = {},
     quietWhileUsingPc: Boolean = false,
@@ -242,10 +248,6 @@ internal fun SettingsScreen(
         nav.open(open)
         onLinkConsumed()
     }
-    LaunchedEffect(reselect) {
-        if (reselect == 0) return@LaunchedEffect
-        if (nav.atHome) nav.push(SettingsPage.Search) else nav.home()
-    }
     // A device unpaired elsewhere takes its pages with it.
     LaunchedEffect(nav.top, state.devices, state.status) {
         val gone = when (val top = nav.top) {
@@ -278,13 +280,16 @@ internal fun SettingsScreen(
     val heroHeight = heroHeightFor(LocalConfiguration.current.screenHeightDp, LocalDensity.current.fontScale)
     BoxWithConstraints(modifier.fillMaxSize()) {
         val twoPane = maxWidth >= TWO_PANE_WIDTH
+        LaunchedEffect(reselect) {
+            if (reselect != 0) nav.reselect(twoPane)
+        }
         // On a wide screen a page always shows beside the list.
         LaunchedEffect(twoPane, nav.atHome) {
             if (twoPane && nav.atHome) nav.showBeside(SettingsPage.Section(SettingsSection.POWER))
         }
         val deep = !twoPane && !nav.atHome
         LaunchedEffect(deep) { onDepthChange(deep) }
-        BackHandler(enabled = if (twoPane) nav.stack.size > 2 else !nav.atHome) { nav.pop() }
+        BackHandler(enabled = nav.handlesBack(twoPane)) { nav.pop() }
 
         val env = SettingsEnv(
             state = state,
@@ -294,7 +299,7 @@ internal fun SettingsScreen(
             onTouchpadSensitivity = onTouchpadSensitivity,
             screenResolution = screenResolution,
             onScreenResolution = onScreenResolution,
-            screenFrameRate = screenFrameRate,
+            screenFrameRate = rememberScreenFrameRates().effective(screenFrameRate),
             onScreenFrameRate = onScreenFrameRate,
             onAccessChanged = onAccessChanged,
             updater = updater,
@@ -317,6 +322,8 @@ internal fun SettingsScreen(
             onSetPcMediaNotification = onSetPcMediaNotification,
             volumeKeysControlPc = volumeKeysControlPc,
             onSetVolumeKeysControlPc = onSetVolumeKeysControlPc,
+            pauseMediaOnPcSoundStop = pauseMediaOnPcSoundStop,
+            onSetPauseMediaOnPcSoundStop = onSetPauseMediaOnPcSoundStop,
             pcSoundBufferMs = pcSoundBufferMs,
             onSetPcSoundBufferMs = onSetPcSoundBufferMs,
             quietWhileUsingPc = quietWhileUsingPc,
@@ -376,7 +383,7 @@ internal fun SettingsScreen(
                 when (shown) {
                     SettingsPage.Home -> Unit
                     SettingsPage.Search -> SettingsSearchPage(
-                        context = rowContext,
+                        context = searchContext(rowContext, appearance, state.storageAllFilesAccess),
                         devices = homeModel.devices,
                         bottomPadding = env.bottomPadding,
                         onBack = { nav.pop() },
@@ -508,6 +515,36 @@ internal fun RefreshAccessOnShow(refresh: () -> Unit) {
 
 /** What the running build and phone offer, for which rows show and what search finds. */
 @Composable
+private fun searchContext(rows: RowContext, appearance: Appearance, allFiles: Boolean): RowContext {
+    val context = LocalContext.current
+    val limits by app.nectarlink.android.notifications.BatteryLimits.flow(context).collectAsStateWithLifecycle()
+    val hasBanks = BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY && rows.otherServices &&
+        app.nectarlink.android.banking.BankingPause.apps(context).isNotEmpty()
+    val startup = BuildConfig.PLAY && (app.nectarlink.android.elevated.Elevated.isSetUp() ||
+        app.nectarlink.android.clipboard.PhoneClipboard.startupSync(context) != null)
+    return remember(rows, appearance, allFiles, limits.enabled, hasBanks, startup) {
+        val dynamic = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+        val wallpaper = dynamic && appearance.dynamicColor
+        val bloom = appearance.theme == "bloom" || appearance.theme == "glass"
+        val artwork = appearance.seed == "artwork"
+        val black = bloom && !wallpaper && appearance.seed == "black"
+        rows.copy(hiddenRows = buildSet {
+            if (!hasBanks) add(SettingRow.BANKING_SERVICES)
+            if (!startup) add(SettingRow.CLIP_STARTUP)
+            if (allFiles) add(SettingRow.FOLDERS)
+            if (!limits.enabled) addAll(listOf(SettingRow.LIMIT_UPPER, SettingRow.LIMIT_LOWER, SettingRow.LIMIT_SILENT, SettingRow.LIMIT_PC))
+            if (!bloom || artwork || !dynamic) add(SettingRow.WALLPAPER_COLORS)
+            if (!bloom || artwork || wallpaper) add(SettingRow.SWATCHES)
+            if (!bloom) add(SettingRow.ARTWORK_COLOR)
+            if (appearance.theme != "hive") add(SettingRow.COMB)
+            if (appearance.mode == "light" || !(black || appearance.theme == "graphite" || appearance.theme == "hive")) {
+                add(SettingRow.AMOLED)
+            }
+        })
+    }
+}
+
+@Composable
 private fun rememberRowContext(state: CoreState): RowContext {
     val context = LocalContext.current
     val unlock = remember { app.nectarlink.android.unlock.UnlockKeys.supported(context) }
@@ -521,15 +558,16 @@ private fun rememberRowContext(state: CoreState): RowContext {
     return remember(state.hideElevated, unlock, updates, stylus) {
         RowContext(
             play = BuildConfig.PLAY,
+            backup = StoreCapabilities.backup(),
             bankingPause = BuildConfig.BANKING_PAUSE,
             updates = updates,
-            // The Play build has no All files access on Android 11 and later: only picked folders.
-            allFilesOffered = !BuildConfig.PLAY || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R,
+            allFilesOffered = app.nectarlink.android.storage.PhoneStorage.offersAllFiles(),
             languagePicker = AppLanguage.supported,
             unlockSupported = unlock,
             elevatedSetupShown = !state.hideElevated,
             privacyPage = app.nectarlink.android.ui.Link.PRIVACY.url.isNotEmpty(),
-            otherServices = app.nectarlink.android.banking.BankingServiceChoices.available,
+            otherServices = BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY &&
+                app.nectarlink.android.banking.BankingServiceChoices.available,
             stylus = stylus,
         )
     }
@@ -611,7 +649,7 @@ private fun settingsHomeModel(env: SettingsEnv, needs: List<NeedsYou>, off: Int,
     val context = LocalContext.current
     val limits by app.nectarlink.android.notifications.BatteryLimits.flow(context).collectAsStateWithLifecycle()
     // Read again whenever the page changes: coming back from where they're picked.
-    val receivedIn = remember(refresh) { receivedFolderName(context) }
+    val receivedIn = receivedFolderName(context, refresh)
     val language = if (AppLanguage.supported) {
         val tag = remember { AppLanguage.current(context) }
         AppLanguage.languages.firstOrNull { it.first == tag }?.second

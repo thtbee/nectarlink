@@ -183,7 +183,7 @@ Column {
                     wrapMode: Text.WordWrap
                     text: Preferences.usbDebuggingAtStart()
                         ? qsTr("USB is turned off for this copy of NectarLink.")
-                        : qsTr("Use USB debugging is off in Settings › Connection & About.")
+                        : qsTr("Use USB debugging is off in Settings › Connection.")
                 }
                 Txt {
                     width: parent.width
@@ -606,6 +606,7 @@ Column {
                 height: Math.max(phoneText.height, actionBtn.height)
                 Column {
                     id: phoneText
+                    anchors.left: parent.left
                     width: parent.width - actionBtn.width - 12
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 2

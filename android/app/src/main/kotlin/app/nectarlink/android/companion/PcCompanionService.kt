@@ -51,7 +51,7 @@ class PcCompanionService : CompanionDeviceService() {
 
     private fun wakeAndReconnect() {
         val appContext = applicationContext ?: return
-        if (!app.nectarlink.android.ui.Preferences.isBackgroundServiceEnabled(appContext)) {
+        if (!app.nectarlink.android.ui.Preferences.canReconnectInBackground(appContext)) {
             return
         }
         val core = (appContext as? NectarlinkApplication)?.core

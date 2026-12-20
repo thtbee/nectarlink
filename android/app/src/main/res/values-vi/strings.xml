@@ -36,6 +36,8 @@
 <string name="link_usb_rtt">Qua USB · %1$d ms</string>
 <string name="link_usb_network">Qua mạng USB</string>
 <string name="link_usb_network_rtt">Qua mạng USB · %1$d ms</string>
+<string name="link_hotspot">Qua hotspot của bạn</string>
+<string name="link_hotspot_rtt">Qua hotspot của bạn · %1$d ms</string>
     <string name="link_bluetooth">Qua Bluetooth</string>
 <string name="link_away">Đã kết nối từ xa</string>
 <string name="link_connecting">Đang kết nối…</string>
@@ -81,7 +83,7 @@
 <string name="action_send_files">Gửi tệp</string>
 <string name="action_send_folder">Gửi một thư mục</string>
 <string name="input_service_label">NectarLink: điều khiển từ PC của bạn</string>
-<string name="input_service_description">Cho phép chuột và bàn phím của PC chạm, vuốt và gõ trên điện thoại này khi bạn chia sẻ màn hình với một PC đã ghép nối. Nó không đọc bất cứ thứ gì khác.</string>
+<string name="input_service_description">Cho phép chuột và bàn phím của PC chạm, vuốt và gõ trên điện thoại này khi bạn chia sẻ màn hình của nó với PC đã ghép nối hoặc gõ vào nó từ PC. Không đọc bất kỳ nội dung nào khác.</string>
 <string name="control_title">Dùng chuột và bàn phím của PC</string>
 <string name="control_off">Chạm, vuốt và gõ từ PC của bạn khi nó hiển thị màn hình này. Bật NectarLink trong Trợ năng.</string>
 <string name="control_harmony_blocked">Không dùng được trên HarmonyOS. HarmonyOS không cho ứng dụng Android điều khiển màn hình.</string>
@@ -97,6 +99,8 @@
 <string name="elevated_not_set_up">Chạm theo thời gian thực, mọi phím, và tắt tiếng, giữ và bàn phím số khi gọi từ PC của bạn.</string>
     <string name="elevated_turn_on_wireless">Tự bật Gỡ lỗi không dây</string>
     <string name="elevated_turn_on_wireless_hint">Elevated cần tính năng này nên sẽ bật lại khi thấy nó tắt, nhưng chỉ trên các mạng mà nó từng hoạt động. Tắt mục này để tự bật trong Tùy chọn nhà phát triển.</string>
+    <string name="elevated_watchdog_title">Khởi động lại NectarLink nếu điện thoại đóng ứng dụng</string>
+    <string name="elevated_watchdog_hint">Khi Elevated đang chạy, tự khởi động lại NectarLink nếu điện thoại đóng ứng dụng ở nền. Thoát hoặc buộc dừng NectarLink sẽ giữ ứng dụng tắt.</string>
 <string name="elevated_waiting">Đang chờ Gỡ lỗi không dây. Hãy bật nó trong Tùy chọn nhà phát triển.</string>
 <string name="elevated_starting">Đang khởi động…</string>
 <string name="elevated_running">Bật: chuột và bàn phím của PC hoạt động như màn hình cảm ứng và bàn phím thật.</string>
@@ -141,6 +145,7 @@
 <string name="mirror_request_title">%1$s muốn xem màn hình của bạn</string>
 <string name="mirror_request_title_sound">%1$s muốn phát âm thanh của điện thoại bạn</string>
 <string name="mirror_request_text">Chạm để chia sẻ. Bạn có thể dừng bất cứ lúc nào.</string>
+    <string name="mirror_request_explain_sound">Android sẽ hỏi để chia sẻ màn hình. Chỉ âm thanh đang phát trên điện thoại này được gửi tới PC, không phải màn hình hay micrô của bạn. Nhấn Dừng trong thông báo để ngừng chia sẻ.</string>
 <string name="mirror_request_text_sound">Chạm để chia sẻ. Android yêu cầu chia sẻ màn hình; chỉ âm thanh được gửi tới PC.</string>
 <string name="mirror_sharing">Đang chia sẻ màn hình với %1$s</string>
 <string name="mirror_sharing_sound">Đang chia sẻ âm thanh của điện thoại với %1$s</string>
@@ -195,6 +200,8 @@
 <string name="clip_private">Nội dung bạn sao chép được đánh dấu là riêng tư bởi ứng dụng của nó, nên không được gửi.</string>
 <string name="clip_empty">Không có văn bản hoặc hình ảnh nào trên bảng nhớ tạm.</string>
 <string name="clip_image_too_large">Hình ảnh đó quá lớn để gửi.</string>
+<string name="clip_auto_image_too_large_title">Không gửi được hình ảnh đã sao chép</string>
+<string name="clip_auto_image_too_large">Hình ảnh lớn hơn %1$d MB không được tự động gửi.</string>
 <string name="clip_image_unreadable">Không đọc được hình ảnh đó.</string>
 <string name="clip_image_unsupported">Cập nhật NectarLink trên %1$s để gửi hình ảnh.</string>
 <string name="clip_nothing_shared">Không có văn bản nào để gửi.</string>
@@ -227,6 +234,15 @@
 <string name="clip_action_call">Gọi</string>
 <string name="clip_action_track">Theo dõi</string>
 <string name="clip_action_email">Email</string>
+    <string name="clipboard_history_save">Lưu</string>
+    <string name="clipboard_history_saved">Đã lưu</string>
+    <string name="clipboard_saved_to_photos">Đã lưu vào Ảnh</string>
+    <string name="clipboard_saved_to_downloads">Đã lưu vào Tải xuống</string>
+    <string name="clipboard_save_failed">Không thể lưu vào điện thoại</string>
+    <string name="clip_image_received_from">Đã sao chép ảnh từ %1$s</string>
+    <string name="clip_image_save_prompt">Chạm Lưu để giữ bản sao trong Ảnh</string>
+    <string name="settings_clipboard_save_images">Tự động lưu ảnh đã sao chép</string>
+    <string name="settings_clipboard_save_images_hint">Lưu bản sao ảnh được sao chép từ PC vào Pictures/Nectarlink để bạn có thể chia sẻ trong bất kỳ ứng dụng nào.</string>
 <string name="background_title">Luôn truy cập được trong nền</string>
 <string name="background_text">Android đang tạm dừng NectarLink để tiết kiệm pin, nên PC của bạn không thể truy cập nó. Hãy cho phép nó chạy trong nền.</string>
 <string name="background_on">Được phép giữ kết nối trong nền</string>
@@ -241,7 +257,7 @@
 <string name="battery_guide_oppo_realme">Trên Oppo / Realme: mở Thông tin ứng dụng › Mức sử dụng pin › bật Cho phép hoạt động nền và Cho phép tự khởi động.</string>
 <string name="battery_guide_vivo">Trên Vivo / Funtouch / OriginOS: mở Thông tin ứng dụng › Pin › chọn Không giới hạn (mức sử dụng điện nền cao) và cho phép Tự khởi động.</string>
 <string name="battery_guide_huawei">Trên Huawei / Honor: mở Khởi chạy ứng dụng (Phone Manager) › tắt Quản lý tự động cho NectarLink và giữ Tự khởi động, Khởi động phụ và Chạy nền được bật.</string>
-<string name="battery_guide_transsion">Trên Infinix / Tecno / itel: thêm tiện ích NectarLink vào màn hình chính để không bị đóng băng khi chạy nền. Đồng thời mở Thông tin ứng dụng › Pin và chọn Không hạn chế, rồi bật Tự khởi động trong Phone Master nếu điện thoại có.</string>
+<string name="battery_guide_transsion">Trên Infinix / Tecno / itel: mở Thông tin ứng dụng › Pin và chọn Không hạn chế, sau đó mở Cài đặt › Pin › Power Consumption Ranking › NectarLink và chọn No Restrictions trong Power Consumption Behavior Control. Đồng thời bật Tự khởi động trong Phone Master nếu điện thoại có, hoặc thêm tiện ích NectarLink vào màn hình chính.</string>
 <string name="battery_guide_pixel">Trên Pixel: mở Thông tin ứng dụng › Mức sử dụng pin của ứng dụng › chạm Cho phép sử dụng nền và chọn Không giới hạn.</string>
 <string name="action_manage">Quản lý</string>
 <string name="action_app_info">Thông tin ứng dụng</string>
@@ -319,7 +335,7 @@
 <string name="action_hibernate_pc">Ngủ đông</string>
 <string name="action_phone_sound_on_pc">Phát âm thanh điện thoại trên PC</string>
 <string name="action_phone_sound_back">Phát lại âm thanh trên điện thoại</string>
-<string name="phone_sound_on_pc_off">%1$s không phát âm thanh của điện thoại này. Trên PC, hãy bật Phản chiếu màn hình cho điện thoại này trong Cài đặt › Thiết bị.</string>
+<string name="phone_sound_on_pc_off">%1$s không phát âm thanh của điện thoại này. Trên PC, hãy bật Phản chiếu màn hình cho điện thoại này trong Cài đặt › Màn hình.</string>
 <string name="action_shutdown_pc">Tắt máy</string>
 <string name="action_restart_pc">Khởi động lại</string>
 <string name="action_screen_off_pc">Tắt màn hình</string>
@@ -403,6 +419,8 @@
     <string name="settings_pc_media_notification_hint">Hiện nội dung đang phát trên PC trong thông báo và trình điều khiển phương tiện của điện thoại. “Đang phát” trong ứng dụng và tiện ích vẫn hoạt động khi tắt.</string>
 <string name="settings_volume_keys_control_pc">Nút âm lượng điều khiển PC</string>
 <string name="settings_volume_keys_control_pc_hint">Khi PC đang phát nhạc hoặc video, nút âm lượng của điện thoại sẽ thay đổi âm lượng của PC.</string>
+    <string name="settings_pause_media_on_pc_sound_stop">Tạm dừng khi âm thanh ngừng phát trên PC</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">Tạm dừng nội dung đang phát trên điện thoại này khi âm thanh ngừng phát trên PC hoặc mất kết nối, để không tiếp tục phát ra loa điện thoại.</string>
     <string name="settings_pc_sound_buffer">Bộ đệm âm thanh PC</string>
     <string name="settings_pc_sound_buffer_hint">Nếu âm thanh từ PC bị ngắt quãng khi Wi-Fi đông, bộ đệm lớn hơn sẽ làm mượt, đổi lại trễ hơn một chút.</string>
     <string name="settings_buffer_low">Thấp</string>
@@ -459,6 +477,12 @@
     <string name="gamepad_failed">Không cắm được tay cầm vào %1$s</string>
     <string name="gamepad_driver_title">%1$s cần trình điều khiển tay cầm</string>
     <string name="gamepad_driver_text">Cài ViGEmBus trên %1$s rồi thử lại. Trò chơi sẽ thấy một tay cầm Xbox.</string>
+    <string name="gamepad_hide_controls">Ẩn điều khiển</string>
+    <string name="gamepad_show_controls">Hiện điều khiển</string>
+    <string name="gamepad_controller_connected">Đã kết nối tay cầm</string>
+    <string name="gamepad_auto_hide">Tự động ẩn</string>
+    <string name="settings_gamepad_auto_hide">Tự động ẩn điều khiển khi dùng tay cầm</string>
+    <string name="settings_gamepad_auto_hide_hint">Ẩn các nút trên màn hình khi bạn dùng tay cầm đã kết nối</string>
 <string name="remote_air_no_gyro_title">Điện thoại này không có con quay hồi chuyển</string>
 <string name="remote_air_no_gyro_text">Air Mouse dùng con quay hồi chuyển để theo dõi cách bạn nghiêng điện thoại. Hãy dùng chế độ Touchpad thay thế.</string>
 <string name="remote_scroll_strip">Con lăn cuộn: kéo lên hoặc xuống để cuộn trên PC</string>
@@ -482,7 +506,7 @@
 <string name="remote_dictate_error">Nhận dạng giọng nói không hoàn tất được. Chạm hoặc giữ Nhập giọng nói để thử lại.</string>
 <string name="remote_dictate_permission_needed">NectarLink cần quyền truy cập micrô để nhập giọng nói vào %1$s.</string>
 <string name="remote_denied_title">Cho phép điều khiển trên %1$s</string>
-<string name="remote_denied_text">Trên %1$s, hãy cho phép điều khiển từ điện thoại này trong lời nhắc của NectarLink hoặc trong Cài đặt › Thiết bị.</string>
+<string name="remote_denied_text">Trên %1$s, hãy cho phép điều khiển từ điện thoại này trong lời nhắc của NectarLink hoặc trong Cài đặt › Điều khiển › Chuột, bàn phím và Deck từ xa.</string>
 <string name="remote_offline_text">%1$s hiện chưa kết nối.</string>
 <string name="remote_unsupported_text">Cập nhật NectarLink trên %1$s để điều khiển từ điện thoại này.</string>
 <string name="remote_slide_next">Trang tiếp theo</string>
@@ -511,12 +535,14 @@
 <string name="pc_mirror_backspace">Backspace</string>
 <string name="pc_mirror_quality_720p">720p</string>
 <string name="pc_mirror_quality_1080p">1080p</string>
+<string name="pc_mirror_quality_1440p">1440p</string>
 <string name="pc_mirror_quality_desc">Chất lượng phát: %1$s</string>
 <string name="pc_mirror_sound_on_phone">Âm thanh trên điện thoại</string>
 <string name="pc_mirror_sound_on_phone_desc">Âm thanh của PC phát tại đây, giống Phát trên điện thoại. PC sẽ tắt tiếng nếu được cài đặt như vậy.</string>
 <string name="pc_mirror_viewport_desc">Màn hình %1$s</string>
 <string name="pc_mirror_viewport_desc_mouse">Màn hình %1$s, chế độ con trỏ chuột</string>
 <string name="pc_mirror_show_controls">Hiện điều khiển</string>
+    <string name="pc_mirror_hide_controls">Ẩn điều khiển</string>
 <string name="pc_mirror_mode_touch">Chạm</string>
 <string name="pc_mirror_mode_mouse">Chuột</string>
 <string name="pc_mirror_mode_touch_desc">Điều khiển: chạm. Nhấn để dùng con trỏ chuột</string>
@@ -625,7 +651,7 @@
 <string name="deck_volume_percent">%1$d%%</string>
 <string name="deck_empty_page">Chưa có ô nào trên trang này. Hãy thêm ô trong NectarLink trên %1$s.</string>
 <string name="deck_commands_denied_title">Cho phép lệnh trên %1$s</string>
-<string name="deck_commands_denied_text">Để chạy lệnh shell từ điện thoại này, hãy bật “Run Deck commands” cho điện thoại này trong NectarLink › Cài đặt › Thiết bị trên %1$s.</string>
+<string name="deck_commands_denied_text">Để chạy lệnh shell từ điện thoại này, hãy bật “Chạy lệnh shell của Deck” cho điện thoại này trong NectarLink › Cài đặt › Điều khiển trên %1$s.</string>
 <string name="deck_hint">Tùy chỉnh các ô trong Deck trên %1$s</string>
 <string name="pc_audio_volume">Âm lượng</string>
 <string name="pc_audio_mute">Tắt tiếng</string>
@@ -668,6 +694,12 @@
 <string name="webcam_status_ready">Sẵn sàng phát trực tuyến tới %1$s</string>
 <string name="webcam_start">Bật webcam</string>
 <string name="webcam_stop">Tắt webcam</string>
+<string name="webcam_direction_phone_to_pc">Điện thoại → PC</string>
+<string name="webcam_direction_pc_to_phone">PC → Điện thoại</string>
+<string name="webcam_pc_camera_ready">Xem webcam của %1$s</string>
+<string name="webcam_pc_camera_hint">Lần đầu, hãy cho phép trên %1$s.</string>
+<string name="webcam_pc_camera_start">Xem webcam của PC</string>
+<string name="webcam_pc_camera_stop">Dừng xem</string>
 <string name="webcam_camera_back">Sau</string>
 <string name="webcam_camera_front">Trước</string>
 <string name="webcam_switch_to_front">Chuyển sang máy ảnh trước</string>
@@ -704,7 +736,7 @@
 <!-- Data & storage -->
 <string name="data_action_clear">Xóa</string>
 <string name="data_notifications_title">Lịch sử thông báo</string>
-<string name="data_notifications_subtitle">Đồng bộ trực tiếp tới các PC đã ghép nối · không lưu trên điện thoại này (PC lưu thông báo đã vuốt bỏ tối đa 24 giờ / 300 mục)</string>
+<string name="data_notifications_subtitle">Đồng bộ trực tiếp tới các PC đã ghép nối · không lưu trên điện thoại này (mỗi PC lưu thông báo đã vuốt bỏ trong một ngày, hoặc tối đa 30 ngày nếu bạn chọn)</string>
 <string name="data_clipboard_title">Lịch sử bảng nhớ tạm</string>
 <string name="data_clipboard_subtitle">Mã hóa trên thiết bị (mật khẩu và OTP bị loại trừ) · lưu trong 7 ngày, tối đa 50 clip / 128 MB</string>
 <plurals name="data_clipboard_count">
@@ -800,6 +832,7 @@
 <string name="deck_default_switch_window">Chuyển cửa sổ</string>
 <string name="deck_default_screenshot">Chụp màn hình</string>
 <string name="deck_default_lock_pc">Khóa PC</string>
+    <string name="deck_default_screen_off">Tắt màn hình</string>
 <!-- Remote special keys -->
 <string name="remote_key_ctrl">Ctrl</string>
 <string name="remote_key_alt">Alt</string>
@@ -956,6 +989,11 @@
 <string name="send_queue_offline_toast">%1$s đang ngoại tuyến. Sẽ gửi khi thiết bị kết nối lại.</string>
 <string name="send_queue_undo">Hoàn tác</string>
 <string name="send_queue_full">Hàng đợi gửi đã đầy. Hãy xóa hoặc chờ các mục đang chờ hoàn tất.</string>
+<string name="send_queue_full_title">Không thể thêm vào hàng đợi gửi</string>
+<string name="send_queue_full_bytes">Đã chọn %1$s, vượt quá giới hạn %2$s cho các tệp sao chép trong hàng đợi gửi. Hãy gửi thành các nhóm nhỏ hơn.</string>
+<string name="send_queue_full_bytes_with_used">Đã chọn %1$s, nhưng hàng đợi gửi chỉ có thể giữ tối đa %2$s tệp sao chép (đã có %3$s đang chờ). Hãy chờ các mục đang chờ hoàn tất hoặc xóa chúng rồi thử lại.</string>
+<string name="send_queue_full_items">Hàng đợi gửi đã có %1$d mục đang chờ (giới hạn %2$d). Hãy chờ hoàn tất hoặc xóa bớt trước khi gửi thêm.</string>
+<string name="send_queue_full_clipboard_image">Hình ảnh bảng nhớ tạm này có dung lượng %1$s, vượt quá giới hạn %2$s của hàng đợi ngoại tuyến.</string>
 <string name="send_queue_dropped_unpair">Đã loại bỏ %1$d mục xếp hàng cho %2$s (thiết bị đã hủy ghép nối).</string>
 <!-- Setup Walkthrough -->
 <string name="walkthrough_step_progress">Bước %1$d trên %2$d</string>
@@ -1004,8 +1042,8 @@
 <string name="walkthrough_perm_calls_does">Xem cuộc gọi đến trên PC và trả lời, từ chối hoặc gọi từ máy tính của bạn.</string>
 <string name="walkthrough_perm_calls_requires">Android yêu cầu quyền Điện thoại và Nhật ký cuộc gọi.</string>
 <string name="walkthrough_perm_sms_title">Tin nhắn</string>
-<string name="walkthrough_perm_sms_does">Đọc và gửi tin nhắn SMS và MMS từ PC kèm tên liên hệ.</string>
-<string name="walkthrough_perm_sms_requires">Android yêu cầu quyền SMS và Danh bạ.</string>
+<string name="walkthrough_perm_sms_does">Đọc và gửi tin nhắn SMS và MMS từ PC.</string>
+    <string name="walkthrough_perm_sms_requires">Android yêu cầu quyền SMS. Tên liên hệ cần quyền Danh bạ, bạn cho phép riêng.</string>
 <string name="walkthrough_perm_photos_title">Ảnh</string>
 <string name="walkthrough_perm_photos_does">Duyệt ảnh gần đây trên điện thoại từ PC và lưu bản gốc.</string>
 <string name="walkthrough_perm_photos_requires">Android yêu cầu quyền truy cập Ảnh và video.</string>
@@ -1105,7 +1143,7 @@
 <string name="guide_req_notification_access">Quyền truy cập thông báo</string>
 <string name="guide_req_unrestricted_battery">Pin không giới hạn</string>
 <string name="guide_req_calls">Điện thoại và Nhật ký cuộc gọi</string>
-<string name="guide_req_sms_contacts">SMS và Danh bạ</string>
+    <string name="guide_req_sms_contacts">SMS</string>
 <string name="guide_req_photos">Ảnh</string>
 <string name="guide_req_storage">Quyền truy cập tất cả tệp</string>
 <string name="guide_req_dnd">Quyền truy cập Không làm phiền</string>
@@ -1137,7 +1175,7 @@
 <string name="guide_calls_title">Cuộc gọi</string>
 <string name="guide_calls_summary">Xem cuộc gọi đến trên PC, trả lời hoặc từ chối và quay số từ máy tính.</string>
 <string name="guide_calls_where">Cài đặt › Cuộc gọi và tin nhắn</string>
-<string name="guide_calls_needs">Quyền Điện thoại, Nhật ký cuộc gọi và Danh bạ</string>
+    <string name="guide_calls_needs">Quyền Điện thoại và Nhật ký cuộc gọi</string>
 <string name="guide_calls_need_1">Đã cấp quyền Điện thoại và Nhật ký cuộc gọi trên Android.</string>
 <string name="guide_calls_need_2">Đã cấp quyền Danh bạ để hiển thị tên và ảnh người gọi.</string>
 <string name="guide_calls_phone_1">Mở Cài đặt › Cuộc gọi và tin nhắn rồi chạm Cho phép.</string>
@@ -1166,7 +1204,7 @@
 <string name="guide_sms_title">Tin nhắn</string>
 <string name="guide_sms_summary">Đọc chuỗi hội thoại, xem tệp đính kèm MMS và gửi tin nhắn từ PC.</string>
 <string name="guide_sms_where">Cài đặt › Cuộc gọi và tin nhắn</string>
-<string name="guide_sms_needs">Quyền SMS và Danh bạ</string>
+    <string name="guide_sms_needs">Quyền SMS</string>
 <string name="guide_sms_need_1">Đã cấp quyền SMS trên Android.</string>
 <string name="guide_sms_need_2">Đã cấp quyền Danh bạ để hiển thị tên và ảnh đại diện liên hệ.</string>
 <string name="guide_sms_phone_1">Mở Cài đặt › Cuộc gọi và tin nhắn rồi cho phép Nhắn tin từ PC và Danh bạ.</string>
@@ -1404,7 +1442,7 @@
 <string name="guide_deck_pc_1">Tùy chỉnh các trang và ô Deck trong NectarLink trên PC.</string>
 <string name="guide_deck_opt_1">Toàn màn hình: Mở rộng lưới Deck trên khắp màn hình điện thoại.</string>
 <string name="guide_deck_privacy">Bố cục Deck và thông số hệ thống chỉ nằm giữa điện thoại và PC đã ghép nối.</string>
-<string name="guide_deck_limits">Các ô lệnh shell cần bật Chạy lệnh Deck cho điện thoại này trên PC.</string>
+<string name="guide_deck_limits">Các ô lệnh shell cần bật Chạy lệnh shell của Deck cho điện thoại này trong Cài đặt PC › Điều khiển.</string>
 <!-- 24. Desk Mode -->
 <string name="guide_desk_title">Chế độ bàn làm việc</string>
 <string name="guide_desk_summary">Đồng hồ bàn OLED luôn bật với trạng thái kết nối PC trực tiếp, điều khiển media và thao tác nhanh.</string>
@@ -1440,7 +1478,7 @@
 <string name="guide_quick_pc_1">Bật/tắt DND, chuông, đèn pin, âm lượng và độ sáng điện thoại từ NectarLink trên PC.</string>
 <string name="guide_quick_opt_1">Không làm phiền / Độ sáng màn hình: Cấp trong Cài đặt › Màn hình và điều khiển.</string>
 <string name="guide_quick_privacy">Lệnh được xác thực theo từng thiết bị qua TLS 1.3.</string>
-<string name="guide_quick_limits">Việc khóa và ngủ PC có thể bật/tắt theo từng điện thoại trong Cài đặt PC › Thiết bị.</string>
+<string name="guide_quick_limits">Việc khóa và ngủ PC có thể bật/tắt theo từng điện thoại trong Cài đặt PC › Khóa, mở khóa và đánh thức.</string>
 <!-- 27. Connect over mobile data -->
 <string name="guide_away_title">Kết nối qua dữ liệu di động</string>
 <string name="guide_away_summary">Luôn kết nối với PC qua dữ liệu di động khi không có Wi-Fi, hoặc kết nối qua cáp USB.</string>
@@ -1507,7 +1545,7 @@
     <string name="power_tile_state_on">NectarLink đang bật</string>
     <string name="power_tile_state_off">NectarLink đang tắt</string>
 <string name="settings_theme_artwork_color">Màu từ ảnh bìa media</string>
-<string name="settings_mobile_data_body">Giữ kết nối qua LTE/5G hoặc chuyển tiếp khi không có Wi-Fi</string>
+<string name="settings_mobile_data_body">Giữ kết nối qua LTE/5G hoặc chuyển tiếp khi không có Wi-Fi. Máy chủ chuyển tiếp thấy địa chỉ IP của điện thoại.</string>
     <string name="settings_bluetooth_link_title">Bluetooth khi không có mạng</string>
     <string name="settings_bluetooth_link_body">Máy tính đã ghép nối với điện thoại này trong cài đặt Bluetooth vẫn kết nối khi không có Wi-Fi hay dữ liệu, cho thông báo, tin nhắn, cuộc gọi và bộ nhớ tạm</string>
     <string name="bt_link_status_no_bluetooth">Điện thoại này không có Bluetooth</string>
@@ -1764,7 +1802,7 @@
     <string name="community_invite_text">Câu hỏi, ý tưởng và bản dựng sớm, cùng những người làm và dùng NectarLink.</string>
     <string name="community_invite_join">Tham gia Discord</string>
     <string name="community_invite_later">Để sau</string>
-    <string name="settings_daily_count_title">Gửi số đếm hằng ngày ẩn danh</string>
+    <string name="settings_daily_count_title">Gửi số đếm hằng ngày</string>
     <string name="settings_daily_count_body">Mỗi ngày một lần: phiên bản ứng dụng, nền tảng và mẫu máy, số lần mỗi tính năng hoạt động hoặc lỗi, và một ID ngẫu nhiên chỉ dùng để đếm số lượt cài đặt. Không có gì cá nhân.</string>
     <string name="deck_confirm_restart_title">Khởi động lại %1$s?</string>
     <string name="deck_confirm_shut_down_title">Tắt %1$s?</string>
@@ -1893,6 +1931,7 @@
     <string name="proximity_clipboard_hint">Bộ nhớ tạm của bạn chỉ tự động gửi đến %1$s khi điện thoại này ở gần. Bạn vẫn có thể tự gửi.</string>
     <string name="proximity_level_title">Gần đến mức nào</string>
     <string name="proximity_level_room">Trong cùng phòng</string>
+    <string name="proximity_level_update_pc">Cập nhật NectarLink trên PC để kiểm tra qua Bluetooth. Tạm thời hãy chọn cùng mạng.</string>
     <string name="proximity_level_network">Trong cùng mạng</string>
     <string name="proximity_level_desk">Tại bàn làm việc</string>
     <string name="proximity_level_pc_no_bluetooth">%1$s không có Bluetooth, nên chỉ có thể kiểm tra cùng mạng.</string>
@@ -2007,6 +2046,7 @@
     <string name="settings_reset_home_all_snackbar">Đã đặt lại Trang chủ trên mọi thiết bị</string>
     <string name="pc_mirror_choose_source">Chọn nội dung chia sẻ</string>
     <string name="pc_mirror_entire_screen">Toàn bộ màn hình</string>
+    <string name="pc_mirror_camera">Webcam của máy tính</string>
     <string name="pc_mirror_primary_screen">Màn hình chính</string>
     <string name="pc_mirror_displays_error">Không tải được danh sách màn hình.</string>
     <string name="pc_mirror_windows_error">Không tải được danh sách cửa sổ.</string>
@@ -2029,8 +2069,8 @@
     <string name="disclosure_apps_title">Ứng dụng của bạn trên PC</string>
     <string name="disclosure_apps_text">NectarLink gửi tên và biểu tượng của các ứng dụng trên điện thoại này đến các PC đã ghép nối, để bạn thấy thông báo đến từ ứng dụng nào, mở ứng dụng từ PC và gỡ cài đặt chúng ở đó. Với Elevated, danh sách gồm cả ứng dụng trong hồ sơ công việc và hồ sơ nhân bản.</string>
     <string name="disclosure_control_title">Điều khiển điện thoại này từ PC</string>
-    <string name="disclosure_control_text">NectarLink dùng dịch vụ Trợ năng của Android để PC đã ghép nối có thể điều khiển điện thoại này: chạm, vuốt, cuộn và gõ bằng chuột và bàn phím của PC, và đọc ô văn bản bạn đang gõ để điền chữ và nhấn Gửi. Nó chỉ làm theo thao tác của bạn trên PC, không bao giờ tự làm, và không thu thập hay chia sẻ nội dung trên màn hình.</string>
-    <string name="disclosure_elevated_text">Elevated cho NectarLink những khả năng mà ứng dụng thông thường không có. Nó dùng Gỡ lỗi không dây của chính điện thoại này, hoặc Shizuku hay root nếu bạn chọn, và chỉ chạy trên điện thoại này. Với nó, NectarLink có thể chia sẻ màn hình và âm thanh mà không hỏi mỗi lần, hiện con trỏ của PC, mở ứng dụng trong cửa sổ riêng trên PC, chuyển âm thanh cuộc gọi sang PC (không bao giờ ghi âm), điều khiển cuộc gọi, bật hoặc tắt Wi-Fi, Bluetooth, điểm phát sóng và vị trí, và đặt độ sáng và xoay màn hình. Nó cũng tự cấp quyền Không làm phiền và sửa cài đặt hệ thống. Nó có thể đọc nội dung bạn sao chép trên điện thoại này khi NectarLink chạy nền, để gửi đến các PC của bạn. Nó chỉ bật lại Gỡ lỗi không dây sau khi khởi động lại nếu bạn bật tùy chọn đó trong Cài đặt. Bạn tự bật Elevated và có thể tắt nó trong Cài đặt bất cứ lúc nào.</string>
+    <string name="disclosure_control_text">NectarLink dùng dịch vụ Trợ năng của Android để PC đã ghép nối có thể điều khiển điện thoại này: chạm, vuốt, cuộn và gõ bằng chuột và bàn phím của PC, và đọc ô văn bản bạn đang gõ để điền chữ và nhấn Gửi. Nó chỉ làm theo thao tác của bạn trên PC, không bao giờ tự làm, và không thu thập hay chia sẻ nội dung trên màn hình. Nó cũng ẩn bàn phím của điện thoại này khi bạn gõ từ PC, trừ khi bạn tắt tính năng này trong Cài đặt.</string>
+    <string name="disclosure_elevated_text">Elevated cho NectarLink những khả năng mà ứng dụng thông thường không có. Nó dùng Gỡ lỗi không dây của chính điện thoại này, hoặc Shizuku hay root nếu bạn chọn, và chỉ chạy trên điện thoại này. Với nó, NectarLink có thể chia sẻ màn hình và âm thanh mà không hỏi mỗi lần, hiện con trỏ của PC, mở ứng dụng trong cửa sổ riêng trên PC, chuyển âm thanh cuộc gọi sang PC (không bao giờ ghi âm), điều khiển cuộc gọi, bật hoặc tắt Wi-Fi, Bluetooth, điểm phát sóng và vị trí, và đặt độ sáng và xoay màn hình. Nó cũng tự cấp quyền Không làm phiền và sửa cài đặt hệ thống. Nó có thể đọc nội dung bạn sao chép trên điện thoại này khi NectarLink chạy nền, để gửi đến các PC của bạn. Nó chỉ bật lại Gỡ lỗi không dây sau khi khởi động lại nếu bạn bật tùy chọn đó trong Cài đặt. Bạn tự bật Elevated và có thể tắt nó trong Cài đặt bất cứ lúc nào. Trên Android 13 trở xuống, Android vẫn hỏi trước mỗi lần chia sẻ màn hình, trừ khi Elevated dùng root.</string>
     <string name="disclosure_elevated_pause">Nếu bạn bật Chỉ bật Assist khi PC đang dùng điện thoại hoặc Tạm dừng cho ứng dụng ngân hàng, nó tự cấp quyền truy cập dữ liệu sử dụng để biết ứng dụng nào đang mở, và tắt rồi bật lại dịch vụ Trợ năng của chính nó cho việc đó. Nó không bao giờ bật dịch vụ mà bạn đã tắt.</string>
     <string name="disclosure_usage_title">Ứng dụng nào đang mở</string>
     <string name="disclosure_usage_text">Để tạm dừng khi ứng dụng ngân hàng đang mở, NectarLink cần biết ứng dụng nào đang ở phía trước. Nó chỉ kiểm tra trên điện thoại và không bao giờ gửi đi đâu.</string>
@@ -2182,4 +2222,10 @@
     <string name="settings_device_backup">Sao lưu</string>
     <string name="backup_pc_toggle">Sao lưu tin nhắn và cuộc gọi trên PC này</string>
     <string name="backup_pc_toggle_hint">Tắt theo mặc định. PC này giữ một bản sao được mã hóa của SMS, MMS và nhật ký cuộc gọi. Chỉ đọc: không có gì thay đổi trên điện thoại này.</string>
+    <string name="connection_notifications_text">NectarLink hiển thị kết nối, yêu cầu từ PC và lời nhắc nhập mã ghép nối trong thông báo.</string>
+    <string name="clipboard_startup_title">Chia sẻ nội dung sao chép gần nhất khi khởi động?</string>
+    <string name="clipboard_startup_text">Khi NectarLink khởi động hoặc Elevated kết nối lại, gửi văn bản bạn sao chép gần nhất đến các PC đã ghép nối có bật chia sẻ bảng nhớ tạm? Văn bản được đánh dấu là nhạy cảm sẽ ở lại trên điện thoại này.</string>
+    <string name="mirror_request_title_both">Chia sẻ màn hình và âm thanh với %1$s?</string>
+    <string name="mirror_request_text_both">PC nhận màn hình và âm thanh đang phát trên điện thoại này, không phải micrô của bạn. Chạm vào Dừng trong thông báo để ngừng chia sẻ.</string>
+    <string name="transfer_too_many_picked">Bạn có thể chọn tối đa %1$d tệp mỗi lần. Hãy gửi thành nhóm nhỏ hơn, hoặc gửi cả thư mục.</string>
 </resources>

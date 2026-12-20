@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.proximity.PROXIMITY_OFF
 
@@ -33,9 +34,11 @@ internal fun SubPage(
         bottomPadding = env.bottomPadding,
     ) {
         when (page.sub) {
-            SettingsSub.BANKING -> SettingsGroup(null) {
-                // Its own file keeps its insides, so work on it merges cleanly (#1236).
-                BlockRow(SettingRow.BANKING_CHOOSE.key) { BankingPauseAccess(hideElevated = env.state.hideElevated) }
+            SettingsSub.BANKING -> if (BuildConfig.BANKING_PAUSE) {
+                SettingsGroup(null) {
+                    // Its own file keeps its insides, so work on it merges cleanly (#1236).
+                    BlockRow(SettingRow.BANKING_CHOOSE.key) { BankingPauseAccess(hideElevated = env.state.hideElevated) }
+                }
             }
             SettingsSub.BATTERY_LIMITS -> SettingsGroup(null) {
                 BlockRow("lim.all") { BatteryLimitsSetting() }

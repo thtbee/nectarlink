@@ -64,7 +64,7 @@ good() { printf '      %s%s%s\n' "$GREEN" "$1" "$RESET"; }
 note() { printf '      %s%s%s\n' "$YELLOW" "$1" "$RESET"; }
 
 fail() {
-    printf '\n%sCould not install NectarLink:%s %s\n' "$RED" "$RESET" "$1" >&2
+    printf '\n%sCould not %s NectarLink:%s %s\n' "$RED" "${FAIL_ACTION:-install}" "$RESET" "$1" >&2
     [ -n "${2:-}" ] && printf '%s\n' "$2" >&2
     exit 1
 }
@@ -146,6 +146,9 @@ parse_args() {
         shift
     done
     WANT_VERSION="${WANT_VERSION#v}"
+    if [ -n "$WANT_VERSION" ] && ! printf '%s\n' "$WANT_VERSION" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+(-nightly\.[0-9]+)?'; then
+        fail "--version takes a release number, such as 0.1.7 or 0.1.7-nightly.11."
+    fi
     case "$PACKAGE" in
         ""|deb|rpm|tarball) ;;
         *) fail "--package takes deb, rpm or tarball." ;;
@@ -333,7 +336,7 @@ install_app() {
             if has dnf; then
                 admin dnf install -y --nogpgcheck "$WORK/$ASSET" || fail "dnf couldn't install the package." "The messages above say why."
             else
-                admin zypper --non-interactive --no-gpg-checks install "$WORK/$ASSET" \
+                admin zypper --non-interactive install --allow-unsigned-rpm "$WORK/$ASSET" \
                     || fail "zypper couldn't install the package." "The messages above say why."
             fi
             ;;
@@ -513,11 +516,43 @@ finish() {
     echo "already open, quit and open it again."
 }
 
+# Whether NectarLink itself is installed outside the home folder.
+system_app_installed() {
+    { has dpkg && dpkg -s nectarlink >/dev/null 2>&1; } \
+        || { has rpm && rpm -q --quiet nectarlink 2>/dev/null; } \
+        || [ -d /opt/nectarlink ]
+}
+
+# Whether this script's files in /etc are there.
+system_settings_present() {
+    [ -e "$VCAM_MODULES_CONF" ] || [ -e "$VCAM_MODPROBE_CONF" ] || [ -e "$UINPUT_RULE" ] || [ -e "$UINPUT_MODULES_CONF" ]
+}
+
 uninstall() {
     STEPS=3
+    FAIL_ACTION="remove"
     find_admin
     find_user
     step "Removing NectarLink"
+    user_share="${XDG_DATA_HOME:-$TARGET_HOME/.local/share}"
+    # This script or the app opened the firewall.
+    firewall_opened=0
+    [ -e "$user_share/Nectarlink/firewall_verified" ] && firewall_opened=1
+    # Administrator rights only for what's outside the home folder: a copy
+    # installed there comes off without them. Asked once, up front, as when
+    # installing.
+    if [ -n "$SUDO" ]; then
+        if system_app_installed; then
+            say "Removing it needs administrator rights; $SUDO may ask for your password."
+            "$SUDO" true || fail "it's installed for the whole computer, which needs administrator rights."
+        elif system_settings_present || [ "$firewall_opened" -eq 1 ]; then
+            say "Removing its system settings needs administrator rights; $SUDO may ask for your password."
+            "$SUDO" true || { note "Without administrator rights, the system settings stay."; SUDO=""; HAVE_ADMIN=0; }
+        else
+            SUDO=""
+            HAVE_ADMIN=0
+        fi
+    fi
     removed=0
     if has dpkg && dpkg -s nectarlink >/dev/null 2>&1; then
         admin env DEBIAN_FRONTEND=noninteractive apt-get remove -y nectarlink && removed=1
@@ -534,7 +569,6 @@ uninstall() {
             /usr/share/icons/hicolor/*/apps/nectarlink.png \
             /usr/share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg && removed=1
     fi
-    user_share="${XDG_DATA_HOME:-$TARGET_HOME/.local/share}"
     if [ -d "$user_share/nectarlink-app" ]; then
         run rm -rf "$user_share/nectarlink-app" "$TARGET_HOME/.local/bin/nectarlink-desktop" \
             "$user_share/metainfo/org.nectarlink.desktop.metainfo.xml" && removed=1
@@ -552,27 +586,33 @@ uninstall() {
         admin rm -f "$VCAM_MODULES_CONF" "$VCAM_MODPROBE_CONF" "$UINPUT_RULE" "$UINPUT_MODULES_CONF"
         if has udevadm && [ -d /run/udev ]; then admin udevadm control --reload-rules || true; fi
         good "Webcam and keyboard settings are removed"
-    else
+    elif system_settings_present; then
         note "Without administrator rights, settings in /etc stay."
+    else
+        say "There are none to remove."
     fi
 
     step "Closing the firewall"
-    case "$(firewall_kind)" in
-        ufw)
-            ufw_rules delete | while IFS= read -r rule; do
-                # shellcheck disable=SC2086
-                admin $rule || true
-            done
-            good "NectarLink's ports are closed again"
-            ;;
-        firewalld)
-            firewalld_rules remove | sed 's/$/ || true/' > "$WORK/firewalld.sh"
-            echo "firewall-cmd --reload" >> "$WORK/firewalld.sh"
-            admin sh "$WORK/firewalld.sh" || true
-            good "NectarLink's ports are closed again"
-            ;;
-        *) say "No firewall is on." ;;
-    esac
+    if [ "$HAVE_ADMIN" -eq 0 ] && [ "$firewall_opened" -eq 0 ]; then
+        say "NectarLink's ports weren't opened."
+    else
+        case "$(firewall_kind)" in
+            ufw)
+                ufw_rules delete | while IFS= read -r rule; do
+                    # shellcheck disable=SC2086
+                    admin $rule || true
+                done
+                good "NectarLink's ports are closed again"
+                ;;
+            firewalld)
+                firewalld_rules remove | sed 's/$/ || true/' > "$WORK/firewalld.sh"
+                echo "firewall-cmd --reload" >> "$WORK/firewalld.sh"
+                admin sh "$WORK/firewalld.sh" || true
+                good "NectarLink's ports are closed again"
+                ;;
+            *) say "No firewall is on." ;;
+        esac
+    fi
 
     printf '\n%sNectarLink is removed.%s\n' "$BOLD" "$RESET"
     echo "Your settings and paired devices are still in ${user_share}/Nectarlink;"

@@ -35,6 +35,8 @@ internal fun widgetInputs(state: CoreState): List<Any?> = listOf(
             d.deckState?.muted,
         )
     },
+    // A PC on the phone's own hotspot says so (#1351).
+    state.onOwnHotspot,
     state.clipboardHistory.filter { it.incoming }.maxByOrNull { it.timestamp }?.id,
     state.timeline.firstOrNull { it.incoming }?.id,
 )

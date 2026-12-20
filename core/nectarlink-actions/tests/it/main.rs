@@ -4,4 +4,5 @@
 
 mod events;
 mod gateway;
+mod registry;
 mod two_nodes;

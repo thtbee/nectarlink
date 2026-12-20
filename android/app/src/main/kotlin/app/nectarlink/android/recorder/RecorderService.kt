@@ -156,6 +156,7 @@ class RecorderService : Service() {
             Log.w(TAG, "can't enter recorder foreground service", it)
         }.isSuccess
         if (!startedFg) {
+            ForegroundServiceStart.showRetry(this)
             running = false
             paused = false
             _session.value = RecorderSession(lastSavedId = _session.value.lastSavedId)
@@ -166,8 +167,10 @@ class RecorderService : Service() {
         val app = application as NectarlinkApplication
         encodeJob = scope.launch(Dispatchers.IO) {
             var savedId: String? = null
+            var recordedFile: File? = null
             try {
                 val outFile = app.core.recordings.newRecordingFile()
+                recordedFile = outFile
                 val durationMs = recordM4a(outFile, pcId)
                 val finalMarkers = _session.value.markers
                 savedId = if (outFile.exists() && outFile.length() > 0L) {
@@ -178,6 +181,9 @@ class RecorderService : Service() {
             } catch (e: Exception) {
                 Log.w(TAG, "recording failed", e)
             } finally {
+                // A recording that failed before any sound leaves an empty file behind.
+                recordedFile?.takeIf { savedId == null && it.exists() && it.length() == 0L }
+                    ?.let { runCatching { it.delete() } }
                 running = false
                 paused = false
                 _session.value = RecorderSession(
@@ -488,21 +494,26 @@ class RecorderService : Service() {
             val intent = Intent(context, RecorderService::class.java)
                 .setAction(ACTION_START)
                 .putExtra(EXTRA_PC, pcId)
-            ForegroundServiceStart.start(context, intent).onFailure {
-                Log.w(TAG, "can't start recorder service", it)
+            send(context, intent)
+        }
+
+        private fun send(context: Context, intent: Intent) {
+            ForegroundServiceStart.capture(context, intent).onFailure {
+                Log.w(TAG, "recorder action refused: ${intent.action}", it)
+                ForegroundServiceStart.showRetry(context)
             }
         }
 
         fun pause(context: Context) {
-            context.startService(Intent(context, RecorderService::class.java).setAction(ACTION_PAUSE))
+            send(context, Intent(context, RecorderService::class.java).setAction(ACTION_PAUSE))
         }
 
         fun resume(context: Context) {
-            context.startService(Intent(context, RecorderService::class.java).setAction(ACTION_RESUME))
+            send(context, Intent(context, RecorderService::class.java).setAction(ACTION_RESUME))
         }
 
         fun stop(context: Context) {
-            context.startService(Intent(context, RecorderService::class.java).setAction(ACTION_STOP))
+            send(context, Intent(context, RecorderService::class.java).setAction(ACTION_STOP))
         }
 
         fun addMarker(label: String? = null) {

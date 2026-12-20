@@ -1,12 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.service
 
+import app.nectarlink.android.ui.Preferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ConnectionServiceStartTest {
+    @Test
+    fun passiveUpdatesRespectTheConnectionMode() {
+        assertTrue(Preferences.canReconnectInBackground(background = true, quit = false, usbOnly = false))
+        assertFalse(Preferences.canReconnectInBackground(background = false, quit = false, usbOnly = false))
+        assertFalse(Preferences.canReconnectInBackground(background = true, quit = true, usbOnly = false))
+        assertFalse(Preferences.canReconnectInBackground(background = true, quit = false, usbOnly = true))
+    }
+
     @Test
     fun `foreground launch uses startService to avoid arming FGS timer`() {
         assertEquals(
@@ -118,6 +127,12 @@ class ConnectionServiceStartTest {
         assertTrue(
             ConnectionService.intentRequiresForeground(
                 action = ConnectionService.ACTION_USB_WAKE,
+                foregroundExtra = false,
+            ),
+        )
+        assertTrue(
+            ConnectionService.intentRequiresForeground(
+                action = ConnectionService.ACTION_WATCHDOG_WAKE,
                 foregroundExtra = false,
             ),
         )

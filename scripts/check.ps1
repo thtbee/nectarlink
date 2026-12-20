@@ -85,7 +85,7 @@ try {
         $coreCrates = @(
             "-p", "nectarlink-protocol", "-p", "nectarlink-feed-signature", "-p", "nectarlink-core",
             "-p", "nectarlink-actions", "-p", "nectarlink-mcp", "-p", "nectarlink-ffi",
-            "-p", "nectarlink-cli", "-p", "nectarlink-adb", "-p", "xtask"
+            "-p", "nectarlink-cli", "-p", "nectarlink-adb", "-p", "nectarlink-desktop-logic", "-p", "xtask"
         )
         Invoke-Step "Core Clippy" { cargo clippy --locked @coreCrates --all-targets -- -D warnings }
         if (-not $Fast) {
@@ -103,31 +103,39 @@ try {
         Invoke-Step "Generated tokens" { cargo xtask tokens --check }
         Invoke-Step "Generated strings" { cargo xtask strings --check }
         Invoke-Step "Generated icons" { cargo xtask icons --check }
+        Invoke-Step "Generated capabilities" { cargo xtask capabilities --check }
 
-        $python = @(Find-Python)
-        if ($python.Count -gt 0) {
-            $pythonExe = $python[0]
-            $pythonOptions = @($python | Select-Object -Skip 1)
-            Invoke-Step "Log privacy" {
-                & $pythonExe @pythonOptions -m unittest discover -s .github/scripts -p "test_*.py"
-                if ($LASTEXITCODE -eq 0) { & $pythonExe @pythonOptions .github/scripts/check_log_privacy.py }
-            }
-            Invoke-Step "Move check and QML files" {
-                & $pythonExe @pythonOptions scripts/move-check.py --self-test
-                if ($LASTEXITCODE -eq 0) { & $pythonExe @pythonOptions scripts/check-qml-files.py }
-            }
-            Invoke-Step "FFI Kotlin bindings" { & $pythonExe @pythonOptions core/nectarlink-ffi/check-bindings.py }
-        } else {
-            # CI runs these, so -Core doesn't pass without them.
-            Invoke-Step "Python checks" { throw "Python 3 wasn't found: the log privacy, QML file and ffi binding checks need it." }
-        }
     } else {
         Invoke-Step "Generated files" {
             cargo xtask tokens --check
             if ($LASTEXITCODE -eq 0) { cargo xtask strings --check }
             if ($LASTEXITCODE -eq 0) { cargo xtask icons --check }
+            if ($LASTEXITCODE -eq 0) { cargo xtask capabilities --check }
         }
     }
+
+    $python = @(Find-Python)
+    if ($python.Count -gt 0) {
+        $pythonExe = $python[0]
+        $pythonOptions = @($python | Select-Object -Skip 1)
+        Invoke-Step "Log privacy" {
+            & $pythonExe @pythonOptions -m unittest discover -s .github/scripts -p "test_*.py"
+            if ($LASTEXITCODE -eq 0) { & $pythonExe @pythonOptions .github/scripts/check_log_privacy.py }
+        }
+        Invoke-Step "Move check and QML files" {
+            & $pythonExe @pythonOptions scripts/move-check.py --self-test
+            if ($LASTEXITCODE -eq 0) { & $pythonExe @pythonOptions scripts/check-qml-files.py }
+        }
+        Invoke-Step "QML mirroring" {
+            & $pythonExe @pythonOptions scripts/check-qml-mirroring.py --self-test
+            if ($LASTEXITCODE -eq 0) { & $pythonExe @pythonOptions scripts/check-qml-mirroring.py }
+        }
+        Invoke-Step "FFI Kotlin bindings" { & $pythonExe @pythonOptions core/nectarlink-ffi/check-bindings.py }
+    } else {
+        # CI runs these, so the local run doesn't pass without them.
+        Invoke-Step "Python checks" { throw "Python 3 wasn't found: the log privacy, QML file and ffi binding checks need it." }
+    }
+
     if (-not ($Fast -or $Core)) {
         Invoke-Step "Dependency policy" {
             if (-not (Get-Command cargo-deny -ErrorAction SilentlyContinue)) {

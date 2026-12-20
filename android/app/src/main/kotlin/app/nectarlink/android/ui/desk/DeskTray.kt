@@ -161,8 +161,8 @@ internal fun DeskTrayHost(
                             onTouch()
                             do {
                                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                                onTouch()
                             } while (event.changes.any { it.pressed })
+                            onTouch()
                         }
                     }
                     .pointerInput(Unit) { detectTapGestures { onTouch() } }

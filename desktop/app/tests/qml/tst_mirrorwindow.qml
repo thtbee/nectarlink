@@ -343,6 +343,23 @@ Item {
             verify(!menu().opened, "it closes after a pick")
         }
 
+        function test_hidden_mirror_releases_dark_layer() {
+            const windows = Mirror.windows
+            const info = JSON.parse(windows)[0]
+            try {
+                info.dark = true
+                Mirror.windows = JSON.stringify([info])
+                tryVerify(() => video().layer.enabled)
+                mirror.hide()
+                verify(!video().layer.enabled)
+                mirror.show()
+                tryVerify(() => video().layer.enabled)
+            } finally {
+                Mirror.windows = windows
+                mirror.show()
+            }
+        }
+
         function test_side_bar_runs_down_the_edge() {
             Preferences.mirrorToolbarLayout = "side"
             wait(20)
@@ -390,6 +407,24 @@ Item {
             Preferences.mirrorToolbarOutside = false
             wait(20)
             compare(mirror.width, before)
+        }
+
+        function test_rtl_keeps_the_picture_out_of_the_side_strip() {
+            mirror.LayoutMirroring.enabled = true
+            try {
+                Preferences.mirrorToolbarLayout = "side"
+                Preferences.mirrorToolbarOutside = true
+                tryCompare(mirror, "sideStrip", 52)
+                for (const left of [false, true]) {
+                    Preferences.mirrorToolbarLeft = left
+                    tryCompare(video(), "x", left ? 52 : 0)
+                    // The window grows by the strip a moment before its content does.
+                    tryCompare(video(), "width", mirror.width - 52)
+                    verify(video().width > 0)
+                }
+            } finally {
+                mirror.LayoutMirroring.enabled = Qt.application.layoutDirection === Qt.RightToLeft
+            }
         }
 
         function test_right_click_on_the_toolbar_picks_a_layout() {

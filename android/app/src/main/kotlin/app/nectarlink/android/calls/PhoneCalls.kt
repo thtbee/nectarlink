@@ -40,6 +40,10 @@ import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.util.concurrent.Executors
 
+/** One positive idle reading is enough unless the other service sees a live call. */
+internal fun phoneIdle(state: Int?, inCall: Boolean?): Boolean =
+    (state == TelephonyManager.CALL_STATE_IDLE || state == null && inCall == false) && inCall != true
+
 /**
  * A stable SIM/calling-account ID within the protocol's 64-byte limit. Long
  * Android account IDs, and any with control characters (which a PC refuses),
@@ -88,21 +92,41 @@ internal class PhoneCalls(
     @Volatile
     private var lastDialed: Pair<String, Long>? = null
 
-    private data class Tracked(
+    internal data class Tracked(
         val id: String,
         val incoming: Boolean,
         var number: String?,
         var name: String? = null,
-        var answered: Boolean = false,
+        @Volatile var answered: Boolean = false,
         /** Declined from a PC: not a missed call. */
-        var declined: Boolean = false,
+        @Volatile var declined: Boolean = false,
         /** When it was answered (Unix ms). */
         var since: Long? = null,
         /** Started from [CallCompanion] without a telephony broadcast (for example, READ_PHONE_STATE not granted). */
         var fromCompanion: Boolean = false,
         /** Still ringing for the caller, with this phone's ringer silenced (the volume key, or a PC). */
         var silenced: Boolean = false,
-    )
+    ) {
+        fun decline(hangUp: () -> Boolean): Boolean {
+            if (!hangUp()) return false
+            if (!answered) declined = true
+            return true
+        }
+
+        fun checkMissed() = incoming && !answered && !declined
+
+        fun updateCaller(newNumber: String?, newName: String?): Boolean {
+            if (newNumber != null && number != newNumber) {
+                if (number != null) name = null
+                number = newNumber
+                if (newName != null) name = newName
+                return true
+            }
+            if (newName == null || name == newName) return false
+            name = newName
+            return true
+        }
+    }
 
     /** Hears the ringtone stop while a call still rings (the volume key). */
     private val ringSilence = RingSilence(
@@ -163,7 +187,7 @@ internal class PhoneCalls(
                 }.also {
                     context.contentResolver.registerContentObserver(CallLog.Calls.CONTENT_URI, true, it)
                 }
-            }.onFailure { Log.w(TAG, "couldn't watch call log", it) }
+            }.onFailure { Log.w(TAG, "couldn't watch call log: ${it.javaClass.name}") }
         }
     }
 
@@ -193,6 +217,8 @@ internal class PhoneCalls(
                     current = tracked
                     report(tracked, CallPhase.RINGING)
                     ringSilence.start()
+                    // A screen turned off for PCs lights, so the call shows (#1424).
+                    (context.applicationContext as? app.nectarlink.android.NectarlinkApplication)?.core?.lightScreenForAlert()
                 }
                 // The same call again, now with its number.
                 call.number == null && number != null && !call.answered -> {
@@ -211,7 +237,7 @@ internal class PhoneCalls(
                 current = null
                 lastDialed = null
                 restoreRinger()
-                if (call.incoming && !call.answered && !call.declined) {
+                if (call.checkMissed()) {
                     // Missed, or turned down on the phone: the call log knows,
                     // once it's written.
                     main.postDelayed({ report(call, CallPhase.ENDED, missedCheck = true) }, LOG_DELAY_MS)
@@ -335,7 +361,7 @@ internal class PhoneCalls(
             repeatCaller = number != null && calledRecently(number),
         )
     }.getOrElse {
-        Log.i(TAG, "can't tell what Do Not Disturb does with a call", it)
+        Log.i(TAG, "can't tell what Do Not Disturb does with a call: ${it.javaClass.name}")
         null
     }
 
@@ -387,25 +413,15 @@ internal class PhoneCalls(
                     stateChanged(TelephonyManager.EXTRA_STATE_IDLE, null)
                     return@post
                 }
+                val updated = call.updateCaller(number, name)
                 if (call.fromCompanion && !call.answered &&
                     (state == android.telecom.Call.STATE_ACTIVE || state == android.telecom.Call.STATE_HOLDING)
                 ) {
-                    if (call.number == null && number != null) call.number = number
-                    if (name != null) call.name = name
                     call.answered = true
                     call.since = System.currentTimeMillis()
                     ringSilence.stop()
                     report(call, CallPhase.ACTIVE)
                     return@post
-                }
-                var updated = false
-                if (call.number == null && number != null) {
-                    call.number = number
-                    updated = true
-                }
-                if (name != null && call.name != name) {
-                    call.name = name
-                    updated = true
                 }
                 if (updated) {
                     report(call, if (call.answered) CallPhase.ACTIVE else CallPhase.RINGING)
@@ -456,7 +472,7 @@ internal class PhoneCalls(
                 cursor.getString(0) to photo
             } ?: (null to null)
         }.getOrElse {
-            Log.i(TAG, "no contact for a call", it)
+            Log.i(TAG, "no contact for a call: ${it.javaClass.name}")
             null to null
         }
     }
@@ -508,6 +524,20 @@ internal class PhoneCalls(
         return da.isNotEmpty() && da == db
     }
 
+    /** Recover a missed IDLE without letting a slow system query end a newer call. */
+    @SuppressLint("MissingPermission")
+    @Suppress("DEPRECATION") // Aggregate call state, not just the default SIM.
+    fun endCallIfIdle(id: String): Boolean {
+        val call = current?.takeIf { it.id == id } ?: return false
+        if (!canFollow(context)) return false
+        val state = runCatching { context.getSystemService(TelephonyManager::class.java)?.callState }.getOrNull()
+        val inCall = runCatching { context.getSystemService(TelecomManager::class.java)?.isInCall }.getOrNull()
+        if (!phoneIdle(state, inCall)) return false
+        return main.post {
+            if (current === call) stateChanged(TelephonyManager.EXTRA_STATE_IDLE, null)
+        }
+    }
+
     /**
      * Runs what a PC asked; false if the phone couldn't. The companion
      * (when Telecom has bound it) controls the call itself; otherwise
@@ -516,7 +546,7 @@ internal class PhoneCalls(
     @SuppressLint("MissingPermission")
     fun command(id: String, command: CallCommand): Boolean {
         val call = current?.takeIf { it.id == id } ?: return false
-        return runCatching {
+        val done = runCatching {
             when (command) {
                 CallCommand.Answer -> CallCompanion.answer() || telecom()?.let {
                     // Deprecated for dialer apps, which get the call directly;
@@ -525,8 +555,7 @@ internal class PhoneCalls(
                     it.acceptRingingCall()
                     true
                 } == true
-                CallCommand.Decline -> {
-                    call.declined = !call.answered
+                CallCommand.Decline -> call.decline {
                     CallCompanion.hangUp() || hangUpWithTelecom()
                 }
                 CallCommand.Silence -> !call.answered && silenceRinger().also { silenced -> if (silenced) main.post(::ringSilenced) }
@@ -543,10 +572,8 @@ internal class PhoneCalls(
                     true
                 }
             }
-        }.getOrElse {
-            Log.w(TAG, "a call action failed", it)
-            false
-        }
+        }.onFailure { Log.w(TAG, "a call action failed: ${it.javaClass.name}") }.getOrDefault(false)
+        return done || (command == CallCommand.Decline && endCallIfIdle(id))
     }
 
     /** Recent calls from the phone's call history (`call.log`). */
@@ -623,7 +650,7 @@ internal class PhoneCalls(
                 }
             }.orEmpty()
         } catch (e: Exception) {
-            Log.w(TAG, "can't read call log", e)
+            Log.w(TAG, "can't read call log: ${e.javaClass.name}")
             emptyList()
         }
     }
@@ -657,7 +684,7 @@ internal class PhoneCalls(
                 sims.take(MAX_SIMS - apps.size) + apps
             }
         }.getOrElse {
-            Log.w(TAG, "can't list the SIMs", it)
+            Log.w(TAG, "can't list the SIMs: ${it.javaClass.name}")
             emptyList()
         }
     }
@@ -749,7 +776,7 @@ internal class PhoneCalls(
             context.startActivity(Intent(Intent.ACTION_DIAL, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             true
         }.getOrElse {
-            Log.w(TAG, "couldn't dial a call", it)
+            Log.w(TAG, "couldn't dial a call: ${it.javaClass.name}")
             false
         }
     }
@@ -807,7 +834,7 @@ internal class PhoneCalls(
             mutedRinger = true
             true
         } catch (e: SecurityException) {
-            Log.i(TAG, "can't silence the ringer here", e)
+            Log.i(TAG, "can't silence the ringer here: ${e.javaClass.name}")
             false
         }
     }
@@ -877,13 +904,13 @@ internal class PhoneCalls(
         private const val LOG_SETTLE_MS = 500L
 
         /** Following calls, with numbers, contact names, answering, and calling. */
-        val permissions: Array<String> = arrayOf(
+        private val required = arrayOf(
             Manifest.permission.READ_PHONE_STATE,
             Manifest.permission.READ_CALL_LOG,
             Manifest.permission.ANSWER_PHONE_CALLS,
             Manifest.permission.CALL_PHONE,
-            Manifest.permission.READ_CONTACTS,
         )
+        val permissions get() = required.copyOf()
 
         private fun granted(context: Context, permission: String) =
             ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
@@ -926,7 +953,7 @@ internal class PhoneCalls(
                 granted(context, Manifest.permission.CALL_PHONE) &&
                 granted(context, Manifest.permission.READ_PHONE_STATE)
 
-        /** Whether everything the card asks for is granted. */
-        fun hasAll(context: Context) = permissions.all { granted(context, it) }
+        /** Contact names are optional. */
+        fun hasAll(context: Context) = required.all { granted(context, it) }
     }
 }

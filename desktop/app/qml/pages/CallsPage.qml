@@ -25,6 +25,8 @@ Item {
 
     readonly property var shownCalls: query.length === 0 ? callLog
         : callLog.filter(c => AppController.textMatches(query, (c.name || "") + " " + c.number, c.name || ""))
+    SyncModel { id: recentModel }
+    onShownCallsChanged: recentModel.sync(shownCalls)
 
     readonly property var shownContacts: query.length === 0 ? contacts
         : contacts.filter(c => {
@@ -136,7 +138,10 @@ Item {
     }
 
     onActiveChanged: if (active) load()
-    Component.onCompleted: load()
+    Component.onCompleted: {
+        recentModel.sync(shownCalls)
+        load()
+    }
     onDeviceIdChanged: {
         selectedContact = null
         // Another phone's contacts: the last search doesn't apply. A typed
@@ -154,7 +159,7 @@ Item {
     }
     Shortcut {
         sequence: "Esc"
-        enabled: page.active && (page.selectedContact !== null || search.text.length > 0)
+        enabled: page.active && !ModalStack.top(page.Window.window) && (page.selectedContact !== null || search.text.length > 0)
         onActivated: {
             if (search.text.length > 0)
                 search.text = ""
@@ -275,6 +280,7 @@ Item {
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
                     visible: Theme.hintShown(search)
                     role: "body"
                     muted: true
@@ -361,11 +367,13 @@ Item {
                 boundsBehavior: Flickable.StopAtBounds
                 reuseItems: true
                 cacheBuffer: 480
-                model: page.shownCalls
+                model: recentModel
                 onAtYEndChanged: if (atYEnd && PhoneCall.moreLog && count > 0) PhoneCall.loadOlder()
                 delegate: CallRow {
                     width: recentList.width
-                    entry: modelData
+                    required property string json
+                    required property int index
+                    entry: JSON.parse(json)
                     previous: index > 0 ? page.shownCalls[index - 1] : null
                 }
                 footer: Item {
@@ -667,6 +675,8 @@ Item {
                                 Keys.onEnterPressed: page.placeCall(dialInput.text)
                                 Txt {
                                     anchors.centerIn: parent
+                                    width: parent.width
+                                    horizontalAlignment: Text.AlignHCenter
                                     visible: Theme.hintShown(dialInput)
                                     role: "body"
                                     muted: true

@@ -464,7 +464,7 @@ private fun HomeRow(
                 if (selected) {
                     Modifier.drawBehind {
                         drawRect(if (graphite) scheme.surfaceContainerHighest else scheme.secondaryContainer)
-                        if (graphite) drawRect(scheme.primary, size = androidx.compose.ui.geometry.Size(3.dp.toPx(), size.height))
+                        if (graphite) drawStartBar(scheme.primary)
                     }
                 } else {
                     Modifier

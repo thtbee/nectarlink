@@ -9,6 +9,7 @@ Item {
     id: root
     width: 480
     height: 120
+    LayoutMirroring.childrenInherit: true
 
     TransferItem {
         id: transfer
@@ -64,6 +65,19 @@ Item {
             compare(transfer.timeLeft(), "", "paused transfers have no estimate")
         }
 
+        function test_mirrored_title_leaves_room_for_the_percent() {
+            run(42 * 1024 * 1024, 1024 * 1024)
+            root.LayoutMirroring.enabled = true
+            try {
+                tryVerify(() => hasText(transfer, "42%"))
+                const title = findText(transfer, transfer.title)
+                const percent = findText(transfer, "42%")
+                verify(title.x >= percent.x + percent.width)
+            } finally {
+                root.LayoutMirroring.enabled = false
+            }
+        }
+
         function test_the_percent_follows_the_bar() {
             run(42 * 1024 * 1024, 1024 * 1024)
             tryCompare(transfer, "shown", 0.42, 1000)
@@ -81,12 +95,17 @@ Item {
 
         // Whether a visible text item under `item` shows `text`.
         function hasText(item, text) {
-            if (item.visible === false) return false
-            if (item.text === text) return true
+            return !!findText(item, text)
+        }
+
+        function findText(item, text) {
+            if (item.visible === false) return null
+            if (item.text === text) return item
             for (let i = 0; i < item.children.length; i++) {
-                if (hasText(item.children[i], text)) return true
+                const found = findText(item.children[i], text)
+                if (found) return found
             }
-            return false
+            return null
         }
     }
 }

@@ -278,7 +278,7 @@ object FeaturesGuideCatalog {
             dataAndPrivacyRes = R.string.guide_sms_privacy,
             limitsRes = R.string.guide_sms_limits,
             evaluateBadge = { state ->
-                if (!state.smsAccess || !state.contactsAccess) {
+                if (!state.smsAccess) {
                     FeatureLiveBadge.NeedsPermission(R.string.guide_req_sms_contacts)
                 } else if (state.devices.none { it.online }) {
                     FeatureLiveBadge.ConnectPcToCheck
@@ -287,7 +287,7 @@ object FeaturesGuideCatalog {
                 }
             },
             evaluateFixAction = { state ->
-                if (!state.smsAccess || !state.contactsAccess) GuideFixAction.GRANT_SMS_CONTACTS else null
+                if (!state.smsAccess) GuideFixAction.GRANT_SMS_CONTACTS else null
             },
         ),
 

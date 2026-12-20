@@ -21,6 +21,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import androidx.core.content.ContextCompat
+import app.nectarlink.android.core.CapabilityIds
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.media.ACTION_VOLUME_CHANGED
 import app.nectarlink.android.webcam.WebcamService
@@ -146,18 +147,18 @@ class PhoneToggles(
 
     /** What `toggles.*` capabilities this phone currently offers. */
     fun capabilities(): List<String> = buildList {
-        add("toggles.read")
-        add("toggles.ringer")
-        add("toggles.volume")
-        if (torchCameraId != null) add("toggles.flashlight")
-        if (canChangeDnd(context)) add("toggles.dnd")
-        if (canChangeBrightness(context)) add("toggles.brightness")
+        add(CapabilityIds.TOGGLES_READ)
+        add(CapabilityIds.TOGGLES_RINGER)
+        add(CapabilityIds.TOGGLES_VOLUME)
+        if (torchCameraId != null) add(CapabilityIds.TOGGLES_FLASHLIGHT)
+        if (canChangeDnd(context)) add(CapabilityIds.TOGGLES_DND)
+        if (canChangeBrightness(context)) add(CapabilityIds.TOGGLES_BRIGHTNESS)
         if (Elevated.hasCapability(NectarlinkServiceContract.CAP_SYSTEM_TOGGLES)) {
-            add("toggles.wifi")
-            add("toggles.bluetooth")
+            add(CapabilityIds.TOGGLES_WIFI)
+            add(CapabilityIds.TOGGLES_BLUETOOTH)
         }
         // Through the helper's shell only: a ROM's service has no location call (#746).
-        if (Elevated.helperRunning) add("toggles.location")
+        if (Elevated.helperRunning) add(CapabilityIds.TOGGLES_LOCATION)
         addAll(pcActiveCapabilities(app.nectarlink.android.ui.Preferences.isQuietWhileUsingPc(context)))
     }
 
@@ -426,8 +427,8 @@ class PhoneToggles(
         private const val TAG = "PhoneToggles"
         private const val DEBOUNCE_MS = 120L
         private const val FOLLOW_UP_MS = 450L
-        internal const val CAP_PC_ACTIVE_OPT_IN = "toggles.pc_active.opt_in"
-        internal const val CAP_PC_ACTIVE_WANT = "toggles.pc_active.want"
+        internal const val CAP_PC_ACTIVE_OPT_IN = CapabilityIds.TOGGLES_PC_ACTIVE_OPT_IN
+        internal const val CAP_PC_ACTIVE_WANT = CapabilityIds.TOGGLES_PC_ACTIVE_WANT
 
         internal fun pcActiveCapabilities(quietWhileUsingPc: Boolean): List<String> =
             if (quietWhileUsingPc) {

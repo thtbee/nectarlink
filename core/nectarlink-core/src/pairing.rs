@@ -94,7 +94,7 @@ pub(crate) struct PairingState {
     nearby_active: std::sync::atomic::AtomicBool,
     /// Cancelled (and replaced) when the user cancels pairing: every ceremony
     /// running then stops, whatever step it waits on.
-    ceremonies: Mutex<CancellationToken>,
+    ceremonies: Mutex<Arc<CancellationToken>>,
     generations: std::sync::atomic::AtomicU64,
     /// Until when pairing over a USB cable needs pairing mode, after one failed.
     usb_paused_until: Mutex<Option<Instant>>,
@@ -197,8 +197,13 @@ impl PairingState {
     }
 
     /// The token every ceremony starting now stops on.
-    fn ceremony(&self) -> CancellationToken {
+    fn ceremony(&self) -> Arc<CancellationToken> {
         lock(&self.ceremonies).clone()
+    }
+
+    /// Includes joining by QR and pairing over USB without a pairing screen.
+    pub(crate) fn ceremony_active(&self) -> bool {
+        Arc::strong_count(&lock(&self.ceremonies)) > 1
     }
 
     /// Stops every ceremony running now; later ones start afresh.
@@ -1044,8 +1049,10 @@ mod tests {
     fn cancel_stops_ceremonies_running_now_but_not_later_ones() {
         let state = PairingState::default();
         let running = state.ceremony();
+        assert!(state.ceremony_active());
         state.cancel_ceremonies();
         assert!(running.is_cancelled());
+        assert!(!state.ceremony_active());
         assert!(!state.ceremony().is_cancelled());
     }
 

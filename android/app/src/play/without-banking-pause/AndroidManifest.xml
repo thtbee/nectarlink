@@ -28,7 +28,7 @@
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:node="remove" />
     <!-- No updates outside Play, and no installing apps sent from a PC: a received
-         APK opens like any other file. -->
+         APK's notification opens the Downloads list, where it was saved. -->
     <uses-permission
         android:name="android.permission.REQUEST_INSTALL_PACKAGES"
         tools:node="remove" />
@@ -57,13 +57,6 @@
             android:name=".banking.BankingPause$ResumeReceiver"
             tools:node="remove" />
 
-        <!-- The folder picker, for phone storage on the PC without All files access. -->
-        <activity
-            android:name=".storage.PickFolderActivity"
-            android:exported="false"
-            android:excludeFromRecents="true"
-            android:taskAffinity=""
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- Android's own uninstall dialog for an app a PC asked to uninstall, while the
              PC still waits for the answer. -->
         <activity

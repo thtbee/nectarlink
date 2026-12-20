@@ -12,10 +12,11 @@ use std::{
     time::{Duration, Instant},
 };
 
-use nectarlink_core::MagnifyAction;
+use nectarlink_core::{DeviceId, MagnifyAction};
 use windows::Win32::{
     Foundation::POINT,
     UI::{
+        Input::KeyboardAndMouse::{GetAsyncKeyState, VK_ESCAPE, VK_LWIN, VK_RWIN},
         Magnification::{MagInitialize, MagSetFullscreenTransform, MagUninitialize},
         WindowsAndMessaging::{GetCursorPos, GetSystemMetrics, SM_CXSCREEN, SM_CYSCREEN},
     },
@@ -29,8 +30,8 @@ const FRAME: Duration = Duration::from_millis(16);
 const RESET_WAIT: Duration = Duration::from_millis(500);
 
 enum Command {
-    Step(MagnifyAction),
-    Reset(mpsc::Sender<()>),
+    Step(Option<DeviceId>, MagnifyAction),
+    Reset(Option<DeviceId>, Option<mpsc::Sender<()>>),
 }
 
 static WORKER: OnceLock<Mutex<mpsc::Sender<Command>>> = OnceLock::new();
@@ -41,9 +42,15 @@ pub fn is_available() -> bool {
     true
 }
 
-pub fn apply(action: MagnifyAction) -> Result<(), String> {
-    send(Command::Step(action));
+pub fn apply(peer: Option<DeviceId>, action: MagnifyAction) -> Result<(), String> {
+    send(Command::Step(peer, action));
     Ok(())
+}
+
+pub fn reset_for(peer: DeviceId) {
+    if WORKER.get().is_some() {
+        send(Command::Reset(Some(peer), None));
+    }
 }
 
 pub fn reset() {
@@ -52,7 +59,7 @@ pub fn reset() {
         return;
     }
     let (done, wait) = mpsc::channel();
-    send(Command::Reset(done));
+    send(Command::Reset(None, Some(done)));
     let _ = wait.recv_timeout(RESET_WAIT);
 }
 
@@ -96,9 +103,24 @@ fn magnifier_open_after(open: bool, action: MagnifyAction) -> bool {
     }
 }
 
+fn should_reset(owner: Option<DeviceId>, leaving: Option<DeviceId>) -> bool {
+    leaving.is_none() || leaving == owner
+}
+
+fn escape_pressed() -> bool {
+    // Win+Esc normally closes Magnify.exe, not our full-screen transform.
+    // SAFETY: read only the current state of these three virtual keys.
+    unsafe {
+        GetAsyncKeyState(i32::from(VK_ESCAPE.0)) < 0
+            && (GetAsyncKeyState(i32::from(VK_LWIN.0)) < 0 || GetAsyncKeyState(i32::from(VK_RWIN.0)) < 0)
+    }
+}
+
 fn run(commands: mpsc::Receiver<Command>) {
     // SAFETY: called once, on the thread that makes every other call.
-    let mut api = unsafe { MagInitialize() }.as_bool();
+    let initialized = unsafe { MagInitialize() }.as_bool();
+    let mut api = initialized;
+    let mut owner = None;
     if !api {
         tracing::info!("the Magnification API isn't available; stepping Windows' Magnifier instead");
     }
@@ -108,10 +130,11 @@ fn run(commands: mpsc::Receiver<Command>) {
     let mut stepping: Option<MagnifyAction> = None;
     // Whether Windows' Magnifier may be open from a step here (the fallback).
     let mut magnifier_open = false;
+    let mut restoring = false;
     let mut frame_at = Instant::now();
     loop {
         // Zoomed or easing: a frame at a time. At normal size: wait for a step.
-        let command = if api && (target > 1.0 || shown != target) {
+        let command = if restoring || (api && (target > 1.0 || shown != target)) {
             match commands.recv_timeout(FRAME) {
                 Ok(command) => Some(command),
                 Err(mpsc::RecvTimeoutError::Timeout) => None,
@@ -123,27 +146,57 @@ fn run(commands: mpsc::Receiver<Command>) {
                 Err(_) => break,
             }
         };
+        let command = if (restoring || (api && target > 1.0 && escape_pressed()))
+            && !matches!(command, Some(Command::Reset(..)))
+        {
+            Some(Command::Reset(None, None))
+        } else {
+            command
+        };
         match command {
-            Some(Command::Step(action)) if api => {
-                target = next_level(target, action);
-                stepping = Some(action);
-            }
-            Some(Command::Step(action)) => {
-                crate::platform::input::magnifier_keys(action);
-                magnifier_open = magnifier_open_after(magnifier_open, action);
-            }
-            Some(Command::Reset(done)) => {
+            Some(Command::Step(peer, action)) => {
+                // A Deck macro can wake up after the phone has gone away.
+                if let Some(id) = peer
+                    && !crate::core_host::node().is_some_and(|node| {
+                        node.session_epoch(&id).is_some()
+                            && node.device_toggles(id).is_ok_and(|toggles| {
+                                toggles.iter().any(|(name, on)| *name == "remote_input" && *on)
+                            })
+                    })
+                {
+                    continue;
+                }
+                if action == MagnifyAction::In {
+                    owner = peer;
+                }
                 if api {
-                    transform(1.0, (0, 0));
-                } else if magnifier_open {
+                    target = next_level(target, action);
+                    stepping = Some(action);
+                } else {
+                    crate::platform::input::magnifier_keys(action);
+                    magnifier_open = magnifier_open_after(magnifier_open, action);
+                }
+            }
+            Some(Command::Reset(leaving, done)) => {
+                if !should_reset(owner, leaving) {
+                    continue;
+                }
+                owner = None;
+                restoring = last.is_some_and(|(level, _)| level > 1.0) && !transform(1.0, (0, 0));
+                if magnifier_open {
                     // Windows' Magnifier, opened from here: closed again.
                     crate::platform::input::magnifier_keys(MagnifyAction::Off);
                     magnifier_open = false;
                 }
                 target = 1.0;
                 shown = 1.0;
-                last = None;
-                let _ = done.send(());
+                if !restoring {
+                    last = None;
+                }
+                stepping = None;
+                if let Some(done) = done {
+                    let _ = done.send(());
+                }
                 continue;
             }
             None => {}
@@ -174,7 +227,7 @@ fn run(commands: mpsc::Receiver<Command>) {
             shown = 1.0;
         }
     }
-    if api {
+    if initialized {
         transform(1.0, (0, 0));
         // SAFETY: the thread that initialized it, once, at the end.
         unsafe {
@@ -186,6 +239,16 @@ fn run(commands: mpsc::Receiver<Command>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn leaving_resets_only_the_phones_own_zoom_but_quit_resets_every_zoom() {
+        let phone = Some(DeviceId([1; 32]));
+        assert!(should_reset(phone, phone));
+        assert!(!should_reset(phone, Some(DeviceId([2; 32]))));
+        assert!(!should_reset(None, phone));
+        assert!(should_reset(phone, None));
+        assert!(should_reset(None, None));
+    }
 
     #[test]
     fn windows_magnifier_is_known_open_until_its_close_key() {

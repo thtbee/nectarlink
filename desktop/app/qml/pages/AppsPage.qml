@@ -82,6 +82,14 @@ Item {
     readonly property var listed: listingAll ? allApps : apps
     readonly property var shown: query.length === 0 ? listed
         : listed.filter(a => AppController.textMatches(query, a.pkg, a.label))
+    SyncModel { id: gridApps }
+    SyncModel { id: systemApps }
+    function syncApps() {
+        const rows = shown.map(a => Object.assign({ id: appKey(a) }, a))
+        gridApps.sync(listingAll ? [] : rows)
+        systemApps.sync(listingAll ? rows : [])
+    }
+    onShownChanged: syncApps()
     readonly property string loadState: Mirror.appsDevice !== deviceId ? ""
         : (listingAll ? Mirror.allAppsState : Mirror.appsState)
     function reload() {
@@ -198,7 +206,10 @@ Item {
     // The full list loads when System apps turns on, and again on Refresh.
     onListingAllChanged: if (listingAll && active) Mirror.loadAllApps(deviceId)
     onAvailableChanged: loadIfNeeded()
-    Component.onCompleted: loadIfNeeded()
+    Component.onCompleted: {
+        syncApps()
+        loadIfNeeded()
+    }
 
     // An app file sent to the phone, which offers to install it (#442).
     FileDialog {
@@ -302,6 +313,7 @@ Item {
                     Keys.onEscapePressed: text = ""
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
                         visible: Theme.hintShown(search)
                         role: "body"
                         muted: true
@@ -445,7 +457,7 @@ Item {
             width: parent.width
             visible: !page.listingAll && page.loadState === "ready" && page.shown.length > 0
             clip: true
-            model: page.listingAll ? [] : page.shown
+            model: gridApps
             cellWidth: Math.floor(width / Math.max(1, Math.floor(width / 120)))
             cellHeight: 116
             boundsBehavior: Flickable.StopAtBounds
@@ -508,8 +520,8 @@ Item {
             }
 
             delegate: AppCell {
-                required property var modelData
-                app: modelData
+                required property string json
+                app: JSON.parse(json)
                 width: grid.cellWidth
             }
         }
@@ -526,13 +538,13 @@ Item {
             width: parent.width
             visible: page.listingAll && page.loadState === "ready" && page.shown.length > 0
             clip: true
-            model: page.listingAll ? page.shown : []
+            model: systemApps
             boundsBehavior: Flickable.StopAtBounds
             reuseItems: true
             cacheBuffer: 600
             delegate: AppRow {
-                required property var modelData
-                app: modelData
+                required property string json
+                app: JSON.parse(json)
                 width: allList.width
             }
         }
@@ -968,8 +980,8 @@ Item {
                         page.confirming = "uninstall"
                         return
                     }
-                    if (page.keepData && page.canListAll) {
-                        page.manage("remove_keep_data", false)
+                    if (page.canListAll) {
+                        page.manage(page.keepData ? "remove_keep_data" : "remove", false)
                         return
                     }
                     appActions.close()

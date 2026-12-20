@@ -12,6 +12,14 @@ import java.nio.file.Files
 
 class PhoneStorageTest {
     @Test
+    fun folderPickerForScopedAndroidTenAndPlay() {
+        assertFalse(PhoneStorage.offersAllFiles(play = false, sdk = 29, legacy = false))
+        assertTrue(PhoneStorage.offersAllFiles(play = false, sdk = 29, legacy = true))
+        assertTrue(PhoneStorage.offersAllFiles(play = false, sdk = 30, legacy = false))
+        for (sdk in 26..37) assertFalse(PhoneStorage.offersAllFiles(play = true, sdk = sdk, legacy = true))
+    }
+
+    @Test
     fun namesMatchWhateverTheirCaseAndAccentEncoding() {
         assertEquals(PhoneStorage.nameKey("rock"), PhoneStorage.nameKey("Rock"))
         assertEquals(PhoneStorage.nameKey("Canción.mp3"), PhoneStorage.nameKey("canción.MP3"))
@@ -110,13 +118,15 @@ class PhoneStorageTest {
             } catch (_: StorageFailure.Denied) {
             }
 
-            // If the OS allows creating a symlink, verify symlink escape is rejected
+            // If the OS allows creating a symlink and the host JVM's File.canonicalFile
+            // follows symlinks (as on Android/Linux; JDK on Windows leaves symlinks
+            // unresolved), verify symlink escape is rejected.
             val linkFile = File(docs, "escape.txt")
             val symlinkCreated = runCatching {
                 Files.createSymbolicLink(linkFile.toPath(), outsideSecret.toPath())
                 true
             }.getOrDefault(false)
-            if (symlinkCreated) {
+            if (symlinkCreated && linkFile.canonicalFile == outsideSecret.canonicalFile) {
                 try {
                     PhoneStorage.resolveExistingInRoot(
                         root,
@@ -184,10 +194,14 @@ class PhoneStorageTest {
                 true
             }.getOrDefault(false)
             if (created) {
-                try {
-                    PhoneStorage.resolveTargetInRoot(root, blocked, "link_android/data/new_folder/file.txt")
-                    fail("expected Denied when traversing symlink into non-existent child of blocked dir")
-                } catch (_: StorageFailure.Denied) {
+                // Only assert canonical-path traversal blocking where the host JVM's
+                // File.canonicalFile follows symlinks (Android/Linux/macOS; Windows JDK does not).
+                if (linkToAndroid.canonicalFile == androidDir.canonicalFile) {
+                    try {
+                        PhoneStorage.resolveTargetInRoot(root, blocked, "link_android/data/new_folder/file.txt")
+                        fail("expected Denied when traversing symlink into non-existent child of blocked dir")
+                    } catch (_: StorageFailure.Denied) {
+                    }
                 }
 
                 // Deleting the symlink deletes the link itself, not the target directory.
@@ -338,5 +352,26 @@ class PhoneStorageTest {
         assertFalse(PhoneStorage.isFolderChange(0x20, mask, "photo.jpg"))
         // NectarLink's own temporary files don't count.
         assertFalse(PhoneStorage.isFolderChange(0x100, mask, ".nectarlink-part"))
+    }
+
+    @Test
+    fun aCopyReplacesAFileThatWontBeRenamedOnto() {
+        val dir = Files.createTempDirectory("swap").toFile()
+        try {
+            val temp = File(dir, ".nectarlink-part-x-notes.txt").apply { writeText("new") }
+            val dest = File(dir, "notes.txt").apply { writeText("old") }
+            // Shared storage that refuses a rename onto a file that's there.
+            PhoneStorage.swapIn(temp, dest) { from, to -> !to.exists() && from.renameTo(to) }
+            assertEquals("new", dest.readText())
+            assertFalse(temp.exists())
+
+            val temp2 = File(dir, ".nectarlink-part-y-notes.txt").apply { writeText("newer") }
+            // And storage that refuses every rename.
+            PhoneStorage.swapIn(temp2, dest) { _, _ -> false }
+            assertEquals("newer", dest.readText())
+            assertFalse(temp2.exists())
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 }

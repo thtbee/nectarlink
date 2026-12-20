@@ -2,6 +2,8 @@
 package app.nectarlink.android.ui
 
 import android.Manifest
+import app.nectarlink.android.calls.PhoneCalls
+import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.ui.Disclosures.Kind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -9,6 +11,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DisclosuresTest {
+    @Test
+    fun contactsAreSeparateFromTextsAndCalls() {
+        for ((permissions, kind) in listOf(PhoneSms.permissions to Kind.Messages, PhoneCalls.permissions to Kind.Calls)) {
+            assertFalse(Manifest.permission.READ_CONTACTS in permissions)
+            assertEquals(listOf(kind), Disclosures.kindsOf(permissions))
+            assertEquals(listOf(kind), Disclosures.kindsOf(Disclosures.withoutContacts(permissions + Manifest.permission.READ_CONTACTS)))
+        }
+    }
+
     @Test
     fun each_permission_has_the_disclosure_for_its_data() {
         assertEquals(

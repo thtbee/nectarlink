@@ -49,6 +49,7 @@ Sheet {
             height: Math.max(heading.height, refresh.height)
             Txt {
                 id: heading
+                anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Your reports")
                 role: "headline"
@@ -110,16 +111,19 @@ Sheet {
                         height: Math.max(convTitle.height, onGithub.height)
                         Column {
                             id: convTitle
+                            anchors.left: parent.left
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - onGithub.width - 8
                             spacing: 2
                             Txt {
+                                anchors.left: parent.left
                                 role: "title"
                                 text: conv.modelData.issue > 0
                                     ? (conv.modelData.closed ? qsTr("Report #%1 · closed") : qsTr("Report #%1")).arg(conv.modelData.issue)
                                     : qsTr("Waiting to be filed")
                             }
                             Txt {
+                                anchors.left: parent.left
                                 role: "bodySmall"
                                 muted: true
                                 text: qsTr("Sent %1").arg(sheet.sentOn(conv.modelData.at))

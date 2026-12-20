@@ -64,7 +64,9 @@ pub fn acquire(data_dir: &Path) -> windows::core::Result<Instance> {
             return Ok(Instance::Secondary);
         }
         // Auto-reset: each SetEvent wakes the waiter once.
-        let activate = CreateEventW(None, false, false, &event_name)?;
+        let activate = CreateEventW(None, false, false, &event_name).inspect_err(|_| {
+            let _ = CloseHandle(mutex);
+        })?;
         Ok(Instance::Primary(PrimaryInstance { mutex, activate }))
     }
 }
@@ -118,6 +120,19 @@ impl Drop for PrimaryInstance {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_failed_activation_event_leaves_the_folder_free() {
+        let dir = tempfile::tempdir().unwrap();
+        let (_, event_name) = names(dir.path());
+        // SAFETY: a different object type reserves the event name until closed.
+        let blocker = unsafe { CreateMutexW(None, false, &event_name) }.unwrap();
+        let failed = acquire(dir.path());
+        // SAFETY: this test owns the handle.
+        unsafe { CloseHandle(blocker) }.unwrap();
+        assert!(failed.is_err());
+        assert!(matches!(acquire(dir.path()).unwrap(), Instance::Primary(_)));
+    }
 
     #[test]
     fn second_acquire_is_secondary_and_wakes_the_first() {

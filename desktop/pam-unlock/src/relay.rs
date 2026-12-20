@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 use std::{
     fs::File,
-    io::{self, Read, Write},
-    os::unix::{
-        fs::{FileTypeExt, MetadataExt},
-        net::UnixStream,
+    io::{self, Read},
+    os::{
+        fd::AsFd,
+        unix::{
+            fs::{FileTypeExt, MetadataExt},
+            net::UnixStream,
+        },
     },
     path::Path,
     time::{Duration, Instant},
@@ -14,7 +17,11 @@ use nectarlink_protocol::LinuxUnlockChallenge;
 use ring::signature::{ECDSA_P256_SHA256_ASN1, UnparsedPublicKey};
 use rustix::{
     fs::{Mode, OFlags, openat},
-    net::{AddressFamily, SocketAddrUnix, SocketFlags, SocketType, connect, socket_with, sockopt},
+    io::Errno,
+    net::{
+        AddressFamily, SendFlags, SocketAddrUnix, SocketFlags, SocketType, connect, send, socket_with,
+        sockopt,
+    },
 };
 use serde::{Deserialize, Serialize};
 
@@ -73,10 +80,28 @@ pub(crate) fn request_signature(
     stream.set_write_timeout(Some(remaining(deadline)?))?;
     let request = serde_json::to_vec(&Request { version: VERSION, operation: "sign", challenge })?;
     let length = u32::try_from(request.len()).map_err(io::Error::other)?;
-    stream.write_all(&length.to_be_bytes())?;
+    send_all(&stream, &length.to_be_bytes())?;
     stream.set_write_timeout(Some(remaining(deadline)?))?;
-    stream.write_all(&request)?;
+    send_all(&stream, &request)?;
     read_signature(&mut stream, deadline)
+}
+
+/// Writes all of `bytes` without raising SIGPIPE: this code runs inside the screen locker's
+/// process, and a relay that closes its end early must not take the locker down with it.
+pub(crate) fn send_all(socket: impl AsFd, mut bytes: &[u8]) -> io::Result<()> {
+    while !bytes.is_empty() {
+        match send(&socket, bytes, SendFlags::NOSIGNAL) {
+            Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+            Ok(sent) => bytes = &bytes[sent..],
+            Err(Errno::INTR) => continue,
+            // SO_SNDTIMEO expired.
+            Err(Errno::AGAIN) => {
+                return Err(io::Error::new(io::ErrorKind::TimedOut, "phone unlock relay stopped reading"));
+            }
+            Err(error) => return Err(error.into()),
+        }
+    }
+    Ok(())
 }
 
 pub(crate) fn read_signature(stream: &mut UnixStream, deadline: Instant) -> io::Result<Vec<u8>> {

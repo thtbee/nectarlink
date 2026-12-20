@@ -104,6 +104,7 @@ Sheet {
                 Keys.onEnterPressed: if (sheet.shown.length > 0) sheet.launch(sheet.shown[0])
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
                     visible: Theme.hintShown(search)
                     role: "body"
                     muted: true

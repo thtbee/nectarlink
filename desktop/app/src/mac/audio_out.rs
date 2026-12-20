@@ -168,9 +168,13 @@ impl Jitter {
             }
             return;
         }
-        for byte in dst.iter_mut() {
-            *byte = self.pcm.pop_front().unwrap_or(0);
-        }
+        // In two copies (the queue may wrap) rather than a byte at a time.
+        let n = dst.len();
+        let (front, back) = self.pcm.as_slices();
+        let from_front = front.len().min(n);
+        dst[..from_front].copy_from_slice(&front[..from_front]);
+        dst[from_front..].copy_from_slice(&back[..n - from_front]);
+        self.pcm.drain(..n);
     }
 }
 
@@ -344,6 +348,28 @@ fn osstatus_err(op: &str, status: OSStatus) -> Error {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn jitter_plays_bytes_in_order_across_the_queue_wrapping() {
+        let mut jitter = Jitter::new(48_000, 2);
+        let start = jitter.start_bytes;
+        let mut sent = 0usize;
+        let mut played = 0usize;
+        let byte = |n: usize| (n % 251) as u8;
+        // Far more than the queue holds goes through it, so it wraps many times.
+        for round in 0..40 {
+            let packet: Vec<u8> = (sent..sent + start).map(byte).collect();
+            jitter.push(&packet);
+            sent += start;
+            // Three quarters, then all that's left, so the copies split at changing places.
+            let take = if round % 2 == 0 { start * 3 / 4 } else { sent - played };
+            let mut out = vec![0u8; take];
+            jitter.pull(&mut out);
+            assert!(out.iter().enumerate().all(|(i, &b)| b == byte(played + i)), "in order from {played}");
+            played += out.len();
+        }
+        assert_eq!(jitter.pcm.len(), sent - played);
+    }
 
     #[test]
     fn jitter_outputs_silence_until_primed_then_drains() {

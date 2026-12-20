@@ -139,6 +139,17 @@ unsafe extern "C" {
 #[allow(unsafe_code)]
 #[link(name = "CoreFoundation", kind = "framework")]
 unsafe extern "C" {
+    static kCFBooleanTrue: CFTypeRef;
+    static kCFTypeDictionaryKeyCallBacks: u8;
+    static kCFTypeDictionaryValueCallBacks: u8;
+    fn CFDictionaryCreate(
+        allocator: CFTypeRef,
+        keys: *const CFTypeRef,
+        values: *const CFTypeRef,
+        num_values: isize,
+        key_call_backs: *const std::ffi::c_void,
+        value_call_backs: *const std::ffi::c_void,
+    ) -> CFTypeRef;
     fn CFDictionaryGetValue(dictionary: CFTypeRef, key: CFTypeRef) -> CFTypeRef;
     fn CFBooleanGetValue(boolean: CFTypeRef) -> u8;
     fn CFGetTypeID(value: CFTypeRef) -> usize;
@@ -146,6 +157,43 @@ unsafe extern "C" {
     fn CFStringCreateWithCString(alloc: CFTypeRef, text: *const std::ffi::c_char, encoding: u32)
     -> CFTypeRef;
     fn CFRelease(value: CFTypeRef);
+}
+
+#[allow(unsafe_code)]
+#[link(name = "ApplicationServices", kind = "framework")]
+unsafe extern "C" {
+    static kAXTrustedCheckOptionPrompt: CFTypeRef;
+    fn AXIsProcessTrustedWithOptions(options: CFTypeRef) -> u8;
+}
+
+/// System Settings URL for Privacy & Security › Accessibility.
+pub const ACCESSIBILITY_SETTINGS_URL: &str =
+    "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
+
+/// Prompts macOS so NectarLink appears in Privacy & Security › Accessibility,
+/// then opens that System Settings pane.
+#[allow(unsafe_code)]
+pub fn open_accessibility_settings() {
+    // SAFETY: `kAXTrustedCheckOptionPrompt` and `kCFBooleanTrue` are live CF
+    // singletons; CoreFoundation owns the callback tables; `opts` is released
+    // immediately after the call if non-null.
+    unsafe {
+        let keys = [kAXTrustedCheckOptionPrompt];
+        let values = [kCFBooleanTrue];
+        let opts = CFDictionaryCreate(
+            std::ptr::null(),
+            keys.as_ptr(),
+            values.as_ptr(),
+            1,
+            (&raw const kCFTypeDictionaryKeyCallBacks).cast(),
+            (&raw const kCFTypeDictionaryValueCallBacks).cast(),
+        );
+        if !opts.is_null() {
+            let _ = AXIsProcessTrustedWithOptions(opts);
+            CFRelease(opts);
+        }
+    }
+    let _ = shell::open_url(ACCESSIBILITY_SETTINGS_URL);
 }
 
 /// A boolean entry of `dictionary`, or `None` when the key is absent or holds
@@ -229,6 +277,12 @@ unsafe extern "C" {
     /// `mac_window.mm`: makes the window titled `title` an overlay (above
     /// others, on every Space, kept when the app isn't active).
     pub(crate) fn nl_mac_style_overlay_window(title: *const std::ffi::c_char, non_activating: bool);
+    /// `mac_window.mm`: frontmost external application's PID, or 0 if ours.
+    pub(crate) fn nl_mac_frontmost_external_pid() -> i32;
+    /// `mac_window.mm`: whether the external application with `pid` is still running.
+    pub(crate) fn nl_mac_pid_alive(pid: i32) -> bool;
+    /// `mac_window.mm`: activates the external application with `pid`.
+    pub(crate) fn nl_mac_activate_pid(pid: i32) -> bool;
     /// `mac_status_item.mm`: what the menu bar item shows while something is
     /// live (`glyph` is a `menu_bar_island::Glyph`), and its tooltip.
     pub(crate) fn nl_mac_status_item_set_live(

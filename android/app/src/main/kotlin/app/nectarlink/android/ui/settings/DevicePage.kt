@@ -180,7 +180,7 @@ internal fun DevicePage(
         }
 
         // A copy of this phone's texts, picture messages and call history on the PC (#755). Only reads.
-        if (pc) {
+        if (pc && env.rowContext.backup) {
             SettingsGroup(stringResource(R.string.settings_device_backup)) {
                 SwitchRow(
                     key = SettingRow.DEV_BACKUP.key,

@@ -29,16 +29,28 @@ object PhoneClipboard {
     private const val MAX_DECODED_PIXELS = MAX_IMAGE_BYTES / 4
 
     /** Where images from a PC are kept while they're on the clipboard. */
-    private const val IMAGE_DIR = "clipboard"
+    internal const val IMAGE_DIR = "clipboard"
+    private val imageSeq = java.util.concurrent.atomic.AtomicLong(0L)
 
     @Volatile private var appContext: Context? = null
     @Volatile private var lastWrittenText: String? = null
     @Volatile private var lastWrittenHtml: String? = null
     @Volatile private var lastWrittenUri: Uri? = null
+    @Volatile private var lastWrittenImageHash: String? = null
     @Volatile private var lastWrittenAtMs: Long = 0L
     private const val ECHO_WINDOW_MS = 6_000L
 
     private const val PREFS = "clipboard"
+    private const val STARTUP_SYNC = "startup_sync"
+
+    fun startupSync(context: Context): Boolean? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).let {
+            if (it.contains(STARTUP_SYNC)) it.getBoolean(STARTUP_SYNC, false) else null
+        }
+
+    fun setStartupSync(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(STARTUP_SYNC, enabled).apply()
+    }
     private const val SYNC_PASSWORDS = "sync_passwords"
     private const val SCREENSHOT_SYNC_SINCE = "screenshot_sync_since"
     private const val LAST_SYNCED_AT_MS = "last_synced_at_ms"
@@ -87,10 +99,18 @@ object PhoneClipboard {
         return (android.os.SystemClock.elapsedRealtime() - lastWrittenAtMs) in 0..ECHO_WINDOW_MS
     }
 
+    /** True when an image with SHA-256 [hash] was written to the phone clipboard by NectarLink recently. */
+    fun isRecentImageHashEcho(hash: String): Boolean {
+        val last = lastWrittenImageHash ?: return false
+        if (last != hash) return false
+        return (android.os.SystemClock.elapsedRealtime() - lastWrittenAtMs) in 0..ECHO_WINDOW_MS
+    }
+
     /** Records a local phone copy so a plain-text bounce-back (e.g. emulator host clipboard pipe) won't overwrite it. */
     fun recordLocalCopy(text: String, html: String?) {
         lastWrittenText = text
         lastWrittenHtml = html?.takeIf(String::isNotBlank)
+        lastWrittenImageHash = null
         lastWrittenAtMs = android.os.SystemClock.elapsedRealtime()
     }
 
@@ -159,7 +179,14 @@ object PhoneClipboard {
         val candidates = (0 until clip.itemCount).map { i ->
             val item = clip.getItemAt(i)
             val rawUri = item.uri
-            val uri = rawUri?.takeIf { OutgoingFiles.isAllowedShareUri(it.scheme, it.authority, context.packageName) }
+            val uri = rawUri?.takeIf {
+                OutgoingFiles.isAllowedShareUri(
+                    scheme = it.scheme,
+                    authority = it.authority,
+                    appPackage = context.packageName,
+                    allowOwnAuthority = true,
+                )
+            }
             ClipCandidate(
                 text = item.text,
                 uri = uri,
@@ -201,7 +228,13 @@ object PhoneClipboard {
      * PNG and JPEG go as they are; other formats are converted to PNG.
      */
     fun readImage(context: Context, uri: Uri): ImageResult = runCatching {
-        if (!OutgoingFiles.isAllowedShareUri(uri.scheme, uri.authority, context.packageName)) {
+        if (!OutgoingFiles.isAllowedShareUri(
+                scheme = uri.scheme,
+                authority = uri.authority,
+                appPackage = context.packageName,
+                allowOwnAuthority = true,
+            )
+        ) {
             return ImageResult.Unreadable
         }
         val resolver = context.contentResolver
@@ -218,26 +251,43 @@ object PhoneClipboard {
                 buffer
             }
         } ?: return ImageResult.Unreadable
-        when (val mime = resolver.getType(uri)) {
-            "image/png", "image/jpeg" -> ImageResult.Ready(ImageData(mime, bytes))
-            else -> {
-                // Decode bounds first: a small HEIC/WebP can be tens of
-                // thousands of pixels across, and decoding it whole can take
-                // the app down with an OutOfMemoryError.
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return ImageResult.Unreadable
-                val options = BitmapFactory.Options().apply {
-                    inSampleSize = bitmapSampleSize(bounds.outWidth, bounds.outHeight, MAX_DECODED_PIXELS)
-                }
-                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return ImageResult.Unreadable
-                val png = java.io.ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                bitmap.recycle()
-                if (png.size() > MAX_IMAGE_BYTES) ImageResult.TooLarge else ImageResult.Ready(ImageData("image/png", png.toByteArray()))
-            }
-        }
+        prepareImageBytes(bytes, MAX_IMAGE_BYTES)
     }.getOrElse {
-        Log.w(TAG, "can't read the copied image", it)
+        Log.w(TAG, "can't read the copied image: ${it.javaClass.name}")
+        ImageResult.Unreadable
+    }
+
+    /**
+     * Prepares raw image [bytes] for the `clip.image` stream, enforcing [maxBytes].
+     * Valid PNG and JPEG payloads pass through without re-encoding; other formats
+     * (WebP, HEIC, GIF, BMP) are decoded safely within [MAX_DECODED_PIXELS] and
+     * converted to PNG.
+     */
+    fun prepareImageBytes(
+        bytes: ByteArray,
+        maxBytes: Long = MAX_IMAGE_BYTES,
+    ): ImageResult = runCatching {
+        if (bytes.isEmpty()) return ImageResult.Unreadable
+        if (bytes.size.toLong() > maxBytes) return ImageResult.TooLarge
+        val wireMime = AutoClipboardImage.detectWireMime(bytes)
+        if (wireMime != null) {
+            return ImageResult.Ready(ImageData(wireMime, bytes))
+        }
+        // Decode bounds first: a small HEIC/WebP can be tens of
+        // thousands of pixels across, and decoding it whole can take
+        // the app down with an OutOfMemoryError.
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return ImageResult.Unreadable
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = bitmapSampleSize(bounds.outWidth, bounds.outHeight, MAX_DECODED_PIXELS)
+        }
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return ImageResult.Unreadable
+        val png = java.io.ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+        if (png.size().toLong() > maxBytes) ImageResult.TooLarge else ImageResult.Ready(ImageData("image/png", png.toByteArray()))
+    }.getOrElse {
+        Log.w(TAG, "can't prepare the copied image: ${it.javaClass.name}")
         ImageResult.Unreadable
     }
 
@@ -322,6 +372,7 @@ object PhoneClipboard {
         lastWrittenText = text
         lastWrittenHtml = null
         lastWrittenUri = null
+        lastWrittenImageHash = null
         lastWrittenAtMs = android.os.SystemClock.elapsedRealtime()
         if (app.nectarlink.android.elevated.Elevated.setClipboard(text, null, sensitive = true)) {
             return@runCatching true
@@ -368,6 +419,7 @@ object PhoneClipboard {
         lastWrittenText = text
         lastWrittenHtml = cleanHtml
         lastWrittenUri = null
+        lastWrittenImageHash = null
         lastWrittenAtMs = android.os.SystemClock.elapsedRealtime()
         if (existingText != null && normalizeClipText(existingText) == normalizeClipText(text) && cleanHtml == null) {
             return@runCatching true
@@ -391,28 +443,43 @@ object PhoneClipboard {
     }.getOrDefault(false)
 
     /**
-     * Puts an image a PC sent on the clipboard: kept in the app's cache and
-     * shared through its FileProvider, so the app that pastes can read it.
-     * The previous one is deleted; only the latest is on the clipboard.
+     * Puts an image a PC sent on the clipboard: kept in the app's bounded cache and
+     * shared through its FileProvider, so the app that pastes (or a notification Save
+     * action) can read it. Older cached images are pruned past [ClipboardSaver.MAX_CACHE_FILES]
+     * or [ClipboardSaver.MAX_CACHE_BYTES].
      */
-    fun writeImage(context: Context, mime: String, bytes: ByteArray): Boolean = runCatching {
+    fun writeImage(context: Context, mime: String, bytes: ByteArray): Boolean =
+        writeImageFile(context, mime, bytes) != null
+
+    /** Same as [writeImage], returning the cached file on success. */
+    internal fun writeImageFile(context: Context, mime: String, bytes: ByteArray): File? = runCatching {
         appContext = context.applicationContext
         val dir = File(context.cacheDir, IMAGE_DIR).apply { mkdirs() }
-        dir.listFiles()?.forEach { it.delete() }
-        val extension = if (mime == "image/jpeg") "jpg" else "png"
-        // A new name each time: apps cache what they read by address.
-        val file = File(dir, "Image ${System.currentTimeMillis()}.$extension")
+        val resolvedMime = ClipboardSaver.normalizeImageMime(mime, bytes)
+        val extension = ClipboardSaver.extensionForMime(resolvedMime)
+        // A new name each time: apps cache what they read by address, and a pending
+        // Save notification needs its own file even if another image arrives soon after.
+        val file = File(dir, "Image ${System.currentTimeMillis()}_${imageSeq.incrementAndGet()}.$extension")
         file.writeBytes(bytes)
+        ClipboardSaver.pruneCache(dir, keep = file)
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
         lastWrittenUri = uri
+        lastWrittenImageHash = AutoClipboardImage.imageHash(bytes)
         lastWrittenText = uri.toString()
         lastWrittenHtml = null
         lastWrittenAtMs = android.os.SystemClock.elapsedRealtime()
         val clip = ClipData.newUri(context.contentResolver, "Nectarlink", uri)
-        manager(context)?.setPrimaryClip(clip) != null
+        runCatching {
+            val extras = (clip.description.extras ?: android.os.PersistableBundle()).apply {
+                putBoolean("com.android.systemui.SUPPRESS_CLIPBOARD_OVERLAY", true)
+                putBoolean("android.content.extra.IS_REMOTE_DEVICE", true)
+            }
+            clip.description.extras = extras
+        }
+        if (manager(context)?.setPrimaryClip(clip) != null) file else null
     }.getOrElse {
-        Log.w(TAG, "can't put an image on the clipboard", it)
-        false
+        Log.w(TAG, "can't put an image on the clipboard: ${it.javaClass.name}", it)
+        null
     }
 
     /**
@@ -423,15 +490,23 @@ object PhoneClipboard {
     fun setFileUri(context: Context, uri: Uri, label: String = "NectarLink file"): Boolean = runCatching {
         appContext = context.applicationContext
         lastWrittenUri = uri
+        lastWrittenImageHash = null
         lastWrittenText = uri.toString()
         lastWrittenHtml = null
         lastWrittenAtMs = android.os.SystemClock.elapsedRealtime()
         val mgr = manager(context) ?: return false
         val clip = ClipData.newUri(context.contentResolver, label.ifBlank { "NectarLink file" }, uri)
+        runCatching {
+            val extras = (clip.description.extras ?: android.os.PersistableBundle()).apply {
+                putBoolean("com.android.systemui.SUPPRESS_CLIPBOARD_OVERLAY", true)
+                putBoolean("android.content.extra.IS_REMOTE_DEVICE", true)
+            }
+            clip.description.extras = extras
+        }
         mgr.setPrimaryClip(clip)
         true
     }.getOrElse {
-        Log.w(TAG, "can't put a file URI on the clipboard", it)
+        Log.w(TAG, "can't put a file URI on the clipboard: ${it.javaClass.name}")
         false
     }
 

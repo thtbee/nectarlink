@@ -73,8 +73,14 @@ fn create_export_file(path: &Path) -> std::io::Result<std::fs::File> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
-        let file =
-            std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(path)?;
+        // Never write through a link left at the `.part` name to some other file.
+        let file = std::fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .mode(0o600)
+            .custom_flags(libc::O_NOFOLLOW)
+            .open(path)?;
         file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
         Ok(file)
     }
@@ -210,5 +216,19 @@ mod tests {
         export(&vault, "Pixel", 1_734_000_000_000, &path).unwrap();
         let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode, 0o600);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_at_the_part_name_is_never_written_through() {
+        let vault = Vault::in_memory(&PlainKeyProtector).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let other = dir.path().join("other.txt");
+        std::fs::write(&other, "keep me").unwrap();
+        let path = dir.path().join("backup.json");
+        std::os::unix::fs::symlink(&other, export_part_path(&path)).unwrap();
+        assert!(export(&vault, "Pixel", 1, &path).is_err());
+        assert_eq!(std::fs::read_to_string(&other).unwrap(), "keep me");
+        assert!(!path.exists());
     }
 }

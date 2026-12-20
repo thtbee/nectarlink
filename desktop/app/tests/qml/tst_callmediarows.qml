@@ -21,8 +21,20 @@ Item {
         when: windowShown
 
         function init() {
+            rows.canPause = true
             Preferences.callMedia = "pause"
             Preferences.callMediaSkipQuiet = true
+        }
+
+        function test_without_local_players_pause_is_inert_but_preserved() {
+            rows.canPause = false
+            compare(rows.options.map(o => o.value), ["lower", "nothing"])
+            verify(option("Nothing").Accessible.selected)
+            verify(!rows.quietRow.visible)
+            compare(Preferences.callMedia, "pause")
+            mouseClick(option("Lower the volume"))
+            compare(Preferences.callMedia, "lower")
+            verify(rows.quietRow.visible)
         }
 
         // The first item under `item` with this accessible role and name.

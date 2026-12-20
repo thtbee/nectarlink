@@ -23,4 +23,23 @@ class AppDisplayDensityTest {
     fun notBeforeTheDisplayIsMade() {
         assertFalse(AppDisplay.mayForceDensity(fullScreen = false, display = -1))
     }
+
+    @Test
+    fun aWindowThatNeverZoomedLeavesTheDensityAlone() {
+        // #1421: every window's end reset the density, and on an LG G8X that
+        // changed the phone's own screen each time.
+        assertFalse(AppDisplay.resetDensityAtEnd(forced = false, density = 420, dpi = 420))
+        assertFalse(AppDisplay.resetDensityAtEnd(forced = false, density = null, dpi = 420))
+    }
+
+    @Test
+    fun aWindowThatZoomedTakesItOff() {
+        assertTrue(AppDisplay.resetDensityAtEnd(forced = true, density = 320, dpi = 320))
+        assertTrue(AppDisplay.resetDensityAtEnd(forced = true, density = null, dpi = 320))
+    }
+
+    @Test
+    fun aDensityLeftByAnEarlierWindowIsTakenOff() {
+        assertTrue(AppDisplay.resetDensityAtEnd(forced = false, density = 280, dpi = 420))
+    }
 }

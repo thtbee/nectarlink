@@ -123,8 +123,7 @@ fun DeckScreen(
     var access by remember(device.id) { mutableStateOf(Core.RemoteAccess.Allowed) }
     var commandsDenied by remember(device.id) { mutableStateOf(false) }
     fun pressTile(tile: DeckTile) {
-        // A macro with a command step is held back by the same switch as a command tile.
-        val runsCommands = tile.kind == "run_command" || tile.kind == KIND_MACRO
+        val runsCommands = tile.kind == "run_command" || tile.needsCommands
         scope.launch {
             when (core.deckPress(device.id, tile.id)) {
                 Core.DeckPressResult.Ok -> {
@@ -409,7 +408,6 @@ fun DeckScreen(
 
 private const val KIND_RESTART = "restart_pc"
 private const val KIND_SHUT_DOWN = "shut_down_pc"
-private const val KIND_MACRO = "macro"
 
 /** A Deck button asks first for restart and shut down, wherever the tile is shown. */
 @Composable
@@ -915,6 +913,7 @@ internal fun defaultDeckLabel(label: String): Int? = when (label) {
     "Switch window" -> R.string.deck_default_switch_window
     "Screenshot" -> R.string.deck_default_screenshot
     "Lock PC" -> R.string.deck_default_lock_pc
+    "Turn the screens off" -> R.string.deck_default_screen_off
     "Restart" -> R.string.deck_default_restart
     "Shut down" -> R.string.deck_default_shut_down
     "Macro" -> R.string.deck_default_macro

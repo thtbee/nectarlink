@@ -4,12 +4,17 @@ package app.nectarlink.android.service
 import android.app.Activity
 import android.content.Context
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.edit
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.mic.MicService
+import app.nectarlink.android.mirror.MirrorAsk
+import app.nectarlink.android.mirror.MirrorRequest
+import app.nectarlink.android.mirror.MirrorRequests
 import app.nectarlink.android.ui.finishOverlay
 import app.nectarlink.android.webcam.WebcamService
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,11 +29,21 @@ import kotlinx.coroutines.flow.asStateFlow
  * Elevated helper may open an app's screen, so it opens [PcStartActivity],
  * which starts the request that just came in and closes. Without Elevated,
  * or if that fails, the request's notification is there as always.
+ *
+ * A PC's mirror request goes this way too ([tryMirror]) when Elevated couldn't
+ * capture the screen itself and the PC isn't one the user wants asked.
  */
 object PcAutoStart {
-    enum class Kind { WEBCAM, MIC }
+    enum class Kind { WEBCAM, MIC, MIRROR }
 
-    internal data class Pending(val kind: Kind, val pcId: String, val at: Long)
+    internal data class Pending(
+        val kind: Kind,
+        val pcId: String,
+        val at: Long,
+        /** With [Kind.MIRROR]: what the PC asked for, and its name. */
+        val mirror: MirrorRequest? = null,
+        val pcName: String = "",
+    )
 
     private const val TAG = "PcAutoStart"
     private const val PREFS = "pc_auto_start"
@@ -36,6 +51,12 @@ object PcAutoStart {
 
     /** How long a request waits for [PcStartActivity] to open. */
     private const val PENDING_MS = 15_000L
+
+    /**
+     * How long a mirror request waits for [PcStartActivity] before its notification is
+     * posted after all: the phone didn't open it (a ROM that blocks it, say).
+     */
+    internal const val MIRROR_OPEN_MS = 4_000L
 
     /** The one shell command the helper runs for this (allowed by name in InputServer). */
     const val OPEN_COMMAND = "am start -n ${app.nectarlink.android.BuildConfig.APPLICATION_ID}/app.nectarlink.android.service.PcStartActivity"
@@ -88,11 +109,46 @@ object PcAutoStart {
         return Elevated.runCommand(OPEN_COMMAND).also { if (!it) pending = null }
     }
 
+    /**
+     * Opens the consent screen for a PC's mirror request through the Elevated helper,
+     * which Android lets open a screen where NectarLink may not (#1435). The caller
+     * checked that the request may start without asking ([MirrorRequests.show]). False
+     * when the helper can't: the caller asks as usual. If the screen doesn't open in
+     * [MIRROR_OPEN_MS], the request's notification is posted then.
+     */
+    fun tryMirror(context: Context, request: MirrorRequest, pcName: String): Boolean {
+        if (!available ||
+            !Elevated.hasCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_BACKGROUND_LAUNCH)
+        ) {
+            return false
+        }
+        val waiting = Pending(Kind.MIRROR, request.pcId, SystemClock.elapsedRealtime(), request, pcName)
+        offer(waiting)
+        if (!Elevated.runCommand(OPEN_COMMAND)) {
+            pending = null
+            return false
+        }
+        val appContext = context.applicationContext
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (takeIf(waiting)) MirrorRequests.ask(appContext, request, pcName)
+        }, MIRROR_OPEN_MS)
+        return true
+    }
+
+    /** Takes [request] if it's still the one waiting; whether it was. */
+    @Synchronized
+    internal fun takeIf(request: Pending): Boolean {
+        if (pending !== request) return false
+        pending = null
+        return true
+    }
+
     internal fun offer(request: Pending) {
         pending = request
     }
 
     /** The request that just came in, once; null when there's none or it's gone stale. */
+    @Synchronized
     internal fun take(now: Long = SystemClock.elapsedRealtime()): Pending? {
         val request = pending ?: return null
         pending = null
@@ -132,6 +188,7 @@ class PcStartActivity : Activity() {
 
     private fun start() {
         val request = PcAutoStart.take() ?: return
+        if (request.kind == PcAutoStart.Kind.MIRROR) return startMirror(request)
         if (!PcAutoStart.isOn(this, request.pcId)) return
         val core = (application as NectarlinkApplication).core
         val state = core.state.value
@@ -139,14 +196,39 @@ class PcStartActivity : Activity() {
             PcAutoStart.Kind.WEBCAM -> {
                 val webcam = state.webcamRequest?.takeIf { it.pcId == request.pcId } ?: return
                 if (!WebcamService.hasPermission(this)) return
-                WebcamService.start(this, webcam.pcId, webcam.height, webcam.fps, webcam.camera)
-                core.clearWebcamRequest(webcam.pcId)
+                if (WebcamService.start(this, webcam.pcId, webcam.height, webcam.fps, webcam.camera)) {
+                    core.clearWebcamRequest(webcam.pcId)
+                }
             }
             PcAutoStart.Kind.MIC -> {
                 if (state.micRequestFrom != request.pcId || !MicService.hasPermission(this)) return
                 core.clearMicRequest(request.pcId)
                 MicService.start(this, request.pcId)
             }
+            // Started above: asking off for the PC lets it, not this choice.
+            PcAutoStart.Kind.MIRROR -> {}
+        }
+    }
+
+    /**
+     * A PC's mirror request with asking off for it (#1435): its consent screen, which
+     * goes straight to Android's prompt, waived with Elevated. Locked, or with asking
+     * turned on since, the request waits for a tap as usual.
+     */
+    private fun startMirror(request: PcAutoStart.Pending) {
+        val mirror = request.mirror ?: return
+        val locked = getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true
+        if (locked || MirrorAsk.isOn(this, request.pcId)) {
+            MirrorRequests.ask(applicationContext, mirror, request.pcName, open = false)
+            return
+        }
+        runCatching {
+            startActivity(
+                MirrorRequests.consentIntent(this, mirror, request.pcName).putExtra(MirrorRequests.OPENED_BY_HELPER, true),
+            )
+        }.onFailure {
+            PcAutoStart.logStartFailed(it)
+            MirrorRequests.ask(applicationContext, mirror, request.pcName, open = false)
         }
     }
 }

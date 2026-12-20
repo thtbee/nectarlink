@@ -13,6 +13,14 @@ class SettingsSearchTest {
         searchRows(query, context, devices, English::label)
 
     @Test
+    fun searchSkipsRowsHiddenByTheCurrentSettings() {
+        val hidden = GITHUB.copy(hiddenRows = setOf(SettingRow.AMOLED, SettingRow.LIMIT_SILENT))
+        assertFalse(search("OLED", hidden).any { it.row == SettingRow.AMOLED })
+        assertFalse(search("silent at night", hidden).any { it.row == SettingRow.LIMIT_SILENT })
+        assertTrue(search("battery", hidden).any { it.row == SettingRow.BATTERY_LIMITS })
+    }
+
+    @Test
     fun everyRowIsFoundByItsTitleInEveryBuild() {
         for (context in listOf(GITHUB, PLAY, FDROID)) {
             for (row in SettingRow.entries.filter { context.allows(it.gate) }) {
@@ -85,6 +93,17 @@ class SettingsSearchTest {
         }
         assertTrue(firstSection >= 0)
         assertTrue(firstPower == -1 || firstSection < firstPower)
+    }
+
+    @Test
+    fun onlyGithubOffersPcHistoryBackup() {
+        val row = SettingRow.DEV_BACKUP
+        for (context in listOf(GITHUB, PLAY, FDROID)) {
+            val offered = context == GITHUB
+            assertEquals(offered, context.backup)
+            assertEquals(offered, row in rowsOn(SettingsPage.Device(STUDIO.id), context))
+            assertEquals(offered, search(English.label(row.title), context).any { it.row == row })
+        }
     }
 
     @Test

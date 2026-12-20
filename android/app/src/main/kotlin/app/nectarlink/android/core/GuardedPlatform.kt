@@ -160,6 +160,9 @@ internal class GuardedPlatform internal constructor(
     override fun openPhoto(id: String, shows: List<String>): FileToSend? =
         guard("openPhoto", null) { inner.openPhoto(id, shows) }
 
+    override fun openUri(uri: String): Int? =
+        guard("openUri", null) { inner.openUri(uri) }
+
     override fun photoAlbums(): List<PhotoAlbum> = guard("photoAlbums", emptyList()) { inner.photoAlbums() }
 
     override fun photoList(album: String?, before: Long?, beforeId: String, limit: UInt): List<PhotoItem> = guard("photoList", emptyList()) { inner.photoList(album, before, beforeId, limit) }
@@ -168,6 +171,7 @@ internal class GuardedPlatform internal constructor(
 
     override fun photoDelete(ids: List<String>): UInt = guard("photoDelete", 0u) { inner.photoDelete(ids) }
 
+    override fun endCallIfIdle(id: String): Boolean = guard("endCallIfIdle", false) { inner.endCallIfIdle(id) }
     override fun callCommand(id: String, command: CallCommand): Boolean = guard("callCommand", false) { inner.callCommand(id, command) }
 
     override fun callLog(before: Long?, limit: UInt): List<CallLogEntry> = guard("callLog", emptyList()) { inner.callLog(before, limit) }

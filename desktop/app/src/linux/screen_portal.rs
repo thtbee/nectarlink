@@ -144,6 +144,12 @@ impl ScreenPortal {
         result
     }
 
+    /// Whether the pointer has to be drawn into the picture: Gamescope's
+    /// stream comes without one, where the portal's has it embedded.
+    pub(crate) fn draws_pointer(&self) -> bool {
+        self.session.is_none()
+    }
+
     pub(crate) fn is_closed(&mut self) -> bool {
         let Some(session) = self.session.as_mut() else { return false };
         let Some(closed) = session.closed.as_mut() else { return true };

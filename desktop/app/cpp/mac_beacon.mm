@@ -27,6 +27,8 @@ enum : int32_t {
 @property(nonatomic, strong) CBUUID *wanted;
 // The UUID macOS said it's broadcasting.
 @property(nonatomic, strong) CBUUID *advertising;
+// The UUID asked of macOS that it hasn't said it broadcasts yet.
+@property(nonatomic, strong) CBUUID *starting;
 @property(nonatomic) BOOL failed;
 @property(atomic) int32_t state;
 @end
@@ -82,13 +84,19 @@ enum : int32_t {
     }
     if (self.wanted && [self.wanted isEqual:self.advertising] && manager.isAdvertising)
         return;
-    if (manager.isAdvertising || self.advertising)
+    // Already asked for: macOS says when it's started.
+    if (self.wanted && [self.wanted isEqual:self.starting])
+        return;
+    // Also one asked for and not confirmed yet: macOS may still start it.
+    if (manager.isAdvertising || self.advertising || self.starting)
         [manager stopAdvertising];
     self.advertising = nil;
+    self.starting = nil;
     if (!self.wanted) {
         self.state = self.failed ? BeaconCantAdvertise : BeaconReady;
         return;
     }
+    self.starting = self.wanted;
     [manager startAdvertising:@{CBAdvertisementDataServiceUUIDsKey : @[ self.wanted ]}];
 }
 
@@ -96,12 +104,15 @@ enum : int32_t {
 {
     (void)peripheral;
     self.advertising = nil;
+    self.starting = nil;
     [self sync];
 }
 
 - (void)peripheralManagerDidStartAdvertising:(CBPeripheralManager *)peripheral error:(NSError *)error
 {
     (void)peripheral;
+    CBUUID *started = self.starting;
+    self.starting = nil;
     if (error) {
         NSLog(@"NectarLink: can't broadcast the Bluetooth beacon: %@", error.localizedDescription);
         self.failed = YES;
@@ -110,7 +121,13 @@ enum : int32_t {
         return;
     }
     self.failed = NO;
-    self.advertising = self.wanted;
+    self.advertising = started;
+    // Wanted something else (or nothing) since it was asked for: what's
+    // broadcast now is stopped or replaced.
+    if (!started || ![self.wanted isEqual:started]) {
+        [self sync];
+        return;
+    }
     self.state = BeaconBroadcasting;
 }
 
@@ -131,21 +148,25 @@ extern "C" {
 // Broadcasts the 16-byte service UUID at `uuid`, or nothing when it's null.
 void mac_beacon_set(const uint8_t *uuid)
 {
-    NLBeacon *b = beacon();
-    CBUUID *wanted = nil;
-    if (uuid) {
-        NSData *bytes = [NSData dataWithBytes:uuid length:16];
-        wanted = [CBUUID UUIDWithData:bytes];
+    @autoreleasepool {
+        NLBeacon *b = beacon();
+        CBUUID *wanted = nil;
+        if (uuid) {
+            NSData *bytes = [NSData dataWithBytes:uuid length:16];
+            wanted = [CBUUID UUIDWithData:bytes];
+        }
+        dispatch_async(b.queue, ^{
+            [b want:wanted];
+        });
     }
-    dispatch_async(b.queue, ^{
-        [b want:wanted];
-    });
 }
 
 // What the beacon can do now (the values above).
 int32_t mac_beacon_state(void)
 {
-    return beacon().state;
+    @autoreleasepool {
+        return beacon().state;
+    }
 }
 
 } // extern "C"

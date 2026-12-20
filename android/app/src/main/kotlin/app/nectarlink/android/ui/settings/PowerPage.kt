@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -58,12 +59,15 @@ import app.nectarlink.android.elevated.ShizukuElevated
 import app.nectarlink.android.mirror.AssistListing
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.ui.Disclosures
+import app.nectarlink.android.ui.rememberNotificationAction
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalGraphiteTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.services.client.NectarlinkServiceContract
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Power and permissions: the power level as one thing (Standard, Assist, Elevated, each
@@ -146,21 +150,35 @@ internal fun PowerPageContent(env: SettingsEnv) {
         }
     }
 
-    // Elevated: whether it may turn Wireless debugging back on by itself.
-    val viaWireless = Elevated.isSetUp() && !Elevated.usesShizuku() && !Elevated.rootActive &&
-        elevatedState != Elevated.State.Starting && !state.hideElevated
-    if (viaWireless) {
+    // Elevated: turning Wireless debugging back on, and bringing NectarLink back if the phone closes it (#1165).
+    val showElevatedOptions = Elevated.isSetUp() && !state.hideElevated
+    val viaWireless = showElevatedOptions && !Elevated.usesShizuku() && !Elevated.rootActive &&
+        elevatedState != Elevated.State.Starting
+    if (showElevatedOptions) {
         GroupLabel(stringResource(R.string.elevated_title))
         SettingsCardColumn {
-            var turnsOn by remember { mutableStateOf(Elevated.turnsOnWirelessDebugging()) }
+            if (viaWireless) {
+                var turnsOn by remember { mutableStateOf(Elevated.turnsOnWirelessDebugging()) }
+                SwitchRow(
+                    key = SettingRow.AUTO_WIRELESS.key,
+                    title = stringResource(R.string.elevated_turn_on_wireless),
+                    hint = stringResource(R.string.elevated_turn_on_wireless_hint),
+                    checked = turnsOn,
+                    onCheckedChange = { on ->
+                        turnsOn = on
+                        Elevated.setTurnsOnWirelessDebugging(on)
+                    },
+                )
+            }
+            var watchdog by remember { mutableStateOf(Elevated.watchdogEnabled()) }
             SwitchRow(
-                key = SettingRow.AUTO_WIRELESS.key,
-                title = stringResource(R.string.elevated_turn_on_wireless),
-                hint = stringResource(R.string.elevated_turn_on_wireless_hint),
-                checked = turnsOn,
+                key = SettingRow.WATCHDOG.key,
+                title = stringResource(R.string.elevated_watchdog_title),
+                hint = stringResource(R.string.elevated_watchdog_hint),
+                checked = watchdog,
                 onCheckedChange = { on ->
-                    turnsOn = on
-                    Elevated.setTurnsOnWirelessDebugging(on)
+                    watchdog = on
+                    Elevated.setWatchdogEnabled(on)
                 },
             )
         }
@@ -240,7 +258,10 @@ private fun SettingsCardScope.AndroidPermissionRows(env: SettingsEnv) {
     if (BuildConfig.PLAY) AppsListRow(env)
 }
 
-/** Notification access, which mirroring needs; sideloaded apps on Android 13+ may first need restricted settings allowed. */
+/**
+ * Notification access, which mirroring needs; sideloaded apps on Android 13+ may first need
+ * restricted settings allowed (never an install from Google Play, so not in the Play build).
+ */
 @Composable
 internal fun SettingsCardScope.NotificationAccessRow(granted: Boolean, asks: PermissionRequests) {
     PermissionRow(
@@ -249,7 +270,7 @@ internal fun SettingsCardScope.NotificationAccessRow(granted: Boolean, asks: Per
         granted = granted,
         offText = stringResource(R.string.notifications_off),
         onClick = asks::notificationAccess,
-        extra = if (!granted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        extra = if (!granted && !BuildConfig.PLAY && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             { RestrictedNote(asks) }
         } else {
             null
@@ -442,7 +463,8 @@ private fun SettingsCardScope.AssistStep(env: SettingsEnv) {
         description = stringResource(R.string.walkthrough_power_assist_desc),
         detail = when {
             blocked -> stringResource(R.string.control_harmony_blocked)
-            !on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> stringResource(R.string.notifications_restricted)
+            // Restricted settings hold back sideloaded apps only, never one from Google Play.
+            !on && !BuildConfig.PLAY && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> stringResource(R.string.notifications_restricted)
             else -> null
         },
         actions = if (blocked) {
@@ -462,6 +484,8 @@ private fun SettingsCardScope.AssistStep(env: SettingsEnv) {
     )
 }
 
+private enum class WirelessAction { Retry, OpenDeveloperOptions, SetUp }
+
 /**
  * Elevated, through the phone's own Wireless debugging, Shizuku or root: real touch and
  * every key. Its state, the way to start it, and what to tap next. On HarmonyOS 5 and
@@ -472,6 +496,19 @@ private fun SettingsCardScope.AssistStep(env: SettingsEnv) {
 private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.State) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val requestNotifications = rememberNotificationAction<WirelessAction> { action ->
+        if (action == WirelessAction.Retry) {
+            scope.launch {
+                PairingNotification.show(context)
+                if (!Elevated.tryAgain()) openDeveloperOptionsSettings(context)
+            }
+        } else {
+            if (action == WirelessAction.SetUp) Elevated.useWirelessDebugging()
+            Disclosures.startingElevated(context)
+            PairingNotification.show(context)
+            openDeveloperOptionsSettings(context)
+        }
+    }
     val title = stringResource(R.string.elevated_title)
     val description = stringResource(R.string.walkthrough_power_elevated_desc)
     if (env.state.hideElevated) {
@@ -497,26 +534,30 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
         return
     }
     var steps by remember { mutableStateOf(false) }
-    val shizukuInstalled = remember { ShizukuElevated.installed(context) }
+    val methods by produceState<List<ElevatedMethod>>(emptyList(), context) {
+        value = withContext(Dispatchers.IO) {
+            ElevatedMethod.available(ShizukuElevated.installed(context), Elevated.isRootAvailable())
+        }
+    }
     val failure = (state as? Elevated.State.Failed)?.reason
     val shizukuFailure = failure == Elevated.Reason.ShizukuNotRunning ||
         failure == Elevated.Reason.ShizukuDenied || failure == Elevated.Reason.ShizukuRoot
     // Through Shizuku, the way back is in Shizuku's app, not Developer options.
     val viaShizuku = Elevated.usesShizuku() || shizukuFailure
-    val methods = remember { ElevatedMethod.available(shizukuInstalled, Elevated.isRootAvailable()) }
     var method by remember {
         mutableStateOf(if (Elevated.usesShizuku()) ElevatedMethod.Shizuku else ElevatedMethod.WirelessDebugging)
     }
     fun setUp() {
         when (method) {
-            ElevatedMethod.WirelessDebugging -> {
-                Elevated.useWirelessDebugging()
-                steps = true
-            }
+            ElevatedMethod.WirelessDebugging -> steps = true
             ElevatedMethod.Shizuku -> scope.launch {
+                Disclosures.startingElevated(context)
                 if (!Elevated.setUpWithShizuku() && !ShizukuElevated.running()) openShizuku(context)
             }
-            ElevatedMethod.Root -> scope.launch { Elevated.setUpWithRoot() }
+            ElevatedMethod.Root -> scope.launch {
+                Disclosures.startingElevated(context)
+                Elevated.setUpWithRoot()
+            }
         }
     }
     val (stateText, mark) = when (state) {
@@ -598,12 +639,12 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
                                     return@before
                                 }
                                 scope.launch {
+                                    Disclosures.startingElevated(context)
                                     if (Elevated.usesShizuku()) {
                                         if (!Elevated.start() && !ShizukuElevated.running()) openShizuku(context)
                                         return@launch
                                     }
-                                    PairingNotification.show(context)
-                                    if (!Elevated.tryAgain()) openDeveloperOptionsSettings(context)
+                                    requestNotifications(WirelessAction.Retry)
                                 }
                             }
                         }) { Text(stringResource(R.string.elevated_try_again)) }
@@ -612,13 +653,14 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
                         }
                         Elevated.State.Starting -> Unit
                     }
-                    if (state == Elevated.State.Waiting || state is Elevated.State.Failed) {
-                        if (viaShizuku && shizukuInstalled) {
+                    if (methods.isNotEmpty() && (state == Elevated.State.Waiting || state is Elevated.State.Failed)) {
+                        if (viaShizuku && ElevatedMethod.Shizuku in methods) {
                             OutlinedButton(onClick = { openShizuku(context) }) { Text(stringResource(R.string.elevated_open_shizuku)) }
                         } else {
                             OutlinedButton(onClick = {
-                                PairingNotification.show(context)
-                                openDeveloperOptionsSettings(context)
+                                Disclosures.before(context, Disclosures.Kind.Elevated) {
+                                    requestNotifications(WirelessAction.OpenDeveloperOptions)
+                                }
                             }) { Text(stringResource(R.string.elevated_open_developer)) }
                             // Where the notification has no field for the code (#669).
                             TextButton(onClick = { runCatching { context.startActivity(PairingCodeActivity.intent(context)) } }) {
@@ -640,8 +682,7 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
             confirmButton = {
                 TextButton(onClick = {
                     steps = false
-                    PairingNotification.show(context)
-                    openDeveloperOptionsSettings(context)
+                    requestNotifications(WirelessAction.SetUp)
                 }) { Text(stringResource(R.string.elevated_open_developer)) }
             },
             dismissButton = { TextButton(onClick = { steps = false }) { Text(stringResource(R.string.action_cancel)) } },

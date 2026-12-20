@@ -77,6 +77,9 @@ pub enum ThroughputSkipped {
     /// The connection goes through a relay, and that wasn't asked for:
     /// one side may be on mobile data.
     Relay,
+    /// The connection goes straight over the internet (to a mobile data
+    /// address, say), and that wasn't asked for, as with [`Self::Relay`].
+    Internet,
     /// Over Bluetooth only light messages go.
     Bluetooth,
     /// The other device's app is older than the link test.
@@ -100,11 +103,11 @@ pub(crate) async fn run(shared: &Arc<Shared>, peer: DeviceId, over_relay: bool) 
     };
     // The path now, not when the pings began: the session can move to a
     // relay in between (Wi-Fi lost with away mode on).
-    let skipped = match session.path() {
-        ConnectionPath::Bluetooth => Some(ThroughputSkipped::Bluetooth),
-        ConnectionPath::Relay if !over_relay => Some(ThroughputSkipped::Relay),
-        _ if !shared.offers(&peer, diag::LINK_TEST)? => Some(ThroughputSkipped::Unsupported),
-        _ => None,
+    let on_this_network = session.selected_direct_addr().map(|addr| shared.is_lan_peer_ip(&peer, addr.ip()));
+    let skipped = match path_skip(session.path(), on_this_network, over_relay) {
+        Some(why) => Some(why),
+        None if !shared.offers(&peer, diag::LINK_TEST)? => Some(ThroughputSkipped::Unsupported),
+        None => None,
     };
     let (up_mbps, down_mbps, skipped) = match skipped {
         Some(why) => (None, None, Some(why)),
@@ -388,9 +391,40 @@ async fn refuse(mut send: SendStream, code: ErrorCode, msg: &str) {
     let _ = send.finish();
 }
 
+/// Why throughput isn't tested on `path`, if it isn't. `on_this_network`:
+/// whether the direct path in use reaches the peer on this network (`None`
+/// with none selected).
+fn path_skip(
+    path: ConnectionPath,
+    on_this_network: Option<bool>,
+    over_relay: bool,
+) -> Option<ThroughputSkipped> {
+    match path {
+        ConnectionPath::Bluetooth => Some(ThroughputSkipped::Bluetooth),
+        ConnectionPath::Relay if !over_relay => Some(ThroughputSkipped::Relay),
+        ConnectionPath::Lan if !over_relay && on_this_network == Some(false) => {
+            Some(ThroughputSkipped::Internet)
+        }
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn throughput_stays_off_the_internet_unless_asked() {
+        assert_eq!(path_skip(ConnectionPath::Lan, Some(true), false), None);
+        assert_eq!(path_skip(ConnectionPath::Lan, None, false), None, "no path picked yet");
+        assert_eq!(path_skip(ConnectionPath::Lan, Some(false), false), Some(ThroughputSkipped::Internet));
+        assert_eq!(path_skip(ConnectionPath::Lan, Some(false), true), None, "asked for");
+        assert_eq!(path_skip(ConnectionPath::Relay, None, false), Some(ThroughputSkipped::Relay));
+        assert_eq!(path_skip(ConnectionPath::Relay, None, true), None);
+        assert_eq!(path_skip(ConnectionPath::Bluetooth, None, true), Some(ThroughputSkipped::Bluetooth));
+        assert_eq!(path_skip(ConnectionPath::Usb, None, false), None);
+        assert_eq!(path_skip(ConnectionPath::UsbNetwork, Some(false), false), None);
+    }
 
     fn ms(values: &[u64]) -> Vec<Duration> {
         values.iter().map(|&v| Duration::from_micros(v)).collect()

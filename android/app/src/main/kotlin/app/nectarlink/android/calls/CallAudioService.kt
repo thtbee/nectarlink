@@ -37,6 +37,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+// UniFFI copies the frame into an owned Rust Vec before send returns.
+internal fun callFrame(chunk: ByteArray, read: Int): ByteArray =
+    if (read == chunk.size) chunk else chunk.copyOf(read)
+
 /**
  * The call in progress's sound on a PC (`call.audio`, docs/protocol/calls.md §2.6):
  * the Elevated helper's [CallAudio] connection carries the other party to the
@@ -146,7 +150,7 @@ class CallAudioService : Service() {
                         if (read <= 0) break
                         val timeUs = samples * 1_000_000L / CallAudio.RATE
                         samples += read / 2
-                        if (stream.send(VideoPacketKind.FRAME, timeUs.toULong(), chunk.copyOf(read)) ==
+                        if (stream.send(VideoPacketKind.FRAME, timeUs.toULong(), callFrame(chunk, read)) ==
                             MirrorSendResult.CLOSED
                         ) {
                             break
@@ -178,9 +182,11 @@ class CallAudioService : Service() {
         // On a hang-up the helper can stop a moment before Telecom says the call is over.
         delay(END_SETTLE_MS)
         if (synchronized(lock) { active !== call }) return
+        // Why the helper ended it, which way failed and how, when it said: the PC logs it too (#1429).
+        val why = Elevated.takeCallAudioEnded()
         if (CallAudio.inCall(telecomInCall(), audioMode())) {
-            Log.w(TAG, "the call's sound stopped reaching the PC while the call went on")
-            core().callAudioLost(call.pcId)
+            Log.w(TAG, "the call's sound stopped reaching the PC while the call went on: ${why ?: "the helper didn't say why"}")
+            core().callAudioLost(call.pcId, why)
             // The phone's user hears why too: the core keeps this call on the phone from now on (#1343).
             showLost(call.pcId)
         } else {

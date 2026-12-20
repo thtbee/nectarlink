@@ -4,6 +4,7 @@ main = "src/index.ts"
 compatibility_date = "2026-11-01"
 workers_dev = true
 preview_urls = false
+routes = [{ pattern = "reports.nectarlink.org", custom_domain = true }]
 
 [vars]
 REPO = "thtbee/nectarlink"

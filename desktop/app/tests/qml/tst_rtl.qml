@@ -20,6 +20,10 @@ Item {
     }
 
     Component {
+        id: deviceComponent
+        RailDevice { width: Theme.railWidth; name: "Pixel"; anchors.left: parent.left }
+    }
+    Component {
         id: starComponent
         StarPrompt {
             minuteMs: 10
@@ -108,6 +112,15 @@ Item {
     }
 
     TestCase {
+        function test_device_tip_opens_inside_the_window() {
+            const device = createTemporaryObject(deviceComponent, mirrored)
+            const tip = root.find(device.Window.contentItem, "railDeviceTip")
+            verify(tip !== null)
+            tip.reposition()
+            verify(tip.width > 0 && tip.x >= 0)
+            verify(tip.x + tip.width <= device.mapToItem(tip.parent, 0, 0).x)
+        }
+
         name: "RightToLeft"
         when: windowShown
 

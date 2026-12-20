@@ -4,6 +4,8 @@ package app.nectarlink.android.webcam
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -115,5 +117,58 @@ class WebcamSessionTest {
         assertNotEquals(base, base.copy(pcName = "Studio"))
         assertNotEquals(base, base.copy(width = 1280, height = 720))
         assertNotEquals(base, base.copy(camera = "front"))
+    }
+
+    @Test
+    fun `stale encoder state callback cannot flip a stopped or replaced session back to active`() {
+        val stopped = WebcamSession(active = false, connecting = false, pcId = null, torchOn = false)
+        val live = CameraLiveState(
+            width = 1920,
+            height = 1080,
+            fps = 30,
+            camera = "back",
+            zoomRatio = 2f,
+            minZoomRatio = 1f,
+            maxZoomRatio = 4f,
+            hasFlash = true,
+            torchOn = true,
+            supports4k = true,
+        )
+
+        // After stopStreaming() increments sessionSeq and clears current, a queued callback is dropped.
+        assertNull(
+            WebcamService.applyLiveStateIfCurrent(
+                activeSeq = 2,
+                callbackSeq = 1,
+                isCurrentService = false,
+                session = stopped,
+                live = live,
+            ),
+        )
+        // A replacement session on the same service also drops callbacks from the previous encoder.
+        assertNull(
+            WebcamService.applyLiveStateIfCurrent(
+                activeSeq = 2,
+                callbackSeq = 1,
+                isCurrentService = true,
+                session = stopped.copy(connecting = true, pcId = "pc-2"),
+                live = live,
+            ),
+        )
+        // A callback belonging to the active session applies all live fields.
+        val applied = WebcamService.applyLiveStateIfCurrent(
+            activeSeq = 2,
+            callbackSeq = 2,
+            isCurrentService = true,
+            session = stopped.copy(connecting = true, pcId = "pc-2"),
+            live = live,
+        )
+        assertNotNull(applied)
+        assertTrue(applied!!.active)
+        assertFalse(applied.connecting)
+        assertEquals("pc-2", applied.pcId)
+        assertEquals(1920, applied.width)
+        assertEquals(1080, applied.height)
+        assertTrue(applied.torchOn)
     }
 }

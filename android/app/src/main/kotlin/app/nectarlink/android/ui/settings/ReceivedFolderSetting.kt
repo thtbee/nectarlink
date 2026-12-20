@@ -61,8 +61,14 @@ internal fun ReceivedFolderPage() {
 }
 
 /** The picked app's name for Settings' summaries, or null for Android's Downloads. */
-internal fun receivedFolderName(context: Context): String? =
-    ReceivedFolder.chosen(context)?.let { labelOf(context, it) }
+@Composable
+internal fun receivedFolderName(context: Context, refresh: SettingsPage? = null): String? {
+    val chosen = remember(context, refresh) { ReceivedFolder.chosen(context) } ?: return null
+    val name by produceState<String?>(null, context, chosen) {
+        value = withContext(Dispatchers.IO) { labelOf(context, chosen) }
+    }
+    return name
+}
 
 @Composable
 private fun FolderChoice(label: String, icon: ImageBitmap?, selected: Boolean, onPick: () -> Unit) {

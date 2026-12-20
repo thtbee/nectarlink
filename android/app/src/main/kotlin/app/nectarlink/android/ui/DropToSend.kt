@@ -184,7 +184,7 @@ private fun sendDrop(activity: Activity, event: DragEvent, pcId: String?): Boole
         val item = clip.getItemAt(index) ?: return@mapNotNull null
         val uri = item.uri
         if (uri != null) hadStream = true
-        val readable = uri != null && activity.checkUriPermission(
+        val readable = permissions != null && uri != null && activity.checkUriPermission(
             uri,
             Process.myPid(),
             Process.myUid(),

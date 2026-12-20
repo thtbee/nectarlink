@@ -179,6 +179,7 @@ fn action_label(action: &str) -> String {
         ACTION_MUTE_PC => "Mute PC audio",
         ACTION_UNMUTE_PC => "Unmute PC audio",
         ACTION_RUN_COMMAND => "Run command",
+        ACTION_DECK_TILE => "Run Deck tile",
         other => return other.replace('_', " "),
     };
     crate::i18n::translate("SettingsPage", text)
@@ -246,6 +247,11 @@ mod tests {
     use super::*;
     use crate::link_change::LinkTracker;
     use nectarlink_core::{ConnectionPath, LinkState};
+
+    #[test]
+    fn deck_tile_uses_the_settings_label() {
+        assert_eq!(action_label(ACTION_DECK_TILE), crate::i18n::translate("SettingsPage", "Run Deck tile"));
+    }
 
     /// The triggers a run of links for one phone fires, as dispatch hands them on.
     fn fired_by(links: &[(LinkState, Option<u64>)]) -> Vec<String> {

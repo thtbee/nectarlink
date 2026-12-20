@@ -170,7 +170,7 @@ jobs:
           # so it isn't part of a canary.
           shopt -s nullglob
           assets=()
-          for f in *.exe *.dmg *.deb *.rpm *.AppImage *.tar.gz *.tar.xz *.apk; do
+          for f in *.exe *.dmg *.deb *.rpm *.AppImage *.AppImage.zsync *.tar.gz *.tar.xz *.apk; do
             [ -f "$f" ] || continue
             n="${f//$VERSION/canary}"
             [ "$f" = "$n" ] || mv -- "$f" "$n"
@@ -193,7 +193,7 @@ jobs:
             "" \
             "- The apps don't update to a canary by themselves, and don't warn about the next one: download it again when you want a newer one." \
             "- It installs over the Nightly it's based on (the phone app is signed with the same key). The next Nightly or release updates it as usual." \
-            "- Hit a problem? Say it's a canary and give the version above: in an [issue](https://github.com/$GITHUB_REPOSITORY/issues) or the Hive on Discord: https://discord.gg/nectarlink" \
+            "- Hit a problem? Say it's a canary and give the version above: in an [issue](https://github.com/$GITHUB_REPOSITORY/issues) or the Hive on Discord: https://nectarlink.org/discord" \
             "" \
             "$compare" > ../notes.md
           # The old one goes first; its tag moves to this commit.

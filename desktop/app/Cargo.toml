@@ -22,33 +22,32 @@ cxx-qt-lib.workspace = true
 data-encoding.workspace = true
 dirs.workspace = true
 hostname.workspace = true
+ignore.workspace = true
 material-colors.workspace = true
 # Inflates Google's platform-tools zip (Settings > Install on a phone).
 miniz_oxide = "0.9"
 nectarlink-adb.workspace = true
 nectarlink-core = { workspace = true, features = ["opus"] }
+# The app's logic that needs no Qt (desktop/logic).
+nectarlink-desktop-logic.workspace = true
 nectarlink-feed-signature.workspace = true
 nectarlink-actions.workspace = true
 # Protocol names the core doesn't re-export (the chat's capability, Linux messages).
 nectarlink-protocol.workspace = true
 nectarlink-vcam.workspace = true
 percent-encoding = "2.3"
-# Pinyin for Chinese names, to search and sort them (search.rs): toneless
-# readings only, with every reading of a character.
-pinyin = { version = "0.11", default-features = false, features = ["plain", "heteronym"] }
-qrcode.workspace = true
 rand.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha1_smol = "1"
 sha2.workspace = true
+tempfile.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 unicode-normalization.workspace = true
 
 [target.'cfg(windows)'.dependencies]
-tempfile.workspace = true
 # A phone's Gamepad as an Xbox 360 controller, through the ViGEmBus driver.
 vigem-client = "0.1.4"
 # For the COM callbacks that `windows::core::implement` generates.
@@ -85,6 +84,7 @@ windows = { workspace = true, features = [
     "Graphics_DirectX_Direct3D11",
     "UI_Notifications",
     "Win32_Devices_DeviceAndDriverInstallation",
+    "Win32_Devices_Display",
     "Win32_Foundation",
     "Win32_UI_Input_XboxController",
     "Win32_Graphics_Direct3D",
@@ -163,6 +163,9 @@ anyhow.workspace = true
 zbus.workspace = true
 wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+
+[target.'cfg(windows)'.build-dependencies]
+windows = { workspace = true, features = ["Win32_Graphics_Direct3D_Fxc"] }
 
 [build-dependencies]
 cc = "1"

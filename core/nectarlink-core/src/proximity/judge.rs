@@ -34,7 +34,8 @@ pub enum Reason {
     Ble,
     /// On the same network, for the "On the same network" level.
     Network,
-    /// Only a relay, a tailnet or the internet reaches the PC: away at once.
+    /// Only a relay, a tailnet or the internet reaches the PC, for
+    /// [`tuning::REMOTE_DELAY_MS`].
     Relay,
     /// The beacon hasn't been heard for the away delay.
     NotHeard,
@@ -184,6 +185,10 @@ pub struct Judge {
     /// next confirmed away ends it. Weak readings that were already there
     /// when the user tapped "I'm at <PC>" don't.
     override_saw_near: bool,
+    /// Since when the path has been [`Path::Remote`] without a break.
+    remote_since_ms: Option<u64>,
+    /// The verdict last given, held while a remote path may yet turn back.
+    last: Option<(State, Reason)>,
 }
 
 impl Judge {
@@ -197,6 +202,8 @@ impl Judge {
             low_since_ms: None,
             override_until_ms: None,
             override_saw_near: false,
+            remote_since_ms: None,
+            last: None,
         }
     }
 
@@ -292,15 +299,28 @@ impl Judge {
         if self.override_until_ms.is_some_and(|until| now_ms >= until) {
             self.clear_override();
         }
+        if inputs.path != Path::Remote {
+            self.remote_since_ms = None;
+        }
         let (state, reason) = match inputs.path {
             Path::Usb => (State::Near, Reason::Usb),
             Path::Remote => {
-                // Leaving the local network (a relay, or no connection) ends it.
-                self.clear_override();
-                self.bt_near = false;
-                self.low_since_ms = None;
-                self.readings.clear();
-                (State::Away, Reason::Relay)
+                let since = *self.remote_since_ms.get_or_insert(now_ms);
+                let held = self
+                    .last
+                    .filter(|(_, reason)| *reason != Reason::Override || self.override_until_ms.is_some());
+                match held {
+                    // A roam or a path being picked again: what it was until then.
+                    Some(held) if now_ms.saturating_sub(since) < tuning::REMOTE_DELAY_MS => held,
+                    _ => {
+                        // Leaving the local network (a relay, or no connection) ends it.
+                        self.clear_override();
+                        self.bt_near = false;
+                        self.low_since_ms = None;
+                        self.readings.clear();
+                        (State::Away, Reason::Relay)
+                    }
+                }
             }
             Path::Local if inputs.level == Level::Network => (State::Near, Reason::Network),
             Path::Local => {
@@ -322,6 +342,7 @@ impl Judge {
                 }
             }
         };
+        self.last = Some((state, reason));
         let override_until_ms = (reason == Reason::Override).then_some(self.override_until_ms).flatten();
         Verdict { state, reason, override_until_ms }
     }
@@ -353,6 +374,9 @@ impl Judge {
         }
         if let Some(until) = self.override_until_ms {
             consider(until);
+        }
+        if let Some(since) = self.remote_since_ms {
+            consider(since.saturating_add(tuning::REMOTE_DELAY_MS));
         }
         next
     }
@@ -495,15 +519,38 @@ mod tests {
     }
 
     #[test]
-    fn usb_is_near_and_a_relay_is_away_at_once() {
+    fn usb_is_near_and_a_relay_that_stays_is_away() {
         let mut judge = Judge::new(0);
         let usb = judge.verdict(Inputs { path: Path::Usb, ..room() }, 0);
         assert_eq!((usb.state, usb.reason), (State::Near, Reason::Usb));
         let mut judge = near_at(0);
-        let relay = judge.verdict(Inputs { path: Path::Remote, ..room() }, S);
+        let remote = Inputs { path: Path::Remote, ..room() };
+        assert_eq!(judge.verdict(remote, S).state, State::Near, "not yet: it may be a roam");
+        assert_eq!(judge.next_deadline(S), Some(S + tuning::REMOTE_DELAY_MS));
+        let relay = judge.verdict(remote, S + tuning::REMOTE_DELAY_MS);
         assert_eq!((relay.state, relay.reason), (State::Away, Reason::Relay));
         // Back on the network, it has to hear the PC again.
-        assert_eq!(judge.verdict(room(), 2 * S).state, State::Away);
+        assert_eq!(judge.verdict(room(), 12 * S).state, State::Away);
+    }
+
+    #[test]
+    fn a_short_path_flap_keeps_the_verdict_and_the_readings() {
+        // A Wi-Fi roam next to the PC: two seconds on a relay (or with no
+        // path picked) while the beacon keeps coming in.
+        let mut judge = near_at(0);
+        feed(&mut judge, -62, 3 * S, 12 * S);
+        let remote = Inputs { path: Path::Remote, ..room() };
+        for t in [12 * S, 13 * S, 14 * S] {
+            judge.heard(-62, t);
+            let v = judge.verdict(remote, t);
+            assert_eq!((v.state, v.reason), (State::Near, Reason::Ble), "at {t} ms");
+        }
+        let states = feed(&mut judge, -62, 15 * S, 60 * S);
+        assert!(states.iter().all(|s| *s == State::Near), "{states:?}");
+        // A later flap gets its own delay, not what's left of the first.
+        assert_eq!(judge.verdict(remote, 100 * S).state, State::Near);
+        assert_eq!(judge.verdict(remote, 109 * S).state, State::Near);
+        assert_eq!(judge.verdict(remote, 110 * S).reason, Reason::Relay);
     }
 
     #[test]
@@ -513,6 +560,8 @@ mod tests {
         let v = judge.verdict(network, 0);
         assert_eq!((v.state, v.reason), (State::Near, Reason::Network));
         let v = judge.verdict(Inputs { path: Path::Remote, ..network }, S);
+        assert_eq!((v.state, v.reason), (State::Near, Reason::Network), "held through a roam");
+        let v = judge.verdict(Inputs { path: Path::Remote, ..network }, S + tuning::REMOTE_DELAY_MS);
         assert_eq!((v.state, v.reason), (State::Away, Reason::Relay));
     }
 
@@ -560,6 +609,16 @@ mod tests {
         judge.set_override(0);
         judge.verdict(Inputs { path: Path::Remote, ..room() }, S);
         assert_eq!(judge.verdict(room(), 2 * S).reason, Reason::NotHeard);
+
+        let mut judge = Judge::new(0);
+        judge.set_override(0);
+        assert_eq!(judge.verdict(room(), 0).reason, Reason::Override);
+        let remote = Inputs { path: Path::Remote, ..room() };
+        assert_eq!(judge.verdict(remote, S).reason, Reason::Override, "a roam doesn't end it");
+        assert_eq!(judge.verdict(room(), 2 * S).reason, Reason::Override);
+        judge.verdict(remote, 3 * S);
+        assert_eq!(judge.verdict(remote, 3 * S + tuning::REMOTE_DELAY_MS).reason, Reason::Relay);
+        assert_eq!(judge.verdict(room(), 14 * S).reason, Reason::NotHeard, "leaving for good does");
     }
 
     #[test]

@@ -16,7 +16,6 @@ use nectarlink_protocol::messages::{is_valid_storage_path, toggle_ids};
 use schemars::JsonSchema;
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
-use tokio::io::AsyncWriteExt;
 
 use crate::{
     def::{Access, Grant, HandlerFuture, Scope},
@@ -33,7 +32,6 @@ const IMAGE_BUDGET: usize = 3 * 1024 * 1024;
 const TEXT_MAX: u64 = 256 * 1024;
 /// The largest phone file `storage.save` copies to the PC.
 const SAVE_MAX: u64 = 2 * 1024 * 1024 * 1024;
-const SAVE_READ_CHUNK: usize = 64 * 1024;
 
 fn parse<T: DeserializeOwned>(args: Value) -> Result<T, ActionError> {
     serde_json::from_value(args).map_err(|e| ActionError::invalid(format!("Invalid arguments: {e}")))
@@ -398,10 +396,6 @@ fn phone_path(raw: &str, allow_top: bool) -> Result<String, ActionError> {
     Ok(path)
 }
 
-fn name_of(path: &str) -> &str {
-    path.rsplit('/').next().unwrap_or(path)
-}
-
 handler!(storage_list, StoragePathArgs, |ctx, a| {
     let path = phone_path(&a.path, true)?;
     let entries = ctx.node()?.storage_list(ctx.device()?, path.clone()).await?;
@@ -468,98 +462,15 @@ handler!(storage_save, StoragePathArgs, |ctx, a| {
     let device = ctx.device()?;
     let node = ctx.node()?;
     let dir = ctx.host.save_dir().ok_or_else(|| ActionError::new(Code::Unsupported, UNSUPPORTED))?;
-    let (meta, recv) = node.storage_read_stream(device, path.clone(), 0, Some(SAVE_MAX)).await?;
-    if meta.size > SAVE_MAX {
-        return Err(ActionError::invalid("That file is too big to copy this way."));
-    }
-    let total = meta.size;
-    tokio::fs::create_dir_all(&dir).await.map_err(|e| ActionError::internal(e.to_string()))?;
-    // A part file of its own, so two copies at once never share one, then
-    // saved the way received files are.
-    let partial =
-        dir.join(format!(".{}.nectarlink-part", data_encoding::HEXLOWER.encode(&rand::random::<[u8; 8]>())));
-    let mut file = tokio::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&partial)
-        .await
-        .map_err(|e| ActionError::internal(e.to_string()))?;
-    let result: Result<u64, ActionError> = async {
-        let mut written = 0u64;
-        let mut first = Some((meta, recv));
-        loop {
-            let (meta, mut recv) = match first.take() {
-                Some(stream) => stream,
-                None => {
-                    let remaining = total.saturating_sub(written);
-                    node.storage_read_stream(device, path.clone(), written, Some(remaining)).await?
-                }
-            };
-            if meta.size > SAVE_MAX {
-                return Err(ActionError::invalid("That file is too big to copy this way."));
-            }
-            let remaining = total.saturating_sub(written);
-            if meta.length > remaining {
-                return Err(ActionError::from(nectarlink_core::Error::Protocol(
-                    "phone sent more bytes than length".into(),
-                )));
-            }
-            let mut stream_written = 0u64;
-            while let Some(chunk) = recv
-                .read_chunk(SAVE_READ_CHUNK)
-                .await
-                .map_err(|_| ActionError::from(nectarlink_core::Error::Offline))?
-            {
-                let next = stream_written
-                    .checked_add(chunk.len() as u64)
-                    .ok_or_else(|| ActionError::internal("file size overflow"))?;
-                if next > meta.length {
-                    return Err(ActionError::from(nectarlink_core::Error::Protocol(
-                        "phone sent more bytes than length".into(),
-                    )));
-                }
-                file.write_all(&chunk).await.map_err(|e| ActionError::internal(e.to_string()))?;
-                stream_written = next;
-            }
-            if stream_written != meta.length {
-                return Err(ActionError::from(nectarlink_core::Error::Offline));
-            }
-            written += stream_written;
-            if written == total {
-                file.flush().await.map_err(|e| ActionError::internal(e.to_string()))?;
-                return Ok(total);
-            }
-            if stream_written == 0 {
-                return Err(ActionError::from(nectarlink_core::Error::Offline));
-            }
-        }
-    }
-    .await;
-    drop(file);
-    match result {
-        Ok(size) => {
-            let save_dir = dir.clone();
-            let save_name = name_of(&path).to_owned();
-            let save_partial = partial.clone();
-            let saved = tokio::task::spawn_blocking(move || {
-                nectarlink_core::save_received(&save_dir, &save_name, &save_partial)
-            })
-            .await
-            .map_err(|e| e.to_string())
-            .and_then(|r| r.map_err(|e| e.to_string()));
-            match saved {
-                Ok(target) => Ok(json!({ "saved": target.to_string_lossy(), "size": size })),
-                Err(e) => {
-                    let _ = tokio::fs::remove_file(&partial).await;
-                    Err(ActionError::internal(e))
-                }
-            }
-        }
-        Err(e) => {
-            let _ = tokio::fs::remove_file(&partial).await;
-            Err(e)
-        }
-    }
+    let started = node.storage_save(device, path, dir, SAVE_MAX).await.map_err(|e| match e {
+        nectarlink_core::Error::TooLarge => ActionError::invalid("That file is too big to copy this way."),
+        other => ActionError::from(other),
+    })?;
+    Ok(json!({
+        "transfer_id": started.transfer_id,
+        "name": started.name,
+        "size": started.size,
+    }))
 });
 
 handler!(storage_upload, StorageUploadArgs, |ctx, a| {

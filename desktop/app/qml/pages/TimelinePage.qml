@@ -15,9 +15,15 @@ Item {
 
     visible: active
 
+    Binding {
+        target: TimelineModel
+        property: "pageActive"
+        value: page.active
+    }
+
     Shortcut {
         sequence: "Esc"
-        enabled: page.active && (page.deviceMenuOpen || page.confirmClearAll)
+        enabled: page.active && !ModalStack.top(page.Window.window) && (page.deviceMenuOpen || page.confirmClearAll)
         onActivated: {
             if (page.deviceMenuOpen)
                 page.deviceMenuOpen = false

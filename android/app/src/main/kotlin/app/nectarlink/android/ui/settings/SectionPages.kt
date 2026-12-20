@@ -31,11 +31,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.NectarlinkApplication
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
+import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.bluetooth.BluetoothLink
 import app.nectarlink.android.bluetooth.BluetoothLinkFix
 import app.nectarlink.android.bluetooth.BluetoothLinkStatus
 import app.nectarlink.android.bluetooth.BluetoothLinkStatusLogic
+import app.nectarlink.android.clipboard.ClipboardSaver
 import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.companion.PcCompanion
 import app.nectarlink.android.core.ReconnectPolicy
@@ -43,8 +46,9 @@ import app.nectarlink.android.files.TransferNotifications
 import app.nectarlink.android.mirror.SoftKeyboardHider
 import app.nectarlink.android.notifications.BatteryLimits
 import app.nectarlink.android.photos.RecentPhotos
-import app.nectarlink.android.ui.SCREEN_FRAME_RATES
 import app.nectarlink.android.ui.SCREEN_RESOLUTIONS
+import app.nectarlink.android.ui.rememberScreenFrameRates
+import app.nectarlink.android.ui.remote.GamepadPrefs
 import app.nectarlink.android.ui.remote.PcPenPrefs
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.launchDisclosed
@@ -174,6 +178,19 @@ private fun ClipboardPage(env: SettingsEnv) {
             value = stringResource(if (background) R.string.settings_background_sync_with_elevated else R.string.settings_needs_elevated),
             onClick = env::setUpPower,
         )
+        if (BuildConfig.PLAY && (Elevated.isSetUp() || PhoneClipboard.startupSync(context) != null)) {
+            var startup by remember { mutableStateOf(PhoneClipboard.startupSync(context) == true) }
+            SwitchRow(
+                key = SettingRow.CLIP_STARTUP.key,
+                title = stringResource(R.string.clipboard_startup_title),
+                hint = stringResource(R.string.clipboard_startup_text),
+                checked = startup,
+                onCheckedChange = {
+                    PhoneClipboard.setStartupSync(context, it)
+                    startup = it
+                },
+            )
+        }
         var syncPasswords by remember { mutableStateOf(PhoneClipboard.syncPasswords(context)) }
         SwitchRow(
             key = SettingRow.CLIP_PASSWORDS.key,
@@ -186,6 +203,17 @@ private fun ClipboardPage(env: SettingsEnv) {
             },
         )
         ScreenshotsRow(env)
+        var autoSaveImages by remember { mutableStateOf(ClipboardSaver.autoSaveImages(context)) }
+        SwitchRow(
+            key = SettingRow.CLIP_SAVE_IMAGES.key,
+            title = stringResource(R.string.settings_clipboard_save_images),
+            hint = stringResource(R.string.settings_clipboard_save_images_hint),
+            checked = autoSaveImages,
+            onCheckedChange = {
+                autoSaveImages = it
+                ClipboardSaver.setAutoSaveImages(context, it)
+            },
+        )
         SwitchRow(
             key = SettingRow.CLIP_SUGGEST.key,
             title = stringResource(R.string.settings_clipboard_suggestions),
@@ -210,7 +238,7 @@ private fun ClipboardPage(env: SettingsEnv) {
 private fun SettingsCardScope.ScreenshotsRow(env: SettingsEnv) {
     val context = LocalContext.current
     var enabled by remember { mutableStateOf(PhoneClipboard.screenshotSyncSince(context) != Long.MAX_VALUE) }
-    var hasAccess by remember { mutableStateOf(RecentPhotos.hasImageAccess(context)) }
+    var hasAccess by remember(env.state.photoAccess, env.state.photoPartialAccess) { mutableStateOf(RecentPhotos.hasImageAccess(context)) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         hasAccess = RecentPhotos.hasImageAccess(context)
         env.onAccessChanged()
@@ -303,7 +331,7 @@ private fun FilesPage(env: SettingsEnv) {
             key = SettingRow.RECEIVED_FOLDER.key,
             title = stringResource(R.string.settings_received_folder),
             hint = stringResource(R.string.settings_received_folder_hint),
-            value = remember { receivedFolderName(context) } ?: stringResource(R.string.settings_received_folder_downloads),
+            value = receivedFolderName(context) ?: stringResource(R.string.settings_received_folder_downloads),
             onClick = { env.go(SettingsPage.Sub(SettingsSub.RECEIVED_FOLDER)) },
         )
         DeviceLinks(env, "files.dev", stringResource(R.string.settings_xref_files), pcsOnly = false) { SettingRow.DEV_STORAGE }
@@ -327,11 +355,13 @@ private fun ScreenPage(env: SettingsEnv) {
         SegmentRow(
             key = SettingRow.RESOLUTION.key,
             title = stringResource(R.string.webcam_resolution_label),
+            wrap = true,
             options = SCREEN_RESOLUTIONS.map { value ->
                 value.toString() to stringResource(
                     when (value) {
                         480 -> R.string.pc_mirror_quality_480p
                         1080 -> R.string.pc_mirror_quality_1080p
+                        1440 -> R.string.pc_mirror_quality_1440p
                         else -> R.string.pc_mirror_quality_720p
                     },
                 )
@@ -342,7 +372,8 @@ private fun ScreenPage(env: SettingsEnv) {
         SegmentRow(
             key = SettingRow.FRAME_RATE.key,
             title = stringResource(R.string.pc_mirror_frame_rate),
-            options = SCREEN_FRAME_RATES.map { it.toString() to stringResource(R.string.pc_mirror_fps, it) },
+            wrap = true,
+            options = rememberScreenFrameRates().choices.map { it.toString() to stringResource(R.string.pc_mirror_fps, it) },
             selected = env.screenFrameRate.toString(),
             onSelect = { env.onScreenFrameRate(it.toInt()) },
         )
@@ -353,6 +384,14 @@ private fun ScreenPage(env: SettingsEnv) {
             valueText = stringResource(R.string.settings_touchpad_sensitivity_value, env.touchpadSensitivity),
             range = 0.5f..2.5f,
             onChange = env.onTouchpadSensitivity,
+        )
+        val autoHideGamepad by remember(context) { GamepadPrefs.autoHideControls(context) }.collectAsStateWithLifecycle()
+        SwitchRow(
+            key = SettingRow.GAMEPAD_AUTO_HIDE.key,
+            title = stringResource(R.string.settings_gamepad_auto_hide),
+            hint = stringResource(R.string.settings_gamepad_auto_hide_hint),
+            checked = autoHideGamepad,
+            onCheckedChange = { GamepadPrefs.setAutoHideControls(context, it) },
         )
         // The stylus as the PC's pen (#1247): only on a phone or tablet that has (or had) one.
         if (env.rowContext.stylus) {
@@ -415,6 +454,13 @@ private fun SoundPage(env: SettingsEnv) {
             checked = env.volumeKeysControlPc && env.pcMediaNotification,
             enabled = env.pcMediaNotification,
             onCheckedChange = env.onSetVolumeKeysControlPc,
+        )
+        SwitchRow(
+            key = SettingRow.PAUSE_ON_PC_SOUND_STOP.key,
+            title = stringResource(R.string.settings_pause_media_on_pc_sound_stop),
+            hint = stringResource(R.string.settings_pause_media_on_pc_sound_stop_hint),
+            checked = env.pauseMediaOnPcSoundStop,
+            onCheckedChange = env.onSetPauseMediaOnPcSoundStop,
         )
         // #321: more buffer survives a busy Wi-Fi, less is closer to live.
         SegmentRow(

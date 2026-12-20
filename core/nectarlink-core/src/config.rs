@@ -60,6 +60,10 @@ pub struct NodeConfig {
     /// on one machine also have.
     #[cfg(feature = "test-support")]
     pub pin_first_path: bool,
+    /// Tests only (the `test-support` feature): bind LocalSend to port `0` so
+    /// the OS picks a free port atomically rather than mapping `0` to `53317`.
+    #[cfg(feature = "test-support")]
+    pub localsend_ephemeral_port: bool,
 }
 
 /// The congestion controller for connections.
@@ -150,7 +154,7 @@ impl NodeConfig {
             port: 0,
             key_protector: None,
             downloads_dir: None,
-            capabilities: vec![nectarlink_protocol::messages::continuity_camera::RECEIVE.into()],
+            capabilities: vec![nectarlink_protocol::capabilities::CAMERA_CONTINUITY.into()],
             localsend_port,
             usb_port: None,
             private_clip_lifetime: std::time::Duration::from_secs(60),
@@ -158,6 +162,8 @@ impl NodeConfig {
             transport: TransportTuning::from_env(),
             #[cfg(feature = "test-support")]
             pin_first_path: false,
+            #[cfg(feature = "test-support")]
+            localsend_ephemeral_port: false,
         }
     }
 }
@@ -256,6 +262,11 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device has no clipboard".into())
     }
 
+    /// Put an image on the active clipboard without adding it to history.
+    fn set_clipboard_image_no_history(&self, mime: &str, bytes: &[u8]) -> Result<(), String> {
+        self.set_clipboard_image(mime, bytes)
+    }
+
     /// Requests a fresh biometric prompt for an already locked, signed-in
     /// session. `Err` says which check failed, for the phone to show.
     fn unlock_from_phone(&self, _phone: crate::DeviceId) -> Result<(), crate::unlock::FromPhoneRefusal> {
@@ -331,6 +342,14 @@ pub trait Platform: Send + Sync + 'static {
     /// it named `….jpg`, where this phone can make one. Empty: as it is.
     fn open_photo(&self, _id: &str, _shows: &[String]) -> Result<crate::OutgoingFile, String> {
         Err("this device doesn't share photos".into())
+    }
+
+    /// Open a platform content reference (such as an Android `content://` URI
+    /// with a persisted read permission) as a seekable file so queued transfers
+    /// can read it at send time without copying it into `queue_staging` first.
+    /// `Err` (a reason for logs) when the reference is gone or can't be read.
+    fn open_uri(&self, _uri: &str) -> Result<std::fs::File, String> {
+        Err("this device doesn't open content URIs".into())
     }
 
     /// Where a phone's screen (`session` 0, with its sound) or app window
@@ -625,8 +644,14 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device has no messages".into())
     }
 
+    /// Before replaying an active cellular call, report its end if the phone
+    /// is idle. Return false if the state can't be checked.
+    fn end_call_if_idle(&self, _id: &str) -> bool {
+        false
+    }
+
     /// Answer, decline or silence this phone's call `id` (a PC asked; the
-    /// core checked it's the call in progress). `Err` holds a reason for logs.
+    /// core checked it's the call in progress).
     fn call_command(&self, _id: &str, _command: crate::CallCommand) -> Result<(), String> {
         Err("this device doesn't take calls".into())
     }

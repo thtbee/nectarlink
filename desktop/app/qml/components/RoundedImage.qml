@@ -25,6 +25,7 @@ Item {
 
     Image {
         id: image
+        autoTransform: true
         anchors.fill: parent
         asynchronous: true
         mipmap: true

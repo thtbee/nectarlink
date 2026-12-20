@@ -108,8 +108,9 @@ PC, as a notification. Sent only to a phone offering `proximity.ask`.
 
 The phone keeps one verdict per PC it judges.
 
-- **USB** counts as near. A **relay** path counts as away at once, and
-  clears the readings and the override. **Network** level: near on a local
+- **USB** counts as near. A **relay** path (or no path picked) that lasts
+  10 seconds counts as away, and clears the readings and the override.
+  Shorter, as in a Wi-Fi roam, the verdict stays what it was. **Network** level: near on a local
   path.
 - **Bluetooth** levels use the median of the readings of the last 15
   seconds (at most 5).

@@ -13,9 +13,15 @@ package app.nectarlink.android.mirror
 class SilenceGate(private val tailPackets: Int = TAIL_PACKETS) {
     private var tail = 0
 
+    /** Whether the last packet handed to [shouldSend] itself had sound (not just the quiet tail). */
+    var lastPacketAudible: Boolean = false
+        private set
+
     /** Whether to send [packet] (16-bit little-endian samples). */
     fun shouldSend(packet: ByteArray, length: Int = packet.size): Boolean {
-        if (hasSound(packet, length)) {
+        val audible = hasSound(packet, length)
+        lastPacketAudible = audible
+        if (audible) {
             tail = tailPackets
             return true
         }

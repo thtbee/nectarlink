@@ -82,7 +82,7 @@ Item {
             Txt {
                 id: titleText
                 anchors.left: parent.left
-                width: Math.min(implicitWidth, parent.width - (newPill.visible ? newPill.width + 8 : 0))
+                width: Math.max(0, Math.min(implicitWidth, parent.width - (newPill.visible ? newPill.width + 8 : 0)))
                 text: row.title
                 opacity: row.dimmed ? 0.62 : 1
                 role: "title"

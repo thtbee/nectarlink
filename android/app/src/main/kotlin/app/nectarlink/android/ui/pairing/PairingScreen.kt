@@ -132,7 +132,15 @@ fun PairingScreen(
     var nearby by rememberSaveable { mutableStateOf(false) }
     var showing by rememberSaveable { mutableStateOf(false) }
     var showCodeLink by remember { mutableStateOf<String?>(null) }
-    val pairing = state.pairing
+    val live = state.pairing
+    // Leaving after a pairing or a cancel resets the pairing to idle, and idle
+    // shows the scanner, which asks for the camera the moment it appears: a
+    // camera prompt out of nowhere just after pairing by link. While the screen
+    // goes away it keeps showing what it showed last.
+    var leaving by remember { mutableStateOf(false) }
+    var lastActive by remember { mutableStateOf<PairingState?>(null) }
+    LaunchedEffect(live) { if (live !is PairingState.Idle) lastActive = live }
+    val pairing = if (leaving) lastActive ?: live else live
     val reducedMotion = LocalReducedMotion.current
     // While the screen shows, not while it's composed: left open behind the
     // home screen or with the screen off, it kept the Wi-Fi multicast lock
@@ -150,9 +158,10 @@ fun PairingScreen(
         }
     }
 
-    LaunchedEffect(pairing) {
-        if (pairing is PairingState.Paired) {
+    LaunchedEffect(live) {
+        if (live is PairingState.Paired) {
             delay(1_400)
+            leaving = true
             actions.reset()
             onDone()
         }
@@ -164,6 +173,8 @@ fun PairingScreen(
         nearby = false
     }
     val cancel: () -> Unit = {
+        // From idle the scanner is already up; nothing to hold.
+        leaving = live !is PairingState.Idle
         actions.reset()
         onDone()
     }

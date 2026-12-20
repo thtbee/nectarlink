@@ -94,6 +94,7 @@ Var AppDir
 Var PreviousDir
 ; 1 when only administrators can change $INSTDIR and the folders above it.
 Var AdminOnly
+Var CustomFolder
 
 !macro Progress line
   ${If} $ProgressFile != ""
@@ -102,6 +103,32 @@ Var AdminOnly
     FileWrite $9 "${line}$\r$\n"
     FileClose $9
   ${EndIf}
+!macroend
+
+!define INSTALL_FOLDER_ERROR "Setup couldn't make that folder safe for NectarLink. Choose another folder."
+!define UNINSTALL_FOLDER_ERROR "Couldn't uninstall NectarLink. Check the installation folder and its permissions."
+
+; Makes $INSTDIR the full path Windows itself opens (GetFullPathNameW), so
+; the Program Files check sees the folder that's really used, with no "."
+; or ".." in it. A path that's too long, or still holds a ".." folder (a
+; \\?\ path keeps them), is refused.
+!macro FullInstallPath reason
+  ; Through registers: a path can end in a backslash, right before a quote.
+  StrCpy $3 $INSTDIR
+  System::Call 'kernel32::GetFullPathNameW(w r3, i ${NSIS_MAX_STRLEN}, w .r0, p 0) i .r1'
+  StrCpy $2 1
+  ${If} $1 > 0
+  ${AndIf} $1 < ${NSIS_MAX_STRLEN}
+    StrCpy $3 "$0\"
+    StrCpy $4 "\..\"
+    System::Call 'shlwapi::StrStrW(w r3, w r4) p .r2'
+  ${EndIf}
+  ${If} $2 != 0
+    !insertmacro Progress "error ${reason}"
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
+  StrCpy $INSTDIR $0
 !macroend
 
 !macro ArchCheck
@@ -140,6 +167,7 @@ Function .onInit
         StrCpy $INSTDIR $0
       ${EndIf}
     ${EndIf}
+    !insertmacro FullInstallPath "${INSTALL_FOLDER_ERROR}"
     ; Installing needs administrator rights: ask, and let the elevated copy
     ; do it. (The app's own updater runs as SYSTEM and has them already.)
     ; NSIS takes /D off the command line, so it's passed on again.
@@ -160,6 +188,14 @@ FunctionEnd
 Function un.onInit
   SetRegView 64
   SetShellVarContext all
+  ${un.GetParameters} $R0
+  ClearErrors
+  ${un.GetOptions} $R0 "/PROGRESS=" $ProgressFile
+  ${If} ${Errors}
+    StrCpy $ProgressFile ""
+  ${EndIf}
+  ; _?= sets $INSTDIR as it's given.
+  !insertmacro FullInstallPath "${UNINSTALL_FOLDER_ERROR}"
   StrCpy $AdminOnly 0
   StrLen $0 "$PROGRAMFILES64\"
   StrCpy $1 "$INSTDIR" $0
@@ -169,6 +205,7 @@ Function un.onInit
   ${OrIf} $2 == "$PROGRAMFILES\"
     StrCpy $AdminOnly 1
   ${Else}
+    StrCpy $CustomFolder 1
     ReadRegStr $PreviousDir HKLM "Software\${APP}" "InstallDir"
     ${If} $INSTDIR == $PreviousDir
     ${AndIf} ${FileExists} "$INSTDIR\${EXE}"
@@ -177,12 +214,6 @@ Function un.onInit
         StrCpy $AdminOnly 0
       ${EndIf}
     ${EndIf}
-  ${EndIf}
-  ${un.GetParameters} $R0
-  ClearErrors
-  ${un.GetOptions} $R0 "/PROGRESS=" $ProgressFile
-  ${If} ${Errors}
-    StrCpy $ProgressFile ""
   ${EndIf}
 FunctionEnd
 
@@ -196,6 +227,12 @@ FunctionEnd
   ${AndIf} ${FileExists} "$INSTDIR\${EXE}"
     ExecWait '"$INSTDIR\${EXE}" --quit'
   ${EndIf}
+  !insertmacro WaitForApp
+!macroend
+
+; Waits for every copy of the app to close, by image name, and ends any
+; still open after five seconds.
+!macro WaitForApp
   StrCpy $R0 0
   ${Do}
     nsExec::Exec '"$SYSDIR\cmd.exe" /d /s /c ""$SYSDIR\tasklist.exe" /FI "IMAGENAME eq ${EXE}" /NH | "$SYSDIR\find.exe" /I "${EXE}""'
@@ -251,6 +288,7 @@ FunctionEnd
 !macro MoveAsideCameraFiles
   ; Moved aside earlier and no longer loaded.
   Delete "$INSTDIR\*.dll.*.old"
+  !insertmacro MoveAsideInUse "nectarlink-agent.exe"
   !insertmacro MoveAsideInUse "nectarlink_vcam.dll"
   ; LogonUI keeps the unlock credential provider loaded once it has used it.
   !insertmacro MoveAsideInUse "nectarlink_credprov.dll"
@@ -349,6 +387,105 @@ Function OpenApp
   Exec '"$WINDIR\explorer.exe" "$INSTDIR\${EXE}"'
 FunctionEnd
 
+; Validate the whole existing tree before running the app or changing files.
+; Don't reset a populated folder to the parent's inherited permissions.
+; check-folder.ps1 into $0: 0 when the folder passes, 3 when only entries
+; it inherits from the folder above stop it (an older setup left it open).
+!macro RunFolderCheck mode
+  InitPluginsDir
+  File /oname=$PLUGINSDIR\check-folder.ps1 "check-folder.ps1"
+  System::Call 'kernel32::SetEnvironmentVariableW(w "NECTARLINK_INSTDIR", w "$INSTDIR") i .r0'
+  ${If} $0 != 0
+    nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\check-folder.ps1" -AdminOnly $AdminOnly ${mode}'
+    Pop $0
+  ${Else}
+    StrCpy $0 1
+  ${EndIf}
+!macroend
+
+!macro CheckCustomFolder mode reason
+  !insertmacro RunFolderCheck "${mode}"
+  !if "${mode}" == "-Existing"
+    ${If} $0 == 0
+      nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX *S-1-15-2-1:(OI)(CI)RX'
+      Pop $0
+    ${ElseIf} $0 == 3
+      ; Others may have changed what's in it, so nothing in it runs: the app
+      ; is stopped by name and the folder locked like LockFolder does. Setup
+      ; then deletes everything in it and installs a fresh copy; the
+      ; uninstaller removes it as it always does. Only ever a folder of our
+      ; own (a silent install can be pointed anywhere with /D): anywhere
+      ; else nothing is changed or deleted.
+      ${GetFileName} "$INSTDIR" $0
+      ${If} $0 == "${APP}"
+        nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM ${EXE}'
+        !insertmacro WaitForApp
+        nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /setowner *S-1-5-32-544'
+        Pop $0
+      ${Else}
+        StrCpy $0 1
+      ${EndIf}
+      ${If} $0 == 0
+        nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX *S-1-15-2-1:(OI)(CI)RX'
+        Pop $0
+      ${EndIf}
+      ; Locked: nobody else can add anything now. Then everything in it.
+      ${If} $0 == 0
+        nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /setowner *S-1-5-32-544 /T'
+        Pop $0
+      ${EndIf}
+      ${If} $0 == 0
+        nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR\*" /L /reset /T'
+        Pop $0
+      ${EndIf}
+      ; Nothing linked or left open was added before the lock.
+      ${If} $0 == 0
+        !insertmacro RunFolderCheck "-Existing"
+      ${EndIf}
+      !ifdef __UNINSTALL__
+      ; Nothing in it runs as administrator (--quit, --uninstall), and the
+      ; uninstaller's own removal deletes it, finishing what's in use at
+      ; the next restart.
+      StrCpy $AdminOnly 0
+      !else
+      ${If} $0 == 0
+        !insertmacro MoveAsideCameraFiles
+        FindFirst $R3 $R4 "$INSTDIR\*.*"
+        ${DoWhile} $R4 != ""
+          ${If} $R4 != "."
+          ${AndIf} $R4 != ".."
+            ${If} ${FileExists} "$INSTDIR\$R4\*.*"
+              RMDir /r "$INSTDIR\$R4"
+            ${Else}
+              Delete "$INSTDIR\$R4"
+            ${EndIf}
+          ${EndIf}
+          FindNext $R3 $R4
+        ${Loop}
+        FindClose $R3
+        ; Only DLLs moved aside until the next restart may stay.
+        FindFirst $R3 $R4 "$INSTDIR\*.*"
+        ${DoWhile} $R4 != ""
+          StrCpy $R5 $R4 "" -4
+          ${If} $R4 != "."
+          ${AndIf} $R4 != ".."
+          ${AndIf} $R5 != ".old"
+            StrCpy $0 1
+          ${EndIf}
+          FindNext $R3 $R4
+        ${Loop}
+        FindClose $R3
+      ${EndIf}
+      !endif
+    ${EndIf}
+  !endif
+  ${If} $0 != 0
+    !insertmacro Progress "error ${reason}"
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
+!macroend
+
 Section "Install"
   ${If} $Interactive == 1
     InitPluginsDir
@@ -370,6 +507,7 @@ Section "Install"
     ${OrIf} $2 == "$PROGRAMFILES\"
       StrCpy $AdminOnly 1
     ${Else}
+      StrCpy $CustomFolder 1
       ${GetParameters} $R0
       ClearErrors
       ${GetOptions} $R0 "/ADMINONLY=" $R1
@@ -384,13 +522,15 @@ Section "Install"
         StrCpy $AdminOnly 0
       ${EndIf}
       ${If} $INSTDIR != $PreviousDir
+        !insertmacro CheckCustomFolder "" "${INSTALL_FOLDER_ERROR}"
         Call CreateLockedInstallDir
         ${If} ${Errors}
-          !insertmacro Progress "error Setup couldn't make that folder safe for NectarLink. Choose another folder."
+          !insertmacro Progress "error ${INSTALL_FOLDER_ERROR}"
           SetErrorLevel 2
           Quit
         ${EndIf}
       ${EndIf}
+      !insertmacro CheckCustomFolder "-Existing" "${INSTALL_FOLDER_ERROR}"
     ${EndIf}
     !insertmacro Progress "step closing"
     !insertmacro QuitRunningApp
@@ -419,6 +559,16 @@ Section "Install"
   ${EndIf}
 
   WriteUninstaller "$INSTDIR\uninstall.exe"
+  ${If} $CustomFolder == 1
+    ; Include newly extracted directories and the uninstaller itself.
+    nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /setowner *S-1-5-32-544 /T'
+    Pop $0
+    ${If} $0 != 0
+      !insertmacro Progress "error ${INSTALL_FOLDER_ERROR}"
+      SetErrorLevel 2
+      Quit
+    ${EndIf}
+  ${EndIf}
 
   ; Phones reach this PC over UDP (QUIC) and find it with mDNS. An older
   ; setup's rule (Nectarlink) stays until uninstall: removing it by name could
@@ -522,6 +672,18 @@ Section "Install"
   Delete "$INSTDIR\sparse-package.log"
   System::Call 'kernel32::SetEnvironmentVariableW(w "NECTARLINK_INSTDIR", w "$INSTDIR")'
   nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "if (-not [Security.Principal.WindowsIdentity]::GetCurrent().IsSystem) { try { Add-AppxPackage -Register \"$$env:NECTARLINK_INSTDIR\AppxManifest.xml\" -ExternalLocation $$env:NECTARLINK_INSTDIR -ErrorAction Stop } catch { $$_ | Out-File -Encoding utf8 -LiteralPath \"$$env:NECTARLINK_INSTDIR\sparse-package.log\" } }"'
+  ; Registering adds the package's read access and turns the folder's
+  ; inheritance back on, which outside Program Files can let in what the
+  ; folder above allows. Keep what it added, inherit nothing.
+  ${If} $CustomFolder == 1
+    nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /inheritance:r'
+    Pop $0
+    ${If} $0 != 0
+      !insertmacro Progress "error ${INSTALL_FOLDER_ERROR}"
+      SetErrorLevel 2
+      Quit
+    ${EndIf}
+  ${EndIf}
 
   WriteRegStr HKLM "Software\${APP}" "InstallDir" "$INSTDIR"
   WriteRegDWORD HKLM "Software\${APP}" "AdminOnlyFolder" $AdminOnly
@@ -578,6 +740,14 @@ Section "Install"
 SectionEnd
 
 Section "Uninstall"
+  ${If} $CustomFolder == 1
+    ${If} $INSTDIR != $PreviousDir
+      !insertmacro Progress "error Couldn't uninstall NectarLink. This isn't the registered installation folder."
+      SetErrorLevel 2
+      Quit
+    ${EndIf}
+    !insertmacro CheckCustomFolder "-Existing" "${UNINSTALL_FOLDER_ERROR}"
+  ${EndIf}
   !insertmacro Progress "step closing"
   !insertmacro QuitRunningApp
   ; Final removal only, never an upgrade.
@@ -630,7 +800,7 @@ Section "Uninstall"
     RMDir /r /REBOOTOK "$INSTDIR"
   ${Else}
     Delete "$INSTDIR\${EXE}"
-    Delete "$INSTDIR\nectarlink-agent.exe"
+    !insertmacro MoveAsideInUse "nectarlink-agent.exe"
     !insertmacro MoveAsideInUse "nectarlink_vcam.dll"
     !insertmacro MoveAsideInUse "nectarlink_credprov.dll"
     !insertmacro MoveAsideInUse "nectarlink_shellmenu.dll"

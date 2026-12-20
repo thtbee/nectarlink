@@ -8,6 +8,12 @@ QtObject {
     function addAgent(label, name, kind, preset) { return "" }
     function clearActivity() {}
     property string clients: "[]"
+    property string confirmation: ""
+    property var answers: []
+    function answer(id, decision) {
+        answers = answers.concat([[id, decision]])
+        confirmation = ""
+    }
     function prompt(label) { return "" }
     function remove(id) {}
     function setAccess(id, scope, level) {}

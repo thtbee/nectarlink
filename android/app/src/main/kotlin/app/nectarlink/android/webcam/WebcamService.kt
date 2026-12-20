@@ -169,6 +169,7 @@ class WebcamService : LifecycleService() {
             Log.w(TAG, "can't enter camera foreground service", e)
         }.isSuccess
         if (!startedFg) {
+            ForegroundServiceStart.showRetry(this)
             stopStreaming()
             return
         }
@@ -246,24 +247,19 @@ class WebcamService : LifecycleService() {
                     preferredCodec = preferredCodec,
                     initialZoomRatio = initialZoom,
                     onStateChanged = { live ->
+                        var applied = false
                         _session.update { s ->
-                            s.copy(
-                                active = true,
-                                connecting = false,
-                                width = live.width,
-                                height = live.height,
-                                fps = live.fps,
-                                camera = live.camera,
-                                zoomRatio = live.zoomRatio,
-                                minZoomRatio = live.minZoomRatio,
-                                maxZoomRatio = live.maxZoomRatio,
-                                hasFlash = live.hasFlash,
-                                torchOn = live.torchOn,
-                                supports4k = live.supports4k,
-                                capabilitiesKnown = true,
+                            val next = applyLiveStateIfCurrent(
+                                activeSeq = sessionSeq,
+                                callbackSeq = seq,
+                                isCurrentService = current === this@WebcamService,
+                                session = s,
+                                live = live,
                             )
+                            applied = next != null
+                            next ?: s
                         }
-                        updateNotification()
+                        if (applied) updateNotification()
                     },
                     onEnded = {
                         if (current === this@WebcamService && sessionSeq == seq) {
@@ -377,6 +373,31 @@ class WebcamService : LifecycleService() {
 
         private const val ACTION_START = "app.nectarlink.android.webcam.START"
         private const val ACTION_STOP = "app.nectarlink.android.webcam.STOP"
+
+        internal fun applyLiveStateIfCurrent(
+            activeSeq: Int,
+            callbackSeq: Int,
+            isCurrentService: Boolean,
+            session: WebcamSession,
+            live: CameraLiveState,
+        ): WebcamSession? {
+            if (!isCurrentService || activeSeq != callbackSeq) return null
+            return session.copy(
+                active = true,
+                connecting = false,
+                width = live.width,
+                height = live.height,
+                fps = live.fps,
+                camera = live.camera,
+                zoomRatio = live.zoomRatio,
+                minZoomRatio = live.minZoomRatio,
+                maxZoomRatio = live.maxZoomRatio,
+                hasFlash = live.hasFlash,
+                torchOn = live.torchOn,
+                supports4k = live.supports4k,
+                capabilitiesKnown = true,
+            )
+        }
         private const val EXTRA_PC = "pc"
         private const val EXTRA_HEIGHT = "height"
         private const val EXTRA_FPS = "fps"
@@ -409,8 +430,9 @@ class WebcamService : LifecycleService() {
                 .putExtra(EXTRA_HEIGHT, height)
                 .putExtra(EXTRA_FPS, fps)
                 .putExtra(EXTRA_CAMERA, camera)
-            return ForegroundServiceStart.start(context, intent).onFailure {
+            return ForegroundServiceStart.capture(context, intent).onFailure {
                 Log.w(TAG, "can't start webcam service", it)
+                if (context is android.app.Activity) ForegroundServiceStart.showRetry(context)
             }.isSuccess
         }
 

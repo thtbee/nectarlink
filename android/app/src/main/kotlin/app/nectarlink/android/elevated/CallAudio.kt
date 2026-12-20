@@ -2,12 +2,18 @@
 package app.nectarlink.android.elevated
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.AudioTrack
+import android.os.Build
 import java.io.IOException
 import java.net.Socket
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 
 /**
@@ -31,6 +37,12 @@ import kotlin.concurrent.thread
  * is redirected, while the call goes on (#1290, #1343). It ends when nothing
  * is left to hear with or the connection closes: the app, which asks Telecom
  * with its own permission, closes it when the call ends.
+ *
+ * What happens to the call's sound also goes to the app on the helper's
+ * control connection ([SAYS], and [ENDED] with the reason when the helper
+ * ends it by itself), which logs it at info: the helper's stderr doesn't
+ * reach the phone's log when a PC started it over USB, and phones that hide
+ * debug lines drop it otherwise (#1428, #1429).
  */
 internal object CallAudio {
     const val RATE = 16_000
@@ -65,20 +77,40 @@ internal object CallAudio {
     /** Chunks of exact silence (3 s) a fallback source may bring before it counts as unfed. */
     const val MAX_SILENT_CHUNKS = 150
 
+    /** Starts a line to the app about a call's sound, for its log. */
+    const val SAYS = "CS\t"
+
+    /** Starts the line telling the app why the helper ended the call's sound by itself. */
+    const val ENDED = "CE\t"
+
+    /** The longest text of a line to the app about a call's sound. */
+    const val MAX_LINE_CHARS = 600
+
+    // AudioRecord's and AudioTrack's errors.
+    private const val ERROR = -1
+    private const val ERROR_BAD_VALUE = -2
+    private const val ERROR_INVALID_OPERATION = -3
+    private const val ERROR_DEAD_OBJECT = -6
+
     /**
      * Ways to hear the other party, in the order they're tried: what Android
      * offers call companions (redirected `VOICE_DOWNLINK`), then the plain
      * `VOICE_DOWNLINK` source, then `VOICE_CALL` (both sides of the call,
-     * where a phone gives nothing else).
+     * where a phone gives nothing else), then `VOICE_DOWNLINK` and `VOICE_CALL`
+     * pinned to the `TYPE_TELEPHONY` input (`AUDIO_DEVICE_IN_TELEPHONY_RX`) via
+     * `setPreferredDevice` with the shell's context.
      */
-    enum class Downlink { REDIRECTED, DOWNLINK, CALL }
+    enum class Downlink { REDIRECTED, DOWNLINK, CALL, DOWNLINK_TELEPHONY, CALL_TELEPHONY }
 
     /**
      * Ways to play into the call, in order: `USAGE_CALL_ASSISTANT` in call
-     * redirection mode, then the same usage without it, which Android's audio
-     * policy routes to the call's uplink too.
+     * redirection mode, then the same usage without it, then the same usage
+     * pinned to the `TYPE_TELEPHONY` output (`AUDIO_DEVICE_OUT_TELEPHONY_TX`)
+     * via `setPreferredDevice`, then `USAGE_MEDIA` pinned to `TYPE_TELEPHONY`
+     * (which triggers Android's `AUDIO_OUTPUT_FLAG_INCALL_MUSIC` path on the
+     * `incall_music_uplink` mix port, #1492).
      */
-    enum class Uplink { REDIRECTED, ASSISTANT }
+    enum class Uplink { REDIRECTED, ASSISTANT, ASSISTANT_TELEPHONY, INCALL_MUSIC }
 
     /** What the helper does with what a read of the call's sound returned. */
     enum class Read {
@@ -126,6 +158,68 @@ internal object CallAudio {
         way != Downlink.REDIRECTED && !heard && silentChunks >= MAX_SILENT_CHUNKS
 
     /**
+     * Whether a downlink way that stopped mid-call should be tried once more
+     * before moving on: a stream that died or went idle may recover when
+     * rebuilt, whereas a fallback that returned only exact silence since
+     * opening moves straight to the next way.
+     */
+    fun retryAfterStop(unfed: Boolean): Boolean = !unfed
+
+    /**
+     * Buffer size in bytes for a call track or recorder: at least 4 chunks
+     * (80 ms), or [minBytes] when the hardware requires a larger minimum.
+     */
+    fun bufferBytes(minBytes: Int): Int = maxOf(minBytes, CHUNK_BYTES * 4)
+
+    /**
+     * Why the helper ended the call's sound by itself: keeps the first cause
+     * across the downlink and uplink threads and reports it to the app once,
+     * before the socket shuts down or closes.
+     */
+    internal class EndReason {
+        private val cause = AtomicReference<String?>()
+        private val reported = AtomicBoolean(false)
+
+        fun record(why: String) {
+            cause.compareAndSet(null, why)
+        }
+
+        fun reportOnce(deliver: (String) -> Unit) {
+            val why = cause.get() ?: return
+            if (reported.compareAndSet(false, true)) deliver(why)
+        }
+    }
+
+    /** [code], an error `AudioRecord.read` or `AudioTrack.write` returned, with its name where it has one. */
+    fun audioError(code: Int): String {
+        val name = when (code) {
+            ERROR -> "ERROR"
+            ERROR_BAD_VALUE -> "BAD_VALUE"
+            ERROR_INVALID_OPERATION -> "INVALID_OPERATION"
+            ERROR_DEAD_OBJECT -> "DEAD_OBJECT"
+            else -> null
+        }
+        return if (name == null) "$code" else "$code $name"
+    }
+
+    /**
+     * Why a source counts as stopped after a read that returned [n]: it
+     * brought only silence ([unfed]), an error, or nothing for too long.
+     */
+    fun stopped(n: Int, unfed: Boolean): String = when {
+        unfed -> "only silence for 3 s"
+        n < 0 -> "read error ${audioError(n)}"
+        else -> "nothing for 2 s"
+    }
+
+    /**
+     * [text] as one line to the app after [prefix] ([SAYS] or [ENDED]): cut to
+     * [MAX_LINE_CHARS], with no line break or tab left to split it.
+     */
+    fun appLine(prefix: String, text: String): String =
+        prefix + text.take(MAX_LINE_CHARS).map { if (it.isISOControl()) ' ' else it }.joinToString("")
+
+    /**
      * Picks the way to try after one fails (#1183). In the middle of a call
      * (`retry`), the same way once more first (a stream that died with the
      * audio server works again when rebuilt), then each later way in [order];
@@ -144,9 +238,9 @@ internal object CallAudio {
             return order.drop(at + 1).firstOrNull { (failures[it] ?: 0) < 2 }
         }
 
-        /** Keeps why [way] failed, for the log and the refusal. */
+        /** Keeps why [way] failed, after why it failed before, for the log and the refusal. */
         @Synchronized fun failed(way: T, reason: String) {
-            why[way] = reason
+            why[way] = why[way]?.let { "$it, then $reason" } ?: reason
         }
 
         /** Why each way failed, as one line. */
@@ -156,31 +250,48 @@ internal object CallAudio {
     fun serve(client: Socket) {
         val out = client.getOutputStream()
         var record: AudioRecord? = null
-        val speaking = Speaking()
+        val speaking = Speaking<AudioTrack>(::release)
+        // Why the helper ended the call's sound by itself, the first cause only: the app
+        // passes it on to the PC, so a report says which way failed and how (#1429).
+        val ending = EndReason()
         try {
             val audio = audioService()
             val mode = { audio.javaClass.getMethod("getMode").invoke(audio) as Int }
             val telecom = telecomService()
             val first = mode()
-            if (!callStarted(first)) return refuse(out, "no call in progress")
-            if (!interceptable(audio)) return refuse(out, "this phone doesn't let apps reach a call's sound")
+            val canIntercept = interceptable(audio)
+            val outputs = deviceTypes(outputDevices(), AudioDeviceInfo::getType)
+            val inputs = deviceTypes(inputDevices(), AudioDeviceInfo::getType)
+            say("call sound: start mode=$first interceptable=$canIntercept outputs=[$outputs] inputs=[$inputs]")
+            if (!callStarted(first)) return refuse(out, "no call in progress (audio mode $first)")
+            if (!canIntercept) {
+                return refuse(out, "this phone doesn't let apps reach a call's sound (mode $first, outputs=[$outputs], inputs=[$inputs])")
+            }
 
             val uplinks = Fallback(Uplink.entries)
-            val (track, playingKind) = openFirst(Uplink.entries.first(), uplinks, ::uplinkTrack)
+            val (track, playingKind) = openFirst("uplink", Uplink.entries.first(), uplinks, ::uplinkTrack)
                 ?: return refuse(out, "can't play into the call: ${uplinks.reasons()}")
             speaking.swap(track, playingKind)
             val downlinks = Fallback(Downlink.entries)
-            val (opened, openedKind) = openFirst(Downlink.entries.first(), downlinks, ::downlinkRecord)
+            val (opened, openedKind) = openFirst("downlink", Downlink.entries.first(), downlinks, ::downlinkRecord)
                 ?: return refuse(out, "can't hear the call: ${downlinks.reasons()}")
             record = opened
             var hearing: AudioRecord = opened
             var hearingKind = openedKind
-            System.err.println("call sound: hearing via $hearingKind, playing via $playingKind")
+            say(
+                "call sound: hearing via $hearingKind (routed=${routedType(hearing)}), " +
+                    "playing via $playingKind (routed=${routedType(track)})",
+            )
             out.write("OK\n".toByteArray())
             out.flush()
 
             thread(isDaemon = true, name = "call-uplink") {
-                speak(client, speaking, uplinks)
+                // Report before the output shuts, so the app already has the reason when
+                // it sees EOF even if releasing the audio streams takes a moment.
+                speak(client, speaking, uplinks)?.let {
+                    ending.record(it)
+                    reportEnded(ending)
+                }
                 // The PC stopped, or nothing plays into the call any more: the
                 // downlink below ends with the connection.
                 runCatching { client.shutdownOutput() }
@@ -192,7 +303,7 @@ internal object CallAudio {
             val modeNow = {
                 val now = mode()
                 if (now != last) {
-                    System.err.println("call sound: audio mode $last -> $now")
+                    say("call sound: audio mode $last -> $now")
                     last = now
                 }
                 now
@@ -204,21 +315,24 @@ internal object CallAudio {
             var idle = 0
             var silent = 0
             var heard = false
+            var sentChunks = 0L
             var checkedAt = System.nanoTime()
             while (true) {
                 val n = hearing.read(chunk, 0, chunk.size)
                 var outcome = afterRead(n, idle)
+                var silence = false
                 if (outcome == Read.SEND && !heard) {
                     heard = (0 until n).any { chunk[it] != 0.toByte() }
                     if (!heard) silent++
                     if (unfed(hearingKind, silent, heard)) {
-                        System.err.println("call sound: $hearingKind brings only silence")
+                        silence = true
                         outcome = Read.SWITCH
                     }
                 }
                 when (outcome) {
                     Read.SEND -> {
                         idle = 0
+                        sentChunks++
                         out.write(chunk, 0, n)
                         out.flush()
                     }
@@ -227,15 +341,22 @@ internal object CallAudio {
                         Thread.sleep(IDLE_WAIT_MS)
                     }
                     Read.SWITCH -> {
-                        System.err.println("call sound: hearing via $hearingKind stopped (read $n; ${seen()})")
+                        val why = stopped(n, silence)
+                        val routed = routedType(hearing)
+                        downlinks.failed(hearingKind, why)
+                        say("call sound: hearing via $hearingKind stopped: $why (chunks=$sentChunks heard=$heard routed=$routed; ${seen()})")
                         release(hearing)
                         record = null
                         // A source stopping isn't the call ending: the next way is tried, and
                         // when the call did end, the app closes the connection meanwhile.
-                        val next = downlinks.next(hearingKind, retry = true)
-                        val reopened = if (ends(outcome, next)) null else next?.let { openFirst(it, downlinks, ::downlinkRecord) }
+                        val next = downlinks.next(hearingKind, retry = retryAfterStop(silence))
+                        val reopened = if (ends(outcome, next)) {
+                            null
+                        } else {
+                            next?.let { openFirst("downlink", it, downlinks, ::downlinkRecord) }
+                        }
                         if (reopened == null) {
-                            System.err.println("call sound: nothing left to hear with: ${downlinks.reasons()}")
+                            ending.record("nothing left to hear the call with: ${downlinks.reasons()}")
                             break
                         }
                         hearing = reopened.first
@@ -244,8 +365,9 @@ internal object CallAudio {
                         idle = 0
                         silent = 0
                         heard = false
+                        sentChunks = 0
                         checkedAt = System.nanoTime()
-                        System.err.println("call sound: hearing via $hearingKind now")
+                        say("call sound: hearing via $hearingKind (routed=${routedType(hearing)}) now")
                         continue
                     }
                 }
@@ -254,54 +376,85 @@ internal object CallAudio {
                 checkedAt = now
                 modeNow()
             }
-            System.err.println("call sound ended: audio mode $last")
+            say("call sound ended: audio mode $last")
         } catch (_: IOException) {
-            // The app closed the connection.
+            // The app closed the connection, or the uplink gave up and shut it ([ending]).
         } catch (e: Exception) {
-            System.err.println("call sound failed: $e")
+            ending.record("failed: $e")
         } finally {
+            // Before releasing streams and closing the socket, so the app has the reason
+            // before it sees EOF even if AudioFlinger stalls during stop/release.
+            reportEnded(ending)
             record?.let { release(it) }
             speaking.close()
             runCatching { client.close() }
         }
     }
 
+    private fun reportEnded(ending: EndReason) {
+        ending.reportOnce {
+            System.err.println("call sound: the helper ends it: $it")
+            InputServer.tellApp(appLine(ENDED, it))
+        }
+    }
+
+    /**
+     * Says [line] in the helper's log and to the app, which logs it at info
+     * whichever way the helper was started.
+     */
+    private fun say(line: String) {
+        System.err.println(line)
+        InputServer.tellApp(appLine(SAYS, line))
+    }
+
     /**
      * Plays what the app sends into the call until the connection closes, on
-     * the next way of playing ([uplinks]) when one stops.
+     * the next way of playing ([uplinks]) when one stops. Why it gave up when
+     * no way is left to play with, or null when the connection closed.
      */
-    private fun speak(client: Socket, speaking: Speaking, uplinks: Fallback<Uplink>) {
+    private fun speak(client: Socket, speaking: Speaking<AudioTrack>, uplinks: Fallback<Uplink>): String? {
         val chunk = ByteArray(CHUNK_BYTES)
-        runCatching {
+        try {
             val input = client.getInputStream()
             // A read can end between the two bytes of a sample: the odd byte waits
             // at the front of the next read, or every sample after it would be off by one.
             var kept = 0
+            var writesOk = 0L
             while (true) {
                 val n = input.read(chunk, kept, chunk.size - kept)
-                if (n <= 0) break
+                if (n <= 0) return null
                 val total = kept + n
                 val whole = total - total % 2
                 // Never waits: what the call can't take now is dropped, so the PC's
                 // voice stays within the track's buffer (about 80 ms) of live, even
                 // when the PC's microphone runs a little fast or is switched.
                 if (whole > 0) {
-                    val (track, kind) = speaking.current() ?: break
-                    val written = track.write(chunk, 0, whole, AudioTrack.WRITE_NON_BLOCKING)
-                    if (written < 0) {
-                        System.err.println("call sound: playing via $kind stopped ($written)")
-                        val reopened = uplinks.next(kind, retry = true)?.let { openFirst(it, uplinks, ::uplinkTrack) }
-                        if (reopened == null) {
-                            System.err.println("call sound: nothing left to play with: ${uplinks.reasons()}")
-                            break
-                        }
-                        if (!speaking.swap(reopened.first, reopened.second)) break
-                        System.err.println("call sound: playing via ${reopened.second} now")
+                    var written = 0
+                    var routed: Int? = null
+                    val kind = speaking.withCurrent { track, way ->
+                        written = track.write(chunk, 0, whole, AudioTrack.WRITE_NON_BLOCKING)
+                        if (written < 0) routed = routedType(track)
+                        way
+                    } ?: return null
+                    if (written >= 0) {
+                        writesOk++
+                    } else {
+                        val why = "write error ${audioError(written)}"
+                        uplinks.failed(kind, why)
+                        say("call sound: playing via $kind stopped: $why (writes=$writesOk routed=$routed)")
+                        val reopened = uplinks.next(kind, retry = true)?.let { openFirst("uplink", it, uplinks, ::uplinkTrack) }
+                            ?: return "nothing left to play into the call with: ${uplinks.reasons()}"
+                        if (!speaking.swap(reopened.first, reopened.second)) return null
+                        writesOk = 0
+                        say("call sound: playing via ${reopened.second} (routed=${routedType(reopened.first)}) now")
                     }
                 }
                 kept = total - whole
                 if (kept > 0) chunk[0] = chunk[whole]
             }
+        } catch (_: Exception) {
+            // The connection closed under it.
+            return null
         }
     }
 
@@ -309,7 +462,7 @@ internal object CallAudio {
      * Opens [start] with [open], or the ways after it in [ways] as each fails:
      * what started and its way, or null when none did.
      */
-    private fun <T, R> openFirst(start: T, ways: Fallback<T>, open: (T) -> R): Pair<R, T>? {
+    private fun <T, R> openFirst(direction: String, start: T, ways: Fallback<T>, open: (T) -> R): Pair<R, T>? {
         var way: T? = start
         while (way != null) {
             val tried: T = way
@@ -317,7 +470,7 @@ internal object CallAudio {
             opened.getOrNull()?.let { return it to tried }
             val why = opened.exceptionOrNull().toString()
             ways.failed(tried, why)
-            System.err.println("call sound: $tried failed: $why")
+            say("call sound: $direction $tried failed: $why")
             way = ways.next(tried, retry = false)
         }
         return null
@@ -328,25 +481,23 @@ internal object CallAudio {
      * stops, released by [close] once the call's sound ends, whichever thread
      * gets there last.
      */
-    private class Speaking {
-        private var track: AudioTrack? = null
+    internal class Speaking<T : Any>(private val release: (T) -> Unit) {
+        private var track: T? = null
         private var kind: Uplink? = null
         private var closed = false
 
-        @Synchronized fun current(): Pair<AudioTrack, Uplink>? {
+        internal inline fun <R> withCurrent(write: (T, Uplink) -> R): R? = synchronized(this) {
             if (closed) return null
-            val t = track ?: return null
-            val k = kind ?: return null
-            return t to k
+            write(track ?: return null, kind ?: return null)
         }
 
         /** Puts [next] in place of the track there; false, with [next] released, once closed. */
-        @Synchronized fun swap(next: AudioTrack, nextKind: Uplink): Boolean {
+        @Synchronized fun swap(next: T, nextKind: Uplink): Boolean {
             if (closed) {
-                CallAudio.release(next)
+                release(next)
                 return false
             }
-            track?.let { CallAudio.release(it) }
+            track?.let(release)
             track = next
             kind = nextKind
             return true
@@ -354,7 +505,7 @@ internal object CallAudio {
 
         @Synchronized fun close() {
             closed = true
-            track?.let { CallAudio.release(it) }
+            track?.let(release)
             track = null
         }
     }
@@ -456,15 +607,89 @@ internal object CallAudio {
         runCatching { audio.javaClass.getMethod("isPstnCallAudioInterceptable").invoke(audio) as Boolean }
             .getOrDefault(false)
 
+    /**
+     * Picks the telephony uplink sink (`AUDIO_DEVICE_OUT_TELEPHONY_TX`) from
+     * [devices], or null when none is there. Both the downlink input and the
+     * uplink output report [AudioDeviceInfo.TYPE_TELEPHONY], so only a sink
+     * matches.
+     */
+    fun <T> telephonyOutput(devices: Iterable<T>, typeOf: (T) -> Int, isSink: (T) -> Boolean): T? =
+        devices.firstOrNull { isSink(it) && typeOf(it) == AudioDeviceInfo.TYPE_TELEPHONY }
+
+    /**
+     * Picks the telephony downlink source (`AUDIO_DEVICE_IN_TELEPHONY_RX`) from
+     * [devices], or null when none is there. Both the downlink input and the
+     * uplink output report [AudioDeviceInfo.TYPE_TELEPHONY], so only a source
+     * matches.
+     */
+    fun <T> telephonyInput(devices: Iterable<T>, typeOf: (T) -> Int, isSource: (T) -> Boolean): T? =
+        devices.firstOrNull { isSource(it) && typeOf(it) == AudioDeviceInfo.TYPE_TELEPHONY }
+
+    /**
+     * Distinct sorted `AudioDeviceInfo` type integers from [devices], for logs
+     * (no device names or addresses).
+     */
+    fun <T> deviceTypes(devices: Iterable<T>, typeOf: (T) -> Int): String =
+        devices.map(typeOf).distinct().sorted().joinToString(",")
+
+    /**
+     * Whether a telephony-targeted track or recorder's [routedType] (from
+     * `getRoutedDevice()`, null when not yet reported) didn't land on another
+     * device like the speaker, earpiece or microphone.
+     */
+    fun routedToTelephonyOrUnknown(routedType: Int?): Boolean =
+        routedType == null || routedType == AudioDeviceInfo.TYPE_TELEPHONY
+
+    private fun routedType(record: AudioRecord): Int? = runCatching { record.routedDevice?.type }.getOrNull()
+
+    private fun routedType(track: AudioTrack): Int? = runCatching { track.routedDevice?.type }.getOrNull()
+
+    /**
+     * Audio devices for [flags] (`GET_DEVICES_OUTPUTS` or `GET_DEVICES_INPUTS`)
+     * from `AudioManager.getDevicesStatic` (no `Context` needed in the shell
+     * process), falling back to [ShellContext]'s `AudioManager` if that hidden
+     * static method isn't there.
+     */
+    @SuppressLint("PrivateApi", "DiscouragedPrivateApi", "SoonBlockedPrivateApi", "BlockedPrivateApi")
+    private fun audioDevices(flags: Int): List<AudioDeviceInfo> {
+        val staticList = runCatching {
+            val method = AudioManager::class.java
+                .getDeclaredMethod("getDevicesStatic", Int::class.javaPrimitiveType)
+                .apply { isAccessible = true }
+            @Suppress("UNCHECKED_CAST")
+            (method.invoke(null, flags) as? Array<AudioDeviceInfo>)?.toList()
+        }.getOrNull()
+        if (staticList != null) return staticList
+        val manager = runCatching {
+            ShellContext.get().getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        }.getOrNull()
+        return manager?.getDevices(flags)?.toList().orEmpty()
+    }
+
+    private fun outputDevices(): List<AudioDeviceInfo> = audioDevices(AudioManager.GET_DEVICES_OUTPUTS)
+
+    private fun inputDevices(): List<AudioDeviceInfo> = audioDevices(AudioManager.GET_DEVICES_INPUTS)
+
     /** A track playing into the call the [way] given, already playing. */
     @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
     private fun uplinkTrack(way: Uplink): AudioTrack {
+        val telephony = if (way == Uplink.ASSISTANT_TELEPHONY || way == Uplink.INCALL_MUSIC) {
+            telephonyOutput(outputDevices(), AudioDeviceInfo::getType, AudioDeviceInfo::isSink)
+                ?: error("no telephony output device")
+        } else {
+            null
+        }
         val attrs = AudioAttributes.Builder().setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-        attrs.javaClass.getMethod("setSystemUsage", Int::class.javaPrimitiveType).invoke(attrs, USAGE_CALL_ASSISTANT)
+        if (way == Uplink.INCALL_MUSIC) {
+            attrs.setUsage(AudioAttributes.USAGE_MEDIA)
+        } else {
+            attrs.javaClass.getMethod("setSystemUsage", Int::class.javaPrimitiveType).invoke(attrs, USAGE_CALL_ASSISTANT)
+        }
+        val minBuf = AudioTrack.getMinBufferSize(RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val builder = AudioTrack.Builder()
             .setAudioAttributes(attrs.build())
             .setAudioFormat(format(AudioFormat.CHANNEL_OUT_MONO))
-            .setBufferSizeInBytes(CHUNK_BYTES * 4)
+            .setBufferSizeInBytes(bufferBytes(minBuf))
         if (way == Uplink.REDIRECTED) {
             builder.javaClass.getMethod("setCallRedirectionMode", Int::class.javaPrimitiveType)
                 .invoke(builder, CALL_REDIRECT_PSTN)
@@ -472,8 +697,17 @@ internal object CallAudio {
         val track = builder.build()
         try {
             check(track.state == AudioTrack.STATE_INITIALIZED) { "not initialized" }
+            if (telephony != null) {
+                check(track.setPreferredDevice(telephony)) { "preferred telephony device refused" }
+            }
             track.play()
             check(track.playState == AudioTrack.PLAYSTATE_PLAYING) { "didn't start playing" }
+            if (telephony != null) {
+                val routed = track.routedDevice
+                check(routedToTelephonyOrUnknown(routed?.type)) {
+                    "routed to device type ${routed?.type}, not telephony"
+                }
+            }
         } catch (e: Exception) {
             release(track)
             throw e
@@ -486,9 +720,19 @@ internal object CallAudio {
     // the platform annotation only lists the ones apps may use (WrongConstant).
     @SuppressLint("PrivateApi", "DiscouragedPrivateApi", "MissingPermission", "WrongConstant")
     private fun downlinkRecord(way: Downlink): AudioRecord {
+        val telephony = if (way == Downlink.DOWNLINK_TELEPHONY || way == Downlink.CALL_TELEPHONY) {
+            telephonyInput(inputDevices(), AudioDeviceInfo::getType, AudioDeviceInfo::isSource)
+                ?: error("no telephony input device")
+        } else {
+            null
+        }
+        val minBuf = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val builder = AudioRecord.Builder()
             .setAudioFormat(format(AudioFormat.CHANNEL_IN_MONO))
-            .setBufferSizeInBytes(CHUNK_BYTES * 4)
+            .setBufferSizeInBytes(bufferBytes(minBuf))
+        if (telephony != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            runCatching { ShellContext.get() }.getOrNull()?.let { builder.setContext(it) }
+        }
         when (way) {
             Downlink.REDIRECTED -> {
                 val attrs = AudioAttributes.Builder()
@@ -499,15 +743,24 @@ internal object CallAudio {
                 builder.javaClass.getMethod("setCallRedirectionMode", Int::class.javaPrimitiveType)
                     .invoke(builder, CALL_REDIRECT_PSTN)
             }
-            Downlink.DOWNLINK -> builder.setAudioSource(SOURCE_VOICE_DOWNLINK)
-            Downlink.CALL -> builder.setAudioSource(SOURCE_VOICE_CALL)
+            Downlink.DOWNLINK, Downlink.DOWNLINK_TELEPHONY -> builder.setAudioSource(SOURCE_VOICE_DOWNLINK)
+            Downlink.CALL, Downlink.CALL_TELEPHONY -> builder.setAudioSource(SOURCE_VOICE_CALL)
         }
         val record = builder.build()
         try {
             check(record.state == AudioRecord.STATE_INITIALIZED) { "not initialized" }
+            if (telephony != null) {
+                check(record.setPreferredDevice(telephony)) { "preferred telephony input refused" }
+            }
             // A phone that won't start a recording leaves it stopped without a word.
             record.startRecording()
             check(record.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "didn't start recording" }
+            if (telephony != null) {
+                val routed = record.routedDevice
+                check(routedToTelephonyOrUnknown(routed?.type)) {
+                    "routed to input device type ${routed?.type}, not telephony"
+                }
+            }
         } catch (e: Exception) {
             release(record)
             throw e

@@ -203,12 +203,20 @@ Item {
     }
 
     // ---- Idle preload ----
+    on_WindowShownChanged: {
+        if (_windowShown)
+            _schedulePreload()
+        else
+            preloadTimer.stop()
+    }
     function _schedulePreload() {
-        if (!_preloadDone && preload.length > 0)
+        if (live && _windowShown && !_preloadDone && preload.length > 0)
             preloadTimer.restart()
     }
     function _preloadNext() {
-        if (!live || !_windowShown || _waitingForFrame) {
+        if (!live || !_windowShown)
+            return
+        if (_waitingForFrame) {
             preloadTimer.restart()
             return
         }
@@ -223,6 +231,7 @@ Item {
     }
     Timer {
         id: preloadTimer
+        objectName: "pagePreloadTimer"
         interval: host.preloadDelay
         onTriggered: host._preloadNext()
     }

@@ -96,7 +96,7 @@ object AssistListing {
     fun setAlwaysListed(context: Context, on: Boolean) {
         val app = context.applicationContext
         appContext = app
-        prefs(app).edit(commit = true) { putBoolean(ALWAYS_LISTED, on) }
+        prefs(app).edit { putBoolean(ALWAYS_LISTED, on) }
         _alwaysListed.value = on
         Log.i(TAG, if (on) "Assist kept listed while it's off" else "Assist hidden again while it's off")
         reconcile(app)

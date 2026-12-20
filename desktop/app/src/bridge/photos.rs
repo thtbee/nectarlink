@@ -142,6 +142,9 @@ pub mod qobject {
         #[cxx_name = "copyItems"]
         fn copy_items(self: &Photos, ids: &QStringList);
         #[qinvokable]
+        #[cxx_name = "copyRotated"]
+        fn copy_rotated(self: &Photos, id: &QString, quarter_turns: i32);
+        #[qinvokable]
         #[cxx_name = "shareItems"]
         fn share_items(self: &Photos, ids: &QStringList);
         #[qinvokable]
@@ -150,6 +153,9 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "saveItems"]
         fn save_items(self: &Photos, ids: &QStringList, folder_url: &QString);
+        #[qinvokable]
+        #[cxx_name = "saveRotated"]
+        fn save_rotated(self: &Photos, id: &QString, folder_url: &QString, quarter_turns: i32);
         #[qinvokable]
         #[cxx_name = "moveItems"]
         fn move_items(self: &Photos, ids: &QStringList, phone: &QString) -> bool;
@@ -231,6 +237,11 @@ const ROLES: &[&str] = &[
 const USER_ROLE: i32 = 0x0100;
 /// More row edits than this replace the whole list at once.
 const MAX_ROW_EDITS: usize = 64;
+
+// Every extra or missing row costs at least one edit.
+fn can_diff_lengths(old: usize, new: usize) -> bool {
+    old != 0 && new != 0 && old.abs_diff(new) <= MAX_ROW_EDITS
+}
 
 fn role_value(row: &ItemRow, role: &str) -> QVariant {
     let text = |s: &str| QVariant::from(&QString::from(s));
@@ -350,11 +361,8 @@ impl qobject::Photos {
         if rows.is_empty() && self.rows.is_empty() {
             return;
         }
-        let edits = if self.rows.is_empty() || rows.is_empty() {
-            None
-        } else {
-            Some(diff(&self.rows, &rows, |r| r.id.clone()))
-        };
+        let edits =
+            can_diff_lengths(self.rows.len(), rows.len()).then(|| diff(&self.rows, &rows, |r| r.id.clone()));
         match edits {
             Some(edits) if edits.len() <= MAX_ROW_EDITS => {
                 for edit in edits {
@@ -469,6 +477,10 @@ impl qobject::Photos {
         }
     }
 
+    pub fn copy_rotated(&self, id: &QString, quarter_turns: i32) {
+        photos::copy_rotated(String::from(id), quarter_turns);
+    }
+
     pub fn share_items(&self, ids: &QStringList) {
         let list: Vec<String> =
             QList::<QString>::from(ids).iter().map(String::from).filter(|id| !id.is_empty()).collect();
@@ -486,6 +498,11 @@ impl qobject::Photos {
             QList::<QString>::from(ids).iter().map(String::from).filter(|id| !id.is_empty()).collect();
         let folder = folder_from_url(folder_url);
         photos::save_items(list, folder);
+    }
+
+    pub fn save_rotated(&self, id: &QString, folder_url: &QString, quarter_turns: i32) {
+        let folder = folder_from_url(folder_url);
+        photos::save_rotated(String::from(id), folder, quarter_turns);
     }
 
     pub fn move_items(&self, ids: &QStringList, phone: &QString) -> bool {
@@ -594,6 +611,13 @@ impl qobject::Photos {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn large_page_changes_skip_the_diff_in_either_direction() {
+        assert!(can_diff_lengths(100, 164));
+        assert!(!can_diff_lengths(100, 165));
+        assert!(!can_diff_lengths(165, 100));
+    }
 
     #[test]
     fn roles_describe_gallery_item() {

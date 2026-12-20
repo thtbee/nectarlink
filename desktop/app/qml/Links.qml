@@ -9,7 +9,7 @@ import QtQuick
 QtObject {
     id: links
 
-    readonly property string discord: "https://discord.gg/nectarlink"
+    readonly property string discord: "https://nectarlink.org/discord"
     readonly property string x: "https://x.com/thtbee_"
     readonly property string donate: "https://buymeacoffee.com/thtbee_"
     readonly property string repo: "https://github.com/thtbee/nectarlink"
@@ -20,7 +20,7 @@ QtObject {
     readonly property string oemUsb: "https://developer.android.com/studio/run/oem-usb"
 
     // The hosts these may point at; anything else isn't opened.
-    readonly property var hosts: ["discord.gg", "x.com", "buymeacoffee.com", "github.com", "developer.android.com"]
+    readonly property var hosts: ["nectarlink.org", "x.com", "buymeacoffee.com", "github.com", "developer.android.com"]
 
     // The address for `key`, or "" for a key that isn't one of the above.
     function url(key) {

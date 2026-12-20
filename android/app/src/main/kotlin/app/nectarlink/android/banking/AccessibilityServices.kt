@@ -42,6 +42,8 @@ internal object AccessibilityServices {
         return restored
     }
 
+    fun enabledFlag(services: List<String>): Int = if (services.isEmpty()) 0 else 1
+
     fun join(services: List<String>): String = services.joinToString(SEPARATOR.toString())
 
     private fun sameService(a: String, b: String): Boolean = longForm(a).equals(longForm(b), ignoreCase = true)

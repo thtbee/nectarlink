@@ -29,7 +29,7 @@ Item {
         when: windowShown
 
         function init() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             host.preload = []
             host.preloadDelay = 60000
             host.enterDuration = 200
@@ -41,7 +41,7 @@ Item {
         }
         function cleanup() {
             host.live = false
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
         }
 
         function slotOf(item) { return item.parent }
@@ -122,7 +122,7 @@ Item {
         }
 
         function test_reduced_motion_fades_without_moving() {
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
             host.current = "calls"
             tryVerify(() => host.itemFor("calls") !== null, 2000)
             const slot = slotOf(host.itemFor("calls"))
@@ -153,6 +153,23 @@ Item {
             host.live = true
             verify(host.currentItem !== null, "built at once: nothing to fade from")
             compare(slotOf(host.currentItem).opacity, 1)
+        }
+
+        function test_preload_sleeps_until_attached_to_a_shown_window() {
+            const timer = findChild(host, "pagePreloadTimer")
+            host.preload = ["settings"]
+            host._schedulePreload()
+            verify(timer.running)
+            try {
+                host.parent = null
+                tryCompare(host, "_windowShown", false)
+                verify(!timer.running)
+                host._preloadNext()
+                verify(!timer.running)
+            } finally {
+                host.parent = root
+            }
+            tryCompare(timer, "running", true)
         }
 
         function test_preloads_build_inactive_and_hidden() {

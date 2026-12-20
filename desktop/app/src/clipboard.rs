@@ -19,7 +19,6 @@ use nectarlink_core::{
     CLIP_MAX_IMAGE_BYTES, ClipKind, ClipSuggestion, ClipboardItemKind, DeviceId, Error, FeatureState,
     LinkState, Node, NodeEvent,
 };
-use serde_json::json;
 
 use crate::{
     bridge::app::{describe, open_dialer, show_message, show_message_with_action},
@@ -68,6 +67,11 @@ static HISTORY_ENABLED: AtomicBool = AtomicBool::new(true);
 
 /// The "Move a copied item to the top" preference (#1293).
 static MOVE_TO_TOP: AtomicBool = AtomicBool::new(true);
+
+/// The "Keep trying to send to offline devices for" preference (#1300),
+/// encoded via `OfflineClipboardExpiry::to_atomic`.
+static OFFLINE_RETRY_MS: std::sync::atomic::AtomicI64 =
+    std::sync::atomic::AtomicI64::new(nectarlink_core::OfflineClipboardExpiry::DEFAULT_MS);
 
 /// The "Suggest actions for copied text" preference.
 static SUGGEST_ACTIONS: AtomicBool = AtomicBool::new(true);
@@ -146,25 +150,38 @@ pub fn set_move_to_top(on: bool) {
     }
 }
 
+pub fn set_offline_retry(choice: &str) {
+    let policy = crate::settings::offline_clipboard_expiry(choice);
+    OFFLINE_RETRY_MS.store(policy.to_atomic(), Ordering::Relaxed);
+    if let Some(node) = core_host::node() {
+        let _ = node.set_offline_clipboard_expiry(policy);
+    }
+}
+
 pub fn apply_history_setting(node: &Node) {
     let _ = node.set_clipboard_history_enabled(HISTORY_ENABLED.load(Ordering::Relaxed));
     let _ = node.set_clipboard_history_move_to_top(MOVE_TO_TOP.load(Ordering::Relaxed));
+    let policy =
+        nectarlink_core::OfflineClipboardExpiry::from_atomic(OFFLINE_RETRY_MS.load(Ordering::Relaxed));
+    let _ = node.set_offline_clipboard_expiry(policy);
     core_host::host().hub.changed(Changes::CLIPBOARD);
 }
 
-/// Encrypted local clipboard history serialized as a JSON array for QML.
-/// Cheap enough for the UI thread: image previews come from memory, and
-/// missing ones are made in the background (which refreshes the list).
-pub fn history_json() -> String {
+/// The encrypted local clipboard history for QML's `ClipboardHistory`
+/// model, newest first, each clip with its image preview (a PNG data URL,
+/// or empty while it's made or when it can't be). Cheap enough for the UI
+/// thread: previews come from memory, and missing ones are made in the
+/// background (which refreshes the list).
+pub fn history_items() -> Vec<(nectarlink_core::ClipboardHistoryEntry, String)> {
     if !HISTORY_ENABLED.load(Ordering::Relaxed) {
         thumbs(HashMap::clear);
-        return "[]".into();
+        return Vec::new();
     }
     let Some(node) = core_host::node() else {
-        return "[]".into();
+        return Vec::new();
     };
     let entries = node.clipboard_history(None);
-    let (cached, missing) = thumbs(|t| {
+    let (urls, missing) = thumbs(|t| {
         t.retain(|id, _| entries.iter().any(|e| &e.id == id));
         let missing: Vec<String> = entries
             .iter()
@@ -172,40 +189,13 @@ pub fn history_json() -> String {
             .filter(|e| !no_thumb(|n| n.contains(&e.id)))
             .map(|e| e.id.clone())
             .collect();
-        (t.clone(), missing)
+        let urls: Vec<String> = entries.iter().map(|e| t.get(&e.id).cloned().unwrap_or_default()).collect();
+        (urls, missing)
     });
     if !missing.is_empty() {
         make_thumbs(node, missing);
     }
-    let items: Vec<serde_json::Value> = entries
-        .into_iter()
-        .map(|entry| {
-            let image_data_url = cached.get(&entry.id).cloned().unwrap_or_default();
-            history_item_json(entry, image_data_url)
-        })
-        .collect();
-    serde_json::Value::Array(items).to_string()
-}
-
-/// One clip of the history, as QML reads it.
-fn history_item_json(
-    entry: nectarlink_core::ClipboardHistoryEntry,
-    image_data_url: String,
-) -> serde_json::Value {
-    let kind = match entry.kind {
-        ClipboardItemKind::Text => "text",
-        ClipboardItemKind::Image => "image",
-    };
-    json!({
-        "id": entry.id,
-        "kind": kind,
-        "text": entry.text,
-        "imageDataUrl": image_data_url,
-        "deviceName": entry.device_name,
-        "incoming": entry.incoming,
-        "timestamp": entry.timestamp,
-        "pinned": entry.pinned,
-    })
+    entries.into_iter().zip(urls).collect()
 }
 
 /// Decrypts and shrinks the given history images on a worker thread, then
@@ -260,6 +250,38 @@ pub fn copy_history_item(id: &str) -> bool {
             show_message(describe(&e));
             false
         }
+    }
+}
+
+/// Copies a saved history item (or uses the current live clipboard when `id` is
+/// empty) and pastes it into the previously active external window (#1414).
+/// Returns `"pasted"` when synthetic paste was scheduled, `"copied"` when it
+/// fell back to copy-only (e.g. Wayland, macOS without Accessibility, or no
+/// target window), or `""` if copying failed.
+pub fn paste_history_item(id: &str) -> &'static str {
+    let is_live = id.trim().is_empty();
+    let previous = if is_live {
+        crate::paste::resolve_previous_clip(clipboard::sequence_number(), || None)
+    } else {
+        crate::paste::resolve_previous_clip(clipboard::sequence_number(), clipboard::snapshot_for_restore)
+    };
+    if !is_live {
+        let Some(node) = core_host::node() else { return "" };
+        if let Err(e) = node.copy_clipboard_history(id) {
+            show_message(describe(&e));
+            return "";
+        }
+    }
+    let copied_mark = clipboard::sequence_number();
+    if crate::paste::spawn_shelf_paste(true, previous, copied_mark) {
+        "pasted"
+    } else {
+        if is_live {
+            show_message(tr!("App", "Already on clipboard."));
+        } else {
+            show_message(tr!("Clipboard", "Copied to clipboard"));
+        }
+        "copied"
     }
 }
 
@@ -382,7 +404,7 @@ fn on_copy(clip: Clip, no_history: bool) {
     let skip_history = node.clipboard_history_policy().0;
     core_host::spawn(async move {
         let Some(content) = Content::from_clip(clip).await else { return };
-        for device in devices {
+        for (device, content) in one_each(devices, content) {
             // Automatic: nothing to tell the user if a phone can't take it.
             if let Err(e) = content.send(&node, device, skip_history, no_history).await {
                 tracing::debug!(device = %device.short(), error = %e, "clipboard not sent");
@@ -391,7 +413,20 @@ fn on_copy(clip: Clip, no_history: bool) {
     });
 }
 
+/// Pairs each device with its own copy of `value`: earlier devices get clones,
+/// made one at a time as the loop reaches them, and the last gets `value`
+/// itself, so a single recipient never copies a large image.
+fn one_each<D, T: Clone>(devices: Vec<D>, value: T) -> impl Iterator<Item = (D, T)> {
+    let last = devices.len().saturating_sub(1);
+    let mut value = Some(value);
+    devices.into_iter().enumerate().filter_map(move |(i, device)| {
+        let copy = if i == last { value.take() } else { value.clone() };
+        copy.map(|copy| (device, copy))
+    })
+}
+
 /// What goes to a phone.
+#[derive(Clone)]
 enum Content {
     Text { text: String, html: Option<String>, rtf: Option<String> },
     Png(Vec<u8>),
@@ -415,7 +450,7 @@ impl Content {
     }
 
     async fn send(
-        &self,
+        self,
         node: &Node,
         device: DeviceId,
         skip_history: bool,
@@ -423,22 +458,14 @@ impl Content {
     ) -> Result<(), Error> {
         match self {
             Content::Text { text, html, rtf } => {
-                node.send_clipboard_rich_with_options(
-                    device,
-                    text.clone(),
-                    html.clone(),
-                    rtf.clone(),
-                    skip_history,
-                    no_history,
-                )
-                .await
+                node.send_clipboard_rich_with_options(device, text, html, rtf, skip_history, no_history).await
             }
             Content::Png(png) if png.len() as u64 > CLIP_MAX_IMAGE_BYTES => Err(Error::TooLarge),
             Content::Png(png) => {
                 node.send_clipboard_image_with_options(
                     device,
                     "image/png".into(),
-                    png.clone(),
+                    png,
                     skip_history,
                     no_history,
                 )
@@ -615,67 +642,34 @@ pub fn run_last_suggestion() {
 
 #[cfg(test)]
 mod tests {
-    use nectarlink_core::ClipboardHistoryEntry;
-
     use super::*;
 
-    fn entry(
-        id: &str,
-        kind: ClipboardItemKind,
-        text: &str,
-        incoming: bool,
-        pinned: bool,
-    ) -> ClipboardHistoryEntry {
-        ClipboardHistoryEntry {
-            id: id.into(),
-            kind,
-            text: text.into(),
-            mime: (kind == ClipboardItemKind::Image).then(|| "image/png".into()),
-            device_name: "Pixel 9".into(),
-            incoming,
-            timestamp: 1_700_000_000,
-            pinned,
-        }
+    #[test]
+    fn history_is_empty_without_a_node() {
+        assert!(history_items().is_empty());
     }
 
-    // What Home's clipboard card and the history sheet read from
-    // AppController.clipboardHistory: field names and types stay put.
+    // An image sent to several devices is copied for each one but the last,
+    // which gets the original buffer; every device gets the same bytes.
     #[test]
-    fn history_items_keep_the_shape_qml_reads() {
-        assert_eq!(
-            history_item_json(entry("c1", ClipboardItemKind::Text, "hello", true, true), String::new()),
-            json!({
-                "id": "c1",
-                "kind": "text",
-                "text": "hello",
-                "imageDataUrl": "",
-                "deviceName": "Pixel 9",
-                "incoming": true,
-                "timestamp": 1_700_000_000,
-                "pinned": true,
-            })
-        );
-        assert_eq!(
-            history_item_json(
-                entry("c2", ClipboardItemKind::Image, "", false, false),
-                "data:image/png;base64,AAAA".into()
-            ),
-            json!({
-                "id": "c2",
-                "kind": "image",
-                "text": "",
-                "imageDataUrl": "data:image/png;base64,AAAA",
-                "deviceName": "Pixel 9",
-                "incoming": false,
-                "timestamp": 1_700_000_000,
-                "pinned": false,
-            })
-        );
-    }
+    fn the_last_device_gets_the_original_buffer() {
+        let png: Vec<u8> = (0..=255).cycle().take(64 * 1024).collect();
+        let (bytes, original) = (png.clone(), png.as_ptr());
+        let sent: Vec<(u8, Vec<u8>)> = one_each(vec![1, 2, 3], png).collect();
+        assert_eq!(sent.iter().map(|(device, _)| *device).collect::<Vec<_>>(), [1, 2, 3]);
+        assert!(sent.iter().all(|(_, copy)| *copy == bytes));
+        assert_ne!(sent[0].1.as_ptr(), original);
+        assert_ne!(sent[1].1.as_ptr(), original);
+        assert_eq!(sent[2].1.as_ptr(), original);
 
-    #[test]
-    fn history_is_an_empty_list_without_a_node() {
-        assert_eq!(history_json(), "[]");
+        let png = bytes.clone();
+        let original = png.as_ptr();
+        let sent: Vec<(u8, Vec<u8>)> = one_each(vec![7], png).collect();
+        assert_eq!(sent.len(), 1);
+        assert_eq!(sent[0].1.as_ptr(), original);
+        assert_eq!(sent[0].1, bytes);
+
+        assert_eq!(one_each(Vec::<u8>::new(), bytes).count(), 0);
     }
 
     #[test]

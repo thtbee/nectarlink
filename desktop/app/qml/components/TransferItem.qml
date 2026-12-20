@@ -117,6 +117,7 @@ Item {
                 height: titleText.height
                 Txt {
                     id: titleText
+                    anchors.left: parent.left
                     width: parent.width - (percent.visible ? percent.width + 8 : 0)
                     role: "title"
                     size: 14

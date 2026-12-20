@@ -406,7 +406,12 @@ pub fn launch_app(path: &std::path::Path) -> Result<(), String> {
 
 /// Opens a directory in File Explorer.
 pub fn open_folder(path: &std::path::Path) -> Result<(), String> {
-    std::process::Command::new("explorer.exe").arg(path).spawn().map(|_| ()).map_err(|e| e.to_string())
+    let windows = super::admin_folder::windows_dir().ok_or("Windows didn't say where it is")?;
+    std::process::Command::new(windows.join("explorer.exe"))
+        .arg(path)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
 }
 
 /// Opens `folder` in File Explorer with `files` (items inside it) selected,
@@ -455,7 +460,8 @@ pub fn run_command(command: &str) -> Result<(), String> {
     }
     // Exactly as typed: Rust's usual argument quoting is for programs that
     // parse their command line like C programs do, which cmd.exe doesn't.
-    std::process::Command::new("cmd.exe")
+    let windows = super::admin_folder::windows_dir().ok_or("Windows didn't say where it is")?;
+    std::process::Command::new(windows.join(r"System32\cmd.exe"))
         .raw_arg("/C ")
         .raw_arg(trimmed)
         .creation_flags(CREATE_NO_WINDOW)

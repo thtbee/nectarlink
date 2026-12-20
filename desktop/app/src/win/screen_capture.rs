@@ -39,12 +39,13 @@ use windows::{
             Dxgi::{
                 Common::{
                     DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709, DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709,
-                    DXGI_FORMAT, DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_FORMAT_NV12, DXGI_MODE_ROTATION,
-                    DXGI_MODE_ROTATION_ROTATE90, DXGI_MODE_ROTATION_ROTATE180, DXGI_MODE_ROTATION_ROTATE270,
-                    DXGI_RATIONAL, DXGI_SAMPLE_DESC,
+                    DXGI_FORMAT, DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_FORMAT_NV12,
+                    DXGI_FORMAT_R16G16B16A16_FLOAT, DXGI_MODE_ROTATION, DXGI_MODE_ROTATION_ROTATE90,
+                    DXGI_MODE_ROTATION_ROTATE180, DXGI_MODE_ROTATION_ROTATE270, DXGI_RATIONAL,
+                    DXGI_SAMPLE_DESC,
                 },
                 CreateDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE, DXGI_ERROR_NOT_FOUND,
-                DXGI_ERROR_WAIT_TIMEOUT, DXGI_OUTDUPL_FRAME_INFO, IDXGIFactory1, IDXGIOutput1,
+                DXGI_ERROR_WAIT_TIMEOUT, DXGI_OUTDUPL_FRAME_INFO, IDXGIFactory1, IDXGIOutput1, IDXGIOutput5,
                 IDXGIOutputDuplication, IDXGIResource, IDXGISurface1,
             },
             Gdi::{DeleteObject, MONITOR_DEFAULTTOPRIMARY, MonitorFromPoint},
@@ -56,13 +57,16 @@ use windows::{
     core::Interface,
 };
 
+use super::hdr::{ToneMapper, white_nits};
+
 /// Captures a single Windows monitor via DXGI Desktop Duplication into a
 /// persistent GPU `ID3D11Texture2D`, with the pointer drawn in.
 pub struct DxgiScreenCapture {
     device: ID3D11Device,
     context: ID3D11DeviceContext,
     adapter_luid: u64,
-    duplication: IDXGIOutputDuplication,
+    duplication: Option<IDXGIOutputDuplication>,
+    hdr: Option<(IDXGIOutput1, ToneMapper)>,
     rotation: D3D11_VIDEO_PROCESSOR_ROTATION,
     /// The upright GPU frame and the last source frame that produced it.
     rotated: Option<(GpuFrameConverter, Option<u64>)>,
@@ -172,14 +176,30 @@ impl DxgiScreenCapture {
                     }
 
                     let output1: IDXGIOutput1 = output.cast()?;
-                    match output1.DuplicateOutput(&device) {
+                    let mut hdr = None;
+                    let duplication = if let Some(white) = white_nits(&output) {
+                        match duplicate_hdr(&output1, &device, white) {
+                            Ok((duplication, mapper)) => {
+                                hdr = Some((output1, mapper));
+                                Ok(duplication)
+                            }
+                            Err(error) => {
+                                tracing::info!(%error, "HDR capture unavailable; using legacy duplication");
+                                output1.DuplicateOutput(&device)
+                            }
+                        }
+                    } else {
+                        output1.DuplicateOutput(&device)
+                    };
+                    match duplication {
                         Ok(duplication) => {
                             let rotation = display_rotation(duplication.GetDesc().Rotation);
                             return Ok(Self {
                                 device,
                                 context,
                                 adapter_luid,
-                                duplication,
+                                duplication: Some(duplication),
+                                hdr,
                                 rotation,
                                 rotated: None,
                                 area: coords,
@@ -224,8 +244,9 @@ impl DxgiScreenCapture {
     pub fn acquire_texture(&mut self) -> windows::core::Result<Option<&ID3D11Texture2D>> {
         let mut frame_info = DXGI_OUTDUPL_FRAME_INFO::default();
         let mut resource: Option<IDXGIResource> = None;
+        let duplication = self.duplication.as_ref().ok_or(E_FAIL)?;
         // SAFETY: `AcquireNextFrame` and `ReleaseFrame` are paired whenever `AcquireNextFrame` returns `Ok(())`.
-        let acquired = unsafe { self.duplication.AcquireNextFrame(0, &mut frame_info, &mut resource) };
+        let acquired = unsafe { duplication.AcquireNextFrame(0, &mut frame_info, &mut resource) };
         match acquired {
             Ok(()) => {
                 // Pointer details come only with frames where the mouse changed.
@@ -241,6 +262,20 @@ impl DxgiScreenCapture {
                     let mut desc = D3D11_TEXTURE2D_DESC::default();
                     // SAFETY: valid D3D11 texture interface.
                     unsafe { src.GetDesc(&mut desc) };
+                    if desc.Format != DXGI_FORMAT_B8G8R8A8_UNORM
+                        && let Some((_, mapper)) = &mut self.hdr
+                    {
+                        let frame = mapper.convert(&self.device, &self.context, &src, &desc)?;
+                        let size = (desc.Width, desc.Height, DXGI_FORMAT_B8G8R8A8_UNORM);
+                        if self.texture_desc != Some(size) {
+                            self.rotated = None;
+                        }
+                        self.texture = Some(frame);
+                        self.texture_desc = Some(size);
+                        self.has_frame = true;
+                        self.frame_serial = self.frame_serial.wrapping_add(1);
+                        return Ok(());
+                    }
                     if self.texture_desc != Some((desc.Width, desc.Height, desc.Format)) {
                         let tex_desc = D3D11_TEXTURE2D_DESC {
                             Width: desc.Width,
@@ -272,7 +307,18 @@ impl DxgiScreenCapture {
                     Ok(())
                 })();
                 // SAFETY: paired with the successful `AcquireNextFrame` above.
-                let release_result = unsafe { self.duplication.ReleaseFrame() };
+                let release_result = unsafe { duplication.ReleaseFrame() };
+                if let Err(error) = &copy_result
+                    && let Some((output, _)) = self.hdr.take()
+                {
+                    release_result?;
+                    tracing::info!(%error, "HDR frame failed; using legacy duplication");
+                    // DXGI permits only one duplication per output in this process.
+                    self.duplication = None;
+                    // SAFETY: the old frame and duplication are released, same adapter and device.
+                    self.duplication = Some(unsafe { output.DuplicateOutput(&self.device)? });
+                    return self.acquire_texture();
+                }
                 copy_result?;
                 release_result?;
                 self.frame_with_pointer()
@@ -333,6 +379,18 @@ impl DxgiScreenCapture {
             self.pointer.compose(&self.device, &self.context, frame, desc, self.area, self.frame_serial);
         Ok(if drawn { self.pointer.texture.as_ref() } else { Some(frame) })
     }
+}
+
+fn duplicate_hdr(
+    output: &IDXGIOutput1,
+    device: &ID3D11Device,
+    white: f32,
+) -> windows::core::Result<(IDXGIOutputDuplication, ToneMapper)> {
+    let mapper = ToneMapper::new(device, white)?;
+    let formats = [DXGI_FORMAT_R16G16B16A16_FLOAT, DXGI_FORMAT_B8G8R8A8_UNORM];
+    // SAFETY: the device was created on the adapter owning this output.
+    let duplication = unsafe { output.cast::<IDXGIOutput5>()?.DuplicateOutput1(device, 0, &formats)? };
+    Ok((duplication, mapper))
 }
 
 fn display_rotation(rotation: DXGI_MODE_ROTATION) -> D3D11_VIDEO_PROCESSOR_ROTATION {

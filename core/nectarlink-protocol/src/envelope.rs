@@ -270,7 +270,8 @@ fn put_text(out: &mut Vec<u8>, text: &str) {
 /// older releases went through always wrote one. Such a body (none of ours
 /// today) still goes through a `Value`, so the bytes stay the same.
 fn encode_body<T: Serialize>(body: &T) -> Result<Vec<u8>, ProtocolError> {
-    let mut raw = Vec::new();
+    // Most bodies fit: one allocation instead of growing from empty.
+    let mut raw = Vec::with_capacity(128);
     if ciborium::into_writer(body, &mut raw).is_ok() && has_definite_lengths(&raw) {
         return Ok(raw);
     }

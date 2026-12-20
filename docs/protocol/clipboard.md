@@ -18,6 +18,7 @@ Files on the clipboard are not part of this version.
 | `clip.share` | phone | Sends its clipboard when the user asks |
 | `clip.read.auto` | phone | Sends clipboard changes on its own (Elevated) |
 | `clip.image` | both | Accepts images (§3) |
+| `clip.no_history` | both | Accepts live `no_history` text and images without recording them |
 
 A PC always accepts `clip.set` from a phone the user allows.
 
@@ -79,7 +80,8 @@ PNG arrived; Android as a content URI from the app's own provider.
 - **History-only exclusion (`no_history`).** When `no_history` is true on
   `clip.set` or `clip.image`, both the sender and receiver write the clip to
   the active clipboard as usual (without sensitive auto-clearing), but do not
-  record it in clipboard history or `Timeline`.
+  record it in clipboard history or `Timeline`. These clips go only to a
+  connected device offering `clip.no_history` and never wait in the send queue.
 - **No echoes.** A device does not send text it just received with
   `clip.set`.
 - **Smart clipboard context chips (local only).** When a text clip arrives via
@@ -91,4 +93,3 @@ PNG arrived; Android as a content URI from the app's own provider.
   copied text"` is enabled (on by default).
 - Implementations **MUST NOT** log clipboard content (v0 §11); only the
   classified `ClipKind` may be logged.
-

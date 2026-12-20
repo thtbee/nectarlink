@@ -16,6 +16,9 @@ internal object AnrTrace {
     data class Dump(val frames: List<String>, val subject: String?)
 
     private const val MAX_FRAMES = 64
+    private const val OUR_FRAMES = 3
+    private const val FALLBACK_FRAMES = 5
+    private const val MAX_LOCATION = 200
     private val FRAME = Regex("""^\s+at ([^\s(]+)\(""")
 
     /**
@@ -40,19 +43,27 @@ internal object AnrTrace {
 
     /**
      * Where, as a crash record says it: the top three frames in NectarLink's
-     * own code, or the top frame when none of them is ours (the main thread
-     * idle, or stuck inside Android). Null without frames.
+     * own code, or the top five main-thread frames when none of them is ours
+     * (so framework-level hangs stay visible instead of collapsing to a single
+     * frame, #1482). Whole frames only within [MAX_LOCATION]. Null without frames.
      */
     fun location(frames: List<String>): String? {
         if (frames.isEmpty()) return null
-        val ours = frames.filter { it.startsWith("app.nectarlink.") }.distinct().take(3)
-        return ours.ifEmpty { frames.take(1) }.joinToString(" < ")
+        val ours = frames.filter { it.startsWith("app.nectarlink.") }.distinct().take(OUR_FRAMES)
+        val chosen = ours.ifEmpty { frames.distinct().take(FALLBACK_FRAMES) }
+        var text = chosen.first()
+        for (frame in chosen.drop(1)) {
+            val longer = "$text < $frame"
+            if (longer.length > MAX_LOCATION) break
+            text = longer
+        }
+        return text
     }
 
     /**
      * What timed out, from Android's reason (the exit's description or the
-     * dump's `Subject:`), as one of a few fixed words: the reason itself
-     * names windows, intents and components.
+     * dump's `Subject:`), as one of a few fixed phrases: the reason itself
+     * names windows, intents and components that can hold user text.
      */
     fun kind(reason: String?): String? {
         val text = reason?.trim()?.lowercase(Locale.ROOT)
@@ -60,7 +71,8 @@ internal object AnrTrace {
         // Contained rather than leading: some phones put their own words first
         // ("user request after error: ...").
         return when {
-            "input dispatching timed out" in text -> "input"
+            "does not have a focused window" in text || "no window has focus" in text -> "no focused window"
+            "input dispatching timed out" in text -> inputKind(text)
             "broadcast of" in text -> "broadcast"
             "startforegroundservice" in text || "foreground service" in text -> "foreground service"
             "executing service" in text -> "service"
@@ -68,6 +80,41 @@ internal object AnrTrace {
             "onstartjob" in text || "onstopjob" in text -> "job"
             else -> "other"
         }
+    }
+
+    /**
+     * Picks the more specific kind from Android's exit [description] and the
+     * trace dump's [subject]: some builds put only the broad reason in
+     * [description] ("Input dispatching timed out") and the sub-reason in the
+     * dump's `Subject:` line.
+     */
+    fun kind(description: String?, subject: String?): String? {
+        val fromDescription = kind(description)
+        val fromSubject = kind(subject)
+        return when {
+            fromDescription == null -> fromSubject
+            fromSubject == null -> fromDescription
+            specificity(fromSubject) > specificity(fromDescription) -> fromSubject
+            else -> fromDescription
+        }
+    }
+
+    private fun inputKind(text: String): String = when {
+        "input channel is full" in text -> "input: channel full"
+        "input channel is not registered" in text -> "input: channel unregistered"
+        "window is paused" in text || "application is paused" in text -> "input: window paused"
+        "for motionevent" in text || "non-key event" in text -> "input: motion event"
+        "for keyevent" in text || "send key event" in text -> "input: key event"
+        "for focusevent" in text -> "input: focus event"
+        "is not responding" in text -> "input: window not responding"
+        "waiting because" in text || "waiting to send" in text -> "input: waiting"
+        else -> "input"
+    }
+
+    private fun specificity(kind: String): Int = when (kind) {
+        "other" -> 0
+        "input" -> 1
+        else -> 2
     }
 
     /** The record's message: "not responding", with what timed out when Android said. */

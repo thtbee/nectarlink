@@ -153,14 +153,11 @@ fn from_wire(part: DiagPart) -> report::DevicePart {
 pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &Envelope) -> Result<bool> {
     match env.t.as_str() {
         types::DIAG_ASK => {
-            let (shared, session, env) = (shared.clone(), session.clone(), env.clone());
-            tokio::spawn(async move {
-                let reply = answer(&shared, &session, &env).await.unwrap_or_else(|e| {
-                    tracing::debug!(error = %e, "bad diag request");
-                    Envelope::error(ErrorCode::BadMessage, "invalid request")
-                });
-                let _ = session.send(reply.reply_to(env.id)).await;
+            let reply = answer(shared, session, env).await.unwrap_or_else(|e| {
+                tracing::debug!(error = %e, "bad diag request");
+                Envelope::error(ErrorCode::BadMessage, "invalid request")
             });
+            session.send(reply.reply_to(env.id)).await?;
             Ok(true)
         }
         types::DIAG_LOG => {
@@ -193,8 +190,10 @@ async fn answer(shared: &Arc<Shared>, session: &Session, env: &Envelope) -> Resu
     }
     let ask: DiagAsk = env.body()?;
     let platform = shared.platform.clone();
-    let facts = tokio::task::spawn_blocking(move || platform.diag_facts()).await.ok().flatten();
-    let mut part = own_part(facts);
+    // The health and crash files are read too: off the runtime's own threads.
+    let mut part = tokio::task::spawn_blocking(move || own_part(platform.diag_facts()))
+        .await
+        .unwrap_or_else(|_| own_part(None));
     if ask.log {
         let now = Instant::now();
         let mut state = shared.diag_asks.lock();
@@ -276,10 +275,15 @@ pub(crate) async fn answer_log(shared: &Shared, peer: DeviceId, share: bool) -> 
     }
     let session = shared.session(&peer).ok_or(Error::Offline)?;
     let lines = if share {
-        let files = crate::diag::ring::active_files();
-        let now =
-            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-        report::log_lines(&files, just_now, now)
+        // The log can be megabytes: read off the runtime's own threads.
+        tokio::task::spawn_blocking(move || {
+            let files = crate::diag::ring::active_files();
+            let now =
+                std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+            report::log_lines(&files, just_now, now)
+        })
+        .await
+        .unwrap_or_default()
     } else {
         Vec::new()
     };

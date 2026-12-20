@@ -36,6 +36,16 @@ internal class SettingsNav(initial: List<SettingsPage>) {
 
     val atHome: Boolean get() = stack.size == 1
 
+    fun handlesBack(twoPane: Boolean): Boolean = !atHome && (!twoPane || stack.size > 2 || top == SettingsPage.Search)
+
+    fun reselect(twoPane: Boolean) {
+        when {
+            twoPane && top != SettingsPage.Search -> showBeside(SettingsPage.Search)
+            atHome -> push(SettingsPage.Search)
+            else -> home()
+        }
+    }
+
     fun push(page: SettingsPage) {
         if (top == page) return
         forward = true

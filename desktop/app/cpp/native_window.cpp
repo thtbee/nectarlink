@@ -8,6 +8,10 @@
 #include <QtQuick/QSGRendererInterface>
 
 #include <algorithm>
+#include <atomic>
+
+// main.rs: logs the [PERF] cold_start_first_frame_ms line.
+extern "C" void nectarlink_note_first_frame();
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -38,7 +42,49 @@ constexpr int kBackdropAcrylic = 3;          // DWMSBT_TRANSIENTWINDOW (Desktop 
 constexpr int kBackdropMicaAlt = 4;          // DWMSBT_TABBEDWINDOW
 constexpr COLORREF kColorNone = 0xFFFFFFFE;  // DWMWA_COLOR_NONE
 
-constexpr DWORD kFirstWindows11Build = 22000;
+constexpr bool supportsSystemBackdrop(DWORD build)
+{
+    return build >= 22621; // DWMWA_SYSTEMBACKDROP_TYPE, Windows 11 22H2
+}
+
+static_assert(!supportsSystemBackdrop(19045));
+static_assert(!supportsSystemBackdrop(22000));
+static_assert(supportsSystemBackdrop(22621));
+
+// The frameless fallback has no non-client area on any of the four sides.
+constexpr long resizeHit(POINT pt, RECT client, int border, bool frameless)
+{
+    if (pt.y < border) {
+        if (pt.x < border * 2)
+            return HTTOPLEFT;
+        if (pt.x >= client.right - border * 2)
+            return HTTOPRIGHT;
+        return HTTOP;
+    }
+    if (frameless) {
+        if (pt.y >= client.bottom - border) {
+            if (pt.x < border * 2)
+                return HTBOTTOMLEFT;
+            if (pt.x >= client.right - border * 2)
+                return HTBOTTOMRIGHT;
+            return HTBOTTOM;
+        }
+        if (pt.x < border)
+            return HTLEFT;
+        if (pt.x >= client.right - border)
+            return HTRIGHT;
+    }
+    return HTCLIENT;
+}
+
+constexpr RECT kTestClient { 0, 0, 800, 600 };
+static_assert(resizeHit({ 7, 300 }, kTestClient, 8, true) == HTLEFT);
+static_assert(resizeHit({ 792, 300 }, kTestClient, 8, true) == HTRIGHT);
+static_assert(resizeHit({ 400, 592 }, kTestClient, 8, true) == HTBOTTOM);
+static_assert(resizeHit({ 0, 599 }, kTestClient, 8, true) == HTBOTTOMLEFT);
+static_assert(resizeHit({ 799, 599 }, kTestClient, 8, true) == HTBOTTOMRIGHT);
+static_assert(resizeHit({ 799, 599 }, kTestClient, 8, false) == HTCLIENT);
+static_assert(resizeHit({ 799, 0 }, kTestClient, 8, false) == HTTOPRIGHT);
 
 // With ExpandedClientAreaHint, Qt adds a child window that paints a title bar
 // of its own: an opaque strip with the icon, the title and the buttons. The
@@ -439,6 +485,13 @@ NativeWindow::NativeWindow(QWindow *parent)
     setPersistentSceneGraph(false);
     setPersistentGraphics(false);
     connect(this, &QQuickWindow::sceneGraphInitialized, this, &NativeWindow::checkAdapter, Qt::DirectConnection);
+    // The first frame the app presents, once a run. Direct: frameSwapped comes
+    // on the render thread, and a queued stamp would be late.
+    connect(this, &QQuickWindow::frameSwapped, this, [] {
+        static std::atomic<bool> noted { false };
+        if (!noted.exchange(true))
+            nectarlink_note_first_frame();
+    }, Qt::ConnectionType(Qt::DirectConnection | Qt::SingleShotConnection));
     connect(this, &QWindow::visibilityChanged, this, [this](QWindow::Visibility) {
         emit windowVisibilityChanged();
     });
@@ -451,7 +504,7 @@ NativeWindow::NativeWindow(QWindow *parent)
 bool NativeWindow::systemBackdropSupported()
 {
 #ifdef _WIN32
-    return windows_build_number() >= kFirstWindows11Build;
+    return supportsSystemBackdrop(windows_build_number());
 #else
     return false;
 #endif
@@ -670,7 +723,7 @@ void NativeWindow::applyFrame()
     const MARGINS margins { 0, 0, 0, 0 };
     DwmExtendFrameIntoClientArea(hwnd, &margins);
     if (!systemBackdropSupported()) {
-        // Windows 10, frameless: give back the frame styles so Snap, Win+arrow,
+        // Frameless fallback: give back the frame styles so Snap, Win+arrow,
         // min/max animations and the shadow work. WM_NCCALCSIZE below keeps the
         // whole window as client area, so no caption is drawn.
         const LONG_PTR style = GetWindowLongPtrW(hwnd, GWL_STYLE);
@@ -740,14 +793,13 @@ long NativeWindow::hitTest(int screenX, int screenY) const
     if (!IsZoomed(hwnd) && minimumSize() != maximumSize()) {
         const UINT dpi = GetDpiForWindow(hwnd);
         const int border = GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
-        if (pt.y < border) {
+        const bool frameless = !systemBackdropSupported();
+        if (frameless || pt.y < border) {
             RECT client {};
             GetClientRect(hwnd, &client);
-            if (pt.x < border * 2)
-                return HTTOPLEFT;
-            if (pt.x >= client.right - border * 2)
-                return HTTOPRIGHT;
-            return HTTOP;
+            const long hit = resizeHit(pt, client, border, frameless);
+            if (hit != HTCLIENT)
+                return hit;
         }
     }
 
@@ -780,7 +832,7 @@ bool NativeWindow::nativeEvent(const QByteArray &eventType, void *message, qintp
 
     switch (msg->message) {
     case WM_NCCALCSIZE:
-        // Windows 10 (frame styles on a frameless window): all client area.
+        // Frame styles on a frameless window: all client area.
         if (msg->wParam == TRUE && !systemBackdropSupported()) {
             if (IsZoomed(msg->hwnd)) {
                 // Maximized windows hang their frame off-screen: pull it back in.

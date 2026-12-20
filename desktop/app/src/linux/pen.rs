@@ -20,16 +20,13 @@ use std::{
 use nectarlink_core::{PenContact, PenSample, PenTool};
 
 use super::input::{
-    EV_KEY, EV_SYN, InputEvent, InputId, SYN_REPORT, UI_DEV_CREATE, UI_DEV_DESTROY, UI_DEV_SETUP,
-    UI_SET_EVBIT, UI_SET_KEYBIT, UinputSetup, display_dimensions, open_uinput, uinput_writable,
+    ABS_X, ABS_Y, AbsInfo, EV_ABS, EV_KEY, EV_SYN, InputEvent, InputId, SYN_REPORT, UI_ABS_SETUP,
+    UI_DEV_CREATE, UI_DEV_DESTROY, UI_DEV_SETUP, UI_SET_ABSBIT, UI_SET_EVBIT, UI_SET_KEYBIT, UinputAbsSetup,
+    UinputSetup, display_dimensions, open_uinput, uinput_writable,
 };
 use crate::pen_player::{Alarm, Tablet};
 
 // ---- Linux input event codes for a pen tablet ----
-const EV_ABS: u16 = 0x03;
-
-const ABS_X: u16 = 0x00;
-const ABS_Y: u16 = 0x01;
 const ABS_PRESSURE: u16 = 0x18;
 const ABS_DISTANCE: u16 = 0x19;
 const ABS_TILT_X: u16 = 0x1a;
@@ -45,9 +42,7 @@ const BTN_STYLUS2: u16 = 0x14c;
 const INPUT_PROP_DIRECT: u16 = 0x01;
 const BUS_VIRTUAL: u16 = 0x06;
 
-const UI_SET_ABSBIT: c_ulong = 0x4004_5567;
 const UI_SET_PROPBIT: c_ulong = 0x4004_556e;
-const UI_ABS_SETUP: c_ulong = 0x401c_5504;
 
 const DEVICE_NAME: &[u8] = b"NectarLink Pen";
 
@@ -74,25 +69,6 @@ const DISTANCE_MAX: i32 = 1_023;
 /// mouse and lens tools, but a tablet with the axis is spared its guessing of
 /// a worn nib's pressure from the first few touches.
 const HOVER_DISTANCE: i32 = DISTANCE_MAX / 2;
-
-#[repr(C)]
-struct AbsInfo {
-    value: i32,
-    minimum: i32,
-    maximum: i32,
-    fuzz: i32,
-    flat: i32,
-    resolution: i32,
-}
-
-#[repr(C)]
-struct UinputAbsSetup {
-    code: u16,
-    absinfo: AbsInfo,
-}
-
-// `UI_ABS_SETUP` carries the size of `struct uinput_abs_setup`.
-const _: () = assert!(std::mem::size_of::<UinputAbsSetup>() == 28);
 
 /// One evdev event: type, code and value.
 type Event = (u16, u16, i32);
@@ -227,12 +203,13 @@ struct PenDevice {
     fd: c_int,
     screen: (i32, i32),
     axes: Axes,
+    frames: Vec<InputEvent>,
 }
 
 impl PenDevice {
     fn create(screen: (i32, i32)) -> io::Result<Self> {
         let fd = open_uinput().ok_or_else(|| io::Error::other("/dev/uinput isn't writable"))?;
-        let device = Self { fd, screen, axes: Axes::for_screen(screen) };
+        let device = Self { fd, screen, axes: Axes::for_screen(screen), frames: Vec::new() };
         if device.set_up() {
             Ok(device)
         } else {
@@ -282,11 +259,16 @@ impl PenDevice {
         unsafe { libc::ioctl(self.fd, UI_DEV_SETUP, &setup) >= 0 && libc::ioctl(self.fd, UI_DEV_CREATE) >= 0 }
     }
 
-    fn write(&self, events: &[Event]) -> bool {
-        let frames: Vec<InputEvent> = events
-            .iter()
-            .map(|&(type_, code, value)| InputEvent { tv_sec: 0, tv_usec: 0, type_, code, value })
-            .collect();
+    fn write(&mut self, events: &[Event]) -> bool {
+        let frames = &mut self.frames;
+        frames.clear();
+        frames.extend(events.iter().map(|&(type_, code, value)| InputEvent {
+            tv_sec: 0,
+            tv_usec: 0,
+            type_,
+            code,
+            value,
+        }));
         let size = std::mem::size_of_val(frames.as_slice());
         // SAFETY: `frames` is a slice of repr(C) `input_event`s, `size` bytes long.
         let written = unsafe { libc::write(self.fd, frames.as_ptr().cast::<c_void>(), size) };

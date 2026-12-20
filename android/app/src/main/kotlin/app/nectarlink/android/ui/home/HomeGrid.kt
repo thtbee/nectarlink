@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
-import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.mirror.MirrorSession
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
@@ -42,10 +41,12 @@ internal fun LazyListScope.homeCardsList(
     device: Device,
     kind: HomeDeviceKind,
     layout: HomeLayout,
-    state: CoreState,
+    autoHiddenIds: Set<String>,
+    ui: HomeUiState,
+    /** Transfers, the send queue and what plays: read only inside their rows, header buttons and card. */
+    live: HomeLiveState,
     editing: Boolean,
     reducedMotion: Boolean,
-    mediaEntries: List<MediaEntry>,
     soundPcs: List<PcSound>,
     soundOnPcId: String?,
     soundOnPcName: String?,
@@ -108,11 +109,6 @@ internal fun LazyListScope.homeCardsList(
      */
     afterLeadCards: (LazyListScope.() -> Unit)? = null,
 ) {
-    val autoHiddenIds = computeAutoHiddenIds(
-        layout = layout,
-        state = state,
-        hasMedia = mediaEntries.isNotEmpty(),
-    )
     // In edit mode auto-hidden cards stay visible as ghosts so users can move, resize, or hide them.
     val effectiveAutoHidden = if (editing) emptySet() else autoHiddenIds
     val visibleCards = HomeLayoutRules.visibleReadingOrder(layout, autoHiddenIds = effectiveAutoHidden)
@@ -121,7 +117,7 @@ internal fun LazyListScope.homeCardsList(
 
     val cardItem: @Composable LazyItemScope.(index: Int, entry: HomeCardEntry) -> Unit = cardItem@{ index, entry ->
         val spec = HomeLayoutRules.specFor(kind, entry.id) ?: return@cardItem
-        val queued = if (entry.id == HomeCardIds.SEND_QUEUE) sendQueueCardItems(state.sendQueue).size else 0
+        val queued = if (entry.id == HomeCardIds.SEND_QUEUE) ui.queue.cardCount else 0
         val title = if (queued > 0) {
             stringResource(R.string.send_queue_title_count, queued)
         } else {
@@ -129,8 +125,8 @@ internal fun LazyListScope.homeCardsList(
         }
         val isGhost = editing && entry.id in autoHiddenIds
         val ghostNote = if (isGhost) ghostNoteFor(entry.id) else null
-        val canMoveUp = HomeLayoutRules.canMoveStep(layout, entry.id, -1, visibleLanes = 1, autoHiddenIds = effectiveAutoHidden)
-        val canMoveDown = HomeLayoutRules.canMoveStep(layout, entry.id, +1, visibleLanes = 1, autoHiddenIds = effectiveAutoHidden)
+        val canMoveUp = editing && HomeLayoutRules.canMoveStep(layout, entry.id, -1, visibleLanes = 1, autoHiddenIds = effectiveAutoHidden)
+        val canMoveDown = editing && HomeLayoutRules.canMoveStep(layout, entry.id, +1, visibleLanes = 1, autoHiddenIds = effectiveAutoHidden)
         val isHighlighted = cardMatchesHighlight(entry.id, pulsingTarget)
         val itemAnimModifier = Modifier.animateItem(
             fadeInSpec = tween(if (reducedMotion) 120 else 180),
@@ -161,7 +157,7 @@ internal fun LazyListScope.homeCardsList(
             HomeCardIds.SEND_QUEUE -> {
                 {
                     SendQueueActions(
-                        state = state,
+                        live = live,
                         onCancel = onCancelQueueItem,
                         onCancelAll = onCancelAllQueueItems,
                         onClearFinished = onClearFinishedQueueItems,
@@ -169,7 +165,7 @@ internal fun LazyListScope.homeCardsList(
                 }
             }
             HomeCardIds.TRANSFERS -> {
-                { TransfersClearButton(state = state, onClearFinished = onClearFinishedTransfers) }
+                { TransfersClearButton(live = live, onClearFinished = onClearFinishedTransfers) }
             }
             HomeCardIds.TIMELINE -> {
                 {
@@ -243,7 +239,7 @@ internal fun LazyListScope.homeCardsList(
                     device = device,
                     size = entry.size,
                     items = entry.items.orEmpty(),
-                    ringing = device.id in state.ringingDevices,
+                    ringing = device.id in ui.devices.ringingDevices,
                     onRing = onRing,
                     onSendFiles = onSendFiles,
                     onRemote = onRemote,
@@ -251,7 +247,8 @@ internal fun LazyListScope.homeCardsList(
                 )
                 HomeCardIds.NOW_PLAYING -> NowPlayingCardContent(
                     size = entry.size,
-                    entries = mediaEntries,
+                    // Read here, so a player playing on recomposes this card and nothing else.
+                    entries = live.nowPlaying.entries,
                     pcs = soundPcs,
                     soundOnPcId = soundOnPcId,
                     soundOnPcName = soundOnPcName,
@@ -294,7 +291,7 @@ internal fun LazyListScope.homeCardsList(
                     device = device,
                     size = entry.size,
                     items = entry.items.orEmpty(),
-                    ringing = device.id in state.ringingDevices,
+                    ringing = device.id in ui.devices.ringingDevices,
                     onSetPcRadio = onSetPcRadio,
                     onRecord = onRecord,
                     onRing = onRing,
@@ -306,27 +303,27 @@ internal fun LazyListScope.homeCardsList(
                     onScreenOff = onScreenOff,
                 )
                 HomeCardIds.LOCAL_SEND -> LocalSendCardBody(
-                    peers = state.localsendPeers,
+                    peers = ui.localSend.peers,
                     onSendFiles = onSendFiles,
                 )
                 HomeCardIds.CLIPBOARD -> ClipboardCardBody(
                     size = entry.size,
-                    entries = state.clipboardHistory,
+                    entries = ui.clipboard.history,
                     onOpen = onOpenClipboardHistory,
                 )
                 HomeCardIds.TIMELINE -> TimelineCardBody(
                     size = entry.size,
-                    entries = state.timeline,
+                    entries = ui.timeline.entries,
                     onOpen = onOpenTimeline,
                 )
                 HomeCardIds.SEND_QUEUE -> SendQueueRows(
-                    state = state,
+                    live = live,
                     limit = HomeLayoutRules.liveRowLimit(entry.size),
                     onCancel = onCancelQueueItem,
                     onRetry = onRetryQueueItem,
                 )
                 HomeCardIds.TRANSFERS -> TransferRows(
-                    state = state,
+                    live = live,
                     limit = HomeLayoutRules.liveRowLimit(entry.size),
                     onAccept = onAcceptTransfer,
                     onCancel = onCancelTransfer,
@@ -372,7 +369,7 @@ internal fun LazyListScope.homeCardsList(
  */
 internal fun computeAutoHiddenIds(
     layout: HomeLayout,
-    state: CoreState,
+    ui: HomeUiState,
     hasMedia: Boolean,
 ): Set<String> {
     val result = HashSet<String>()
@@ -380,16 +377,16 @@ internal fun computeAutoHiddenIds(
     if (nowPlaying != null && nowPlaying.autoHide && !hasMedia) {
         result.add(HomeCardIds.NOW_PLAYING)
     }
-    if (!state.localsendEnabled) {
+    if (!ui.localSend.enabled) {
         result.add(HomeCardIds.LOCAL_SEND)
     }
-    if (!state.clipboardHistoryEnabled) {
+    if (!ui.clipboard.enabled) {
         result.add(HomeCardIds.CLIPBOARD)
     }
     result.addAll(
         idleLiveCardIds(
-            queuedForCard = sendQueueCardItems(state.sendQueue).size,
-            transfers = state.transfers.size,
+            queuedForCard = ui.queue.cardCount,
+            transfers = ui.transferCount,
         ),
     )
     return result

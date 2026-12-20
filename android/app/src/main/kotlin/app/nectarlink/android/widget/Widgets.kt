@@ -19,6 +19,7 @@ import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.MainActivity
+import app.nectarlink.android.ui.Preferences
 
 /**
  * A Bloom home-screen widget. None of them wake the phone on a timer
@@ -34,8 +35,10 @@ abstract class BloomWidget : AppWidgetProvider() {
     }
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val core = (context.applicationContext as? NectarlinkApplication)?.core ?: return
-        core.start()
+        val app = context.applicationContext as? NectarlinkApplication ?: return
+        val core = if (Preferences.canReconnectInBackground(app)) {
+            app.core.also { it.start() }
+        } else app.coreIfInitialized() ?: return
         val state = core.state.value
         // While Core starts, the devices aren't loaded yet: keep what's drawn
         // rather than flash "No PC paired". Core redraws once it's ready.
@@ -44,7 +47,7 @@ abstract class BloomWidget : AppWidgetProvider() {
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
-        val state = (context.applicationContext as? NectarlinkApplication)?.core?.state?.value
+        val state = (context.applicationContext as? NectarlinkApplication)?.coreIfInitialized()?.state?.value
         runCatching { manager.updateAppWidget(id, render(context, id, options, state)) }
             .onFailure { Log.w(TAG, "couldn't draw widget $id", it) }
     }
@@ -74,7 +77,7 @@ object Widgets {
     /** Redraws every placed widget, from [state] or Core's current one. */
     fun refreshAll(context: Context, state: CoreState? = null) {
         val manager = runCatching { AppWidgetManager.getInstance(context) }.getOrNull() ?: return
-        val current = state ?: (context.applicationContext as? NectarlinkApplication)?.core?.state?.value
+        val current = state ?: (context.applicationContext as? NectarlinkApplication)?.coreIfInitialized()?.state?.value
         for (widget in providers) {
             val ids = runCatching { manager.getAppWidgetIds(ComponentName(context, widget.javaClass)) }.getOrNull()
             if (ids == null || ids.isEmpty()) continue

@@ -1,40 +1,34 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.service
 
+import android.content.Context
+import android.content.SharedPreferences
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import app.nectarlink.android.NectarlinkApplication
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
+import app.nectarlink.android.ui.Preferences
 
 /** The "USB only" Quick Settings tile: on, PCs are reached only through a cable. */
 class UsbOnlyTileService : TileService() {
-    private val core get() = (application as NectarlinkApplication).core
-    private var scope: CoroutineScope? = null
+    private val appearance by lazy { getSharedPreferences("appearance", Context.MODE_PRIVATE) }
+    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == Preferences.USB_ONLY || key == null) render(Preferences.isUsbOnlyEnabled(this))
+    }
 
     override fun onStartListening() {
         super.onStartListening()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).also { this.scope = it }
-        scope.launch {
-            core.state.map { it.usbOnly }.distinctUntilChanged().collect { render(it) }
-        }
+        appearance.registerOnSharedPreferenceChangeListener(listener)
+        render(Preferences.isUsbOnlyEnabled(this))
     }
 
     override fun onStopListening() {
-        scope?.cancel()
-        scope = null
+        appearance.unregisterOnSharedPreferenceChangeListener(listener)
         super.onStopListening()
     }
 
     override fun onClick() {
         super.onClick()
-        core.setUsbOnly(!core.state.value.usbOnly)
+        (application as NectarlinkApplication).core.setUsbOnly(!Preferences.isUsbOnlyEnabled(this))
     }
 
     private fun render(usbOnly: Boolean) {

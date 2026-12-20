@@ -94,13 +94,14 @@ object StartupClipboardSync {
         lastSynced: LastSynced,
         recentEcho: Boolean,
         syncPasswords: Boolean,
+        play: Boolean = false,
     ): Decision {
         if (!elevatedRunning) return Decision.Skip(SkipReason.ELEVATED_NOT_RUNNING)
         if (!sharingEnabled) return Decision.Skip(SkipReason.SHARING_OFF)
         if (candidate == null || candidate.text.isBlank()) return Decision.Skip(SkipReason.EMPTY)
         if (candidate.own) return Decision.Skip(SkipReason.OWN_CLIP)
         if (recentEcho) return Decision.Skip(SkipReason.RECENT_ECHO)
-        if (candidate.sensitive && !syncPasswords) return Decision.Skip(SkipReason.SENSITIVE_DISABLED)
+        if (candidate.sensitive && (play || !syncPasswords)) return Decision.Skip(SkipReason.SENSITIVE_DISABLED)
 
         val cleanHtml = if (candidate.sensitive) null else candidate.html?.takeIf(String::isNotBlank)
         val hash = contentHash(candidate.text, cleanHtml)

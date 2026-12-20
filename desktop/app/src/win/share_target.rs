@@ -92,7 +92,8 @@ pub const REGISTER_ARG: &str = "--register-package";
 /// Windows creates `microsoft.system.package.metadata` in the install folder under
 /// Program Files. So when that's what stops it, this asks for admin rights, once
 /// per version of the app, so saying no isn't asked again until the next update.
-/// A registration from an earlier version keeps working and is left alone.
+/// A folder setup locked goes straight to that helper ([`first_attempt`]).
+/// Leave earlier registrations alone if they already include the required capabilities.
 pub fn ensure_sparse_package(data_dir: PathBuf) {
     let Ok(exe) = std::env::current_exe() else { return };
     let Some(dir) = exe.parent().map(Path::to_path_buf) else { return };
@@ -104,12 +105,24 @@ pub fn ensure_sparse_package(data_dir: PathBuf) {
         if registered(&name) {
             return;
         }
-        match register(&dir) {
-            Ok(()) => return tracing::info!("sparse package registered"),
-            Err(error) if !needs_admin(&error) => {
-                return tracing::info!(%error, "sparse package not registered (an unsigned one needs Developer Mode)");
+        match first_attempt(locked_custom_folder(&dir), developer_mode()) {
+            Attempt::AsUser => match register(&dir) {
+                Ok(()) => return tracing::info!("sparse package registered"),
+                Err(error) if !needs_admin(&error) => {
+                    return tracing::info!(%error, "sparse package not registered (an unsigned one needs Developer Mode)");
+                }
+                Err(error) => {
+                    tracing::info!(%error, "can't register the sparse package without admin rights")
+                }
+            },
+            Attempt::Elevated => {
+                tracing::info!("the install folder's permissions need the elevated helper to register")
             }
-            Err(error) => tracing::info!(%error, "can't register the sparse package without admin rights"),
+            Attempt::Skip => {
+                return tracing::info!(
+                    "sparse package not registered (an unsigned one needs Developer Mode)"
+                );
+            }
         }
         let asked = data_dir.join("sparse-package-asked");
         let version = env!("CARGO_PKG_VERSION");
@@ -132,16 +145,166 @@ pub fn ensure_sparse_package(data_dir: PathBuf) {
     });
 }
 
+/// How [`ensure_sparse_package`] first tries to register.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Attempt {
+    /// As this user, asking for admin rights only if Windows needs them.
+    AsUser,
+    /// Straight through the elevated helper, which keeps the folder locked.
+    Elevated,
+    /// Not at all: Windows would refuse whoever asks.
+    Skip,
+}
+
+/// Registering as this user turns a locked folder's inheritance back on, and
+/// only an administrator can turn it off again, so a locked folder goes to the
+/// elevated helper ([`register_keeping_lock`]). Without Developer Mode that
+/// would fail too (0x80073CFF), so it isn't asked for. Other folders go as
+/// before.
+fn first_attempt(locked: bool, developer_mode: bool) -> Attempt {
+    match (locked, developer_mode) {
+        (false, _) => Attempt::AsUser,
+        (true, true) => Attempt::Elevated,
+        (true, false) => Attempt::Skip,
+    }
+}
+
+/// Whether Developer Mode is on, which an unsigned package needs to register.
+fn developer_mode() -> bool {
+    use windows::Win32::System::Registry::HKEY_LOCAL_MACHINE;
+    super::reg_dword(
+        HKEY_LOCAL_MACHINE,
+        r"SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock",
+        "AllowDevelopmentWithoutDevLicense",
+    ) == Some(1)
+}
+
 /// The elevated helper ([`REGISTER_ARG`]): registers the package next to this exe.
 pub fn register_elevated() -> std::process::ExitCode {
     let dir = std::env::current_exe().ok().and_then(|exe| exe.parent().map(Path::to_path_buf));
-    match dir.map(|dir| register(&dir)) {
+    match dir.map(|dir| register_keeping_lock(&dir)) {
         Some(Ok(())) => std::process::ExitCode::SUCCESS,
         Some(Err(error)) => {
             eprintln!("nectarlink: register-package failed: {error}");
             std::process::ExitCode::FAILURE
         }
         None => std::process::ExitCode::FAILURE,
+    }
+}
+
+/// Registers the package in `dir` ([`register`]) and leaves a locked folder
+/// locked. Registering (`Add-AppxPackage -ExternalLocation`) turns the
+/// folder's inheritance back on. Under Program Files that's how the folder
+/// always is. Setup locks a folder of the user's choosing to inherit nothing
+/// from the folder above, and turns inheritance off again after it
+/// registers; this does the same: keep the entries registering added,
+/// inherit nothing. A folder that already inherited is left as it is for
+/// setup, which checks and replaces everything in it on the next update.
+fn register_keeping_lock(dir: &Path) -> Result<(), String> {
+    let locked = locked_custom_folder(dir);
+    register(dir)?;
+    lock_again(dir, locked)
+}
+
+/// After registering: turns `dir`'s inheritance off again if it was `locked`
+/// before and now inherits.
+fn lock_again(dir: &Path, locked: bool) -> Result<(), String> {
+    if locked && inherits(dir) != Some(false) { stop_inheriting(dir) } else { Ok(()) }
+}
+
+/// Whether `dir` is a folder of the user's choosing (not under Program Files)
+/// that inherits nothing from the folder above it.
+fn locked_custom_folder(dir: &Path) -> bool {
+    !in_program_files(dir) && inherits(dir) == Some(false)
+}
+
+/// Whether `dir` is under Program Files (either one), which setup doesn't
+/// lock itself. From Windows, not the environment, which the user can set
+/// to anything.
+fn in_program_files(dir: &Path) -> bool {
+    use windows::Win32::UI::Shell::{FOLDERID_ProgramFiles, FOLDERID_ProgramFilesX86};
+    let bases: Vec<PathBuf> = [&FOLDERID_ProgramFiles, &FOLDERID_ProgramFilesX86]
+        .into_iter()
+        .filter_map(super::shortcut::known_folder)
+        .collect();
+    is_under(dir, &bases)
+}
+
+/// Whether `dir` is inside one of `bases` (not one of them itself), ignoring case.
+fn is_under(dir: &Path, bases: &[PathBuf]) -> bool {
+    let dir = dir.to_string_lossy().to_lowercase();
+    bases.iter().any(|base| {
+        let base = base.to_string_lossy().to_lowercase();
+        let base = base.trim_end_matches('\\');
+        !base.is_empty()
+            && dir
+                .strip_prefix(base)
+                .and_then(|rest| rest.strip_prefix('\\'))
+                .is_some_and(|rest| !rest.is_empty())
+    })
+}
+
+/// Whether `dir` takes entries from the folder above it (its permissions
+/// aren't protected). `None` when they can't be read.
+fn inherits(dir: &Path) -> Option<bool> {
+    use windows::{
+        Win32::{
+            Foundation::{ERROR_SUCCESS, HLOCAL, LocalFree},
+            Security::{
+                Authorization::{GetNamedSecurityInfoW, SE_FILE_OBJECT},
+                DACL_SECURITY_INFORMATION, GetSecurityDescriptorControl, PSECURITY_DESCRIPTOR,
+                SE_DACL_PROTECTED,
+            },
+        },
+        core::HSTRING,
+    };
+    let mut sd = PSECURITY_DESCRIPTOR::default();
+    // SAFETY: `sd` lives across the call and is freed below.
+    let status = unsafe {
+        GetNamedSecurityInfoW(
+            &HSTRING::from(dir.as_os_str()),
+            SE_FILE_OBJECT,
+            DACL_SECURITY_INFORMATION,
+            None,
+            None,
+            None,
+            None,
+            &mut sd,
+        )
+    };
+    if status != ERROR_SUCCESS {
+        return None;
+    }
+    let mut control = 0u16;
+    let mut revision = 0u32;
+    // SAFETY: `sd` is the security descriptor the call above returned.
+    let read = unsafe { GetSecurityDescriptorControl(sd, &mut control, &mut revision) };
+    // SAFETY: allocated by GetNamedSecurityInfoW with LocalAlloc.
+    unsafe {
+        let _ = LocalFree(Some(HLOCAL(sd.0)));
+    }
+    read.ok().map(|()| control & SE_DACL_PROTECTED.0 == 0)
+}
+
+/// Turns off `dir`'s inheritance, dropping what it inherited and keeping its
+/// own entries, as setup does (`icacls /L /inheritance:r`, never following a link).
+fn stop_inheriting(dir: &Path) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let icacls = super::admin_folder::windows_dir()
+        .map(|windows| windows.join(r"System32\icacls.exe"))
+        .ok_or("Windows didn't say where it is")?;
+    let out = std::process::Command::new(icacls)
+        .arg(dir)
+        .args(["/L", "/inheritance:r"])
+        .stdin(std::process::Stdio::null())
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .map_err(|e| e.to_string())?;
+    if out.status.success() && inherits(dir) == Some(false) {
+        Ok(())
+    } else {
+        Err(format!("couldn't lock {} again: {}", dir.display(), String::from_utf8_lossy(&out.stdout).trim()))
     }
 }
 
@@ -162,6 +325,14 @@ fn manifest_name(manifest: &str) -> Option<String> {
     (!name.is_empty()).then(|| name.to_owned())
 }
 
+/// Windows PowerShell 5.1 from the Windows folder, never whatever `powershell.exe` comes first
+/// on PATH: the package registration can run elevated.
+fn powershell_exe() -> std::io::Result<PathBuf> {
+    super::admin_folder::windows_dir()
+        .map(|windows| windows.join(r"System32\WindowsPowerShell\v1.0\powershell.exe"))
+        .ok_or_else(|| std::io::Error::other("Windows didn't say where it is"))
+}
+
 /// Runs `script` in a hidden Windows PowerShell. Its stdout is UTF-8 (without
 /// a byte order mark): left alone, PowerShell writes redirected output in the
 /// console code page (CP866 on Russian Windows, for one), and Windows' error
@@ -170,7 +341,7 @@ fn powershell(script: &str, dir: Option<&Path>, name: Option<&str>) -> std::io::
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let script = format!("[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; {script}");
-    let mut command = std::process::Command::new("powershell.exe");
+    let mut command = std::process::Command::new(powershell_exe()?);
     command
         .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", &script])
         .stdin(std::process::Stdio::null())
@@ -184,10 +355,26 @@ fn powershell(script: &str, dir: Option<&Path>, name: Option<&str>) -> std::io::
     command.output()
 }
 
-/// Whether any version of the package is registered for this user.
+// First manifest with graphicsCaptureWithoutBorder. Ordinary builds do not need another prompt.
+fn supports_capture(version: &str) -> bool {
+    let mut parts = version.trim().split('.');
+    let mut numbers = [0u16; 4];
+    for number in &mut numbers {
+        let Some(value) = parts.next().and_then(|n| n.parse().ok()) else { return false };
+        *number = value;
+    }
+    parts.next().is_none() && numbers >= [0, 1, 7, 0]
+}
+
 fn registered(name: &str) -> bool {
-    powershell("(Get-AppxPackage -Name $env:NECTARLINK_PACKAGE | Measure-Object).Count", None, Some(name))
-        .is_ok_and(|out| String::from_utf8_lossy(&out.stdout).trim().parse::<u32>().is_ok_and(|n| n > 0))
+    powershell(
+        "Get-AppxPackage -Name $env:NECTARLINK_PACKAGE | Select-Object -ExpandProperty Version",
+        None,
+        Some(name),
+    )
+    .is_ok_and(|out| {
+        out.status.success() && String::from_utf8_lossy(&out.stdout).lines().any(supports_capture)
+    })
 }
 
 /// Registers the package in `dir`; Windows' message if it can't.
@@ -362,6 +549,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn registration_needs_the_capture_manifest_not_the_latest_build() {
+        for old in ["", "0.1.6.999", "0.1.7", "0.1.bad.0"] {
+            assert!(!supports_capture(old));
+        }
+        for current in ["0.1.7.0", "0.1.7.999", "0.1.10.1", "1.0.0.0"] {
+            assert!(supports_capture(current));
+        }
+    }
+
+    #[test]
     fn parses_cli_share_targets() {
         let files = parse_targets(&[r"C:\Users\Alice\Pictures\photo.jpg".into(), r"D:\notes.txt".into()]);
         assert_eq!(
@@ -432,8 +629,73 @@ mod tests {
     }
 
     #[test]
+    fn a_locked_folder_registers_only_through_the_elevated_helper() {
+        assert_eq!(first_attempt(false, true), Attempt::AsUser);
+        // Unlocked folders keep trying as the user, which logs why it can't.
+        assert_eq!(first_attempt(false, false), Attempt::AsUser);
+        assert_eq!(first_attempt(true, true), Attempt::Elevated);
+        // No prompt for a registration Windows would refuse anyway.
+        assert_eq!(first_attempt(true, false), Attempt::Skip);
+    }
+
+    #[test]
+    fn only_folders_inside_program_files_count_as_program_files() {
+        let bases = [PathBuf::from(r"C:\Program Files"), PathBuf::from(r"C:\Program Files (x86)\")];
+        assert!(is_under(Path::new(r"C:\Program Files\Nectarlink"), &bases));
+        assert!(is_under(Path::new(r"c:\program files (x86)\Nectarlink"), &bases));
+        assert!(!is_under(Path::new(r"C:\Program Files"), &bases));
+        assert!(!is_under(Path::new(r"C:\Program Files\"), &bases));
+        assert!(!is_under(Path::new(r"C:\Program Files Extra\Nectarlink"), &bases));
+        assert!(!is_under(Path::new(r"D:\Nectarlink"), &bases));
+        assert!(!is_under(Path::new(r"C:\Program Files\Nectarlink"), &[]));
+        assert!(in_program_files(&super::super::install_dir::default_dir()));
+        assert!(!in_program_files(Path::new(r"C:\Nectarlink")));
+    }
+
+    #[test]
+    fn a_locked_custom_folder_inherits_nothing_after_registering() {
+        let icacls = |dir: &Path, args: &[&str]| {
+            let status = std::process::Command::new("icacls.exe")
+                .arg(dir)
+                .args(args)
+                .stdout(std::process::Stdio::null())
+                .status()
+                .unwrap();
+            assert!(status.success(), "icacls {args:?}");
+        };
+        let base = tempfile::tempdir().unwrap();
+        let dir = base.path().join("Nectarlink");
+        std::fs::create_dir(&dir).unwrap();
+        // Setup's own entries are explicit, so they stay; here the owner's.
+        icacls(&dir, &["/grant", "*S-1-3-4:(OI)(CI)F"]);
+        // A new folder inherits from the one above it: not locked.
+        assert_eq!(inherits(&dir), Some(true));
+        assert!(!locked_custom_folder(&dir));
+        lock_again(&dir, false).unwrap();
+        assert_eq!(inherits(&dir), Some(true));
+        // Locked as setup leaves it.
+        stop_inheriting(&dir).unwrap();
+        assert!(locked_custom_folder(&dir));
+        // Registering turns inheritance back on; the helper turns it off.
+        icacls(&dir, &["/inheritance:e"]);
+        assert_eq!(inherits(&dir), Some(true));
+        lock_again(&dir, true).unwrap();
+        assert_eq!(inherits(&dir), Some(false));
+        // Its own entries stay, so the folder can still be used.
+        std::fs::write(dir.join("probe.txt"), "ok").unwrap();
+        assert_eq!(inherits(&base.path().join("missing")), None);
+    }
+
+    #[test]
     fn a_package_that_isnt_there_is_not_registered() {
         assert!(!registered("Nectarlink.NoSuchPackage"));
+    }
+
+    #[test]
+    fn powershell_comes_from_the_windows_folder() {
+        let exe = powershell_exe().unwrap();
+        assert!(exe.is_absolute() && exe.is_file(), "{}", exe.display());
+        assert!(exe.starts_with(super::super::admin_folder::windows_dir().unwrap()));
     }
 
     #[test]

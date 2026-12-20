@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>org.nectarlink.desktop</id>
   <name>NectarLink</name>
-  <summary>Connect your Android phone and Linux PC over LAN</summary>
+  <summary>Your Android phone and your Linux PC, working as one</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <developer id="io.github.thtbee">
@@ -10,15 +10,21 @@
   </developer>
   <description>
     <p>
-      NectarLink links your Android phone and Linux desktop over your local network with end-to-end encryption.
+      NectarLink connects your Android phone with your Linux PC. Install it on both, pair them once
+      with a QR code, and they work as one: no account, no cloud, encrypted end to end.
     </p>
     <ul>
-      <li>Sync clipboard text and images bidirectionally</li>
-      <li>Mirror phone notifications and reply inline from your desktop</li>
-      <li>Send and receive files, folders, and browsable phone storage via FUSE</li>
-      <li>Stream phone screen, camera, and audio with low latency</li>
-      <li>Read and send SMS/MMS messages and manage phone calls</li>
+      <li>Your phone's notifications, with replies and actions</li>
+      <li>Texts and calls: read and answer texts, answer and place calls</li>
+      <li>Files both ways, and the phone's storage in your file manager</li>
+      <li>A shared clipboard, with your clipboard history on the Shelf</li>
+      <li>The phone's screen and its apps in windows, used with your mouse and keyboard</li>
+      <li>The phone as a webcam or microphone for the PC</li>
     </ul>
+    <p>
+      It works over your Wi-Fi, a USB cable or Bluetooth, and away from home over mobile data if
+      you turn that on.
+    </p>
   </description>
   <launchable type="desktop-id">nectarlink.desktop</launchable>
   <url type="homepage">https://github.com/thtbee/nectarlink</url>
@@ -32,6 +38,7 @@
   </provides>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="0.1.7" date="2026-12-14" />
     <release version="0.1.6" date="2026-12-02" />
     <release version="0.1.5" date="2026-11-05" />
     <release version="0.1.4" date="2026-10-17" />

@@ -220,12 +220,37 @@ class BluetoothLink(context: Context, private val onChange: () -> Unit = {}) {
                 onChange()
             }
         }
-        val up = Thread({ copy(bt.inputStream, core.getOutputStream()); closeBoth() }, "bt-link-up")
+        // Taken here, not on the thread: a socket the other side already closed
+        // throws on getOutputStream(), and uncaught on the thread that closed the app (#1498).
+        val streams = runCatching {
+            Streams(bt.inputStream, bt.outputStream, core.getInputStream(), core.getOutputStream())
+        }.getOrNull()
+        if (streams == null) {
+            closeBoth()
+            return
+        }
+        val up = Thread({
+            try {
+                copy(streams.btIn, streams.coreOut)
+            } finally {
+                closeBoth()
+            }
+        }, "bt-link-up")
         up.isDaemon = true
         up.start()
-        copy(core.getInputStream(), bt.outputStream)
-        closeBoth()
+        try {
+            copy(streams.coreIn, streams.btOut)
+        } finally {
+            closeBoth()
+        }
     }
+
+    private class Streams(
+        val btIn: InputStream,
+        val btOut: OutputStream,
+        val coreIn: InputStream,
+        val coreOut: OutputStream,
+    )
 
     private fun copy(from: InputStream, to: OutputStream) {
         val buf = ByteArray(BUFFER_BYTES)

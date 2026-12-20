@@ -46,22 +46,97 @@ class AnrTraceTest {
     }
 
     @Test
-    fun aMainThreadOutsideOurCodeGivesItsTopFrame() {
-        val idle = listOf(
-            "\"main\" prio=5 tid=1 Native",
-            "  at android.os.MessageQueue.nativePollOnce(Native method)",
-            "  at android.os.MessageQueue.next(MessageQueue.java:335)",
-            "",
+    fun aMainThreadOutsideOurCodeGivesItsTopFiveFrames() {
+        val idle = """
+            Subject: Input dispatching timed out (Application does not have a focused window)
+
+            "main" prio=5 tid=1 Native
+              at android.os.MessageQueue.nativePollOnce(Native method)
+              at android.os.MessageQueue.next(MessageQueue.java:335)
+              at android.os.Looper.loopOnce(Looper.java:187)
+              at android.os.Looper.loop(Looper.java:294)
+              at android.app.ActivityThread.main(ActivityThread.java:8177)
+              at java.lang.reflect.Method.invoke(Native method)
+              at com.android.internal.os.RuntimeInit${'$'}MethodAndArgsCaller.run(RuntimeInit.java:552)
+
+        """.trimIndent().lines()
+        val read = AnrTrace.read(idle.asSequence())
+        assertEquals(
+            "android.os.MessageQueue.nativePollOnce < android.os.MessageQueue.next" +
+                " < android.os.Looper.loopOnce < android.os.Looper.loop < android.app.ActivityThread.main",
+            AnrTrace.location(read.frames),
         )
-        assertEquals("android.os.MessageQueue.nativePollOnce", AnrTrace.location(AnrTrace.read(idle.asSequence()).frames))
+        assertEquals("no focused window", AnrTrace.kind(read.subject))
+        assertEquals("not responding (no focused window)", AnrTrace.message(AnrTrace.kind(read.subject)))
         assertNull(AnrTrace.location(AnrTrace.read(sequenceOf("no threads here")).frames))
     }
 
     @Test
-    fun whatTimedOutIsAFixedWordAndTheReasonStaysOut() {
+    fun frameworkHangDeduplicatesAndStopsAtWholeFramesWithinLimit() {
+        val frameworkHang = """
+            Subject: Input dispatching timed out (Waiting because the touched window's input channel is full.)
+
+            "main" prio=5 tid=1 Native
+              at android.os.BinderProxy.transactNative(Native method)
+              at android.os.BinderProxy.transact(BinderProxy.java:584)
+              at android.os.BinderProxy.transact(BinderProxy.java:580)
+              at android.view.IWindowSession${'$'}Stub${'$'}Proxy.relayout(IWindowSession.java:1600)
+              at android.view.ViewRootImpl.relayoutWindow(ViewRootImpl.java:9912)
+              at android.view.ViewRootImpl.performTraversals(ViewRootImpl.java:3900)
+              at android.view.ViewRootImpl.doTraversal(ViewRootImpl.java:2500)
+
+        """.trimIndent().lines()
+        val read = AnrTrace.read(frameworkHang.asSequence())
+        val location = AnrTrace.location(read.frames)!!
+        // Four whole frames fit in 200 chars; the 5th would push past 200 and is left out.
+        assertEquals(
+            "android.os.BinderProxy.transactNative < android.os.BinderProxy.transact" +
+                " < android.view.IWindowSession\$Stub\$Proxy.relayout < android.view.ViewRootImpl.relayoutWindow",
+            location,
+        )
+        assertEquals("input: channel full", AnrTrace.kind(read.subject))
+    }
+
+    @Test
+    fun whatTimedOutIsAFixedPhraseAndTheReasonStaysOut() {
         val subject = AnrTrace.read(dump.asSequence()).subject
-        assertEquals("input", AnrTrace.kind(subject))
-        assertEquals("not responding (input)", AnrTrace.message(AnrTrace.kind(subject)))
+        assertEquals("input: motion event", AnrTrace.kind(subject))
+        assertEquals("not responding (input: motion event)", AnrTrace.message(AnrTrace.kind(subject)))
+        assertEquals(
+            "no focused window",
+            AnrTrace.kind("Input dispatching timed out (Application does not have a focused window)"),
+        )
+        assertEquals(
+            "no focused window",
+            AnrTrace.kind(
+                "Input dispatching timed out (Waiting because no window has focus but there is a focused " +
+                    "application that may eventually add a window when it finishes starting up.)",
+            ),
+        )
+        assertEquals(
+            "input: key event",
+            AnrTrace.kind("Input dispatching timed out (1a2b Mum's chat is not responding. Waited 5001ms for KeyEvent)"),
+        )
+        assertEquals(
+            "input: focus event",
+            AnrTrace.kind("Input dispatching timed out (1a2b Secret Note is not responding. Waited 5001ms for FocusEvent)"),
+        )
+        assertEquals(
+            "input: window not responding",
+            AnrTrace.kind("Input dispatching timed out (1a2b Alice's window is not responding.)"),
+        )
+        assertEquals(
+            "input: waiting",
+            AnrTrace.kind("Input dispatching timed out (Waiting because the touched window has not finished)"),
+        )
+        assertEquals(
+            "input: window paused",
+            AnrTrace.kind("Input dispatching timed out (Waiting because the focused window is paused)"),
+        )
+        assertEquals(
+            "input: channel unregistered",
+            AnrTrace.kind("Input dispatching timed out (Waiting because the input channel is not registered)"),
+        )
         assertEquals("broadcast", AnrTrace.kind("Broadcast of Intent { act=android.intent.action.SCREEN_OFF }"))
         assertEquals(
             "foreground service",
@@ -76,5 +151,22 @@ class AnrTraceTest {
         assertEquals("input", AnrTrace.kind("user request after error: Input dispatching timed out"))
         assertNull(AnrTrace.kind(null))
         assertEquals("not responding", AnrTrace.message(null))
+
+        // Subject sub-reason beats a generic exit description.
+        assertEquals(
+            "no focused window",
+            AnrTrace.kind(
+                "Input dispatching timed out",
+                "Input dispatching timed out (Application does not have a focused window)",
+            ),
+        )
+        assertEquals(
+            "input: motion event",
+            AnrTrace.kind("anr", subject),
+        )
+        assertEquals(
+            "no focused window",
+            AnrTrace.kind("Input dispatching timed out (Application does not have a focused window)", null),
+        )
     }
 }

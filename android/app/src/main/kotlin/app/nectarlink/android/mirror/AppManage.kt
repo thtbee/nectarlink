@@ -73,8 +73,8 @@ object AppManage {
 
     /**
      * What the phone answers before running anything, or null to go ahead:
-     * an action it doesn't know, not a package, a protected app (App info
-     * opens for any), or the switch off for an action that needs it.
+     * an action it doesn't know, not a package, a protected app, or the
+     * switch off for an action that needs it.
      */
     internal fun refusal(
         action: String,
@@ -84,7 +84,7 @@ object AppManage {
     ): AppManageResult? = when {
         action !in NectarlinkServiceContract.APP_ACTIONS -> AppManageResult.UNSUPPORTED
         !NectarlinkServiceContract.isValidPackageName(pkg) -> AppManageResult.FAILED
-        !NectarlinkServiceContract.appActionAllowsProtected(action) &&
+        !NectarlinkServiceContract.appActionAllowsProtected(action, pkg) &&
             NectarlinkServiceContract.isProtectedApp(pkg, protectedNow) -> AppManageResult.PROTECTED
         NectarlinkServiceContract.appActionNeedsSwitch(action) && !switchOn -> AppManageResult.SWITCH_OFF
         else -> null

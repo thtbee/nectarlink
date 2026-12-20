@@ -59,6 +59,7 @@ fun counting(view: ProximityView?): Boolean = view?.reason == REASON_OVERRIDE &&
 enum class BluetoothBlock {
     /** Android 8 to 11 scan only with location, which NectarLink never asks for. */
     OLD_ANDROID,
+    UPDATE_PC,
 
     /** The PC says it has no Bluetooth. */
     PC_NO_BLUETOOTH,
@@ -71,6 +72,10 @@ enum class BluetoothBlock {
 data class LevelChoices(val room: Boolean, val desk: Boolean, val block: BluetoothBlock?) {
     /** "On the same network" needs nothing. */
     val network: Boolean get() = true
+
+    // A saved Bluetooth limit must never silently become a network limit.
+    fun needsNetworkChoice(settings: ProximitySettings): Boolean =
+        block == BluetoothBlock.UPDATE_PC && !settings.anyOn && settings.level != ProximityLevel.NETWORK
 }
 
 /**
@@ -78,8 +83,9 @@ data class LevelChoices(val room: Boolean, val desk: Boolean, val block: Bluetoo
  * devices allowed and a PC with Bluetooth ([pcBeacon], as the PC last said),
  * and "At the desk" a measurement too.
  */
-fun levelChoices(sdk: Int, scanAllowed: Boolean, pcBeacon: String?, deskMeasured: Boolean): LevelChoices {
+fun levelChoices(sdk: Int, scanAllowed: Boolean, pcBeacon: String?, deskMeasured: Boolean, pcSupportsProximity: Boolean = true): LevelChoices {
     val block = when {
+        !pcSupportsProximity -> BluetoothBlock.UPDATE_PC
         sdk < ProximityScanPlanner.ANDROID_12 -> BluetoothBlock.OLD_ANDROID
         pcBeacon == BEACON_NO_ADAPTER -> BluetoothBlock.PC_NO_BLUETOOTH
         !scanAllowed -> BluetoothBlock.NO_PERMISSION
@@ -101,6 +107,7 @@ fun levelTurningOn(current: ProximityLevel, choices: LevelChoices): ProximityLev
 /** The reason under "How near" when the Bluetooth levels are greyed. */
 @StringRes
 fun blockText(block: BluetoothBlock): Int = when (block) {
+    BluetoothBlock.UPDATE_PC -> R.string.proximity_level_update_pc
     BluetoothBlock.OLD_ANDROID -> R.string.proximity_level_old_android
     BluetoothBlock.PC_NO_BLUETOOTH -> R.string.proximity_level_pc_no_bluetooth
     BluetoothBlock.NO_PERMISSION -> R.string.proximity_level_no_permission

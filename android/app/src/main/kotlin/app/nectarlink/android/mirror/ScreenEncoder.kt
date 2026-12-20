@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.Display
 import android.view.Surface
@@ -21,6 +22,7 @@ import app.nectarlink.core.MirrorSendResult
 import app.nectarlink.core.MirrorStream
 import app.nectarlink.core.VideoPacketKind
 import app.nectarlink.core.mirrorConfigCodec
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.max
 import kotlin.math.min
 
@@ -50,7 +52,10 @@ internal class ScreenEncoder(
     /** Why it was stopped ([stop]), for the phone's log. */
     @Volatile private var stoppedFor: MirrorEndReason? = null
     @Volatile private var keyframeWanted = false
-    @Volatile private var resizeWanted = false
+    private val keyframeAsks = KeyframeAsks()
+    private val resizeWanted = AtomicBoolean(false)
+    private val recreateDisplayWanted = AtomicBoolean(false)
+    private val displayState = VirtualDisplayState()
     @Volatile private var size: Size = screenSize()
 
     private data class Size(val width: Int, val height: Int, val dpi: Int)
@@ -62,7 +67,7 @@ internal class ScreenEncoder(
         override fun onDisplayChanged(displayId: Int) {
             if (displayId != Display.DEFAULT_DISPLAY) return
             val now = screenSize()
-            if (now.width != size.width || now.height != size.height) resizeWanted = true
+            if (now.width != size.width || now.height != size.height) resizeWanted.set(true)
         }
         override fun onDisplayAdded(displayId: Int) {}
         override fun onDisplayRemoved(displayId: Int) {}
@@ -84,25 +89,74 @@ internal class ScreenEncoder(
         keyframeWanted = true
     }
 
+    private fun displayCallback(gen: Int) = object : VirtualDisplay.Callback() {
+        override fun onPaused() {
+            if (!running) return
+            if (displayState.onPaused(gen, SystemClock.elapsedRealtime())) {
+                Log.i(TAG, "virtual display paused")
+            }
+        }
+
+        override fun onResumed() {
+            if (!running) return
+            if (displayState.onResumed(gen, SystemClock.elapsedRealtime())) {
+                Log.i(TAG, "virtual display resumed; restarting capture")
+                recreateDisplayWanted.set(true)
+                resizeWanted.set(true)
+            }
+        }
+
+        override fun onStopped() {
+            if (!running || !displayState.isCurrent(gen)) return
+            Log.i(TAG, "virtual display stopped")
+            stop(MirrorEndReason.CAPTURE_ENDED)
+        }
+    }
+
     private fun run() {
         var display: VirtualDisplay? = null
         var failed = false
         try {
             while (running) {
                 size = screenSize()
-                resizeWanted = false
+                resizeWanted.set(false)
+                val recreateDisplay = recreateDisplayWanted.getAndSet(false)
+                // Android 14+ forbids a second createVirtualDisplay on the same MediaProjection;
+                // on older Android (e.g. Android 13, #1435), recreating the VirtualDisplay on
+                // resume gives SurfaceFlinger a fresh display along with the new encoder surface.
+                if (recreateDisplay && display != null && Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    displayState.nextGeneration()
+                    runCatching { display?.release() }
+                    display = null
+                }
                 val active = encoder(size)
                 try {
                     val current = display
                     if (current == null) {
-                        display = projection.createVirtualDisplay(
-                            "Nectarlink", active.width, active.height, size.dpi,
-                            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, active.surface, null, null,
-                        )
+                        val gen = displayState.nextGeneration()
+                        display = try {
+                            projection.createVirtualDisplay(
+                                "Nectarlink", active.width, active.height, size.dpi,
+                                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, active.surface,
+                                displayCallback(gen), main,
+                            )
+                        } catch (e: SecurityException) {
+                            Log.w(TAG, "virtual display rejected by system", e)
+                            stop(MirrorEndReason.CAPTURE_ENDED)
+                            break
+                        }
+                        if (display == null) {
+                            Log.w(TAG, "virtual display unavailable")
+                            stop(MirrorEndReason.CAPTURE_ENDED)
+                            break
+                        }
+                        displayState.resetFrameClock(SystemClock.elapsedRealtime())
                     } else {
                         current.resize(active.width, active.height, size.dpi)
                         current.surface = active.surface
+                        displayState.endSurfaceSwap(SystemClock.elapsedRealtime())
                     }
+                    if (!running) break
                     val closed = stream.send(
                         VideoPacketKind.CONFIG,
                         0u,
@@ -110,6 +164,7 @@ internal class ScreenEncoder(
                     ) == MirrorSendResult.CLOSED || drain(active.codec)
                     if (closed) break
                 } finally {
+                    displayState.beginSurfaceSwap()
                     runCatching { display?.surface = null }
                     runCatching { active.codec.stop() }
                     runCatching { active.codec.release() }
@@ -121,8 +176,9 @@ internal class ScreenEncoder(
             failed = true
         } finally {
             running = false
+            displayState.nextGeneration()
             main.post { displays.unregisterDisplayListener(rotation) }
-            display?.release()
+            runCatching { display?.release() }
             // A stream the PC's side closed first keeps the reason the core logged.
             stream.endBecause(if (failed) MirrorEndReason.CAPTURE_FAILED else stoppedFor ?: MirrorEndReason.STOPPED)
             onEnded()
@@ -135,13 +191,18 @@ internal class ScreenEncoder(
         // The parameter sets, sent again with each keyframe so the PC can
         // start from any of them.
         var parameters = ByteArray(0)
-        while (running && !resizeWanted) {
-            if (keyframeWanted) {
+        while (running && !resizeWanted.get()) {
+            if (keyframeWanted && keyframeAsks.take(SystemClock.elapsedRealtime())) {
                 keyframeWanted = false
                 codec.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) })
             }
             val index = codec.dequeueOutputBuffer(info, WAIT_US)
-            if (index < 0) continue
+            if (index < 0) {
+                if (displayState.checkStall(SystemClock.elapsedRealtime())) {
+                    Log.w(TAG, "no screen frame produced for ${VirtualDisplayState.STALL_LOG_MS / 1000}s")
+                }
+                continue
+            }
             val bytes = ByteArray(info.size)
             codec.getOutputBuffer(index)?.let { buffer ->
                 buffer.position(info.offset)
@@ -154,6 +215,7 @@ internal class ScreenEncoder(
                 continue
             }
             if (bytes.isEmpty()) continue
+            displayState.onFrame(SystemClock.elapsedRealtime())
             val key = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
             val result = stream.send(
                 if (key) VideoPacketKind.KEYFRAME else VideoPacketKind.FRAME,
@@ -164,7 +226,8 @@ internal class ScreenEncoder(
                 // A video stream never drops without asking for a keyframe.
                 MirrorSendResult.NEED_KEYFRAME, MirrorSendResult.DROPPED -> keyframeWanted = true
                 MirrorSendResult.CLOSED -> return true
-                MirrorSendResult.QUEUED -> {}
+                // A keyframe got through: an ask still waiting on the interval is answered.
+                MirrorSendResult.QUEUED -> if (key) keyframeWanted = false
             }
         }
         return !running
@@ -229,15 +292,43 @@ internal class ScreenEncoder(
         private const val WAIT_US = 50_000L
         private val hevcDecoderSupported by lazy(LazyThreadSafetyMode.PUBLICATION) {
             runCatching {
-                android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS)
-                    .codecInfos
-                    .any { info ->
-                        !info.isEncoder && info.supportedTypes.any {
-                            it.equals(MediaFormat.MIMETYPE_VIDEO_HEVC, ignoreCase = true)
-                        }
-                    }
+                hasHardwareCodec(codecEntries(), MediaFormat.MIMETYPE_VIDEO_HEVC, encoder = false)
             }.getOrDefault(false)
         }
+
+        /** What choosing a codec needs to know of one of the phone's codecs. */
+        data class CodecEntry(
+            val name: String,
+            val isEncoder: Boolean,
+            val types: List<String>,
+            /** Android's own word on it (Android 10 and later); null before. */
+            val hardware: Boolean?,
+        )
+
+        private fun codecEntries(): List<CodecEntry> =
+            android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos.map { info ->
+                CodecEntry(
+                    name = info.name,
+                    isEncoder = info.isEncoder,
+                    types = info.supportedTypes.toList(),
+                    hardware = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) info.isHardwareAccelerated else null,
+                )
+            }
+
+        /**
+         * Whether a hardware codec handles [mime]. Android ships software HEVC
+         * and AV1 codecs too; sharing the screen through one is slow and
+         * drains the battery, where the hardware H.264 one is smooth.
+         */
+        fun hasHardwareCodec(entries: List<CodecEntry>, mime: String, encoder: Boolean): Boolean =
+            entries.any { entry ->
+                entry.isEncoder == encoder &&
+                    entry.types.any { it.equals(mime, ignoreCase = true) } &&
+                    (entry.hardware ?: !isSoftwareName(entry.name))
+            }
+
+        private fun isSoftwareName(name: String): Boolean =
+            name.startsWith("OMX.google.", ignoreCase = true) || name.startsWith("c2.android.", ignoreCase = true)
 
         fun mimeForCodec(name: String): String = when (name.lowercase()) {
             "h265", "hevc" -> MediaFormat.MIMETYPE_VIDEO_HEVC
@@ -245,18 +336,14 @@ internal class ScreenEncoder(
             else -> MediaFormat.MIMETYPE_VIDEO_AVC
         }
 
-        fun selectCodec(preferred: String = "h264"): String {
+        fun selectCodec(preferred: String = "h264"): String =
+            selectCodec(preferred, runCatching { codecEntries() }.getOrDefault(emptyList()))
+
+        /** [preferred] if a hardware encoder takes it, otherwise H.264. */
+        fun selectCodec(preferred: String, entries: List<CodecEntry>): String {
             val want = preferred.lowercase()
             if (want != "h265" && want != "av1") return "h264"
-            val mime = mimeForCodec(want)
-            val supported = runCatching {
-                android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS)
-                    .codecInfos
-                    .any { info ->
-                        info.isEncoder && info.supportedTypes.any { it.equals(mime, ignoreCase = true) }
-                    }
-            }.getOrDefault(false)
-            return if (supported) want else "h264"
+            return if (hasHardwareCodec(entries, mimeForCodec(want), encoder = true)) want else "h264"
         }
 
         fun supportsHevcDecoder(): Boolean = hevcDecoderSupported

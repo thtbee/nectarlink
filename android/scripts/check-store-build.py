@@ -15,9 +15,12 @@ or an APK. For each it checks:
   searched for the names);
 - the code: none of the self-updater's, the donation page's or (Play) GitHub's
   addresses, and none of the classes the store build leaves out;
+- the build isn't debuggable, and (Play) Assist's accessibility service doesn't
+  claim to be an accessibility tool (`isAccessibilityTool`);
 - every 64-bit native library: each LOAD segment aligned to 16 KB pages
   (`llvm-readelf -l`, which Play requires since November 2025), and in an APK
-  stored at a 16 KB boundary;
+  stored at a 16 KB boundary; and there are 64-bit ARM (arm64-v8a) libraries,
+  which Play requires;
 - F-Droid: no Google dependency-info block in the APK signing block, which
   F-Droid refuses (the check is aihehye's, from #630).
 """
@@ -41,6 +44,21 @@ PLAY_REMOVED_PERMISSIONS = [
     "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
     "android.permission.MANAGE_EXTERNAL_STORAGE",
     "android.permission.QUERY_ALL_PACKAGES",
+]
+# What no library may bring into the Play build either: Play reviews each of these on
+# its own (advertising ID, location, exact alarms, SMS beyond reading and sending,
+# outgoing calls, device admin), and NectarLink asks for none of them.
+PLAY_HIGH_RISK_PERMISSIONS = [
+    "com.google.android.gms.permission.AD_ID",
+    "android.permission.ACCESS_FINE_LOCATION",
+    "android.permission.ACCESS_COARSE_LOCATION",
+    "android.permission.ACCESS_BACKGROUND_LOCATION",
+    "android.permission.SCHEDULE_EXACT_ALARM",
+    "android.permission.USE_EXACT_ALARM",
+    "android.permission.RECEIVE_SMS",
+    "android.permission.WRITE_SMS",
+    "android.permission.PROCESS_OUTGOING_CALLS",
+    "android.permission.BIND_DEVICE_ADMIN",
 ]
 PLAY_REQUIRED_PERMISSIONS = [
     # Uninstalling from the PC through Android's own dialog.
@@ -85,7 +103,8 @@ SELF_UPDATE_TEXT = [
     b"nightly.json",
     b"Lapp/nectarlink/android/update/AppUpdater$InstallResult;",
 ]
-PLAY_FORBIDDEN_TEXT = SELF_UPDATE_TEXT + [
+STORE_FORBIDDEN_TEXT = SELF_UPDATE_TEXT + [b"backup.read", b"for a backup: "]
+PLAY_FORBIDDEN_TEXT = STORE_FORBIDDEN_TEXT + [
     b"buymeacoffee.com",
     b"github.com/thtbee/nectarlink/releases",
     b"github.com/thtbee/nectarlink/issues/",
@@ -95,17 +114,42 @@ PLAY_FORBIDDEN_TEXT = SELF_UPDATE_TEXT + [
     # The screen that started the camera or microphone without a tap: out of the
     # manifest, and so out of the code too.
     b"Lapp/nectarlink/android/service/PcStartActivity;",
-    # Not yet: the Nectarlink Services add-on's client is inert on Play (it never
-    # binds, and `<queries>` for the add-on is gone), but Elevated still names its
-    # types, so R8 keeps the class. Moving it to the github/fdroid source sets
-    # with a Play stub is the follow-up that lets this check forbid it.
+    b"paused_other_services", b"original_services", b"Lapp/nectarlink/android/banking/BankingServiceChoices;",
+    b"sn.nectarlink.services", b"Lapp/nectarlink/services/INectarlinkService;",
+    # System apps (#762): the helper uses separate argv entries, not shell lines.
+    b"ALLAPPS", b"pm disable-user", b"disable-user", b"pm clear", b"install-existing",
+    # The helper reading the phone's input devices to light a screen dark for a PC
+    # (#1424): Play Protect takes it for a keylogger.
+    b"/dev/input/", b"/sys/class/input", b"getevent",
+    # Writing the phone's messages as the shell (allowing the shell's SMS write app-op).
+    b"WRITE_SMS",
 ]
-FDROID_FORBIDDEN_TEXT = SELF_UPDATE_TEXT + [b"play.google.com", b"market://"]
+FDROID_FORBIDDEN_TEXT = STORE_FORBIDDEN_TEXT + [b"play.google.com", b"market://"]
 
 PAGE_16K = 0x4000
 APK_SIG_BLOCK_MAGIC = b"APK Sig Block 42"
 DEPENDENCY_INFO_BLOCK_ID = 0x504B4453
 ABIS_64 = ("arm64-v8a", "x86_64")
+ABI_ARM64 = "arm64-v8a"
+# Assist's accessibility service config (res/xml, maybe under a shortened name), as
+# a bundle's protobuf XML or an APK's binary XML stores its strings.
+ACCESSIBILITY_SERVICE = "accessibility-service"
+ACCESSIBILITY_TOOL = "isAccessibilityTool"
+NOT_RESOURCE_XML = (".png", ".webp", ".jpg", ".jpeg", ".gif", ".ttf", ".otf", ".ogg", ".mp3", ".arsc", ".pb")
+
+
+def mentions(data: bytes, text: str) -> bool:
+    """Whether [data] holds [text], as UTF-8 or as UTF-16 (binary XML string pools use either)."""
+    return text.encode() in data or text.encode("utf-16-le") in data
+
+
+def apk_debuggable(tree: str) -> bool:
+    """Whether aapt2's manifest tree sets android:debuggable to true."""
+    for line in tree.splitlines():
+        m = re.search(r"debuggable\(0x0101000f\)=(\S+)", line)
+        if m and m.group(1) not in ("false", "(type 0x12)0x0"):
+            return True
+    return False
 
 
 def apk_manifest(apk: str, aapt2: str) -> tuple[set[str], str]:
@@ -190,13 +234,19 @@ def check(path: str, store: str, readelf: str, aapt2: str | None, lean: bool) ->
     problems = []
     bundle = path.endswith(".aab")
     play = store == "play"
-    removed_permissions = PLAY_REMOVED_PERMISSIONS if play else FDROID_REMOVED_PERMISSIONS
+    removed_permissions = PLAY_REMOVED_PERMISSIONS + PLAY_HIGH_RISK_PERMISSIONS if play else FDROID_REMOVED_PERMISSIONS
     required_permissions = PLAY_REQUIRED_PERMISSIONS if play else FDROID_REQUIRED_PERMISSIONS
     removed_components = PLAY_REMOVED_COMPONENTS if play else FDROID_REMOVED_COMPONENTS
     required_components = PLAY_REQUIRED_COMPONENTS if play else []
     removed_text = PLAY_REMOVED_MANIFEST_TEXT if play else []
     forbidden = PLAY_FORBIDDEN_TEXT if play else FDROID_FORBIDDEN_TEXT
     if play and lean:
+        # Assist still reads enabled_accessibility_services to show its status.
+        forbidden = forbidden + [
+            b"was_wireless_debugging", b"app.nectarlink.action.BANKING_RESUME", b"was_developer",
+            b"queryEvents", b"android:get_usage_stats", b"GET_USAGE_STATS allow",
+            b"Lapp/nectarlink/android/banking/OpenWithPauseActivity;", b"USAGE_ACCESS_SETTINGS",
+        ]
         removed_permissions = removed_permissions + LEAN_REMOVED_PERMISSIONS
         removed_components = removed_components + LEAN_REMOVED_COMPONENTS
 
@@ -208,6 +258,8 @@ def check(path: str, store: str, readelf: str, aapt2: str | None, lean: bool) ->
             if b"android.permission.INTERNET" not in manifest:
                 problems.append("found no permissions in the bundle's manifest: is this the right file?")
             has = lambda text: text.encode() in manifest  # noqa: E731
+            # The attribute's name, then its value as written (protobuf fields 2 and 3).
+            debuggable = b"debuggable\x1a\x04true" in manifest
         else:
             if not aapt2:
                 return ["an APK needs --aapt2"]
@@ -215,6 +267,7 @@ def check(path: str, store: str, readelf: str, aapt2: str | None, lean: bool) ->
             if not permissions:
                 problems.append("read no permissions from the manifest: is this the right file?")
             has = lambda text: text in permissions or text in tree  # noqa: E731
+            debuggable = apk_debuggable(tree)
         for permission in removed_permissions:
             if has(permission):
                 problems.append(f"the manifest asks for {permission}")
@@ -230,6 +283,26 @@ def check(path: str, store: str, readelf: str, aapt2: str | None, lean: bool) ->
         for text in removed_text:
             if has(text):
                 problems.append(f"the manifest mentions {text}")
+        if debuggable:
+            problems.append("the manifest makes the app debuggable (android:debuggable)")
+
+        # Assist's accessibility service: Play takes isAccessibilityTool as a claim that
+        # the app is built for people with disabilities, which NectarLink isn't.
+        if play:
+            resources = [
+                n for n in names
+                if re.match(r"(base/)?res/", n) and not n.lower().endswith(NOT_RESOURCE_XML)
+            ]
+            services = 0
+            for name in resources:
+                data = z.read(name)
+                if not mentions(data, ACCESSIBILITY_SERVICE):
+                    continue
+                services += 1
+                if mentions(data, ACCESSIBILITY_TOOL):
+                    problems.append(f"{name} sets {ACCESSIBILITY_TOOL}")
+            if not services:
+                problems.append("found no accessibility service config to check for isAccessibilityTool")
 
         # The code.
         dexes = [n for n in names if re.fullmatch(r"(base/dex/)?classes\d*\.dex", n)]
@@ -245,6 +318,8 @@ def check(path: str, store: str, readelf: str, aapt2: str | None, lean: bool) ->
         libs = [n for n in names if re.fullmatch(r"(base/)?lib/[^/]+/[^/]+\.so", n)]
         if not libs:
             problems.append("no native libraries")
+        elif not any(n.split("/")[-2] == ABI_ARM64 for n in libs):
+            problems.append(f"no {ABI_ARM64} native libraries: Play needs the 64-bit ARM ones")
         for name in libs:
             abi = name.split("/")[-2]
             if abi not in ABIS_64:

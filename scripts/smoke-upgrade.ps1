@@ -10,11 +10,17 @@
 param(
     [string]$Setup,
     # The release to update from; the latest published one when left out.
-    [string]$From
+    [string]$From,
+    [switch]$FolderMatrix
 )
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+$case = 'Program Files upgrade'
+trap {
+    Write-Host "FAIL: $case - $_"
+    exit 1
+}
 
 function Check($what, [bool]$ok) {
     if (-not $ok) { throw "FAILED: $what" }
@@ -33,7 +39,8 @@ $headers = @{ 'User-Agent' = 'nectarlink-ci' }
 if ($env:GH_TOKEN) { $headers['Authorization'] = "Bearer $env:GH_TOKEN" }
 $release = if ($From) { Invoke-RestMethod "$api/tags/$From" -Headers $headers } else { Invoke-RestMethod "$api/latest" -Headers $headers }
 $oldVersion = $release.tag_name.TrimStart('v')
-if ($oldVersion -eq $newVersion) {
+# CI builds can still carry the published version. Compare the actual files.
+if (!$FolderMatrix -and $oldVersion -eq $newVersion) {
     Write-Host "This build is $newVersion, the latest release itself: nothing to update from."
     exit 0
 }
@@ -87,13 +94,19 @@ function RunOnce([string]$what) {
 Write-Host "Installing $oldVersion"
 Start-Process $oldSetup -ArgumentList '/S' -Wait
 Check "$oldVersion is installed" ((DisplayVersion) -eq $oldVersion)
+$settings = Join-Path $data 'desktop-settings.json'
+$received = Join-Path $work 'Received'
+New-Item -ItemType Directory -Path $data, $received -Force | Out-Null
+@{ receivedFolder = $received } | ConvertTo-Json | Set-Content $settings -Encoding utf8NoBOM
 RunOnce $oldVersion
+Check 'the old app kept the chosen folder' ((Get-Content $settings -Raw | ConvertFrom-Json).receivedFolder -eq $received)
 $identity = Join-Path $data 'identity.key'
 Check "$oldVersion made its data" (Test-Path $identity)
 $identityHash = (Get-FileHash $identity -Algorithm SHA256).Hash
 
 Write-Host "Updating to $newVersion"
-Start-Process $Setup -ArgumentList '/S' -Wait
+$update = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
+Check 'setup finished' ($update.ExitCode -eq 0)
 Check "$newVersion replaced it" ((DisplayVersion) -eq $newVersion)
 $scheduler = New-Object -ComObject Schedule.Service
 $scheduler.Connect()
@@ -102,6 +115,7 @@ Check "the update task is there after the update" ($null -ne $task -and $task.De
 # Windows' camera service can hold the webcam DLL open; the update must still
 # put the new one in place rather than skip it.
 $staged = Join-Path (Split-Path $Setup) 'Nectarlink'
+if ($FolderMatrix) { Check 'the staged app is available' (Test-Path "$staged\nectarlink-desktop.exe") }
 if (Test-Path $staged) {
     $stale = @(Get-ChildItem $staged -Recurse -File | Where-Object {
         $installed = Join-Path $dir $_.FullName.Substring($staged.Length + 1)
@@ -111,9 +125,25 @@ if (Test-Path $staged) {
 }
 RunOnce $newVersion
 Check "the update kept this PC's identity" ((Get-FileHash $identity -Algorithm SHA256).Hash -eq $identityHash)
+Check 'the update kept the chosen folder' ((Get-Content $settings -Raw | ConvertFrom-Json).receivedFolder -eq $received)
+Write-Host "PASS: $case"
 
+$case = 'Silent uninstall'
 Write-Host "Uninstalling"
-Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
+$reg = 'HKLM:\Software\Nectarlink'
+$progressFile = Join-Path $work 'remove.progress'
+if ($FolderMatrix) {
+    $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+    New-ItemProperty $run -Name Nectarlink -Value "`"$exe`" --minimized" -Force | Out-Null
+    $sendTo = Join-Path ([Environment]::GetFolderPath('SendTo')) 'NectarLink smoke.lnk'
+    $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($sendTo)
+    $shortcut.TargetPath = $exe
+    $shortcut.Arguments = '--send-to smoke'
+    $shortcut.Save()
+    Check 'user entries exist' ((Get-ItemProperty $run).Nectarlink -and (Test-Path $sendTo))
+    Remove-ItemProperty $reg -Name InstallDir
+}
+Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList "/S /PROGRESS=$progressFile" -Wait
 $deadline = (Get-Date).AddSeconds(60)
 while ((Test-Path $dir) -and (Get-Date) -lt $deadline) { Start-Sleep 1 }
 # What the camera service still has loaded is deleted at the next restart.
@@ -121,6 +151,16 @@ $pending = @((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session M
     Where-Object { $_ } | ForEach-Object { $_ -replace '^(\*\d+)?\\\?\?\\', '' })
 $left = @(Get-ChildItem $dir -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $pending -notcontains $_.FullName } | ForEach-Object { $_.Name })
 Check "it uninstalls after the update$(if ($left) { " (left: $($left -join ', '))" })" ($left.Count -eq 0)
+Check 'removal finished without errors' ((Get-Content $progressFile) -contains 'done' -and
+    -not (Select-String -Path $progressFile -Pattern '^error ' -Quiet) -and -not (Test-Path $uninstallKey))
+if ($FolderMatrix) {
+    Check 'startup and Send to entries are gone' (-not (Get-ItemProperty $run).Nectarlink -and -not (Test-Path $sendTo))
+}
+Write-Host "PASS: $case"
+if ($FolderMatrix) {
+    $case = 'Custom folders'
+    & "$PSScriptRoot\smoke-custom-folders.ps1" -Setup $Setup -OldSetup $oldSetup -Staged $staged -Work $work
+}
 Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
 Write-Host "Upgrade from $oldVersion passed."
 exit 0

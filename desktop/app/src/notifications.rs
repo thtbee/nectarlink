@@ -303,7 +303,7 @@ pub fn copy_otp(code: &str) {
 /// clipboard again later (`crate::otp::copied`).
 fn copy_otp_as(code: &str, automatically: bool) {
     let trimmed = code.trim();
-    if trimmed.is_empty() {
+    if trimmed.is_empty() || crate::platform::session_locked() {
         return;
     }
     if let Ok(mark) = crate::platform::clipboard::write_secret(trimmed) {
@@ -315,6 +315,11 @@ fn copy_otp_as(code: &str, automatically: bool) {
 /// A one-time code arrived from the phone: kept for the shortcut that types
 /// it, and copied when the setting says so.
 pub fn otp_received(code: &str) {
+    // Both text messages and notifications arrive here. Codes always wait
+    // for an unlocked session, even when pop-ups are allowed while locked.
+    if stays_quiet(paused(), true, crate::platform::session_locked) {
+        return;
+    }
     crate::otp::received(code);
     maybe_auto_copy_otp(code);
 }
@@ -395,10 +400,7 @@ fn save_images(event: &NodeEvent) -> Vec<((DeviceId, String), Option<std::path::
             };
             // Named after the notification and the picture: an update with a
             // new picture gets a new file (the UI caches by name).
-            let name = format!(
-                "{:016x}.jpg",
-                fnv(&[device.to_string().as_bytes(), n.key.as_bytes(), image].concat())
-            );
+            let name = format!("{:016x}.jpg", fnv(&[device.to_string().as_bytes(), n.key.as_bytes(), image]));
             let path = dir.join(name);
             let saved = std::fs::create_dir_all(&dir)
                 .and_then(|()| if path.exists() { Ok(()) } else { std::fs::write(&path, image) });
@@ -413,36 +415,34 @@ fn save_images(event: &NodeEvent) -> Vec<((DeviceId, String), Option<std::path::
         .collect()
 }
 
-/// Deletes pictures older than [`KEEP_IMAGES`].
+/// Deletes notification pictures older than the configured retention period.
 pub fn prune_images() {
-    let Ok(entries) = std::fs::read_dir(images_dir()) else { return };
-    let now = std::time::SystemTime::now();
-    for entry in entries.flatten() {
-        let old = entry
-            .metadata()
-            .and_then(|m| m.modified())
-            .is_ok_and(|t| now.duration_since(t).unwrap_or_default() > keep_images());
-        if old {
-            let _ = std::fs::remove_file(entry.path());
-        }
-    }
+    remove_images(&images_dir(), Some(keep_images()));
 }
 
 fn is_notification_image_file(name: &str) -> bool {
-    !name.starts_with("sms-")
-        && !name.starts_with("mms-")
-        && !name.starts_with("chat-")
-        && !name.starts_with("photo-")
+    name.strip_suffix(".jpg")
+        .is_some_and(|hash| hash.len() == 16 && hash.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
 /// Immediately removes cached notification images from `cache/images/`.
 pub fn clear_cached_images() {
-    let Ok(entries) = std::fs::read_dir(images_dir()) else { return };
+    remove_images(&images_dir(), None);
+}
+
+fn remove_images(dir: &std::path::Path, keep: Option<std::time::Duration>) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    let now = std::time::SystemTime::now();
     for entry in entries.flatten() {
-        let path = entry.path();
-        let is_notif = path.file_name().and_then(|n| n.to_str()).is_some_and(is_notification_image_file);
-        if is_notif {
-            let _ = std::fs::remove_file(path);
+        if entry.file_name().to_str().is_some_and(is_notification_image_file)
+            && keep.is_none_or(|age| {
+                entry
+                    .metadata()
+                    .and_then(|m| m.modified())
+                    .is_ok_and(|t| now.duration_since(t).unwrap_or_default() > age)
+            })
+        {
+            let _ = std::fs::remove_file(entry.path());
         }
     }
 }
@@ -464,8 +464,10 @@ pub fn cached_image_bytes() -> u64 {
         .sum()
 }
 
-fn fnv(bytes: &[u8]) -> u64 {
-    bytes.iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3))
+fn fnv(parts: &[&[u8]]) -> u64 {
+    parts.iter().fold(0xcbf2_9ce4_8422_2325_u64, |hash, part| {
+        part.iter().fold(hash, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3))
+    })
 }
 
 /// Saves the app icons an event carries; returns where each app's went.
@@ -543,8 +545,11 @@ pub fn update_toasts(event: &NodeEvent) {
         }
         NodeEvent::NotificationsReset { device, items } => {
             for n in items {
-                if let Some(code) = notification_otp(n) {
+                let rule = core_host::host().hub.read(|s| s.app_rule(&n.app));
+                if let Some(code) = visible_code(n, rule) {
                     otp_codes(|c| c.insert((*device, n.key.clone()), code));
+                } else {
+                    otp_codes(|c| c.remove(&(*device, n.key.clone())));
                 }
             }
             let keep: HashSet<&str> = items.iter().map(|n| n.key.as_str()).collect();
@@ -603,15 +608,14 @@ fn live_toast_progress(n: &Notification) -> Option<toast::Progress> {
     Some(toast::Progress { status, value, label })
 }
 
+fn visible_code(n: &Notification, rule: AppRule) -> Option<String> {
+    (rule != AppRule::Hidden).then(|| notification_otp(n)).flatten()
+}
+
 fn show(device: DeviceId, n: &Notification) {
     // Cleared here already: the same post sent again doesn't pop up again.
     if core_host::host().hub.read(|s| s.is_cleared(device, n)) {
         return;
-    }
-    let otp = notification_otp(n);
-    if let Some(code) = &otp {
-        otp_codes(|c| c.insert((device, n.key.clone()), code.clone()));
-        otp_received(code);
     }
     let (device_name, icon, rule, image, phone_dnd) = core_host::host().hub.read(|s| {
         let dnd = s.toggles.get(&device).is_some_and(|t| t.dnd);
@@ -623,6 +627,13 @@ fn show(device: DeviceId, n: &Notification) {
             dnd,
         )
     });
+    let otp = visible_code(n, rule);
+    if let Some(code) = &otp {
+        otp_codes(|c| c.insert((device, n.key.clone()), code.clone()));
+        otp_received(code);
+    } else {
+        otp_codes(|c| c.remove(&(device, n.key.clone())));
+    }
     // The user chose no pop-ups (or nothing at all) for this app, or the phone
     // is in Do Not Disturb while DND quieting is turned on.
     if rule != AppRule::Show || (SYNC_DND.load(Ordering::Relaxed) && phone_dnd) {
@@ -722,7 +733,7 @@ pub fn on_toast(event: ToastEvent) {
         ToastEvent::Dismissed { device, .. } if device == crate::send_to::TOAST_GROUP => return,
         // "Update" on the update notice.
         ToastEvent::Action { device, .. } if device == crate::updater::TOAST_GROUP => {
-            return crate::bridge::app::install_update_in_background();
+            return crate::bridge::updater::install_update_in_background();
         }
         ToastEvent::Dismissed { device, .. } if device == crate::updater::TOAST_GROUP => return,
         ToastEvent::Opened { device, .. } if device == crate::updater::TOAST_GROUP => {
@@ -816,6 +827,15 @@ pub fn on_toast(event: ToastEvent) {
         {
             return crate::chat::on_toast(&event);
         }
+        // macOS Accessibility permission notice: opening or clicking the action opens System Settings.
+        ToastEvent::Opened { device, .. } | ToastEvent::Action { device, .. }
+            if device == crate::remote::TOAST_GROUP =>
+        {
+            #[cfg(target_os = "macos")]
+            crate::platform::open_accessibility_settings();
+            return;
+        }
+        ToastEvent::Dismissed { device, .. } if device == crate::remote::TOAST_GROUP => return,
         _ => {}
     }
     match event {
@@ -862,7 +882,7 @@ pub fn on_toast(event: ToastEvent) {
                         s.notifications
                             .iter()
                             .find(|n| n.device == dev && n.notification.key == key)
-                            .and_then(|n| notification_otp(&n.notification))
+                            .and_then(|n| visible_code(&n.notification, s.app_rule(&n.notification.app)))
                     })
                 });
                 if let Some(code) = code {
@@ -923,6 +943,7 @@ pub fn set_app_rule(app: &str, rule: AppRule) {
             .collect()
     });
     for (device, key) in shown {
+        otp_codes(|c| c.remove(&(device, key.clone())));
         toasted(|t| t.get_mut(&device).map(|keys| keys.remove(&key)));
         live_toasts(|l| l.remove(&(device, key.clone())));
         toast::remove(&device.to_string(), &key);
@@ -998,6 +1019,30 @@ mod tests {
     use nectarlink_core::NotificationLive;
 
     use super::*;
+
+    #[test]
+    fn hashing_picture_parts_keeps_existing_cache_names() {
+        assert_eq!(fnv(&[b"h", b"el", b"lo"]), 0xa430_d846_80aa_bd0b);
+    }
+
+    #[test]
+    fn notification_cleanup_keeps_message_state_and_avatars() {
+        let dir = tempfile::tempdir().unwrap();
+        let others =
+            ["sms-seen-1.json", "sms-1.jpg", "chat-a.jpg", "call-a.jpg", "contact-a.jpg", "pccontact-a.jpg"];
+        for keep in [Some(keep_images()), None] {
+            let picture = "0123456789abcdef.jpg";
+            for name in others.into_iter().chain([picture]) {
+                std::fs::File::create(dir.path().join(name))
+                    .unwrap()
+                    .set_modified(std::time::SystemTime::UNIX_EPOCH)
+                    .unwrap();
+            }
+            remove_images(dir.path(), keep);
+            assert!(!dir.path().join(picture).exists());
+            assert!(others.iter().all(|name| dir.path().join(name).exists()));
+        }
+    }
 
     #[test]
     fn a_new_notification_is_left_to_the_island_only_while_it_takes_alerts() {
@@ -1118,6 +1163,15 @@ mod tests {
             live: None,
             conversation: None,
         }
+    }
+
+    #[test]
+    fn only_visible_apps_supply_codes() {
+        let n = make_note(None, Some("Your verification code is 482913"));
+        assert_eq!(visible_code(&n, AppRule::Hidden), None);
+        assert_eq!(visible_code(&n, AppRule::Quiet).as_deref(), Some("482913"));
+        assert!(stays_quiet(false, true, || true));
+        assert!(stays_quiet(true, true, || false));
     }
 
     #[test]

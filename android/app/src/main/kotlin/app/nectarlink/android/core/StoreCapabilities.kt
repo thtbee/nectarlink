@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.core
 
+import app.nectarlink.android.BuildConfig
+
 /** Capabilities that depend on the build and Android's version; kept apart from Android so they can be tested. */
 internal object StoreCapabilities {
+    /** Bulk history and attachments (#755), independent of live texts and calls. */
+    fun backup(store: String = BuildConfig.STORE): Boolean = store == "github"
+
     /** Android 11, which brought `MediaStore.createTrashRequest`. */
     const val TRASH_REQUEST_SDK = 30
 

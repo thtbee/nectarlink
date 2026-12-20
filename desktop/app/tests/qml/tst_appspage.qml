@@ -228,6 +228,25 @@ Item {
             Mirror.allAppsState = "ready"
         }
 
+        function test_systemAppsKeepTheirPlaceAfterTurningOneOff() {
+            offer(true, true, true)
+            page.showAll = true
+            const apps = []
+            for (let i = 0; i < 100; ++i)
+                apps.push({ pkg: "example." + i, label: "App " + i, icon: "" })
+            showAllApps(apps)
+            const list = button("allAppsList")
+            tryCompare(list, "count", 100)
+            list.positionViewAtIndex(50, ListView.Beginning)
+            const before = list.contentY
+            verify(before > 0)
+            apps[50].off = true
+            showAllApps(apps)
+            list.forceLayout()
+            compare(list.contentY, before)
+            verify(list.itemAtIndex(50).app.off)
+        }
+
         function test_systemAppsWaitForThePhonesOffer() {
             verify(!shown("systemAppsChip"))
             page.showAll = true
@@ -335,7 +354,15 @@ Item {
             compare(Mirror.managed[0].action, "remove_keep_data")
             compare(Mirror.managed[0].pkg, "com.example.chat")
 
-            // Without it, the usual uninstall.
+            // Both choices use the same per-user action on phones that offer it.
+            page.showActions(chat)
+            button("uninstallButton").clicked()
+            button("uninstallButton").clicked()
+            compare(Mirror.uninstalled.length, 0)
+            compare(Mirror.managed[1].action, "remove")
+
+            offer(true, true, false)
+            wait(0)
             page.showActions(chat)
             button("uninstallButton").clicked()
             button("uninstallButton").clicked()

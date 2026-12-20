@@ -171,6 +171,11 @@ Errors for `pc.audio.set`:
   - Volume: `"volume_up"`, `"volume_down"`, `"volume_mute"`
   - Microphone: `"mic_mute"`
   - System & windows: `"lock_pc"`, `"show_desktop"`, `"switch_window"`, `"screenshot"`
+  - `"screen_off"` turns the PC's screens off without putting the PC to sleep.
+    The PC uses the same check as `pc.power.screen-off` before offering it in the
+    editor or sharing a tile that uses it, including a macro or toggle.
+    No extra capability is needed: phones send only the tile ID. Older phones
+    skip the standalone kind and can still press a macro or toggle they know.
   - Screen magnifier ([remote input](remote.md) §3.3): `"zoom_in"`, `"zoom_out"`, `"magnifier_off"`. A PC that can't zoom right now answers the press with an error. A phone that doesn't know these kinds drops the tile.
   - Parameterized on the PC (parameters stay on the PC and are never sent over the wire):
     - `"shortcut"` (custom keyboard shortcut: key + modifiers)

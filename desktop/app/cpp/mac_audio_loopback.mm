@@ -9,10 +9,10 @@
 #import <ScreenCaptureKit/ScreenCaptureKit.h>
 
 #include <algorithm>
-#include <atomic>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <mutex>
 #include <vector>
 
 #include <dispatch/dispatch.h>
@@ -51,16 +51,25 @@ API_AVAILABLE(macos(13.0))
 @property (nonatomic, assign) MacAudioStopCallback onStop;
 @property (nonatomic, assign) void *audioCtx;
 @property (nonatomic, assign) void *stopCtx;
+- (void)invalidate;
 @end
 
 @implementation NectarLinkAudioStreamDelegate {
-    std::atomic<bool> _stopped;
+    std::mutex _callbacks;
+    bool _stopped;
     std::vector<float> _scratch;
 }
 
-- (void)markStopped
+// The sample queue does not own delegate errors. Wait for either kind of
+// callback before returning the two contexts to Rust, even on a timeout.
+- (void)invalidate
 {
-    _stopped.store(true, std::memory_order_release);
+    std::lock_guard<std::mutex> lock(_callbacks);
+    _stopped = true;
+    _onAudio = nullptr;
+    _onStop = nullptr;
+    _audioCtx = nullptr;
+    _stopCtx = nullptr;
 }
 
 - (void)stream:(SCStream *)stream
@@ -68,7 +77,8 @@ API_AVAILABLE(macos(13.0))
                    ofType:(SCStreamOutputType)type
 {
     (void)stream;
-    if (_stopped.load(std::memory_order_acquire) || type != SCStreamOutputTypeAudio)
+    std::lock_guard<std::mutex> lock(_callbacks);
+    if (_stopped || type != SCStreamOutputTypeAudio)
         return;
     if (!sampleBuffer || !CMSampleBufferIsValid(sampleBuffer) || !CMSampleBufferDataIsReady(sampleBuffer))
         return;
@@ -172,8 +182,10 @@ API_AVAILABLE(macos(13.0))
 - (void)stream:(SCStream *)stream didStopWithError:(NSError *)error
 {
     (void)stream;
-    if (_stopped.exchange(true, std::memory_order_acq_rel))
+    std::lock_guard<std::mutex> lock(_callbacks);
+    if (_stopped)
         return;
+    _stopped = true;
     if (_onStop) {
         const int32_t code = error ? static_cast<int32_t>(error.code) : 0;
         const char *msg = error ? error.localizedDescription.UTF8String : "stream stopped";
@@ -276,6 +288,7 @@ void *mac_audio_loopback_start(
                                     type:SCStreamOutputTypeAudio
                       sampleHandlerQueue:audioQueue
                                    error:&addErr]) {
+                [delegate invalidate];
                 const int32_t code = addErr ? static_cast<int32_t>(addErr.code) : -1;
                 if (out_err_code)
                     *out_err_code = code;
@@ -300,14 +313,14 @@ void *mac_audio_loopback_start(
 
             const dispatch_time_t startTimeout = dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC);
             if (dispatch_semaphore_wait(startSem, startTimeout) != 0) {
-                [delegate markStopped];
+                [delegate invalidate];
                 [stream stopCaptureWithCompletionHandler:^(NSError *err) { (void)err; }];
                 write_err(err_buf, err_buf_len, "timed out starting ScreenCaptureKit audio stream");
                 return nullptr;
             }
 
             if (startErr) {
-                [delegate markStopped];
+                [delegate invalidate];
                 const int32_t code = static_cast<int32_t>(startErr.code);
                 if (out_err_code)
                     *out_err_code = code;
@@ -335,7 +348,7 @@ void mac_audio_loopback_stop(void *raw_handle)
     auto *handle = static_cast<MacAudioLoopbackHandle *>(raw_handle);
     if (@available(macOS 13.0, *)) {
         @autoreleasepool {
-            [handle->delegate markStopped];
+            [handle->delegate invalidate];
             dispatch_semaphore_t stopSem = dispatch_semaphore_create(0);
             [handle->stream stopCaptureWithCompletionHandler:^(NSError *err) {
                 (void)err;
@@ -347,10 +360,6 @@ void mac_audio_loopback_stop(void *raw_handle)
             if (handle->audioQueue) {
                 dispatch_sync(handle->audioQueue, ^{});
             }
-            handle->delegate.onAudio = nullptr;
-            handle->delegate.onStop = nullptr;
-            handle->delegate.audioCtx = nullptr;
-            handle->delegate.stopCtx = nullptr;
         }
     }
     delete handle;

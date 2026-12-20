@@ -98,7 +98,24 @@ class InputServerCommandsTest {
         val reset = listOf("appops", "set", pkg, "android:receive_sensitive_notifications", "default")
         assertTrue(reset in play)
         assertFalse(reset in github)
-        assertEquals(github.filterNot { it == sensitive || it == secure }, play.filterNot { it == reset })
+        // Sharing the screen without Android's prompt: allowed outside Play, set back to
+        // Android's rule in the Play build on every Android, so a GitHub build's goes too.
+        val projectMedia = listOf("appops", "set", pkg, "PROJECT_MEDIA", "allow")
+        val projectMediaReset = listOf("appops", "set", pkg, "PROJECT_MEDIA", "default")
+        assertEquals(projectMediaReset, InputServer.PROJECT_MEDIA_RESET.toList())
+        assertTrue(projectMedia in github)
+        assertFalse(projectMediaReset in github)
+        assertFalse(projectMedia in play)
+        assertTrue(projectMediaReset in play)
+        for (sdk in listOf(26, 30, 34)) {
+            val older = InputServer.startGrants(play = true, sdk = sdk).map { it.toList() }
+            assertTrue(projectMediaReset in older)
+            assertFalse(projectMedia in older)
+        }
+        assertEquals(
+            github.filterNot { it == sensitive || it == secure || it == projectMedia },
+            play.filterNot { it == reset || it == projectMediaReset },
+        )
         // Before Android 15 there's nothing sensitive to grant or reset in either.
         assertFalse(sensitive in InputServer.startGrants(play = false, sdk = 34).map { it.toList() })
         assertFalse(reset in InputServer.startGrants(play = true, sdk = 34).map { it.toList() })
@@ -700,5 +717,138 @@ class InputServerCommandsTest {
         assertFalse(InputServer.isAllowedCommand("pm clear --user 0 com.example.chat"))
         assertFalse(InputServer.isAllowedCommand("am force-stop --user 0 com.example.chat"))
         assertFalse(InputServer.isAllowedCommand("pm enable --user 0 com.example.chat"))
+    }
+
+    @Test
+    fun shellContentUriValidationBlocksUnsafeSchemesAuthoritiesAndOwnProvider() {
+        val pkg = "app.nectarlink"
+        assertTrue(InputServer.isSafeShellContentUri("content://media/external/images/media/42", "content", "media", pkg))
+        assertTrue(
+            InputServer.isSafeShellContentUri(
+                "content://com.android.chrome.FileProvider/images/pic.png",
+                "content",
+                "com.android.chrome.FileProvider",
+                pkg,
+            ),
+        )
+        assertTrue(
+            InputServer.isSafeShellContentUri(
+                "content://10@com.example.app.provider/img/1",
+                "content",
+                "10@com.example.app.provider",
+                pkg,
+            ),
+        )
+        assertFalse(InputServer.isSafeShellContentUri("file:///sdcard/a.png", "file", "", pkg))
+        assertFalse(InputServer.isSafeShellContentUri("content://sms/inbox", "content", "sms", pkg))
+        assertFalse(InputServer.isSafeShellContentUri("content://0@contacts/people/1", "content", "0@contacts", pkg))
+        assertFalse(InputServer.isSafeShellContentUri("content://app.nectarlink.files/clipboard/Image.png", "content", "app.nectarlink.files", pkg))
+        assertFalse(InputServer.isSafeShellContentUri("content://0@app.nectarlink.files/received/a.jpg", "content", "0@app.nectarlink.files", pkg))
+        assertFalse(InputServer.isSafeShellContentUri("content://app.nectarlink.shizuku/x", "content", "app.nectarlink.shizuku", pkg))
+        assertFalse(InputServer.isSafeShellContentUri("-uri", "content", "media", pkg))
+        assertFalse(InputServer.isSafeShellContentUri("content://media/a\nb", "content", "media", pkg))
+        assertFalse(InputServer.isSafeShellContentUri("", "content", "media", pkg))
+    }
+
+    @Test
+    fun contentGetTypeAndImageClipMimeResolutionAvoidsUnnecessaryProbing() {
+        assertEquals("image/png", InputServer.parseContentGetType("Result: image/png\n"))
+        assertEquals("image/jpeg", InputServer.parseContentGetType("  Result: IMAGE/JPEG\r\n"))
+        assertNull(InputServer.parseContentGetType("Result: null\n"))
+        assertNull(InputServer.parseContentGetType("No result found.\n"))
+        assertNull(InputServer.parseContentGetType("Error while accessing provider\n"))
+
+        var probed = 0
+        // Specific image MIME in ClipDescription resolves immediately without spawning content gettype.
+        assertEquals("image/webp", InputServer.resolveImageClipMime(listOf("image/webp")) { probed++; "image/png" })
+        assertEquals(0, probed)
+
+        // Specific non-image MIME returns null immediately without probing.
+        assertNull(InputServer.resolveImageClipMime(listOf("application/pdf")) { probed++; "image/png" })
+        assertNull(InputServer.resolveImageClipMime(listOf("text/plain")) { probed++; "image/png" })
+        assertEquals(0, probed)
+
+        // Wildcard image/* probes to refine or reject non-image provider types.
+        assertEquals("image/png", InputServer.resolveImageClipMime(listOf("image/*")) { probed++; "image/png" })
+        assertEquals(1, probed)
+        assertNull(InputServer.resolveImageClipMime(listOf("image/*")) { probed++; "application/pdf" })
+        assertEquals("image/*", InputServer.resolveImageClipMime(listOf("image/*")) { probed++; null })
+
+        // Empty or generic */* / text/uri-list descriptions probe and accept only image/*.
+        assertEquals("image/jpeg", InputServer.resolveImageClipMime(emptyList()) { "image/jpeg" })
+        assertEquals("image/png", InputServer.resolveImageClipMime(listOf("*/*")) { "image/png" })
+        assertNull(InputServer.resolveImageClipMime(listOf("application/octet-stream")) { "application/zip" })
+        assertEquals("image/png", InputServer.resolveImageClipMime(listOf("text/uri-list")) { "image/png" })
+        assertNull(InputServer.resolveImageClipMime(listOf("text/uri-list")) { "application/pdf" })
+        assertNull(InputServer.resolveImageClipMime(listOf("text/uri-list")) { null })
+
+        // Mixed descriptions with a concrete MIME type keep the fast path without probing.
+        var mixedProbes = 0
+        assertEquals(
+            "image/jpeg",
+            InputServer.resolveImageClipMime(listOf("text/uri-list", "image/jpeg")) { mixedProbes++; "image/png" },
+        )
+        assertNull(
+            InputServer.resolveImageClipMime(listOf("application/pdf", "text/uri-list")) { mixedProbes++; "image/png" },
+        )
+        assertEquals(0, mixedProbes)
+    }
+
+    @Test
+    fun readStreamCappedStopsOnceLimitIsExceeded() {
+        assertEquals(
+            InputServer.ReadBytesResult.Empty,
+            InputServer.readStreamCapped(java.io.ByteArrayInputStream(ByteArray(0)), 16),
+        )
+        val exact = ByteArray(16) { it.toByte() }
+        val ok = InputServer.readStreamCapped(java.io.ByteArrayInputStream(exact), 16) as InputServer.ReadBytesResult.Ok
+        assertEquals(exact.toList(), ok.bytes.toList())
+
+        val tooBig = ByteArray(17) { 1 }
+        assertEquals(
+            InputServer.ReadBytesResult.TooLarge,
+            InputServer.readStreamCapped(java.io.ByteArrayInputStream(tooBig), 16),
+        )
+    }
+
+    @Test
+    fun clipboardImageControlLinesRoundTripThroughElevatedParser() {
+        val uri = "content://com.android.chrome.FileProvider/images/photo.png"
+        val readyLine = InputServer.formatClipboardImageNotice(
+            imgSeq = 7L,
+            mime = "image/png",
+            size = 123_456L,
+            uri = uri,
+            timestampMs = 1_700_000_000_000L,
+        )
+        assertEquals(
+            Elevated.ClipboardImageEvent.Ready(
+                seq = 7L,
+                mime = "image/png",
+                size = 123_456L,
+                uri = uri,
+                timestampMs = 1_700_000_000_000L,
+            ),
+            Elevated.parseClipboardImageEvent(readyLine),
+        )
+
+        val largeLine = InputServer.formatClipboardImageTooLarge(uri, 1_700_000_001_000L)
+        assertEquals(
+            Elevated.ClipboardImageEvent.TooLarge(uri, 1_700_000_001_000L),
+            Elevated.parseClipboardImageEvent(largeLine),
+        )
+
+        // Malformed, non-image, zero-size, or over-cap notices are rejected.
+        val b64Uri = java.util.Base64.getEncoder().encodeToString(uri.toByteArray(Charsets.UTF_8))
+        assertNull(Elevated.parseClipboardImageEvent("CLIPIMG\t0\timage/png\t10\t$b64Uri\t1000"))
+        assertNull(Elevated.parseClipboardImageEvent("CLIPIMG\t1\tapplication/pdf\t10\t$b64Uri\t1000"))
+        assertNull(Elevated.parseClipboardImageEvent("CLIPIMG\t1\timage/png\t0\t$b64Uri\t1000"))
+        assertNull(
+            Elevated.parseClipboardImageEvent(
+                "CLIPIMG\t1\timage/png\t${InputServer.MAX_AUTO_CLIP_IMAGE_BYTES + 1L}\t$b64Uri\t1000",
+            ),
+        )
+        assertNull(Elevated.parseClipboardImageEvent("CLIPIMG\t1\timage/png\t10\t!!!bad-b64!!!\t1000"))
+        assertNull(Elevated.parseClipboardImageEvent("CLIPIMG_LARGE\t!!!bad-b64!!!\t1000"))
     }
 }

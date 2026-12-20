@@ -7,7 +7,7 @@ their store allows and in who updates them.
 | | GitHub (`github`) | Google Play (`play`) | F-Droid (`fdroid`) |
 |---|---|---|---|
 | Where it comes from | GitHub Releases, Nightly | Google Play | F-Droid, built from source by F-Droid |
-| Updates | Itself (Settings › Updates, Stable or Nightly) | Google Play | F-Droid |
+| Updates | Itself (Settings › Help and about, Stable or Nightly) | Google Play | F-Droid |
 | Signed by | Our key | Our key (Play App Signing), uploaded with an upload key | F-Droid's key |
 | Elevated (Wireless debugging, Shizuku, root, USB) | Yes | Yes, after a disclosure, with the changes below | Yes |
 | Assist on demand, Pause for banking apps | Yes | Yes (a build flag takes them out) | Yes |
@@ -18,11 +18,15 @@ their store allows and in who updates them.
 | Asks to run unrestricted in the background | Yes | No: opens the battery settings list | Yes |
 | Nectarlink Services (custom ROM add-on) | Yes | No | Yes |
 | A PC stopping, clearing or turning off phone apps (Elevated, #762) | Yes | No | Yes |
+| Backing up texts and calls on a PC (#755) | Yes | No | No |
+| Touching the phone lights a screen turned off for mirroring (Elevated, #1424) | Yes | No: the PC's screen button, its power button, a call or an alarm | Yes |
+| Elevated sharing the screen without Android's prompt on Android 13 and older | Yes | Only when Elevated started with root: otherwise Android asks each time | Yes |
+| The phone's wallpaper on the PC's Home on Android 13 and later (#1120) | Yes, with All files access | No | Yes, with All files access |
 | Donation and GitHub links | Yes | No (a privacy page link instead) | Yes |
 | Disclosures before Android's permission prompts | No | Yes | No |
-| Anonymous daily count | On by default | On by default, first sent the day after installing | Off by default |
+| Daily count | On by default | Off until the user says yes when the app first asks, first sent a day after that | Off by default |
 
-Everything else is the same: texts, calls, notifications, photos, files,
+Everything else is the same: live texts and calls, notifications, photos, files,
 clipboard, screen sharing, control from the PC, webcam, microphone, Deck, chat,
 unlock with phone.
 
@@ -86,8 +90,8 @@ with it); the bundle does, for Play.
 
 ## What the Google Play build changes
 
-Play's policies, and the review of this build (owner decisions of 2026-11-24 and
-2026-12-04), shape these:
+Play's policies, and the review of this build (2026-11-24 and 2026-12-04),
+shape these:
 
 - **Disclosures.** Before Android's own prompt or settings page, a screen says
   what NectarLink reads and where it goes, with Continue and Not now
@@ -96,16 +100,24 @@ Play's policies, and the review of this build (owner decisions of 2026-11-24 and
   on its own), Elevated (on its own), and usage access for Pause for banking
   apps (on its own). It shows again until the permission is granted. The
   installed apps list has no Android permission behind it, so it doesn't go to
-  PCs until the user allows it (a Home card and a row under Settings › Control).
+  PCs until the user allows it (a Home card and a row under Settings › Power and
+  permissions).
 - **Elevated** stays, as something the user turns on after its disclosure, and:
   - doesn't give itself Android 15's sensitive-notification access (one-time
     codes in texts still reach the PC through Messages), puts it back to
     Android's rule as its helper starts in case a GitHub build gave it, and
     doesn't offer `notify.sensitive` from Android 15 on;
+  - never lets the screen be shared without Android's own prompt (`PROJECT_MEDIA`
+    isn't allowed): its helper shares the screen through a display of its own,
+    and a fallback to MediaProjection asks Android. On Android 13 and older the
+    shell can't capture the screen, so unless Elevated started with root, every
+    screen share there takes the fallback and Android asks. It puts the app-op
+    back to Android's rule as its helper starts, in case a GitHub build allowed it;
   - gives itself WRITE_SECURE_SETTINGS only when the user turns on something
     that writes secure settings (Wireless debugging back on, Assist on demand,
     Pause for banking apps), and gives it back at the helper's next start once
-    none of them is on;
+    none of them is on, and when the user turns Elevated off (every build gives
+    back what its helper granted then, `GiveBack`);
   - leaves "turn Wireless debugging back on by itself" off until the user turns
     it on in Settings;
   - doesn't write the phone's messages as the shell: no marking texts read
@@ -120,7 +132,12 @@ Play's policies, and the review of this build (owner decisions of 2026-11-24 and
   - still reads the clipboard in the background, so what's copied on the phone
     reaches the PC, and its disclosure says so;
   - doesn't let a PC stop, clear or turn off other apps (#762 isn't offered,
-    and the helper refuses it).
+    and the helper refuses it);
+  - never opens, lists or reads the phone's input devices (`/dev/input`,
+    `/sys/class/input`, `getevent`), which Play Protect takes for a keylogger:
+    touching the phone doesn't light a screen turned off for mirroring, and the
+    phone doesn't offer `mirror.screen.pickup`, so the PC's notice points to its
+    screen button instead (#1424).
 - **Uninstalling from a PC** opens Android's own uninstall dialog on the phone
   (with or without Elevated), never `pm uninstall`; the PC hears back once the
   app is gone. The phone offers `mirror.apps.uninstall.ask`, so a 0.1.7 PC says
@@ -135,11 +152,13 @@ Play's policies, and the review of this build (owner decisions of 2026-11-24 and
   and enables it again if a GitHub build hid it before.
 - **The daily follow-up** (the daily count, reports waiting to go, replies to
   them) runs every six hours in the background from the updater's stand-in,
-  since there's no update check to run it with (`FollowUpSchedule`). The first
-  daily count goes the day after installing, so the user can turn it off first.
+  since there's no update check to run it with (`FollowUpSchedule`). The daily
+  count is off until the user says yes when the app first asks
+  (`Reports.askDailyCount`), and the first count goes a day after that, so the
+  user can still turn it off first.
 - **No GitHub paths:** no Releases link in What's new, no "Open on GitHub" in
   reports, no repository or donation rows, and the Discord invite doesn't
-  promise early builds. Settings › About links the privacy page
+  promise early builds. Settings › Storage and privacy links the privacy page
   (nectarlink.org/privacy).
 
 The fallbacks the review planned, in the order to use them: build the bundle
@@ -164,7 +183,8 @@ Nothing in the build is non-free: no Google Play services, Firebase or ML Kit
 Central and JitPack (libadb-android, built from its source). The anti-features
 the recipe declares, and why:
 
-- none for the daily count: it starts off in this build and is anonymous;
+- none for the daily count: it starts off in this build and carries nothing
+  personal;
 - `NonFreeNet` isn't needed: "Connect over mobile data" uses iroh's open-source
   relays and address lookup, run by n0, only when the user turns it on.
 
@@ -201,11 +221,17 @@ Play's APK for `arm64-v8a`, `armeabi-v7a` and `x86_64`, and runs
 `android/scripts/check-store-build.py play` on each:
 
 - the merged manifest: the permissions and components Play leaves out are gone,
-  and what it needs is there;
+  none of the permissions Play reviews on their own that NectarLink doesn't use
+  came in with a library (advertising ID, location, exact alarms, receiving or
+  writing SMS, outgoing calls, device admin), what it needs is there, and the
+  app isn't debuggable;
+- Assist's accessibility service config doesn't set `isAccessibilityTool`;
 - the code: no update feed, release download, donation page or GitHub release
-  or issue addresses, and no self-updater classes;
-- every 64-bit native library: each LOAD segment aligned to 16 KB pages
-  (`llvm-readelf -l`), as Play requires, and stored on a 16 KB boundary in APKs.
+  or issue addresses, no self-updater classes, and no `WRITE_SMS` (the shell
+  writing the phone's messages);
+- the native libraries: `arm64-v8a` ones are there, and every 64-bit one has
+  each LOAD segment aligned to 16 KB pages (`llvm-readelf -l`), as Play
+  requires, and is stored on a 16 KB boundary in APKs.
 
 Pull requests and manual runs keep the files as the artifact
 `nectarlink-android-play` (the unsigned bundle, the one without banking pause,

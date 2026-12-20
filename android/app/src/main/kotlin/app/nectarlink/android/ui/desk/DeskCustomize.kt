@@ -276,7 +276,11 @@ private fun ColumnScope.CustomizeBody(
             Modifier
                 .fillMaxWidth()
                 .padding(top = 2.dp, bottom = 6.dp)
-                .drawBehind { drawRect(rule, size = Size(2.dp.toPx(), size.height)) }
+                .drawBehind {
+                    val width = 2.dp.toPx()
+                    val x = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) size.width - width else 0f
+                    drawRect(rule, topLeft = androidx.compose.ui.geometry.Offset(x, 0f), size = Size(width, size.height))
+                }
                 .padding(start = 16.dp),
         ) {
             BatteryLimitsControls(limits = limits, onChange = onLimits)

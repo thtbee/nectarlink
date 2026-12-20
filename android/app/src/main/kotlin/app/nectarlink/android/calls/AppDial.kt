@@ -120,7 +120,7 @@ internal object AppDial {
                 }
                 pick(rows, wanted)
             }
-        }.onFailure { Log.w(TAG, "can't read ${app.label}'s contacts", it) }.getOrNull()
+        }.onFailure { Log.w(TAG, "can't read a calling app's contacts: ${it.javaClass.name}") }.getOrNull()
     }
 
     internal data class Candidate(val id: Long, val digits: String, val name: String?)

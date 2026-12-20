@@ -54,8 +54,6 @@ const LOOK_EVERY: Duration = Duration::from_secs(15 * 60);
 const STALLED_AFTER: Duration = Duration::from_secs(3 * 60);
 /// Free space kept on the folder's drive besides the file itself.
 const SPACE_MARGIN: u64 = 512 * 1024 * 1024;
-/// Saves the list of backed-up items after this many new ones (and at the end).
-const SAVE_EVERY: usize = 25;
 /// How long a finished transfer is remembered before the backup claims it.
 const KEEP_RECENT: Duration = Duration::from_secs(120);
 /// A download with no progress for this long (or, after a restart, none
@@ -238,13 +236,12 @@ pub fn summary(device: DeviceId, name: &str) -> Summary {
 }
 
 fn update(device: DeviceId, f: impl FnOnce(&mut DeviceBackup)) {
-    let snapshot = {
+    {
         let mut s = state();
         let backup = s.devices.entry(device).or_default();
         f(backup);
-        backup.clone()
-    };
-    save(device, &snapshot);
+        save(device, &s);
+    }
     changed();
 }
 
@@ -328,10 +325,16 @@ fn load_from(dir: &Path) -> HashMap<DeviceId, DeviceBackup> {
         .collect()
 }
 
-fn save(device: DeviceId, backup: &DeviceBackup) {
-    if let Err(e) = save_to(&dir(), device, backup) {
+fn save(device: DeviceId, s: &MutexGuard<'_, State>) {
+    if let Err(e) = save_current(&dir(), device, s) {
         tracing::warn!(error = %e, "can't save the photo backup's state");
     }
+}
+
+// Keep the state locked through rename so saves cannot overtake one another.
+fn save_current(dir: &Path, device: DeviceId, s: &MutexGuard<'_, State>) -> std::io::Result<()> {
+    let Some(backup) = s.devices.get(&device) else { return Ok(()) };
+    save_to(dir, device, backup)
 }
 
 /// Writes a new file and moves it over the old one, so a crash never leaves half a file.
@@ -421,7 +424,7 @@ fn finish(device: DeviceId, transfer: String, outcome: TransferState) {
         .name("photo-backup-file".into())
         .spawn(move || {
             let filed = file_download(device, &transfer, &outcome);
-            let (snapshot, tell) = {
+            let tell = {
                 let mut s = state();
                 s.filing.remove(&transfer);
                 s.seen.remove(&transfer);
@@ -440,12 +443,10 @@ fn finish(device: DeviceId, transfer: String, outcome: TransferState) {
                     }
                     _ => {}
                 }
-                let snapshot = backup.clone();
+                save(device, &s);
                 // Once per phone while the app runs, however many items it is.
-                let tell = tell && s.told.insert(device);
-                (snapshot, tell)
+                tell && s.told.insert(device)
             };
-            save(device, &snapshot);
             changed();
             if tell {
                 tell_some_not_saved(device);
@@ -586,10 +587,12 @@ fn place(staged: &Path, folder: &Path, item: &Pending) -> std::io::Result<u64> {
         return Ok(size);
     }
     let dest = crate::photos::free_path(&dir, &name);
-    if !has_room(&dir, size) {
-        return Err(std::io::Error::from(std::io::ErrorKind::StorageFull));
+    if staged != dest && std::fs::rename(staged, &dest).is_err() {
+        if !has_room(&dir, size) {
+            return Err(std::io::Error::from(std::io::ErrorKind::StorageFull));
+        }
+        crate::photos::move_or_copy(staged, &dest)?;
     }
-    crate::photos::move_or_copy(staged, &dest)?;
     if let Some(when) = u64::try_from(item.date).ok().filter(|ms| *ms > 0) {
         let modified = UNIX_EPOCH + Duration::from_millis(when);
         if let Ok(file) = std::fs::OpenOptions::new().write(true).open(&dest) {
@@ -664,12 +667,15 @@ fn now_ms() -> i64 {
 pub fn start() {
     core_host::spawn(async {
         let Some(node) = core_host::wait_for_node().await else { return };
-        let transfers: Vec<String> = {
+        let transfers: Vec<(DeviceId, String)> = {
             let s = state();
-            s.devices.values().flat_map(|b| b.pending.keys().cloned()).collect()
+            s.devices
+                .iter()
+                .flat_map(|(&device, b)| b.pending.keys().map(move |id| (device, id.clone())))
+                .collect()
         };
-        for transfer in transfers {
-            node.keep_transfer_quiet(&transfer);
+        for (device, transfer) in transfers {
+            node.keep_transfer_quiet(device, &transfer);
         }
         loop {
             let enabled: Vec<DeviceId> = {
@@ -767,12 +773,6 @@ async fn run(node: &nectarlink_core::Node, device: DeviceId) {
             }
             Err(problem) => return stopped(device, &problem),
         }
-        if (copied + 1) % SAVE_EVERY == 0 {
-            let snapshot = state().devices.get(&device).cloned();
-            if let Some(b) = snapshot {
-                save(device, &b);
-            }
-        }
     }
     set_activity(device, Activity::Idle);
 }
@@ -787,15 +787,11 @@ enum Outcome {
 
 /// An item gone from the phone needs no more tries.
 fn forget_retry(device: DeviceId, id: &str) {
-    let snapshot = {
-        let mut s = state();
-        let Some(backup) = s.devices.get_mut(&device) else { return };
-        if backup.retries.remove(id).is_none() {
-            return;
-        }
-        backup.clone()
-    };
-    save(device, &snapshot);
+    let mut s = state();
+    let Some(backup) = s.devices.get_mut(&device) else { return };
+    if backup.retries.remove(id).is_some() {
+        save(device, &s);
+    }
 }
 
 /// Asks for one item and waits until it's filed, or stops making progress.
@@ -814,7 +810,7 @@ async fn copy_one(
         return Err(Error::Io(std::io::Error::from(std::io::ErrorKind::StorageFull)));
     }
     state().asking.insert(device);
-    let asked = node.fetch_photos_quietly(device, vec![item.id.clone()]).await;
+    let asked = node.fetch_photos_quietly_to(device, vec![item.id.clone()], folder.clone()).await;
     let transfer = {
         let mut s = state();
         s.asking.remove(&device);
@@ -823,9 +819,10 @@ async fn copy_one(
         s.seen.insert(transfer.clone(), Instant::now());
         transfer
     };
-    if let Some(b) = state().devices.get(&device).cloned() {
-        save(device, &b);
-    }
+    // Keep the restart checkpoint. If filing already finished, save its newer state.
+    tokio::task::spawn_blocking(move || save(device, &state()))
+        .await
+        .map_err(|e| Error::Io(std::io::Error::other(e)))?;
     // It may have finished before its ID was known.
     let early = state().recent.remove(&transfer);
     if let Some((_, _, outcome)) = early {
@@ -863,7 +860,7 @@ async fn copy_one(
 /// Forgets downloads that stopped without finishing (the phone restarted,
 /// say), so their items are asked for again.
 fn give_up_stalled(device: DeviceId) {
-    let snapshot = {
+    {
         let mut s = state();
         let since = s.since.unwrap_or_else(Instant::now);
         let stalled: Vec<String> = s
@@ -886,10 +883,9 @@ fn give_up_stalled(device: DeviceId) {
         }
         let backup = s.devices.entry(device).or_default();
         backup.pending.retain(|t, _| !stalled.contains(t));
-        backup.clone()
-    };
+        save(device, &s);
+    }
     tracing::info!("photo backup gave up on downloads that stopped");
-    save(device, &snapshot);
 }
 
 /// Whether a download last seen making progress at `seen` (`None`: not
@@ -1100,6 +1096,25 @@ mod tests {
         assert_eq!(place(&edited, &folder, &stale).unwrap(), 6);
         assert_eq!(std::fs::read(folder.join("2024").join("03").join("IMG_3.jpg")).unwrap(), b"edited");
         assert!(!edited.exists());
+    }
+
+    #[test]
+    fn concurrent_saves_keep_the_latest_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        let device = DeviceId([7; 32]);
+        let shared = Mutex::new(State::default());
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| {
+                    for _ in 0..8 {
+                        let mut s = shared.lock().unwrap();
+                        s.devices.entry(device).or_default().full_scan_ms += 1;
+                        save_current(dir.path(), device, &s).unwrap();
+                    }
+                });
+            }
+        });
+        assert_eq!(load_from(dir.path())[&device].full_scan_ms, 32);
     }
 
     #[test]

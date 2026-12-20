@@ -381,13 +381,12 @@ FocusScope {
 
             Accessible.role: Accessible.Button
             Accessible.name: stick
-                ? qsTr("Joystick, keys %1, %2, %3, %4, %5% across, %6% down")
-                    .arg(modelData.labels.up || qsTr("not set")).arg(modelData.labels.left || qsTr("not set"))
-                    .arg(modelData.labels.down || qsTr("not set")).arg(modelData.labels.right || qsTr("not set"))
-                    .arg(Math.round(modelData.x * 100)).arg(Math.round(modelData.y * 100))
-                : qsTr("Tap, key %1, %2% across, %3% down")
-                    .arg(modelData.label || qsTr("not set"))
-                    .arg(Math.round(modelData.x * 100)).arg(Math.round(modelData.y * 100))
+                ? Theme.formatArgs(qsTr("Joystick, keys %1, %2, %3, %4, %5% across, %6% down"), [
+                    modelData.labels.up || qsTr("not set"), modelData.labels.left || qsTr("not set"),
+                    modelData.labels.down || qsTr("not set"), modelData.labels.right || qsTr("not set"),
+                    Math.round(modelData.x * 100), Math.round(modelData.y * 100)])
+                : Theme.formatArgs(qsTr("Tap, key %1, %2% across, %3% down"), [
+                    modelData.label || qsTr("not set"), Math.round(modelData.x * 100), Math.round(modelData.y * 100)])
             Accessible.selected: chosen
             Accessible.onPressAction: { editor.selected = index; editor.startWait() }
 
@@ -585,6 +584,7 @@ FocusScope {
                         Accessible.name: qsTr("Profile name")
                         Txt {
                             anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width
                             visible: Theme.hintShown(nameInput)
                             role: "bodySmall"
                             color: Qt.rgba(1, 1, 1, 0.5)

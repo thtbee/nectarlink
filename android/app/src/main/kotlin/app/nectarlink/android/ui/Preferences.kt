@@ -15,8 +15,8 @@ import kotlinx.coroutines.flow.asStateFlow
 
 internal const val DEFAULT_SCREEN_RESOLUTION = 720
 internal const val DEFAULT_SCREEN_FRAME_RATE = 30
-internal val SCREEN_RESOLUTIONS = listOf(480, DEFAULT_SCREEN_RESOLUTION, 1080)
-internal val SCREEN_FRAME_RATES = listOf(15, DEFAULT_SCREEN_FRAME_RATE, 60)
+internal val SCREEN_RESOLUTIONS = listOf(480, DEFAULT_SCREEN_RESOLUTION, 1080, 1440)
+internal val SCREEN_FRAME_RATES = listOf(15, DEFAULT_SCREEN_FRAME_RATE, 60, 90)
 
 /** The app's preferences, saved on the phone and observable. */
 @androidx.compose.runtime.Stable
@@ -52,6 +52,9 @@ class Preferences(context: Context) {
     private val _volumeKeysControlPc = MutableStateFlow(prefs.getBoolean(VOLUME_KEYS_CONTROL_PC, true))
     val volumeKeysControlPc: StateFlow<Boolean> = _volumeKeysControlPc.asStateFlow()
 
+    private val _pauseMediaOnPcSoundStop = MutableStateFlow(prefs.getBoolean(PAUSE_MEDIA_ON_PC_SOUND_STOP, true))
+    val pauseMediaOnPcSoundStop: StateFlow<Boolean> = _pauseMediaOnPcSoundStop.asStateFlow()
+
     private val _pcSoundBufferMs = MutableStateFlow(pcSoundBufferMs(context))
     val pcSoundBufferMs: StateFlow<Int> = _pcSoundBufferMs.asStateFlow()
 
@@ -63,6 +66,11 @@ class Preferences(context: Context) {
 
     private val _backgroundServiceEnabled = MutableStateFlow(prefs.getBoolean(BACKGROUND_SERVICE_ENABLED, true))
     val backgroundServiceEnabled: StateFlow<Boolean> = _backgroundServiceEnabled.asStateFlow()
+
+    private val _selectedHomeDeviceId = MutableStateFlow(
+        prefs.getString(SELECTED_HOME_DEVICE_ID, null)?.takeIf { it.isNotBlank() },
+    )
+    val selectedHomeDeviceId: StateFlow<String?> = _selectedHomeDeviceId.asStateFlow()
 
     private val preferenceChangeListener =
         android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -216,6 +224,11 @@ class Preferences(context: Context) {
         (appContext as app.nectarlink.android.NectarlinkApplication).core.pcMedia.volumeKeys(enabled)
     }
 
+    fun updatePauseMediaOnPcSoundStop(enabled: Boolean) {
+        prefs.edit { putBoolean(PAUSE_MEDIA_ON_PC_SOUND_STOP, enabled) }
+        _pauseMediaOnPcSoundStop.value = enabled
+    }
+
     fun updatePcSoundBufferMs(ms: Int) {
         val value = ms.coerceIn(MIN_SOUND_BUFFER_MS, MAX_SOUND_BUFFER_MS)
         prefs.edit { putInt(PC_SOUND_BUFFER_MS, value) }
@@ -239,6 +252,15 @@ class Preferences(context: Context) {
     fun updateBackgroundServiceEnabled(enabled: Boolean) {
         prefs.edit { putBoolean(BACKGROUND_SERVICE_ENABLED, enabled) }
         _backgroundServiceEnabled.value = enabled
+    }
+
+    fun updateSelectedHomeDeviceId(deviceId: String?) {
+        val next = deviceId?.takeIf { it.isNotBlank() }
+        if (_selectedHomeDeviceId.value == next) return
+        prefs.edit {
+            if (next == null) remove(SELECTED_HOME_DEVICE_ID) else putString(SELECTED_HOME_DEVICE_ID, next)
+        }
+        _selectedHomeDeviceId.value = next
     }
 
     fun updateWalkthrough(change: (WalkthroughPersistence) -> WalkthroughPersistence) {
@@ -284,12 +306,14 @@ class Preferences(context: Context) {
         private const val SHOW_NOW_PLAYING = "show_now_playing"
         private const val PC_MEDIA_NOTIFICATION = "pc_media_notification"
         private const val VOLUME_KEYS_CONTROL_PC = "volume_keys_control_pc"
+        private const val PAUSE_MEDIA_ON_PC_SOUND_STOP = "pause_media_on_pc_sound_stop"
         private const val QUIET_WHILE_USING_PC = "quiet_while_using_pc"
         private const val PC_SOUND_BUFFER_MS = "pc_sound_buffer_ms"
         private const val MIN_SOUND_BUFFER_MS = 40
         private const val MAX_SOUND_BUFFER_MS = 500
         private const val HIDE_FROM_RECENTS = "hide_from_recents"
         internal const val BACKGROUND_SERVICE_ENABLED = "background_service_enabled"
+        private const val SELECTED_HOME_DEVICE_ID = "selected_home_device_id"
         private const val AWAY_MODE = "away_mode"
         private const val OWN_NAME = "own_name"
 
@@ -304,7 +328,7 @@ class Preferences(context: Context) {
                 .getSharedPreferences("appearance", Context.MODE_PRIVATE)
                 .edit { putString(OWN_NAME, name) }
         }
-        private const val USB_ONLY = "usb_only"
+        internal const val USB_ONLY = "usb_only"
         private const val BLUETOOTH_LINK = "bluetooth_link"
         private const val WALKTHROUGH_COMPLETED = "walkthrough_completed"
         private const val WALKTHROUGH_STEP = "walkthrough_step"
@@ -369,6 +393,12 @@ class Preferences(context: Context) {
             context.applicationContext
                 .getSharedPreferences("appearance", Context.MODE_PRIVATE)
                 .getBoolean(VOLUME_KEYS_CONTROL_PC, true)
+
+        /** Whether phone media pauses when the phone's sound stops playing on a PC (#1445). */
+        fun isPauseMediaOnPcSoundStopEnabled(context: Context): Boolean =
+            (context.applicationContext ?: context)
+                .getSharedPreferences("appearance", Context.MODE_PRIVATE)
+                .getBoolean(PAUSE_MEDIA_ON_PC_SOUND_STOP, true)
 
         /**
          * Whether the phone silences its own notification sounds and vibration
@@ -437,6 +467,12 @@ class Preferences(context: Context) {
             context.applicationContext
                 .getSharedPreferences("appearance", Context.MODE_PRIVATE)
                 .getBoolean(BACKGROUND_SERVICE_ENABLED, true)
+
+        fun canReconnectInBackground(context: Context): Boolean =
+            canReconnectInBackground(isBackgroundServiceEnabled(context), isAppQuit(context), isUsbOnlyEnabled(context))
+
+        internal fun canReconnectInBackground(background: Boolean, quit: Boolean, usbOnly: Boolean): Boolean =
+            background && !quit && !usbOnly
 
         fun isAppQuit(context: Context): Boolean =
             context.getSharedPreferences("appearance", Context.MODE_PRIVATE)

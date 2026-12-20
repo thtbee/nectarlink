@@ -22,7 +22,7 @@ By default, yes: NectarLink connects directly over your local network (Wi-Fi or 
 
 ### Does my data pass through a server when I use **Connect over mobile data**?
 
-When **Connect over mobile data** is turned on and a direct peer-to-peer UDP path cannot be established between your networks, encrypted QUIC packets are forwarded through an `iroh` relay. Because the TLS 1.3 session is encrypted end to end between your phone's key and your PC's key, the relay only forwards opaque encrypted packets and can never read your notifications, messages, clipboard, or files. When your devices are on the same local network or connected by USB, all device-to-device traffic goes straight between them without leaving your local network (by default, installed copies also check GitHub Releases over HTTPS for app updates, which you can turn off on the PC in **Settings › Updates**, and send an anonymous daily count, which you can turn off too; see [Privacy and Security](privacy-and-security.md)).
+When **Connect over mobile data** is turned on and a direct peer-to-peer UDP path cannot be established between your networks, encrypted QUIC packets are forwarded through an `iroh` relay. Because the TLS 1.3 session is encrypted end to end between your phone's key and your PC's key, the relay only forwards opaque encrypted packets and can never read your notifications, messages, clipboard, or files. When your devices are on the same local network or connected by USB, all device-to-device traffic goes straight between them without leaving your local network (by default, installed copies also check GitHub Releases over HTTPS for app updates, which you can turn off on the PC in **Settings › Updates**, and most send a daily count, which you can turn off too; see [Privacy and Security](privacy-and-security.md)).
 
 ### Can I use NectarLink without Wi-Fi at all, using only a USB cable?
 
@@ -74,7 +74,7 @@ When connected and idle in the background, NectarLink maintains a single lightwe
 
 ### Does NectarLink work on Linux or Windows 7?
 
-Linux, yes, from 0.1.5: Ubuntu 24.04 or newer, Debian 13, Fedora 40 or newer and other distributions from 2024 on. See [Getting Started](getting-started.md) and what's different in [Known Limitations](known-limitations.md#on-linux). Windows needs Windows 10 version 2004 or newer, so Windows 7 and 8 aren't supported.
+Linux, yes, from 0.1.5: Ubuntu 24.04 or newer, Debian 13, Fedora 40 or newer and other distributions from 2024 on, on 64-bit Intel or AMD, and on 64-bit ARM from 0.1.7. See [Getting Started](getting-started.md) and what's different in [Known Limitations](known-limitations.md#on-linux). Windows needs Windows 10 version 2004 or newer, so Windows 7 and 8 aren't supported. The Mac app, a preview, needs macOS 14.4 or newer.
 
 ### How much RAM and CPU does the Windows app use in the background?
 

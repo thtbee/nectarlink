@@ -2,7 +2,7 @@
 
 This is [iroh-mdns-address-lookup](https://crates.io/crates/iroh-mdns-address-lookup)
 0.6.1 by the n0 team (MIT OR Apache-2.0, see `LICENSE-MIT` and
-`LICENSE-APACHE`), with two small changes, marked "NectarLink patch" in `src/lib.rs`.
+`LICENSE-APACHE`), with four small changes, marked "NectarLink patch" in `src/lib.rs`.
 
 ## The changes
 
@@ -27,6 +27,15 @@ This is [iroh-mdns-address-lookup](https://crates.io/crates/iroh-mdns-address-lo
    reconnect supervisor was never woken even though the peer's address was
    cached).
 
+3. `DiscoveryEvent::Heard` goes to subscribers for every announcement received
+   (not expiries), before the cache drops unchanged ones and before a `resolve()`
+   takes it. `Discovered` stays as it was. NectarLink uses it to tell a peer that's
+   announcing now from one only known from the cache (#1404).
+
+4. Each `resolve()` starts a timer task in a `JoinSet` that was never joined, so
+   every finished timer stayed in the set for as long as the service ran. Finished
+   ones are now let go before the next is added.
+
 The tests in `src/lib.rs` are upstream's and need its dev-dependencies, so
 they aren't built here.
 
@@ -35,5 +44,5 @@ they aren't built here.
 Upstream is working on the same problem
 (n0-computer/iroh-address-lookups#7 and #26). Once a release has it, remove
 this folder and the `[patch.crates-io]` entry in the workspace `Cargo.toml`,
-and switch `install_mdns` in `core/nectarlink-core/src/node.rs` to the
+and switch `install_mdns_locked` in `core/nectarlink-core/src/node/lan.rs` to the
 upstream option.

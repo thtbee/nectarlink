@@ -3,17 +3,29 @@ package app.nectarlink.android.ui.remote
 
 import android.app.Activity
 import android.content.pm.ActivityInfo
+import android.os.SystemClock
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -21,18 +33,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -48,27 +62,35 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
-import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.ui.KeepScreenOn
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.theme.LocalReducedMotion
 import kotlinx.coroutines.delay
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.min
 
 /** How often the controller is sent again while nothing changes, so the PC knows it's still held. */
@@ -146,15 +168,17 @@ private sealed interface Touch {
 }
 
 /**
- * The phone as a game controller for [device] (#442): landscape, full screen, with two
+ * The phone as a game controller for [device] (#442, #1308): landscape, full screen, with two
  * sticks, a d-pad, A B X Y, bumpers, triggers, Back, Home and Start. The PC sees an Xbox
- * controller. Each finger works on its own, so thumbs on a stick and a button at once work.
+ * controller. Each finger works on its own, so thumbs on a stick and a button at once work,
+ * and an attached physical USB-C or Bluetooth controller drives the same virtual gamepad.
  */
 @Composable
 internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
     val context = LocalContext.current
     val view = LocalView.current
     val density = LocalDensity.current.density
+    val reducedMotion = LocalReducedMotion.current
     BackHandler(onBack = onClose)
 
     // Landscape and the whole screen while it's open.
@@ -171,10 +195,20 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
         }
     }
 
-    var pad by remember { mutableStateOf(PadSnapshot()) }
+    var touchPad by remember { mutableStateOf(PadSnapshot()) }
+    var physicalPad by remember { mutableStateOf(PadSnapshot()) }
+    val touchRef = remember { AtomicReference(PadSnapshot()) }
+    val physicalRef = remember { AtomicReference(PadSnapshot()) }
+    val effectivePad = touchPad.merge(physicalPad)
     var access by remember(device.id) { mutableStateOf<Core.PadAccess?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
-    val latestPad by rememberUpdatedState(pad)
+
+    var controlsHidden by remember { mutableStateOf(false) }
+    var autoHidden by remember { mutableStateOf(false) }
+    var revealedManuallyAtMs by remember { mutableLongStateOf(0L) }
+    val autoHide by remember(context) { GamepadPrefs.autoHideControls(context) }.collectAsStateWithLifecycle()
+    val currentAutoHide by rememberUpdatedState(autoHide)
+    val currentControlsHidden by rememberUpdatedState(controlsHidden)
 
     // Plug the controller in, and keep asking while visible and the PC hasn't allowed it yet.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -186,11 +220,11 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
         access = null
         // Back on screen, the last answer stays up while it plugs in again (no flash).
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            var result = core.remotePadPlugIn(device.id, latestPad)
+            var result = core.remotePadPlugIn(device.id, touchRef.get().merge(physicalRef.get()))
             while (result == Core.PadAccess.Denied && device.online) {
                 access = result
                 delay(1_500)
-                result = core.remotePadPlugIn(device.id, latestPad)
+                result = core.remotePadPlugIn(device.id, touchRef.get().merge(physicalRef.get()))
             }
             access = result
         }
@@ -198,22 +232,71 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
     // Only while the controller is on screen: after Home or with the screen off, the
     // PC's controller is unplugged and nothing more is sent; coming back plugs it in again.
     val lifecycleState by lifecycle.currentStateFlow.collectAsState()
-    val onScreen = lifecycleState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+    val onScreen = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
     val allowed = access == Core.PadAccess.Allowed && onScreen
     val sending by rememberUpdatedState(allowed)
     LaunchedEffect(device.id, onScreen) {
         if (!onScreen) {
-            pad = PadSnapshot()
+            touchRef.set(PadSnapshot())
+            physicalRef.set(PadSnapshot())
+            touchPad = PadSnapshot()
+            physicalPad = PadSnapshot()
             core.remotePadOff(device.id)
         }
     }
-    // Each change goes from the touch handler as it happens (below). This repeats the
+
+    // Physical USB-C / Bluetooth controller attached to the phone (#1308).
+    val physicalBridge = rememberPhysicalGamepadBridge(
+        enabled = true,
+        trackSnapshotState = false,
+        onActiveInput = { now ->
+            if (PhysicalGamepadMapper.shouldAutoHide(
+                    autoHideEnabled = currentAutoHide,
+                    currentlyHidden = currentControlsHidden,
+                    activePhysicalInput = true,
+                    nowMs = now,
+                    revealedManuallyAtMs = revealedManuallyAtMs,
+                )
+            ) {
+                controlsHidden = true
+                autoHidden = true
+            }
+        },
+        onSnapshotChanged = { nextPhysical, buttonsOrTriggersChanged, _ ->
+            val prevMerged = touchRef.get().merge(physicalRef.get())
+            physicalRef.set(nextPhysical)
+            if (!currentControlsHidden) {
+                physicalPad = nextPhysical
+            }
+            val nextMerged = touchRef.get().merge(nextPhysical)
+            if (sending && nextMerged != prevMerged) {
+                val urgent = buttonsOrTriggersChanged ||
+                    nextMerged.buttons != prevMerged.buttons ||
+                    nextMerged.lt != prevMerged.lt ||
+                    nextMerged.rt != prevMerged.rt
+                core.remotePad(device.id, nextMerged, coalesce = !urgent)
+            }
+        },
+    )
+    // Keep the phone awake while playing with a physical controller (even without touching the screen).
+    val physicalRecent = rememberPhysicalGamepadRecentlyActive(physicalBridge.lastActivityMs)
+    KeepScreenOn(device.online && physicalRecent)
+
+    // If the physical controller unplugs while controls were auto-hidden, bring them back.
+    LaunchedEffect(physicalBridge.hasController, autoHidden) {
+        if (!physicalBridge.hasController && autoHidden) {
+            controlsHidden = false
+            autoHidden = false
+        }
+    }
+
+    // Each change goes from the touch or physical handler as it happens. This repeats the
     // newest every 100 ms, so a lost one is made up for and the PC lets go if the phone
     // goes quiet.
     LaunchedEffect(device.id, allowed) {
         if (!allowed) return@LaunchedEffect
         while (true) {
-            core.remotePad(device.id, latestPad, coalesce = true)
+            core.remotePad(device.id, touchRef.get().merge(physicalRef.get()), coalesce = true)
             delay(PAD_REPEAT_MS)
         }
     }
@@ -229,7 +312,24 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
     // Per stick, when and where its last finger lifted (for a click by tapping twice).
     val lastStickUp = remember { HashMap<Boolean, Pair<Long, Offset>>() }
 
-    fun compute(): PadSnapshot {
+    // Hiding controls clears any held on-screen touch so nothing stays stuck; showing syncs physical pad visuals.
+    LaunchedEffect(controlsHidden) {
+        if (!controlsHidden) {
+            physicalPad = physicalRef.get()
+        } else if (touches.isNotEmpty() || !touchRef.get().isNeutral) {
+            touches.clear()
+            touchCount = 0
+            val before = touchRef.get().merge(physicalRef.get())
+            touchRef.set(PadSnapshot())
+            touchPad = PadSnapshot()
+            val after = physicalRef.get()
+            if (sending && after != before) {
+                core.remotePad(device.id, after, coalesce = false)
+            }
+        }
+    }
+
+    fun computeTouch(): PadSnapshot {
         var buttons = 0
         var lt = 0
         var rt = 0
@@ -281,87 +381,255 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val textMeasurer = rememberTextMeasurer()
     Box(Modifier.fillMaxSize()) {
-        Surface(color = colors.surfaceContainerLowest, modifier = Modifier.fillMaxSize()) {}
-        Canvas(
-            Modifier
-                .fillMaxSize()
-                .onSizeChanged { size = it }
-                .semantics { contentDescription = padDesc }
-                .pointerInput(layout) {
-                    // A new layout (the screen turned): fingers from before don't hold anything.
-                    touches.clear()
-                    pad = PadSnapshot()
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val before = pad
-                            for (change in event.changes) {
-                                val id = change.id
-                                when {
-                                    change.pressed && !change.previousPressed ->
-                                        touches[id] = press(change.position, change.uptimeMillis)
-                                    change.pressed -> when (val t = touches[id]) {
-                                        is Touch.Stick -> t.at = change.position
-                                        // Slide from one face button to the next.
-                                        is Touch.Face -> t.bit =
-                                            if (layout.inFaces(change.position)) layout.nearestFace(change.position) else 0
-                                        is Touch.Dpad -> t.bits = if (layout.inDpad(change.position)) {
-                                            GamepadMath.dpad(
-                                                change.position.x - layout.dpad.x,
-                                                change.position.y - layout.dpad.y,
-                                                layout.dpadRadius * 0.25f,
-                                            )
-                                        } else {
-                                            0
+        Surface(
+            color = if (controlsHidden) Color.Black else colors.surfaceContainerLowest,
+            modifier = Modifier.fillMaxSize(),
+        ) {}
+
+        AnimatedVisibility(
+            visible = !controlsHidden,
+            enter = if (reducedMotion) EnterTransition.None else fadeIn(tween(180)),
+            exit = if (reducedMotion) ExitTransition.None else fadeOut(tween(220)),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Canvas(
+                Modifier
+                    .fillMaxSize()
+                    .onSizeChanged { size = it }
+                    .semantics { contentDescription = padDesc }
+                    .pointerInput(layout) {
+                        // A new layout (the screen turned): fingers from before don't hold anything.
+                        touches.clear()
+                        touchRef.set(PadSnapshot())
+                        touchPad = PadSnapshot()
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val beforeTouch = touchRef.get()
+                                val beforeMerged = beforeTouch.merge(physicalRef.get())
+                                for (change in event.changes) {
+                                    val id = change.id
+                                    when {
+                                        change.pressed && !change.previousPressed ->
+                                            touches[id] = press(change.position, change.uptimeMillis)
+                                        change.pressed -> when (val t = touches[id]) {
+                                            is Touch.Stick -> t.at = change.position
+                                            // Slide from one face button to the next.
+                                            is Touch.Face -> t.bit =
+                                                if (layout.inFaces(change.position)) layout.nearestFace(change.position) else 0
+                                            is Touch.Dpad -> t.bits = if (layout.inDpad(change.position)) {
+                                                GamepadMath.dpad(
+                                                    change.position.x - layout.dpad.x,
+                                                    change.position.y - layout.dpad.y,
+                                                    layout.dpadRadius * 0.25f,
+                                                )
+                                            } else {
+                                                0
+                                            }
+                                            else -> {}
                                         }
-                                        else -> {}
+                                        else -> {
+                                            val t = touches.remove(id)
+                                            if (t is Touch.Stick) lastStickUp[t.left] = change.uptimeMillis to change.position
+                                        }
                                     }
-                                    else -> {
-                                        val t = touches.remove(id)
-                                        if (t is Touch.Stick) lastStickUp[t.left] = change.uptimeMillis to change.position
+                                    change.consume()
+                                }
+                                if (touches.size != touchCount) touchCount = touches.size
+                                val afterTouch = computeTouch()
+                                if (afterTouch != beforeTouch) {
+                                    // A click under the thumb for each newly pressed button.
+                                    if (afterTouch.buttons and beforeTouch.buttons.inv() != 0 ||
+                                        (afterTouch.lt > 0 && beforeTouch.lt == 0) || (afterTouch.rt > 0 && beforeTouch.rt == 0)
+                                    ) {
+                                        view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                                     }
-                                }
-                                change.consume()
-                            }
-                            if (touches.size != touchCount) touchCount = touches.size
-                            val after = compute()
-                            if (after != before) {
-                                // A click under the thumb for each newly pressed button.
-                                if (after.buttons and before.buttons.inv() != 0 ||
-                                    (after.lt > 0 && before.lt == 0) || (after.rt > 0 && before.rt == 0)
-                                ) {
-                                    view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                                }
-                                pad = after
-                                if (sending) {
-                                    val buttonsChanged = after.buttons != before.buttons ||
-                                        after.lt != before.lt || after.rt != before.rt
-                                    core.remotePad(device.id, after, coalesce = !buttonsChanged)
+                                    touchRef.set(afterTouch)
+                                    touchPad = afterTouch
+                                    val afterMerged = afterTouch.merge(physicalRef.get())
+                                    if (sending && afterMerged != beforeMerged) {
+                                        val buttonsChanged = afterMerged.buttons != beforeMerged.buttons ||
+                                            afterMerged.lt != beforeMerged.lt || afterMerged.rt != beforeMerged.rt
+                                        core.remotePad(device.id, afterMerged, coalesce = !buttonsChanged)
+                                    }
                                 }
                             }
                         }
-                    }
-                },
-        ) {
-            if (size == IntSize.Zero) return@Canvas
-            // Read so a thumb landing redraws (where a stick's ring sits).
-            @Suppress("UNUSED_VARIABLE") val count = touchCount
-            drawPad(layout, pad, touches.values.filterIsInstance<Touch.Stick>(), colors, textMeasurer)
+                    },
+            ) {
+                if (size == IntSize.Zero) return@Canvas
+                // Read so a thumb landing redraws (where a stick's ring sits).
+                @Suppress("UNUSED_VARIABLE") val count = touchCount
+                drawPad(layout, effectivePad, touches.values.filterIsInstance<Touch.Stick>(), colors, textMeasurer)
+            }
         }
 
-        FilledTonalIconButton(
-            onClick = onClose,
+        AnimatedVisibility(
+            visible = !controlsHidden,
+            enter = if (reducedMotion) EnterTransition.None else fadeIn(tween(180)),
+            exit = if (reducedMotion) ExitTransition.None else fadeOut(tween(220)),
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 12.dp)
-                .size(40.dp),
+                .padding(top = 12.dp),
         ) {
-            Icon(painterResource(NectarIcons.Close), contentDescription = stringResource(R.string.gamepad_close))
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FilledTonalIconButton(
+                        onClick = {
+                            controlsHidden = true
+                            autoHidden = false
+                        },
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Icon(
+                            painterResource(NectarIcons.VisibilityOff),
+                            contentDescription = stringResource(R.string.gamepad_hide_controls),
+                        )
+                    }
+                    FilledTonalIconButton(
+                        onClick = onClose,
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Icon(
+                            painterResource(NectarIcons.Close),
+                            contentDescription = stringResource(R.string.gamepad_close),
+                        )
+                    }
+                }
+                if (physicalBridge.hasController) {
+                    PhysicalControllerBar(
+                        controllerName = physicalBridge.primaryName,
+                        autoHide = autoHide,
+                        onToggleAutoHide = { GamepadPrefs.setAutoHideControls(context, !autoHide) },
+                    )
+                }
+            }
+        }
+
+        if (controlsHidden) {
+            GamepadRevealHandle(
+                description = stringResource(R.string.gamepad_show_controls),
+                onClick = {
+                    controlsHidden = false
+                    autoHidden = false
+                    revealedManuallyAtMs = SystemClock.uptimeMillis()
+                },
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         }
 
         val status = access
         if (status != Core.PadAccess.Allowed) {
             PadStatus(device, status, onRetry = { attempt++ }, onClose = onClose)
+        }
+    }
+}
+
+@Composable
+private fun PhysicalControllerBar(
+    controllerName: String?,
+    autoHide: Boolean,
+    onToggleAutoHide: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val autoHideLabel = stringResource(R.string.gamepad_auto_hide)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = colors.surfaceContainerHigh,
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    painter = painterResource(NectarIcons.Gamepad),
+                    contentDescription = null,
+                    tint = colors.primary,
+                    modifier = Modifier.size(NectarIconSize.Xs),
+                )
+                Text(
+                    text = controllerName ?: stringResource(R.string.gamepad_controller_connected),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 160.dp),
+                )
+            }
+        }
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = if (autoHide) colors.primaryContainer else colors.surfaceContainerHigh,
+            modifier = Modifier
+                .clip(RoundedCornerShape(16.dp))
+                .clickable(role = Role.Switch, onClick = onToggleAutoHide)
+                .semantics {
+                    contentDescription = autoHideLabel
+                    selected = autoHide
+                },
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (autoHide) {
+                    Icon(
+                        painter = painterResource(NectarIcons.Check),
+                        contentDescription = null,
+                        tint = colors.onPrimaryContainer,
+                        modifier = Modifier.size(NectarIconSize.Xs),
+                    )
+                    Spacer(Modifier.width(4.dp))
+                }
+                Text(
+                    text = autoHideLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (autoHide) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** Small faint top-edge handle to restore hidden on-screen controls in immersion mode. */
+@Composable
+private fun GamepadRevealHandle(
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        contentAlignment = Alignment.TopCenter,
+        modifier = modifier
+            .size(width = 72.dp, height = 48.dp)
+            .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description }
+            .padding(top = 8.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .background(Color.White.copy(alpha = 0.14f), RoundedCornerShape(percent = 50))
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(width = 36.dp, height = 5.dp)
+                    .background(Color.White.copy(alpha = 0.45f), RoundedCornerShape(percent = 50)),
+            )
         }
     }
 }

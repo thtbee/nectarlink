@@ -3,8 +3,8 @@ import QtQuick
 import QtTest
 import app.nectarlink
 
-// The live cards on an arranged Home (Del on Discord): the call, the webcam,
-// what waits to send and the transfers. They're there only while something
+// The live cards on an arranged Home (Del on Discord): the call, the webcam
+// and the transfers. They're there only while something
 // is going on, and take no space otherwise. A Home saved before they could be
 // arranged gets them at the top, across every column (as home_layout.rs
 // loads it), and looks just as it did while they have nothing to show. In
@@ -17,7 +17,6 @@ Item {
 
     property bool onCall: false
     property bool streaming: false
-    property int waiting: 0
     property int transfers: 0
 
     HomeLayoutController {
@@ -51,19 +50,6 @@ Item {
             available: root.streaming
             restingNote: "Shows while the phone is this PC's webcam"
             Rectangle { width: parent.width; height: root.streaming ? (webcamCard.size === "s" ? 50 : 300) : 0; color: "transparent" }
-        }
-        HomeCardFrame {
-            id: queueCard
-            cardId: "sendQueue"
-            controller: ctl
-            available: root.waiting > 0
-            restingNote: "Shows while something waits to send"
-            readonly property int limit: ctl.countFor("sendQueue", size)
-            Rectangle {
-                width: parent.width
-                height: 40 * (queueCard.limit < 0 ? root.waiting : Math.min(root.waiting, queueCard.limit))
-                color: "transparent"
-            }
         }
         HomeCardFrame {
             id: transfersCard
@@ -121,8 +107,8 @@ Item {
         name: "HomeLiveCards"
         when: windowShown
 
-        readonly property var live: ["call", "webcam", "sendQueue", "transfers"]
-        readonly property var liveCards: [callCard, webcamCard, queueCard, transfersCard]
+        readonly property var live: ["call", "webcam", "transfers"]
+        readonly property var liveCards: [callCard, webcamCard, transfersCard]
         readonly property var otherCards: [deviceCard, chatCard, quickCard, typeCard, feedCard]
 
         // The stub's default is a Home saved before the live cards; this is
@@ -161,7 +147,6 @@ Item {
                 ctl.finishEditing()
             root.onCall = false
             root.streaming = false
-            root.waiting = 0
             root.transfers = 0
             Preferences.resetHomeStub()
             settle()
@@ -178,7 +163,7 @@ Item {
             const before = others()
             const beforeHeight = grid.implicitHeight
             useMigrated()
-            compare(ids().slice(0, 4), live, "the live cards come first")
+            compare(ids().slice(0, live.length), live, "the live cards come first")
             for (const card of liveCards) {
                 verify(!card.visible, card.cardId + " has nothing to show")
                 verify(card.resting)
@@ -250,7 +235,6 @@ Item {
         function test_the_menu_moves_and_resizes_but_never_hides() {
             useMigrated()
             compare(keys("transfers").join(), "up,down,left,right,wider,narrower,size:s,size:m,customize")
-            compare(keys("sendQueue").join(), "up,down,left,right,wider,narrower,size:s,size:m,customize")
             compare(keys("webcam").join(), "up,down,left,right,wider,narrower,size:s,size:m,customize")
             compare(keys("call").join(), "up,down,left,right,wider,narrower,customize", "one size")
             const small = ctl.menuEntries("transfers").find(e => e.key === "size:s")
@@ -314,7 +298,6 @@ Item {
         function test_small_shows_the_latest_few() {
             useMigrated()
             root.transfers = 6
-            root.waiting = 5
             settle()
             compare(transfersCard.limit, -1, "Medium: every one")
             const tall = transfersCard.height
@@ -322,25 +305,24 @@ Item {
             settle()
             compare(transfersCard.limit, 3)
             verify(transfersCard.height < tall)
-            ctl.stepSize("sendQueue", -1)
-            compare(ctl.card("sendQueue").size, "s")
-            compare(queueCard.limit, 3)
+            ctl.stepSize("webcam", -1)
+            compare(ctl.card("webcam").size, "s")
             ctl.setSize("call", "s")
             compare(ctl.card("call").size, "m", "the call has one size")
         }
 
         function test_the_handles_resize_a_live_card() {
             useMigrated()
-            root.waiting = 2
+            root.transfers = 2
             ctl.startEditing()
             settle()
-            const right = findChild(queueCard, "resizeRight")
+            const right = findChild(transfersCard, "resizeRight")
             verify(right.visible)
             const p = right.mapToItem(root, 6, 10)
             mousePress(root, p.x, p.y)
             mouseMove(root, p.x - 400, p.y, -1, Qt.LeftButton)
             mouseRelease(root, p.x - 400, p.y)
-            compare(span("sendQueue"), "0,7", "400 px is five columns")
+            compare(span("transfers"), "0,7", "400 px is five columns")
             verify(findChild(callCard, "resizeRight").visible)
             verify(!findChild(callCard, "resizeBottom").visible, "one size: no bottom edge")
             verify(findChild(transfersCard, "resizeBottom").visible)

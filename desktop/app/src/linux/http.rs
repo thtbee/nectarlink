@@ -460,7 +460,7 @@ pub fn get_status(url: &str, limit: usize) -> Result<(u16, Vec<u8>), String> {
 fn curl_status(url: &str, extra: &[String], stdin: &[u8], limit: usize) -> Result<(u16, Vec<u8>), String> {
     validate_https(url)?;
     let mut cmd = Command::new("curl");
-    cmd.args(["-sS", "--proto", "=https", "--connect-timeout", "30", "--max-time", "60"])
+    cmd.args(["-sS", "--proto", "=https", "--connect-timeout", "8", "--max-time", "20"])
         .args(["-H", "Accept: application/json", "-w", "\n%{http_code}"])
         .args(extra)
         .args(["--", url]);

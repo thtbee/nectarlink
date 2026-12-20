@@ -102,8 +102,12 @@ struct ActiveWriter {
     last_video_hns: i64,
     video_frames_written: u64,
     first_audio_us: Option<u64>,
+    /// How far into the picture the first audio packet came: the phone sends
+    /// nothing while it's silent.
+    audio_lead_hns: i64,
     last_audio_hns: i64,
     audio_samples_written: u64,
+    opened_at: Instant,
 }
 
 // SAFETY: Media Foundation runs in the multithreaded apartment (`COINIT_MULTITHREADED`
@@ -180,6 +184,12 @@ impl MirrorRecorder {
             self.codec = codec;
             self.sps_pps.clear();
         }
+    }
+
+    /// Whether the first keyframe opened the file: from then on the size and
+    /// codec are fixed.
+    pub fn is_writing(&self) -> bool {
+        self.writer.is_some()
     }
 
     /// Updates stream dimensions before the first keyframe initializes the writer.
@@ -273,8 +283,11 @@ impl MirrorRecorder {
         };
 
         ensure_mf_started().map_err(|e| e.to_string())?;
+        if w.first_audio_us.is_none() {
+            w.audio_lead_hns = i64::try_from(w.opened_at.elapsed().as_micros() * 10).unwrap_or(i64::MAX / 2);
+        }
         let first_us = *w.first_audio_us.get_or_insert(time_us);
-        let mut hns = (time_us.saturating_sub(first_us) * 10) as i64;
+        let mut hns = w.audio_lead_hns.saturating_add((time_us.saturating_sub(first_us) * 10) as i64);
         if w.audio_samples_written > 0 && hns <= w.last_audio_hns {
             hns = w.last_audio_hns + 1;
         }
@@ -379,8 +392,10 @@ impl ActiveWriter {
                 last_video_hns: 0,
                 video_frames_written: 0,
                 first_audio_us: None,
+                audio_lead_hns: 0,
                 last_audio_hns: 0,
                 audio_samples_written: 0,
+                opened_at: Instant::now(),
             })
         }
     }

@@ -594,7 +594,8 @@ pub fn open_app(dir: &Path) -> Result<(), String> {
     if !app.is_file() {
         return Err(format!("{} is missing", app.display()));
     }
-    std::process::Command::new("explorer.exe")
+    let windows = crate::platform::admin_folder::windows_dir().ok_or("Windows didn't say where it is")?;
+    std::process::Command::new(windows.join("explorer.exe"))
         .arg(&app)
         .creation_flags(DETACHED_PROCESS)
         .spawn()
@@ -672,11 +673,20 @@ pub fn delete_own_copy_later() {
     if !ours {
         return;
     }
-    let script = format!("/c ping -n 4 127.0.0.1 >nul & rmdir /s /q \"{}\"", dir.display());
-    let _ = std::process::Command::new("cmd.exe")
-        .raw_arg(script)
-        .creation_flags(CREATE_NO_WINDOW | DETACHED_PROCESS)
-        .spawn();
+    let Some(windows) = crate::platform::admin_folder::windows_dir() else { return };
+    let _ = cleanup_command(&windows, dir).spawn();
+}
+
+#[cfg(windows)]
+fn cleanup_command(windows: &Path, dir: &Path) -> std::process::Command {
+    let system = windows.join("System32");
+    let mut command = std::process::Command::new(system.join("cmd.exe"));
+    command
+        .env("NL_PING", system.join("ping.exe"))
+        .env("NL_TEMP_COPY", dir)
+        .raw_arg(r#"/d /v:off /s /c ""%NL_PING%" -n 4 127.0.0.1 >nul & rmdir /s /q "%NL_TEMP_COPY%"""#)
+        .creation_flags(CREATE_NO_WINDOW | DETACHED_PROCESS);
+    command
 }
 
 #[cfg(not(windows))]
@@ -748,6 +758,16 @@ pub fn icon_url(size: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn temporary_copy_path_is_passed_verbatim() {
+        let dir = Path::new(r"C:\A & B\%TEMP%!\Nectarlink-uninstall-1");
+        let cmd = cleanup_command(Path::new(r"C:\Windows"), dir);
+        assert_eq!(Path::new(cmd.get_program()), Path::new(r"C:\Windows\System32\cmd.exe"));
+        assert!(cmd.get_envs().any(|(key, value)| key == "NL_TEMP_COPY" && value == Some(dir.as_os_str())));
+        assert!(cmd.get_args().all(|arg| !arg.to_string_lossy().contains("A & B")));
+    }
 
     #[test]
     fn a_chosen_folder_goes_last_for_nsis() {

@@ -50,6 +50,9 @@ pub struct DeviceFact {
     /// The phone turned this PC away the last time it dialed: reconnecting
     /// to this PC is off on the phone.
     pub declined_by_peer: bool,
+    /// It's this PC's router: the PC is on its hotspot, with no router in
+    /// between that could keep the two apart.
+    pub is_router: bool,
 }
 
 /// Whether this PC can reach phones on a USB cable.
@@ -107,6 +110,7 @@ pub fn gather() -> Facts {
                     dial_failures: diag.dial_failures,
                     reconnect: d.reconnect,
                     declined_by_peer: diag.declined_by_peer,
+                    is_router: diag.is_router,
                 }
             })
             .collect()
@@ -150,6 +154,15 @@ fn check(
     fix: Option<&'static str>,
 ) -> Check {
     Check { id: id.into(), outcome, title: title.into(), detail: detail.into(), fix }
+}
+
+fn contains_word(haystack: &str, word: &str) -> bool {
+    haystack.match_indices(word).any(|(start, _)| {
+        let before = haystack[..start].chars().next_back();
+        let after = haystack[start + word.len()..].chars().next();
+        !before.is_some_and(|c| c.is_ascii_alphanumeric())
+            && !after.is_some_and(|c| c.is_ascii_alphanumeric())
+    })
 }
 
 fn match_oem(raw: &str) -> Option<(&'static str, String)> {
@@ -206,6 +219,20 @@ fn match_oem(raw: &str) -> Option<(&'static str, String)> {
                 "Doctor",
                 "On Huawei / Honor: open Settings → Battery → App launch, turn off Manage automatically for \
              NectarLink, and keep Auto-launch, Secondary launch, and Run in background on."
+            ),
+        ))
+    } else if lower.contains("transsion")
+        || lower.contains("infinix")
+        || lower.contains("tecno")
+        || contains_word(&lower, "itel")
+    {
+        Some((
+            "Infinix / Tecno / itel",
+            tr!(
+                "Doctor",
+                "On Infinix / Tecno / itel: open Settings → Apps → NectarLink → Battery and choose \
+             Unrestricted, then open Settings → Battery → Power Consumption Ranking → NectarLink and choose \
+             No Restrictions under Power Consumption Behavior Control."
             ),
         ))
     } else if lower.contains("pixel") || lower.contains("google") {
@@ -367,7 +394,7 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
             "adb",
             Outcome::Warn,
             tr!("Doctor", "Use USB debugging is off"),
-            tr!("Doctor", "Turn it on in Settings › Connection & About, then restart NectarLink."),
+            tr!("Doctor", "Turn it on in Settings › Connection, then restart NectarLink."),
             None,
         )),
         None => {}
@@ -466,6 +493,25 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
                      turn on Connect over mobile data on both, or connect with a USB cable.",
                     name,
                     d.mdns_addrs[0].ip()
+                ),
+                Some("reconnect"),
+            ));
+        } else if ap_isolated && d.is_router {
+            // On the phone's own hotspot there's no router in between to keep
+            // them apart, so it isn't AP isolation. Something on this PC is in
+            // the way, often another adapter such as its own Mobile Hotspot (#1418).
+            let outcome =
+                if matches!(d.link, LinkState::Online { .. }) { Outcome::Warn } else { Outcome::Fail };
+            checks.push(check(
+                &format!("hotspot-unreachable{suffix}"),
+                outcome,
+                tr!("Doctor", "This PC is on %1's hotspot but can't reach it", name),
+                tr!(
+                    "Doctor",
+                    "%1 is this PC's router, so no router setting is keeping them apart. Another network \
+                     on this PC can get in the way, such as a hotspot this PC shares. Turn it off, or \
+                     connect with a USB cable.",
+                    name
                 ),
                 Some("reconnect"),
             ));
@@ -598,6 +644,10 @@ pub fn link_test_row(name: &str, result: &nectarlink_core::Result<LinkTest>) -> 
             "Doctor",
             "Speed not tested: the connection goes through a relay, which can use mobile data"
         )),
+        (_, _, Some(ThroughputSkipped::Internet)) => parts.push(tr!(
+            "Doctor",
+            "Speed not tested: the connection goes over the internet, which can use mobile data"
+        )),
         (_, _, Some(ThroughputSkipped::Bluetooth)) => {
             parts.push(tr!("Doctor", "Speed not tested over Bluetooth"))
         }
@@ -706,6 +756,7 @@ mod tests {
             dial_failures: 0,
             reconnect: true,
             declined_by_peer: false,
+            is_router: false,
         }
     }
 
@@ -808,6 +859,7 @@ mod tests {
             dial_failures: 2,
             reconnect: true,
             declined_by_peer: false,
+            is_router: false,
         }];
         let checks = diagnose(&f, 1_000);
         let ap = checks.iter().find(|c| c.id == "ap-isolation").expect("ap-isolation check present");
@@ -892,6 +944,49 @@ mod tests {
         assert!(diagnose(&f, 1_000).iter().any(|c| c.id == "reconnect-off-1"));
     }
 
+    /// A PC on the phone's own hotspot that can't reach it isn't AP
+    /// isolation: the phone is the router, and nothing sits between them.
+    /// Turning on the PC's own Mobile Hotspot showed it as AP isolation (#1418).
+    #[test]
+    fn a_phone_that_is_this_pcs_router_is_not_blamed_on_ap_isolation() {
+        let mut f = facts();
+        let mut phone = device_fact("V2437", LinkState::Offline { last_seen: Some(900) });
+        phone.mdns_seen_ago_secs = Some(10);
+        phone.mdns_addrs = vec!["192.168.43.1:4242".parse().unwrap()];
+        phone.dial_failures = 2;
+        f.devices = vec![device_fact("SM-J415F", LinkState::Offline { last_seen: None }), phone];
+        assert!(diagnose(&f, 1_000).iter().any(|c| c.id == "ap-isolation-1"), "the baseline is AP isolation");
+
+        f.devices[1].is_router = true;
+        let checks = diagnose(&f, 1_000);
+        assert!(!checks.iter().any(|c| c.id.starts_with("ap-isolation")), "{checks:?}");
+        let hotspot = checks
+            .iter()
+            .find(|c| c.id == "hotspot-unreachable-1")
+            .expect("hotspot-unreachable check present");
+        assert_eq!(hotspot.outcome, Outcome::Fail);
+        assert_eq!(hotspot.title, "This PC is on V2437's hotspot but can't reach it");
+        assert!(hotspot.detail.contains("a hotspot this PC shares"), "{}", hotspot.detail);
+        assert_eq!(hotspot.fix, Some("reconnect"));
+
+        // Over a relay it's a warning, as AP isolation was.
+        f.devices[1].link = LinkState::Online { path: ConnectionPath::Relay, rtt_ms: 48 };
+        let relay = diagnose(&f, 1_000);
+        let hotspot = relay.iter().find(|c| c.id == "hotspot-unreachable-1").expect("warns on relay");
+        assert_eq!(hotspot.outcome, Outcome::Warn);
+
+        // Connected directly: nothing to report.
+        f.devices[1].link = LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 };
+        assert!(!diagnose(&f, 1_000).iter().any(|c| c.id.starts_with("hotspot-unreachable")));
+
+        // Reconnecting off still wins, as it does over AP isolation (#964).
+        f.devices[1].link = LinkState::Offline { last_seen: Some(900) };
+        f.devices[1].reconnect = false;
+        let checks = diagnose(&f, 1_000);
+        assert!(!checks.iter().any(|c| c.id.starts_with("hotspot-unreachable")), "{checks:?}");
+        assert!(checks.iter().any(|c| c.id == "reconnect-off-1"));
+    }
+
     #[test]
     fn oem_battery_guides_match_all_seven_manufacturers_individually() {
         let cases = [
@@ -901,8 +996,12 @@ mod tests {
             (Some("RMX3888"), "My Phone", "Oppo / Realme", "On Oppo / Realme:"),
             (Some("V2307A"), "vivo X100", "Vivo", "OriginOS / Funtouch"),
             (Some("ALN-AL00"), "Huawei Mate 60", "Huawei", "On Huawei / Honor:"),
+            (Some("INFINIX X6833B"), "Phone", "Infinix / Tecno / itel", "Power Consumption Behavior Control"),
+            (Some("TECNO KL5"), "Phone", "Infinix / Tecno / itel", "Power Consumption Behavior Control"),
+            (Some("itel A70"), "Phone", "Infinix / Tecno / itel", "Power Consumption Behavior Control"),
             (Some("Pixel 9 Pro"), "Phone", "Pixel", "On Pixel:"),
         ];
+        assert!(oem_battery_guide(Some("Vitelco X1"), "Vitelco").is_none());
         for (model, name, expected_oem, expected_snippet) in cases {
             let (oem, guide) = oem_battery_guide(model, name)
                 .unwrap_or_else(|| panic!("expected guide for {model:?} / {name}"));
@@ -920,6 +1019,7 @@ mod tests {
                 dial_failures: 0,
                 reconnect: true,
                 declined_by_peer: false,
+                is_router: false,
             }];
             let checks = diagnose(&f, 600);
             let oem_checks: Vec<_> = checks.iter().filter(|c| c.id.starts_with("oem-battery-")).collect();
@@ -981,6 +1081,12 @@ mod tests {
         assert!(row.detail.starts_with("While away · round trip 49 ms · Speed not tested"), "{}", row.detail);
         assert!(row.detail.contains("mobile data"), "it says why: {}", row.detail);
         assert!(row.ok, "nothing went wrong");
+
+        let mut direct = link_test(ConnectionPath::Lan);
+        (direct.up_mbps, direct.down_mbps, direct.skipped) = (None, None, Some(ThroughputSkipped::Internet));
+        let row = link_test_row("Pixel", &Ok(direct));
+        assert!(row.detail.contains("over the internet, which can use mobile data"), "{}", row.detail);
+        assert!(row.ok);
 
         let mut old = link_test(ConnectionPath::Lan);
         (old.up_mbps, old.down_mbps, old.skipped) = (None, None, Some(ThroughputSkipped::Unsupported));

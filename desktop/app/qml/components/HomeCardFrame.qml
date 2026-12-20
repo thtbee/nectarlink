@@ -288,7 +288,7 @@ FocusScope {
                     id: cardTitle
                     objectName: "cardTitle"
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, titleRow.room - (newPill.visible ? newPill.width + titleRow.spacing : 0))
+                    width: Math.max(0, Math.min(implicitWidth, titleRow.room - (newPill.visible ? newPill.width + titleRow.spacing : 0)))
                     role: "label"
                     muted: !frame.hero
                     color: frame.hero ? frame.ink : Theme.surfaceContentVariant

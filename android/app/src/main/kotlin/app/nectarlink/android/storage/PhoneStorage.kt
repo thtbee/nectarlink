@@ -25,6 +25,7 @@ import android.provider.Settings
 import android.util.Size
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.BuildConfig
+import app.nectarlink.android.core.CapabilityIds
 import app.nectarlink.android.photos.MAX_THUMB_BYTES
 import app.nectarlink.android.photos.THUMB_PX
 import app.nectarlink.android.photos.encodeJpegThumbnail
@@ -538,7 +539,7 @@ class PhoneStorage(
                     output.fd.sync()
                 }
             }
-            if (!temp.renameTo(dest)) throw java.io.IOException("can't put the copy in place")
+            swapIn(temp, dest)
             staged.delete()
         } catch (e: Exception) {
             temp.delete()
@@ -812,6 +813,29 @@ class PhoneStorage(
          */
         internal fun isFolderChange(event: Int, mask: Int, file: String?): Boolean =
             (event and mask) != 0 && !(file != null && file.startsWith(".nectarlink"))
+
+        /**
+         * Puts the finished copy [temp] in place of [dest]. Some phones' shared storage
+         * won't rename onto a file that's already there (#1495), so a file the PC
+         * updates then never arrived: the one there goes first, and when even that
+         * rename fails, the copy is written over it directly.
+         */
+        internal fun swapIn(temp: File, dest: File, rename: (File, File) -> Boolean = File::renameTo) {
+            if (rename(temp, dest)) return
+            if (dest.isFile && dest.delete() && rename(temp, dest)) return
+            try {
+                FileInputStream(temp).use { input ->
+                    FileOutputStream(dest).use { output ->
+                        input.copyTo(output)
+                        output.fd.sync()
+                    }
+                }
+            } catch (e: java.io.IOException) {
+                throw java.io.IOException("can't put the copy in place: ${e.message}", e)
+            }
+            temp.delete()
+        }
+
         private const val THUMB_POOL_THREADS = 4
         private const val THUMB_MAX_QUEUED = 8
         private const val THUMB_TIMEOUT_MS = 5_000L
@@ -842,14 +866,26 @@ class PhoneStorage(
 
         fun sharedRoot(): File = Environment.getExternalStorageDirectory()
 
+        internal fun offersAllFiles(play: Boolean, sdk: Int, legacy: Boolean): Boolean =
+            !play && (sdk != Build.VERSION_CODES.Q || legacy)
+
+        fun offersAllFiles(): Boolean = offersAllFiles(
+            BuildConfig.PLAY,
+            Build.VERSION.SDK_INT,
+            Build.VERSION.SDK_INT != Build.VERSION_CODES.Q || Environment.isExternalStorageLegacy(),
+        )
+
         /** Whether full shared-storage access (`MANAGE_EXTERNAL_STORAGE` on Android 11+) is granted. */
         fun hasAllFilesAccess(context: Context): Boolean =
-            // The Play build never has it on Android 11 and later, even with an app-op left
-            // over from the GitHub build it was installed over.
-            if (BuildConfig.PLAY && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // The Play build never has it, even with an app-op left over from the GitHub
+            // build it was installed over, or (Android 8 and 9) with the storage
+            // permission Photos brings along.
+            if (BuildConfig.PLAY) {
                 false
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 Environment.isExternalStorageManager()
+            } else if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q && !Environment.isExternalStorageLegacy()) {
+                false
             } else {
                 ContextCompat.checkSelfPermission(
                     context,
@@ -867,17 +903,17 @@ class PhoneStorage(
 
         /** Capabilities offered by this phone's storage service when access is granted. */
         fun capabilities(context: Context): List<String> =
-            if (hasAnyAccess(context)) listOf("storage.read", "storage.write", "storage.thumb") else emptyList()
+            if (hasAnyAccess(context)) listOf(CapabilityIds.STORAGE_READ, CapabilityIds.STORAGE_WRITE, CapabilityIds.STORAGE_THUMB) else emptyList()
 
         /**
-         * Intent to open Android's "All files access" settings screen for NectarLink. The
-         * Play build can't have All files access (Play keeps it for file managers), so
-         * there it opens the folder picker instead (src/play: `PickFolderActivity`).
+         * Intent to open Android's "All files access" settings screen for NectarLink. Where
+         * All files access isn't offered ([offersAllFiles]: the Play build, which Play keeps
+         * from it, and Android 10's scoped storage) it opens the folder picker instead
+         * ([PickFolderActivity]).
          */
         fun allFilesAccessIntent(context: Context): Intent {
-            if (BuildConfig.PLAY && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                // The Play build's own activity (src/play), which only it declares.
-                return Intent().setClassName(context, "app.nectarlink.android.storage.PickFolderActivity")
+            if (!offersAllFiles()) {
+                return Intent(context, PickFolderActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -920,20 +956,31 @@ class PhoneStorage(
             prefs.edit().putStringSet(KEY_TREES, current).apply()
         }
 
-        /** Removes a previously picked SAF folder. */
+        /**
+         * Removes a previously picked SAF folder. Releases write access right
+         * away and hands the read grant over to [OutgoingFiles] so an active or
+         * queued folder transfer referencing that tree can finish before read
+         * access is revoked.
+         */
         fun removeSafFolder(context: Context, name: String) {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val current = prefs.getStringSet(KEY_TREES, emptySet()).orEmpty().toMutableSet()
             val removed = current.filter { it.substringBefore('|') == name }
+            current.removeAll(removed.toSet())
+            prefs.edit().putStringSet(KEY_TREES, current).commit()
             for (entry in removed) {
-                val uri = runCatching { Uri.parse(entry.substringAfter('|')) }.getOrNull()
+                val rawUri = entry.substringAfter('|')
+                val uri = runCatching { Uri.parse(rawUri) }.getOrNull()
                 if (uri != null) {
-                    val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                    runCatching { context.contentResolver.releasePersistableUriPermission(uri, flags) }
+                    runCatching {
+                        context.contentResolver.releasePersistableUriPermission(
+                            uri,
+                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                        )
+                    }
+                    app.nectarlink.android.files.OutgoingFiles.adoptGrantForPruning(context, rawUri)
                 }
             }
-            current.removeAll(removed.toSet())
-            prefs.edit().putStringSet(KEY_TREES, current).apply()
         }
 
         /** Lists currently persisted SAF folders. */
@@ -950,6 +997,15 @@ class PhoneStorage(
                 persistedUris = persisted,
                 parseUri = { raw -> runCatching { Uri.parse(raw) }.getOrNull() },
             ).map { (name, uri) -> SafFolder(name, uri) }
+        }
+
+        /** Raw tree URI strings currently registered as Phone Storage SAF folders. */
+        internal fun safFolderUriStrings(context: Context): Set<String> {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            return prefs.getStringSet(KEY_TREES, emptySet()).orEmpty()
+                .mapNotNullTo(linkedSetOf()) { entry ->
+                    entry.substringAfter('|', "").takeIf { it.isNotEmpty() }
+                }
         }
 
         internal fun <U> filterPersistedSafEntries(

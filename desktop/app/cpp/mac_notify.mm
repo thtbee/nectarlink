@@ -320,20 +320,24 @@ int32_t nl_mac_notify_status(void)
 // Reads it again: the user may have changed it in System Settings.
 void nl_mac_notify_refresh(void)
 {
-    if (gDelegate)
-        readStatus(false);
+    @autoreleasepool {
+        if (gDelegate)
+            readStatus(false);
+    }
 }
 
 // Asks the user, once a run; macOS shows its question the first time only.
 void nl_mac_notify_request(void)
 {
-    if (!gDelegate || gAsked.exchange(true))
-        return;
-    [center() requestAuthorizationWithOptions:UNAuthorizationOptionAlert | UNAuthorizationOptionSound
-                            completionHandler:^(BOOL granted, NSError *error) {
-                                (void)granted;
-                                readStatus(error != nil);
-                            }];
+    @autoreleasepool {
+        if (!gDelegate || gAsked.exchange(true))
+            return;
+        [center() requestAuthorizationWithOptions:UNAuthorizationOptionAlert | UNAuthorizationOptionSound
+                                completionHandler:^(BOOL granted, NSError *error) {
+                                    (void)granted;
+                                    readStatus(error != nil);
+                                }];
+    }
 }
 
 // Shows a notification, or replaces the one with the same identifier. The

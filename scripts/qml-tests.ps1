@@ -38,6 +38,7 @@ foreach ($name in $singletons) { Copy-Item (Join-Path $qml "$name.qml") $module 
 $components = Get-ChildItem (Join-Path $qml 'components') -Filter *.qml
 $components | Copy-Item -Destination $module
 Copy-Item (Join-Path $qml 'IslandWindow.qml') $module
+Copy-Item (Join-Path $qml 'LaserOverlay.qml') $module
 Copy-Item (Join-Path $qml 'pages\NotificationsPage.qml') $module
 Copy-Item (Join-Path $qml 'MediaFlyoutWindow.qml') $module
 Copy-Item (Join-Path $qml 'ShelfWindow.qml') $module
@@ -47,6 +48,7 @@ Copy-Item (Join-Path $qml 'MirrorWindow.qml') $module
 Copy-Item (Join-Path $qml 'pages\AppsPage.qml') $module
 Copy-Item (Join-Path $qml 'CameraWindow.qml') $module
 Copy-Item (Join-Path $qml 'pages\SettingsPage.qml') $module
+Copy-Item (Join-Path $qml 'pages\DeckPage.qml') $module
 Copy-Item (Join-Path $qml 'pages\HomePage.qml') $module
 Copy-Item (Join-Path $qml 'pages\ChatPage.qml') $module
 $stubs = Get-ChildItem (Join-Path $tests 'stubs') -Filter *.qml
@@ -66,6 +68,7 @@ foreach ($item in $itemStubs) {
     $lines += "$($item.BaseName) 1.0 $($item.Name)"
 }
 $lines += 'IslandWindow 1.0 IslandWindow.qml'
+$lines += 'LaserOverlay 1.0 LaserOverlay.qml'
 $lines += 'NotificationsPage 1.0 NotificationsPage.qml'
 $lines += 'MediaFlyoutWindow 1.0 MediaFlyoutWindow.qml'
 $lines += 'ShelfWindow 1.0 ShelfWindow.qml'
@@ -75,6 +78,7 @@ $lines += 'MirrorWindow 1.0 MirrorWindow.qml'
 $lines += 'AppsPage 1.0 AppsPage.qml'
 $lines += 'CameraWindow 1.0 CameraWindow.qml'
 $lines += 'SettingsPage 1.0 SettingsPage.qml'
+$lines += 'DeckPage 1.0 DeckPage.qml'
 $lines += 'HomePage 1.0 HomePage.qml'
 $lines += 'ChatPage 1.0 ChatPage.qml'
 [System.IO.File]::WriteAllLines((Join-Path $module 'qmldir'), $lines)

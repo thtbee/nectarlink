@@ -211,6 +211,7 @@ FocusScope {
     // Beside the item, in the window's top layer.
     Rectangle {
         id: tipPill
+        objectName: "railDeviceTip"
         property bool shown: false
         parent: item.Window.contentItem ? item.Window.contentItem : item
         z: 1000
@@ -228,8 +229,9 @@ FocusScope {
             const host = parent
             if (!host || host.height <= 0)
                 return
-            const at = item.mapToItem(host, item.width + 4, circle.y + circle.height / 2 - height / 2)
-            x = Math.round(at.x)
+            const rtl = item.LayoutMirroring.enabled
+            const at = item.mapToItem(host, rtl ? 0 : item.width, circle.y + circle.height / 2 - height / 2)
+            x = Math.round(at.x + (rtl ? -width - 4 : 4))
             y = Math.round(Math.max(8, Math.min(host.height - height - 8, at.y)))
         }
 

@@ -159,7 +159,21 @@ WRAPEOF
 else
     ln -sf "${PREFIX}/nectarlink-desktop" "${BIN_LINK}"
 fi
-install -m 0644 "${SELF_DIR}/share/applications/nectarlink.desktop" "${APPS_DIR}/nectarlink.desktop"
+if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
+    install -m 0644 "${SELF_DIR}/share/applications/nectarlink.desktop" "${APPS_DIR}/nectarlink.desktop"
+else
+    # The desktop's PATH may leave out ~/.local/bin, so the entry names the
+    # launcher in full, quoted and escaped as an Exec= line needs.
+    exec_path="$(printf '%s' "${BIN_LINK}" | sed -e 's/[\\"`$]/\\&/g' -e 's/%/%%/g')"
+    rm -f "${APPS_DIR}/nectarlink.desktop"
+    while IFS= read -r line; do
+        case "${line}" in
+            "Exec=nectarlink-desktop"*) printf 'Exec="%s"%s\n' "${exec_path}" "${line#Exec=nectarlink-desktop}" ;;
+            *) printf '%s\n' "${line}" ;;
+        esac
+    done < "${SELF_DIR}/share/applications/nectarlink.desktop" > "${APPS_DIR}/nectarlink.desktop"
+    chmod 0644 "${APPS_DIR}/nectarlink.desktop"
+fi
 install -m 0644 "${SELF_DIR}/share/metainfo/org.nectarlink.desktop.metainfo.xml" "${META_DIR}/org.nectarlink.desktop.metainfo.xml"
 # Every icon size, the scalable icon and the symbolic one, each in its folder.
 (cd "${SELF_DIR}/share/icons/hicolor" && find . -type f -print) | while IFS= read -r icon; do

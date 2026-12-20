@@ -28,7 +28,7 @@ env:
   CARGO_TERM_COLOR: always
   QT_VERSION: "6.12.0"
   # The crates that build without Qt or the Android NDK.
-  CORE_CRATES: -p nectarlink-protocol -p nectarlink-feed-signature -p nectarlink-core -p nectarlink-actions -p nectarlink-mcp -p nectarlink-ffi -p nectarlink-cli -p nectarlink-adb -p xtask
+  CORE_CRATES: -p nectarlink-protocol -p nectarlink-feed-signature -p nectarlink-core -p nectarlink-actions -p nectarlink-mcp -p nectarlink-ffi -p nectarlink-cli -p nectarlink-adb -p nectarlink-desktop-logic -p xtask
 
 jobs:
   # What the change touches (ci_surfaces.py), so a pull request builds only
@@ -123,6 +123,9 @@ jobs:
       - name: Format
         if: matrix.os == 'ubuntu-latest'
         run: cargo fmt --all --check
+      - name: Check the workflow shell scripts
+        if: matrix.os == 'ubuntu-latest'
+        run: shellcheck .github/scripts/*.sh
       - name: Log lines keep personal details out
         if: matrix.os == 'ubuntu-latest'
         run: |
@@ -132,6 +135,7 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: |
           python3 scripts/move-check.py --self-test
+          python3 scripts/record-moves.py --self-test
           python3 scripts/check-qml-files.py
           python3 scripts/check-qml-mirroring.py --self-test
           python3 scripts/check-qml-mirroring.py
@@ -160,6 +164,7 @@ jobs:
           cargo xtask tokens --check
           cargo xtask strings --check
           cargo xtask icons --check
+          cargo xtask capabilities --check
 
   # A skipped job counts as passed, but a skipped matrix job reports once, as
   # "Core (${{ matrix.os }})", so a "Core (<os>)" check main requires would
@@ -204,9 +209,49 @@ jobs:
         run: cargo clippy --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov --all-targets -- -D warnings
       - name: Tests
         run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov
+      # The release jobs check their builds have none of it; this shows the check finds it.
+      # The tests build only their own harness, not the app itself.
+      - name: The debug build has the dev-only QML loading
+        run: |
+          cargo build --locked -p nectarlink-desktop
+          python3 scripts/check-no-dev-qml.py --expect-present target/debug/nectarlink-desktop.exe
       - name: QML tests
         shell: pwsh
         run: ./scripts/qml-tests.ps1
+      # Pilot: qmllint over the app's QML, against the app.nectarlink module the
+      # debug build above exported to target/cxxqt/qml_modules (qmldir, the Rust
+      # types' plugin.qmltypes and the QML). It only reports, in the job
+      # summary, until its findings are known to be reproducible.
+      - name: qmllint (pilot, reports only)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $modules = Join-Path $PWD 'target\cxxqt\qml_modules'
+          $module = Join-Path $modules 'app\nectarlink'
+          if (-not (Test-Path (Join-Path $module 'plugin.qmltypes'))) {
+            "### qmllint (pilot)`n`nNo app.nectarlink module under target/cxxqt/qml_modules: nothing linted." >> $env:GITHUB_STEP_SUMMARY
+            exit 0
+          }
+          Push-Location $module
+          $files = Get-ChildItem -Recurse -Filter *.qml | Resolve-Path -Relative
+          $out = & (Join-Path $env:QT_ROOT_DIR 'bin\qmllint.exe') -I $modules $files 2>&1 | ForEach-Object { "$_" }
+          $code = $LASTEXITCODE
+          Pop-Location
+          $warnings = @($out | Where-Object { $_ -match '^(Warning|Error|Info): ' })
+          $categories = $warnings | ForEach-Object { if ($_ -match '\[([\w.-]+)\]\s*$') { $Matches[1] } else { '(none)' } } |
+            Group-Object | Sort-Object Count -Descending
+          $summary = @("### qmllint (pilot)", "", "$($files.Count) files, $($warnings.Count) findings, exit code $code.", "")
+          if ($categories) {
+            $summary += '| Category | Findings |', '| :-- | --: |'
+            $summary += $categories | ForEach-Object { "| $($_.Name) | $($_.Count) |" }
+          }
+          $summary += '', '<details><summary>Output (first 400 lines)</summary>', '', '```'
+          $summary += @($out | Select-Object -First 400)
+          $summary += '```', '', '</details>'
+          $summary -join "`n" >> $env:GITHUB_STEP_SUMMARY
+          $out | Select-Object -First 400
+          # Findings make qmllint exit non-zero; the pilot never fails the step.
+          exit 0
 
   desktop:
     name: Windows app (x64)
@@ -231,6 +276,8 @@ jobs:
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Release build
         run: cargo build --locked --release -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov
+      - name: The release build has no dev-only QML loading
+        run: python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop.exe
       - name: Install NSIS
         shell: pwsh
         run: ./scripts/install-nsis.ps1
@@ -249,6 +296,11 @@ jobs:
       - name: Install, run and uninstall it
         shell: pwsh
         run: ./scripts/smoke-installer.ps1
+      - name: Check upgrades from v0.1.6 and custom installation folders
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/smoke-upgrade.ps1 -From v0.1.6 -FolderMatrix
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: nectarlink-windows-x64
@@ -284,6 +336,8 @@ jobs:
       - name: Build and Package
         shell: pwsh
         run: ./scripts/package.ps1 -Arch arm64
+      - name: The release build has no dev-only QML loading
+        run: python3 scripts/check-no-dev-qml.py target/package/Nectarlink/nectarlink-desktop.exe
       - name: Check the packaged QML modules have what they import, and the notices Qt's code
         shell: pwsh
         run: |
@@ -347,6 +401,8 @@ jobs:
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Release build
         run: cargo build --locked --release -p nectarlink-desktop -p nectarlink-mcp
+      - name: The release build has no dev-only QML loading
+        run: python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop
       # The same packaging Nightlies and releases use, for this runner's
       # architecture only (they join Apple silicon and Intel into one
       # universal app), so a broken DMG shows up here first.
@@ -563,6 +619,8 @@ jobs:
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Release build
         run: cargo build --locked --release -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-cli
+      - name: The release build has no dev-only QML loading
+        run: python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop
       # The packages bundle only the Qt the app loads (qt-bundle.sh, which
       # also checks the QML modules): each library and plugin they ship must
       # find what it links in a clean system. Releases check the same (build.yml).
@@ -613,9 +671,15 @@ jobs:
           sudo apt-get install -y --no-install-recommends rpm shellcheck qt6-l10n-tools python3
       - name: Check the scripts
         run: |
-          shellcheck -s sh desktop/packaging/linux/install.sh
-          shellcheck desktop/packaging/linux/build-rpm.sh desktop/packaging/linux/build-translations.sh desktop/packaging/linux/test-install.sh desktop/packaging/linux/build-cli-tarball.sh \
-            desktop/packaging/linux/qt-bundle.sh desktop/packaging/linux/write-notices.sh desktop/packaging/linux/check-libraries.sh
+          for script in desktop/packaging/linux/*.sh; do
+            # Existing unused DESKTOP_DIR and AppImage's inline QMAKE exports.
+            case "${script##*/}" in
+              build-appimage.sh) shellcheck -e SC2034,SC2155 "$script" ;;
+              build-deb.sh|build-tarball.sh) shellcheck -e SC2034 "$script" ;;
+              install.sh) shellcheck -s sh "$script" ;;
+              *) shellcheck "$script" ;;
+            esac
+          done
       - name: Install and remove each package with install.sh
         run: desktop/packaging/linux/test-install.sh
 

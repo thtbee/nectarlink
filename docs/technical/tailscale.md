@@ -7,7 +7,7 @@ filter in the core used `session::is_lan_ip`, which rejected `100.64.0.0/10`
 as carrier CGNAT. So:
 
 - at node start and when away mode is turned off, stored tailnet addresses were
-  purged from each peer's `last_addrs` (`node.rs`, `Node::start`, `set_away_mode`);
+  purged from each peer's `last_addrs` (`node/api/lifecycle.rs`, `Node::start`, `set_away_mode`);
 - `remember_addrs` never fed them to the dialer, and `direct_addrs` never
   advertised them;
 - a session that did arrive over a tailnet path was refused

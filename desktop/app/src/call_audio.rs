@@ -179,7 +179,7 @@ pub(crate) fn mic_message(e: &MicError) -> String {
         MicError::Missing => tr!("Calls", "No microphone on this PC to talk with."),
         MicError::Other(_) => tr!(
             "Calls",
-            "The PC's microphone couldn't be started. Pick another one in Settings › Camera & Audio › Microphone for calls, or try again."
+            "The PC's microphone couldn't be started. Pick another one in Settings › Calls › Microphone for calls, or try again."
         ),
     }
 }

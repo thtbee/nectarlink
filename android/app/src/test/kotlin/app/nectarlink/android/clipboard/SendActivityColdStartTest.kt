@@ -13,6 +13,15 @@ import org.junit.Test
 
 class SendActivityColdStartTest {
     @Test
+    fun webLinkKeepsShortTitlesButSkipsLongDocuments() {
+        val link = "HTTPS://example.com"
+        assertEquals(link, SendActivity.webLink("  " + "word\t".repeat(11) + link + "\n"))
+        assertNull(SendActivity.webLink("word ".repeat(12) + link))
+        assertNull(SendActivity.webLink("word ".repeat(100_000) + link))
+        assertNull(SendActivity.webLink(link + "x".repeat(4096)))
+    }
+
+    @Test
     fun returnsReadyImmediatelyWhenCoreIsAlreadyReady() = runBlocking {
         val statuses = MutableStateFlow<CoreStatus>(CoreStatus.Ready("phone-1"))
         var started = false

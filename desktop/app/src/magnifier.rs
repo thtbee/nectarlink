@@ -14,7 +14,7 @@
 //! The step sizes, the easing and where the zoomed view sits are worked out
 //! here, apart from the platform, and tested.
 
-use nectarlink_core::MagnifyAction;
+use nectarlink_core::{DeviceId, MagnifyAction};
 
 /// The zoom levels a step moves between; 1.0 is off.
 #[cfg(any(windows, target_os = "linux", test))]
@@ -83,7 +83,10 @@ pub fn is_available() -> bool {
 
 /// Takes one step. `Err` with [`nectarlink_core::MAGNIFIER_UNAVAILABLE`] when
 /// this PC can't zoom right now, which the phone shows as not available.
-pub fn apply(action: MagnifyAction) -> Result<(), String> {
+pub fn apply(_peer: Option<DeviceId>, action: MagnifyAction) -> Result<(), String> {
+    #[cfg(windows)]
+    return imp::apply(_peer, action);
+    #[cfg(not(windows))]
     imp::apply(action)
 }
 

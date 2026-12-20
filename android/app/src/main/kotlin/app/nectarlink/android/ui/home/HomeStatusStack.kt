@@ -27,7 +27,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
-import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.LocalNetwork
 import app.nectarlink.android.core.isClipboard
 import app.nectarlink.android.mirror.InputService
@@ -35,11 +34,8 @@ import app.nectarlink.android.mirror.MirrorSession
 import app.nectarlink.android.mirror.PcSoundVolume
 import app.nectarlink.android.proximity.ProximityPrompts
 import app.nectarlink.android.proximity.allowOnceText
-import app.nectarlink.android.recorder.RecorderSession
 import app.nectarlink.android.ui.Disclosures
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
-import app.nectarlink.android.update.AppUpdater
-import app.nectarlink.android.update.UpdateCard
 import app.nectarlink.android.usb.AdbState
 import app.nectarlink.android.webcam.WebcamRequest
 import app.nectarlink.android.webcam.WebcamSession
@@ -51,11 +47,13 @@ import app.nectarlink.android.webcam.WebcamSession
  * [homeSetupStack], under the device card.
  */
 internal fun LazyListScope.homeStatusStack(
-    state: CoreState,
+    ui: HomeUiState,
+    live: HomeLiveState,
     proximityAsks: List<ProximityPrompts.Ask>,
     mirrorSession: MirrorSession,
     webcamSession: WebcamSession,
-    recorderSession: RecorderSession,
+    /** The recorder's banner reads the recording from [live] itself, so its clock ticks only there. */
+    recorderActive: Boolean,
     micStreamingTo: String?,
     pulsingTarget: GuideHighlightTarget?,
     onOpenFeaturesGuide: () -> Unit,
@@ -75,7 +73,7 @@ internal fun LazyListScope.homeStatusStack(
     onAllowStorage: (String) -> Unit,
     onDismissStorageRequest: () -> Unit,
 ) {
-    state.ringingFrom?.let { from ->
+    ui.devices.ringingFrom?.let { from ->
         item(key = "ringing_banner", contentType = "banner") {
             RingingBanner(from, onStopRinging)
         }
@@ -83,9 +81,9 @@ internal fun LazyListScope.homeStatusStack(
     if (mirrorSession.active) {
         item(key = "mirror_active_banner", contentType = "banner") {
             val context = LocalContext.current
-            val pcName = mirrorSession.pcId?.let { state.nameOf(it) }
+            val pcName = mirrorSession.pcId?.let { ui.devices.nameOf(it) }
                 ?: stringResource(R.string.your_pc)
-            val controlReady = state.inputAccess || state.elevated
+            val controlReady = ui.access.inputAccess || ui.access.elevated
             val soundLevel by PcSoundVolume.level.collectAsStateWithLifecycle()
             val subtitle = when {
                 mirrorSession.soundOnly -> stringResource(R.string.mirror_banner_subtitle_sound)
@@ -103,12 +101,12 @@ internal fun LazyListScope.homeStatusStack(
                 onPrimaryAction = onStopMirror,
                 soundLevel = soundLevel?.takeIf { mirrorSession.soundOnly && it.pcId == mirrorSession.pcId },
                 // Not where the system won't run Assist (HarmonyOS 5 and later, #541).
-                secondaryActionLabel = if (!controlReady && !mirrorSession.soundOnly && !state.assistBlocked) {
+                secondaryActionLabel = if (!controlReady && !mirrorSession.soundOnly && !ui.access.assistBlocked) {
                     stringResource(R.string.mirror_allow_pc_control)
                 } else {
                     null
                 },
-                onSecondaryAction = if (!controlReady && !state.assistBlocked) {
+                onSecondaryAction = if (!controlReady && !ui.access.assistBlocked) {
                     { Disclosures.before(context, Disclosures.Kind.Control) { InputService.openSettings(context) } }
                 } else {
                     null
@@ -118,7 +116,7 @@ internal fun LazyListScope.homeStatusStack(
     }
     if (webcamSession.active) {
         item(key = "webcam_active_banner", contentType = "banner") {
-            val pcName = webcamSession.pcId?.let { state.nameOf(it) }
+            val pcName = webcamSession.pcId?.let { ui.devices.nameOf(it) }
                 ?: stringResource(R.string.your_pc)
             val cameraLabel = stringResource(
                 if (webcamSession.camera == "front") R.string.webcam_camera_front else R.string.webcam_camera_back,
@@ -142,9 +140,10 @@ internal fun LazyListScope.homeStatusStack(
             )
         }
     }
-    if (recorderSession.active) {
+    if (recorderActive) {
         item(key = "recorder_active_banner", contentType = "banner") {
-            val pcName = recorderSession.pcId?.let { state.nameOf(it) }
+            val recorderSession = live.recorder
+            val pcName = recorderSession.pcId?.let { ui.devices.nameOf(it) }
                 ?: stringResource(R.string.your_pc)
             val title = if (recorderSession.paused) {
                 stringResource(R.string.recorder_notification_paused, pcName)
@@ -167,7 +166,7 @@ internal fun LazyListScope.homeStatusStack(
     }
     micStreamingTo?.let { pcId ->
         item(key = "mic_active_banner", contentType = "banner") {
-            val pcName = state.nameOf(pcId) ?: stringResource(R.string.your_pc)
+            val pcName = ui.devices.nameOf(pcId) ?: stringResource(R.string.your_pc)
             LiveStreamingBanner(
                 title = stringResource(R.string.mic_notification_title, pcName),
                 subtitle = stringResource(R.string.mic_notification_text),
@@ -176,15 +175,15 @@ internal fun LazyListScope.homeStatusStack(
             )
         }
     }
-    state.keyboardFromPc.forEach { pcId ->
+    ui.requests.keyboardFromPc.forEach { pcId ->
         item(key = "keyboard_$pcId", contentType = "banner") {
-            val pcName = state.nameOf(pcId) ?: stringResource(R.string.your_pc)
+            val pcName = ui.devices.nameOf(pcId) ?: stringResource(R.string.your_pc)
             KeyboardBanner(pcName, onStop = { onStopKeyboardFromPc(pcId) })
         }
     }
-    state.webcamRequest?.let { req ->
+    ui.requests.webcamRequest?.let { req ->
         item(key = "webcam_request", contentType = "request") {
-            val pcName = state.nameOf(req.pcId) ?: stringResource(R.string.your_pc)
+            val pcName = ui.devices.nameOf(req.pcId) ?: stringResource(R.string.your_pc)
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.secondaryContainer,
@@ -214,9 +213,9 @@ internal fun LazyListScope.homeStatusStack(
             }
         }
     }
-    state.micRequestFrom?.takeIf { it != micStreamingTo }?.let { pcId ->
+    ui.requests.micRequestFrom?.takeIf { it != micStreamingTo }?.let { pcId ->
         item(key = "mic_request", contentType = "request") {
-            val pcName = state.nameOf(pcId) ?: stringResource(R.string.your_pc)
+            val pcName = ui.devices.nameOf(pcId) ?: stringResource(R.string.your_pc)
             val context = LocalContext.current
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,
@@ -249,9 +248,9 @@ internal fun LazyListScope.homeStatusStack(
             }
         }
     }
-    state.storageRequestedFrom?.let { pcId ->
+    ui.requests.storageRequestedFrom?.let { pcId ->
         item(key = "storage_request", contentType = "request") {
-            val pcName = state.nameOf(pcId) ?: stringResource(R.string.your_pc)
+            val pcName = ui.devices.nameOf(pcId) ?: stringResource(R.string.your_pc)
             val context = LocalContext.current
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,
@@ -273,10 +272,12 @@ internal fun LazyListScope.homeStatusStack(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = {
                             onAllowStorage(pcId)
-                            if (!state.storageAllFilesAccess && state.storageSafFolders.isEmpty()) {
-                                context.startActivity(
-                                    app.nectarlink.android.storage.PhoneStorage.allFilesAccessIntent(context),
-                                )
+                            if (!ui.access.storageAllFilesAccess && !ui.access.storageHasSafFolders) {
+                                runCatching {
+                                    context.startActivity(
+                                        app.nectarlink.android.storage.PhoneStorage.allFilesAccessIntent(context),
+                                    )
+                                }
                             }
                         }) { Text(stringResource(R.string.action_allow)) }
                         OutlinedButton(onClick = onDismissStorageRequest) {
@@ -320,7 +321,7 @@ internal fun LazyListScope.homeStatusStack(
         }
     }
     // USB only lets the service (and its notification) go idle while disconnected.
-    if (state.usbOnly && state.devices.none { it.online }) {
+    if (ui.access.usbOnly && ui.devices.devices.none { it.online }) {
         item(key = "usb_wait", contentType = "banner") {
             val context = LocalContext.current
             val changes = remember(context) { AdbState.waitChanges(context) }
@@ -335,7 +336,7 @@ internal fun LazyListScope.homeStatusStack(
             }
         }
     }
-    if (state.devices.none { !it.isAndroid }) {
+    if (ui.devices.devices.none { !it.isAndroid }) {
         item(key = "no_paired_pc_card", contentType = "empty_pc") {
             NoPairedPcCard(
                 onPairNew = onPairNew,
@@ -354,7 +355,8 @@ internal fun LazyListScope.homeStatusStack(
  * hidden while editing Home.
  */
 internal fun LazyListScope.homeSetupStack(
-    state: CoreState,
+    ui: HomeUiState,
+    live: HomeLiveState,
     /**
      * The send queue and transfers are cards of Home's own (a PC's Home), which move and
      * resize like the others: they're left out here. Without a device they show here.
@@ -365,7 +367,7 @@ internal fun LazyListScope.homeSetupStack(
     /** What the user had listed on the setup card when they hid it ([HomeSetupPrompt]). */
     setupHidden: Set<String>,
     crashCard: (@Composable () -> Unit)?,
-    updater: AppUpdater,
+    updateCard: @Composable () -> Unit,
     showWhatsNewGuideBanner: Boolean,
     showHiveInvite: Boolean,
     communityInviteVisible: Boolean,
@@ -414,7 +416,7 @@ internal fun LazyListScope.homeSetupStack(
     if (crashCard != null) {
         item(key = "crash_card", contentType = "request") { crashCard() }
     }
-    item(key = "update_card", contentType = "update") { UpdateCard(updater) }
+    item(key = "update_card", contentType = "update") { updateCard() }
     if (!backgroundServiceEnabled) {
         item(key = "background_connection_off", contentType = "setup") {
             SetupCard(
@@ -425,7 +427,7 @@ internal fun LazyListScope.homeSetupStack(
             )
         }
     }
-    if (!state.localNetwork) {
+    if (!ui.access.localNetwork) {
         item(key = "local_network_setup", contentType = "setup") {
             val context = LocalContext.current
             val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -438,7 +440,7 @@ internal fun LazyListScope.homeSetupStack(
             ) { ask.launch(LocalNetwork.PERMISSION) }
         }
     }
-    if (state.remoteInputRequested && !state.inputAccess && !state.elevated && !state.assistBlocked) {
+    if (ui.access.remoteInputRequested && !ui.access.inputAccess && !ui.access.elevated && !ui.access.assistBlocked) {
         item(key = "remote_input_requested", contentType = "setup") {
             val context = LocalContext.current
             SetupCard(
@@ -450,7 +452,7 @@ internal fun LazyListScope.homeSetupStack(
         }
     }
     // Clips float above the dock instead ([PendingClipNoticeHost], #1197).
-    if (!liveCardsOnHome && sendQueueCardItems(state.sendQueue).isNotEmpty()) {
+    if (!liveCardsOnHome && ui.queue.cardCount > 0) {
         item(key = "send_queue", contentType = "send_queue") {
             Box(
                 modifier = Modifier.guideHighlightRing(
@@ -458,7 +460,7 @@ internal fun LazyListScope.homeSetupStack(
                 ),
             ) {
                 SendQueueCard(
-                    state = state,
+                    live = live,
                     onCancel = onCancelQueueItem,
                     onCancelAll = onCancelAllQueueItems,
                     onRetry = onRetryQueueItem,
@@ -467,8 +469,8 @@ internal fun LazyListScope.homeSetupStack(
             }
         }
     }
-    if (state.devices.isNotEmpty()) {
-        val missing = HomeSetupPrompt.missing(state, appsShared)
+    if (ui.devices.devices.isNotEmpty()) {
+        val missing = HomeSetupPrompt.missing(ui.access, appsShared)
         // The features guide pointing at the card shows it even when it was hidden.
         val guided = pulsingTarget == GuideHighlightTarget.HOME_SETUP_PERMISSIONS
         if (missing.isNotEmpty() && (guided || HomeSetupPrompt.shouldShow(missing, setupHidden))) {
@@ -477,7 +479,7 @@ internal fun LazyListScope.homeSetupStack(
                     modifier = Modifier.guideHighlightRing(highlighted = guided),
                 ) {
                     PermissionsSetupCard(
-                        state = state,
+                        access = ui.access,
                         missingCount = missing.size,
                         appsShared = appsShared,
                         onAccessChanged = onAccessChanged,
@@ -487,10 +489,10 @@ internal fun LazyListScope.homeSetupStack(
             }
         }
     }
-    if (!liveCardsOnHome && state.transfers.isNotEmpty()) {
+    if (!liveCardsOnHome && ui.transferCount > 0) {
         item(key = "transfers_card", contentType = "transfers") {
             TransfersCard(
-                state = state,
+                live = live,
                 onAccept = onAcceptTransfer,
                 onCancel = onCancelTransfer,
                 onPause = onPauseTransfer,

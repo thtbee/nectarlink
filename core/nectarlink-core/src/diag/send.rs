@@ -10,19 +10,86 @@
 //! person can read the answers on its issue and reply from the app, without
 //! a GitHub account: [`read_thread`] and [`reply_request`].
 
-use std::{fs, path::Path};
+use std::{
+    fs,
+    path::Path,
+    sync::atomic::{AtomicUsize, Ordering},
+};
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use super::report::{Report, SCHEMA};
 
-/// The report service. Reports go only here.
-pub const REPORT_SERVICE: &str = "https://nectarlink-reports.nectarlink.workers.dev";
+/// The report service. Reports go here first.
+pub const REPORT_SERVICE: &str = "https://reports.nectarlink.org";
+/// Fallback address when [`REPORT_SERVICE`] can't be reached at the connection level.
+pub const REPORT_SERVICE_FALLBACK: &str = "https://nectarlink-reports.nectarlink.workers.dev";
+/// Both addresses of the report service, preferred first.
+pub const REPORT_SERVICES: [&str; 2] = [REPORT_SERVICE, REPORT_SERVICE_FALLBACK];
+
+/// Outcome of one request to a report-service host.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Attempt<T, E> {
+    /// The server answered (any HTTP status, 2xx, 4xx or 5xx): don't fall back.
+    Response(T),
+    /// Connection-level failure (DNS, connect, TLS, timeout): try the other address.
+    ConnectError(E),
+    /// Non-connection failure (invalid URL/header, response too large): don't fall back.
+    OtherError(E),
+}
+
+/// Picks which report-service address to try first and remembers whichever
+/// one answered for the rest of the run, so a network that blocks one host
+/// doesn't pay its timeout twice.
+#[derive(Debug)]
+pub struct ServicePool<const N: usize = 2> {
+    hosts: [&'static str; N],
+    preferred: AtomicUsize,
+}
+
+impl<const N: usize> ServicePool<N> {
+    /// Creates a pool that starts with `hosts[0]` and falls back through the rest.
+    pub const fn new(hosts: [&'static str; N]) -> Self {
+        const { assert!(N > 0, "ServicePool needs at least one host") };
+        Self { hosts, preferred: AtomicUsize::new(0) }
+    }
+
+    /// The address tried first on the next request.
+    pub fn preferred(&self) -> &'static str {
+        self.hosts[self.preferred.load(Ordering::Relaxed) % N]
+    }
+
+    /// Calls `path` (such as `"/v1/report"`) against the remembered address
+    /// first, falling back only on [`Attempt::ConnectError`]. Remembers
+    /// whichever address answered with [`Attempt::Response`].
+    pub fn call<T, E>(&self, path: &str, mut send: impl FnMut(&str) -> Attempt<T, E>) -> Result<T, E> {
+        let start = self.preferred.load(Ordering::Relaxed) % N;
+        let mut last_err = None;
+        for offset in 0..N {
+            let idx = (start + offset) % N;
+            let url = format!("{}{path}", self.hosts[idx]);
+            match send(&url) {
+                Attempt::Response(v) => {
+                    self.preferred.store(idx, Ordering::Relaxed);
+                    return Ok(v);
+                }
+                Attempt::OtherError(e) => return Err(e),
+                Attempt::ConnectError(e) => last_err = Some(e),
+            }
+        }
+        Err(last_err.expect("ServicePool has at least one host"))
+    }
+}
+
 /// Zero bits the proof needs: about a second on a phone, once per report.
 pub const PROOF_BITS: u32 = 20;
-/// How many sent reports are kept to check for replies, and for how long.
+/// How many sent reports are kept to check for replies: the newest
+/// [`TRACKED`], and older ones still being answered up to [`MAX_FOLLOWED`]
+/// (#1455). Each is followed for [`TRACK_SECS`] after it was sent or last
+/// answered.
 const TRACKED: usize = 5;
+const MAX_FOLLOWED: usize = 10;
 const TRACK_SECS: u64 = 30 * 86_400;
 const PENDING_FILE: &str = "pending-report.json";
 const SENT_FILE: &str = "sent-reports.json";
@@ -243,6 +310,9 @@ pub struct Sent {
     /// See [`Outgoing::reply_key`].
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub reply_key: String,
+    /// When a new comment was last seen on its issue, or 0.
+    #[serde(default)]
+    pub replied_at: u64,
 }
 
 impl Sent {
@@ -255,7 +325,18 @@ impl Sent {
             comments: 0,
             closed: false,
             reply_key: outgoing.reply_key.clone(),
+            replied_at: 0,
         }
+    }
+
+    /// When it was sent or last answered, whichever is later.
+    fn last_active(&self) -> u64 {
+        self.at.max(self.replied_at)
+    }
+
+    /// Open, with an answer still within [`TRACK_SECS`]: kept past the newest [`TRACKED`].
+    fn being_answered(&self, now: u64) -> bool {
+        !self.closed && self.replied_at > 0 && now.saturating_sub(self.replied_at) < TRACK_SECS
     }
 
     /// Whether the person can reply to it from the app.
@@ -264,9 +345,10 @@ impl Sent {
     }
 }
 
-/// The sent reports still followed: the newest [`TRACKED`], 30 days at most.
+/// The sent reports still followed, each up to [`TRACK_SECS`] after it
+/// was sent or last answered.
 pub fn sent(dir: &Path, now: u64) -> Vec<Sent> {
-    all_sent(dir).into_iter().filter(|s| now.saturating_sub(s.at) < TRACK_SECS).collect()
+    all_sent(dir).into_iter().filter(|s| now.saturating_sub(s.last_active()) < TRACK_SECS).collect()
 }
 
 fn all_sent(dir: &Path) -> Vec<Sent> {
@@ -279,9 +361,25 @@ pub fn remember(dir: &Path, entry: Sent, now: u64) {
     all.retain(|s| s.rid != entry.rid);
     all.push(entry);
     all.sort_by_key(|s| s.at);
-    let drop = all.len().saturating_sub(TRACKED);
-    all.drain(..drop);
+    trim(&mut all, now);
     save_sent(dir, &all);
+}
+
+/// Keeps the newest [`TRACKED`] of `all` (oldest first), and the older ones
+/// still being answered, most recently answered first, up to [`MAX_FOLLOWED`]
+/// in all: a report someone is answering isn't dropped because newer ones
+/// were sent.
+fn trim(all: &mut Vec<Sent>, now: u64) {
+    let newest_from = all.len().saturating_sub(TRACKED);
+    let mut answered: Vec<usize> = (0..newest_from).filter(|&i| all[i].being_answered(now)).collect();
+    answered.sort_by_key(|&i| std::cmp::Reverse(all[i].last_active()));
+    answered.truncate(MAX_FOLLOWED - TRACKED);
+    let mut index = 0;
+    all.retain(|_| {
+        let keep = index >= newest_from || answered.contains(&index);
+        index += 1;
+        keep
+    });
 }
 
 /// Something new on a followed report's issue.
@@ -325,7 +423,8 @@ pub fn check_issue(dir: &Path, rid: &str, status: u16, body: &[u8], now: u64) ->
     // A closed report stays followed: its conversation is still shown in
     // the app, and an answer after closing is still news.
     if closed != entry.closed || issue.comments != entry.comments {
-        remember(dir, Sent { comments: issue.comments, closed, ..entry }, now);
+        let replied_at = if issue.comments > entry.comments { now } else { entry.replied_at };
+        remember(dir, Sent { comments: issue.comments, closed, replied_at, ..entry }, now);
     }
     notice
 }
@@ -469,10 +568,10 @@ fn limit(text: &str) -> String {
 /// Longest reply, in characters (the service's limit).
 pub const MAX_REPLY_CHARS: usize = 2000;
 
-/// A reply ready to POST to `url`, with `X-Proof`.
+/// A reply ready to POST to `path` on the report service, with `X-Proof`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OutgoingReply {
-    pub url: String,
+    pub path: String,
     pub body: String,
     pub proof: String,
 }
@@ -492,7 +591,7 @@ pub fn reply_request(sent: &Sent, text: &str, now: u64) -> Option<OutgoingReply>
     }
     let body = serde_json::to_string(&Body { key: &sent.reply_key, text }).expect("plain data");
     let proof = prove(&hex(&Sha256::digest(body.as_bytes())), now, PROOF_BITS);
-    Some(OutgoingReply { url: format!("{REPORT_SERVICE}/v1/report/{}/reply", sent.rid), body, proof })
+    Some(OutgoingReply { path: format!("/v1/report/{}/reply", sent.rid), body, proof })
 }
 
 /// What the service said to a reply.
@@ -604,7 +703,7 @@ mod tests {
         let out = Outgoing::new(&report(), Kind::Person, None, 1_795_000_000);
         let sent = Sent::from_outgoing(&out, Some(9));
         let r = reply_request(&sent, "  It happens every time.  ", 1_795_000_100).unwrap();
-        assert_eq!(r.url, format!("{REPORT_SERVICE}/v1/report/{}/reply", sent.rid));
+        assert_eq!(r.path, format!("/v1/report/{}/reply", sent.rid));
         let body: serde_json::Value = serde_json::from_str(&r.body).unwrap();
         assert_eq!(body["key"], sent.reply_key);
         assert_eq!(body["text"], "It happens every time.");
@@ -724,6 +823,7 @@ mod tests {
                 comments: 0,
                 closed: false,
                 reply_key: String::new(),
+                replied_at: 0,
             },
             now,
         );
@@ -759,6 +859,7 @@ mod tests {
                 comments: 0,
                 closed: false,
                 reply_key: String::new(),
+                replied_at: 0,
             },
             now,
         );
@@ -785,6 +886,7 @@ mod tests {
                     comments: 0,
                     closed: false,
                     reply_key: String::new(),
+                    replied_at: 0,
                 },
                 now,
             );
@@ -800,10 +902,215 @@ mod tests {
             let rid = format!("n{i}");
             remember(
                 dir.path(),
-                Sent { rid, issue: Some(9), at, comments: 0, closed: false, reply_key: String::new() },
+                Sent {
+                    rid,
+                    issue: Some(9),
+                    at,
+                    comments: 0,
+                    closed: false,
+                    reply_key: String::new(),
+                    replied_at: 0,
+                },
                 now,
             );
         }
         assert_eq!(sent(dir.path(), now).len(), TRACKED);
+    }
+
+    fn followed(rid: &str, at: u64, replied_at: u64, closed: bool) -> Sent {
+        Sent {
+            rid: rid.into(),
+            issue: Some(1),
+            at,
+            comments: 1,
+            closed,
+            reply_key: String::new(),
+            replied_at,
+        }
+    }
+
+    fn followed_rids(dir: &Path, now: u64) -> Vec<String> {
+        sent(dir, now).into_iter().map(|s| s.rid).collect()
+    }
+
+    #[test]
+    fn a_report_being_answered_stays_followed_past_newer_ones() {
+        let dir = tempfile::tempdir().unwrap();
+        let now = 100 * 86_400;
+        // Sent 20 days ago and answered yesterday; one answered long ago; one closed.
+        remember(dir.path(), followed("answered", now - 20 * 86_400, now - 86_400, false), now);
+        remember(dir.path(), followed("closed", now - 19 * 86_400, now - 86_400, true), now);
+        remember(dir.path(), followed("unanswered", now - 18 * 86_400, 0, false), now);
+        for i in 0..TRACKED {
+            remember(dir.path(), followed(&format!("new{i}"), now - 10 + i as u64, 0, false), now);
+        }
+        let rids = followed_rids(dir.path(), now);
+        assert_eq!(rids, ["answered", "new0", "new1", "new2", "new3", "new4"]);
+
+        // Its answer was 31 days ago: it expires even though it's open.
+        let later = now + 30 * 86_400;
+        assert!(!followed_rids(dir.path(), later).contains(&"answered".to_string()));
+    }
+
+    #[test]
+    fn answered_reports_are_capped_most_recent_first() {
+        let dir = tempfile::tempdir().unwrap();
+        let now = 100 * 86_400;
+        for i in 0..8u64 {
+            remember(
+                dir.path(),
+                followed(&format!("a{i}"), now - 20 * 86_400 + i, now - 100 + i, false),
+                now,
+            );
+        }
+        for i in 0..TRACKED {
+            remember(dir.path(), followed(&format!("new{i}"), now - 10 + i as u64, 0, false), now);
+        }
+        let rids = followed_rids(dir.path(), now);
+        assert_eq!(rids.len(), MAX_FOLLOWED);
+        // The five most recently answered of the eight stay.
+        assert_eq!(&rids[..MAX_FOLLOWED - TRACKED], ["a3", "a4", "a5", "a6", "a7"]);
+    }
+
+    #[test]
+    fn a_new_comment_marks_the_report_answered() {
+        let dir = tempfile::tempdir().unwrap();
+        let now = 100 * 86_400;
+        remember(dir.path(), followed("r", now - 25 * 86_400, 0, false), now);
+        let body = br#"{"number":1,"state":"open","comments":2}"#;
+        assert_eq!(check_issue(dir.path(), "r", 200, body, now), Some(Notice::Replied { issue: 1 }));
+        let entry = sent(dir.path(), now).into_iter().find(|s| s.rid == "r").unwrap();
+        assert_eq!(entry.replied_at, now);
+        // Followed for 30 days from that answer, not from when it was sent.
+        assert!(sent(dir.path(), now + 20 * 86_400).iter().any(|s| s.rid == "r"));
+    }
+
+    #[test]
+    fn reports_saved_before_answers_were_tracked_still_load() {
+        let dir = tempfile::tempdir().unwrap();
+        let now = 100 * 86_400;
+        let old = format!(r#"[{{"rid":"r","issue":3,"at":{},"comments":1,"closed":false}}]"#, now - 86_400);
+        std::fs::write(dir.path().join(SENT_FILE), old).unwrap();
+        let all = sent(dir.path(), now);
+        assert_eq!(all.len(), 1);
+        assert_eq!(all[0].replied_at, 0);
+    }
+
+    #[test]
+    fn service_pool_tries_custom_domain_first_and_keeps_it() {
+        assert_eq!(
+            REPORT_SERVICES,
+            ["https://reports.nectarlink.org", "https://nectarlink-reports.nectarlink.workers.dev"]
+        );
+        let pool = ServicePool::new(REPORT_SERVICES);
+        assert_eq!(pool.preferred(), REPORT_SERVICE);
+        let mut tried = Vec::new();
+        let res = pool.call("/v1/report", |url| {
+            tried.push(url.to_owned());
+            Attempt::<u16, &str>::Response(200)
+        });
+        assert_eq!(res, Ok(200));
+        assert_eq!(tried, ["https://reports.nectarlink.org/v1/report"]);
+        assert_eq!(pool.preferred(), REPORT_SERVICE);
+    }
+
+    #[test]
+    fn service_pool_falls_back_on_connect_error_and_remembers_choice() {
+        let pool = ServicePool::new(REPORT_SERVICES);
+        let mut tried = Vec::new();
+        let res = pool.call("/v1/report", |url| {
+            tried.push(url.to_owned());
+            if url.starts_with(REPORT_SERVICE) {
+                Attempt::ConnectError("timeout")
+            } else {
+                Attempt::Response((200u16, "ok"))
+            }
+        });
+        assert_eq!(res, Ok((200, "ok")));
+        assert_eq!(
+            tried,
+            [
+                "https://reports.nectarlink.org/v1/report",
+                "https://nectarlink-reports.nectarlink.workers.dev/v1/report",
+            ]
+        );
+        assert_eq!(pool.preferred(), REPORT_SERVICE_FALLBACK);
+
+        // Next request goes straight to the remembered address without retrying the blocked one.
+        tried.clear();
+        let res = pool.call("/v1/ping", |url| {
+            tried.push(url.to_owned());
+            Attempt::<u16, &str>::Response(204)
+        });
+        assert_eq!(res, Ok(204));
+        assert_eq!(tried, ["https://nectarlink-reports.nectarlink.workers.dev/v1/ping"]);
+    }
+
+    #[test]
+    fn service_pool_does_not_fall_back_on_http_or_other_errors() {
+        for status in [400u16, 403, 404, 429, 500, 503] {
+            let pool = ServicePool::new(REPORT_SERVICES);
+            let mut tried = Vec::new();
+            let res = pool.call("/v1/report", |url| {
+                tried.push(url.to_owned());
+                Attempt::<u16, &str>::Response(status)
+            });
+            assert_eq!(res, Ok(status));
+            assert_eq!(tried, ["https://reports.nectarlink.org/v1/report"], "HTTP {status}");
+            assert_eq!(pool.preferred(), REPORT_SERVICE);
+        }
+
+        let pool = ServicePool::new(REPORT_SERVICES);
+        let mut tried = Vec::new();
+        let res = pool.call("/v1/report", |url| {
+            tried.push(url.to_owned());
+            Attempt::<u16, &str>::OtherError("too large")
+        });
+        assert_eq!(res, Err("too large"));
+        assert_eq!(tried, ["https://reports.nectarlink.org/v1/report"]);
+        assert_eq!(pool.preferred(), REPORT_SERVICE);
+    }
+
+    #[test]
+    fn service_pool_keeps_preferred_when_both_fail_and_switches_back_when_network_changes() {
+        let pool = ServicePool::new(REPORT_SERVICES);
+        let mut tried = Vec::new();
+        let res = pool.call("/v1/report", |url| {
+            tried.push(url.to_owned());
+            Attempt::<u16, &str>::ConnectError("offline")
+        });
+        assert_eq!(res, Err("offline"));
+        assert_eq!(tried.len(), 2);
+        assert_eq!(pool.preferred(), REPORT_SERVICE);
+
+        // Move to fallback when primary fails.
+        let _ = pool.call("/v1/ping", |url| {
+            if url.starts_with(REPORT_SERVICE) {
+                Attempt::ConnectError("dns")
+            } else {
+                Attempt::Response(204u16)
+            }
+        });
+        assert_eq!(pool.preferred(), REPORT_SERVICE_FALLBACK);
+
+        // If the network later blocks the fallback, it moves back to the primary and remembers it.
+        tried.clear();
+        let res = pool.call("/v1/report/abc/reply", |url| {
+            tried.push(url.to_owned());
+            if url.starts_with(REPORT_SERVICE_FALLBACK) {
+                Attempt::ConnectError("blocked")
+            } else {
+                Attempt::Response(200u16)
+            }
+        });
+        assert_eq!(res, Ok(200));
+        assert_eq!(
+            tried,
+            [
+                "https://nectarlink-reports.nectarlink.workers.dev/v1/report/abc/reply",
+                "https://reports.nectarlink.org/v1/report/abc/reply",
+            ]
+        );
+        assert_eq!(pool.preferred(), REPORT_SERVICE);
     }
 }
