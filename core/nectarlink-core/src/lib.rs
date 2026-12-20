@@ -56,6 +56,8 @@ pub mod storage;
 mod store;
 #[cfg(feature = "test-support")]
 mod test_support;
+#[cfg(feature = "test-support")]
+pub use test_support::Hold;
 pub mod threads;
 pub mod timeline;
 mod tls;
@@ -100,7 +102,7 @@ pub use deck::{
     is_valid_shortcut, is_valid_snippet,
 };
 pub use diag_ask::{PeerLog, PeerPart};
-pub use error::{Error, Result, Side};
+pub use error::{Error, QueueFullError, QueueFullKind, Result, Side};
 pub use events::{
     ConnectionPath, DiscoveredDevice, LinkState, NodeEvent, PairedDevice, PairingEvent, PairingFailure,
 };
@@ -228,20 +230,23 @@ pub use proximity::{
     State as ProximityState, View as ProximityView,
 };
 pub use remote::{
-    ButtonAction, INPUT_GAMEPAD, INPUT_GESTURES, INPUT_INJECT, INPUT_MAGNIFIER, KeyMod,
-    MAGNIFIER_UNAVAILABLE, MagnifyAction, MouseButton, PAD_DRIVER_MISSING, PadState, RemoteInput,
-    SlideAction, TouchGesture, remote_keys,
+    ACCESSIBILITY_REQUIRED, ButtonAction, ERR_ACCESSIBILITY_REQUIRED, INPUT_GAMEPAD, INPUT_GESTURES,
+    INPUT_INJECT, INPUT_MAGNIFIER, KeyMod, MAGNIFIER_UNAVAILABLE, MagnifyAction, MouseButton,
+    PAD_DRIVER_MISSING, PadState, RemoteInput, SlideAction, TouchGesture, remote_keys,
 };
 pub use resync::Resync;
 pub use session::is_lan_ip;
 pub use storage::{
-    FolderStorage, MAX_LISTED as MAX_STORAGE_LISTED, StorageError, StorageReadFile, TOGGLE as STORAGE_TOGGLE,
+    FolderStorage, MAX_LISTED as MAX_STORAGE_LISTED, StorageError, StorageReadFile, StorageSaveStarted,
+    TOGGLE as STORAGE_TOGGLE,
 };
+#[cfg(feature = "perf-tests")]
+pub use store::lock_timing;
 pub use store::{
     CHAT_RETENTION_SECS, ChatMessageRecord, ChatThreadRecord, MAX_CHAT_MESSAGES_PER_THREAD,
     MAX_CHAT_THREADS_PER_PEER, MAX_QUEUE_ACTIVE_BYTES, MAX_QUEUE_ACTIVE_ITEMS,
-    MAX_QUEUE_CLIPBOARD_IMAGE_BYTES, QueueItem, QueueKind, QueuePayload, QueueStatus, QueuedFileSpec,
-    chat_thread_id, file_mtime_ms,
+    MAX_QUEUE_CLIPBOARD_IMAGE_BYTES, OfflineClipboardExpiry, QueueItem, QueueKind, QueuePayload, QueueStatus,
+    QueuedFileSpec, chat_thread_id, file_mtime_ms,
 };
 pub use timeline::{
     DEFAULT_TIMELINE_MAX_DAYS, DEFAULT_TIMELINE_MAX_ENTRIES, DEFAULT_TIMELINE_PAGE_LIMIT,
@@ -250,8 +255,9 @@ pub use timeline::{
 };
 pub use traffic::KindTraffic as LinkTraffic;
 pub use transfer::{
-    Direction, FileSource, OutgoingFile, RECORDER, RecordingMarker, Transfer, TransferFailure, TransferState,
-    mark_from_elsewhere, outgoing_paths, safe_file_name, save_received, storable_name,
+    Direction, FileSource, INCOMING_STAGING_DIR, OutgoingFile, RECORDER, RecordingMarker, Transfer,
+    TransferFailure, TransferState, incoming_staging_sub_dir, mark_from_elsewhere, outgoing_paths,
+    safe_file_name, save_received, storable_name,
 };
 pub use usb::{DEFAULT_ADB_ADDR, DEFAULT_USB_PORT, USB_PORT_COUNT};
 pub use wallpaper::Wallpaper;

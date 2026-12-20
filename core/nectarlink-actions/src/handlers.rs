@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use nectarlink_core::{CallCommand, LinkState, MediaAction};
+use nectarlink_core::{CallCommand, LinkState, MediaAction, Transfer, TransferState};
 use schemars::JsonSchema;
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
@@ -228,7 +228,7 @@ pub enum TransferAction {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct TransferControlArgs {
-    /// The transfer's id, from transfers_list or files_send.
+    /// The transfer's id, from transfers_list, files_send, photos_save or storage_save.
     pub id: String,
     pub action: TransferAction,
 }
@@ -727,13 +727,67 @@ fn may_see_transfer(ctx: &Ctx, device: nectarlink_core::DeviceId) -> bool {
                 .is_ok_and(|n| matches!(n.device_toggles(device), Err(nectarlink_core::Error::NotPaired))))
 }
 
+/// Formats a core [`Transfer`] as the JSON object returned by `transfers.list`,
+/// including `saved` paths once the transfer finishes.
+pub fn transfer_json(t: &Transfer) -> Value {
+    let state = match &t.state {
+        TransferState::Requested => "requested",
+        TransferState::Waiting => "waiting",
+        TransferState::Running => "running",
+        TransferState::Paused => "paused",
+        TransferState::Done { .. } => "done",
+        TransferState::Failed(_) => "failed",
+        TransferState::Cancelled => "cancelled",
+    };
+    let mut obj = json!({
+        "id": t.id,
+        "device": t.device.to_string(),
+        "direction": format!("{:?}", t.direction).to_lowercase(),
+        "names": t.names.iter().take(20).map(|n| clean(n, 200)).collect::<Vec<_>>(),
+        "files": t.files,
+        "bytes_total": t.total,
+        "bytes_done": t.done,
+        "state": state,
+    });
+    if let TransferState::Done { saved } = &t.state
+        && !saved.is_empty()
+        && let Some(map) = obj.as_object_mut()
+    {
+        map.insert(
+            "saved".into(),
+            json!(saved.iter().map(|p| p.to_string_lossy().into_owned()).collect::<Vec<_>>()),
+        );
+    }
+    obj
+}
+
 handler!(transfers_list, NoArgs, |ctx, _a| {
-    let transfers: Vec<Value> = ctx
+    let mut transfers: Vec<Value> = ctx
         .host
         .transfers()
         .into_iter()
         .filter(|t| transfer_device(t).is_none_or(|d| may_see_transfer(&ctx, d)))
         .collect();
+    if let Ok(node) = ctx.node() {
+        let mut extra = Vec::new();
+        for t in node.storage_save_transfers() {
+            if !ctx.may_see(t.device, crate::def::Scope::Files) {
+                continue;
+            }
+            let entry = transfer_json(&t);
+            if let Some(existing) =
+                transfers.iter_mut().find(|v| v.get("id").and_then(Value::as_str) == Some(t.id.as_str()))
+            {
+                *existing = entry;
+            } else {
+                extra.push(entry);
+            }
+        }
+        if !extra.is_empty() {
+            extra.extend(transfers);
+            transfers = extra;
+        }
+    }
     Ok(json!({ "transfers": transfers, "_untrusted": ["transfers[].names"] }))
 });
 
@@ -747,7 +801,8 @@ handler!(transfer_control, TransferControlArgs, |ctx, a| {
         .and_then(|t| transfer_device(&t))
         .or_else(|| {
             node.send_queue(None).ok()?.into_iter().find(|item| item.id == a.id).map(|item| item.peer)
-        });
+        })
+        .or_else(|| node.storage_save_transfer(&a.id).map(|t| t.device));
     let Some(device) = owner else {
         return Err(ActionError::new(Code::NotFound, "No transfer with that id."));
     };
@@ -910,5 +965,51 @@ mod clipboard_history_tests {
         // Two devices share the name and one is hidden: can't tell which.
         assert!(!clip_visible(&clip("Pixel", None, true), &paired(), only_pixel));
         assert!(clip_visible(&clip("Pixel", None, true), &paired(), |d| d != TAB));
+    }
+}
+
+#[cfg(test)]
+mod transfer_json_tests {
+    use nectarlink_core::{DeviceId, Direction, Transfer, TransferFailure, TransferState};
+
+    use super::*;
+
+    fn sample(state: TransferState) -> Transfer {
+        Transfer {
+            id: "tr_1".into(),
+            device: DeviceId([5; 32]),
+            direction: Direction::Incoming,
+            names: vec!["movie\u{202E}.mp4".into()],
+            files: 1,
+            total: 1024,
+            done: 512,
+            state,
+            recording: false,
+            markers: Vec::new(),
+            open_on_arrival: false,
+            share_on_arrival: false,
+        }
+    }
+
+    #[test]
+    fn includes_saved_paths_only_when_done_and_cleans_names() {
+        let running = transfer_json(&sample(TransferState::Running));
+        assert_eq!(running["state"], "running");
+        assert_eq!(running["bytes_done"], 512);
+        assert_eq!(running["names"], json!(["movie.mp4"]));
+        assert!(running.get("saved").is_none());
+
+        let done =
+            transfer_json(&sample(TransferState::Done { saved: vec![PathBuf::from("/tmp/movie.mp4")] }));
+        assert_eq!(done["state"], "done");
+        assert_eq!(done["saved"], json!(["/tmp/movie.mp4"]));
+
+        let failed = transfer_json(&sample(TransferState::Failed(TransferFailure::Unreachable)));
+        assert_eq!(failed["state"], "failed");
+        assert!(failed.get("saved").is_none());
+
+        let cancelled = transfer_json(&sample(TransferState::Cancelled));
+        assert_eq!(cancelled["state"], "cancelled");
+        assert!(cancelled.get("saved").is_none());
     }
 }

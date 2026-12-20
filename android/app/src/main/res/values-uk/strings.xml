@@ -101,6 +101,8 @@
     <string name="elevated_not_set_up">Сенсорне введення в реальному часі, усі клавіші, а також вимкнення мікрофона, утримання й клавіатура під час дзвінків з ПК.</string>
     <string name="elevated_turn_on_wireless">Вмикати бездротове налагодження автоматично</string>
     <string name="elevated_turn_on_wireless_hint">Воно потрібне для Elevated, тож вмикається знову, коли виявиться вимкненим, але лише в мережах, де воно вже працювало. Вимкніть це, щоб вмикати його самостійно в параметрах розробника.</string>
+    <string name="elevated_watchdog_title">Повертати NectarLink, якщо телефон його закриє</string>
+    <string name="elevated_watchdog_hint">Поки працює Elevated, він знову запускає NectarLink, якщо телефон закрив його у фоні. Після виходу або примусової зупинки NectarLink залишається вимкненим.</string>
     <string name="elevated_waiting">Чекаємо на бездротове налагодження. Увімкніть його в параметрах розробника.</string>
     <string name="elevated_starting">Запуск…</string>
     <string name="elevated_running">Увімкнено: миша й клавіатура ПК працюють як справжній сенсорний екран і клавіатура.</string>
@@ -203,6 +205,8 @@
     <string name="clip_private">Застосунок позначив скопійоване як приватне, тому його не надіслано.</string>
     <string name="clip_empty">У буфері обміну немає тексту чи зображення.</string>
     <string name="clip_image_too_large">Це зображення завелике для надсилання.</string>
+    <string name="clip_auto_image_too_large_title">Скопійоване зображення не надіслано</string>
+    <string name="clip_auto_image_too_large">Зображення понад %1$d МБ не надсилаються автоматично.</string>
     <string name="clip_image_unreadable">Не вдається прочитати це зображення.</string>
     <string name="clip_image_unsupported">Оновіть NectarLink на %1$s, щоб надсилати туди зображення.</string>
     <string name="clip_nothing_shared">Немає тексту для надсилання.</string>
@@ -235,6 +239,15 @@
     <string name="clip_action_call">Подзвонити</string>
     <string name="clip_action_track">Відстежити</string>
     <string name="clip_action_email">Написати лист</string>
+    <string name="clipboard_history_save">Зберегти</string>
+    <string name="clipboard_history_saved">Збережено</string>
+    <string name="clipboard_saved_to_photos">Збережено у «Фото»</string>
+    <string name="clipboard_saved_to_downloads">Збережено в «Завантаження»</string>
+    <string name="clipboard_save_failed">Не вдалося зберегти на телефон</string>
+    <string name="clip_image_received_from">Зображення скопійовано з %1$s</string>
+    <string name="clip_image_save_prompt">Натисніть «Зберегти», щоб залишити копію у «Фото»</string>
+    <string name="settings_clipboard_save_images">Автоматично зберігати скопійовані зображення</string>
+    <string name="settings_clipboard_save_images_hint">Зберігає копію зображень, скопійованих на ПК, у Pictures/Nectarlink, щоб ними можна було поділитися в будь-якому застосунку.</string>
     <string name="background_title">Лишатися доступним у фоні</string>
     <string name="background_text">Android призупиняє NectarLink, щоб заощадити заряд, тож ПК не може до нього дістатися. Дозвольте йому працювати у фоні.</string>
     <string name="background_on">Дозволено лишатися на зв\'язку у фоні</string>
@@ -249,7 +262,7 @@
     <string name="battery_guide_oppo_realme">На Oppo / Realme: відкрийте Про застосунок › Використання батареї › увімкніть «Дозволити фонову активність» і «Дозволити автозапуск».</string>
     <string name="battery_guide_vivo">На Vivo / Funtouch / OriginOS: відкрийте Про застосунок › Батарея › виберіть «Без обмежень» (високе енергоспоживання у фоні) і дозвольте автозапуск.</string>
     <string name="battery_guide_huawei">На Huawei / Honor: відкрийте Запуск застосунків (Диспетчер телефона) › вимкніть «Керувати автоматично» для NectarLink і залиште ввімкненими «Автозапуск», «Вторинний запуск» і «Робота у фоні».</string>
-    <string name="battery_guide_transsion">На Infinix / Tecno / itel: додайте віджет NectarLink на головний екран, тоді його не заморожуватиме у фоні. Також відкрийте Про застосунок › Батарея й виберіть «Без обмежень», а якщо на телефоні є Phone Master, увімкніть у ньому автозапуск.</string>
+    <string name="battery_guide_transsion">На Infinix / Tecno / itel: відкрийте Про застосунок › Батарея й виберіть «Без обмежень», а потім відкрийте Налаштування › Батарея › Power Consumption Ranking › NectarLink і в Power Consumption Behavior Control виберіть No Restrictions. Якщо на телефоні є Phone Master, також увімкніть у ньому автозапуск або додайте віджет NectarLink на головний екран.</string>
     <string name="battery_guide_pixel">На Pixel: відкрийте Про застосунок › Використання батареї застосунком › натисніть «Дозволити використання у фоні» й виберіть «Без обмежень».</string>
     <string name="action_manage">Керувати</string>
     <string name="action_app_info">Про застосунок</string>
@@ -422,6 +435,8 @@
     <string name="settings_pc_media_notification_hint">Показує, що грає на ПК, у сповіщеннях і елементах керування медіа на телефоні. «Зараз грає» в застосунку та віджети продовжать працювати, якщо вимкнути.</string>
     <string name="settings_volume_keys_control_pc">Кнопки гучності керують ПК</string>
     <string name="settings_volume_keys_control_pc_hint">Поки на ПК грає музика чи відео, кнопки гучності телефона змінюють гучність ПК.</string>
+    <string name="settings_pause_media_on_pc_sound_stop">Ставити на паузу, коли звук припиняє грати на ПК</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">Ставить на паузу відтворення на телефоні, коли його звук припиняє грати на ПК або зникає зв\'язок, щоб звук не продовжував грати з динаміка телефона.</string>
     <string name="settings_pc_sound_buffer">Буфер звуку ПК</string>
     <string name="settings_pc_sound_buffer_hint">Якщо звук ПК переривається в завантаженій мережі Wi-Fi, більший буфер згладить його ціною трохи більшої затримки.</string>
     <string name="settings_buffer_low">Низький</string>
@@ -478,6 +493,12 @@
     <string name="gamepad_failed">Не вдалося підключити контролер до %1$s</string>
     <string name="gamepad_driver_title">%1$s потребує драйвера контролера</string>
     <string name="gamepad_driver_text">Встановіть ViGEmBus на %1$s і спробуйте ще раз. Ігри там бачитимуть контролер Xbox.</string>
+    <string name="gamepad_hide_controls">Сховати елементи керування</string>
+    <string name="gamepad_show_controls">Показати елементи керування</string>
+    <string name="gamepad_controller_connected">Контролер підключено</string>
+    <string name="gamepad_auto_hide">Автоприховування</string>
+    <string name="settings_gamepad_auto_hide">Ховати кнопки з підключеним контролером</string>
+    <string name="settings_gamepad_auto_hide_hint">Ховати екранні кнопки, коли ви користуєтеся підключеним геймпадом</string>
     <string name="remote_air_no_gyro_title">На цьому телефоні немає гіроскопа</string>
     <string name="remote_air_no_gyro_text">Повітряна миша стежить за нахилом телефона за допомогою гіроскопа. Скористайтеся режимом «Тачпад».</string>
     <string name="remote_scroll_strip">Коліщатко прокручування: проведіть вгору або вниз, щоб прокручувати на ПК</string>
@@ -536,6 +557,7 @@
     <string name="pc_mirror_viewport_desc">Екран %1$s</string>
     <string name="pc_mirror_viewport_desc_mouse">Екран %1$s, режим вказівника миші</string>
     <string name="pc_mirror_show_controls">Показати елементи керування</string>
+    <string name="pc_mirror_hide_controls">Сховати елементи керування</string>
     <string name="pc_mirror_mode_touch">Дотик</string>
     <string name="pc_mirror_mode_mouse">Миша</string>
     <string name="pc_mirror_mode_touch_desc">Керування: дотик. Натисніть, щоб використовувати вказівник миші</string>
@@ -1008,6 +1030,11 @@
     <string name="send_queue_offline_toast">%1$s не в мережі. Надішлеться, коли він повернеться.</string>
     <string name="send_queue_undo">Скасувати</string>
     <string name="send_queue_full">Черга надсилання заповнена. Очистьте її або дочекайтеся завершення.</string>
+    <string name="send_queue_full_title">Не вдалося додати до черги надсилання</string>
+    <string name="send_queue_full_bytes">Вибрано %1$s, що перевищує ліміт %2$s для скопійованих файлів у черзі надсилання. Надішліть їх меншими групами.</string>
+    <string name="send_queue_full_bytes_with_used">Вибрано %1$s, але в черзі надсилання може очікувати лише %2$s скопійованих файлів (%3$s вже очікує). Дочекайтеся завершення або очистьте чергу й спробуйте знову.</string>
+    <string name="send_queue_full_items">У черзі надсилання вже очікує %1$d елементів (ліміт %2$d). Дочекайтеся їх завершення або очистьте чергу перед надсиланням нових.</string>
+    <string name="send_queue_full_clipboard_image">Розмір цього зображення з буфера обміну становить %1$s, що перевищує ліміт автономної черги %2$s.</string>
     <string name="send_queue_dropped_unpair">Скасовано елементів у черзі для %2$s: %1$d (пристрій від\'єднано).</string>
 
     <!-- Setup Walkthrough -->
@@ -1494,7 +1521,7 @@
     <string name="guide_deck_pc_1">Налаштовуйте сторінки й плитки Deck у NectarLink на ПК.</string>
     <string name="guide_deck_opt_1">На весь екран: розгортає сітку Deck на весь екран телефона.</string>
     <string name="guide_deck_privacy">Макети Deck і показники системи лишаються між телефоном і спареним ПК.</string>
-    <string name="guide_deck_limits">Плитки команд оболонки потребують увімкненого «Виконувати команди Deck» для цього телефона на ПК.</string>
+    <string name="guide_deck_limits">Плитки команд оболонки потребують увімкненого «Виконувати команди оболонки з Deck» для цього телефона в Налаштування ПК › Керування.</string>
 
     <!-- 24. Desk Mode -->
     <string name="guide_desk_title">Настільний режим</string>
@@ -1533,7 +1560,7 @@
     <string name="guide_quick_pc_1">Перемикайте «Не турбувати», режим дзвінка, ліхтарик, гучність і яскравість телефона з NectarLink на ПК.</string>
     <string name="guide_quick_opt_1">«Не турбувати» / Яскравість екрана: надайте в Налаштування › Екран і керування.</string>
     <string name="guide_quick_privacy">Команди автентифікуються для кожного пристрою через TLS 1.3.</string>
-    <string name="guide_quick_limits">Блокування й сон ПК можна вмикати окремо для кожного телефона в Налаштування ПК › Пристрої.</string>
+    <string name="guide_quick_limits">Блокування й сон ПК можна вмикати окремо для кожного телефона в Налаштування ПК › Блокування, розблокування й пробудження.</string>
 
     <!-- 27. Connect over mobile data -->
     <string name="guide_away_title">Підключатися через мобільний інтернет</string>
@@ -2296,4 +2323,5 @@
     <string name="clipboard_startup_text">Коли NectarLink запускається або Elevated знову підключається, надсилати останній скопійований текст на спряжені ПК зі спільним буфером обміну? Текст, позначений як конфіденційний, лишається на цьому телефоні.</string>
     <string name="mirror_request_title_both">Показати екран і звук на %1$s?</string>
     <string name="mirror_request_text_both">ПК отримує ваш екран і звук, що грає на цьому телефоні, але не мікрофон. Щоб завершити показ, натисніть «Стоп» у сповіщенні.</string>
+    <string name="transfer_too_many_picked">Можна вибрати до %1$d файлів за раз. Надішліть їх меншими групами або надішліть папку.</string>
 </resources>

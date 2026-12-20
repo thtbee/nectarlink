@@ -156,6 +156,15 @@ fn check(
     Check { id: id.into(), outcome, title: title.into(), detail: detail.into(), fix }
 }
 
+fn contains_word(haystack: &str, word: &str) -> bool {
+    haystack.match_indices(word).any(|(start, _)| {
+        let before = haystack[..start].chars().next_back();
+        let after = haystack[start + word.len()..].chars().next();
+        !before.is_some_and(|c| c.is_ascii_alphanumeric())
+            && !after.is_some_and(|c| c.is_ascii_alphanumeric())
+    })
+}
+
 fn match_oem(raw: &str) -> Option<(&'static str, String)> {
     let lower = raw.to_ascii_lowercase();
     if lower.contains("samsung") || lower.contains("galaxy") || lower.contains("sm-") {
@@ -210,6 +219,20 @@ fn match_oem(raw: &str) -> Option<(&'static str, String)> {
                 "Doctor",
                 "On Huawei / Honor: open Settings → Battery → App launch, turn off Manage automatically for \
              NectarLink, and keep Auto-launch, Secondary launch, and Run in background on."
+            ),
+        ))
+    } else if lower.contains("transsion")
+        || lower.contains("infinix")
+        || lower.contains("tecno")
+        || contains_word(&lower, "itel")
+    {
+        Some((
+            "Infinix / Tecno / itel",
+            tr!(
+                "Doctor",
+                "On Infinix / Tecno / itel: open Settings → Apps → NectarLink → Battery and choose \
+             Unrestricted, then open Settings → Battery → Power Consumption Ranking → NectarLink and choose \
+             No Restrictions under Power Consumption Behavior Control."
             ),
         ))
     } else if lower.contains("pixel") || lower.contains("google") {
@@ -973,8 +996,12 @@ mod tests {
             (Some("RMX3888"), "My Phone", "Oppo / Realme", "On Oppo / Realme:"),
             (Some("V2307A"), "vivo X100", "Vivo", "OriginOS / Funtouch"),
             (Some("ALN-AL00"), "Huawei Mate 60", "Huawei", "On Huawei / Honor:"),
+            (Some("INFINIX X6833B"), "Phone", "Infinix / Tecno / itel", "Power Consumption Behavior Control"),
+            (Some("TECNO KL5"), "Phone", "Infinix / Tecno / itel", "Power Consumption Behavior Control"),
+            (Some("itel A70"), "Phone", "Infinix / Tecno / itel", "Power Consumption Behavior Control"),
             (Some("Pixel 9 Pro"), "Phone", "Pixel", "On Pixel:"),
         ];
+        assert!(oem_battery_guide(Some("Vitelco X1"), "Vitelco").is_none());
         for (model, name, expected_oem, expected_snippet) in cases {
             let (oem, guide) = oem_battery_guide(model, name)
                 .unwrap_or_else(|| panic!("expected guide for {model:?} / {name}"));

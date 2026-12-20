@@ -96,6 +96,8 @@
     <string name="elevated_not_set_up">从电脑实现实时触控、全部按键，以及通话中的静音、保持和拨号盘。</string>
     <string name="elevated_turn_on_wireless">自动开启无线调试</string>
     <string name="elevated_turn_on_wireless_hint">Elevated 需要它，所以发现它关闭时会重新开启，但仅限于以前成功使用过的网络。关闭此项后，请自行在开发者选项中开启。</string>
+    <string name="elevated_watchdog_title">手机关闭 NectarLink 时自动拉起</string>
+    <string name="elevated_watchdog_hint">Elevated 运行期间，如果手机在后台关闭了 NectarLink，会自动将其重新启动。手动退出或强行停止 NectarLink 时会保持关闭。</string>
     <string name="elevated_waiting">正在等待无线调试，请在开发者选项中开启。</string>
     <string name="elevated_starting">正在启动…</string>
     <string name="elevated_running">已开启：电脑的鼠标和键盘就像真实的触摸屏和键盘一样工作。</string>
@@ -195,6 +197,8 @@
     <string name="clip_private">你复制的内容被其应用标记为私密，因此未发送。</string>
     <string name="clip_empty">剪贴板中没有文本或图片。</string>
     <string name="clip_image_too_large">图片太大，无法发送。</string>
+    <string name="clip_auto_image_too_large_title">未发送复制的图片</string>
+    <string name="clip_auto_image_too_large">超过 %1$d MB 的图片不会自动发送。</string>
     <string name="clip_image_unreadable">无法读取该图片。</string>
     <string name="clip_image_unsupported">请更新 %1$s 上的NectarLink以发送图片。</string>
     <string name="clip_nothing_shared">没有可发送的文本。</string>
@@ -227,6 +231,15 @@
     <string name="clip_action_call">拨打</string>
     <string name="clip_action_track">查询物流</string>
     <string name="clip_action_email">邮件</string>
+    <string name="clipboard_history_save">保存</string>
+    <string name="clipboard_history_saved">已保存</string>
+    <string name="clipboard_saved_to_photos">已保存到相册</string>
+    <string name="clipboard_saved_to_downloads">已保存到下载</string>
+    <string name="clipboard_save_failed">无法保存到手机</string>
+    <string name="clip_image_received_from">已从 %1$s 复制图片</string>
+    <string name="clip_image_save_prompt">轻按“保存”可将副本保存到相册</string>
+    <string name="settings_clipboard_save_images">自动保存复制的图片</string>
+    <string name="settings_clipboard_save_images_hint">将从电脑复制的图片自动保存到 Pictures/Nectarlink，方便在任意应用中分享。</string>
     <string name="background_title">在后台保持可连接</string>
     <string name="background_text">Android为省电暂停了NectarLink，导致电脑无法连接。请允许它在后台运行。</string>
     <string name="background_on">已允许在后台保持连接</string>
@@ -241,7 +254,7 @@
     <string name="battery_guide_oppo_realme">Oppo / Realme：打开应用信息 › 电池用量 › 开启“允许后台活动”和“允许自启动”。</string>
     <string name="battery_guide_vivo">vivo / Funtouch / OriginOS：打开应用信息 › 电池 › 选择“不受限制（高耗电后台运行）”并允许自启动。</string>
     <string name="battery_guide_huawei">华为 / 荣耀：打开“应用启动管理”（手机管家）› 关闭 NectarLink 的“自动管理”，并保持“自启动”“关联启动”“后台活动”开启。</string>
-    <string name="battery_guide_transsion">Infinix / Tecno / itel：在主屏幕上添加一个 NectarLink 小组件，这样它就不会在后台被冻结。另外，打开应用信息 › 电池，选择“无限制”；如果手机有 Phone Master，请在其中开启自启动。</string>
+    <string name="battery_guide_transsion">Infinix / Tecno / itel：打开应用信息 › 电池，选择“无限制”，再打开设置 › 电池 › 耗电排行（Power Consumption Ranking） › NectarLink，在耗电行为控制（Power Consumption Behavior Control）下选择“无限制（No Restrictions）”。如果手机有 Phone Master，也请在其中开启自启动，或在主屏幕上添加一个 NectarLink 小组件。</string>
     <string name="battery_guide_pixel">Pixel：打开应用信息 › 应用电池用量 › 点按“允许后台使用”并选择“不受限制”。</string>
     <string name="action_manage">管理</string>
     <string name="action_app_info">应用信息</string>
@@ -398,6 +411,8 @@
     <string name="settings_pc_media_notification_hint">在手机的通知和媒体控制中显示电脑正在播放的内容。关闭后，应用内的“正在播放”和小组件仍可正常使用。</string>
     <string name="settings_volume_keys_control_pc">音量键控制电脑</string>
     <string name="settings_volume_keys_control_pc_hint">电脑播放音乐或视频时，手机的音量键会调节电脑的音量。</string>
+    <string name="settings_pause_media_on_pc_sound_stop">声音停止在电脑上播放时暂停</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">手机声音停止在电脑上播放或连接断开时，暂停手机上正在播放的媒体，避免突然从手机扬声器放出来。</string>
     <string name="settings_pc_sound_buffer">电脑声音缓冲</string>
     <string name="settings_pc_sound_buffer_hint">如果 Wi-Fi 繁忙时电脑的声音断断续续，加大缓冲可以让它更流畅，但延迟会稍长一些。</string>
     <string name="settings_buffer_low">低</string>
@@ -454,6 +469,12 @@
     <string name="gamepad_failed">无法将手柄连接到 %1$s</string>
     <string name="gamepad_driver_title">%1$s 需要手柄驱动程序</string>
     <string name="gamepad_driver_text">请在 %1$s 上安装 ViGEmBus，然后重试。游戏会将其识别为 Xbox 手柄。</string>
+    <string name="gamepad_hide_controls">隐藏控制按钮</string>
+    <string name="gamepad_show_controls">显示控制按钮</string>
+    <string name="gamepad_controller_connected">已连接手柄</string>
+    <string name="gamepad_auto_hide">自动隐藏</string>
+    <string name="settings_gamepad_auto_hide">使用手柄时自动隐藏控制按钮</string>
+    <string name="settings_gamepad_auto_hide_hint">使用已连接的游戏手柄时隐藏屏幕上的按钮</string>
     <string name="remote_air_no_gyro_title">本手机没有陀螺仪</string>
     <string name="remote_air_no_gyro_text">空中鼠标依靠陀螺仪跟随手机的倾斜角度。请改用触控板模式。</string>
     <string name="remote_scroll_strip">滚轮：上下拖动即可在电脑上滚动</string>
@@ -512,6 +533,7 @@
     <string name="pc_mirror_viewport_desc">%1$s 屏幕</string>
     <string name="pc_mirror_viewport_desc_mouse">%1$s 屏幕，鼠标指针模式</string>
     <string name="pc_mirror_show_controls">显示控制栏</string>
+    <string name="pc_mirror_hide_controls">隐藏控制栏</string>
     <string name="pc_mirror_mode_touch">触控</string>
     <string name="pc_mirror_mode_mouse">鼠标</string>
     <string name="pc_mirror_mode_touch_desc">控制方式：触控。点按切换为鼠标指针</string>
@@ -933,6 +955,11 @@
     <string name="send_queue_offline_toast">%1$s 已离线。它恢复在线后将自动发送。</string>
     <string name="send_queue_undo">撤销</string>
     <string name="send_queue_full">发送队列已满。请清除或等待待处理项目完成。</string>
+    <string name="send_queue_full_title">无法加入发送队列</string>
+    <string name="send_queue_full_bytes">已选择 %1$s，超过了发送队列中复制文件的 %2$s 上限。请分批发送。</string>
+    <string name="send_queue_full_bytes_with_used">已选择 %1$s，但发送队列最多只能暂存 %2$s 的复制文件（已有 %3$s 在等待）。请等待队列中的项目完成或清除后再试。</string>
+    <string name="send_queue_full_items">发送队列中已有 %1$d 个项目在等待（上限 %2$d 个）。请等待完成或清除后再发送更多内容。</string>
+    <string name="send_queue_full_clipboard_image">此剪贴板图片大小为 %1$s，超过了 %2$s 的离线队列上限。</string>
     <string name="send_queue_dropped_unpair">已丢弃 %2$s 的 %1$d 个排队项目（设备已取消配对）。</string>
     <string name="walkthrough_step_progress">第 %1$d 步，共 %2$d 步</string>
     <string name="walkthrough_stage_desc">蜂巢设置阶段，第 %1$d 步，共 %2$d 步</string>
@@ -1353,7 +1380,7 @@
     <string name="guide_deck_pc_1">在电脑上的 NectarLink 中自定义 Deck 页面和磁贴。</string>
     <string name="guide_deck_opt_1">全屏：将 Deck 网格扩展到整个手机屏幕。</string>
     <string name="guide_deck_privacy">Deck 布局和系统状态仅在手机与已配对电脑之间传输。</string>
-    <string name="guide_deck_limits">Shell 命令磁贴需要先在电脑上为此手机启用“运行 Deck 命令”。</string>
+    <string name="guide_deck_limits">Shell 命令磁贴需要先在电脑端的 设置 › 控制 中为此手机启用“运行 Deck shell 命令”。</string>
     <string name="guide_desk_title">桌面模式</string>
     <string name="guide_desk_summary">常亮的 OLED 桌面时钟，显示电脑实时连接状态、媒体控制和快捷操作。</string>
     <string name="guide_desk_where">首页 › 已配对电脑卡片 › 桌面时钟</string>
@@ -1386,7 +1413,7 @@
     <string name="guide_quick_pc_1">在电脑上的 NectarLink 中切换手机的免打扰、铃声、手电筒、音量和亮度。</string>
     <string name="guide_quick_opt_1">免打扰 / 屏幕亮度：在 设置 › 屏幕与控制 中授予。</string>
     <string name="guide_quick_privacy">命令通过 TLS 1.3 按设备进行身份验证。</string>
-    <string name="guide_quick_limits">可在电脑端 设置 › 设备 中按手机分别开关锁定和睡眠电脑。</string>
+    <string name="guide_quick_limits">可在电脑端 设置 › 锁定、解锁和唤醒 中按手机分别开关锁定和睡眠电脑。</string>
     <string name="guide_away_title">通过移动数据连接</string>
     <string name="guide_away_summary">离开 Wi-Fi 时通过蜂窝数据保持与电脑的连接，或通过 USB 数据线连接。</string>
     <string name="guide_away_where">设置 › 连接 › 通过移动数据连接</string>
@@ -2132,4 +2159,5 @@
     <string name="clipboard_startup_text">在 NectarLink 启动或 Elevated 重新连接时，是否将最后复制的文本发送到已开启剪贴板共享的已配对电脑？标记为敏感的文本会留在这部手机上。</string>
     <string name="mirror_request_title_both">与 %1$s 共享屏幕和声音？</string>
     <string name="mirror_request_text_both">电脑会收到你的屏幕和这部手机正在播放的声音，不包括麦克风。点按通知中的“停止”即可结束共享。</string>
+    <string name="transfer_too_many_picked">一次最多可选 %1$d 个文件。请分成小批发送，或改为发送文件夹。</string>
 </resources>

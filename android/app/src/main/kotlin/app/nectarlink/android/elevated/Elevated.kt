@@ -102,8 +102,15 @@ object Elevated {
     private const val ROOT = "root"
     /** Set up through Shizuku (the user chose Use Shizuku), see [ShizukuElevated]. */
     private const val SHIZUKU = "shizuku"
-    /** The helper Shizuku keeps running, for a later process to reconnect to ([ShizukuShellRules.KeptHelper], #1246). */
+    /** The helper kept running across app restarts, for a later process to reconnect to ([ShizukuShellRules.KeptHelper], #1246, #1165). */
     private const val KEPT_HELPER = "shizuku_helper"
+    /** Which Elevated method started [KEPT_HELPER]: Shizuku, root, or Wireless debugging. */
+    private const val KEPT_HELPER_METHOD = "kept_helper_method"
+    private const val METHOD_SHIZUKU = "shizuku"
+    private const val METHOD_ROOT = "root"
+    private const val METHOD_WIRELESS = "wireless"
+    /** Whether the Elevated helper brings NectarLink back if the phone closes it (#1165). */
+    private const val WATCHDOG = "watchdog"
     /** The version [compileIfUpdated] last asked Android to compile. */
     private const val COMPILED_VERSION = "compiled_version"
     /** Whether NectarLink turns Wireless debugging back on by itself (on unless turned off). */
@@ -439,6 +446,7 @@ object Elevated {
     private fun setHeld(value: Boolean) {
         held = value
         if (prefs().getBoolean(HELD, false) != value) prefs().edit { putBoolean(HELD, value) }
+        if (value) disarmWatchdog()
     }
 
     private val wirelessGuard by lazy {
@@ -525,7 +533,7 @@ object Elevated {
     private fun scheduleRetry() {
         if (held || !consented() || !hasAnyBackendSetUp() || running || (!hasSystemService() && BankingPause.isPaused(context))) return
         val withoutWifi = hasSystemService() || usesRoot() ||
-            (usesShizuku() && (ShizukuElevated.allowed() || keptHelper() != null)) || usbCable()
+            (usesShizuku() && ShizukuElevated.allowed()) || keptHelper() != null || usbCable()
         if (!withoutWifi && !onWifi()) return
         // Off, and not Elevated's to turn on here: retrying can't work. It starts
         // when the user turns it on, the network changes, or they tap Try again.
@@ -779,8 +787,9 @@ object Elevated {
         val started = lock.withLock {
             if (app.nectarlink.android.ui.Preferences.isAppQuit(context)) return@withLock false
             if (input != null) return@withLock true
-            // Started another way now: a helper Shizuku kept from before goes.
-            if (!usesShizuku()) dropKeptHelperLocked()
+            // Started another way now: a kept helper from a different method goes.
+            val expectedMethod = expectedKeptMethod()
+            if (keptHelper() != null && keptMethod() != expectedMethod) dropKeptHelperLocked()
             _state.value = State.Starting
             // A cable to a PC comes before Wireless debugging, and for a while after a
             // helper the PC started ended, Wireless debugging isn't tried at all (#1272).
@@ -822,6 +831,7 @@ object Elevated {
      * why; null when Wireless debugging isn't reachable.
      */
     private suspend fun startOverWirelessDebuggingLocked(): Boolean? {
+        if (reconnectToKeptHelperLocked(METHOD_WIRELESS)) return true
         turnOnWirelessDebugging()
         // A connection from before is stale once the helper stopped
         // (wireless debugging went off with the old network): start fresh.
@@ -862,6 +872,7 @@ object Elevated {
      */
     private fun tryStartWithRootLocked(): Boolean {
         if (!isRootAvailable()) return false
+        if (reconnectToKeptHelperLocked(METHOD_ROOT)) return true
         rootFailure = Reason.RootDenied
         val su = when (val choice = rootShell()) {
             is RootShell.Choice.Use -> choice
@@ -884,7 +895,7 @@ object Elevated {
         return runCatching {
             val token = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
             val apk = context.applicationInfo.sourceDir
-            val cmd = "CLASSPATH=$apk app_process /system/bin ${InputServer::class.java.name} $token"
+            val cmd = "trap '' HUP; CLASSPATH=$apk exec app_process /system/bin ${InputServer::class.java.name} $token ${InputServer.STAY}"
             val proc = ProcessBuilder(su.su + listOf("-c", cmd)).start()
             rootProcess = proc
             // The helper reports what fails (a screen it can't capture) on
@@ -906,6 +917,7 @@ object Elevated {
             }
             rootActive = true
             connectSocketLocked(port, token)
+            keepHelper(ShizukuShellRules.KeptHelper(ShizukuShellRules.serviceVersion(context), port, token), METHOD_ROOT)
             Thread {
                 runCatching { output.lineSequence().forEach { line -> Log.d(TAG, "root-helper: $line") } }
                 if (rootProcess === proc) {
@@ -942,7 +954,7 @@ object Elevated {
      * not allowed, or running as root.
      */
     private suspend fun tryStartWithShizukuLocked(): Boolean {
-        if (reconnectToKeptHelperLocked()) return true
+        if (reconnectToKeptHelperLocked(METHOD_SHIZUKU)) return true
         val token = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
         val port = ShizukuElevated.startHelper(context, grants(), token).getOrElse { e ->
             val problem = (e as? ShizukuElevated.ShizukuProblem)?.problem
@@ -957,7 +969,7 @@ object Elevated {
         return runCatching {
             shizukuActive = true
             connectSocketLocked(port, token)
-            keepHelper(ShizukuShellRules.KeptHelper(ShizukuShellRules.serviceVersion(context), port, token))
+            keepHelper(ShizukuShellRules.KeptHelper(ShizukuShellRules.serviceVersion(context), port, token), METHOD_SHIZUKU)
             Log.i(TAG, "started through Shizuku")
             true
         }.getOrElse {
@@ -969,46 +981,66 @@ object Elevated {
         }
     }
 
-    /** The helper Shizuku keeps running, as saved when it started; null when there's none. */
+    /** The helper kept running across app restarts, as saved when it started; null when there's none. */
     private fun keptHelper(): ShizukuShellRules.KeptHelper? =
         ShizukuShellRules.KeptHelper.decode(prefs().getString(KEPT_HELPER, null))
 
-    private fun keepHelper(kept: ShizukuShellRules.KeptHelper?) = prefs().edit {
-        if (kept == null) remove(KEPT_HELPER) else putString(KEPT_HELPER, kept.encode())
+    /** Which method started [keptHelper]; defaults to Shizuku for helpers saved before #1165. */
+    private fun keptMethod(): String =
+        prefs().getString(KEPT_HELPER_METHOD, null) ?: METHOD_SHIZUKU
+
+    private fun expectedKeptMethod(): String? = when {
+        usesRoot() -> METHOD_ROOT
+        usesShizuku() -> METHOD_SHIZUKU
+        paired() -> METHOD_WIRELESS
+        else -> null
+    }
+
+    private fun keepHelper(kept: ShizukuShellRules.KeptHelper?, method: String? = null) = prefs().edit {
+        if (kept == null) {
+            remove(KEPT_HELPER)
+            remove(KEPT_HELPER_METHOD)
+        } else {
+            putString(KEPT_HELPER, kept.encode())
+            if (method != null) putString(KEPT_HELPER_METHOD, method)
+        }
     }
 
     /**
-     * Reconnects to the helper Shizuku kept running while Android ended the
-     * app and started it again (#1246), when it's this install's and proves
-     * it's ours. Needs nothing from Shizuku, which only reaches the app once
-     * it comes to the front.
+     * Reconnects to the helper kept running while Android ended the app and
+     * started it again (#1246, #1165), when it matches [expectedMethod], is
+     * this install's, and proves it's ours.
      */
-    private fun reconnectToKeptHelperLocked(): Boolean {
+    private fun reconnectToKeptHelperLocked(expectedMethod: String): Boolean {
         val kept = keptHelper() ?: return false
+        if (keptMethod() != expectedMethod) return false
         if (!kept.isFrom(ShizukuShellRules.serviceVersion(context))) {
             dropKeptHelperLocked()
             return false
         }
         return runCatching {
-            shizukuActive = true
+            shizukuActive = expectedMethod == METHOD_SHIZUKU
+            rootActive = expectedMethod == METHOD_ROOT
             connectSocketLocked(kept.port, kept.token)
-            Log.i(TAG, "back on the helper Shizuku kept running")
+            Log.i(TAG, "back on the helper kept running ($expectedMethod)")
             true
         }.getOrElse {
-            Log.i(TAG, "the helper Shizuku kept running is gone", it)
+            Log.i(TAG, "the helper kept running ($expectedMethod) is gone", it)
             shizukuActive = false
+            rootActive = false
             keepHelper(null)
             false
         }
     }
 
     /**
-     * Stops a helper Shizuku kept that this process isn't connected to: one
-     * from an earlier install, or one Elevated no longer wants. It's told to
-     * stop itself, and Shizuku ends its process when it answers.
+     * Stops a kept helper that this process isn't connected to: one from an
+     * earlier install, or one Elevated no longer wants. It's told to stop
+     * itself, and Shizuku ends its process when it was started there.
      */
     private fun dropKeptHelperLocked() {
         val kept = keptHelper() ?: return
+        val wasShizuku = keptMethod() == METHOD_SHIZUKU
         keepHelper(null)
         runCatching {
             HelperProof.open(kept.port, kept.token, "H", PROOF_MS).use { socket ->
@@ -1017,8 +1049,8 @@ object Elevated {
                     flush()
                 }
             }
-        }.onFailure { Log.i(TAG, "the helper Shizuku kept running had stopped", it) }
-        ShizukuElevated.stop(context)
+        }.onFailure { Log.i(TAG, "the helper kept running had stopped", it) }
+        if (wasShizuku) ShizukuElevated.stop(context)
     }
 
     private fun reasonFor(problem: ShizukuElevated.Problem) = when (problem) {
@@ -1102,6 +1134,43 @@ object Elevated {
         prefs().edit { putBoolean(TURN_ON_WIRELESS, on) }
         if (on) grantSecureSettings()
     }
+
+    /**
+     * Whether the Elevated helper brings NectarLink back if the phone closes it
+     * in the background (#1165). On by default once Elevated is set up: it does
+     * nothing while the app runs normally, backs off up to a cap, and never
+     * restarts after Quit or Force stop.
+     */
+    fun watchdogEnabled(): Boolean =
+        if (!::context.isInitialized) true else prefs().getBoolean(WATCHDOG, true)
+
+    fun setWatchdogEnabled(on: Boolean) {
+        if (!::context.isInitialized) return
+        prefs().edit { putBoolean(WATCHDOG, on) }
+        syncWatchdog()
+    }
+
+    /** Tells the running helper whether to watch and restart the app if its connection drops (#1165). */
+    fun syncWatchdog() {
+        val writer = input ?: return
+        if (!::context.isInitialized) return
+        send(writer, "${InputServer.WATCHDOG} ${if (watchdogArmedForHelper()) 1 else 0}")
+    }
+
+    /** Immediately tells the running helper not to restart the app (called at the start of Quit). */
+    fun disarmWatchdog() {
+        val writer = input ?: return
+        send(writer, "${InputServer.WATCHDOG} 0")
+    }
+
+    private fun watchdogArmedForHelper(): Boolean = !usbHelper && AppWatchdog.shouldArm(
+        settingEnabled = watchdogEnabled(),
+        backgroundServiceEnabled = app.nectarlink.android.ui.Preferences.isBackgroundServiceEnabled(context),
+        usbOnly = app.nectarlink.android.ui.Preferences.isUsbOnlyEnabled(context),
+        appQuit = app.nectarlink.android.ui.Preferences.isAppQuit(context),
+        held = held,
+        bankingPaused = BankingPause.isPaused(context),
+    )
 
     /**
      * Whether NectarLink needs WRITE_SECURE_SETTINGS: always outside Play; in the Play
@@ -1258,7 +1327,7 @@ object Elevated {
         grants().forEach { run(adb, it) }
         val token = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
         val apk = context.applicationInfo.sourceDir
-        val command = "CLASSPATH=$apk app_process /system/bin ${InputServer::class.java.name} $token"
+        val command = "trap '' HUP; CLASSPATH=$apk exec app_process /system/bin ${InputServer::class.java.name} $token ${InputServer.STAY}"
         val stream = adb.openStream("shell:$command")
         shell = stream
         // The helper says "ready <port>" once it listens on loopback.
@@ -1267,6 +1336,7 @@ object Elevated {
         val port = first.removePrefix("ready ").toIntOrNull()
         check(first.startsWith("ready ") && port != null) { "the helper said ${first.ifEmpty { "nothing" }}" }
         connectSocketLocked(port, token)
+        keepHelper(ShizukuShellRules.KeptHelper(ShizukuShellRules.serviceVersion(context), port, token), METHOD_WIRELESS)
         // Watches the helper: when its shell ends, Elevated stops.
         Thread {
             runCatching { output.lineSequence().forEach { line -> Log.d(TAG, "helper: $line") } }
@@ -1297,6 +1367,7 @@ object Elevated {
         _state.value = State.Running
         if (screenOffRequested) send(writer, "P 0")
         send(writer, "W ${if (clipboardWatchWanted) 1 else 0}")
+        send(writer, "${InputServer.WATCHDOG} ${if (watchdogArmedForHelper()) 1 else 0}")
         giveBackSecureSettingsIfUnneeded()
         compileIfUpdated()
         checkCallAudio()
@@ -1339,8 +1410,12 @@ object Elevated {
                         Log.i(TAG, "the helper ended the call's sound: $why")
                         return@forEach
                     }
-                    if (line.startsWith("FI ") || line.startsWith("FP ")) {
-                        pointerReplies.offer(line)
+                    if (line.startsWith("FI ")) {
+                        pointerStartReplies.offer(line)
+                        return@forEach
+                    }
+                    if (line.startsWith("FP ")) {
+                        pointerWhereReplies.offer(line)
                         return@forEach
                     }
                     if (line == InputServer.PICKUP) {
@@ -1359,6 +1434,12 @@ object Elevated {
                     if (line == "BLOCKED") {
                         inputRefusal.blocked()
                         onInputBlocked()
+                    }
+                    if (line.startsWith(InputServer.CLIP_IMAGE_PREFIX) ||
+                        line.startsWith(InputServer.CLIP_IMAGE_LARGE_PREFIX)
+                    ) {
+                        parseClipboardImageEvent(line)?.let(onClipboardImageChanged)
+                        return@forEach
                     }
                     if (line.startsWith("CLIP\t")) {
                         val parts = line.split('\t')
@@ -1487,6 +1568,7 @@ object Elevated {
         val token = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
         val port = app.core.elevatedUsbStart(context.applicationInfo.sourceDir, token, grants()) ?: return false
         return runCatching {
+            dropKeptHelperLocked()
             connectSocketLocked(port, token, overUsb = true)
             Log.i(TAG, "started over USB")
             cancelRetry()
@@ -1555,13 +1637,14 @@ object Elevated {
             runCatching { Thread.sleep(150) }
         }
         rootActive = false
-        if (shizukuActive) {
+        val wasShizuku = shizukuActive
+        shizukuActive = false
+        if (writer != null) {
             keepHelper(null)
-            ShizukuElevated.stop(context)
+            if (wasShizuku) ShizukuElevated.stop(context)
         } else {
             dropKeptHelperLocked()
         }
-        shizukuActive = false
         runCatching { shell?.close() }
         runCatching {
             rootProcess?.let { proc ->
@@ -1623,6 +1706,8 @@ object Elevated {
     /** Told when the shell helper observes a primary clipboard change in the background: `(text, html, timestampMs)`. */
     @Volatile var onClipboardChanged: (String, String?, Long) -> Unit = { _, _, _ -> }
     @Volatile var onSensitiveCopied: (String, Long) -> Unit = { _, _ -> }
+    /** Told when the shell helper observes a copied image in the background (#1499). */
+    @Volatile var onClipboardImageChanged: (ClipboardImageEvent) -> Unit = {}
 
     /** The phone refuses the helper's taps and keys (Xiaomi, until USB debugging (Security settings) is on). */
     @Volatile var onInputBlocked: () -> Unit = {}
@@ -1753,6 +1838,24 @@ object Elevated {
         return send(writer, line)
     }
 
+    /**
+     * Types single-line printable ASCII [text] on app-window [display] as key
+     * events (`T`), avoiding the clipboard (which Android blocks while locked, #1586).
+     */
+    internal fun typeTextOn(display: Int, text: String): Boolean {
+        if (text.isEmpty()) return true
+        val client = activeService(NectarlinkServiceContract.CAP_INPUT_INJECTION)
+        if (client != null) {
+            if (Thread.currentThread() === offMainThread) {
+                return client.injectText(display, text)
+            }
+            offMain.execute { client.injectText(display, text) }
+            return true
+        }
+        val writer = input ?: return false
+        return send(writer, "@$display T $text")
+    }
+
     private fun handleOnWithService(
         client: NectarlinkServiceClient,
         display: Int?,
@@ -1821,8 +1924,9 @@ object Elevated {
 
     // ---- The PC's mouse on the phone (#107) ----
 
-    /** What the helper answered to a pointer question (`FI`, `FP` lines). */
-    private val pointerReplies = java.util.concurrent.LinkedBlockingQueue<String>()
+    /** What the helper answered to pointer questions (`FI` and `FP` kept apart so a late `FP` can't spoil `FS`). */
+    private val pointerStartReplies = java.util.concurrent.LinkedBlockingQueue<String>()
+    private val pointerWhereReplies = java.util.concurrent.LinkedBlockingQueue<String>()
 
     /** The screen and pointer scale for the PC's mouse here. */
     data class PointerInfo(val width: Int, val height: Int, val scale: Float)
@@ -1839,9 +1943,9 @@ object Elevated {
             return PointerInfo(info.width, info.height, info.scale).takeIf { it.width > 0 && it.height > 0 && it.scale > 0f }
         }
         val writer = input ?: return null
-        pointerReplies.clear()
+        pointerStartReplies.clear()
         if (!sendNow(writer, "FS $edge $y")) return null
-        val reply = pointerReplies.poll(POINTER_START_MS, java.util.concurrent.TimeUnit.MILLISECONDS) ?: return null
+        val reply = pointerStartReplies.poll(POINTER_START_MS, java.util.concurrent.TimeUnit.MILLISECONDS) ?: return null
         val (w, h, scale) = reply.removePrefix("FI ").split(' ').takeIf { it.size == 3 } ?: return null
         val info = PointerInfo(w.toIntOrNull() ?: 0, h.toIntOrNull() ?: 0, scale.toFloatOrNull() ?: 0f)
         return info.takeIf { it.width > 0 && it.height > 0 && it.scale > 0f }
@@ -1866,9 +1970,9 @@ object Elevated {
             return client.pointerWhere()
         }
         val writer = input ?: return null
-        pointerReplies.clear()
+        pointerWhereReplies.clear()
         if (!sendNow(writer, "FW")) return null
-        val reply = pointerReplies.poll(POINTER_WHERE_MS, java.util.concurrent.TimeUnit.MILLISECONDS) ?: return null
+        val reply = pointerWhereReplies.poll(POINTER_WHERE_MS, java.util.concurrent.TimeUnit.MILLISECONDS) ?: return null
         val (x, y) = reply.removePrefix("FP ").split(' ').takeIf { it.size == 2 } ?: return null
         val at = (x.toFloatOrNull() ?: -1f) to (y.toFloatOrNull() ?: -1f)
         return at.takeIf { it.first >= 0f && it.second >= 0f }
@@ -1995,7 +2099,7 @@ object Elevated {
             val line = StringBuilder()
             while (true) {
                 val b = socket.getInputStream().read()
-                if (b < 0 || b == '\n'.code || line.length > 256) break
+                if (b < 0 || b == '\n'.code || line.length > CallAudio.MAX_LINE_CHARS) break
                 line.append(b.toChar())
             }
             line.toString()
@@ -2051,6 +2155,71 @@ object Elevated {
 
         data object Empty : ClipboardRead
         data object Unavailable : ClipboardRead
+    }
+
+    /** Event emitted by [InputServer] when a non-sensitive image is copied on the phone (#1499). */
+    sealed interface ClipboardImageEvent {
+        data class Ready(
+            val seq: Long,
+            val mime: String,
+            val size: Long,
+            val uri: String,
+            val timestampMs: Long,
+        ) : ClipboardImageEvent
+
+        data class TooLarge(
+            val uri: String,
+            val timestampMs: Long,
+        ) : ClipboardImageEvent
+    }
+
+    /** Parses a `CLIPIMG\t...` or `CLIPIMG_LARGE\t...` line from [InputServer], or null when malformed. */
+    internal fun parseClipboardImageEvent(line: String): ClipboardImageEvent? {
+        val parts = line.split('\t')
+        val decoder = java.util.Base64.getDecoder()
+        return when (parts.getOrNull(0)) {
+            "CLIPIMG" -> {
+                if (parts.size < 6) return null
+                val seq = parts[1].toLongOrNull()?.takeIf { it > 0L } ?: return null
+                val mime = parts[2].trim().lowercase().takeIf { it.startsWith("image/") } ?: return null
+                val size = parts[3].toLongOrNull()?.takeIf { it in 1L..InputServer.MAX_AUTO_CLIP_IMAGE_BYTES } ?: return null
+                val uri = runCatching { String(decoder.decode(parts[4]), Charsets.UTF_8) }
+                    .getOrNull()?.takeIf(String::isNotBlank) ?: return null
+                val timestampMs = parts[5].toLongOrNull()?.coerceAtLeast(0L) ?: 0L
+                ClipboardImageEvent.Ready(seq, mime, size, uri, timestampMs)
+            }
+            "CLIPIMG_LARGE" -> {
+                if (parts.size < 3) return null
+                val uri = runCatching { String(decoder.decode(parts[1]), Charsets.UTF_8) }
+                    .getOrNull()?.takeIf(String::isNotBlank) ?: return null
+                val timestampMs = parts[2].toLongOrNull()?.coerceAtLeast(0L) ?: 0L
+                ClipboardImageEvent.TooLarge(uri, timestampMs)
+            }
+            else -> null
+        }
+    }
+
+    /**
+     * Fetches the raw bytes of a pending copied image announced via [ClipboardImageEvent.Ready]
+     * over a dedicated loopback connection so large images never stall the control socket (#1499).
+     * Returns null on the main thread, when unavailable, or if the image expired/exceeds [maxBytes].
+     */
+    fun fetchClipboardImage(
+        seq: Long,
+        maxBytes: Int = InputServer.MAX_AUTO_CLIP_IMAGE_BYTES.toInt(),
+    ): ByteArray? {
+        if (seq <= 0L || maxBytes <= 0) return null
+        if (Looper.myLooper() == Looper.getMainLooper()) return null
+        val (port, token) = helper ?: return null
+        return runCatching {
+            HelperProof.open(port, token, "${InputServer.CLIP_IMAGE_CMD} $seq", PROOF_MS).use { stream ->
+                stream.soTimeout = CLIPBOARD_IMAGE_FETCH_MS
+                val dataIn = java.io.DataInputStream(stream.inputStream)
+                val len = dataIn.readInt()
+                if (len <= 0 || len > maxBytes) return@use null
+                ByteArray(len).also { dataIn.readFully(it) }
+            }
+        }.onFailure { Log.d(TAG, "can't fetch copied image from helper: ${it.javaClass.name}") }.getOrNull()
     }
 
     /** Parses a `CR\t<seq>\t...` reply from [InputServer], or null when malformed. */
@@ -2576,6 +2745,8 @@ object Elevated {
     private const val CLIPBOARD_WRITE_MS = 2_000L
     /** Reading the clipboard is one call; a helper that takes longer is stuck or gone. */
     private const val CLIPBOARD_READ_MS = 2_000L
+    /** Fetching a copied image over loopback from the helper (#1499). */
+    private const val CLIPBOARD_IMAGE_FETCH_MS = 10_000
 
     private val keys = mapOf(
         "back" to KeyEvent.KEYCODE_BACK,

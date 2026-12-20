@@ -64,6 +64,12 @@
     <string name="gamepad_failed">Tidak dapat memasang kontroler ke %1$s</string>
     <string name="gamepad_driver_title">%1$s memerlukan driver kontroler</string>
     <string name="gamepad_driver_text">Instal ViGEmBus di %1$s, lalu coba lagi. Game di sana akan melihat kontroler Xbox.</string>
+    <string name="gamepad_hide_controls">Sembunyikan kontrol</string>
+    <string name="gamepad_show_controls">Tampilkan kontrol</string>
+    <string name="gamepad_controller_connected">Kontroler terhubung</string>
+    <string name="gamepad_auto_hide">Sembunyikan otomatis</string>
+    <string name="settings_gamepad_auto_hide">Sembunyikan kontrol otomatis dengan kontroler</string>
+    <string name="settings_gamepad_auto_hide_hint">Sembunyikan tombol di layar saat menggunakan kontroler yang terhubung</string>
     <string name="mic_notification_title">Mikrofon aktif untuk %1$s</string>
     <string name="mic_notification_text">PC Anda mendengar mikrofon ponsel ini.</string>
     <string name="call_audio_notification_title">Suara panggilan di %1$s</string>
@@ -267,6 +273,8 @@
     <string name="settings_pc_media_notification_hint">Tampilkan yang sedang diputar di PC Anda pada notifikasi dan kontrol media ponsel. “Sedang diputar” di aplikasi dan widget tetap berfungsi saat dimatikan.</string>
     <string name="settings_volume_keys_control_pc">Tombol volume mengendalikan PC Anda</string>
     <string name="settings_volume_keys_control_pc_hint">Saat PC Anda memutar musik atau video, tombol volume ponsel mengubah volume PC.</string>
+    <string name="settings_pause_media_on_pc_sound_stop">Jeda saat suara berhenti diputar di PC</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">Jeda media yang sedang diputar di ponsel ini saat suaranya berhenti diputar di PC atau koneksi terputus, agar tidak terus berbunyi dari speaker ponsel.</string>
     <string name="settings_pc_sound_buffer">Buffer suara PC</string>
     <string name="settings_pc_sound_buffer_hint">Jika suara PC terputus-putus di Wi-Fi yang padat, buffer yang lebih besar membuatnya lebih mulus, dengan sedikit tambahan jeda.</string>
     <string name="settings_buffer_low">Rendah</string>
@@ -575,7 +583,7 @@
     <string name="guide_deck_pc_1">Sesuaikan halaman dan ubin Deck di NectarLink pada PC Anda.</string>
     <string name="guide_deck_opt_1">Layar penuh: Memperluas kisi Deck ke seluruh layar ponsel Anda.</string>
     <string name="guide_deck_privacy">Tata letak Deck dan statistik sistem hanya berada di antara ponsel dan PC yang dipasangkan.</string>
-    <string name="guide_deck_limits">Ubin perintah shell memerlukan Run Deck commands diaktifkan untuk ponsel ini di PC Anda.</string>
+    <string name="guide_deck_limits">Ubin perintah shell memerlukan Jalankan perintah shell Deck diaktifkan untuk ponsel ini di Pengaturan PC › Kontrol.</string>
     <string name="guide_desk_title">Mode meja</string>
     <string name="guide_desk_summary">Jam meja OLED yang selalu menyala dengan status koneksi PC langsung, kontrol media, dan aksi cepat.</string>
     <string name="guide_desk_where">Beranda › Kartu PC terpasang › Jam meja</string>
@@ -610,7 +618,7 @@
     <string name="guide_quick_pc_1">Alihkan Jangan Ganggu, nada dering, senter, volume, dan kecerahan ponsel dari NectarLink di PC Anda.</string>
     <string name="guide_quick_opt_1">Jangan Ganggu / Kecerahan layar: Berikan di Pengaturan › Layar dan kontrol.</string>
     <string name="guide_quick_privacy">Perintah diautentikasi per perangkat lewat TLS 1.3.</string>
-    <string name="guide_quick_limits">Mengunci dan menidurkan PC dapat diatur per ponsel di Pengaturan PC › Perangkat.</string>
+    <string name="guide_quick_limits">Mengunci dan menidurkan PC dapat diatur per ponsel di Pengaturan PC › Kunci, buka kunci, dan bangunkan.</string>
     <string name="guide_away_title">Hubungkan lewat data seluler</string>
     <string name="guide_away_summary">Tetap terhubung ke PC Anda lewat data seluler saat jauh dari Wi-Fi, atau tautkan lewat kabel USB.</string>
     <string name="guide_away_where">Pengaturan › Koneksi › Hubungkan lewat data seluler</string>
@@ -806,6 +814,7 @@
     <string name="pc_mirror_viewport_desc">Layar %1$s</string>
     <string name="pc_mirror_viewport_desc_mouse">Layar %1$s, mode penunjuk mouse</string>
     <string name="pc_mirror_show_controls">Tampilkan kontrol</string>
+    <string name="pc_mirror_hide_controls">Sembunyikan kontrol</string>
     <string name="pc_mirror_mode_touch">Sentuh</string>
     <string name="pc_mirror_mode_mouse">Mouse</string>
     <string name="pc_mirror_mode_touch_desc">Kontrol: sentuh. Ketuk untuk memakai penunjuk mouse</string>
@@ -1459,6 +1468,8 @@
     <string name="elevated_not_set_up">Sentuhan real-time, semua tombol, serta bisukan, tahan, dan papan tombol panggilan dari PC Anda.</string>
     <string name="elevated_turn_on_wireless">Aktifkan Wireless debugging secara otomatis</string>
     <string name="elevated_turn_on_wireless_hint">Elevated memerlukannya, jadi fitur ini mengaktifkannya kembali saat ditemukan nonaktif, tetapi hanya di jaringan tempat fitur ini pernah berhasil. Matikan opsi ini untuk mengaktifkannya sendiri di Opsi pengembang.</string>
+    <string name="elevated_watchdog_title">Hidupkan kembali NectarLink jika ditutup ponsel</string>
+    <string name="elevated_watchdog_hint">Saat Elevated berjalan, mulai ulang NectarLink jika ponsel menutupnya di latar belakang. Keluar atau berhenti paksa tetap mematikannya.</string>
     <string name="elevated_waiting">Menunggu Wireless debugging. Aktifkan di Opsi pengembang.</string>
     <string name="elevated_starting">Memulai…</string>
     <string name="elevated_running">Aktif: mouse dan keyboard PC berfungsi layaknya layar sentuh dan keyboard asli.</string>
@@ -1557,6 +1568,8 @@
     <string name="clip_private">Teks yang Anda salin ditandai privat oleh aplikasinya, sehingga tidak dikirim.</string>
     <string name="clip_empty">Tidak ada teks atau gambar di clipboard.</string>
     <string name="clip_image_too_large">Gambar tersebut terlalu besar untuk dikirim.</string>
+    <string name="clip_auto_image_too_large_title">Gambar yang disalin tidak dikirim</string>
+    <string name="clip_auto_image_too_large">Gambar lebih dari %1$d MB tidak dikirim secara otomatis.</string>
     <string name="clip_image_unreadable">Gambar tersebut tidak dapat dibaca.</string>
     <string name="clip_image_unsupported">Perbarui NectarLink di %1$s untuk mengirim gambar ke sana.</string>
     <string name="clip_nothing_shared">Tidak ada teks untuk dikirim.</string>
@@ -1589,6 +1602,15 @@
     <string name="clip_action_call">Telepon</string>
     <string name="clip_action_track">Lacak</string>
     <string name="clip_action_email">Email</string>
+    <string name="clipboard_history_save">Simpan</string>
+    <string name="clipboard_history_saved">Tersimpan</string>
+    <string name="clipboard_saved_to_photos">Disimpan ke Foto</string>
+    <string name="clipboard_saved_to_downloads">Disimpan ke Unduhan</string>
+    <string name="clipboard_save_failed">Tidak dapat menyimpan ke ponsel</string>
+    <string name="clip_image_received_from">Gambar disalin dari %1$s</string>
+    <string name="clip_image_save_prompt">Ketuk Simpan untuk menyimpan salinan di Foto</string>
+    <string name="settings_clipboard_save_images">Simpan gambar yang disalin secara otomatis</string>
+    <string name="settings_clipboard_save_images_hint">Simpan salinan gambar yang disalin dari PC Anda ke Pictures/Nectarlink, sehingga dapat dibagikan di aplikasi mana pun.</string>
     <string name="background_title">Tetap terjangkau di latar belakang</string>
     <string name="background_text">Android menjeda NectarLink untuk menghemat baterai, sehingga PC Anda tidak dapat menjangkaunya. Izinkan berjalan di latar belakang.</string>
     <string name="background_on">Diizinkan tetap terhubung di latar belakang</string>
@@ -1603,7 +1625,7 @@
     <string name="battery_guide_oppo_realme">Di Oppo / Realme: buka Info aplikasi › Penggunaan baterai › aktifkan Izinkan aktivitas latar belakang dan Izinkan peluncuran otomatis.</string>
     <string name="battery_guide_vivo">Di Vivo / Funtouch / OriginOS: buka Info aplikasi › Baterai › pilih Tidak dibatasi (Penggunaan daya latar belakang tinggi) dan izinkan Mulai otomatis.</string>
     <string name="battery_guide_huawei">Di Huawei / Honor: buka Peluncuran aplikasi (Pengelola Ponsel) › matikan Kelola secara otomatis untuk NectarLink, lalu biarkan Peluncuran otomatis, Peluncuran sekunder, dan Jalankan di latar belakang tetap aktif.</string>
-    <string name="battery_guide_transsion">Di Infinix / Tecno / itel: tambahkan widget NectarLink ke layar utama agar tidak dibekukan di latar belakang. Buka juga Info aplikasi › Baterai dan pilih Tidak dibatasi, lalu aktifkan Mulai otomatis di Phone Master jika ponsel Anda memilikinya.</string>
+    <string name="battery_guide_transsion">Di Infinix / Tecno / itel: buka Info aplikasi › Baterai dan pilih Tidak dibatasi, lalu buka Setelan › Baterai › Power Consumption Ranking › NectarLink dan pilih No Restrictions di bawah Power Consumption Behavior Control. Aktifkan juga Mulai otomatis di Phone Master jika ponsel Anda memilikinya, atau tambahkan widget NectarLink ke layar utama.</string>
     <string name="battery_guide_pixel">Di Pixel: buka Info aplikasi › Penggunaan baterai aplikasi › ketuk Izinkan penggunaan latar belakang dan pilih Tidak dibatasi.</string>
     <string name="action_manage">Kelola</string>
     <string name="action_app_info">Info aplikasi</string>
@@ -1792,6 +1814,11 @@
     <string name="send_queue_offline_toast">%1$s sedang luring. Akan dikirim saat tersambung kembali.</string>
     <string name="send_queue_undo">Urungkan</string>
     <string name="send_queue_full">Antrean kirim penuh. Bersihkan atau tunggu item yang tertunda selesai.</string>
+    <string name="send_queue_full_title">Tidak dapat menambahkan ke antrean kirim</string>
+    <string name="send_queue_full_bytes">Dipilih %1$s, melebihi batas %2$s untuk file yang disalin di antrean kirim. Kirim dalam kelompok yang lebih kecil.</string>
+    <string name="send_queue_full_bytes_with_used">Dipilih %1$s, tetapi hanya %2$s file yang disalin yang dapat menunggu di antrean kirim (%3$s sudah menunggu). Tunggu item antrean selesai atau bersihkan, lalu coba lagi.</string>
+    <string name="send_queue_full_items">Antrean kirim sudah memiliki %1$d item yang menunggu (batas %2$d). Tunggu sampai selesai atau bersihkan sebelum mengirim lagi.</string>
+    <string name="send_queue_full_clipboard_image">Gambar papan klip ini berukuran %1$s, melebihi batas antrean luring %2$s.</string>
     <string name="send_queue_dropped_unpair">%1$d item antrean untuk %2$s dibuang (perangkat diputus pasangannya).</string>
 
     <!-- Home -->
@@ -2180,4 +2207,5 @@
     <string name="clipboard_startup_text">Saat NectarLink mulai atau Elevated tersambung lagi, kirim teks terakhir yang Anda salin ke PC tersanding yang berbagi papan klip? Teks yang ditandai sensitif tetap di ponsel ini.</string>
     <string name="mirror_request_title_both">Bagikan layar dan suara dengan %1$s?</string>
     <string name="mirror_request_text_both">PC menerima layar Anda dan suara yang diputar di ponsel ini, bukan mikrofon Anda. Ketuk Hentikan di notifikasi untuk mengakhiri berbagi.</string>
+    <string name="transfer_too_many_picked">Kamu bisa memilih hingga %1$d file sekaligus. Kirim dalam kelompok lebih kecil, atau kirim folder saja.</string>
 </resources>

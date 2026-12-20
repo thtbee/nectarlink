@@ -118,8 +118,9 @@ internal class RecentPhotos(
                 putLong(LAST_ID, newestId)
             }
         }
+        val report = found.filterNot { isIgnoredMediaId(it.id) }
         val now = System.currentTimeMillis()
-        found.mapNotNull { photo ->
+        report.mapNotNull { photo ->
             val taken = photo.taken ?: return@mapNotNull null
             if (isFreshScreenshot(photo.album, photo.name, taken, watchingSince, now)) photo to taken else null
         }.maxByOrNull { it.second }?.let { (photo, taken) ->
@@ -127,7 +128,7 @@ internal class RecentPhotos(
         }
         // A burst (a camera's burst mode, a downloaded album) isn't news
         // photo by photo: only the latest few.
-        for (photo in found.takeLast(MAX_PER_CHECK)) {
+        for (photo in report.takeLast(MAX_PER_CHECK)) {
             val thumb = encodeThumbnail(context, IMAGES_URI, photo.id, isVideo = false, PREVIEW_PX, MAX_PREVIEW_BYTES) ?: continue
             onPhoto(Photo(IMAGE_PREFIX + photo.id, photo.name, photo.size.coerceAtLeast(0L).toULong(), photo.taken?.div(1000) ?: photo.added, photo.album.contains("Screenshot", ignoreCase = true), thumb))
         }
@@ -156,6 +157,28 @@ internal class RecentPhotos(
         private const val PREVIEW_PX = 512
         private const val MAX_PREVIEW_BYTES = 96 * 1024
         private const val MAX_BATCH = 24
+        private const val MAX_IGNORED_MEDIA_IDS = 128
+        private val ignoredMediaIds = LinkedHashSet<Long>()
+
+        /**
+         * Remembers a MediaStore image ID saved by NectarLink itself (for example a
+         * received clipboard image) so [checkNow] does not echo it back to the PC as
+         * a new phone photo (#1361).
+         */
+        fun ignoreMediaId(id: Long) {
+            if (id <= 0L) return
+            synchronized(ignoredMediaIds) {
+                ignoredMediaIds.add(id)
+                while (ignoredMediaIds.size > MAX_IGNORED_MEDIA_IDS) {
+                    val oldest = ignoredMediaIds.iterator().next()
+                    ignoredMediaIds.remove(oldest)
+                }
+            }
+        }
+
+        internal fun isIgnoredMediaId(id: Long): Boolean = synchronized(ignoredMediaIds) { id in ignoredMediaIds }
+
+        internal fun clearIgnoredMediaIdsForTest() = synchronized(ignoredMediaIds) { ignoredMediaIds.clear() }
         private val IMAGES_URI: Uri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         private val VIDEOS_URI: Uri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
 

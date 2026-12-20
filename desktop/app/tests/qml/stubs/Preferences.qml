@@ -135,7 +135,6 @@ QtObject {
             // loads that as, with them at the top.
             { id: "call", sizes: ["m"], wide: true, hideable: false, autoHide: false, items: [] },
             { id: "webcam", sizes: ["s", "m"], wide: true, hideable: false, autoHide: false, items: [] },
-            { id: "sendQueue", sizes: ["s", "m"], wide: true, hideable: false, autoHide: false, items: [] },
             { id: "transfers", sizes: ["s", "m"], wide: true, hideable: false, autoHide: false, items: [] }
         ],
         default: {
@@ -359,9 +358,75 @@ QtObject {
         railDevices = JSON.stringify(list)
     }
 
+    // Order of the movable pages in the sidebar (#1062).
+    readonly property var defaultRailPages: ["notifications", "messages", "calls", "photos", "apps", "deck", "guide"]
+    property string railPages: JSON.stringify(defaultRailPages)
+    readonly property bool railPagesCustom: railPages !== JSON.stringify(defaultRailPages)
+    function normalizeRailPages(list) {
+        const kept = []
+        if (Array.isArray(list)) {
+            for (const raw of list) {
+                const key = String(raw || "").trim().toLowerCase()
+                if (defaultRailPages.indexOf(key) >= 0 && kept.indexOf(key) < 0)
+                    kept.push(key)
+            }
+        }
+        for (const def of defaultRailPages) {
+            if (kept.indexOf(def) < 0)
+                kept.push(def)
+        }
+        return kept
+    }
+    function railPageList() {
+        try { return normalizeRailPages(JSON.parse(railPages)) } catch (e) { return defaultRailPages.slice() }
+    }
+    function moveRailPage(page, to) {
+        const list = railPageList()
+        const from = list.indexOf(page)
+        if (from < 0)
+            return
+        list.splice(from, 1)
+        list.splice(Math.max(0, Math.min(to, list.length)), 0, page)
+        railPages = JSON.stringify(normalizeRailPages(list))
+    }
+    function resetRailPages() {
+        railPages = JSON.stringify(defaultRailPages)
+    }
+
     // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
     function addAutomationRule(json) {}
-    function addFolderSyncRule(phoneFolder, pcFolder, direction) {}
+    function parseIgnoreLines(raw) {
+        return String(raw || "").split(/\r?\n/).map((l) => l.replace(/\r$/, "")).filter((l) => l.trim().length > 0)
+    }
+    function validateIgnorePatterns(patterns) {
+        const lines = String(patterns || "").split(/\r?\n/)
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i].trim()
+            if (line.length === 0 || line.startsWith("#"))
+                continue
+            // Simple stand-in for glob syntax validation (unclosed bracket).
+            if (line.indexOf("[") >= 0 && line.indexOf("]") < line.indexOf("["))
+                return "Invalid ignore pattern on line " + (i + 1) + "."
+        }
+        return ""
+    }
+    function addFolderSyncRule(deviceId, phoneFolder, pcFolder, mode, removeDeleted, ignorePatterns, includeDotfiles) {
+        let list = []
+        try { list = JSON.parse(folderSyncRulesJson || "[]") } catch (e) {}
+        const id = "sync-" + (list.length + 1)
+        const rule = {
+            id: id,
+            phoneId: String(deviceId || ""),
+            phoneFolder: String(phoneFolder || ""),
+            pcFolder: String(pcFolder || ""),
+            mode: String(mode || "one_way_phone_to_pc"),
+            enabled: true,
+            removeDeleted: Boolean(removeDeleted),
+            ignorePatterns: parseIgnoreLines(ignorePatterns),
+            includeDotfiles: Boolean(includeDotfiles)
+        }
+        folderSyncRulesJson = JSON.stringify(list.concat([rule]))
+    }
     property bool agentAccessEnabled: false
     property bool agentReadOnly: false
     property bool autoClipboard: false
@@ -381,6 +446,7 @@ QtObject {
     property bool clipboardAutoCopyReceivedFiles: false
     property bool clipboardHistory: false
     property bool clipboardMoveToTop: true
+    property string offlineClipboardRetry: "1d"
     property string continuityPhotoHotkey: ""
     property string continuityScanHotkey: ""
     property bool dailyCount: false
@@ -418,6 +484,21 @@ QtObject {
     property string phoneBeside: ""
     property string phoneBesideSide: ""
     property bool hideCursorOnPhone: true
+    property string besideOptions: "{}"
+    property int besidePreviewCalls: 0
+    signal besideZonePreviewRequested()
+    function saveBesideOption(deviceId, optionsJson) {
+        let all = {}
+        try { all = JSON.parse(besideOptions || "{}") } catch (e) {}
+        let parsed = {}
+        try { parsed = JSON.parse(optionsJson || "{}") } catch (e) {}
+        all[deviceId] = parsed
+        besideOptions = JSON.stringify(all)
+    }
+    function previewBesideZone() {
+        besidePreviewCalls += 1
+        besideZonePreviewRequested()
+    }
     property int phoneSoundBufferMs: 100
     function previewRingSound() {}
     property string receivedFolder: ""
@@ -451,7 +532,7 @@ QtObject {
     function setNickname(deviceId, nickname) {}
     property bool sharePcStorage: false
     property string shelfHotkey: ""
-    property string shelfControls: '{"closeOnCopy":false,"autoCloseSeconds":0,"showClipDevice":true,"edgeEnabled":false,"edgeLeft":false,"edgeOffset":50,"edgeHeight":25,"edgeThickness":4,"edgeIndicator":"off"}'
+    property string shelfControls: '{"closeOnCopy":false,"pasteOnDoubleClick":true,"autoCloseSeconds":0,"showClipDevice":true,"pinnedCollapsed":false,"edgeEnabled":false,"edgeLeft":false,"edgeOffset":50,"edgeHeight":25,"edgeThickness":4,"edgeIndicator":"off"}'
     property string shelfGeometry: "null"
     function saveShelfControls(controls) { shelfControls = controls }
     function saveShelfGeometry(x, y, width, height) {
@@ -460,7 +541,7 @@ QtObject {
     property bool startWithWindows: false
     function stopRingSoundPreview() {}
     property bool suggestClipboardActions: false
-    function suggestedSyncFolder(phoneFolder) { return "" }
+    function suggestedSyncFolder(phoneFolder) { return phoneFolder ? "C:/Sync/" + String(phoneFolder).split("/").pop() : "" }
     property bool syncDnd: false
     function syncFoldersNow() {}
     property bool syncPasswords: false
@@ -525,7 +606,22 @@ QtObject {
     function undoResetAllHomeLayouts() { return false }
     property string updateChannel: "stable"
     property bool updateChannelShared: false
-    function updateFolderSyncRule(ruleId, phoneFolder, pcFolder, direction) {}
+    function updateFolderSyncRule(ruleId, phoneFolder, pcFolder, mode, removeDeleted, ignorePatterns, includeDotfiles) {
+        let list = []
+        try { list = JSON.parse(folderSyncRulesJson || "[]") } catch (e) {}
+        folderSyncRulesJson = JSON.stringify(list.map((r) => {
+            if (r.id !== ruleId)
+                return r
+            return Object.assign({}, r, {
+                phoneFolder: String(phoneFolder || r.phoneFolder),
+                pcFolder: String(pcFolder || r.pcFolder),
+                mode: String(mode || r.mode),
+                removeDeleted: Boolean(removeDeleted),
+                ignorePatterns: parseIgnoreLines(ignorePatterns),
+                includeDotfiles: Boolean(includeDotfiles)
+            })
+        }))
+    }
     property bool usbDebugging: false
     function usbDebuggingAtStart() { return false }
     property bool walkthroughCompleted: true

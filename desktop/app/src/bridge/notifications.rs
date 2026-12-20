@@ -54,11 +54,13 @@ pub mod qobject {
         #[qproperty(QString, apps, READ, NOTIFY)]
         /// Non-empty when a recent dismissal can be undone in the feed.
         #[qproperty(QString, undo_label, cxx_name = "undoLabel", READ, NOTIFY)]
-        /// The newest notification's app name, title and app icon (a file
-        /// URL or ""), for the Island (#325).
+        /// The newest notification's app name, title, app icon (a file
+        /// URL or ""), device ID and key, for the Island (#325).
         #[qproperty(QString, latest_app, cxx_name = "latestApp")]
         #[qproperty(QString, latest_title, cxx_name = "latestTitle")]
         #[qproperty(QString, latest_icon, cxx_name = "latestIcon")]
+        #[qproperty(QString, latest_device, cxx_name = "latestDevice")]
+        #[qproperty(QString, latest_key, cxx_name = "latestKey")]
         /// What the Notifications page searches for. While it's set, the rows
         /// are only the notifications that match, each on its own, so a match
         /// inside a collapsed group shows too. Counts ignore it.
@@ -246,6 +248,8 @@ pub struct NotificationModelRust {
     latest_app: QString,
     latest_title: QString,
     latest_icon: QString,
+    latest_device: QString,
+    latest_key: QString,
     preview_device: QString,
     preview_limit: i32,
     device_filter: QString,
@@ -481,19 +485,7 @@ fn build_rows(s: &AppState, search: &str, device: Option<DeviceId>, limit: usize
         let group_count = members.len() as i32;
         let group_expanded = group_count > 1 && s.is_app_expanded(group_key.1);
         let group_summary = if group_count > 1 {
-            members[1..]
-                .iter()
-                .filter_map(|v| {
-                    v.notification
-                        .title
-                        .as_deref()
-                        .filter(|t| !t.trim().is_empty())
-                        .or_else(|| v.notification.text.as_deref().filter(|t| !t.trim().is_empty()))
-                })
-                .map(str::trim)
-                .take(2)
-                .collect::<Vec<_>>()
-                .join(" · ")
+            members[1..].iter().filter_map(|v| summary_line(v)).take(2).collect::<Vec<_>>().join(" · ")
         } else {
             String::new()
         };
@@ -501,6 +493,111 @@ fn build_rows(s: &AppState, search: &str, device: Option<DeviceId>, limit: usize
         if group_expanded {
             for (idx, &member) in members.iter().enumerate().skip(1).take(limit - rows.len()) {
                 rows.push(make_row(s, member, group_count, idx as i32, true, String::new()));
+            }
+        }
+    }
+    rows
+}
+
+/// What an older notification adds to its group's summary: its title, or
+/// its text when the title is blank, trimmed.
+fn summary_line(view: &NotificationView) -> Option<&str> {
+    let n = &view.notification;
+    n.title
+        .as_deref()
+        .filter(|t| !t.trim().is_empty())
+        .or_else(|| n.text.as_deref().filter(|t| !t.trim().is_empty()))
+        .map(str::trim)
+}
+
+/// Home's preview: the first `limit` rows of `device`'s feed, the same rows
+/// [`build_rows`] makes without a search. `build_rows` groups every
+/// notification first, a map entry and a list per app, for the few rows
+/// the card shows; here the apps that reach the preview are found first and
+/// one more pass over the feed counts and summarizes only those.
+fn preview_rows(s: &AppState, device: DeviceId, limit: usize) -> Vec<Row> {
+    enum Entry<'a> {
+        Live(&'a NotificationView),
+        Group(usize),
+    }
+    struct Group<'a> {
+        app: &'a str,
+        lead: &'a NotificationView,
+        expandable: bool,
+        count: usize,
+        /// The members after the lead the preview can show, when expanded.
+        more: Vec<&'a NotificationView>,
+        summary: [&'a str; 2],
+        summary_len: usize,
+    }
+    let most = limit.min(s.notifications.len());
+    let mut entries: Vec<Entry> = Vec::with_capacity(most);
+    let mut groups: Vec<Group> = Vec::new();
+    // Each entry makes at least one row, so `limit` of them are enough.
+    for view in visible(s).filter(|v| v.device == device) {
+        if entries.len() >= limit {
+            break;
+        }
+        if view.notification.live.is_some() {
+            entries.push(Entry::Live(view));
+            continue;
+        }
+        let app = view.notification.app.as_str();
+        if groups.iter().any(|g| g.app == app) {
+            continue;
+        }
+        entries.push(Entry::Group(groups.len()));
+        groups.push(Group {
+            app,
+            lead: view,
+            expandable: s.is_app_expanded(app),
+            count: 0,
+            more: Vec::new(),
+            summary: [""; 2],
+            summary_len: 0,
+        });
+    }
+    if !groups.is_empty() {
+        // A group's app isn't hidden (it came from the visible feed), so
+        // its members need no rule lookup; the first one met is its lead.
+        for view in s.notifications.iter().filter(|v| v.device == device && v.notification.live.is_none()) {
+            let Some(g) = groups.iter_mut().find(|g| g.app == view.notification.app) else {
+                continue;
+            };
+            g.count += 1;
+            if g.count == 1 {
+                continue;
+            }
+            if g.expandable && g.more.len() + 1 < limit {
+                g.more.push(view);
+            }
+            if g.summary_len < 2
+                && let Some(line) = summary_line(view)
+            {
+                g.summary[g.summary_len] = line;
+                g.summary_len += 1;
+            }
+        }
+    }
+    let mut rows = Vec::with_capacity(most);
+    for entry in entries {
+        if rows.len() >= limit {
+            break;
+        }
+        match entry {
+            Entry::Live(view) => rows.push(make_row(s, view, 1, 0, false, String::new())),
+            Entry::Group(i) => {
+                let g = &groups[i];
+                let group_count = g.count as i32;
+                let group_expanded = group_count > 1 && g.expandable;
+                let group_summary =
+                    if group_count > 1 { g.summary[..g.summary_len].join(" · ") } else { String::new() };
+                rows.push(make_row(s, g.lead, group_count, 0, group_expanded, group_summary));
+                if group_expanded {
+                    for (idx, &member) in g.more.iter().enumerate().take(limit - rows.len()) {
+                        rows.push(make_row(s, member, group_count, idx as i32 + 1, true, String::new()));
+                    }
+                }
             }
         }
     }
@@ -529,7 +626,7 @@ fn alertable_count(s: &AppState) -> i32 {
 
 /// The notification Nectar Island should show: the most recent alertable
 /// post if it is still in the feed, otherwise the newest alertable one.
-fn latest(s: &AppState) -> (String, String, String) {
+fn latest(s: &AppState) -> (String, String, String, String, String) {
     let chosen = s
         .last_alert_notification
         .as_ref()
@@ -542,7 +639,7 @@ fn latest(s: &AppState) -> (String, String, String) {
             let n = &view.notification;
             let app = if n.app_name.trim().is_empty() { n.app.clone() } else { n.app_name.clone() };
             let icon = s.app_icons.get(&n.app).map(|p| icons::file_url(p)).unwrap_or_default();
-            (app, n.title.clone().unwrap_or_default(), icon)
+            (app, n.title.clone().unwrap_or_default(), icon, view.device.to_string(), n.key.clone())
         })
         .unwrap_or_default()
 }
@@ -614,31 +711,41 @@ impl qobject::NotificationModel {
         let preview = String::from(&self.preview_device);
         if !preview.is_empty() {
             let limit = self.preview_limit.max(0) as usize;
-            let rows = preview.parse::<DeviceId>().ok().filter(|_| limit > 0).map_or_else(Vec::new, |id| {
-                core_host::host().hub.read(|s| build_rows(s, "", Some(id), limit))
-            });
+            let rows = preview
+                .parse::<DeviceId>()
+                .ok()
+                .filter(|_| limit > 0)
+                .map_or_else(Vec::new, |id| core_host::host().hub.read(|s| preview_rows(s, id, limit)));
             self.update_rows(rows);
             return;
         }
         let search = String::from(&self.search);
         let device = String::from(&self.device_filter);
-        let (new, apps, history, undo_label, (app, title, icon), counts, alert_count, alert_revision) =
-            core_host::host().hub.read(|s| {
-                (
-                    match device.parse::<DeviceId>() {
-                        Ok(id) => build_rows(s, &search, Some(id), usize::MAX),
-                        Err(_) if device.is_empty() => build_rows(s, &search, None, usize::MAX),
-                        Err(_) => Vec::new(),
-                    },
-                    apps_json(s),
-                    s.history_enabled,
-                    s.last_dismissed_label.clone(),
-                    latest(s),
-                    device_counts(s),
-                    alertable_count(s),
-                    s.notification_alert_revision as i32,
-                )
-            });
+        let (
+            new,
+            apps,
+            history,
+            undo_label,
+            (app, title, icon, latest_dev, latest_k),
+            counts,
+            alert_count,
+            alert_revision,
+        ) = core_host::host().hub.read(|s| {
+            (
+                match device.parse::<DeviceId>() {
+                    Ok(id) => build_rows(s, &search, Some(id), usize::MAX),
+                    Err(_) if device.is_empty() => build_rows(s, &search, None, usize::MAX),
+                    Err(_) => Vec::new(),
+                },
+                apps_json(s),
+                s.history_enabled,
+                s.last_dismissed_label.clone(),
+                latest(s),
+                device_counts(s),
+                alertable_count(s),
+                s.notification_alert_revision as i32,
+            )
+        });
         if String::from(&self.apps) != apps {
             self.as_mut().set_apps(QString::from(&apps));
         }
@@ -651,6 +758,8 @@ impl qobject::NotificationModel {
         self.as_mut().set_latest_app(QString::from(&app));
         self.as_mut().set_latest_title(QString::from(&title));
         self.as_mut().set_latest_icon(QString::from(&icon));
+        self.as_mut().set_latest_device(QString::from(&latest_dev));
+        self.as_mut().set_latest_key(QString::from(&latest_k));
         let count: i32 = counts.values().sum();
         let redistributed = count == self.count && counts != self.device_counts;
         self.as_mut().rust_mut().device_counts = counts;
@@ -1185,7 +1294,7 @@ mod tests {
         s.apply(&NodeEvent::NotificationPosted { device: phone_a, notification: live });
         assert_eq!(device_counts(&s).get(&phone_a.to_string()), Some(&1));
         assert_eq!(alertable_count(&s), 0);
-        assert_eq!(latest(&s), (String::new(), String::new(), String::new()));
+        assert_eq!(latest(&s), (String::new(), String::new(), String::new(), String::new(), String::new()));
 
         // Quiet app stays in device_counts for the feed, but does not hijack Island alerts.
         s.set_app_rule("com.quiet", AppRule::Quiet);
@@ -1195,7 +1304,7 @@ mod tests {
         });
         assert_eq!(device_counts(&s).get(&phone_a.to_string()), Some(&2));
         assert_eq!(alertable_count(&s), 0);
-        assert_eq!(latest(&s), (String::new(), String::new(), String::new()));
+        assert_eq!(latest(&s), (String::new(), String::new(), String::new(), String::new(), String::new()));
 
         // Phone A posts a regular notification, then Phone B posts one with an earlier clock:
         // latest() prefers the notification that just alerted.
@@ -1204,24 +1313,235 @@ mod tests {
             notification: make("a1", "com.whatsapp", "WhatsApp", "Alice", 200),
         });
         assert_eq!(alertable_count(&s), 1);
-        assert_eq!(latest(&s), ("WhatsApp".into(), "Alice".into(), String::new()));
+        assert_eq!(
+            latest(&s),
+            ("WhatsApp".into(), "Alice".into(), String::new(), phone_a.to_string(), "a1".into())
+        );
 
         s.apply(&NodeEvent::NotificationPosted {
             device: phone_b,
             notification: make("b1", "com.signal", "Signal", "Bob", 150),
         });
         assert_eq!(alertable_count(&s), 2);
-        assert_eq!(latest(&s), ("Signal".into(), "Bob".into(), String::new()));
+        assert_eq!(
+            latest(&s),
+            ("Signal".into(), "Bob".into(), String::new(), phone_b.to_string(), "b1".into())
+        );
 
         // Removing Phone B's notification falls back to Phone A's regular notification;
         // removing Phone A's drops alertable_count to 0 even though Live + Quiet remain.
         s.apply(&NodeEvent::NotificationRemoved { device: phone_b, key: "b1".into() });
         assert_eq!(alertable_count(&s), 1);
-        assert_eq!(latest(&s), ("WhatsApp".into(), "Alice".into(), String::new()));
+        assert_eq!(
+            latest(&s),
+            ("WhatsApp".into(), "Alice".into(), String::new(), phone_a.to_string(), "a1".into())
+        );
 
         s.apply(&NodeEvent::NotificationRemoved { device: phone_a, key: "a1".into() });
         assert_eq!(device_counts(&s).get(&phone_a.to_string()), Some(&2));
         assert_eq!(alertable_count(&s), 0);
-        assert_eq!(latest(&s), (String::new(), String::new(), String::new()));
+        assert_eq!(latest(&s), (String::new(), String::new(), String::new(), String::new(), String::new()));
+    }
+
+    // Home's preview path gives exactly the rows the full feed builder gives
+    // for the same device and limit: random feeds of Live Updates, hidden
+    // and expanded apps, blank titles and texts, two phones, limits 0 to 8.
+    #[test]
+    fn preview_rows_match_build_rows_on_random_feeds() {
+        let phones = [DeviceId([1; 32]), DeviceId([2; 32])];
+        let mut seed = 0x9e37_79b9_7f4a_7c15_u64;
+        let mut next = |n: usize| {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+            ((seed >> 33) as usize) % n
+        };
+        let blank = ["", "  ", "\n"];
+        for case in 0..400 {
+            let mut s = AppState::default();
+            let count = next(40);
+            for n in 0..count {
+                let mut notification = tape_notification(n, 5);
+                notification.app = format!("com.app{}", next(5));
+                if next(4) == 0 {
+                    notification.title = Some(blank[next(3)].into());
+                }
+                if next(4) == 0 {
+                    notification.text = if next(2) == 0 { None } else { Some(format!("  text {n}  ")) };
+                }
+                notification.live = if next(8) == 0 { tape_notification(49, 1).live } else { None };
+                s.notifications.push(NotificationView { device: phones[next(2)], notification });
+            }
+            for app in 0..5 {
+                let app = format!("com.app{app}");
+                match next(5) {
+                    0 => {
+                        s.set_app_rule(&app, AppRule::Hidden);
+                    }
+                    1 | 2 => {
+                        s.set_app_expanded(&app, true);
+                    }
+                    _ => {}
+                }
+            }
+            for phone in phones {
+                for limit in 0..=8 {
+                    assert_eq!(
+                        preview_rows(&s, phone, limit),
+                        build_rows(&s, "", Some(phone), limit),
+                        "case {case}, limit {limit}"
+                    );
+                }
+            }
+        }
+    }
+
+    /// A notification for the preview tapes: `n` picks its app (one of
+    /// `apps`), and every 50th is a Live Update.
+    fn tape_notification(n: usize, apps: usize) -> Notification {
+        Notification {
+            key: format!("k{n}"),
+            app: format!("com.app{}", n % apps.max(1)),
+            app_name: format!("App {}", n % apps.max(1)),
+            title: (!n.is_multiple_of(7)).then(|| format!("Title {n}")),
+            text: Some(format!("Some notification text, number {n}")),
+            sub: None,
+            when: 1_760_000_000_000 - n as i64,
+            actions: Vec::new(),
+            silent: false,
+            ongoing: n.is_multiple_of(11),
+            sounded: false,
+            icon: None,
+            image: None,
+            live: if n % 50 == 49 {
+                Some(nectarlink_core::NotificationLive {
+                    v: 1,
+                    progress: Some(40),
+                    max: Some(100),
+                    indeterminate: false,
+                    chip: None,
+                    segments: Vec::new(),
+                    points: Vec::new(),
+                    chronometer: false,
+                    countdown: false,
+                })
+            } else {
+                None
+            },
+            conversation: None,
+        }
+    }
+
+    /// A feed of `count` notifications, newest first, in `apps` apps, a
+    /// quarter of them from a second phone, one app hidden and one expanded.
+    fn preview_tape(count: usize, apps: usize) -> (AppState, DeviceId) {
+        let (phone, other) = (DeviceId([1; 32]), DeviceId([2; 32]));
+        let mut s = AppState {
+            notifications: (0..count)
+                .map(|n| NotificationView {
+                    device: if n % 4 == 3 { other } else { phone },
+                    notification: tape_notification(n, apps),
+                })
+                .collect(),
+            ..AppState::default()
+        };
+        s.set_app_rule("com.app3", AppRule::Hidden);
+        s.set_app_expanded("com.app1", true);
+        (s, phone)
+    }
+
+    /// H5 measurement for P-NOTIF: what Home's notification preview
+    /// (NotificationModel with previewDevice and previewLimit) costs per
+    /// refresh, over feeds of 100, 1,000 and 10,000 notifications in 12
+    /// apps, for previews of 3 and 6 rows. Every change to the feed runs it.
+    ///
+    /// cargo test -p nectarlink-desktop --release notification_preview_cost -- --ignored --nocapture
+    ///
+    /// NECTARLINK_BENCH_RUNS sets the runs per case (default 200).
+    #[test]
+    #[ignore = "a measurement: run it with --ignored --nocapture"]
+    fn notification_preview_cost() {
+        let runs: usize =
+            std::env::var("NECTARLINK_BENCH_RUNS").ok().and_then(|v| v.parse().ok()).unwrap_or(200).max(1);
+        for count in [100, 1_000, 10_000] {
+            let (s, phone) = preview_tape(count, 12);
+            for limit in [3, 6] {
+                let mut us: Vec<u128> = (0..runs)
+                    .map(|_| {
+                        let start = std::time::Instant::now();
+                        let rows = preview_rows(&s, phone, limit);
+                        let took = start.elapsed().as_micros();
+                        assert!(rows.len() <= limit);
+                        took
+                    })
+                    .collect();
+                us.sort_unstable();
+                println!(
+                    "[PERF] notification preview: {count} notifications, limit {limit}: median {} us, range {}-{} us",
+                    us[runs / 2],
+                    us[0],
+                    us[runs - 1]
+                );
+            }
+        }
+    }
+
+    /// H5 measurement for NotificationList.apps: what NotificationList's
+    /// refresh spends on it. The refresh runs on every notifications,
+    /// devices, apps and history change (each notification that arrives),
+    /// and apps_json builds every app's entry again, sorted by name, then
+    /// converts the shown QString back to a String to compare; Settings
+    /// parses it only when it differs. The tape is notifications arriving,
+    /// every 25th from an app not seen before.
+    ///
+    /// cargo test -p nectarlink-desktop --release notification_apps_update_cost -- --ignored --nocapture
+    ///
+    /// NECTARLINK_BENCH_UPDATES (default 500) and NECTARLINK_BENCH_APPS (80).
+    #[test]
+    #[ignore = "a measurement: run it with --ignored --nocapture"]
+    fn notification_apps_update_cost() {
+        use crate::bridge::bench::{env_or, spread, timed};
+
+        let updates = env_or("NECTARLINK_BENCH_UPDATES", 500).max(25);
+        let count = env_or("NECTARLINK_BENCH_APPS", 80).max(1);
+        let (mut s, _) = preview_tape(0, 1);
+        let add_app = |s: &mut AppState, n: usize| {
+            let app = format!("com.example.app{n}");
+            if n.is_multiple_of(2) {
+                let icon = format!("C:\\Users\\someone\\AppData\\Local\\NectarLink\\icons\\{app}.png");
+                s.app_icons.insert(app.clone(), std::path::PathBuf::from(icon));
+            }
+            s.app_names.insert(app, format!("Example app {n}"));
+        };
+        for n in 0..count {
+            add_app(&mut s, n);
+        }
+
+        let (mut refresh_ns, mut sent, mut bytes) = (Vec::with_capacity(updates), 0usize, 0usize);
+        let mut shown = QString::from(&apps_json(&s));
+        for update in 0..updates {
+            if update % 25 == 24 {
+                add_app(&mut s, count + update);
+            }
+            // NotificationList::refresh's apps: the JSON, and the compare
+            // against the shown QString.
+            let ((json, changed), ns) = timed(|| {
+                let json = apps_json(&s);
+                let changed = String::from(&shown) != json;
+                if changed {
+                    shown = QString::from(&json);
+                }
+                (json, changed)
+            });
+            refresh_ns.push(ns);
+            if changed {
+                sent += 1;
+                bytes += json.len();
+            }
+        }
+        println!("[PERF] notification apps: {updates} refreshes, {count} apps and one more every 25");
+        println!(
+            "[PERF] old  apps: {}; {sent} of {updates} refreshes changed it, {} bytes per change",
+            spread(&mut refresh_ns),
+            bytes / sent.max(1)
+        );
     }
 }

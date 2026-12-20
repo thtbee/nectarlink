@@ -35,7 +35,7 @@ windows of their own (§6).
 | `mirror.windows` | PC | Lists shareable app windows and streams the one a phone picks (`window`) |
 | `mirror.camera` | PC | Streams its webcam to a phone that asks (`camera`; Linux), offered while it has a webcam, before any phone may view it |
 | `mirror.capture.sound` | PC | Sends its sound with its screen to a phone that asks (`audio`) |
-| `mirror.pointer` | phone or PC | Takes a PC's mouse over the edge of its screen (§4.1): a phone with Elevated, a PC on Windows or Linux |
+| `mirror.pointer` | phone or PC | Takes a PC's mouse over the edge of its screen (§4.1): a phone with Elevated, a PC on Windows, Linux or macOS |
 | `mirror.pen` | PC | Takes the stylus of a phone viewing its screen as its pen tablet (§4.2): Windows, and Linux with uinput |
 
 Both devices must allow it: the `mirroring` device toggle, on by default,
@@ -298,7 +298,7 @@ phone with the PC keyboard without mirroring its screen.
 
 A PC moves its mouse onto a device beside it (#107, D432): a phone that
 offers `mirror.pointer` (with Elevated, which adds a pointer of its own), or
-another PC that offers it (Windows and Linux).
+another PC that offers it (Windows, Linux and macOS).
 
 ```
 t = "pointer.enter"  id = n  b = { edge: "left" | "right", y: float32 }   ; y: 0..=1 down that edge

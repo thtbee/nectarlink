@@ -1,62 +1,533 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! macOS activity detection and synthetic input stubs.
+//! macOS activity detection and synthetic mouse/keyboard input via CoreGraphics
+//! (`docs/protocol/mirror.md` §4.1, `docs/protocol/remote.md`).
+//!
+//! Pure tables and state machines live in [`crate::mac_input`] so they compile
+//! and are tested on every OS. Every injecting entry point is a no-op (logged
+//! once at debug) when Accessibility permission is not already granted, and
+//! never triggers a system permission prompt.
 
-use nectarlink_core::{ButtonAction, KeyMod, MouseButton, SlideAction, TouchAction};
+use std::{
+    ffi::{c_ulong, c_void},
+    sync::{
+        Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Instant,
+};
 
-pub fn move_relative(_dx: f32, _dy: f32) {}
-/// Not on the Mac yet: it takes no input from another device (D432).
-pub fn main_screen_size() -> Option<(i32, i32)> {
-    None
+use nectarlink_core::{ButtonAction, KeyMod, MouseButton, PowerAction, SlideAction, TouchAction};
+
+use crate::mac_input::{
+    CLICK_GAP, EVENT_SOURCE_COMBINED_SESSION, EVENT_SOURCE_HID_SYSTEM, FIELD_MOUSE_CLICK_STATE,
+    FIELD_MOUSE_DELTA_X, FIELD_MOUSE_DELTA_Y, FLAG_COMMAND, HID_EVENT_TAP, InputState, KeyAction, Rect,
+    SCROLL_UNIT_LINE, TextSegment, VK_ANSI_V, VK_RETURN, active_within_ms, button_event_type,
+    clamp_to_displays, display_size_points, motion_event_type, normalized_on_rect, resolve_key, slide_key,
+    split_text_chunks,
+};
+
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+struct CGPoint {
+    x: f64,
+    y: f64,
 }
-pub fn move_to_main(_x: f32, _y: f32) {}
-#[allow(dead_code)]
-pub fn move_absolute(_x: f32, _y: f32) {}
-#[allow(dead_code)]
-pub fn mirror_touch(_action: TouchAction, _x: f32, _y: f32) {}
-pub fn mouse_button(_button: MouseButton, _action: ButtonAction) {}
-pub fn release_held_buttons() {}
-pub fn scroll(_dx: f32, _dy: f32) {}
-pub fn type_text(_text: &str) {}
-pub fn press_key(_key: &str, _mods: &[KeyMod]) {}
-pub fn slide(_action: SlideAction) {}
-/// Not offered on macOS (`input.gestures`), so never called.
-pub fn gesture(_gesture: nectarlink_core::TouchGesture) {}
-pub fn close_switcher() {}
-// This read-only CoreGraphics function accepts value arguments and has no
-// pointer or thread preconditions. It does not request Accessibility access.
+
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+struct CGSize {
+    width: f64,
+    height: f64,
+}
+
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+struct CGRect {
+    origin: CGPoint,
+    size: CGSize,
+}
+
+const _: () = {
+    assert!(std::mem::size_of::<CGPoint>() == 16);
+    assert!(std::mem::size_of::<CGSize>() == 16);
+    assert!(std::mem::size_of::<CGRect>() == 32);
+};
+
+fn to_rect(r: CGRect) -> Rect {
+    Rect { x: r.origin.x, y: r.origin.y, width: r.size.width, height: r.size.height }
+}
+
 #[allow(unsafe_code)]
 #[link(name = "CoreGraphics", kind = "framework")]
 unsafe extern "C" {
+    // This read-only CoreGraphics function accepts value arguments and has no
+    // pointer or thread preconditions. It does not request Accessibility access.
     safe fn CGEventSourceSecondsSinceLastEventType(state_id: i32, event_type: u32) -> f64;
+    fn CGMainDisplayID() -> u32;
+    fn CGDisplayBounds(display: u32) -> CGRect;
+    fn CGGetActiveDisplayList(max_displays: u32, active_displays: *mut u32, display_count: *mut u32) -> i32;
+    fn CGEventSourceCreate(state_id: i32) -> *mut c_void;
+    fn CGEventSourceSetLocalEventsSuppressionInterval(source: *const c_void, seconds: f64);
+    fn CGEventCreate(source: *const c_void) -> *mut c_void;
+    fn CGEventGetLocation(event: *const c_void) -> CGPoint;
+    fn CGEventCreateMouseEvent(
+        source: *const c_void,
+        mouse_type: u32,
+        mouse_cursor_position: CGPoint,
+        mouse_button: u32,
+    ) -> *mut c_void;
+    fn CGEventCreateScrollWheelEvent2(
+        source: *const c_void,
+        units: u32,
+        wheel_count: u32,
+        wheel1: i32,
+        wheel2: i32,
+        wheel3: i32,
+    ) -> *mut c_void;
+    fn CGEventCreateKeyboardEvent(source: *const c_void, virtual_key: u16, key_down: bool) -> *mut c_void;
+    fn CGEventKeyboardSetUnicodeString(
+        event: *mut c_void,
+        string_length: c_ulong,
+        unicode_string: *const u16,
+    );
+    fn CGEventSetFlags(event: *mut c_void, flags: u64);
+    fn CGEventSetIntegerValueField(event: *mut c_void, field: u32, value: i64);
+    fn CGEventPost(tap: u32, event: *mut c_void);
+}
+
+#[allow(unsafe_code)]
+#[link(name = "ApplicationServices", kind = "framework")]
+unsafe extern "C" {
+    /// Read-only Accessibility trust check; never opens a permission prompt.
+    fn AXIsProcessTrusted() -> u8;
+}
+
+#[allow(unsafe_code)]
+#[link(name = "CoreFoundation", kind = "framework")]
+unsafe extern "C" {
+    fn CFRelease(value: *const c_void);
+}
+
+struct EventSource(*mut c_void);
+
+// SAFETY: Access to the underlying `CGEventSourceRef` is serialized by `EVENT_SOURCE`.
+#[allow(unsafe_code)]
+unsafe impl Send for EventSource {}
+
+static EVENT_SOURCE: Mutex<Option<EventSource>> = Mutex::new(None);
+static STATE: Mutex<InputState> = Mutex::new(InputState::new());
+static LOGGED_NO_ACCESSIBILITY: AtomicBool = AtomicBool::new(false);
+
+/// Runs `f` with a shared `CGEventSourceRef` configured with zero local-event
+/// suppression interval (or null if CoreGraphics fails to allocate one).
+#[allow(unsafe_code)]
+fn with_event_source<R>(f: impl FnOnce(*const c_void) -> R) -> R {
+    let mut guard = EVENT_SOURCE.lock().unwrap_or_else(|e| e.into_inner());
+    if guard.is_none() {
+        // SAFETY: allocates a HID-system CGEventSource and disables the default
+        // 0.25 s local-event suppression interval so back-to-back moves and
+        // local hardware input aren't suppressed.
+        let src = unsafe { CGEventSourceCreate(EVENT_SOURCE_HID_SYSTEM) };
+        if !src.is_null() {
+            // SAFETY: `src` is a live non-null CGEventSourceRef.
+            unsafe { CGEventSourceSetLocalEventsSuppressionInterval(src.cast_const(), 0.0) };
+            *guard = Some(EventSource(src));
+        }
+    }
+    let ptr = guard.as_ref().map_or(std::ptr::null(), |s| s.0.cast_const());
+    f(ptr)
+}
+
+/// Whether macOS Accessibility permission is already granted (without
+/// triggering an OS permission dialog).
+#[allow(unsafe_code)]
+pub fn accessibility_granted() -> bool {
+    // SAFETY: read-only system query with no preconditions.
+    unsafe { AXIsProcessTrusted() != 0 }
+}
+
+/// Checks Accessibility permission before injecting input, logging once at debug
+/// when permission has not been granted.
+fn can_inject() -> bool {
+    if accessibility_granted() {
+        LOGGED_NO_ACCESSIBILITY.store(false, Ordering::Relaxed);
+        return true;
+    }
+    if !LOGGED_NO_ACCESSIBILITY.swap(true, Ordering::Relaxed) {
+        tracing::debug!("skipping macOS input injection: Accessibility permission not granted");
+    }
+    false
+}
+
+#[allow(unsafe_code)]
+fn main_display_bounds() -> Option<Rect> {
+    // SAFETY: read-only display query with no preconditions.
+    let id = unsafe { CGMainDisplayID() };
+    if id == 0 {
+        return None;
+    }
+    // SAFETY: `id` is a valid non-null CGDirectDisplayID.
+    Some(to_rect(unsafe { CGDisplayBounds(id) }))
+}
+
+#[allow(unsafe_code)]
+fn active_display_bounds() -> Vec<Rect> {
+    const MAX_DISPLAYS: usize = 32;
+    let mut ids = [0u32; MAX_DISPLAYS];
+    let mut count: u32 = 0;
+    // SAFETY: `ids` has capacity MAX_DISPLAYS and `count` is a valid out-pointer.
+    let err = unsafe { CGGetActiveDisplayList(MAX_DISPLAYS as u32, ids.as_mut_ptr(), &mut count) };
+    if err == 0 && count > 0 {
+        let n = (count as usize).min(MAX_DISPLAYS);
+        let mut rects = Vec::with_capacity(n);
+        for &id in &ids[..n] {
+            if id != 0 {
+                // SAFETY: `id` is an active CGDirectDisplayID from CGGetActiveDisplayList.
+                rects.push(to_rect(unsafe { CGDisplayBounds(id) }));
+            }
+        }
+        if !rects.is_empty() {
+            return rects;
+        }
+    }
+    main_display_bounds().into_iter().collect()
+}
+
+#[allow(unsafe_code)]
+fn current_cursor_location() -> Option<CGPoint> {
+    // SAFETY: `CGEventCreate(NULL)` allocates a dummy event carrying the current
+    // cursor position; we null-check before reading and release it with `CFRelease`.
+    unsafe {
+        let ev = CGEventCreate(std::ptr::null());
+        if ev.is_null() {
+            return None;
+        }
+        let loc = CGEventGetLocation(ev.cast_const());
+        CFRelease(ev.cast_const());
+        (loc.x.is_finite() && loc.y.is_finite()).then_some(loc)
+    }
+}
+
+#[allow(unsafe_code)]
+fn post_mouse_event(
+    event_type: u32,
+    button: u32,
+    point: CGPoint,
+    click_state: Option<i64>,
+    delta: Option<(i64, i64)>,
+) {
+    with_event_source(|source| {
+        // SAFETY: `source` is null or a valid CGEventSourceRef serialized by `EVENT_SOURCE`;
+        // the created CGEventRef is null-checked and released with `CFRelease`.
+        unsafe {
+            let ev = CGEventCreateMouseEvent(source, event_type, point, button);
+            if ev.is_null() {
+                return;
+            }
+            if let Some(clicks) = click_state {
+                CGEventSetIntegerValueField(ev, FIELD_MOUSE_CLICK_STATE, clicks);
+            }
+            if let Some((dx, dy)) = delta {
+                CGEventSetIntegerValueField(ev, FIELD_MOUSE_DELTA_X, dx);
+                CGEventSetIntegerValueField(ev, FIELD_MOUSE_DELTA_Y, dy);
+            }
+            CGEventPost(HID_EVENT_TAP, ev);
+            CFRelease(ev.cast_const());
+        }
+    });
+}
+
+#[allow(unsafe_code)]
+fn post_key(virtual_key: u16, flags: u64) -> bool {
+    with_event_source(|source| {
+        // SAFETY: CoreGraphics keyboard event creation, flag assignment, posting,
+        // and release with null-checked pointers.
+        unsafe {
+            let down = CGEventCreateKeyboardEvent(source, virtual_key, true);
+            let up = CGEventCreateKeyboardEvent(source, virtual_key, false);
+            if down.is_null() || up.is_null() {
+                if !down.is_null() {
+                    CFRelease(down.cast_const());
+                }
+                if !up.is_null() {
+                    CFRelease(up.cast_const());
+                }
+                return false;
+            }
+            CGEventSetFlags(down, flags);
+            CGEventSetFlags(up, flags);
+            CGEventPost(HID_EVENT_TAP, down);
+            CGEventPost(HID_EVENT_TAP, up);
+            CFRelease(down.cast_const());
+            CFRelease(up.cast_const());
+            true
+        }
+    })
+}
+
+#[allow(unsafe_code)]
+fn post_unicode_chunk(units: &[u16]) {
+    if units.is_empty() {
+        return;
+    }
+    with_event_source(|source| {
+        // SAFETY: `units` is a live UTF-16 slice whose length fits in `c_ulong`;
+        // both keyboard events are null-checked and released with `CFRelease`.
+        unsafe {
+            let down = CGEventCreateKeyboardEvent(source, 0, true);
+            let up = CGEventCreateKeyboardEvent(source, 0, false);
+            if down.is_null() || up.is_null() {
+                if !down.is_null() {
+                    CFRelease(down.cast_const());
+                }
+                if !up.is_null() {
+                    CFRelease(up.cast_const());
+                }
+                return;
+            }
+            CGEventSetFlags(down, 0);
+            CGEventSetFlags(up, 0);
+            CGEventKeyboardSetUnicodeString(down, units.len() as c_ulong, units.as_ptr());
+            CGEventKeyboardSetUnicodeString(up, units.len() as c_ulong, units.as_ptr());
+            CGEventPost(HID_EVENT_TAP, down);
+            CGEventPost(HID_EVENT_TAP, up);
+            CFRelease(down.cast_const());
+            CFRelease(up.cast_const());
+        }
+    });
+}
+
+/// The main display's size in points, where another PC's mouse moves (D432).
+pub fn main_screen_size() -> Option<(i32, i32)> {
+    display_size_points(main_display_bounds()?)
+}
+
+/// Moves the cursor to `(x, y)` (`0.0..=1.0`) of the main display (D432).
+/// Posts drag events while a button is held so window/text dragging works in apps.
+pub fn move_to_main(x: f32, y: f32) {
+    if !x.is_finite() || !y.is_finite() || !can_inject() {
+        return;
+    }
+    let Some(bounds) = main_display_bounds() else {
+        return;
+    };
+    let Some((tx, ty)) = normalized_on_rect(bounds, x, y) else {
+        return;
+    };
+    let prev = current_cursor_location();
+    let now = Instant::now();
+    let (held, click_state, delta) = {
+        let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+        let delta = prev.map(|p| {
+            let from = s.resolve_cursor_pos((p.x, p.y), now);
+            ((tx - from.0).round() as i64, (ty - from.1).round() as i64)
+        });
+        if let Some(p) = prev {
+            s.record_injected_move(now, (p.x, p.y), (tx, ty));
+        }
+        (s.held_buttons(), s.drag_click_state(), delta)
+    };
+    let (event_type, button) = motion_event_type(held);
+    let clicks = (held != 0 && click_state > 0).then_some(click_state);
+    post_mouse_event(event_type, button, CGPoint { x: tx, y: ty }, clicks, delta);
+}
+
+/// Moves the cursor to normalized coordinates `(x, y)` (`0.0..=1.0`) on the main display.
+#[allow(dead_code)]
+pub fn move_absolute(x: f32, y: f32) {
+    move_to_main(x, y);
+}
+
+/// Moves the cursor relatively by `(dx, dy)` points from its current position,
+/// clamped to the active display union.
+pub fn move_relative(dx: f32, dy: f32) {
+    if !dx.is_finite() || !dy.is_finite() || !can_inject() {
+        return;
+    }
+    let (ix, iy) = {
+        let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+        s.accumulate_move(dx, dy)
+    };
+    if ix == 0 && iy == 0 {
+        return;
+    }
+    let Some(cur) = current_cursor_location() else {
+        return;
+    };
+    let displays = active_display_bounds();
+    let now = Instant::now();
+    let (held, click_state, target) = {
+        let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+        let from = s.resolve_cursor_pos((cur.x, cur.y), now);
+        let (tx, ty) = clamp_to_displays(from.0 + f64::from(ix), from.1 + f64::from(iy), &displays);
+        s.record_injected_move(now, (cur.x, cur.y), (tx, ty));
+        (s.held_buttons(), s.drag_click_state(), CGPoint { x: tx, y: ty })
+    };
+    let (event_type, button) = motion_event_type(held);
+    let clicks = (held != 0 && click_state > 0).then_some(click_state);
+    post_mouse_event(event_type, button, target, clicks, Some((i64::from(ix), i64::from(iy))));
+}
+
+/// Not offered on macOS.
+#[allow(dead_code)]
+pub fn mirror_touch(_action: TouchAction, _x: f32, _y: f32) {}
+
+/// Presses, releases, or clicks a mouse button at the current cursor location,
+/// setting `kCGMouseEventClickState` so double- and triple-clicks work in apps.
+pub fn mouse_button(button: MouseButton, action: ButtonAction) {
+    if !can_inject() {
+        return;
+    }
+    let Some(os_pos) = current_cursor_location() else {
+        return;
+    };
+    let now = Instant::now();
+    match action {
+        ButtonAction::Down => {
+            let (pos, clicks) = {
+                let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+                let (x, y) = s.resolve_cursor_pos((os_pos.x, os_pos.y), now);
+                let clicks = s.mouse_down(button, (x, y), now);
+                (CGPoint { x, y }, clicks)
+            };
+            let (event_type, cg_btn) = button_event_type(button, true);
+            post_mouse_event(event_type, cg_btn, pos, Some(clicks), None);
+        }
+        ButtonAction::Up => {
+            let (pos, clicks) = {
+                let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+                let (x, y) = s.resolve_cursor_pos((os_pos.x, os_pos.y), now);
+                let clicks = s.mouse_up(button);
+                (CGPoint { x, y }, clicks)
+            };
+            let (event_type, cg_btn) = button_event_type(button, false);
+            post_mouse_event(event_type, cg_btn, pos, Some(clicks), None);
+        }
+        ButtonAction::Click => {
+            let (pos, clicks) = {
+                let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+                let (x, y) = s.resolve_cursor_pos((os_pos.x, os_pos.y), now);
+                let clicks = s.mouse_down(button, (x, y), now);
+                (CGPoint { x, y }, clicks)
+            };
+            let (down_type, cg_btn) = button_event_type(button, true);
+            post_mouse_event(down_type, cg_btn, pos, Some(clicks), None);
+            std::thread::sleep(CLICK_GAP);
+            let up_now = Instant::now();
+            let up_os = current_cursor_location().unwrap_or(pos);
+            let (up_pos, up_clicks) = {
+                let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+                let (x, y) = s.resolve_cursor_pos((up_os.x, up_os.y), up_now);
+                let clicks = s.mouse_up(button);
+                (CGPoint { x, y }, clicks)
+            };
+            let (up_type, cg_btn) = button_event_type(button, false);
+            post_mouse_event(up_type, cg_btn, up_pos, Some(up_clicks), None);
+        }
+    }
+}
+
+/// Releases any mouse buttons still held down by remote input.
+pub fn release_held_buttons() {
+    let held = {
+        let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+        s.take_held_and_reset()
+    };
+    if held.is_empty() || !can_inject() {
+        return;
+    }
+    let Some(pos) = current_cursor_location() else {
+        return;
+    };
+    for button in held {
+        let (event_type, cg_btn) = button_event_type(button, false);
+        post_mouse_event(event_type, cg_btn, pos, Some(1), None);
+    }
+}
+
+/// Scrolls the mouse wheel in line units (`dy > 0` scrolls down, `dx > 0` scrolls right).
+#[allow(unsafe_code)]
+pub fn scroll(dx: f32, dy: f32) {
+    if !dx.is_finite() || !dy.is_finite() || !can_inject() {
+        return;
+    }
+    let (wheel1, wheel2) = {
+        let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+        s.accumulate_scroll_lines(dx, dy)
+    };
+    if wheel1 == 0 && wheel2 == 0 {
+        return;
+    }
+    with_event_source(|source| {
+        // SAFETY: `source` is null or a live CGEventSourceRef; `CGEventCreateScrollWheelEvent2`
+        // is non-variadic and returns a +1 CGEventRef we null-check and release.
+        unsafe {
+            let ev = CGEventCreateScrollWheelEvent2(source, SCROLL_UNIT_LINE, 2, wheel1, wheel2, 0);
+            if ev.is_null() {
+                return;
+            }
+            CGEventPost(HID_EVENT_TAP, ev);
+            CFRelease(ev.cast_const());
+        }
+    });
+}
+
+/// Types arbitrary Unicode text via `CGEventKeyboardSetUnicodeString` in chunks
+/// of at most 20 UTF-16 code units, independent of keyboard layout.
+pub fn type_text(text: &str) {
+    if !can_inject() {
+        return;
+    }
+    for segment in split_text_chunks(text) {
+        match segment {
+            TextSegment::Newline => {
+                let _ = post_key(VK_RETURN, 0);
+            }
+            TextSegment::Unicode(units) => post_unicode_chunk(&units),
+        }
+    }
+}
+
+/// Presses a named key or shortcut with optional modifiers.
+pub fn press_key(key: &str, mods: &[KeyMod]) {
+    if !can_inject() {
+        return;
+    }
+    let Some(action) = resolve_key(key, mods) else {
+        return;
+    };
+    match action {
+        KeyAction::Lock => {
+            let _ = crate::links::power(PowerAction::Lock);
+        }
+        KeyAction::Key { code, flags } => {
+            let _ = post_key(code, flags);
+        }
+    }
+}
+
+/// Executes a presentation slide action, matching Windows and Linux keys.
+pub fn slide(action: SlideAction) {
+    press_key(slide_key(action), &[]);
+}
+
+/// Not offered on macOS (`input.gestures`), so never called.
+pub fn gesture(_gesture: nectarlink_core::TouchGesture) {}
+
+pub fn close_switcher() {}
+
+/// Synthesizes `Cmd+V` into the frontmost macOS app when Accessibility
+/// permission is already granted (#1414).
+pub fn send_cmd_v() -> bool {
+    if !can_inject() {
+        return false;
+    }
+    post_key(VK_ANSI_V, FLAG_COMMAND)
 }
 
 /// Whether the session received keyboard, mouse or trackpad input recently.
 pub fn is_user_active_within_ms(max_idle_ms: u32) -> bool {
     // kCGEventSourceStateCombinedSessionState and kCGAnyInputEventType.
-    let idle_secs = CGEventSourceSecondsSinceLastEventType(0, u32::MAX);
+    let idle_secs = CGEventSourceSecondsSinceLastEventType(EVENT_SOURCE_COMBINED_SESSION, u32::MAX);
     active_within_ms(idle_secs, max_idle_ms)
-}
-
-fn active_within_ms(idle_secs: f64, max_idle_ms: u32) -> bool {
-    !idle_secs.is_finite() || idle_secs < 0.0 || idle_secs * 1000.0 <= f64::from(max_idle_ms)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::active_within_ms;
-
-    #[test]
-    fn activity_window_includes_its_boundary() {
-        assert!(active_within_ms(0.0, 0));
-        assert!(active_within_ms(29.999, 30_000));
-        assert!(active_within_ms(30.0, 30_000));
-        assert!(!active_within_ms(30.001, 30_000));
-    }
-
-    #[test]
-    fn invalid_idle_readings_count_as_activity() {
-        for idle in [-1.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-            assert!(active_within_ms(idle, 0));
-        }
-    }
 }

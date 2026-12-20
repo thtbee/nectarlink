@@ -41,7 +41,7 @@ Item {
             WebShare.state = JSON.stringify({ state: "idle", problem: "" })
             WebShare.calls = []
             AppController.copied = ""
-            AppController.doctorRuns = 0
+            Diagnostics.doctorRuns = 0
         }
         function cleanup() {
             WebShare.state = JSON.stringify({ state: "idle", problem: "" })
@@ -118,7 +118,8 @@ Item {
             WebShare.state = root.liveState({ rejected: [{ name: "Everything", why: "tooMany" }, { name: "locked.db", why: "unreadable" }] })
             verify(shown("webShareRejected"))
             const text = findChild(sheet, "webShareRejected").text
-            verify(text.indexOf("Everything isn't shared") >= 0 && text.indexOf("100,000") >= 0, text)
+            const limit = Qt.locale().toString(100000, "f", 0)
+            verify(text.indexOf("Everything isn't shared") >= 0 && text.indexOf(limit) >= 0, text)
             verify(text.indexOf("locked.db isn't shared: it can't be read.") >= 0, text)
         }
 
@@ -175,7 +176,7 @@ Item {
             WebShare.state = root.liveState({ keptOut: true })
             verify(shown("webShareKeptOut"))
             click("webShareDoctor")
-            compare(AppController.doctorRuns, 1)
+            compare(Diagnostics.doctorRuns, 1)
             WebShare.state = root.liveState({ state: "ended", ended: "expired", keptOut: true })
             verify(!shown("webShareKeptOut"), "not once the link has ended")
         }

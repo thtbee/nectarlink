@@ -587,10 +587,12 @@ fn place(staged: &Path, folder: &Path, item: &Pending) -> std::io::Result<u64> {
         return Ok(size);
     }
     let dest = crate::photos::free_path(&dir, &name);
-    if !has_room(&dir, size) {
-        return Err(std::io::Error::from(std::io::ErrorKind::StorageFull));
+    if staged != dest && std::fs::rename(staged, &dest).is_err() {
+        if !has_room(&dir, size) {
+            return Err(std::io::Error::from(std::io::ErrorKind::StorageFull));
+        }
+        crate::photos::move_or_copy(staged, &dest)?;
     }
-    crate::photos::move_or_copy(staged, &dest)?;
     if let Some(when) = u64::try_from(item.date).ok().filter(|ms| *ms > 0) {
         let modified = UNIX_EPOCH + Duration::from_millis(when);
         if let Ok(file) = std::fs::OpenOptions::new().write(true).open(&dest) {
@@ -665,12 +667,15 @@ fn now_ms() -> i64 {
 pub fn start() {
     core_host::spawn(async {
         let Some(node) = core_host::wait_for_node().await else { return };
-        let transfers: Vec<String> = {
+        let transfers: Vec<(DeviceId, String)> = {
             let s = state();
-            s.devices.values().flat_map(|b| b.pending.keys().cloned()).collect()
+            s.devices
+                .iter()
+                .flat_map(|(&device, b)| b.pending.keys().map(move |id| (device, id.clone())))
+                .collect()
         };
-        for transfer in transfers {
-            node.keep_transfer_quiet(&transfer);
+        for (device, transfer) in transfers {
+            node.keep_transfer_quiet(device, &transfer);
         }
         loop {
             let enabled: Vec<DeviceId> = {
@@ -805,7 +810,7 @@ async fn copy_one(
         return Err(Error::Io(std::io::Error::from(std::io::ErrorKind::StorageFull)));
     }
     state().asking.insert(device);
-    let asked = node.fetch_photos_quietly(device, vec![item.id.clone()]).await;
+    let asked = node.fetch_photos_quietly_to(device, vec![item.id.clone()], folder.clone()).await;
     let transfer = {
         let mut s = state();
         s.asking.remove(&device);

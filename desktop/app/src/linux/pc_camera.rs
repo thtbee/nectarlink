@@ -32,6 +32,28 @@ const MAX_SIZE: (u32, u32) = (1920, 1080);
 const MAX_RAW_PIXELS: u32 = 1280 * 720;
 /// No frame for this long: the camera was unplugged or taken.
 const FRAME_TIMEOUT: Duration = Duration::from_secs(8);
+/// Log at most this many GStreamer warning lines, while still draining `stderr`
+/// to EOF so the child never dies on `SIGPIPE`.
+const MAX_STDERR_WARNINGS: usize = 20;
+
+fn drain_stderr_warnings(stderr: impl Read, mut log: impl FnMut(&str)) {
+    let mut reader = BufReader::new(stderr);
+    let mut buf = Vec::new();
+    for _ in 0..MAX_STDERR_WARNINGS {
+        buf.clear();
+        match reader.read_until(b'\n', &mut buf) {
+            Ok(0) | Err(_) => return,
+            Ok(_) => {
+                while matches!(buf.last(), Some(b'\n' | b'\r')) {
+                    buf.pop();
+                }
+                log(&String::from_utf8_lossy(&buf));
+            }
+        }
+    }
+    // Keep draining so GStreamer never dies on SIGPIPE after the warning cap.
+    let _ = std::io::copy(&mut reader, &mut std::io::sink());
+}
 
 #[repr(C)]
 struct V4l2Capability {
@@ -273,9 +295,9 @@ impl CameraCapture {
         let slot = Arc::clone(&latest);
         let frame_bytes = (size.0 as usize) * (size.1 as usize) * 4;
         let spawned = std::thread::Builder::new().name("pc-camera-log".into()).spawn(move || {
-            for line in BufReader::new(stderr).lines().map_while(Result::ok).take(20) {
+            drain_stderr_warnings(stderr, |line| {
                 tracing::warn!(detail = %line, "GStreamer webcam capture");
-            }
+            });
         });
         let spawned = spawned.and_then(|_| {
             std::thread::Builder::new().name("pc-camera-reader".into()).spawn(move || {
@@ -376,5 +398,38 @@ mod tests {
     fn struct_sizes_match_the_kernel() {
         assert_eq!(std::mem::size_of::<V4l2Capability>(), 104);
         assert_eq!(std::mem::size_of::<V4l2FrmSizeEnum>(), 44);
+    }
+
+    #[test]
+    fn stderr_drain_caps_warnings_without_closing_pipe() {
+        // Start with non-UTF-8 bytes, emit >20 lines, and write >1 MiB so even
+        // 64 KiB-page Linux kernels hit SIGPIPE if the reader closes early.
+        let mut child = Command::new("sh")
+            .args([
+                "-c",
+                "printf '\\377non-utf8\\n' >&2; i=0; while [ $i -lt 30 ]; do printf 'warn-%02d\\n' $i >&2; i=$((i+1)); done; head -c 1100000 /dev/zero >&2; printf ok",
+            ])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("spawn sh");
+        let stderr = child.stderr.take().expect("piped stderr");
+        let mut stdout = child.stdout.take().expect("piped stdout");
+        let reader = std::thread::spawn(move || {
+            let mut logged = Vec::new();
+            drain_stderr_warnings(stderr, |line| logged.push(line.to_owned()));
+            logged
+        });
+        let mut out = String::new();
+        stdout.read_to_string(&mut out).expect("read stdout");
+        let status = child.wait().expect("wait child");
+        let logged = reader.join().expect("join stderr reader");
+        assert!(status.success(), "child should not die from SIGPIPE: {status}");
+        assert_eq!(out, "ok");
+        assert_eq!(logged.len(), MAX_STDERR_WARNINGS);
+        assert!(logged[0].contains("non-utf8"));
+        assert_eq!(logged[1], "warn-00");
+        assert_eq!(logged[MAX_STDERR_WARNINGS - 1], "warn-18");
     }
 }

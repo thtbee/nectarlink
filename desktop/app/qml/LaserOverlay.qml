@@ -10,7 +10,7 @@ Window {
     objectName: "nectarLaser"
     property bool layerReady: false
     Component.onCompleted: {
-        AppController.styleShelfWindow()
+        ClipboardOverlays.styleShelfWindow()
         layerReady = true
     }
 
@@ -21,9 +21,9 @@ Window {
     height: 56
     visible: layerReady && dotRoot.opacity > 0.01
 
-    readonly property int targetX: Math.round(AppController.laserX * Math.max(1, Screen.width) - width / 2)
-    readonly property int targetY: Math.round(AppController.laserY * Math.max(1, Screen.height) - height / 2)
-    function updateLayer() { AppController.styleShelfWindow() }
+    readonly property int targetX: Math.round(ClipboardOverlays.laserX * Math.max(1, Screen.width) - width / 2)
+    readonly property int targetY: Math.round(ClipboardOverlays.laserY * Math.max(1, Screen.height) - height / 2)
+    function updateLayer() { ClipboardOverlays.styleShelfWindow() }
     onTargetXChanged: if (layerReady && AppController.layerShellSupported) Qt.callLater(updateLayer)
     onTargetYChanged: if (layerReady && AppController.layerShellSupported) Qt.callLater(updateLayer)
 
@@ -33,7 +33,7 @@ Window {
     Item {
         id: dotRoot
         anchors.fill: parent
-        opacity: AppController.laserActive ? 1.0 : 0.0
+        opacity: ClipboardOverlays.laserActive ? 1.0 : 0.0
         Behavior on opacity {
             enabled: !Theme.reduceMotion
             NumberAnimation {

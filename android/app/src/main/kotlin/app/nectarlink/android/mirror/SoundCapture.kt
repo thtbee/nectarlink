@@ -36,6 +36,8 @@ class SoundCapture(
     private val stream: MirrorStream,
     /** Whether the PC plays Opus (`mirror.audio.opus`); the sound goes as PCM otherwise. */
     private val pcPlaysOpus: Boolean = false,
+    /** Called right when the PC stream closes, before the Elevated submix releases the speaker. */
+    private val onStreamLost: () -> Unit = {},
     /** Called once the sound stops (the PC stopped listening, or capture failed). */
     private val onEnded: () -> Unit = {},
 ) {
@@ -55,6 +57,20 @@ class SoundCapture(
     @Volatile
     var sentSound = false
         private set
+
+    /** Elapsed realtime when [SilenceGate] last heard audible sound in this session, or 0. */
+    @Volatile
+    var lastSoundAtMs = 0L
+        private set
+
+    private val endPauseGate = PhoneSoundPause.EndPauseGate()
+
+    /** Whether restoring speaker volume after stopping this capture should wait for media pause (#1445). */
+    internal val shouldDelayUnmute: Boolean
+        get() = endPauseGate.shouldDelayUnmute
+
+    /** Runs the one-shot pause-on-stop check for this capture session. */
+    internal fun runEndPauseOnce(pause: () -> Boolean): Boolean = endPauseGate.runOnce(pause)
 
     @SuppressLint("MissingPermission")
     fun start() {
@@ -114,7 +130,10 @@ class SoundCapture(
             sentSound = true
             val out = SoundSender.open(stream, pcPlaysOpus)
             sender = out
-            if (!out.config()) return
+            if (!out.config()) {
+                onStreamLost()
+                return
+            }
             val started = SystemClock.elapsedRealtimeNanos()
             val packet = ByteArray(PACKET_BYTES)
             val gate = SilenceGate()
@@ -128,8 +147,12 @@ class SoundCapture(
                 if (!running) return
                 // Nothing goes out while the phone is silent (see SilenceGate).
                 if (!gate.shouldSend(packet)) continue
+                if (gate.lastPacketAudible) lastSoundAtMs = SystemClock.elapsedRealtime()
                 val time = (SystemClock.elapsedRealtimeNanos() - started) / 1000
-                if (!out.send(packet, time)) return
+                if (!out.send(packet, time)) {
+                    onStreamLost()
+                    return
+                }
             }
         } catch (e: Exception) {
             Log.w(TAG, "sound capture stopped", e)
@@ -201,12 +224,19 @@ class SoundCapture(
                     configSent = true
                     sentSound = true
                     started = SystemClock.elapsedRealtimeNanos()
-                    if (!out.config()) return false
+                    if (!out.config()) {
+                        onStreamLost()
+                        return false
+                    }
                 }
                 // Nothing goes out while the phone is silent (see SilenceGate).
                 if (!gate.shouldSend(packet)) continue
+                if (gate.lastPacketAudible) lastSoundAtMs = SystemClock.elapsedRealtime()
                 val time = (SystemClock.elapsedRealtimeNanos() - started) / 1000
-                if (!out.send(packet, time)) return false
+                if (!out.send(packet, time)) {
+                    onStreamLost()
+                    return false
+                }
             }
             return false
         } catch (e: Exception) {

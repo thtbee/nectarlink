@@ -29,7 +29,7 @@ Item {
         when: windowShown
 
         function init() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             host.preload = []
             host.preloadDelay = 60000
             host.enterDuration = 200
@@ -41,7 +41,7 @@ Item {
         }
         function cleanup() {
             host.live = false
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
         }
 
         function slotOf(item) { return item.parent }
@@ -122,7 +122,7 @@ Item {
         }
 
         function test_reduced_motion_fades_without_moving() {
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
             host.current = "calls"
             tryVerify(() => host.itemFor("calls") !== null, 2000)
             const slot = slotOf(host.itemFor("calls"))

@@ -37,7 +37,7 @@ The desktop listens in the session's `XDG_RUNTIME_DIR`. The PAM service defaults
 
 ## Enroll a phone
 
-1. Restart the desktop app after installing the PAM service. Pair the phone. Enable **Unlock this PC with the phone** in the desktop's device settings and **Unlock this PC with your fingerprint** on Android. Allow NectarLink notifications on Android so you can open an unlock prompt when the app is in the background.
+1. Restart the desktop app after installing the PAM service. Pair the phone. Enable **Unlock this PC with the phone** in the desktop's **Settings › Lock, unlock and wake** and **Unlock this PC with your fingerprint** in **Settings › <PC>** on Android. Allow NectarLink notifications on Android so you can open an unlock prompt when the app is in the background.
 2. Run `nectarlink-desktop --linux-unlock-devices` as the user whose session you want to unlock. Find the phone's device ID.
 3. Run `nectarlink-desktop --linux-unlock-enroll PHONE_DEVICE_ID > enrollment.json`. Verify the displayed PC and account on the phone, then approve with your biometric. If the PC or the phone refuses, the command says which one and what to turn on: one of the two switches from step 1, or a direct connection (the same Wi-Fi or a USB cable, not mobile data or a VPN). `enrollment.json` is empty then, so fix that and run this step again before step 4.
 4. Run `sudo nectarlink-phone-enrollment enroll < enrollment.json`. Check that the grouped key fingerprints match on the PC and Android. Enter the **fingerprint from the phone** at the terminal prompt. Spaces between groups are optional. Delete the candidate file after installation if you no longer need it.

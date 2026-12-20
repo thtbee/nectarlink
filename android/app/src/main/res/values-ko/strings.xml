@@ -106,6 +106,8 @@
     <string name="elevated_not_set_up">PC에서 실시간 터치와 모든 키를 사용하고, 통화 중 음소거, 대기, 키패드를 쓸 수 있습니다.</string>
     <string name="elevated_turn_on_wireless">무선 디버깅 자동으로 켜기</string>
     <string name="elevated_turn_on_wireless_hint">Elevated에 필요하므로 무선 디버깅이 꺼져 있으면 다시 켭니다. 단, 이전에 작동했던 네트워크에서만 켭니다. 개발자 옵션에서 직접 켜려면 이 설정을 끄세요.</string>
+    <string name="elevated_watchdog_title">휴대전화가 NectarLink를 닫으면 다시 시작</string>
+    <string name="elevated_watchdog_hint">Elevated가 실행 중일 때 백그라운드에서 휴대전화가 NectarLink를 닫으면 다시 시작합니다. NectarLink를 종료하거나 강제 중지하면 꺼진 상태를 유지합니다.</string>
     <string name="elevated_waiting">무선 디버깅을 기다리는 중입니다. 개발자 옵션에서 켜세요.</string>
     <string name="elevated_starting">시작 중…</string>
     <string name="elevated_running">켜짐: PC의 마우스와 키보드가 실제 터치스크린과 키보드처럼 작동합니다.</string>
@@ -204,6 +206,8 @@
     <string name="clip_private">복사한 내용이 해당 앱에서 비공개로 지정되어 보내지 않았습니다.</string>
     <string name="clip_empty">클립보드에 텍스트나 이미지가 없습니다.</string>
     <string name="clip_image_too_large">이미지가 너무 커서 보낼 수 없습니다.</string>
+    <string name="clip_auto_image_too_large_title">복사한 이미지를 보내지 못했습니다</string>
+    <string name="clip_auto_image_too_large">%1$d MB를 넘는 이미지는 자동으로 전송되지 않습니다.</string>
     <string name="clip_image_unreadable">이미지를 읽을 수 없습니다.</string>
     <string name="clip_image_unsupported">이미지를 보내려면 %1$s의 NectarLink를 업데이트하세요.</string>
     <string name="clip_nothing_shared">보낼 텍스트가 없습니다.</string>
@@ -236,6 +240,15 @@
     <string name="clip_action_call">전화</string>
     <string name="clip_action_track">배송 조회</string>
     <string name="clip_action_email">이메일</string>
+    <string name="clipboard_history_save">저장</string>
+    <string name="clipboard_history_saved">저장됨</string>
+    <string name="clipboard_saved_to_photos">사진에 저장됨</string>
+    <string name="clipboard_saved_to_downloads">다운로드에 저장됨</string>
+    <string name="clipboard_save_failed">휴대전화에 저장할 수 없음</string>
+    <string name="clip_image_received_from">%1$s에서 복사한 이미지</string>
+    <string name="clip_image_save_prompt">사진에 복사본을 남기려면 저장을 탭하세요</string>
+    <string name="settings_clipboard_save_images">복사한 이미지 자동 저장</string>
+    <string name="settings_clipboard_save_images_hint">PC에서 복사한 이미지를 Pictures/Nectarlink에 자동 저장하여 어떤 앱에서도 공유할 수 있습니다.</string>
     <string name="background_title">백그라운드에서 연결 유지</string>
     <string name="background_text">Android가 배터리를 절약하기 위해 NectarLink를 일시중지하고 있어 PC에서 연결할 수 없습니다. 백그라운드에서 실행되도록 허용하세요.</string>
     <string name="background_on">백그라운드에서 연결 유지 허용됨</string>
@@ -250,7 +263,7 @@
     <string name="battery_guide_oppo_realme">Oppo / Realme: 앱 정보 › 배터리 사용량 › 백그라운드 활동 허용과 자동 실행 허용을 켜세요.</string>
     <string name="battery_guide_vivo">Vivo / Funtouch / OriginOS: 앱 정보 › 배터리 › 제한 없음(백그라운드 전력 소모 많음)을 선택하고 자동 실행을 허용하세요.</string>
     <string name="battery_guide_huawei">Huawei / Honor: 앱 실행(휴대폰 관리자) › NectarLink의 자동으로 관리를 끄고 자동 실행, 보조 실행, 백그라운드에서 실행을 켜 두세요.</string>
-    <string name="battery_guide_transsion">Infinix / Tecno / itel: 홈 화면에 NectarLink 위젯을 추가하면 백그라운드에서 멈추지 않습니다. 또한 앱 정보 › 배터리에서 제한 없음을 선택하고, 휴대폰에 Phone Master가 있으면 자동 시작을 켜세요.</string>
+    <string name="battery_guide_transsion">Infinix / Tecno / itel: 앱 정보 › 배터리에서 제한 없음을 선택한 다음, 설정 › 배터리 › Power Consumption Ranking › NectarLink에서 Power Consumption Behavior Control 아래의 No Restrictions를 선택하세요. 휴대폰에 Phone Master가 있으면 자동 시작도 켜거나 홈 화면에 NectarLink 위젯을 추가하세요.</string>
     <string name="battery_guide_pixel">Pixel: 앱 정보 › 앱 배터리 사용량 › 백그라운드 사용 허용을 탭하고 제한 없음을 선택하세요.</string>
     <string name="action_manage">관리</string>
     <string name="action_app_info">앱 정보</string>
@@ -411,6 +424,8 @@
     <string name="settings_pc_media_notification_hint">PC에서 재생 중인 미디어를 휴대폰의 알림과 미디어 컨트롤에 표시합니다. 꺼도 앱의 지금 재생 중과 위젯은 계속 작동합니다.</string>
     <string name="settings_volume_keys_control_pc">음량 버튼으로 PC 제어</string>
     <string name="settings_volume_keys_control_pc_hint">PC에서 음악이나 동영상을 재생하는 동안 휴대폰의 음량 버튼으로 PC 음량을 조절합니다.</string>
+    <string name="settings_pause_media_on_pc_sound_stop">PC에서 소리 재생이 멈추면 일시정지</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">휴대폰 소리가 PC에서 더 이상 재생되지 않거나 연결이 끊기면 재생 중인 미디어를 일시정지해 휴대폰 스피커로 갑자기 나오지 않게 합니다.</string>
     <string name="settings_pc_sound_buffer">PC 소리 버퍼</string>
     <string name="settings_pc_sound_buffer_hint">Wi-Fi가 혼잡해 PC 소리가 끊기면 버퍼를 크게 하세요. 지연은 조금 늘어나지만 소리가 부드러워집니다.</string>
     <string name="settings_buffer_low">낮음</string>
@@ -467,6 +482,12 @@
     <string name="gamepad_failed">%1$s에 컨트롤러를 연결할 수 없습니다</string>
     <string name="gamepad_driver_title">%1$s에 컨트롤러 드라이버가 필요합니다</string>
     <string name="gamepad_driver_text">%1$s에 ViGEmBus를 설치한 다음 다시 시도하세요. PC의 게임에서는 Xbox 컨트롤러로 인식됩니다.</string>
+    <string name="gamepad_hide_controls">컨트롤 숨기기</string>
+    <string name="gamepad_show_controls">컨트롤 표시</string>
+    <string name="gamepad_controller_connected">컨트롤러 연결됨</string>
+    <string name="gamepad_auto_hide">자동 숨김</string>
+    <string name="settings_gamepad_auto_hide">컨트롤러 사용 시 컨트롤 자동 숨김</string>
+    <string name="settings_gamepad_auto_hide_hint">연결된 게임 컨트롤러를 사용할 때 화면의 버튼을 숨깁니다</string>
     <string name="remote_air_no_gyro_title">이 휴대폰에는 자이로스코프가 없습니다</string>
     <string name="remote_air_no_gyro_text">에어 마우스는 자이로스코프로 휴대폰의 기울기를 감지합니다. 대신 터치패드 모드를 사용하세요.</string>
     <string name="remote_scroll_strip">스크롤 휠: 위아래로 드래그하여 PC에서 스크롤</string>
@@ -525,6 +546,7 @@
     <string name="pc_mirror_viewport_desc">%1$s 화면</string>
     <string name="pc_mirror_viewport_desc_mouse">%1$s 화면, 마우스 포인터 모드</string>
     <string name="pc_mirror_show_controls">컨트롤 표시</string>
+    <string name="pc_mirror_hide_controls">컨트롤 숨기기</string>
     <string name="pc_mirror_mode_touch">터치</string>
     <string name="pc_mirror_mode_mouse">마우스</string>
     <string name="pc_mirror_mode_touch_desc">제어: 터치. 탭하여 마우스 포인터 사용</string>
@@ -991,6 +1013,11 @@
     <string name="send_queue_offline_toast">%1$s이(가) 오프라인 상태입니다. 다시 연결되면 전송합니다.</string>
     <string name="send_queue_undo">실행 취소</string>
     <string name="send_queue_full">전송 대기열이 가득 찼습니다. 대기열을 지우거나 대기 중인 항목이 완료될 때까지 기다리세요.</string>
+    <string name="send_queue_full_title">전송 대기열에 추가할 수 없습니다</string>
+    <string name="send_queue_full_bytes">%1$s을(를) 선택했지만 전송 대기열에 복사해 보관할 수 있는 한도(%2$s)를 초과합니다. 더 작은 묶음으로 나누어 보내세요.</string>
+    <string name="send_queue_full_bytes_with_used">%1$s을(를) 선택했지만 전송 대기열에 복사해 보관할 수 있는 파일은 최대 %2$s입니다(이미 %3$s 대기 중). 대기 중인 항목이 완료될 때까지 기다리거나 지운 다음 다시 시도하세요.</string>
+    <string name="send_queue_full_items">전송 대기열에 이미 %1$d개 항목이 대기 중입니다(한도 %2$d개). 더 보내기 전에 완료될 때까지 기다리거나 대기열을 지우세요.</string>
+    <string name="send_queue_full_clipboard_image">이 클립보드 이미지는 %1$s이며 오프라인 대기열 한도(%2$s)를 초과합니다.</string>
     <string name="send_queue_dropped_unpair">%2$s에 보낼 대기 항목 %1$d개를 삭제했습니다(기기 페어링 해제됨).</string>
 
     <!-- Setup Walkthrough -->
@@ -1477,7 +1504,7 @@
     <string name="guide_deck_pc_1">PC의 NectarLink에서 Deck 페이지와 타일을 사용자 지정하세요.</string>
     <string name="guide_deck_opt_1">전체 화면: Deck 그리드를 휴대폰 화면 전체로 확장합니다.</string>
     <string name="guide_deck_privacy">Deck 레이아웃과 시스템 통계는 휴대폰과 페어링된 PC 사이에서만 주고받습니다.</string>
-    <string name="guide_deck_limits">셸 명령 타일을 사용하려면 PC에서 이 휴대폰에 대해 Deck 명령 실행을 켜야 합니다.</string>
+    <string name="guide_deck_limits">셸 명령 타일을 사용하려면 PC의 설정 › 제어에서 이 휴대폰에 대해 Deck 셸 명령 실행을 켜야 합니다.</string>
 
     <!-- 24. Desk Mode -->
     <string name="guide_desk_title">책상 모드</string>
@@ -1516,7 +1543,7 @@
     <string name="guide_quick_pc_1">PC의 NectarLink에서 휴대폰의 방해 금지, 벨소리, 손전등, 볼륨, 밝기를 조절하세요.</string>
     <string name="guide_quick_opt_1">방해 금지 / 화면 밝기: 설정 › 화면 및 제어에서 허용하세요.</string>
     <string name="guide_quick_privacy">명령은 TLS 1.3을 통해 기기별로 인증됩니다.</string>
-    <string name="guide_quick_limits">PC 잠금 및 절전은 PC의 설정 › 기기에서 휴대폰별로 켜거나 끌 수 있습니다.</string>
+    <string name="guide_quick_limits">PC 잠금 및 절전은 PC의 설정 › 잠금, 잠금 해제, 깨우기에서 휴대폰별로 켜거나 끌 수 있습니다.</string>
 
     <!-- 27. Connect over mobile data -->
     <string name="guide_away_title">모바일 데이터로 연결</string>
@@ -2260,4 +2287,5 @@
     <string name="clipboard_startup_text">NectarLink가 시작되거나 Elevated가 다시 연결될 때, 마지막으로 복사한 텍스트를 클립보드 공유가 켜진 페어링된 PC로 보낼까요? 민감한 정보로 표시된 텍스트는 이 휴대폰에 남습니다.</string>
     <string name="mirror_request_title_both">%1$s와(과) 화면과 소리를 공유할까요?</string>
     <string name="mirror_request_text_both">PC는 이 휴대폰의 화면과 재생 중인 소리를 받으며, 마이크는 사용하지 않습니다. 공유를 끝내려면 알림에서 중지를 탭하세요.</string>
+    <string name="transfer_too_many_picked">한 번에 최대 %1$d개 파일을 고를 수 있어요. 더 작은 묶음으로 보내거나 폴더를 보내세요.</string>
 </resources>

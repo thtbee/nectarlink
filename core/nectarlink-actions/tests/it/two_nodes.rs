@@ -267,10 +267,11 @@ async fn photos_storage_and_quick_settings_through_the_gateway() {
     .expect("the PC got the phone's quick settings");
 
     let store = Arc::new(Store::in_memory().unwrap());
-    let grants: BTreeSet<Grant> = [Scope::Devices, Scope::Photos, Scope::Storage, Scope::PhoneSettings]
-        .into_iter()
-        .map(|s| Grant::new(s, Access::Write))
-        .collect();
+    let grants: BTreeSet<Grant> =
+        [Scope::Devices, Scope::Files, Scope::Photos, Scope::Storage, Scope::PhoneSettings]
+            .into_iter()
+            .map(|s| Grant::new(s, Access::Write))
+            .collect();
     let (_client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
     let gw = Gateway::new(Arc::new(Host::new(save.path().to_path_buf())), store);
     gw.set_switches(Switches { enabled: true, read_only: false });
@@ -304,8 +305,17 @@ async fn photos_storage_and_quick_settings_through_the_gateway() {
     let picture = call("storage.read", json!({ "path": "Download/cat.png" })).await.unwrap();
     assert_eq!(picture["_images"][0]["mime"], "image/png");
     let saved = call("storage.save", json!({ "path": "Download/notes.txt" })).await.unwrap();
-    let saved_path = PathBuf::from(saved["saved"].as_str().unwrap());
-    assert_eq!(std::fs::read_to_string(&saved_path).unwrap(), "Buy oats. Your code is 482913.");
+    let expected_body = "Buy oats. Your code is 482913.";
+    let transfer_id = saved["transfer_id"].as_str().unwrap().to_owned();
+    assert!(!transfer_id.is_empty());
+    assert_eq!(saved["name"], "notes.txt");
+    assert_eq!(saved["size"], expected_body.len());
+    let done = wait_transfer(&gw, &caller, &transfer_id, "done").await;
+    assert_eq!(done["names"], json!(["notes.txt"]));
+    assert_eq!(done["bytes_total"], expected_body.len());
+    assert_eq!(done["bytes_done"], expected_body.len());
+    let saved_path = PathBuf::from(done["saved"][0].as_str().unwrap());
+    assert_eq!(std::fs::read_to_string(&saved_path).unwrap(), expected_body);
     assert!(saved_path.starts_with(save.path()));
     #[cfg(windows)]
     {
@@ -314,7 +324,10 @@ async fn photos_storage_and_quick_settings_through_the_gateway() {
         assert!(std::fs::read_to_string(stream).unwrap().contains("ZoneId=3"), "marked as from elsewhere");
     }
     let again = call("storage.save", json!({ "path": "Download/notes.txt" })).await.unwrap();
-    assert_ne!(again["saved"], saved["saved"], "a second copy gets its own name");
+    let again_id = again["transfer_id"].as_str().unwrap().to_owned();
+    assert_ne!(again_id, transfer_id);
+    let again_done = wait_transfer(&gw, &caller, &again_id, "done").await;
+    assert_ne!(again_done["saved"][0], done["saved"][0], "a second copy gets its own name");
     let left: Vec<_> = std::fs::read_dir(save.path())
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
@@ -961,6 +974,214 @@ async fn clipboard_history_mutations_enforce_device_allowlist_and_clipboard_togg
     gw.invoke(&caller2, "clipboard.history_delete", json!({ "id": phone_clip_id })).await.unwrap();
     assert_eq!(host.asked.lock().unwrap().len(), 3);
     assert!(pc.clipboard_history(None).iter().all(|e| e.id != phone_clip_id));
+
+    pc.shutdown().await;
+    phone.shutdown().await;
+}
+
+async fn find_transfer(gw: &Gateway, caller: &Caller, id: &str) -> Option<Value> {
+    let out = gw.invoke(caller, "transfers.list", json!({})).await.unwrap();
+    out["transfers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t.get("id").and_then(Value::as_str) == Some(id))
+        .cloned()
+}
+
+async fn wait_transfer(gw: &Gateway, caller: &Caller, id: &str, want_state: &str) -> Value {
+    tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            if let Some(t) = find_transfer(gw, caller, id).await
+                && t.get("state").and_then(Value::as_str) == Some(want_state)
+            {
+                return t;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .unwrap_or_else(|_| panic!("transfer {id} did not reach state {want_state:?}"))
+}
+
+fn pipe_reader_as_file(reader: std::io::PipeReader) -> std::fs::File {
+    #[cfg(windows)]
+    {
+        std::fs::File::from(std::os::windows::io::OwnedHandle::from(reader))
+    }
+    #[cfg(unix)]
+    {
+        std::fs::File::from(std::os::unix::io::OwnedFd::from(reader))
+    }
+}
+
+/// Phone storage that streams selected paths from test-controlled pipes, plus
+/// one oversized virtual file to test `SAVE_MAX`.
+#[derive(Debug)]
+struct SlowPhone {
+    storage: FolderStorage,
+    slow_size: u64,
+    slow_writer: Mutex<Option<std::io::PipeWriter>>,
+    cancel_size: u64,
+    cancel_writer: Mutex<Option<std::io::PipeWriter>>,
+}
+
+impl Platform for SlowPhone {
+    fn storage_list(&self, path: &str) -> Result<Vec<StorageEntry>, StorageError> {
+        self.storage.list(path)
+    }
+
+    fn storage_open_read(&self, path: &str) -> Result<StorageReadFile, StorageError> {
+        match path {
+            "Download/slow.bin" => {
+                let (reader, writer) = std::io::pipe().map_err(|e| StorageError::Failed(e.to_string()))?;
+                *self.slow_writer.lock().unwrap() = Some(writer);
+                Ok(StorageReadFile {
+                    source: nectarlink_core::FileSource::File(pipe_reader_as_file(reader)),
+                    size: self.slow_size,
+                    modified: 1_700_000_000_000,
+                })
+            }
+            "Download/cancel.bin" => {
+                let (reader, writer) = std::io::pipe().map_err(|e| StorageError::Failed(e.to_string()))?;
+                *self.cancel_writer.lock().unwrap() = Some(writer);
+                Ok(StorageReadFile {
+                    source: nectarlink_core::FileSource::File(pipe_reader_as_file(reader)),
+                    size: self.cancel_size,
+                    modified: 1_700_000_000_000,
+                })
+            }
+            "Download/huge.bin" => {
+                let (reader, _writer) = std::io::pipe().map_err(|e| StorageError::Failed(e.to_string()))?;
+                Ok(StorageReadFile {
+                    source: nectarlink_core::FileSource::File(pipe_reader_as_file(reader)),
+                    size: 2 * 1024 * 1024 * 1024 + 1,
+                    modified: 1_700_000_000_000,
+                })
+            }
+            _ => self.storage.open_read(path),
+        }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn storage_save_completes_past_action_timeout_and_can_be_cancelled() {
+    use std::io::Write;
+
+    let (phone_dir, pc_dir, files, save) =
+        (TempDir::new().unwrap(), TempDir::new().unwrap(), TempDir::new().unwrap(), TempDir::new().unwrap());
+    let payload: Vec<u8> = (0..(128 * 1024)).map(|i| (i % 251) as u8).collect();
+    let cancel_size = 128 * 1024u64;
+    let platform = Arc::new(SlowPhone {
+        storage: FolderStorage::new(files.path().to_path_buf()),
+        slow_size: payload.len() as u64,
+        slow_writer: Mutex::new(None),
+        cancel_size,
+        cancel_writer: Mutex::new(None),
+    });
+
+    let mut phone_cfg = config(&phone_dir, "Test Phone", DeviceKind::Phone);
+    phone_cfg.capabilities.push(nectarlink_core::STORAGE_READ.into());
+    let phone = Node::start(phone_cfg, platform.clone()).await.unwrap();
+    let pc =
+        Node::start(config(&pc_dir, "Test PC", DeviceKind::Desktop), Arc::new(nectarlink_core::NoopPlatform))
+            .await
+            .unwrap();
+    let (mut phone_events, mut pc_events) = (phone.events(), pc.events());
+    let uri = pc.pairing_start_qr().await.unwrap();
+    phone.pairing_join(&uri.to_uri()).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(20), async {
+        tokio::join!(online(&mut phone_events, pc.device_id()), online(&mut pc_events, phone.device_id()));
+    })
+    .await
+    .expect("paired and connected");
+    pc.set_device_toggle(phone.device_id(), "storage", true).unwrap();
+    phone.set_device_toggle(pc.device_id(), "storage", true).unwrap();
+
+    let store = Arc::new(Store::in_memory().unwrap());
+    let grants: BTreeSet<Grant> =
+        [Scope::Storage, Scope::Files].into_iter().map(|s| Grant::new(s, Access::Write)).collect();
+    let (_client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
+    let short_timeout = Duration::from_millis(500);
+    let gw =
+        Gateway::new(Arc::new(Host::new(save.path().to_path_buf())), store).with_run_timeout(short_timeout);
+    gw.set_switches(Switches { enabled: true, read_only: false });
+    gw.set_node(Some(Arc::new(pc.clone())));
+    let caller = Caller { token, channel: "cli".into() };
+
+    // 1. Copy that takes longer than the gateway's action timeout still finishes intact.
+    let started = gw.invoke(&caller, "storage.save", json!({ "path": "Download/slow.bin" })).await.unwrap();
+    let slow_id = started["transfer_id"].as_str().unwrap().to_owned();
+    assert_eq!(started["name"], "slow.bin");
+    assert_eq!(started["size"], payload.len());
+
+    let mut slow_writer = platform.slow_writer.lock().unwrap().take().expect("slow pipe opened");
+    let first_chunk = 2 * 1024;
+    let first_bytes = payload[..first_chunk].to_vec();
+    let mut slow_writer = tokio::task::spawn_blocking(move || {
+        slow_writer.write_all(&first_bytes).unwrap();
+        slow_writer.flush().unwrap();
+        slow_writer
+    })
+    .await
+    .unwrap();
+
+    let running = find_transfer(&gw, &caller, &slow_id).await.expect("visible in transfers.list");
+    assert_eq!(running["state"], "running");
+    assert_eq!(running["names"], json!(["slow.bin"]));
+    assert_eq!(running["bytes_total"], payload.len());
+
+    // Stay in flight past the action timeout before sending the rest of the file.
+    tokio::time::sleep(short_timeout + Duration::from_millis(200)).await;
+    let still_running = find_transfer(&gw, &caller, &slow_id).await.expect("still listed");
+    assert_eq!(still_running["state"], "running");
+
+    let rest = payload[first_chunk..].to_vec();
+    let finish_write = tokio::task::spawn_blocking(move || {
+        slow_writer.write_all(&rest).unwrap();
+        drop(slow_writer);
+    });
+
+    let done = wait_transfer(&gw, &caller, &slow_id, "done").await;
+    finish_write.await.unwrap();
+    assert_eq!(done["bytes_done"], payload.len());
+    let saved_path = PathBuf::from(done["saved"][0].as_str().unwrap());
+    assert_eq!(std::fs::read(&saved_path).unwrap(), payload);
+
+    // 2. Cancelling a running storage.save stops the copy and removes its part file.
+    let cancel_started =
+        gw.invoke(&caller, "storage.save", json!({ "path": "Download/cancel.bin" })).await.unwrap();
+    let cancel_id = cancel_started["transfer_id"].as_str().unwrap().to_owned();
+    let mut cancel_writer = platform.cancel_writer.lock().unwrap().take().expect("cancel pipe opened");
+    let cancel_writer = tokio::task::spawn_blocking(move || {
+        cancel_writer.write_all(&[0xABu8; 2 * 1024]).unwrap();
+        cancel_writer.flush().unwrap();
+        cancel_writer
+    })
+    .await
+    .unwrap();
+
+    gw.invoke(&caller, "transfer.control", json!({ "id": cancel_id, "action": "cancel" })).await.unwrap();
+
+    // Must transition to cancelled even while the phone's stream is still open/stalled.
+    let cancelled = wait_transfer(&gw, &caller, &cancel_id, "cancelled").await;
+    drop(cancel_writer);
+    assert!(cancelled.get("saved").is_none());
+    assert!(!save.path().join("cancel.bin").exists());
+    let part_files: Vec<_> = std::fs::read_dir(save.path())
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|n| n.ends_with(".nectarlink-part"))
+        .collect();
+    assert!(part_files.is_empty(), "no part files left after cancel: {part_files:?}");
+
+    // 3. Files over SAVE_MAX and missing files still fail immediately.
+    let too_big =
+        gw.invoke(&caller, "storage.save", json!({ "path": "Download/huge.bin" })).await.unwrap_err();
+    assert_eq!(too_big.code, Code::InvalidArguments);
+    let missing =
+        gw.invoke(&caller, "storage.save", json!({ "path": "Download/missing.txt" })).await.unwrap_err();
+    assert_eq!(missing.code, Code::NotFound);
 
     pc.shutdown().await;
     phone.shutdown().await;

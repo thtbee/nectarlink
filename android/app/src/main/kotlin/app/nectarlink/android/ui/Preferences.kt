@@ -52,6 +52,9 @@ class Preferences(context: Context) {
     private val _volumeKeysControlPc = MutableStateFlow(prefs.getBoolean(VOLUME_KEYS_CONTROL_PC, true))
     val volumeKeysControlPc: StateFlow<Boolean> = _volumeKeysControlPc.asStateFlow()
 
+    private val _pauseMediaOnPcSoundStop = MutableStateFlow(prefs.getBoolean(PAUSE_MEDIA_ON_PC_SOUND_STOP, true))
+    val pauseMediaOnPcSoundStop: StateFlow<Boolean> = _pauseMediaOnPcSoundStop.asStateFlow()
+
     private val _pcSoundBufferMs = MutableStateFlow(pcSoundBufferMs(context))
     val pcSoundBufferMs: StateFlow<Int> = _pcSoundBufferMs.asStateFlow()
 
@@ -221,6 +224,11 @@ class Preferences(context: Context) {
         (appContext as app.nectarlink.android.NectarlinkApplication).core.pcMedia.volumeKeys(enabled)
     }
 
+    fun updatePauseMediaOnPcSoundStop(enabled: Boolean) {
+        prefs.edit { putBoolean(PAUSE_MEDIA_ON_PC_SOUND_STOP, enabled) }
+        _pauseMediaOnPcSoundStop.value = enabled
+    }
+
     fun updatePcSoundBufferMs(ms: Int) {
         val value = ms.coerceIn(MIN_SOUND_BUFFER_MS, MAX_SOUND_BUFFER_MS)
         prefs.edit { putInt(PC_SOUND_BUFFER_MS, value) }
@@ -298,6 +306,7 @@ class Preferences(context: Context) {
         private const val SHOW_NOW_PLAYING = "show_now_playing"
         private const val PC_MEDIA_NOTIFICATION = "pc_media_notification"
         private const val VOLUME_KEYS_CONTROL_PC = "volume_keys_control_pc"
+        private const val PAUSE_MEDIA_ON_PC_SOUND_STOP = "pause_media_on_pc_sound_stop"
         private const val QUIET_WHILE_USING_PC = "quiet_while_using_pc"
         private const val PC_SOUND_BUFFER_MS = "pc_sound_buffer_ms"
         private const val MIN_SOUND_BUFFER_MS = 40
@@ -384,6 +393,12 @@ class Preferences(context: Context) {
             context.applicationContext
                 .getSharedPreferences("appearance", Context.MODE_PRIVATE)
                 .getBoolean(VOLUME_KEYS_CONTROL_PC, true)
+
+        /** Whether phone media pauses when the phone's sound stops playing on a PC (#1445). */
+        fun isPauseMediaOnPcSoundStopEnabled(context: Context): Boolean =
+            (context.applicationContext ?: context)
+                .getSharedPreferences("appearance", Context.MODE_PRIVATE)
+                .getBoolean(PAUSE_MEDIA_ON_PC_SOUND_STOP, true)
 
         /**
          * Whether the phone silences its own notification sounds and vibration

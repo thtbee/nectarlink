@@ -99,6 +99,8 @@
 <string name="elevated_not_set_up">Chạm theo thời gian thực, mọi phím, và tắt tiếng, giữ và bàn phím số khi gọi từ PC của bạn.</string>
     <string name="elevated_turn_on_wireless">Tự bật Gỡ lỗi không dây</string>
     <string name="elevated_turn_on_wireless_hint">Elevated cần tính năng này nên sẽ bật lại khi thấy nó tắt, nhưng chỉ trên các mạng mà nó từng hoạt động. Tắt mục này để tự bật trong Tùy chọn nhà phát triển.</string>
+    <string name="elevated_watchdog_title">Khởi động lại NectarLink nếu điện thoại đóng ứng dụng</string>
+    <string name="elevated_watchdog_hint">Khi Elevated đang chạy, tự khởi động lại NectarLink nếu điện thoại đóng ứng dụng ở nền. Thoát hoặc buộc dừng NectarLink sẽ giữ ứng dụng tắt.</string>
 <string name="elevated_waiting">Đang chờ Gỡ lỗi không dây. Hãy bật nó trong Tùy chọn nhà phát triển.</string>
 <string name="elevated_starting">Đang khởi động…</string>
 <string name="elevated_running">Bật: chuột và bàn phím của PC hoạt động như màn hình cảm ứng và bàn phím thật.</string>
@@ -198,6 +200,8 @@
 <string name="clip_private">Nội dung bạn sao chép được đánh dấu là riêng tư bởi ứng dụng của nó, nên không được gửi.</string>
 <string name="clip_empty">Không có văn bản hoặc hình ảnh nào trên bảng nhớ tạm.</string>
 <string name="clip_image_too_large">Hình ảnh đó quá lớn để gửi.</string>
+<string name="clip_auto_image_too_large_title">Không gửi được hình ảnh đã sao chép</string>
+<string name="clip_auto_image_too_large">Hình ảnh lớn hơn %1$d MB không được tự động gửi.</string>
 <string name="clip_image_unreadable">Không đọc được hình ảnh đó.</string>
 <string name="clip_image_unsupported">Cập nhật NectarLink trên %1$s để gửi hình ảnh.</string>
 <string name="clip_nothing_shared">Không có văn bản nào để gửi.</string>
@@ -230,6 +234,15 @@
 <string name="clip_action_call">Gọi</string>
 <string name="clip_action_track">Theo dõi</string>
 <string name="clip_action_email">Email</string>
+    <string name="clipboard_history_save">Lưu</string>
+    <string name="clipboard_history_saved">Đã lưu</string>
+    <string name="clipboard_saved_to_photos">Đã lưu vào Ảnh</string>
+    <string name="clipboard_saved_to_downloads">Đã lưu vào Tải xuống</string>
+    <string name="clipboard_save_failed">Không thể lưu vào điện thoại</string>
+    <string name="clip_image_received_from">Đã sao chép ảnh từ %1$s</string>
+    <string name="clip_image_save_prompt">Chạm Lưu để giữ bản sao trong Ảnh</string>
+    <string name="settings_clipboard_save_images">Tự động lưu ảnh đã sao chép</string>
+    <string name="settings_clipboard_save_images_hint">Lưu bản sao ảnh được sao chép từ PC vào Pictures/Nectarlink để bạn có thể chia sẻ trong bất kỳ ứng dụng nào.</string>
 <string name="background_title">Luôn truy cập được trong nền</string>
 <string name="background_text">Android đang tạm dừng NectarLink để tiết kiệm pin, nên PC của bạn không thể truy cập nó. Hãy cho phép nó chạy trong nền.</string>
 <string name="background_on">Được phép giữ kết nối trong nền</string>
@@ -244,7 +257,7 @@
 <string name="battery_guide_oppo_realme">Trên Oppo / Realme: mở Thông tin ứng dụng › Mức sử dụng pin › bật Cho phép hoạt động nền và Cho phép tự khởi động.</string>
 <string name="battery_guide_vivo">Trên Vivo / Funtouch / OriginOS: mở Thông tin ứng dụng › Pin › chọn Không giới hạn (mức sử dụng điện nền cao) và cho phép Tự khởi động.</string>
 <string name="battery_guide_huawei">Trên Huawei / Honor: mở Khởi chạy ứng dụng (Phone Manager) › tắt Quản lý tự động cho NectarLink và giữ Tự khởi động, Khởi động phụ và Chạy nền được bật.</string>
-<string name="battery_guide_transsion">Trên Infinix / Tecno / itel: thêm tiện ích NectarLink vào màn hình chính để không bị đóng băng khi chạy nền. Đồng thời mở Thông tin ứng dụng › Pin và chọn Không hạn chế, rồi bật Tự khởi động trong Phone Master nếu điện thoại có.</string>
+<string name="battery_guide_transsion">Trên Infinix / Tecno / itel: mở Thông tin ứng dụng › Pin và chọn Không hạn chế, sau đó mở Cài đặt › Pin › Power Consumption Ranking › NectarLink và chọn No Restrictions trong Power Consumption Behavior Control. Đồng thời bật Tự khởi động trong Phone Master nếu điện thoại có, hoặc thêm tiện ích NectarLink vào màn hình chính.</string>
 <string name="battery_guide_pixel">Trên Pixel: mở Thông tin ứng dụng › Mức sử dụng pin của ứng dụng › chạm Cho phép sử dụng nền và chọn Không giới hạn.</string>
 <string name="action_manage">Quản lý</string>
 <string name="action_app_info">Thông tin ứng dụng</string>
@@ -406,6 +419,8 @@
     <string name="settings_pc_media_notification_hint">Hiện nội dung đang phát trên PC trong thông báo và trình điều khiển phương tiện của điện thoại. “Đang phát” trong ứng dụng và tiện ích vẫn hoạt động khi tắt.</string>
 <string name="settings_volume_keys_control_pc">Nút âm lượng điều khiển PC</string>
 <string name="settings_volume_keys_control_pc_hint">Khi PC đang phát nhạc hoặc video, nút âm lượng của điện thoại sẽ thay đổi âm lượng của PC.</string>
+    <string name="settings_pause_media_on_pc_sound_stop">Tạm dừng khi âm thanh ngừng phát trên PC</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">Tạm dừng nội dung đang phát trên điện thoại này khi âm thanh ngừng phát trên PC hoặc mất kết nối, để không tiếp tục phát ra loa điện thoại.</string>
     <string name="settings_pc_sound_buffer">Bộ đệm âm thanh PC</string>
     <string name="settings_pc_sound_buffer_hint">Nếu âm thanh từ PC bị ngắt quãng khi Wi-Fi đông, bộ đệm lớn hơn sẽ làm mượt, đổi lại trễ hơn một chút.</string>
     <string name="settings_buffer_low">Thấp</string>
@@ -462,6 +477,12 @@
     <string name="gamepad_failed">Không cắm được tay cầm vào %1$s</string>
     <string name="gamepad_driver_title">%1$s cần trình điều khiển tay cầm</string>
     <string name="gamepad_driver_text">Cài ViGEmBus trên %1$s rồi thử lại. Trò chơi sẽ thấy một tay cầm Xbox.</string>
+    <string name="gamepad_hide_controls">Ẩn điều khiển</string>
+    <string name="gamepad_show_controls">Hiện điều khiển</string>
+    <string name="gamepad_controller_connected">Đã kết nối tay cầm</string>
+    <string name="gamepad_auto_hide">Tự động ẩn</string>
+    <string name="settings_gamepad_auto_hide">Tự động ẩn điều khiển khi dùng tay cầm</string>
+    <string name="settings_gamepad_auto_hide_hint">Ẩn các nút trên màn hình khi bạn dùng tay cầm đã kết nối</string>
 <string name="remote_air_no_gyro_title">Điện thoại này không có con quay hồi chuyển</string>
 <string name="remote_air_no_gyro_text">Air Mouse dùng con quay hồi chuyển để theo dõi cách bạn nghiêng điện thoại. Hãy dùng chế độ Touchpad thay thế.</string>
 <string name="remote_scroll_strip">Con lăn cuộn: kéo lên hoặc xuống để cuộn trên PC</string>
@@ -520,6 +541,7 @@
 <string name="pc_mirror_viewport_desc">Màn hình %1$s</string>
 <string name="pc_mirror_viewport_desc_mouse">Màn hình %1$s, chế độ con trỏ chuột</string>
 <string name="pc_mirror_show_controls">Hiện điều khiển</string>
+    <string name="pc_mirror_hide_controls">Ẩn điều khiển</string>
 <string name="pc_mirror_mode_touch">Chạm</string>
 <string name="pc_mirror_mode_mouse">Chuột</string>
 <string name="pc_mirror_mode_touch_desc">Điều khiển: chạm. Nhấn để dùng con trỏ chuột</string>
@@ -966,6 +988,11 @@
 <string name="send_queue_offline_toast">%1$s đang ngoại tuyến. Sẽ gửi khi thiết bị kết nối lại.</string>
 <string name="send_queue_undo">Hoàn tác</string>
 <string name="send_queue_full">Hàng đợi gửi đã đầy. Hãy xóa hoặc chờ các mục đang chờ hoàn tất.</string>
+<string name="send_queue_full_title">Không thể thêm vào hàng đợi gửi</string>
+<string name="send_queue_full_bytes">Đã chọn %1$s, vượt quá giới hạn %2$s cho các tệp sao chép trong hàng đợi gửi. Hãy gửi thành các nhóm nhỏ hơn.</string>
+<string name="send_queue_full_bytes_with_used">Đã chọn %1$s, nhưng hàng đợi gửi chỉ có thể giữ tối đa %2$s tệp sao chép (đã có %3$s đang chờ). Hãy chờ các mục đang chờ hoàn tất hoặc xóa chúng rồi thử lại.</string>
+<string name="send_queue_full_items">Hàng đợi gửi đã có %1$d mục đang chờ (giới hạn %2$d). Hãy chờ hoàn tất hoặc xóa bớt trước khi gửi thêm.</string>
+<string name="send_queue_full_clipboard_image">Hình ảnh bảng nhớ tạm này có dung lượng %1$s, vượt quá giới hạn %2$s của hàng đợi ngoại tuyến.</string>
 <string name="send_queue_dropped_unpair">Đã loại bỏ %1$d mục xếp hàng cho %2$s (thiết bị đã hủy ghép nối).</string>
 <!-- Setup Walkthrough -->
 <string name="walkthrough_step_progress">Bước %1$d trên %2$d</string>
@@ -1414,7 +1441,7 @@
 <string name="guide_deck_pc_1">Tùy chỉnh các trang và ô Deck trong NectarLink trên PC.</string>
 <string name="guide_deck_opt_1">Toàn màn hình: Mở rộng lưới Deck trên khắp màn hình điện thoại.</string>
 <string name="guide_deck_privacy">Bố cục Deck và thông số hệ thống chỉ nằm giữa điện thoại và PC đã ghép nối.</string>
-<string name="guide_deck_limits">Các ô lệnh shell cần bật Chạy lệnh Deck cho điện thoại này trên PC.</string>
+<string name="guide_deck_limits">Các ô lệnh shell cần bật Chạy lệnh shell của Deck cho điện thoại này trong Cài đặt PC › Điều khiển.</string>
 <!-- 24. Desk Mode -->
 <string name="guide_desk_title">Chế độ bàn làm việc</string>
 <string name="guide_desk_summary">Đồng hồ bàn OLED luôn bật với trạng thái kết nối PC trực tiếp, điều khiển media và thao tác nhanh.</string>
@@ -1450,7 +1477,7 @@
 <string name="guide_quick_pc_1">Bật/tắt DND, chuông, đèn pin, âm lượng và độ sáng điện thoại từ NectarLink trên PC.</string>
 <string name="guide_quick_opt_1">Không làm phiền / Độ sáng màn hình: Cấp trong Cài đặt › Màn hình và điều khiển.</string>
 <string name="guide_quick_privacy">Lệnh được xác thực theo từng thiết bị qua TLS 1.3.</string>
-<string name="guide_quick_limits">Việc khóa và ngủ PC có thể bật/tắt theo từng điện thoại trong Cài đặt PC › Thiết bị.</string>
+<string name="guide_quick_limits">Việc khóa và ngủ PC có thể bật/tắt theo từng điện thoại trong Cài đặt PC › Khóa, mở khóa và đánh thức.</string>
 <!-- 27. Connect over mobile data -->
 <string name="guide_away_title">Kết nối qua dữ liệu di động</string>
 <string name="guide_away_summary">Luôn kết nối với PC qua dữ liệu di động khi không có Wi-Fi, hoặc kết nối qua cáp USB.</string>
@@ -2199,4 +2226,5 @@
     <string name="clipboard_startup_text">Khi NectarLink khởi động hoặc Elevated kết nối lại, gửi văn bản bạn sao chép gần nhất đến các PC đã ghép nối có bật chia sẻ bảng nhớ tạm? Văn bản được đánh dấu là nhạy cảm sẽ ở lại trên điện thoại này.</string>
     <string name="mirror_request_title_both">Chia sẻ màn hình và âm thanh với %1$s?</string>
     <string name="mirror_request_text_both">PC nhận màn hình và âm thanh đang phát trên điện thoại này, không phải micrô của bạn. Chạm vào Dừng trong thông báo để ngừng chia sẻ.</string>
+    <string name="transfer_too_many_picked">Bạn có thể chọn tối đa %1$d tệp mỗi lần. Hãy gửi thành nhóm nhỏ hơn, hoặc gửi cả thư mục.</string>
 </resources>

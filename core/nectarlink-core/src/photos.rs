@@ -151,17 +151,38 @@ pub(crate) async fn fetch_to_show(
     id: String,
     shows: Vec<String>,
 ) -> Result<String> {
-    fetch_inner(shared, session, vec![id], shows, false).await
+    fetch_inner(shared, session, vec![id], shows, false, None).await
 }
 
 /// Asks a phone for one or more photos or videos in a single transfer.
 pub(crate) async fn fetch_many(shared: &Shared, session: &Session, ids: Vec<String>) -> Result<String> {
-    fetch_inner(shared, session, ids, Vec::new(), false).await
+    fetch_many_to(shared, session, ids, None).await
+}
+
+/// Like [`fetch_many`], optionally saving directly into `save_to` so incoming
+/// bytes are staged and space-checked on that volume.
+pub(crate) async fn fetch_many_to(
+    shared: &Shared,
+    session: &Session,
+    ids: Vec<String>,
+    save_to: Option<std::path::PathBuf>,
+) -> Result<String> {
+    fetch_inner(shared, session, ids, Vec::new(), false, save_to).await
 }
 
 /// Like [`fetch_many`], but the transfer leaves nothing in the Timeline.
 pub(crate) async fn fetch_quietly(shared: &Shared, session: &Session, ids: Vec<String>) -> Result<String> {
-    fetch_inner(shared, session, ids, Vec::new(), true).await
+    fetch_quietly_to(shared, session, ids, None).await
+}
+
+/// Like [`fetch_quietly`], optionally saving directly into `save_to`.
+pub(crate) async fn fetch_quietly_to(
+    shared: &Shared,
+    session: &Session,
+    ids: Vec<String>,
+    save_to: Option<std::path::PathBuf>,
+) -> Result<String> {
+    fetch_inner(shared, session, ids, Vec::new(), true, save_to).await
 }
 
 async fn fetch_inner(
@@ -170,6 +191,7 @@ async fn fetch_inner(
     mut ids: Vec<String>,
     shows: Vec<String>,
     quiet: bool,
+    save_to: Option<std::path::PathBuf>,
 ) -> Result<String> {
     allowed(shared, &session.peer)?;
     ids.retain(|id| is_valid_photo_id(id));
@@ -178,13 +200,18 @@ async fn fetch_inner(
         return Err(Error::Protocol("no photo IDs requested".into()));
     }
     let id = if ids.len() == 1 { ids[0].clone() } else { String::new() };
+    let _pending_target = save_to.as_ref().map(|_| shared.begin_pending_photo_fetch(session.peer));
     let env = Envelope::new(types::PHOTOS_GET, &PhotoGet { id, ids, shows })?;
     let reply = session.request(env, crate::session::REQUEST_TIMEOUT).await?;
     let PhotoSending { transfer } = reply.expect_body(types::PHOTOS_SENDING)?;
+    if let Some(dir) = save_to {
+        shared.set_incoming_save_to(session.peer, &transfer, dir);
+    }
+    drop(_pending_target);
     if quiet {
-        crate::transfer::mark_quiet_transfer(shared, &transfer);
+        crate::transfer::mark_quiet_transfer(shared, session.peer, &transfer);
     } else {
-        crate::transfer::mark_photo_transfer(shared, &transfer);
+        crate::transfer::mark_photo_transfer(shared, session.peer, &transfer);
     }
     Ok(transfer)
 }
@@ -251,8 +278,12 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         }
         types::PHOTOS_GET => {
             let get: PhotoGet = env.body()?;
+            let mut start_transfer = None;
             let reply = match send_photos(shared, peer, get.requested_ids(), get.shown_formats()).await {
-                Ok(transfer) => Envelope::new(types::PHOTOS_SENDING, &PhotoSending { transfer })?,
+                Ok((transfer, ready)) => {
+                    start_transfer = Some(ready);
+                    Envelope::new(types::PHOTOS_SENDING, &PhotoSending { transfer })?
+                }
                 Err(Error::Denied) => {
                     Envelope::error(ErrorCode::Denied, "photos or files are off for this device")
                 }
@@ -266,7 +297,13 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     Envelope::error(ErrorCode::Internal, "can't send it")
                 }
             };
-            session.send(reply.reply_to(env.id)).await?;
+            let send_res = session.send(reply.reply_to(env.id)).await;
+            if send_res.is_ok()
+                && let Some(ready) = start_transfer
+            {
+                let _ = ready.send(());
+            }
+            send_res?;
             Ok(true)
         }
         _ => Ok(false),
@@ -373,7 +410,7 @@ async fn send_photos(
     peer: DeviceId,
     mut ids: Vec<String>,
     shows: Vec<String>,
-) -> Result<String> {
+) -> Result<(String, tokio::sync::oneshot::Sender<()>)> {
     if !shared.toggle_on(&peer, TOGGLE) {
         return Err(Error::Denied);
     }

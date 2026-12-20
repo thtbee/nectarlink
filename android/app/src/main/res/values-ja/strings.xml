@@ -102,6 +102,8 @@
     <string name="elevated_not_set_up">PCからの通話時に、リアルタイムタッチ、全キー操作、ミュート、保留、キーパッド操作が可能です。</string>
     <string name="elevated_turn_on_wireless">ワイヤレス デバッグを自動でオンにする</string>
     <string name="elevated_turn_on_wireless_hint">Elevated に必要なため、以前に使えたネットワークでのみ、オフになっていればオンに戻します。オフにすると、開発者向けオプションで自分でオンにします。</string>
+    <string name="elevated_watchdog_title">端末に閉じられたら NectarLink を再開する</string>
+    <string name="elevated_watchdog_hint">Elevated が動作している間、バックグラウンドで端末に閉じられた場合に NectarLink を再開します。終了や強制停止をした場合はオフのままになります。</string>
     <string name="elevated_waiting">ワイヤレス デバッグを待機中です。「開発者向けオプション」で有効にしてください。</string>
     <string name="elevated_starting">開始中…</string>
     <string name="elevated_running">オン：PCのマウスとキーボードが、本物のタッチスクリーンやキーボードのように動作します。</string>
@@ -200,6 +202,8 @@
     <string name="clip_private">コピーしたものはアプリ側で非公開に設定されているため、送信されませんでした。</string>
     <string name="clip_empty">クリップボードにテキストや画像はありません。</string>
     <string name="clip_image_too_large">その画像は大きすぎて送信できません。</string>
+    <string name="clip_auto_image_too_large_title">コピーした画像を送信しませんでした</string>
+    <string name="clip_auto_image_too_large">%1$d MB を超える画像は自動送信されません。</string>
     <string name="clip_image_unreadable">その画像は読み取れません。</string>
     <string name="clip_image_unsupported">画像を送信するには、%1$s で NectarLink を更新してください。</string>
     <string name="clip_nothing_shared">送信するテキストはありません。</string>
@@ -232,6 +236,15 @@
     <string name="clip_action_call">通話</string>
     <string name="clip_action_track">追跡</string>
     <string name="clip_action_email">メール</string>
+    <string name="clipboard_history_save">保存</string>
+    <string name="clipboard_history_saved">保存済み</string>
+    <string name="clipboard_saved_to_photos">フォトに保存しました</string>
+    <string name="clipboard_saved_to_downloads">ダウンロードに保存しました</string>
+    <string name="clipboard_save_failed">スマートフォンに保存できませんでした</string>
+    <string name="clip_image_received_from">%1$s から画像をコピーしました</string>
+    <string name="clip_image_save_prompt">「保存」をタップしてフォトにコピーを残します</string>
+    <string name="settings_clipboard_save_images">コピーした画像を自動保存</string>
+    <string name="settings_clipboard_save_images_hint">PC からコピーした画像を Pictures/Nectarlink に自動保存し、どのアプリでも共有できるようにします。</string>
     <string name="background_title">バックグラウンドでも連絡可能な状態を維持</string>
     <string name="background_text">Androidがバッテリー節約のためNectarLinkを一時停止しているため、PCから接続できません。バックグラウンドで動作させたままにしてください。</string>
     <string name="background_on">バックグラウンドでの接続維持を許可</string>
@@ -246,7 +259,7 @@
     <string name="battery_guide_oppo_realme">Oppo / Realmeの場合：アプリ情報 › バッテリー使用量を開き、「バックグラウンド動作を許可」と「自動起動を許可」をオンにします。</string>
     <string name="battery_guide_vivo">Vivo / Funtouch / OriginOS の場合：アプリ情報を開く › バッテリー › 「制限なし（バックグラウンドでの電力使用量が多い）」を選択し、自動起動を許可してください。</string>
     <string name="battery_guide_huawei">Huawei / Honorの場合：アプリ起動（電話管理）を開く › 「NectarLinkの自動管理」をオフにし、「自動起動」「セカンダリ起動」「バックグラウンド実行」はオンのままにする。</string>
-    <string name="battery_guide_transsion">Infinix / Tecno / itelの場合：ホーム画面にNectarLinkのウィジェットを追加すると、バックグラウンドで凍結されなくなります。あわせてアプリ情報 › バッテリーを開いて「制限なし」を選び、Phone Masterがある場合は自動起動をオンにしてください。</string>
+    <string name="battery_guide_transsion">Infinix / Tecno / itelの場合：アプリ情報 › バッテリーを開いて「制限なし」を選び、次に設定 › バッテリー › Power Consumption Ranking › NectarLink を開いて Power Consumption Behavior Control で「No Restrictions」を選んでください。Phone Masterがある場合は自動起動もオンにするか、ホーム画面にNectarLinkのウィジェットを追加してください。</string>
     <string name="battery_guide_pixel">Pixelの場合：アプリ情報を開く › アプリのバッテリー使用量 › 「バックグラウンドでの使用を許可」をタップし、「制限なし」を選択します。</string>
     <string name="action_manage">管理</string>
     <string name="action_app_info">アプリ情報</string>
@@ -407,6 +420,8 @@
     <string name="settings_pc_media_notification_hint">PCで再生中のメディアをスマートフォンの通知やメディアコントロールに表示します。オフにしてもアプリ内の「再生中」やウィジェットは引き続き使えます。</string>
     <string name="settings_volume_keys_control_pc">音量ボタンでPCを操作</string>
     <string name="settings_volume_keys_control_pc_hint">PCで音楽や動画を再生している間、スマートフォンの音量ボタンでPCの音量を変更できます。</string>
+    <string name="settings_pause_media_on_pc_sound_stop">PCでの音声再生が止まったら一時停止</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">スマートフォンの音声のPC再生が止まったり接続が切れたりしたとき、再生中のメディアを一時停止してスマートフォンのスピーカーから急に鳴らないようにします。</string>
     <string name="settings_pc_sound_buffer">PCのサウンドのバッファー</string>
     <string name="settings_pc_sound_buffer_hint">Wi-Fiが混んでいてPCの音が途切れる場合、バッファーを大きくすると、少し遅れが増える代わりに滑らかになります。</string>
     <string name="settings_buffer_low">低</string>
@@ -463,6 +478,12 @@
     <string name="gamepad_failed">%1$s にコントローラーを接続できませんでした</string>
     <string name="gamepad_driver_title">%1$s にはコントローラー ドライバーが必要です</string>
     <string name="gamepad_driver_text">%1$s に ViGEmBus をインストールしてから、もう一度お試しください。ゲームからは Xbox コントローラーとして認識されます。</string>
+    <string name="gamepad_hide_controls">コントロールを隠す</string>
+    <string name="gamepad_show_controls">コントロールを表示</string>
+    <string name="gamepad_controller_connected">コントローラー接続済み</string>
+    <string name="gamepad_auto_hide">自動で隠す</string>
+    <string name="settings_gamepad_auto_hide">コントローラー使用時にコントロールを自動で隠す</string>
+    <string name="settings_gamepad_auto_hide_hint">接続したコントローラーを使用するときに画面上のボタンを隠します</string>
     <string name="remote_air_no_gyro_title">このスマートフォンにはジャイロセンサーが搭載されていません</string>
     <string name="remote_air_no_gyro_text">エアマウスはジャイロセンサーを使用して、スマートフォンの傾きに追従します。代わりにタッチパッドモードをご利用ください。</string>
     <string name="remote_scroll_strip">スクロールホイール：上下にドラッグするとPCでスクロールします</string>
@@ -521,6 +542,7 @@
     <string name="pc_mirror_viewport_desc">%1$s の画面</string>
     <string name="pc_mirror_viewport_desc_mouse">%1$s の画面、マウスポインターモード</string>
     <string name="pc_mirror_show_controls">コントロールを表示</string>
+    <string name="pc_mirror_hide_controls">コントロールを隠す</string>
     <string name="pc_mirror_mode_touch">タッチ</string>
     <string name="pc_mirror_mode_mouse">マウス</string>
     <string name="pc_mirror_mode_touch_desc">操作: タッチ。タップするとマウスポインターを使えます</string>
@@ -987,6 +1009,11 @@
     <string name="send_queue_offline_toast">%1$s はオフラインです。復帰次第送信します。</string>
     <string name="send_queue_undo">元に戻す</string>
     <string name="send_queue_full">送信キューがいっぱいです。クリアするか、保留中の項目の処理が終わるまでお待ちください。</string>
+    <string name="send_queue_full_title">送信キューに追加できませんでした</string>
+    <string name="send_queue_full_bytes">%1$s が選択されましたが、送信キューでコピーして待機できる上限（%2$s）を超えています。小さいグループに分けて送信してください。</string>
+    <string name="send_queue_full_bytes_with_used">%1$s が選択されましたが、送信キューでコピーして待機できるのは %2$s までです（すでに %3$s が待機中）。待機中の項目が終わるのを待つかクリアしてから、もう一度お試しください。</string>
+    <string name="send_queue_full_items">送信キューにはすでに %1$d 件の項目が待機しています（上限 %2$d 件）。さらに送信する前に、完了を待つかクリアしてください。</string>
+    <string name="send_queue_full_clipboard_image">このクリップボード画像のサイズは %1$s で、オフラインキューの上限（%2$s）を超えています。</string>
     <string name="send_queue_dropped_unpair">%2$s 宛てのキュー済み項目を %1$d 件破棄しました（デバイスのペアリングが解除されました）。</string>
 
     <!-- Setup Walkthrough -->
@@ -1473,7 +1500,7 @@
     <string name="guide_deck_pc_1">PC版NectarLinkで、Deck のページやタイルをカスタマイズできます。</string>
     <string name="guide_deck_opt_1">全画面表示：Deck のグリッドをスマートフォンの画面に拡大表示します。</string>
     <string name="guide_deck_privacy">Deck のレイアウトやシステム統計情報は、スマートフォンとペアリング済みのPC間で共有されます。</string>
-    <string name="guide_deck_limits">シェルコマンドタイルを使用するには、PC側でこのスマートフォン用の「Deck コマンドを実行」を有効にする必要があります。</string>
+    <string name="guide_deck_limits">シェルコマンドタイルを使用するには、PC側の設定 › 操作でこのスマートフォン用の「Deck のシェルコマンドを実行」を有効にする必要があります。</string>
 
     <!-- 24. Desk Mode -->
     <string name="guide_desk_title">デスクモード</string>
@@ -1512,7 +1539,7 @@
     <string name="guide_quick_pc_1">PC上のNectarLinkから、スマートフォンのサイレント モード、着信音、ライト、音量、明るさを切り替えます。</string>
     <string name="guide_quick_opt_1">サイレント モード / 画面の明るさ：「設定」›「画面と操作」で許可してください。</string>
     <string name="guide_quick_privacy">コマンドはTLS 1.3を用いてデバイスごとに認証されます。</string>
-    <string name="guide_quick_limits">PCのロックとスリープは、PC側のNectarLink設定 › デバイスでスマートフォンごとに切り替えられます。</string>
+    <string name="guide_quick_limits">PCのロックとスリープは、PC側のNectarLink設定 › ロック、ロック解除、スリープ解除でスマートフォンごとに切り替えられます。</string>
 
     <!-- 27. Connect over mobile data -->
     <string name="guide_away_title">モバイルデータ通信で接続</string>
@@ -2259,4 +2286,5 @@
     <string name="clipboard_startup_text">NectarLink の起動時や Elevated の再接続時に、最後にコピーしたテキストをクリップボード共有がオンのペアリング済み PC に送りますか？機密として指定されたテキストはこのスマートフォンに残ります。</string>
     <string name="mirror_request_title_both">%1$s と画面と音声を共有しますか？</string>
     <string name="mirror_request_text_both">PC にはこのスマートフォンの画面と再生中の音声が送られます。マイクは使いません。共有を終えるには通知の「停止」をタップしてください。</string>
+    <string name="transfer_too_many_picked">一度に選べるファイルは %1$d 個までです。少しずつ分けて送るか、フォルダーごと送ってください。</string>
 </resources>

@@ -99,6 +99,8 @@
     <string name="elevated_not_set_up">لمس فوري، وجميع المفاتيح، وكتم الصوت والانتظار ولوحة الطلب في المكالمات من الكمبيوتر.</string>
     <string name="elevated_turn_on_wireless">تشغيل تصحيح الأخطاء اللاسلكي تلقائيًا</string>
     <string name="elevated_turn_on_wireless_hint">تحتاج إليه ميزة Elevated، لذا تعيد تشغيله عندما تجده متوقفًا، ولكن فقط على الشبكات التي نجحت فيها من قبل. أوقف هذا الخيار لتشغيله بنفسك من خيارات المطوّرين.</string>
+    <string name="elevated_watchdog_title">إعادة تشغيل NectarLink إذا أغلقه الهاتف</string>
+    <string name="elevated_watchdog_hint">أثناء عمل Elevated، يعيد تشغيل NectarLink إذا أغلقه الهاتف في الخلفية. إنهاء NectarLink أو إيقافه إجباريًا يبقيه متوقفًا.</string>
     <string name="elevated_waiting">في انتظار تصحيح الأخطاء اللاسلكي. شغّله من خيارات المطوّرين.</string>
     <string name="elevated_starting">جارٍ البدء…</string>
     <string name="elevated_running">مفعّل: يعمل الماوس ولوحة المفاتيح في الكمبيوتر كشاشة لمس ولوحة مفاتيح حقيقيتين.</string>
@@ -201,6 +203,8 @@
     <string name="clip_private">وضع التطبيق علامة \"خاص\" على ما نسخته، لذا لم يُرسَل.</string>
     <string name="clip_empty">لا يوجد نص أو صورة في الحافظة.</string>
     <string name="clip_image_too_large">هذه الصورة كبيرة جدًا ولا يمكن إرسالها.</string>
+    <string name="clip_auto_image_too_large_title">لم تُرسل الصورة المنسوخة</string>
+    <string name="clip_auto_image_too_large">لا تُرسل الصور التي يتجاوز حجمها %1$d ميغابايت تلقائيًا.</string>
     <string name="clip_image_unreadable">لا يمكن قراءة تلك الصورة.</string>
     <string name="clip_image_unsupported">حدّث NectarLink على %1$s لإرسال الصور إليه.</string>
     <string name="clip_nothing_shared">لا يوجد نص لإرساله.</string>
@@ -233,6 +237,15 @@
     <string name="clip_action_call">اتصال</string>
     <string name="clip_action_track">تتبع</string>
     <string name="clip_action_email">البريد الإلكتروني</string>
+    <string name="clipboard_history_save">حفظ</string>
+    <string name="clipboard_history_saved">تم الحفظ</string>
+    <string name="clipboard_saved_to_photos">تم الحفظ في الصور</string>
+    <string name="clipboard_saved_to_downloads">تم الحفظ في التنزيلات</string>
+    <string name="clipboard_save_failed">تعذّر الحفظ على الهاتف</string>
+    <string name="clip_image_received_from">صورة منسوخة من %1$s</string>
+    <string name="clip_image_save_prompt">اضغط على حفظ للاحتفاظ بنسخة في الصور</string>
+    <string name="settings_clipboard_save_images">حفظ الصور المنسوخة تلقائيًا</string>
+    <string name="settings_clipboard_save_images_hint">الاحتفاظ بنسخة من الصور المنسوخة من الكمبيوتر في Pictures/Nectarlink، لتتمكن من مشاركتها في أي تطبيق.</string>
     <string name="background_title">البقاء متاحًا في الخلفية</string>
     <string name="background_text">يوقف Android تطبيق NectarLink مؤقتًا لتوفير البطارية، لذا لا يمكن للكمبيوتر الوصول إليه. اسمح له بالعمل في الخلفية.</string>
     <string name="background_on">مسموح له بالبقاء على اتصال في الخلفية</string>
@@ -247,7 +260,7 @@
     <string name="battery_guide_oppo_realme">على Oppo / Realme: افتح معلومات التطبيق › استخدام البطارية › وفعّل السماح بالنشاط في الخلفية والسماح بالتشغيل التلقائي.</string>
     <string name="battery_guide_vivo">على Vivo / Funtouch / OriginOS: افتح معلومات التطبيق › البطارية › واختر غير مقيد (استخدام عالٍ للطاقة في الخلفية) واسمح بالتشغيل التلقائي.</string>
     <string name="battery_guide_huawei">على Huawei / Honor: افتح تشغيل التطبيقات (مدير الهاتف) › أوقف الإدارة التلقائية لـ NectarLink وأبقِ التشغيل التلقائي والتشغيل الثانوي والتشغيل في الخلفية مفعّلة.</string>
-    <string name="battery_guide_transsion">على Infinix / Tecno / itel: أضف أداة NectarLink إلى الشاشة الرئيسية، فهذا يمنع تجميده في الخلفية. وافتح أيضًا معلومات التطبيق › البطارية واختر غير مقيّد، وفعّل التشغيل التلقائي في Phone Master إن كان هاتفك يحتوي عليه.</string>
+    <string name="battery_guide_transsion">على Infinix / Tecno / itel: افتح معلومات التطبيق › البطارية واختر غير مقيّد، ثم افتح الإعدادات › البطارية › ترتيب استهلاك الطاقة (Power Consumption Ranking) › NectarLink واختر بلا قيود (No Restrictions) ضمن التحكم في سلوك استهلاك الطاقة (Power Consumption Behavior Control). وفعّل أيضًا التشغيل التلقائي في Phone Master إن كان هاتفك يحتوي عليه، أو أضف أداة NectarLink إلى الشاشة الرئيسية.</string>
     <string name="battery_guide_pixel">على Pixel: افتح معلومات التطبيق › استخدام التطبيق للبطارية › انقر على السماح بالاستخدام في الخلفية واختر غير مقيد.</string>
     <string name="action_manage">إدارة</string>
     <string name="action_app_info">معلومات التطبيق</string>
@@ -420,6 +433,8 @@
     <string name="settings_pc_media_notification_hint">اعرض ما يُشغَّل على الكمبيوتر في إشعارات هاتفك وعناصر التحكم في الوسائط. تظل بطاقة قيد التشغيل الآن في التطبيق والأدوات تعمل عند إيقافه.</string>
     <string name="settings_volume_keys_control_pc">أزرار مستوى الصوت تتحكم في الكمبيوتر</string>
     <string name="settings_volume_keys_control_pc_hint">أثناء تشغيل الكمبيوتر للموسيقى أو الفيديو، تغيّر أزرار مستوى الصوت في هاتفك مستوى صوت الكمبيوتر.</string>
+    <string name="settings_pause_media_on_pc_sound_stop">إيقاف التشغيل مؤقتًا عند توقف الصوت على الكمبيوتر</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">يوقف ما يعمل على هذا الهاتف مؤقتًا عند توقف تشغيل صوته على الكمبيوتر أو انقطاع الاتصال، حتى لا يستمر التشغيل من مكبّر صوت الهاتف.</string>
     <string name="settings_pc_sound_buffer">المخزن المؤقت لصوت الكمبيوتر</string>
     <string name="settings_pc_sound_buffer_hint">إذا تقطّع صوت الكمبيوتر على شبكة Wi-Fi مزدحمة، فإن مخزنًا مؤقتًا أكبر يجعله أكثر سلاسة، مع تأخير أكبر قليلاً.</string>
     <string name="settings_buffer_low">منخفض</string>
@@ -474,6 +489,12 @@
     <string name="gamepad_failed">تعذّر توصيل يد تحكم بـ %1$s</string>
     <string name="gamepad_driver_title">يحتاج %1$s إلى برنامج تشغيل ليد التحكم</string>
     <string name="gamepad_driver_text">ثبّت ViGEmBus على %1$s، ثم حاول مرة أخرى. ستتعرف الألعاب هناك على يد تحكم Xbox.</string>
+    <string name="gamepad_hide_controls">إخفاء عناصر التحكم</string>
+    <string name="gamepad_show_controls">إظهار عناصر التحكم</string>
+    <string name="gamepad_controller_connected">تم توصيل يد التحكم</string>
+    <string name="gamepad_auto_hide">إخفاء تلقائي</string>
+    <string name="settings_gamepad_auto_hide">إخفاء عناصر التحكم تلقائياً مع يد التحكم</string>
+    <string name="settings_gamepad_auto_hide_hint">إخفاء الأزرار على الشاشة عند استخدام يد تحكم متصلة</string>
     <string name="remote_air_no_gyro_title">لا يوجد جيروسكوب على هذا الهاتف</string>
     <string name="remote_air_no_gyro_text">يستخدم الماوس الهوائي الجيروسكوب لتتبع إمالتك للهاتف. استخدم وضع لوحة اللمس بدلاً من ذلك.</string>
     <string name="remote_scroll_strip">عجلة التمرير: اسحب لأعلى أو لأسفل للتمرير على الكمبيوتر</string>
@@ -532,6 +553,7 @@
     <string name="pc_mirror_viewport_desc">شاشة %1$s</string>
     <string name="pc_mirror_viewport_desc_mouse">شاشة %1$s، وضع مؤشر الماوس</string>
     <string name="pc_mirror_show_controls">إظهار عناصر التحكم</string>
+    <string name="pc_mirror_hide_controls">إخفاء عناصر التحكم</string>
     <string name="pc_mirror_mode_touch">لمس</string>
     <string name="pc_mirror_mode_mouse">الماوس</string>
     <string name="pc_mirror_mode_touch_desc">التحكم: اللمس. انقر لاستخدام مؤشر الماوس</string>
@@ -961,6 +983,11 @@
     <string name="send_queue_offline_toast">\u200F%1$s غير متصل. سيتم الإرسال عند عودته.</string>
     <string name="send_queue_undo">تراجع</string>
     <string name="send_queue_full">قائمة انتظار الإرسال ممتلئة. امسحها أو انتظر حتى تكتمل العناصر المعلّقة.</string>
+    <string name="send_queue_full_title">تعذّرت الإضافة إلى قائمة انتظار الإرسال</string>
+    <string name="send_queue_full_bytes">تم تحديد %1$s، وهو ما يتجاوز حد %2$s للملفات المنسوخة في قائمة انتظار الإرسال. أرسلها في مجموعات أصغر.</string>
+    <string name="send_queue_full_bytes_with_used">تم تحديد %1$s، لكن يمكن انتظار %2$s فقط من الملفات المنسوخة في قائمة انتظار الإرسال (%3$s قيد الانتظار بالفعل). انتظر انتهاء العناصر المعلّقة أو امسحها، ثم حاول مرة أخرى.</string>
+    <string name="send_queue_full_items">تحتوي قائمة انتظار الإرسال بالفعل على %1$d عنصر قيد الانتظار (الحد الأقصى %2$d). انتظر انتهاءها أو امسحها قبل إرسال المزيد.</string>
+    <string name="send_queue_full_clipboard_image">حجم صورة الحافظة هذه هو %1$s، وهو يتجاوز حد %2$s لقائمة الانتظار دون اتصال.</string>
     <string name="send_queue_dropped_unpair">تمت إزالة العناصر المنتظرة لـ %2$s (تم إلغاء إقران الجهاز). عدد العناصر: %1$d.</string>
     <string name="walkthrough_step_progress">الخطوة %1$d من %2$d</string>
     <string name="walkthrough_stage_desc">مرحلة إعداد قرص العسل، الخطوة %1$d من %2$d</string>
@@ -1381,7 +1408,7 @@
     <string name="guide_deck_pc_1">خصّص صفحات Deck ومربعاته في NectarLink على الكمبيوتر.</string>
     <string name="guide_deck_opt_1">ملء الشاشة: يوسّع شبكة Deck لتملأ شاشة هاتفك.</string>
     <string name="guide_deck_privacy">تظل تخطيطات Deck وإحصائيات النظام بين هاتفك والكمبيوتر المقترن.</string>
-    <string name="guide_deck_limits">تتطلب مربعات أوامر Shell تفعيل خيار تشغيل أوامر Deck لهذا الهاتف على الكمبيوتر.</string>
+    <string name="guide_deck_limits">تتطلب مربعات أوامر Shell تفعيل خيار تشغيل أوامر shell من Deck لهذا الهاتف في إعدادات الكمبيوتر › التحكم.</string>
     <string name="guide_desk_title">وضع المكتب</string>
     <string name="guide_desk_summary">ساعة مكتب بشاشة OLED تعمل دائمًا، مع حالة الاتصال بالكمبيوتر مباشرةً وعناصر التحكم في الوسائط والإجراءات السريعة.</string>
     <string name="guide_desk_where">الصفحة الرئيسية › بطاقة الكمبيوتر المقترن › ساعة المكتب</string>
@@ -1414,7 +1441,7 @@
     <string name="guide_quick_pc_1">بدّل وضع عدم الإزعاج والرنين والمصباح ومستوى الصوت والسطوع على الهاتف من NectarLink على الكمبيوتر.</string>
     <string name="guide_quick_opt_1">عدم الإزعاج / سطوع الشاشة: امنح الإذن من الإعدادات › الشاشة والتحكم.</string>
     <string name="guide_quick_privacy">تتم مصادقة الأوامر لكل جهاز عبر TLS 1.3.</string>
-    <string name="guide_quick_limits">يمكن السماح بقفل الكمبيوتر ووضعه في السكون أو منعهما لكل هاتف من إعدادات الكمبيوتر › الأجهزة.</string>
+    <string name="guide_quick_limits">يمكن السماح بقفل الكمبيوتر ووضعه في السكون أو منعهما لكل هاتف من إعدادات الكمبيوتر › القفل وفتح القفل والتنبيه.</string>
     <string name="guide_away_title">الاتصال عبر بيانات الجوال</string>
     <string name="guide_away_summary">ابقَ متصلًا بالكمبيوتر عبر بيانات الجوال عندما تكون بعيدًا عن Wi-Fi، أو اربطهما عبر كابل USB.</string>
     <string name="guide_away_where">الإعدادات › الاتصال › الاتصال عبر بيانات الجوال</string>
@@ -2171,4 +2198,5 @@
     <string name="clipboard_startup_text">عند بدء NectarLink أو إعادة اتصال Elevated، هل تريد إرسال آخر نص نسخته إلى أجهزة الكمبيوتر المقترنة التي تفعّل مشاركة الحافظة؟ النص المعلَّم بأنه حساس يبقى على هذا الهاتف.</string>
     <string name="mirror_request_title_both">هل تريد مشاركة الشاشة والصوت مع %1$s؟</string>
     <string name="mirror_request_text_both">يتلقى جهاز الكمبيوتر شاشتك والصوت الذي يعمل على هذا الهاتف، وليس الميكروفون. انقر على إيقاف في الإشعار لإنهاء المشاركة.</string>
+    <string name="transfer_too_many_picked">يمكنك اختيار ما يصل إلى %1$d ملفًا في المرة الواحدة. أرسلها على دفعات أصغر، أو أرسل مجلدًا بدلًا منها.</string>
 </resources>

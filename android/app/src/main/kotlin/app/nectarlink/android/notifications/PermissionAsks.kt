@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.R
+import app.nectarlink.android.core.CapabilityIds
 import app.nectarlink.android.ui.MainActivity
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +27,7 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 object PermissionAsks {
     /** What this phone offers PCs so they can ask (docs/protocol/capabilities.md). */
-    const val CAPABILITY = "perm.ask"
+    const val CAPABILITY = CapabilityIds.PERM_ASK
     /** On MainActivity's intent: the [GuideHighlightTarget] name to open. */
     const val EXTRA_OPEN_TARGET = "open_permission_target"
     /** The row in Settings that allows it, so Settings lands on that row. */

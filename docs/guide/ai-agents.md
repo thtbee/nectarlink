@@ -78,5 +78,8 @@ NectarLink, no agent can read its texts either.
 - While it's running, an agent can follow what happens: a new notification or
   text, a call, a finished transfer, a device connecting. It only sees what its
   permissions allow.
+- Copying photos or phone files to the PC runs in the background as a transfer,
+  so large files can finish without timing out and you can follow or cancel them
+  in NectarLink.
 - Agents on other computers or in the cloud (such as Grok) can't connect. Only
   apps on this PC can.

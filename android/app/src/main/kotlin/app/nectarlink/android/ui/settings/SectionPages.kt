@@ -38,6 +38,7 @@ import app.nectarlink.android.bluetooth.BluetoothLink
 import app.nectarlink.android.bluetooth.BluetoothLinkFix
 import app.nectarlink.android.bluetooth.BluetoothLinkStatus
 import app.nectarlink.android.bluetooth.BluetoothLinkStatusLogic
+import app.nectarlink.android.clipboard.ClipboardSaver
 import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.companion.PcCompanion
 import app.nectarlink.android.core.ReconnectPolicy
@@ -47,6 +48,7 @@ import app.nectarlink.android.notifications.BatteryLimits
 import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.ui.SCREEN_RESOLUTIONS
 import app.nectarlink.android.ui.rememberScreenFrameRates
+import app.nectarlink.android.ui.remote.GamepadPrefs
 import app.nectarlink.android.ui.remote.PcPenPrefs
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.launchDisclosed
@@ -201,6 +203,17 @@ private fun ClipboardPage(env: SettingsEnv) {
             },
         )
         ScreenshotsRow(env)
+        var autoSaveImages by remember { mutableStateOf(ClipboardSaver.autoSaveImages(context)) }
+        SwitchRow(
+            key = SettingRow.CLIP_SAVE_IMAGES.key,
+            title = stringResource(R.string.settings_clipboard_save_images),
+            hint = stringResource(R.string.settings_clipboard_save_images_hint),
+            checked = autoSaveImages,
+            onCheckedChange = {
+                autoSaveImages = it
+                ClipboardSaver.setAutoSaveImages(context, it)
+            },
+        )
         SwitchRow(
             key = SettingRow.CLIP_SUGGEST.key,
             title = stringResource(R.string.settings_clipboard_suggestions),
@@ -372,6 +385,14 @@ private fun ScreenPage(env: SettingsEnv) {
             range = 0.5f..2.5f,
             onChange = env.onTouchpadSensitivity,
         )
+        val autoHideGamepad by remember(context) { GamepadPrefs.autoHideControls(context) }.collectAsStateWithLifecycle()
+        SwitchRow(
+            key = SettingRow.GAMEPAD_AUTO_HIDE.key,
+            title = stringResource(R.string.settings_gamepad_auto_hide),
+            hint = stringResource(R.string.settings_gamepad_auto_hide_hint),
+            checked = autoHideGamepad,
+            onCheckedChange = { GamepadPrefs.setAutoHideControls(context, it) },
+        )
         // The stylus as the PC's pen (#1247): only on a phone or tablet that has (or had) one.
         if (env.rowContext.stylus) {
             val pen by remember(context) { PcPenPrefs.prefs(context) }.collectAsStateWithLifecycle()
@@ -433,6 +454,13 @@ private fun SoundPage(env: SettingsEnv) {
             checked = env.volumeKeysControlPc && env.pcMediaNotification,
             enabled = env.pcMediaNotification,
             onCheckedChange = env.onSetVolumeKeysControlPc,
+        )
+        SwitchRow(
+            key = SettingRow.PAUSE_ON_PC_SOUND_STOP.key,
+            title = stringResource(R.string.settings_pause_media_on_pc_sound_stop),
+            hint = stringResource(R.string.settings_pause_media_on_pc_sound_stop_hint),
+            checked = env.pauseMediaOnPcSoundStop,
+            onCheckedChange = env.onSetPauseMediaOnPcSoundStop,
         )
         // #321: more buffer survives a busy Wi-Fi, less is closer to live.
         SegmentRow(

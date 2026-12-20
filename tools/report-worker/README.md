@@ -11,7 +11,7 @@ runs as a Cloudflare Worker with a D1 database, and files issues as the
 | `GET /v1/report/<rid>` | `200 { issue, url }`, `202` while queued, `404` when unknown |
 | `POST /v1/report/<rid>/reply` | `200 { comment }`: the reporter's answer, posted on the issue |
 | `POST /v1/ping` | `204`: the daily count |
-| `GET /stats?key=<key>` | The owner's page of daily totals; `404` without the key |
+| `GET /stats?key=<key>` | The private page of daily totals; `404` without the key |
 
 ## The daily count
 
@@ -134,8 +134,14 @@ Once, as the repository owner:
    the deploy: `npx wrangler d1 migrations apply nectarlink-reports --remote`
    applies the ones not applied yet. Changing `COUNT_KEY` later starts the
    distinct-install figures over for 30 days.
-4. Put the Worker's address in `REPORT_SERVICE` in
-   `core/nectarlink-core/src/diag/send.rs`.
+4. The Worker is served on `https://reports.nectarlink.org` (the custom domain
+   route in `wrangler.toml`, which requires the `nectarlink.org` zone in the
+   same Cloudflare account with no conflicting DNS record for `reports`).
+   `workers_dev = true` stays enabled so older released apps keep working and
+   newer apps can fall back to `https://nectarlink-reports.nectarlink.workers.dev`
+   if the custom domain can't be reached. Both addresses live in
+   `core/nectarlink-core/src/diag/send.rs` (`REPORT_SERVICE` and
+   `REPORT_SERVICE_FALLBACK`).
 
 ## Testing
 

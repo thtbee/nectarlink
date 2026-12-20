@@ -154,7 +154,7 @@ impl NodeConfig {
             port: 0,
             key_protector: None,
             downloads_dir: None,
-            capabilities: vec![nectarlink_protocol::messages::continuity_camera::RECEIVE.into()],
+            capabilities: vec![nectarlink_protocol::capabilities::CAMERA_CONTINUITY.into()],
             localsend_port,
             usb_port: None,
             private_clip_lifetime: std::time::Duration::from_secs(60),
@@ -342,6 +342,14 @@ pub trait Platform: Send + Sync + 'static {
     /// it named `….jpg`, where this phone can make one. Empty: as it is.
     fn open_photo(&self, _id: &str, _shows: &[String]) -> Result<crate::OutgoingFile, String> {
         Err("this device doesn't share photos".into())
+    }
+
+    /// Open a platform content reference (such as an Android `content://` URI
+    /// with a persisted read permission) as a seekable file so queued transfers
+    /// can read it at send time without copying it into `queue_staging` first.
+    /// `Err` (a reason for logs) when the reference is gone or can't be read.
+    fn open_uri(&self, _uri: &str) -> Result<std::fs::File, String> {
+        Err("this device doesn't open content URIs".into())
     }
 
     /// Where a phone's screen (`session` 0, with its sound) or app window

@@ -34,7 +34,7 @@ Item {
         // Every card a phone's Home has, by the ID its saved layout uses.
         readonly property var cardIds: [
             "call", "chat", "device", "localSend", "notifications", "nowPlaying",
-            "phoneControls", "quickActions", "sendQueue", "timeline", "transfers",
+            "phoneControls", "quickActions", "timeline", "transfers",
             "typeOnPhone", "webcam"
         ]
 
@@ -110,7 +110,7 @@ Item {
             MediaList.revision += 1
             Preferences.theme = "bloom"
             Preferences.textSize = 100
-            AppController.doctorRuns = 0
+            Diagnostics.doctorRuns = 0
         }
 
         function find(item, name) {
@@ -201,7 +201,7 @@ Item {
         function test_the_live_cards_wait_out_of_sight_and_show_to_be_placed() {
             addPhone()
             // The stub's default as Rust loads it: the live cards at the top.
-            const live = ["call", "webcam", "sendQueue", "transfers"]
+            const live = ["call", "webcam", "transfers"]
             const layout = JSON.parse(JSON.stringify(Preferences.homeCatalogData.default))
             layout.cards = live.map((id) => ({ id: id, lane: 0, size: "m", wide: true, "new": true, x: 0, w: 12 }))
                 .concat(layout.cards)
@@ -226,10 +226,9 @@ Item {
             verify(shownTexts(all["transfers"], []).indexOf("photo.jpg") >= 0)
 
             page.startCustomize()
-            tryVerify(() => all["call"].visible && all["webcam"].visible && all["sendQueue"].visible)
+            tryVerify(() => all["call"].visible && all["webcam"].visible)
             verify(all["call"].resting)
             verify(!all["transfers"].resting)
-            verify(shownTexts(all["sendQueue"], []).indexOf("Shows while something waits to send") >= 0)
             verify(shownTexts(all["call"], []).indexOf("Shows during a call") >= 0)
             page.arrange.finishEditing()
             tryVerify(() => !all["call"].visible)
@@ -599,7 +598,7 @@ Item {
 
             // What's under each one's middle is that one, not the player.
             mouseClick(button)
-            compare(AppController.doctorRuns, 1, "Troubleshoot takes the click")
+            compare(Diagnostics.doctorRuns, 1, "Troubleshoot takes the click")
         }
 
         // Online, the row isn't there and Disconnect stays by the link chip.
@@ -615,13 +614,9 @@ Item {
             verify(shownTexts(device, []).indexOf("Stop reconnecting") < 0)
         }
 
-        // Over Bluetooth a picture waits for Wi-Fi or a cable, not for the phone.
-        function test_a_queued_picture_over_bluetooth_waits_for_wifi() {
+        // Home no longer shows a "Waiting to send" banner when items are queued (#1300).
+        function test_queued_items_do_not_shift_home_layout() {
             addPhone("bluetooth")
-            const layout = JSON.parse(JSON.stringify(Preferences.homeCatalogData.default))
-            layout.cards = [{ id: "sendQueue", lane: 0, size: "m", wide: true, x: 0, w: 12 }].concat(layout.cards)
-            Preferences.homePut("phone-1", layout)
-            Preferences.homeChanged()
             const page = make()
             const item = (id, overBluetooth) => ({
                 id: id, deviceId: "phone-1", deviceName: "Pixel 9", kind: "clipboard_image",
@@ -629,12 +624,9 @@ Item {
                 totalBytes: 805888, progress: 0, live: false, overBluetooth: overBluetooth
             })
             TransferList.sendQueue = JSON.stringify([item("q1", true), item("q2", false)])
-            const queue = frames(page, {})["sendQueue"]
-            verify(queue)
-            tryVerify(() => shownTexts(queue, []).some((t) => t.indexOf("Waits for Wi‑Fi or a cable · 787 KB") === 0))
-            const texts = shownTexts(queue, [])
-            verify(texts.indexOf("Waiting for Pixel 9 · 787 KB") >= 0, "offline it still waits for the phone: " + texts)
-            verify(!texts.some((t) => t.indexOf("Waiting for Pixel 9") === 0 && t.indexOf("Wi‑Fi") >= 0))
+            const all = frames(page, {})
+            verify(!all["sendQueue"], "Waiting to send banner removed from Home")
+            compare(all["device"].y, 0)
         }
 
         function test_without_a_phone_it_asks_to_pair_one() {
@@ -649,7 +641,7 @@ Item {
         // a while after the card shows, so an idle Home stops redrawing.
         function test_the_try_hive_sample_rests_on_an_idle_home() {
             Preferences.hiveInviteDismissed = false
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             try {
                 const page = make()
                 const comb = findChild(page, "hiveSampleComb")
@@ -667,7 +659,7 @@ Item {
                 wait(150)
                 compare(comb.time, held, "and nothing redraws it")
             } finally {
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
                 Preferences.hiveInviteDismissed = true
             }
         }
@@ -682,24 +674,24 @@ Item {
             verify(sheet !== null && clear !== null)
             const pinned = { id: "c1", kind: "text", text: "keep me", pinned: true, timestamp: 1, incoming: false }
             const recent = { id: "c2", kind: "text", text: "old", pinned: false, timestamp: 2, incoming: false }
-            AppController.shelfCalls = []
+            ClipboardOverlays.shelfCalls = []
             try {
-                AppController.clipboardHistory = JSON.stringify([pinned])
+                ClipboardHistory.setClips([pinned])
                 sheet.open()
                 tryVerify(() => sheet.opened, 2000, "the sheet opens")
                 verify(!clear.visible, "only a pinned clip: nothing to clear")
                 sheet.close()
                 tryVerify(() => !sheet.opened, 2000, "the sheet closes")
 
-                AppController.clipboardHistory = JSON.stringify([pinned, recent])
+                ClipboardHistory.setClips([pinned, recent])
                 sheet.open()
                 tryVerify(() => sheet.opened && clear.visible, 2000, "an unpinned clip can be cleared")
                 clear.clicked()
-                const names = AppController.shelfCalls.map(call => call.name)
+                const names = ClipboardOverlays.shelfCalls.map(call => call.name)
                 compare(names, ["clearUnpinned"], "clears what isn't pinned, never the pins")
             } finally {
-                AppController.clipboardHistory = "[]"
-                AppController.shelfCalls = []
+                ClipboardHistory.setClips([])
+                ClipboardOverlays.shelfCalls = []
             }
         }
 
@@ -724,9 +716,9 @@ Item {
             verify(sheet !== null)
             const textClip = { id: "c1", kind: "text", text: "copy me", pinned: false, timestamp: 1, incoming: true }
             const imgClip = { id: "c2", kind: "image", text: "", imageDataUrl: "", pinned: false, timestamp: 2, incoming: false }
-            AppController.shelfCalls = []
+            ClipboardOverlays.shelfCalls = []
             try {
-                AppController.clipboardHistory = JSON.stringify([textClip, imgClip])
+                ClipboardHistory.setClips([textClip, imgClip])
                 sheet.open()
                 tryVerify(() => sheet.opened, 2000, "the sheet opens")
                 const textArea = findChild(sheet, "homeClipCopyArea_c1")
@@ -735,18 +727,18 @@ Item {
                 waitForRendering(textArea)
 
                 mouseClick(imgArea)
-                compare(AppController.shelfCalls.length, 0)
+                compare(ClipboardOverlays.shelfCalls.length, 0)
 
                 doubleTap(textArea)
                 doubleTap(imgArea)
                 compare(
-                    AppController.shelfCalls.filter(c => c.name === "copyClip").map(c => c.args),
+                    ClipboardOverlays.shelfCalls.filter(c => c.name === "copyClip").map(c => c.args),
                     [["c1"], ["c2"]]
                 )
             } finally {
                 sheet.close()
-                AppController.clipboardHistory = "[]"
-                AppController.shelfCalls = []
+                ClipboardHistory.setClips([])
+                ClipboardOverlays.shelfCalls = []
             }
         }
 

@@ -24,6 +24,9 @@ use windows::{
 /// Resolve, connect, send and receive limits (ms). GitHub's download host
 /// can take well over ten seconds to answer on a slow or busy link.
 const TIMEOUTS: (i32, i32, i32, i32) = (30_000, 30_000, 30_000, 60_000);
+/// Shorter limits (ms) for small JSON API calls (report service, GitHub
+/// comments), so a blocked host falls back promptly.
+const STATUS_TIMEOUTS: (i32, i32, i32, i32) = (8_000, 8_000, 10_000, 15_000);
 
 /// Tries in a row without progress before a download gives up.
 const ATTEMPTS: u32 = 6;
@@ -125,13 +128,19 @@ fn open(url: &str, from: u64, etag: Option<&str>) -> Result<Response, String> {
     if let Some(etag) = etag.filter(|e| e.len() <= 200 && !e.contains(['\r', '\n'])) {
         headers.push_str(&format!("If-None-Match: {etag}\r\n"));
     }
-    start("GET", url, &headers, &[])
+    start("GET", url, &headers, &[], TIMEOUTS)
 }
 
 /// Sends a `method` request for an `https://` URL (following redirects)
 /// with `headers` (each line ending in CRLF) and `body`, and waits for the
 /// status.
-fn start(method: &str, url: &str, headers: &str, body: &[u8]) -> Result<Response, String> {
+fn start(
+    method: &str,
+    url: &str,
+    headers: &str,
+    body: &[u8],
+    timeouts: (i32, i32, i32, i32),
+) -> Result<Response, String> {
     let rest = url.strip_prefix("https://").ok_or("only https")?;
     let (host, path) = rest.split_once('/').map_or((rest, "/".to_owned()), |(h, p)| (h, format!("/{p}")));
     let agent = HSTRING::from(format!("Nectarlink/{} (Windows)", env!("CARGO_PKG_VERSION")));
@@ -148,7 +157,7 @@ fn start(method: &str, url: &str, headers: &str, body: &[u8]) -> Result<Response
         if session.0.is_null() {
             return Err(last_error("WinHttpOpen"));
         }
-        let (resolve, connect, send, receive) = TIMEOUTS;
+        let (resolve, connect, send, receive) = timeouts;
         let _ = WinHttpSetTimeouts(session.0, resolve, connect, send, receive);
         let connection = Handle(WinHttpConnect(session.0, &HSTRING::from(host), 443, 0));
         if connection.0.is_null() {
@@ -211,13 +220,13 @@ pub fn post_json(
         }
         lines.push_str(&format!("{name}: {value}\r\n"));
     }
-    let response = start("POST", url, &lines, body)?;
+    let response = start("POST", url, &lines, body, STATUS_TIMEOUTS)?;
     Ok((response.status as u16, read_all(&response, limit)?))
 }
 
 /// A GET that returns any status with its body, for small JSON answers.
 pub fn get_status(url: &str, limit: usize) -> Result<(u16, Vec<u8>), String> {
-    let response = start("GET", url, "Accept: application/json\r\n", &[])?;
+    let response = start("GET", url, "Accept: application/json\r\n", &[], STATUS_TIMEOUTS)?;
     Ok((response.status as u16, read_all(&response, limit)?))
 }
 

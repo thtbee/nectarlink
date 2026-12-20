@@ -1138,4 +1138,98 @@ mod tests {
             "Couldn't turn on Chat."
         );
     }
+
+    /// The apps list as Mirror::refresh writes it for the Apps page.
+    fn old_apps_json(apps: &[App]) -> String {
+        let apps_json: Vec<serde_json::Value> = apps
+            .iter()
+            .map(|a| {
+                serde_json::json!({
+                    "key": a.key(),
+                    "pkg": a.pkg,
+                    "userId": a.user_id.unwrap_or(0),
+                    "profileKind": a.profile_kind.as_deref().unwrap_or(""),
+                    "cloned": a.user_id.is_some() && a.profile_kind.as_deref() != Some("work"),
+                    "label": a.label,
+                    "icon": a.icon.as_deref().map(crate::icons::file_url).unwrap_or_default(),
+                    "off": a.off,
+                })
+            })
+            .collect();
+        serde_json::Value::Array(apps_json).to_string()
+    }
+
+    /// H5 measurement for Mirror.apps and Mirror.recentApps: what a change to
+    /// them costs. Mirror::refresh builds them again only when the phone's
+    /// apps version changes (a list fetched, an app turned off) or, for the
+    /// recent apps, when the recents change (an app opened from here); other
+    /// refreshes skip them by their cache keys. Timed per such change: the
+    /// whole apps list's JSON, its QString and the setter's compare, and the
+    /// recent apps'. The tape turns an app off or on, then opens one.
+    ///
+    /// cargo test -p nectarlink-desktop --release mirror_apps_update_cost -- --ignored --nocapture
+    ///
+    /// NECTARLINK_BENCH_UPDATES (default 200) and NECTARLINK_BENCH_APPS (150).
+    #[test]
+    #[ignore = "a measurement: run it with --ignored --nocapture"]
+    fn mirror_apps_update_cost() {
+        use crate::bridge::bench::{Lcg, env_or, spread, timed};
+
+        let updates = env_or("NECTARLINK_BENCH_UPDATES", 200).max(2);
+        let count = env_or("NECTARLINK_BENCH_APPS", 150).max(6);
+        let mut apps: Vec<App> = (0..count)
+            .map(|i| App {
+                pkg: format!("com.example.app{i}"),
+                label: format!("App number {i}"),
+                icon: Some(std::path::PathBuf::from(format!(
+                    "C:\\Users\\someone\\AppData\\Local\\NectarLink\\icons\\com.example.app{i}.png"
+                ))),
+                user_id: (i % 25 == 0).then_some(10),
+                profile_kind: (i % 25 == 0).then(|| "work".to_owned()),
+                off: false,
+            })
+            .collect();
+        let mut recents: Vec<String> = apps.iter().take(6).map(App::key).collect();
+
+        let mut rng = Lcg(3);
+        let (mut apps_ns, mut recent_ns) = (Vec::with_capacity(updates), Vec::with_capacity(updates));
+        let (mut apps_bytes, mut recent_bytes) = (0usize, 0usize);
+        let mut last_apps = QString::default();
+        for update in 0..updates {
+            if update % 2 == 0 {
+                let at = rng.below(apps.len());
+                apps[at].off = !apps[at].off;
+                let ((len, changed), ns) = timed(|| {
+                    let json = old_apps_json(&apps);
+                    let q = QString::from(&json);
+                    let changed = q != last_apps;
+                    last_apps = q;
+                    (json.len(), changed)
+                });
+                assert!(changed);
+                apps_ns.push(ns);
+                apps_bytes += len;
+            } else {
+                let opened = apps[rng.below(apps.len())].key();
+                recents.retain(|k| *k != opened);
+                recents.insert(0, opened);
+                recents.truncate(12);
+                // The refresh compares it with what's shown; a new order differs.
+                let (len, ns) = timed(|| recent_apps_json(&recents, &apps).len() as usize);
+                recent_ns.push(ns);
+                recent_bytes += len;
+            }
+        }
+        println!("[PERF] mirror apps: {updates} changes, {count} apps");
+        println!(
+            "[PERF] old  apps list per apps-version change: {}; {} bytes",
+            spread(&mut apps_ns),
+            apps_bytes / apps_ns.len().max(1)
+        );
+        println!(
+            "[PERF] old  recent apps per recents change: {}; {} UTF-16 units",
+            spread(&mut recent_ns),
+            recent_bytes / recent_ns.len().max(1)
+        );
+    }
 }

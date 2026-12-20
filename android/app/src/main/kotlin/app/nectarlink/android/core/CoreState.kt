@@ -265,6 +265,8 @@ data class CoreState(
     val transfers: List<Transfer> = emptyList(),
     /** Persistent outbound send queue items waiting to send, sending, failed, or expired. */
     val sendQueue: List<QueueItemUi> = emptyList(),
+    /** Persistent notice shown in a dialog when the send queue refuses a selection. */
+    val queueFullNotice: app.nectarlink.android.files.QueueFullNotice? = null,
     /** Whether the encrypted local clipboard history is enabled. */
     val clipboardHistoryEnabled: Boolean = true,
     /** The last 50 clips exchanged with paired PCs (pinned first, then newest first). */

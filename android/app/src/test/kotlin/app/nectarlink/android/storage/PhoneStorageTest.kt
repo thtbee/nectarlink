@@ -118,13 +118,15 @@ class PhoneStorageTest {
             } catch (_: StorageFailure.Denied) {
             }
 
-            // If the OS allows creating a symlink, verify symlink escape is rejected
+            // If the OS allows creating a symlink and the host JVM's File.canonicalFile
+            // follows symlinks (as on Android/Linux; JDK on Windows leaves symlinks
+            // unresolved), verify symlink escape is rejected.
             val linkFile = File(docs, "escape.txt")
             val symlinkCreated = runCatching {
                 Files.createSymbolicLink(linkFile.toPath(), outsideSecret.toPath())
                 true
             }.getOrDefault(false)
-            if (symlinkCreated) {
+            if (symlinkCreated && linkFile.canonicalFile == outsideSecret.canonicalFile) {
                 try {
                     PhoneStorage.resolveExistingInRoot(
                         root,
@@ -192,10 +194,14 @@ class PhoneStorageTest {
                 true
             }.getOrDefault(false)
             if (created) {
-                try {
-                    PhoneStorage.resolveTargetInRoot(root, blocked, "link_android/data/new_folder/file.txt")
-                    fail("expected Denied when traversing symlink into non-existent child of blocked dir")
-                } catch (_: StorageFailure.Denied) {
+                // Only assert canonical-path traversal blocking where the host JVM's
+                // File.canonicalFile follows symlinks (Android/Linux/macOS; Windows JDK does not).
+                if (linkToAndroid.canonicalFile == androidDir.canonicalFile) {
+                    try {
+                        PhoneStorage.resolveTargetInRoot(root, blocked, "link_android/data/new_folder/file.txt")
+                        fail("expected Denied when traversing symlink into non-existent child of blocked dir")
+                    } catch (_: StorageFailure.Denied) {
+                    }
                 }
 
                 // Deleting the symlink deletes the link itself, not the target directory.

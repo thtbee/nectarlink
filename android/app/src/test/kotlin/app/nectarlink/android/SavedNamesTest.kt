@@ -279,6 +279,7 @@ class SavedNamesTest {
             Triple("ui.Preferences", "HOME_CARD_SEED", "home_card_seed"),
             Triple("ui.Preferences", "MODE", "mode"),
             Triple("ui.Preferences", "OWN_NAME", "own_name"),
+            Triple("ui.Preferences", "PAUSE_MEDIA_ON_PC_SOUND_STOP", "pause_media_on_pc_sound_stop"),
             Triple("ui.Preferences", "PC_MEDIA_NOTIFICATION", "pc_media_notification"),
             Triple("ui.Preferences", "PC_SOUND_BUFFER_MS", "pc_sound_buffer_ms"),
             Triple("ui.Preferences", "QUIET_WHILE_USING_PC", "quiet_while_using_pc"),

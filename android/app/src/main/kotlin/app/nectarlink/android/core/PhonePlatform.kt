@@ -14,6 +14,7 @@ import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.android.camera.ContinuityCameraRequests
+import app.nectarlink.android.clipboard.ClipboardSaver
 import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.contacts.PhoneContacts
 import app.nectarlink.android.notifications.NotificationActions
@@ -110,6 +111,12 @@ internal class PhonePlatform(
     private val onKeyboardFromPc: (String, Boolean) -> Unit = { _, _ -> },
     /** Notifies when a clip from a paired device was written to this phone's clipboard (#1315). */
     private val onClipboardSynced: () -> Unit = {},
+    /** True while [Core.copyClipboardHistory] is re-copying an existing local history clip (#1361). */
+    private val isLocalHistoryCopy: () -> Boolean = { false },
+    /** Notifies when a text clip from a paired device arrived (clears any pending image prompt). */
+    private val onClipboardTextReceived: () -> Unit = {},
+    /** Notifies when an image clip from a paired device was cached and put on the clipboard (#1361). */
+    private val onClipboardImageReceived: (fileName: String, mime: String) -> Unit = { _, _ -> },
     /** Tells a PC that Elevated's input was already refused for an app window (#1509). */
     private val onAppWindowInputBlocked: (String, UInt) -> Unit = { _, _ -> },
 ) : Platform {
@@ -123,6 +130,7 @@ internal class PhonePlatform(
     override fun setClipboard(text: String): Boolean = PhoneClipboard.write(context, text).also {
         if (it) {
             PhoneClipboard.recordSyncedText(context, text, null)
+            if (!isLocalHistoryCopy()) onClipboardTextReceived()
             onClipboardSynced()
         }
     }
@@ -130,6 +138,7 @@ internal class PhonePlatform(
     override fun setClipboardPrivate(text: String): Boolean = PhoneClipboard.writeSensitive(context, text).also {
         if (it) {
             PhoneClipboard.recordSyncedText(context, text, null)
+            if (!isLocalHistoryCopy()) onClipboardTextReceived()
             onClipboardSynced()
         }
     }
@@ -140,17 +149,20 @@ internal class PhonePlatform(
         PhoneClipboard.write(context, text, html).also {
             if (it) {
                 PhoneClipboard.recordSyncedText(context, text, html)
+                if (!isLocalHistoryCopy()) onClipboardTextReceived()
                 onClipboardSynced()
             }
         }
 
-    override fun setClipboardImage(mime: String, bytes: ByteArray): Boolean =
-        PhoneClipboard.writeImage(context, mime, bytes).also {
-            if (it) {
-                PhoneClipboard.recordSyncedNonText(context)
-                onClipboardSynced()
-            }
+    override fun setClipboardImage(mime: String, bytes: ByteArray): Boolean {
+        val file = PhoneClipboard.writeImageFile(context, mime, bytes) ?: return false
+        PhoneClipboard.recordSyncedNonText(context)
+        if (!isLocalHistoryCopy()) {
+            onClipboardImageReceived(file.name, ClipboardSaver.normalizeImageMime(mime, bytes))
         }
+        onClipboardSynced()
+        return true
+    }
 
     override fun mediaCommand(player: String, action: MediaAction, position: ULong?) =
         media.command(player, action, position)
@@ -169,6 +181,8 @@ internal class PhonePlatform(
     override fun taskNotify(fromId: String, task: TaskNotify): Boolean = onTask(fromId, task)
 
     override fun openPhoto(id: String, shows: List<String>): FileToSend? = RecentPhotos.open(context, id, shows)
+
+    override fun openUri(uri: String): Int? = app.nectarlink.android.files.OutgoingFiles.openPersistedUri(context, uri)
 
     override fun photoAlbums(): List<PhotoAlbum> = RecentPhotos.albums(context)
 
@@ -239,7 +253,7 @@ internal class PhonePlatform(
         val info = runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: return false
         val label = runCatching { context.packageManager.getApplicationLabel(info).toString() }.getOrDefault(pkg)
         val pc = nameOf(pcId).ifEmpty { context.getString(R.string.your_pc).replaceFirstChar { it.titlecase() } }
-        // The PC waits 20 s for the answer (node.rs uninstall_phone_app); the ask lasts as long.
+        // The PC waits 20 s for the answer (node/api/media_stream.rs uninstall_phone_app); the ask lasts as long.
         PhoneConfirm.uninstall(context, pc, pkg, label, waitMs = UNINSTALL_WAITS * 250L)
         repeat(UNINSTALL_WAITS) {
             Thread.sleep(250)
@@ -641,13 +655,14 @@ internal class PhonePlatform(
         var done = false
         for (sbn in listener.active()) {
             if (sbn.packageName != smsApp) continue
-            val n = sbn.notification
+            val n = sbn.notification ?: continue
             if (n.category != Notification.CATEGORY_MESSAGE) continue
-            val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: continue
+            val title = (n.extras ?: continue).getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: continue
             if (!SmsNotificationMatch.titleMatches(title, people)) continue
             val buttonIndex = n.actions.orEmpty().indexOfFirst { action ->
-                action.actionIntent != null &&
-                    !action.remoteInputs.orEmpty().any { it.allowFreeFormInput } &&
+                action != null &&
+                    action.actionIntent != null &&
+                    !action.remoteInputs.orEmpty().any { it != null && it.allowFreeFormInput } &&
                     NotificationActions.isMarkAsRead(
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) action.semanticAction else 0,
                         action.title,

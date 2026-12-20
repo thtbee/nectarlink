@@ -331,5 +331,154 @@ Item {
             verify(page.selectedIds.indexOf("p499") >= 0)
             verify(page.selectedIds.indexOf("p500") < 0)
         }
+
+        function test_rotate_buttons_turn_photo_and_reset_on_next_photo() {
+            page.openViewer(0)
+            const stage = find(page, "stageImage")
+            const leftBtn = find(page, "viewerRotateLeft")
+            const rightBtn = find(page, "viewerRotateRight")
+            verify(stage !== null && leftBtn !== null && rightBtn !== null)
+            tryCompare(leftBtn, "visible", true)
+            tryCompare(rightBtn, "visible", true)
+            compare(stage.rotationDegrees, 0)
+            compare(stage.rotationTurns, 0)
+
+            rightBtn.clicked()
+            compare(stage.rotationDegrees, 90)
+            compare(stage.rotationTurns, 1)
+            rightBtn.clicked()
+            compare(stage.rotationDegrees, 180)
+            compare(stage.rotationTurns, 2)
+            leftBtn.clicked()
+            compare(stage.rotationDegrees, 90)
+            leftBtn.clicked()
+            leftBtn.clicked()
+            compare(stage.rotationDegrees, 270)
+            compare(stage.rotationTurns, 3)
+
+            // Moving to another photo resets rotation immediately without spinning back.
+            page.stepViewer(1)
+            compare(page.viewerId, "p1")
+            compare(stage.rotationDegrees, 0)
+            compare(stage.rotationTurns, 0)
+            compare(stage.visualRotation, 0)
+        }
+
+        function test_rotate_shortcuts_turn_photo_and_disarm_delete() {
+            page.openViewer(0)
+            const stage = find(page, "stageImage")
+            verify(stage !== null)
+            page.forceActiveFocus()
+
+            page.deleteViewed()
+            verify(page.confirmViewerDelete)
+            keyClick(Qt.Key_R, Qt.ControlModifier)
+            verify(!page.confirmViewerDelete, "rotating disarms pending delete")
+            compare(stage.rotationDegrees, 90)
+
+            keyClick(Qt.Key_BracketRight)
+            compare(stage.rotationDegrees, 180)
+
+            keyClick(Qt.Key_L, Qt.ControlModifier)
+            compare(stage.rotationDegrees, 90)
+
+            keyClick(Qt.Key_BracketLeft)
+            compare(stage.rotationDegrees, 0)
+
+            // Closing the viewer resets rotation for the next open.
+            keyClick(Qt.Key_BracketRight)
+            compare(stage.rotationDegrees, 90)
+            page.viewerIndex = -1
+            compare(stage.rotationDegrees, 0)
+            compare(stage.visualRotation, 0)
+        }
+
+        function test_rotate_controls_hide_and_shortcuts_ignore_videos() {
+            Photos.setProperty(0, "isVideo", true)
+            Photos.revision++
+            page.openViewer(0)
+            const stage = find(page, "stageImage")
+            const leftBtn = find(page, "viewerRotateLeft")
+            const rightBtn = find(page, "viewerRotateRight")
+            verify(!leftBtn.visible)
+            verify(!rightBtn.visible)
+            page.forceActiveFocus()
+            keyClick(Qt.Key_R, Qt.ControlModifier)
+            keyClick(Qt.Key_BracketRight)
+            compare(stage.rotationDegrees, 0)
+        }
+
+        function test_rotate_fits_landscape_photo_and_preserves_zoom() {
+            // 4x1 red PNG so paintedWidth >> paintedHeight in the 1000x700 viewer.
+            const widePng = "data:image/png;base64,"
+                + "iVBORw0KGgoAAAANSUhEUgAAAAQAAAABCAYAAAD5PA/NAAAAD0lEQVR4nGP4z8DwHxkDAEPNB/lfEPxcAAAAAElFTkSuQmCC"
+            Photos.setProperty(0, "fullUrl", widePng)
+            Photos.revision++
+            page.openViewer(0)
+            const stage = find(page, "stageImage")
+            verify(stage !== null)
+            tryCompare(stage, "status", Image.Ready, 2000)
+            compare(stage.targetFitScale, 1)
+
+            stage.rotateRight()
+            compare(stage.rotationDegrees, 90)
+            verify(stage.targetFitScale < 1, "rotated wide photo scales down to fit height")
+
+            stage.zoomBy(2)
+            compare(stage.zoom, 2)
+            const zoomImg = find(stage, "zoomImage")
+            verify(zoomImg !== null)
+            // Pan vertically while rotated 90°, then rotate again to 180° and verify pan rotates with it.
+            zoomImg.panY = 100
+            zoomImg.clampPan()
+            fuzzyCompare(stage.panY, 100, 0.01)
+
+            stage.rotateRight()
+            compare(stage.rotationDegrees, 180)
+            compare(stage.targetFitScale, 1)
+            compare(stage.zoom, 2)
+            verify(stage.panX < -100, "pan follows clockwise rotation and rescales with fit")
+            fuzzyCompare(stage.panY, 0, 0.01)
+
+            stage.reset()
+            compare(stage.zoom, 1)
+            compare(stage.rotationDegrees, 0)
+            compare(stage.panX, 0)
+            compare(stage.panY, 0)
+        }
+
+        function test_save_and_copy_pass_viewer_rotation_only_when_rotated() {
+            page.openViewer(0)
+            const stage = find(page, "stageImage")
+            const saveBtn = find(page, "viewerSave")
+            const copyBtn = find(page, "viewerCopy")
+            verify(stage !== null && saveBtn !== null && copyBtn !== null)
+
+            saveBtn.clicked()
+            compare(Photos.savedCalls.length, 1)
+            compare(Photos.savedRotatedCalls.length, 0)
+            copyBtn.clicked()
+            compare(Photos.copiedCalls.length, 1)
+            compare(Photos.copiedRotatedCalls.length, 0)
+
+            stage.rotateRight()
+            saveBtn.clicked()
+            compare(Photos.savedRotatedCalls.length, 1)
+            compare(Photos.savedRotatedCalls[0].id, "p0")
+            compare(Photos.savedRotatedCalls[0].quarterTurns, 1)
+            copyBtn.clicked()
+            compare(Photos.copiedRotatedCalls.length, 1)
+            compare(Photos.copiedRotatedCalls[0].id, "p0")
+            compare(Photos.copiedRotatedCalls[0].quarterTurns, 1)
+
+            // Rotating back to upright uses the normal unrotated save path.
+            stage.rotateRight()
+            stage.rotateRight()
+            stage.rotateRight()
+            compare(stage.rotationTurns, 0)
+            saveBtn.clicked()
+            compare(Photos.savedCalls.length, 2)
+            compare(Photos.savedRotatedCalls.length, 1)
+        }
     }
 }

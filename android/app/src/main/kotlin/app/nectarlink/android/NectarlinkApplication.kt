@@ -46,6 +46,7 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
     private val prefListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == Preferences.BACKGROUND_SERVICE_ENABLED) {
+                Elevated.syncWatchdog()
                 if (Preferences.isBackgroundServiceEnabled(this)) {
                     pendingStopJob?.cancel()
                     pendingStopJob = null
@@ -54,6 +55,8 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
                         scheduleStop()
                     }
                 }
+            } else if (key == Preferences.USB_ONLY) {
+                Elevated.syncWatchdog()
             }
         }
 
@@ -88,6 +91,7 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         }
         Elevated.onClipboardChanged = { text, html, timestampMs -> core.onElevatedClipboardChanged(text, html, timestampMs) }
         Elevated.onSensitiveCopied = { text, timestampMs -> core.onElevatedSensitiveCopied(text, timestampMs) }
+        Elevated.onClipboardImageChanged = { event -> core.onElevatedClipboardImageChanged(event) }
         Elevated.onInputBlocked = { core.onElevatedInputBlocked() }
         // The phone's screen, dark for PCs, lit again on the phone (#1424).
         Elevated.onScreenLitHere = { core.screenLitHere(app.nectarlink.core.ScreenLit.PICKED_UP) }
@@ -138,6 +142,7 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
 
     fun quitApp(): Job {
         Preferences.setAppQuit(this, true)
+        Elevated.disarmWatchdog()
         app.nectarlink.android.mirror.SoftKeyboardHider.onReset()
         pendingStopJob?.cancel()
         pendingStopJob = null

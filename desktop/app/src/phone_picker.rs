@@ -747,4 +747,75 @@ mod tests {
             json!([{ "id": "7", "name": "IMG.jpg", "date": 9, "width": 4, "height": 3 }])
         );
     }
+
+    /// H5 measurement for PhonePicker.photos and .entries: what one refresh
+    /// costs the UI thread with the picker open. The picker listens for
+    /// Messages changes (a text arriving too), and each refresh builds the
+    /// whole view again (every loaded photo's row and the folder's entries),
+    /// compares it with the last one as values, and prints and converts a
+    /// list that differs; QML parses it and its grid is given a new array.
+    /// The tape is a text arriving or a thumbnail landing (nothing listed
+    /// changes), and every 20th the next page of photos.
+    ///
+    /// cargo test -p nectarlink-desktop --release phone_picker_update_cost -- --ignored --nocapture
+    ///
+    /// NECTARLINK_BENCH_UPDATES (default 200), NECTARLINK_BENCH_PHOTOS (300 at
+    /// first, 60 more a page) and NECTARLINK_BENCH_ENTRIES (200 in the folder).
+    #[test]
+    #[ignore = "a measurement: run it with --ignored --nocapture"]
+    fn phone_picker_update_cost() {
+        use crate::bridge::bench::{env_or, spread, timed};
+        use cxx_qt_lib::QString;
+
+        let updates = env_or("NECTARLINK_BENCH_UPDATES", 200).max(20);
+        let first = env_or("NECTARLINK_BENCH_PHOTOS", 300).max(1);
+        let entry_count = env_or("NECTARLINK_BENCH_ENTRIES", 200).max(1);
+        let photo = |n: usize| PhotoItem {
+            id: (100_000 + n).to_string(),
+            name: format!("PXL_20261218_{n:06}.jpg"),
+            date: 1_765_000_000_000 - n as i64 * 60_000,
+            size: 3_456_789,
+            width: 4032,
+            height: 3024,
+            duration: None,
+            album: None,
+        };
+        let mut photos: Vec<PhotoItem> = (0..first).map(photo).collect();
+        let entries: Vec<StorageEntry> = (0..entry_count)
+            .map(|i| entry(&format!("{}{i}", if i % 5 == 0 { "folder " } else { "document " }), i % 5 == 0))
+            .collect();
+
+        let (mut view_ns, mut sends, mut bytes) = (Vec::with_capacity(updates), 0usize, 0usize);
+        let mut last: Option<(Value, Value)> = None;
+        for update in 0..updates {
+            if update % 20 == 19 {
+                let from = photos.len();
+                photos.extend((from..from + 60).map(photo));
+            }
+            // view()'s lists, update_view's compare, and the print and
+            // QString of a list that differs.
+            let (sent, ns) = timed(|| {
+                let now = (photo_rows(&photos), entry_rows("Download", &entries));
+                let sent = match &last {
+                    Some((p, _)) if *p == now.0 => None,
+                    _ => Some(QString::from(&now.0.to_string()).len() as usize),
+                };
+                last = Some(now);
+                sent
+            });
+            view_ns.push(ns);
+            if let Some(len) = sent {
+                sends += 1;
+                bytes += len;
+            }
+        }
+        println!(
+            "[PERF] phone picker: {updates} refreshes, {first} photos and 60 more a page, {entry_count} entries"
+        );
+        println!(
+            "[PERF] old  view refresh: {}; photos sent {sends} of {updates}, {} UTF-16 units per send",
+            spread(&mut view_ns),
+            bytes / sends.max(1)
+        );
+    }
 }
