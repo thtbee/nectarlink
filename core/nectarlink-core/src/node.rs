@@ -10345,9 +10345,10 @@ mod seen_on_lan_tests {
         assert_eq!(last_wake_reset, Some(now), "Reconnect doesn't use up the cooldown");
 
         // The flag alone, without its wake, ends nothing: only a wake is acted on.
-        signals.reconnect_on.store(false, Relaxed);
+        signals.reconnect_on.store(true, Relaxed);
         let soon = tokio::time::Instant::now() + Duration::from_millis(50);
         assert_eq!(wait_before_redial(soon, &signals, &mut last_wake_reset, &cancel).await, RedialWait::Over);
+        signals.reconnect_on.store(false, Relaxed);
 
         // Outside the cooldown a plain wake ends it and starts the cooldown.
         let mut last_wake_reset = None;
