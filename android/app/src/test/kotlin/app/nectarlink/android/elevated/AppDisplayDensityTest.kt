@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.elevated
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -41,5 +42,18 @@ class AppDisplayDensityTest {
     @Test
     fun aDensityLeftByAnEarlierWindowIsTakenOff() {
         assertTrue(AppDisplay.resetDensityAtEnd(forced = false, density = 280, dpi = 420))
+    }
+
+    @Test
+    fun sizeResizeForcesDensityOnlyWhenDensityChanges() {
+        assertTrue(AppDisplay.shouldForceDensityOnResize(previousDpi = 352, nextDpi = 240))
+        assertFalse(AppDisplay.shouldForceDensityOnResize(previousDpi = 240, nextDpi = 240))
+    }
+
+    @Test
+    fun encoderShrinkScalesDensityProportionally() {
+        assertEquals(240, AppDisplay.encoderScaledDpi(1800, 1200, 1800, 1200, 240))
+        assertEquals(216, AppDisplay.encoderScaledDpi(1920, 1200, 1728, 1088, 240))
+        assertEquals(72, AppDisplay.encoderScaledDpi(1920, 1200, 640, 400, 100))
     }
 }

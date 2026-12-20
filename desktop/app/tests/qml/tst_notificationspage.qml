@@ -102,7 +102,7 @@ Item {
             AppController.featureStates = ({})
             AppController.capsRevision += 1
             AppController.notificationsPaused = false
-            AppController.toastsEnabled = true
+            Appearance.toastsEnabled = true
             page.deviceId = ""
             page.deviceName = ""
             page.deviceFilter = ""

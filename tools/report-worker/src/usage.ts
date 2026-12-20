@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The daily count: once a day each install says which version and platform
 // it is and how its features did. Each report is added to daily totals and
-// thrown away; the owner reads the totals on /stats.
+// thrown away; the totals are read on /stats.
 //
 // From 0.1.7 it also carries `id`: 128 random bits the install made only for
 // this count. To count distinct installs, a keyed hash of it (HMAC-SHA256 with

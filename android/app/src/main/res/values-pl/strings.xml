@@ -788,6 +788,7 @@
     <string name="settings_localsend_subtitle">Wysyłaj i odbieraj pliki z pobliskich urządzeń LocalSend. Domyślnie wyłączone. Odbiór plików zawsze wymaga potwierdzenia.</string>
     <string name="localsend_card_title">LocalSend w pobliżu</string>
     <string name="localsend_card_empty">Nie znaleziono jeszcze urządzeń LocalSend w tej sieci Wi-Fi.</string>
+    <string name="localsend_card_paired_note">Sparowane urządzenia wysyłają przez NectarLink i nie są tu wyświetlane.</string>
     <string name="localsend_nearby_device">Urządzenie w pobliżu</string>
     <string name="action_accept">Akceptuj</string>
     <string name="action_decline">Odrzuć</string>

@@ -477,7 +477,7 @@ Sheet {
                 variant: "tonal"
                 size: "sm"
                 text: qsTr("Connection Doctor")
-                onClicked: AppController.runDoctor()
+                onClicked: Diagnostics.runDoctor()
             }
         }
 

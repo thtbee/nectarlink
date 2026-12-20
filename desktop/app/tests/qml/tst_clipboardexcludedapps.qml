@@ -28,11 +28,11 @@ Item {
 
         // The sheet's card springs in; a click mid-spring misses its target.
         property bool savedReduceMotion: false
-        function initTestCase() { savedReduceMotion = AppController.reduceMotion }
-        function cleanupTestCase() { AppController.reduceMotion = savedReduceMotion }
+        function initTestCase() { savedReduceMotion = Appearance.reduceMotion }
+        function cleanupTestCase() { Appearance.reduceMotion = savedReduceMotion }
 
         function init() {
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
             Preferences.clipboardExcludedAppsSupported = true
             Preferences.clipboardExcludedApps = "[]"
             Preferences.stubRunningClipboardApps = [

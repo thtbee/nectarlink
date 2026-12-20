@@ -20,8 +20,8 @@ Item {
         }, extra || {})
     }
 
-    function shelfJson(deviceId) {
-        return JSON.stringify({
+    function shelfItems(deviceId) {
+        return {
             hasDevice: true,
             deviceId: deviceId,
             deviceName: deviceId === "d1" ? "Pixel" : "Laptop",
@@ -34,11 +34,11 @@ Item {
             latestScreenshot: null,
             currentClip: null,
             recentFiles: []
-        })
+        }
     }
 
     function calls(name) {
-        return AppController.shelfCalls.filter(call => call.name === name)
+        return ClipboardOverlays.shelfCalls.filter(call => call.name === name)
     }
 
     function buttons(item, text) {
@@ -83,14 +83,14 @@ Item {
         property var shelf: loader.item
 
         function init() {
-            AppController.shelfCalls = []
-            AppController.applyClipboardHistoryPolicy(false, 50, 604800)
-            AppController.shelfCopySucceeds = true
-            AppController.shelfPasteOutcome = "pasted"
+            ClipboardOverlays.shelfCalls = []
+            ClipboardOverlays.applyClipboardHistoryPolicy(false, 50, 604800)
+            ClipboardOverlays.shelfCopySucceeds = true
+            ClipboardOverlays.shelfPasteOutcome = "pasted"
             Preferences.shelfControls = "{}"
             Preferences.shelfGeometry = "null"
-            AppController.shelfItems = root.shelfJson("d1")
-            AppController.clipboardHistory = JSON.stringify([
+            ShelfItems.setShelf(root.shelfItems("d1"))
+            ClipboardHistory.setClips([
                 root.clip("p1", "first pin", { pinned: true }),
                 root.clip("p2", "second pin", { pinned: true }),
                 root.clip("p3", "third pin", { pinned: true }),
@@ -107,8 +107,8 @@ Item {
 
         function cleanup() {
             loader.active = false
-            AppController.shelfNoActivate = false
-            AppController.pointerHeld = false
+            ClipboardOverlays.shelfNoActivate = false
+            ClipboardOverlays.pointerHeld = false
             Preferences.theme = "bloom"
             Preferences.colorMode = "light"
             Preferences.seed = ""
@@ -206,7 +206,7 @@ Item {
             shelf.queueSendToPhone([], "hello", "")
             verify(shelf.undoPending)
             // Picking another device during the Undo doesn't move the send.
-            AppController.shelfItems = root.shelfJson("d2")
+            ShelfItems.setShelf(root.shelfItems("d2"))
             shelf.commitPendingSend()
             compare(root.calls("dropToShelf").map(call => call.args[0]), ["d1"])
             verify(!shelf.sentToOnlineDevice)
@@ -279,7 +279,7 @@ Item {
             verify(!notice.visible)
             button.clicked()
             verify(notice.visible)
-            verify(JSON.parse(AppController.clipboardHistoryPolicy).incognito)
+            verify(JSON.parse(ClipboardOverlays.clipboardHistoryPolicy).incognito)
             button.clicked()
             verify(!notice.visible)
         }
@@ -300,11 +300,11 @@ Item {
             compare(root.calls("closeShelf").length, 0)
 
             shelf.keepOpen = false
-            AppController.shelfCopySucceeds = false
+            ClipboardOverlays.shelfCopySucceeds = false
             shelf.copyHistoryClip("r1")
             compare(root.calls("closeShelf").length, 0)
 
-            AppController.shelfCopySucceeds = true
+            ClipboardOverlays.shelfCopySucceeds = true
             shelf.copyHistoryClip("r1")
             compare(root.calls("closeShelf").length, 1)
         }
@@ -343,8 +343,8 @@ Item {
 
         function test_opens_without_focus_over_a_full_screen_app() {
             loader.active = false
-            AppController.shelfCalls = []
-            AppController.shelfNoActivate = true
+            ClipboardOverlays.shelfCalls = []
+            ClipboardOverlays.shelfNoActivate = true
             loader.active = true
             tryVerify(() => loader.item && loader.item.visible)
             verify(shelf.noActivate)
@@ -414,7 +414,7 @@ Item {
             shelf.keepOpen = false
             shelf.requestActivate()
             tryVerify(() => shelf.active)
-            AppController.pointerHeld = true
+            ClipboardOverlays.pointerHeld = true
             other.requestActivate()
             tryVerify(() => shelf.heldAway)
             wait(150)
@@ -422,14 +422,14 @@ Item {
             verify(!shelf.watchOutside)
 
             shelf.acceptDrop(["file:///C:/Users/me/photo.jpg"], "")
-            AppController.pointerHeld = false
+            ClipboardOverlays.pointerHeld = false
             tryVerify(() => !shelf.heldAway)
             wait(100)
             compare(root.calls("closeShelf").length, 0)
             verify(shelf.undoPending, "the drop is on its way, with Undo")
             // Open without focus now, so a click outside it closes it.
             tryVerify(() => lastWatch() === true)
-            AppController.shelfPressedAway()
+            ClipboardOverlays.shelfPressedAway()
             tryVerify(() => root.calls("closeShelf").length === 1)
         }
 
@@ -437,12 +437,12 @@ Item {
             shelf.keepOpen = false
             shelf.requestActivate()
             tryVerify(() => shelf.active)
-            AppController.pointerHeld = true
+            ClipboardOverlays.pointerHeld = true
             other.requestActivate()
             tryVerify(() => shelf.heldAway)
             wait(100)
             compare(root.calls("closeShelf").length, 0)
-            AppController.pointerHeld = false
+            ClipboardOverlays.pointerHeld = false
             tryVerify(() => root.calls("closeShelf").length === 1)
         }
 
@@ -450,21 +450,21 @@ Item {
         // mouse watch, and waits the same way.
         function test_a_watched_press_outside_waits_for_release_too() {
             loader.active = false
-            AppController.shelfCalls = []
-            AppController.shelfNoActivate = true
+            ClipboardOverlays.shelfCalls = []
+            ClipboardOverlays.shelfNoActivate = true
             loader.active = true
             tryVerify(() => loader.item && loader.item.visible)
             leaveShelfUnfocused()
             shelf.keepOpen = false
             tryVerify(() => lastWatch() === true)
 
-            AppController.pointerHeld = true
-            AppController.shelfPressedAway()
+            ClipboardOverlays.pointerHeld = true
+            ClipboardOverlays.shelfPressedAway()
             verify(shelf.heldAway)
             tryVerify(() => lastWatch() === false)
             wait(100)
             compare(root.calls("closeShelf").length, 0)
-            AppController.pointerHeld = false
+            ClipboardOverlays.pointerHeld = false
             tryVerify(() => root.calls("closeShelf").length === 1)
         }
 
@@ -586,7 +586,7 @@ Item {
             compare(root.calls("closeShelf").length, 1)
 
             loader.active = false
-            AppController.shelfCalls = []
+            ClipboardOverlays.shelfCalls = []
             loader.active = true
             tryVerify(() => loader.item && loader.item.visible)
             shelf.keepOpen = false
@@ -601,8 +601,8 @@ Item {
         // restarting it on later outside clicks; interacting cancels it and resumes watching (#1344).
         function test_no_activate_shelf_uses_auto_close_delay() {
             loader.active = false
-            AppController.shelfCalls = []
-            AppController.shelfNoActivate = true
+            ClipboardOverlays.shelfCalls = []
+            ClipboardOverlays.shelfNoActivate = true
             loader.active = true
             tryVerify(() => loader.item && loader.item.visible)
             leaveShelfUnfocused()
@@ -610,7 +610,7 @@ Item {
             shelf.keepOpen = false
             tryVerify(() => lastWatch() === true)
 
-            AppController.shelfPressedAway()
+            ClipboardOverlays.shelfPressedAway()
             verify(shelf.autoClosePending)
             tryVerify(() => lastWatch() === false, 500, "stops watching outside clicks during countdown")
             compare(root.calls("closeShelf").length, 0)
@@ -623,7 +623,7 @@ Item {
             compare(root.calls("closeShelf").length, 0)
 
             // A later click outside runs the delay to completion.
-            AppController.shelfPressedAway()
+            ClipboardOverlays.shelfPressedAway()
             verify(shelf.autoClosePending)
             tryVerify(() => root.calls("closeShelf").length === 1, 1000)
         }
@@ -642,7 +642,7 @@ Item {
             verify(!shelf.nativeDragActive, "clears active flag after drag ends")
 
             // Closing before the deferred callback runs cancels the drag cleanly.
-            AppController.shelfCalls = []
+            ClipboardOverlays.shelfCalls = []
             shelf.nativeDrag("file", "/tmp/a.txt", "a.txt")
             verify(shelf.nativeDragActive)
             shelf.dismiss()
@@ -688,8 +688,8 @@ Item {
 
             // Copy-only fallback ("copied") respects closeOnCopy.
             loader.active = false
-            AppController.shelfCalls = []
-            AppController.shelfPasteOutcome = "copied"
+            ClipboardOverlays.shelfCalls = []
+            ClipboardOverlays.shelfPasteOutcome = "copied"
             Preferences.shelfControls = '{"closeOnCopy":false}'
             loader.active = true
             tryVerify(() => loader.item && loader.item.visible)
@@ -703,8 +703,8 @@ Item {
 
             // With pasteOnDoubleClick turned off, double-clicking copies only.
             loader.active = false
-            AppController.shelfCalls = []
-            AppController.shelfPasteOutcome = "pasted"
+            ClipboardOverlays.shelfCalls = []
+            ClipboardOverlays.shelfPasteOutcome = "pasted"
             Preferences.shelfControls = '{"pasteOnDoubleClick":false,"closeOnCopy":true}'
             loader.active = true
             tryVerify(() => loader.item && loader.item.visible)
@@ -719,12 +719,12 @@ Item {
 
             // With history empty, double-clicking the live clipboard item pastes (or copies when off).
             loader.active = false
-            AppController.shelfCalls = []
+            ClipboardOverlays.shelfCalls = []
             Preferences.shelfControls = "{}"
-            AppController.clipboardHistory = "[]"
-            const live = JSON.parse(root.shelfJson("d1"))
+            ClipboardHistory.setClips([])
+            const live = root.shelfItems("d1")
             live.currentClip = { id: "", kind: "text", text: "live clip", imageDataUrl: "", deviceName: "This PC" }
-            AppController.shelfItems = JSON.stringify(live)
+            ShelfItems.setShelf(live)
             loader.active = true
             tryVerify(() => loader.item && loader.item.visible)
             shelf.keepOpen = true
@@ -814,7 +814,7 @@ Item {
         // Drag-reordering and Move up/down work in every filter (Text, Links, Images)
         // and keep one consistent pinned order without disturbing hidden pins (#1393).
         function test_reorder_pinned_items_in_filtered_views() {
-            AppController.clipboardHistory = JSON.stringify([
+            ClipboardHistory.setClips([
                 root.clip("t1", "text one", { pinned: true }),
                 root.clip("l1", "https://one.example", { pinned: true }),
                 root.clip("i1", "", { kind: "image", pinned: true }),
@@ -826,7 +826,7 @@ Item {
             ])
 
             function applyMove(id, beforeId) {
-                const items = JSON.parse(AppController.clipboardHistory)
+                const items = ClipboardHistory.items()
                 const from = items.findIndex(c => c.pinned && c.id === id)
                 if (from < 0)
                     return
@@ -837,7 +837,7 @@ Item {
                 if (to < 0)
                     to = items.filter(c => c.pinned).length
                 items.splice(to, 0, moved)
-                AppController.clipboardHistory = JSON.stringify(items)
+                ClipboardHistory.setClips(items)
             }
 
             // Images has only 1 pin -> cannot reorder; Text and Links have 3 -> can reorder.
@@ -849,7 +849,7 @@ Item {
             verify(t1Handle && t1Handle.visible)
 
             // Dropping in the item's own visible slot is a no-op (does not move past hidden l1).
-            AppController.shelfCalls = []
+            ClipboardOverlays.shelfCalls = []
             shelf.movePinnedBeforeVisible("t1", "t2")
             compare(root.calls("movePinned").length, 0)
 
@@ -868,7 +868,7 @@ Item {
 
             // Move up/down in Links steps over hidden pins in one move.
             shelf.filter = "links"
-            AppController.shelfCalls = []
+            ClipboardOverlays.shelfCalls = []
             shelf.moveClip("l1", 1)
             compare(root.calls("movePinned").map(c => c.args), [["l1", "l3"]])
             applyMove("l1", "l3")
@@ -878,7 +878,7 @@ Item {
             const l3Handle = root.named(shelf, "shelfReorderHandle_l3")
             verify(l3Handle && l3Handle.visible)
             waitForRendering(l3Handle)
-            AppController.shelfCalls = []
+            ClipboardOverlays.shelfCalls = []
             mousePress(l3Handle, l3Handle.width / 2, l3Handle.height / 2, Qt.LeftButton)
             mouseMove(l3Handle, l3Handle.width / 2, l3Handle.height / 2 - 20)
             mouseMove(l3Handle, l3Handle.width / 2, l3Handle.height / 2 - 135)
@@ -957,7 +957,7 @@ Item {
         // Pinned Send button opens a device menu (online first, offline marked, excluding
         // non-clip devices, plus All devices) and sends to one or all devices (#1297).
         function test_pinned_send_button_opens_device_menu_and_sends() {
-            AppController.shelfItems = JSON.stringify({
+            ShelfItems.setShelf({
                 hasDevice: true,
                 deviceId: "d1",
                 deviceName: "Pixel",
@@ -993,7 +993,7 @@ Item {
             verify(!shelf.sentToOnlineDevice)
 
             // Pick All devices: sends to every clip-capable device.
-            AppController.shelfCalls = []
+            ClipboardOverlays.shelfCalls = []
             sendBtn.clicked()
             menu.chosen("__all__")
             menu.close()
@@ -1024,7 +1024,7 @@ Item {
             verify(shelf.sentToOnlineDevice)
 
             // Dropping onto All devices queues for every clip-capable device.
-            AppController.shelfCalls = []
+            ClipboardOverlays.shelfCalls = []
             shelf.draggingClip = root.clip("r2", "https://example.com/page")
             zones.handleZoneDrop("__all__", null)
             shelf.draggingClip = null
@@ -1043,14 +1043,14 @@ Item {
             const handle1 = root.named(shelf, "shelfReorderHandle_p1")
             verify(handle1)
             waitForRendering(handle1)
-            AppController.shelfCalls = []
+            ClipboardOverlays.shelfCalls = []
             mousePress(handle1, handle1.width / 2, handle1.height / 2, Qt.LeftButton)
             mouseMove(handle1, handle1.width / 2, handle1.height / 2 + 40)
             tryVerify(() => dragOverlay.parent.visible && historyList.draggingId === "p1")
 
-            const items = JSON.parse(AppController.clipboardHistory)
+            const items = ClipboardHistory.items()
             items.push(root.clip("r4", "incoming clip"))
-            AppController.clipboardHistory = JSON.stringify(items)
+            ClipboardHistory.setClips(items)
             tryVerify(() => !dragOverlay.parent.visible)
             compare(historyList.draggingId, "")
             compare(historyList.dropBeforeId, "")
@@ -1061,7 +1061,7 @@ Item {
             const handle2 = root.named(shelf, "shelfReorderHandle_p1")
             verify(handle2)
             waitForRendering(handle2)
-            AppController.shelfCalls = []
+            ClipboardOverlays.shelfCalls = []
             mousePress(handle2, handle2.width / 2, handle2.height / 2, Qt.LeftButton)
             mouseMove(handle2, handle2.width / 2, handle2.height / 2 + 40)
             tryVerify(() => dragOverlay.parent.visible && historyList.draggingId === "p1")
@@ -1078,7 +1078,7 @@ Item {
             const handle3 = root.named(shelf, "shelfReorderHandle_p1")
             verify(handle3)
             waitForRendering(handle3)
-            AppController.shelfCalls = []
+            ClipboardOverlays.shelfCalls = []
             mousePress(handle3, handle3.width / 2, handle3.height / 2, Qt.LeftButton)
             mouseMove(handle3, handle3.width / 2, handle3.height / 2 + 40)
             tryVerify(() => dragOverlay.parent.visible && historyList.draggingId === "p1")
@@ -1095,7 +1095,7 @@ Item {
             const handle4 = root.named(shelf, "shelfReorderHandle_p1")
             verify(handle4)
             waitForRendering(handle4)
-            AppController.shelfCalls = []
+            ClipboardOverlays.shelfCalls = []
             mousePress(handle4, handle4.width / 2, handle4.height / 2, Qt.LeftButton)
             mouseMove(handle4, handle4.width / 2, handle4.height / 2 + 40)
             tryVerify(() => dragOverlay.parent.visible && historyList.draggingId === "p1")
@@ -1123,12 +1123,12 @@ Item {
                 'import QtQuick; Item { x: ' + pt.x + '; y: ' + pt.y + '; width: 5; height: 5 }',
                 shelf.contentItem)
             try {
-                // Case 1: shelfItems updates mid-hover, rebuilding the zone Repeater.
+                // Case 1: the devices change mid-hover, rebuilding the zone Repeater.
                 drag.Drag.active = true
                 tryVerify(() => shelf.deviceDropHover)
-                const nextData = JSON.parse(AppController.shelfItems)
+                const nextData = ShelfItems.shelf()
                 nextData.devices[0].online = !nextData.devices[0].online
-                AppController.shelfItems = JSON.stringify(nextData)
+                ShelfItems.setShelf(nextData)
                 tryVerify(() => !shelf.deviceDropHover)
                 drag.Drag.cancel()
                 shelf.draggingClip = null

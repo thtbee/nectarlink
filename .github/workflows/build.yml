@@ -92,6 +92,8 @@ jobs:
           CARGO_PROFILE_RELEASE_DEBUG: limited
           CARGO_PROFILE_RELEASE_STRIP: none
         run: ./scripts/package.ps1
+      - name: The release build has no dev-only QML loading
+        run: python3 scripts/check-no-dev-qml.py target/package/Nectarlink/nectarlink-desktop.exe
       - name: Check the packaged QML modules have what they import
         run: python scripts/check-qml-modules.py --qml target/package/Nectarlink/qml --os windows --app-qml desktop/app/qml
       - name: Check the staged Qt notices
@@ -162,6 +164,8 @@ jobs:
           CARGO_PROFILE_RELEASE_DEBUG: limited
           CARGO_PROFILE_RELEASE_STRIP: none
         run: ./scripts/package.ps1 -Arch arm64
+      - name: The release build has no dev-only QML loading
+        run: python3 scripts/check-no-dev-qml.py target/package/Nectarlink/nectarlink-desktop.exe
       - name: Check the packaged QML modules have what they import
         run: python scripts/check-qml-modules.py --qml target/package/Nectarlink/qml --os windows --app-qml desktop/app/qml
       - name: Check the staged Qt notices
@@ -283,6 +287,8 @@ jobs:
           # The aarch64 CLI archive comes from the linux-arm64-cli job.
           if [ "$(uname -m)" = x86_64 ]; then bash ./desktop/packaging/linux/build-cli-tarball.sh "$VERSION"; fi
           cp desktop/packaging/linux/install.sh dist/install.sh
+      - name: The release build has no dev-only QML loading
+        run: python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop
       - name: Check video adapters in each package
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
@@ -530,6 +536,8 @@ jobs:
           aqtsource: git+https://github.com/miurahr/aqtinstall.git@5a49f2b391ae8ee1d3c0dd87f8b33c1d49a4deb7
       - name: Build and stage the universal app
         run: PREPARE_BUNDLE="$RUNNER_TEMP/NectarLink.app" bash desktop/packaging/macos/build-dmg.sh
+      - name: The release build has no dev-only QML loading
+        run: python3 scripts/check-no-dev-qml.py target/*-apple-darwin/release/nectarlink-desktop
       - name: Sign the finished app and package the DMG
         env:
           APPLE_CERT_P12: ${{ secrets.APPLE_CERT_P12 }}

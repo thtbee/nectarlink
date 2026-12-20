@@ -1,0 +1,334 @@
+// SPDX-License-Identifier: MPL-2.0
+
+use nectarlink_core as core;
+
+use super::*;
+
+#[uniffi::export]
+impl NectarlinkNode {
+    /// Opens this phone's screen stream to a PC that asked (after the user
+    /// agreed).
+    pub async fn mirror_open(&self, pc_id: String) -> Result<Arc<MirrorStream>> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(Arc::new(MirrorStream(node.mirror_open(id).await?))) }).await
+    }
+
+    /// Opens this phone's sound stream to a PC that asked for it with the
+    /// screen.
+    pub async fn mirror_open_audio(&self, pc_id: String) -> Result<Arc<MirrorStream>> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(Arc::new(MirrorStream(node.mirror_open_audio(id).await?))) }).await
+    }
+
+    /// The Elevated helper's taps and keys are refused by this phone (Xiaomi,
+    /// until USB debugging (Security settings) is on): tells the PC showing
+    /// mirroring `session`, so it can say what to turn on.
+    pub async fn mirror_input_blocked(&self, pc_id: String, session: u32) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            node.mirror_notice(id, session, core::MIRROR_NOTICE_INPUT_BLOCKED).await.map_err(Into::into)
+        })
+        .await
+    }
+
+    /// This phone lit its own screen, which `pc_id` had turned off while it
+    /// mirrors it, on the phone (#1424): tells that PC why, so it shows the
+    /// screen on for the rest of this mirroring.
+    pub async fn mirror_screen_lit(&self, pc_id: String, why: ScreenLit) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(
+            async move { node.mirror_notice(id, core::MIRROR_SCREEN, why.code()).await.map_err(Into::into) },
+        )
+        .await
+    }
+
+    /// Tells a paired PC how loud to play this phone's sound (`0..=100`, #577):
+    /// the phone's volume keys while its sound plays there.
+    pub async fn mirror_volume(&self, pc_id: String, level: u8) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.mirror_volume(id, level).await?) }).await
+    }
+
+    /// Tells a paired PC that mirroring or remote keyboard input on `session` has stopped (`mirror.stop`).
+    pub async fn mirror_stop(&self, pc_id: String, session: u32) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            node.mirror_stop(id, session).await;
+            Ok(())
+        })
+        .await
+    }
+
+    /// Tells a paired PC that an app window (`session`) ended, and why when
+    /// it's worth showing there (`mirror.stop` with `reason`: its app
+    /// couldn't start). Over 300 bytes is cut short.
+    pub async fn mirror_end(&self, pc_id: String, session: u32, reason: Option<String>) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            node.mirror_end(id, session, reason).await;
+            Ok(())
+        })
+        .await
+    }
+
+    /// Asks a paired PC to stream its screen to this phone (`mirror.start`, `session == 0`),
+    /// or with `watch`, what that PC player plays, with its sound (Play on phone, after the
+    /// PC offered it). With `sound` (Sound on phone), the PC's sound comes with its screen,
+    /// from a PC that offers `mirror.capture.sound`; any other sends the screen alone.
+    /// With `camera`, the PC's webcam instead of its screen, from a PC that offers
+    /// `mirror.camera` (view only, no sound).
+    #[allow(clippy::too_many_arguments)]
+    pub async fn start_pc_mirror(
+        &self,
+        pc_id: String,
+        max_size: u32,
+        fps: u32,
+        bitrate: u32,
+        watch: Option<String>,
+        display: Option<u32>,
+        sound: bool,
+        window: Option<String>,
+        camera: bool,
+    ) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        let options = core::MirrorStart {
+            max_size,
+            fps,
+            bitrate,
+            audio: !camera && (watch.is_some() || sound),
+            session: core::MIRROR_SCREEN,
+            app: None,
+            stay_awake: false,
+            screen_off: false,
+            watch,
+            sound_only: false,
+            display,
+            app_user: None,
+            window,
+            no_prompt: false,
+            notification_key: None,
+            camera,
+        };
+        self.run(async move { Ok(node.mirror_start(id, options).await?) }).await
+    }
+
+    pub async fn pc_windows(&self, pc_id: String) -> Result<Vec<PcWindow>> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            Ok(node
+                .mirror_windows(id)
+                .await?
+                .into_iter()
+                .map(|w| PcWindow { id: w.id, title: w.title, preview: w.preview })
+                .collect())
+        })
+        .await
+    }
+
+    /// A paired PC's screens, the main one first, to pick the one to view;
+    /// empty from a PC that only shares its main one (#442).
+    pub async fn pc_displays(&self, pc_id: String, want_previews: bool) -> Result<Vec<PcDisplay>> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            Ok(node
+                .mirror_displays_with_previews(id, want_previews)
+                .await?
+                .into_iter()
+                .map(|d| PcDisplay {
+                    id: d.id,
+                    width: d.width,
+                    height: d.height,
+                    primary: d.primary,
+                    preview: d.preview,
+                })
+                .collect())
+        })
+        .await
+    }
+
+    /// Asks a paired PC for a fresh keyframe on its screen stream (`mirror.keyframe`).
+    pub async fn request_pc_mirror_keyframe(&self, pc_id: String) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            node.mirror_keyframe(id, core::MIRROR_SCREEN).await;
+            Ok(())
+        })
+        .await
+    }
+
+    /// Sends touch, scroll, key, or text input to a paired PC's mirrored screen (`mirror.input`).
+    pub async fn send_pc_mirror_input(&self, pc_id: String, input: MirrorInputEvent) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        let input: core::MirrorInput = input.into();
+        self.run(async move { Ok(node.mirror_input(id, core::MIRROR_SCREEN, input).await?) }).await
+    }
+
+    /// Sends this phone's stylus to a paired PC whose screen it views, as
+    /// that PC's pen tablet (`mirror.pen`): `samples` oldest first. Returns
+    /// without waiting for the network, so the app can call it for every pen
+    /// event as it comes, in order. `Unsupported` for a PC without `mirror.pen`.
+    pub fn send_pc_mirror_pen(&self, pc_id: String, samples: Vec<PenSample>) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let samples: Vec<core::PenSample> = samples.into_iter().map(Into::into).collect();
+        Ok(self.node.mirror_pen(id, &samples)?)
+    }
+
+    /// Preferred webcam codecs accepted by the connected PC, with H.264 as fallback.
+    pub fn webcam_codecs(&self, pc_id: String) -> Result<Vec<String>> {
+        Ok(self.node.webcam_codecs(parse_id(&pc_id)?)?)
+    }
+
+    /// Screen codecs accepted by the connected receiver, with H.264 fallback.
+    pub fn mirror_codecs(&self, pc_id: String) -> Result<Vec<String>> {
+        Ok(self.node.mirror_codecs(parse_id(&pc_id)?)?)
+    }
+
+    /// Opens this phone's camera stream to a paired PC (`docs/protocol/webcam.md`).
+    pub async fn webcam_open(&self, pc_id: String) -> Result<Arc<MirrorStream>> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(Arc::new(MirrorStream(node.webcam_open(id).await?))) }).await
+    }
+
+    /// Opens this phone's microphone stream to a paired PC (`docs/protocol/mic.md`):
+    /// a config packet (`mirror_audio_config`) first, then 16-bit PCM.
+    pub async fn mic_open(&self, pc_id: String) -> Result<Arc<MirrorStream>> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(Arc::new(MirrorStream(node.mic_open(id).await?))) }).await
+    }
+
+    /// Opens the call's other party to a paired PC (`call.audio`, `downlink`):
+    /// a config packet (`mirror_audio_config(16000, 1)`) first, then 16-bit PCM.
+    pub async fn call_audio_open(&self, pc_id: String) -> Result<Arc<MirrorStream>> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(Arc::new(MirrorStream(node.call_audio_open(id, false).await?))) }).await
+    }
+
+    /// Gives the call's sound back to the phone and tells the PC.
+    pub async fn call_audio_stop(&self, pc_id: String) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            node.call_audio_stop(id).await;
+            Ok(())
+        })
+        .await
+    }
+
+    /// The phone's system stopped letting it reach the call's sound while the
+    /// call went on: the sound is back on the phone, and the PC is told why.
+    /// `detail` is what the phone saw of it (which way failed and how), for
+    /// both devices' logs.
+    pub async fn call_audio_lost(&self, pc_id: String, detail: Option<String>) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            node.call_audio_lost(id, detail).await;
+            Ok(())
+        })
+        .await
+    }
+
+    /// Stops this phone's microphone stream to a paired PC and tells the PC.
+    pub async fn mic_stop(&self, pc_id: String) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            node.mic_stop(id).await;
+            Ok(())
+        })
+        .await
+    }
+
+    /// Stops this phone's webcam stream to a paired PC and tells the PC.
+    pub async fn webcam_stop(&self, pc_id: String) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            node.webcam_stop(id).await;
+            Ok(())
+        })
+        .await
+    }
+
+    // ---- Continuity Camera ----
+
+    /// Sends a captured photo or scanned document from this phone to a requesting PC.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn send_camera_capture_result(
+        &self,
+        pc_id: String,
+        request_id: String,
+        mode: String,
+        file_name: String,
+        mime: String,
+        width: u32,
+        height: u32,
+        data: Vec<u8>,
+    ) -> Result<()> {
+        let peer = parse_id(&pc_id)?;
+        let mode = match mode.as_str() {
+            "photo" => core::CameraCaptureMode::Photo,
+            "scan" => core::CameraCaptureMode::Scan,
+            other => {
+                return Err(NectarlinkError::Internal { reason: format!("unknown capture mode {other:?}") });
+            }
+        };
+        let meta = core::CameraCaptureResultMeta {
+            request_id,
+            mode,
+            file_name,
+            mime,
+            size: data.len() as u64,
+            width,
+            height,
+        };
+        let node = self.node.clone();
+        self.run(async move { Ok(node.send_camera_capture_result(peer, meta, data).await?) }).await
+    }
+
+    /// Cancels an in-flight Continuity Camera capture request on either side.
+    pub async fn cancel_camera_capture(
+        &self,
+        peer_id: String,
+        request_id: String,
+        reason: Option<String>,
+    ) -> Result<()> {
+        let peer = parse_id(&peer_id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.cancel_camera_capture(peer, request_id, reason).await?) }).await
+    }
+
+    /// Requests a Continuity Camera capture (`mode` is `"photo"` or `"scan"`) from a paired phone.
+    pub async fn request_camera_capture(
+        &self,
+        peer_id: String,
+        request_id: String,
+        mode: String,
+    ) -> Result<()> {
+        let peer = parse_id(&peer_id)?;
+        let mode = match mode.as_str() {
+            "photo" => core::CameraCaptureMode::Photo,
+            "scan" => core::CameraCaptureMode::Scan,
+            other => {
+                return Err(NectarlinkError::Internal { reason: format!("unknown capture mode {other:?}") });
+            }
+        };
+        let node = self.node.clone();
+        self.run(async move { Ok(node.request_camera_capture(peer, request_id, mode).await?) }).await
+    }
+}

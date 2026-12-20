@@ -110,7 +110,7 @@ Item {
             MediaList.revision += 1
             Preferences.theme = "bloom"
             Preferences.textSize = 100
-            AppController.doctorRuns = 0
+            Diagnostics.doctorRuns = 0
         }
 
         function find(item, name) {
@@ -598,7 +598,7 @@ Item {
 
             // What's under each one's middle is that one, not the player.
             mouseClick(button)
-            compare(AppController.doctorRuns, 1, "Troubleshoot takes the click")
+            compare(Diagnostics.doctorRuns, 1, "Troubleshoot takes the click")
         }
 
         // Online, the row isn't there and Disconnect stays by the link chip.
@@ -641,7 +641,7 @@ Item {
         // a while after the card shows, so an idle Home stops redrawing.
         function test_the_try_hive_sample_rests_on_an_idle_home() {
             Preferences.hiveInviteDismissed = false
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             try {
                 const page = make()
                 const comb = findChild(page, "hiveSampleComb")
@@ -659,7 +659,7 @@ Item {
                 wait(150)
                 compare(comb.time, held, "and nothing redraws it")
             } finally {
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
                 Preferences.hiveInviteDismissed = true
             }
         }
@@ -674,24 +674,24 @@ Item {
             verify(sheet !== null && clear !== null)
             const pinned = { id: "c1", kind: "text", text: "keep me", pinned: true, timestamp: 1, incoming: false }
             const recent = { id: "c2", kind: "text", text: "old", pinned: false, timestamp: 2, incoming: false }
-            AppController.shelfCalls = []
+            ClipboardOverlays.shelfCalls = []
             try {
-                AppController.clipboardHistory = JSON.stringify([pinned])
+                ClipboardHistory.setClips([pinned])
                 sheet.open()
                 tryVerify(() => sheet.opened, 2000, "the sheet opens")
                 verify(!clear.visible, "only a pinned clip: nothing to clear")
                 sheet.close()
                 tryVerify(() => !sheet.opened, 2000, "the sheet closes")
 
-                AppController.clipboardHistory = JSON.stringify([pinned, recent])
+                ClipboardHistory.setClips([pinned, recent])
                 sheet.open()
                 tryVerify(() => sheet.opened && clear.visible, 2000, "an unpinned clip can be cleared")
                 clear.clicked()
-                const names = AppController.shelfCalls.map(call => call.name)
+                const names = ClipboardOverlays.shelfCalls.map(call => call.name)
                 compare(names, ["clearUnpinned"], "clears what isn't pinned, never the pins")
             } finally {
-                AppController.clipboardHistory = "[]"
-                AppController.shelfCalls = []
+                ClipboardHistory.setClips([])
+                ClipboardOverlays.shelfCalls = []
             }
         }
 
@@ -716,9 +716,9 @@ Item {
             verify(sheet !== null)
             const textClip = { id: "c1", kind: "text", text: "copy me", pinned: false, timestamp: 1, incoming: true }
             const imgClip = { id: "c2", kind: "image", text: "", imageDataUrl: "", pinned: false, timestamp: 2, incoming: false }
-            AppController.shelfCalls = []
+            ClipboardOverlays.shelfCalls = []
             try {
-                AppController.clipboardHistory = JSON.stringify([textClip, imgClip])
+                ClipboardHistory.setClips([textClip, imgClip])
                 sheet.open()
                 tryVerify(() => sheet.opened, 2000, "the sheet opens")
                 const textArea = findChild(sheet, "homeClipCopyArea_c1")
@@ -727,18 +727,18 @@ Item {
                 waitForRendering(textArea)
 
                 mouseClick(imgArea)
-                compare(AppController.shelfCalls.length, 0)
+                compare(ClipboardOverlays.shelfCalls.length, 0)
 
                 doubleTap(textArea)
                 doubleTap(imgArea)
                 compare(
-                    AppController.shelfCalls.filter(c => c.name === "copyClip").map(c => c.args),
+                    ClipboardOverlays.shelfCalls.filter(c => c.name === "copyClip").map(c => c.args),
                     [["c1"], ["c2"]]
                 )
             } finally {
                 sheet.close()
-                AppController.clipboardHistory = "[]"
-                AppController.shelfCalls = []
+                ClipboardHistory.setClips([])
+                ClipboardOverlays.shelfCalls = []
             }
         }
 

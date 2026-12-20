@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: MPL-2.0
+
+use super::*;
+
+impl Node {
+    // ---- Photos (docs/protocol/photos.md) ----
+
+    /// A photo or screenshot just appeared on this phone; announced to every
+    /// connected PC the user allows. PCs then ask for it through
+    /// [`Platform::open_photo`](crate::Platform::open_photo).
+    pub async fn photo_taken(&self, photo: crate::Photo) -> Result<()> {
+        self.shared.photo_taken(photo).await
+    }
+
+    /// This phone's photo or video library changed: connected PCs that show
+    /// photos catch up.
+    pub async fn photos_changed(&self) {
+        self.shared.photos_changed().await;
+    }
+
+    /// Lists a paired phone's photo and video albums.
+    pub async fn photo_albums(&self, peer: DeviceId) -> Result<Vec<crate::PhotoAlbum>> {
+        let session = self.connected(&peer)?;
+        crate::photos::albums(&self.shared, &session).await
+    }
+
+    /// Lists a paired phone's photos and videos (in `album`, or all when
+    /// `None`), newest first: from the latest, or after `before`, the
+    /// previous page's last item (its date and ID).
+    pub async fn photo_list(
+        &self,
+        peer: DeviceId,
+        album: Option<String>,
+        before: Option<(i64, String)>,
+        limit: u32,
+    ) -> Result<Vec<crate::PhotoItem>> {
+        let session = self.connected(&peer)?;
+        crate::photos::list(&self.shared, &session, album, before, limit).await
+    }
+
+    /// Fetches small JPEG thumbnails for a batch of item IDs on a paired phone.
+    pub async fn photo_thumbs(&self, peer: DeviceId, ids: Vec<String>) -> Result<Vec<crate::PhotoThumb>> {
+        let session = self.connected(&peer)?;
+        crate::photos::thumbs(&self.shared, &session, ids).await
+    }
+
+    /// Moves photos and videos to a phone's trash; returns how many went.
+    pub async fn photos_delete(&self, peer: DeviceId, ids: Vec<String>) -> Result<u32> {
+        let session = self.connected(&peer)?;
+        crate::photos::delete(&self.shared, &session, ids).await
+    }
+
+    /// Asks a phone for a photo or video; returns the ID of the transfer
+    /// that brings it (reported like any other).
+    pub async fn fetch_photo(&self, peer: DeviceId, id: String) -> Result<String> {
+        let session = self.connected(&peer)?;
+        crate::photos::fetch(&self.shared, &session, id).await
+    }
+
+    /// Asks a phone for a photo to show rather than keep; returns the
+    /// transfer ID. `shows` lists the still image formats this PC can show
+    /// (lowercase file extensions): a photo in another one (HEIC, say) comes
+    /// as a JPEG from a phone from 0.1.6 on, and as it is from older ones.
+    pub async fn fetch_photo_to_show(
+        &self,
+        peer: DeviceId,
+        id: String,
+        shows: Vec<String>,
+    ) -> Result<String> {
+        let session = self.connected(&peer)?;
+        crate::photos::fetch_to_show(&self.shared, &session, id, shows).await
+    }
+
+    /// Asks a phone for one or more photos or videos in a single transfer;
+    /// returns the transfer ID.
+    pub async fn fetch_photos(&self, peer: DeviceId, ids: Vec<String>) -> Result<String> {
+        let session = self.connected(&peer)?;
+        crate::photos::fetch_many(&self.shared, &session, ids).await
+    }
+
+    /// Like [`fetch_photos`](Self::fetch_photos), saving directly into `save_to`
+    /// so partial files are staged and space-checked on `save_to`'s drive.
+    pub async fn fetch_photos_to(
+        &self,
+        peer: DeviceId,
+        ids: Vec<String>,
+        save_to: std::path::PathBuf,
+    ) -> Result<String> {
+        let session = self.connected(&peer)?;
+        crate::photos::fetch_many_to(&self.shared, &session, ids, Some(save_to)).await
+    }
+
+    /// Like [`fetch_photos`](Self::fetch_photos), for a backup: the files are
+    /// saved as usual, but the transfer leaves nothing in the Timeline.
+    pub async fn fetch_photos_quietly(&self, peer: DeviceId, ids: Vec<String>) -> Result<String> {
+        let session = self.connected(&peer)?;
+        crate::photos::fetch_quietly(&self.shared, &session, ids).await
+    }
+
+    /// Like [`fetch_photos_quietly`](Self::fetch_photos_quietly), saving
+    /// directly into `save_to` so partial files stay on `save_to`'s drive.
+    pub async fn fetch_photos_quietly_to(
+        &self,
+        peer: DeviceId,
+        ids: Vec<String>,
+        save_to: std::path::PathBuf,
+    ) -> Result<String> {
+        let session = self.connected(&peer)?;
+        crate::photos::fetch_quietly_to(&self.shared, &session, ids, Some(save_to)).await
+    }
+
+    /// Keeps a transfer started by [`fetch_photos_quietly`](Self::fetch_photos_quietly)
+    /// quiet after a restart, when it resumes.
+    pub fn keep_transfer_quiet(&self, peer: DeviceId, transfer_id: &str) {
+        crate::transfer::mark_quiet_transfer(&self.shared, peer, transfer_id);
+    }
+}
