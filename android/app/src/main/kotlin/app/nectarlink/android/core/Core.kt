@@ -437,14 +437,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
-    // Android drops multicast (local discovery) unless a lock is held. The
-    // connection service holds one while paired; this one covers pairing.
-    private val pairingMulticast: WifiManager.MulticastLock? by lazy {
-        this.context.getSystemService(WifiManager::class.java)
-            ?.createMulticastLock("nectarlink-pairing")
-            ?.apply { setReferenceCounted(false) }
-    }
-
     // Holds a multicast lock while LocalSend LAN interop (UDP 224.0.0.167:53317) is enabled.
     private val localsendMulticast: WifiManager.MulticastLock? by lazy {
         this.context.getSystemService(WifiManager::class.java)
@@ -928,7 +920,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 }
 
                 lastReportedBattery = null
-                pairingMulticast?.runCatching { if (isHeld) release() }
+                pairing.releaseMulticast()
                 localsendMulticast?.runCatching { if (isHeld) release() }
                 TransferPower.releaseAll(context)
                 wakeTimers.values.forEach { it.cancel() }
@@ -1403,8 +1395,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             }
             is Event.Paired -> ConnectionService.start(context)
             // Accepting pairing lapses after a while; renewed quietly while the screen stays open.
-            is Event.PairingFailed -> if (event.failure == PairingFailure.Expired && pairingScreenOpen) {
-                launchEvent("PairingExpired", discoveryPace) { if (pairingScreenOpen) acceptPairing(true) }
+            is Event.PairingFailed -> if (event.failure == PairingFailure.Expired && pairing.screenOpen) {
+                launchEvent("PairingExpired", discoveryPace) { if (pairing.screenOpen) pairing.acceptPairing(true) }
             }
             is Event.ClipboardReceived -> launchEvent("ClipboardReceived", Dispatchers.IO) { clipboard.onClipboardReceived(event.id) }
             is Event.ClipboardHistoryChanged -> clipboard.requestHistoryReload()
@@ -2693,117 +2685,39 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     // ---- Pairing ----
 
+    /** One at a time, so a quick open and close can't land out of order. */
+    private val discoveryPace: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
+
+    /** Joining, hosting and comparing codes, and accepting pairing while the screen is open. */
+    private val pairing: CorePairing = CorePairing(host, discoveryPace)
+
     /**
      * Pairs with a link that arrived before the core finished starting (the
      * app was launched by opening the link).
      */
-    fun joinWhenReady(link: String) {
-        scope.launch {
-            startJob?.join()
-            joinWithLink(link)
-        }
-    }
+    fun joinWhenReady(link: String) = pairing.joinWhenReady(link)
 
     /** Pairs with the PC whose QR code was scanned. */
-    fun joinWithLink(link: String) = command {
-        _state.update { it.copy(pairing = PairingState.Joining) }
-        try {
-            it.pairingJoin(link)
-        } catch (e: NectarlinkException) {
-            val failure = when (e) {
-                is NectarlinkException.InvalidPairingLink -> PairingFailure.Other("not a NectarLink code")
-                is NectarlinkException.Denied -> PairingFailure.Rejected
-                else -> PairingFailure.Unreachable
-            }
-            _state.update { s -> s.copy(pairing = PairingState.Failed(failure)) }
-        }
-    }
+    fun joinWithLink(link: String) = pairing.joinWithLink(link)
 
     /**
      * A pairing link for another phone or tablet to scan (this device hosts the pairing,
      * as a PC does); null if the core can't make one now.
      */
-    suspend fun pairingLink(): String? {
-        startJob?.join()
-        val node = node ?: return null
-        return try {
-            node.pairingStartQr()
-        } catch (e: NectarlinkException) {
-            _messages.tryEmit(describe(e))
-            null
-        }
-    }
+    suspend fun pairingLink(): String? = pairing.pairingLink()
 
     /** Pairs with a nearby PC that shows its pairing screen. */
-    fun pairNearby(peer: String) = command {
-        _state.update { it.copy(pairing = PairingState.Connecting(peer)) }
-        try {
-            it.pairingStartNearby(peer)
-        } catch (e: NectarlinkException) {
-            _state.update { s ->
-                if (s.pairing is PairingState.Connecting) s.copy(pairing = PairingState.Failed(PairingFailure.Unreachable)) else s
-            }
-        }
-    }
+    fun pairNearby(peer: String) = pairing.pairNearby(peer)
 
-    fun confirmCode(matches: Boolean) {
-        val comparing = _state.value.pairing as? PairingState.Comparing ?: return
-        _state.update {
-            it.copy(
-                pairing = if (matches) PairingState.Confirmed(comparing.peer, comparing.code)
-                else PairingState.Failed(PairingFailure.Declined),
-            )
-        }
-        scope.launch(Dispatchers.IO) {
-            // The result comes as an event; with no answer sent there won't be one.
-            val sent = runCatching { node?.pairingConfirm(matches) != null }.getOrDefault(false)
-            if (matches && !sent) {
-                val failed = PairingState.Failed(PairingFailure.Other("the answer didn't reach the core"))
-                _state.update { s -> if (s.pairing is PairingState.Confirmed) s.copy(pairing = failed) else s }
-            }
-        }
-    }
+    fun confirmCode(matches: Boolean) = pairing.confirmCode(matches)
 
     /**
-     * Keeps local discovery working while the pairing screen is open, and has
-     * it ask the network who's there often only then: asking all the time
-     * kept the phone awake.
-     *
-     * While it's open the phone also accepts pairing, as a PC's pairing
-     * screen does, so pairing works from either side: picking the PC here,
-     * or this phone in the PC's list of nearby devices. Before, the phone
-     * refused the PC, which said it couldn't reach the phone.
+     * Keeps local discovery working, and accepts pairing, while the pairing
+     * screen is open ([CorePairing.setPairingScreenOpen]).
      */
-    fun setPairingScreenOpen(open: Boolean) {
-        pairingScreenOpen = open
-        pairingMulticast?.runCatching { if (open) acquire() else release() }
-        scope.launch(discoveryPace) {
-            runCatching { node?.setDiscoveryFast(open) }
-            acceptPairing(open)
-        }
-    }
+    fun setPairingScreenOpen(open: Boolean) = pairing.setPairingScreenOpen(open)
 
-    @Volatile private var pairingScreenOpen = false
-
-    /** Starts (or renews) accepting pairing while the pairing screen is open; stops when it closes. */
-    private suspend fun acceptPairing(open: Boolean) {
-        startJob?.join()
-        val node = node ?: return
-        if (open) {
-            runCatching { node.pairingStartQr() }.onFailure { Log.w(TAG, "can't accept pairing", it) }
-        } else if (_state.value.pairing !is PairingState.Comparing && _state.value.pairing !is PairingState.Confirmed) {
-            // Left mid-comparison, the screen comes back to it; otherwise stop accepting.
-            runCatching { node.pairingCancel() }
-        }
-    }
-
-    /** One at a time, so a quick open and close can't land out of order. */
-    private val discoveryPace: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
-
-    fun resetPairing() {
-        _state.update { it.copy(pairing = PairingState.Idle) }
-        scope.launch(Dispatchers.IO) { runCatching { node?.pairingCancel() } }
-    }
+    fun resetPairing() = pairing.resetPairing()
 
     // ---- Devices ----
 
