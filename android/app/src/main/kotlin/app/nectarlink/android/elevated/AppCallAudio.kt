@@ -14,6 +14,7 @@ import app.nectarlink.android.calls.VoiceChatRules
 import java.io.IOException
 import java.io.OutputStream
 import java.net.Socket
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 /**
@@ -38,6 +39,9 @@ internal object AppCallAudio {
     private const val ROUTE_FLAG_LOOP_BACK = 0x2
     private const val POLICY = "android.media.audiopolicy."
     private const val TAG = "AppCallAudio"
+    private const val IDLE_WAIT_MS = 5L
+    /** Reads in a row with nothing (2 s) before the sound counts as gone. */
+    private const val MAX_IDLE_READS = 400
 
     fun serve(client: Socket, uid: Int?) {
         client.use {
@@ -79,6 +83,15 @@ internal object AppCallAudio {
     }
 
     private fun carry(client: Socket, call: Open) {
+        // Why the sound ended, said once to the app as CallAudio does, so the
+        // phone logs the reason instead of "the helper didn't say why".
+        val ended = AtomicBoolean(false)
+        fun end(why: String) {
+            if (ended.compareAndSet(false, true)) {
+                Log.w(TAG, "the app's call sound ends: $why")
+                InputServer.tellApp(CallAudio.appLine(CallAudio.ENDED, why))
+            }
+        }
         thread(isDaemon = true, name = "app-call-uplink") {
             val chunk = ByteArray(CallAudio.CHUNK_BYTES)
             runCatching {
@@ -100,7 +113,7 @@ internal object AppCallAudio {
                     }
                     // The app can no longer hear the PC: end it, so the phone takes over.
                     if (written < 0) {
-                        Log.w(TAG, "can't play into the app's call: write error $written")
+                        end("can't play into the app's call: write error $written")
                         break
                     }
                     kept = total - whole
@@ -109,17 +122,28 @@ internal object AppCallAudio {
             }
             // Nothing more from the PC: the loop below ends with the connection.
             runCatching { client.shutdownOutput() }
+            // Wakes a read waiting on a stalled record, so the loop below sees the end.
+            runCatching { call.record.stop() }
         }
         val out = client.getOutputStream()
         val chunk = ByteArray(CallAudio.CHUNK_BYTES)
+        var idle = 0
         // Also stops here when the record has nothing to send and the other way ended.
         while (!client.isOutputShutdown) {
             val n = call.record.read(chunk, 0, chunk.size)
-            if (n < 0) return
+            if (n < 0) {
+                if (!client.isOutputShutdown) end("can't record the app's call: read error $n")
+                return
+            }
             if (n == 0) {
-                Thread.sleep(5)
+                if (++idle >= MAX_IDLE_READS) {
+                    if (!client.isOutputShutdown) end("nothing from the app's call for 2 s")
+                    return
+                }
+                Thread.sleep(IDLE_WAIT_MS)
                 continue
             }
+            idle = 0
             out.write(chunk, 0, n)
             out.flush()
         }
@@ -153,12 +177,17 @@ internal object AppCallAudio {
         try {
             record = policyClass.getMethod("createAudioRecordSink", mixClass).invoke(policy, downlink) as AudioRecord
             track = policyClass.getMethod("createAudioTrackSource", mixClass).invoke(policy, uplink) as AudioTrack
+            check(record.state == AudioRecord.STATE_INITIALIZED) { "the app's call sound can't be recorded" }
+            check(track.state == AudioTrack.STATE_INITIALIZED) { "the app's call microphone can't be fed" }
             record.startRecording()
             track.play()
+            check(record.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "the app's call sound didn't start" }
+            check(track.playState == AudioTrack.PLAYSTATE_PLAYING) { "the app's call microphone didn't start" }
             return Open(record, track, unregister)
         } catch (e: Exception) {
-            record?.release()
-            track?.release()
+            // Each on its own, so one that throws can't keep the policy registered.
+            runCatching { record?.release() }
+            runCatching { track?.release() }
             unregister()
             throw e
         }
