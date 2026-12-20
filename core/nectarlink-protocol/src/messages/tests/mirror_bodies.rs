@@ -337,4 +337,47 @@ mod tests {
             assert!(!MirrorNotice { session: 0, code: code.into() }.is_valid(), "{code}");
         }
     }
+
+    #[test]
+    fn mirror_resize_dpi_is_optional_both_ways() {
+        #[derive(Debug, PartialEq, Serialize, Deserialize)]
+        struct OlderResize {
+            session: u32,
+            width: u32,
+            height: u32,
+            #[serde(default = "default_zoom")]
+            zoom: u32,
+        }
+        fn default_zoom() -> u32 {
+            100
+        }
+
+        let with_dpi = MirrorResize { session: 3, width: 1800, height: 1200, zoom: 100, dpi: Some(240) };
+        assert!(with_dpi.is_valid());
+        assert!(MirrorResize { dpi: Some(72), ..with_dpi }.is_valid());
+        assert!(MirrorResize { dpi: Some(1000), ..with_dpi }.is_valid());
+        assert!(!MirrorResize { dpi: Some(0), ..with_dpi }.is_valid());
+        assert!(!MirrorResize { dpi: Some(71), ..with_dpi }.is_valid());
+        assert!(!MirrorResize { dpi: Some(1001), ..with_dpi }.is_valid());
+
+        // Newer phone reads dpi as sent.
+        let env = Envelope::new(types::MIRROR_RESIZE, &with_dpi).unwrap();
+        let decoded: MirrorResize = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(decoded, with_dpi);
+
+        // Older phone ignores dpi and reads size and zoom as before.
+        let old: OlderResize = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(old, OlderResize { session: 3, width: 1800, height: 1200, zoom: 100 });
+
+        // Newer phone reads an older PC's resize with dpi = None.
+        let old_env = Envelope::new(types::MIRROR_RESIZE, &old).unwrap();
+        let from_old: MirrorResize = Envelope::from_cbor(&old_env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(from_old, MirrorResize { dpi: None, ..with_dpi });
+
+        // Omitting dpi writes the exact same bytes as the older message.
+        let without_dpi = MirrorResize { dpi: None, ..with_dpi };
+        assert!(without_dpi.is_valid());
+        let plain_env = Envelope::new(types::MIRROR_RESIZE, &without_dpi).unwrap();
+        assert_eq!(plain_env.to_cbor(), old_env.to_cbor());
+    }
 }

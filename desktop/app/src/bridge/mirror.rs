@@ -144,9 +144,10 @@ pub mod qobject {
         /// Closes a window, ending its mirroring.
         #[qinvokable]
         fn stop(self: &Mirror, key: &QString);
-        /// Resizes an app window's display on the phone.
+        /// Resizes an app window's display on the phone (`width` and `height`
+        /// are logical pixels, `scale` is the window's device pixel ratio).
         #[qinvokable]
-        fn resize(self: &Mirror, key: &QString, width: u32, height: u32);
+        fn resize(self: &Mirror, key: &QString, width: u32, height: u32, scale: f64);
         /// Makes an app window's app draw bigger (`steps` > 0) or smaller;
         /// the next `resize` applies it. False when nothing changed.
         #[qinvokable]
@@ -769,9 +770,9 @@ impl qobject::Mirror {
         }
     }
 
-    pub fn resize(&self, key: &QString, width: u32, height: u32) {
+    pub fn resize(&self, key: &QString, width: u32, height: u32, scale: f64) {
         if let Some(window) = Window::parse(&String::from(key)) {
-            mirror::resize(window, width, height);
+            mirror::resize(window, width, height, scale);
         }
     }
 

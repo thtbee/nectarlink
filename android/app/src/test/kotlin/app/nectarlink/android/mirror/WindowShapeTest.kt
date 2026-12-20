@@ -78,4 +78,25 @@ class WindowShapeTest {
         val dxRightEdge = clampScrollDelta(1079f, 500f, 1080f)
         assertEquals(0f, dxRightEdge, 0f)
     }
+
+    @Test
+    fun pcDpiMatchesWhenUncappedAndScalesDownWithMaxSize() {
+        // 1200x800 logical at 150% (1800x1200, 240 dpi) fits within Balanced (1920).
+        assertEquals(240, WindowShape.resizeDpi(1800, 1200, maxSize = 1920, askedDpi = 240, baseDpi = 352, zoom = 100))
+        // Smoother (1280) scales pixels by 1280/1800 and scales density by the same ratio.
+        assertEquals(171, WindowShape.resizeDpi(1800, 1200, maxSize = 1280, askedDpi = 240, baseDpi = 352, zoom = 100))
+        // Already capped by PC at 1920x1152 (154 dpi), then capped again by Smoother (1280).
+        assertEquals(103, WindowShape.resizeDpi(1920, 1152, maxSize = 1280, askedDpi = 154, baseDpi = 352, zoom = 100))
+        // Extremes clamp to Android's safe density bounds.
+        assertEquals(72, WindowShape.resizeDpi(1920, 1200, maxSize = 960, askedDpi = 80, baseDpi = 352, zoom = 100))
+        assertEquals(1000, WindowShape.resizeDpi(800, 600, maxSize = 1920, askedDpi = 1200, baseDpi = 352, zoom = 100))
+    }
+
+    @Test
+    fun missingDpiKeepsPhoneDensityScaledByZoom() {
+        // Older PCs and Flex mode off omit dpi and keep phone-derived density * zoom.
+        assertEquals(352, WindowShape.resizeDpi(1800, 1200, maxSize = 1920, askedDpi = null, baseDpi = 352, zoom = 100))
+        assertEquals(281, WindowShape.resizeDpi(1800, 1200, maxSize = 1920, askedDpi = null, baseDpi = 352, zoom = 80))
+        assertEquals(72, WindowShape.resizeDpi(800, 600, maxSize = 1920, askedDpi = null, baseDpi = 120, zoom = 50))
+    }
 }

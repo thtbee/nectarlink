@@ -179,11 +179,12 @@ pub(crate) async fn resize(
     width: u32,
     height: u32,
     zoom: u32,
+    dpi: Option<u32>,
 ) -> Result<()> {
     if !shared.toggle_on(&session.peer, TOGGLE) {
         return Err(Error::Denied);
     }
-    let msg = MirrorResize { session: mirroring, width, height, zoom };
+    let msg = MirrorResize { session: mirroring, width, height, zoom, dpi };
     if !msg.is_valid() {
         return Err(Error::Protocol("invalid resize".into()));
     }

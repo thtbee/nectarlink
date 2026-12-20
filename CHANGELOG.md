@@ -180,6 +180,12 @@ change things that need a step from you, and its notes say so.
   platform plugin could be initialized" because `xcb-util-cursor` and a few other X11 libraries
   were missing. `install.sh` now installs them
   ([#1595](https://github.com/thtbee/nectarlink/issues/1595)).
+- **App windows now match your PC's display scaling and window pixels.** With Flex mode on, phone
+  apps opened in their own PC windows render at the window's real pixels and a density matched to
+  your monitor's scaling, so text and controls look the same size as normal PC apps at 100% zoom
+  and stay proportional when capped by quality limits or moved between monitors. Ctrl+wheel zoom
+  still scales on top of that, and Flex mode off works as before
+  ([#1590](https://github.com/thtbee/nectarlink/issues/1590)).
 - **Typing with an input method and pasting into app windows work while the phone is locked.**
   Words from the PC's input method (such as Chinese) and pasted text could silently fail in an
   app window while the phone was locked because Android blocks clipboard reads behind the lock
