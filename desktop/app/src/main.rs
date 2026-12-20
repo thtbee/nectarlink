@@ -104,7 +104,7 @@ mod play_on_phone;
 mod pointer_in;
 // The arithmetic builds and is tested everywhere; only Windows takes the mouse so far.
 #[cfg_attr(not(windows), allow(dead_code))]
-mod pointer_flow;
+pub(crate) use nectarlink_desktop_logic::pointer_flow;
 #[cfg(test)]
 mod qml_hints;
 pub(crate) use nectarlink_desktop_logic::qr;
