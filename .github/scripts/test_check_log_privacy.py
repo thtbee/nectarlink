@@ -54,6 +54,52 @@ class CheckLogPrivacyTest(unittest.TestCase):
         self.assertIn('warn!("{x}")', kept)
         self.assertNotIn("info!", kept)
 
+    def test_code_after_a_nested_test_module_is_checked(self):
+        # The tests sit inside a platform's module; the next backend's code
+        # after it still has to be checked, on its own line.
+        source = (
+            '#[cfg(windows)]\nmod imp {\n    fn a() {}\n'
+            '    #[cfg(test)]\n    mod tests {\n        fn b() { info!("{y}"); }\n    }\n}\n'
+            '#[cfg(target_os = "linux")]\nmod imp {\n    fn c() { warn!("{x}"); }\n}\n'
+        )
+        kept = without_tests(source)
+        self.assertNotIn("info!", kept)
+        self.assertIn("fn c()", kept)
+        self.assertEqual(kept.count("\n"), source.count("\n"))
+        (p,) = check(kept)
+        self.assertIn("x.rs:11", p)
+
+    def test_braces_in_strings_chars_and_comments_dont_end_the_tests(self):
+        source = (
+            "#[cfg(test)]\nmod tests {\n"
+            '    fn a() { assert_eq!(close(), "}"); let o = \'{\'; let q = \'\\\'\'; }\n'
+            '    fn b<\'a>(s: &\'a str) { let r = r#"}"}"#; let c = "\\\n  }"; }\n'
+            "    // a stray }\n    /* and { another } } */\n"
+            '    fn c() { info!("{y}"); }\n'
+            "}\n"
+            'fn d() { warn!("{x}"); }\n'
+        )
+        kept = without_tests(source)
+        self.assertNotIn("info!", kept)
+        self.assertNotIn("fn a()", kept)
+        (p,) = check(kept)
+        self.assertIn("x.rs:10", p)
+
+    def test_two_inline_test_modules_are_both_skipped(self):
+        source = (
+            '#[cfg(test)]\nmod tests {\n    fn a() { info!("{y}"); }\n}\n'
+            'fn b() { warn!("{x}"); }\n'
+            '#[cfg(test)]\nmod tests {\n    fn c() { info!("{z}"); }\n}\n'
+        )
+        kept = without_tests(source)
+        self.assertNotIn("info!", kept)
+        (p,) = check(kept)
+        self.assertIn("x.rs:5", p)
+
+    def test_a_test_module_that_never_closes_cuts_the_rest(self):
+        source = 'fn a() {}\n#[cfg(test)]\nmod tests {\n    fn b() { warn!("{x}"); }\n'
+        self.assertEqual(without_tests(source), "fn a() {}\n")
+
 
 if __name__ == "__main__":
     unittest.main()
