@@ -1,0 +1,505 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use super::*;
+
+#[test]
+fn pins_keep_their_order_and_unpin_cleanly() {
+    let _store = ScopedStore::new();
+    set_pinned_apps_all(std::collections::HashMap::new());
+    set_app_pinned("phone", "com.a", true);
+    set_app_pinned("phone", "com.b", true);
+    set_app_pinned("phone", "com.a", true);
+    assert_eq!(pinned_apps("phone"), ["com.b", "com.a"]);
+    set_app_pinned("phone", "com.b", false);
+    set_app_pinned("phone", "com.a", false);
+    assert!(pinned_apps("phone").is_empty());
+    assert!(!pinned_apps_all().contains_key("phone"));
+    for i in 0..MAX_PINNED_APPS + 5 {
+        set_app_pinned("phone", &format!("com.p{i}"), true);
+    }
+    assert_eq!(pinned_apps("phone").len(), MAX_PINNED_APPS);
+    set_pinned_apps_all(std::collections::HashMap::new());
+}
+
+#[test]
+fn keep_screen_off_adds_and_removes_a_phone_once() {
+    let on = with_keep_screen_off(vec!["a".into()], "b", true);
+    assert_eq!(on, ["a", "b"]);
+    assert_eq!(with_keep_screen_off(on.clone(), "b", true), ["a", "b"]);
+    assert_eq!(with_keep_screen_off(on, "a", false), ["b"]);
+}
+
+#[test]
+fn pinning_to_the_sidebar_appends_once_up_to_the_cap() {
+    let list = with_rail_pinned(Vec::new(), "aaa", true);
+    let list = with_rail_pinned(list, "bbb", true);
+    assert_eq!(list, ["aaa", "bbb"]);
+    assert_eq!(with_rail_pinned(list.clone(), "aaa", true), ["aaa", "bbb"], "no duplicates");
+    assert_eq!(with_rail_pinned(list.clone(), "aaa", false), ["bbb"]);
+    assert_eq!(
+        with_rail_pinned(list.clone(), "zzz", false),
+        ["aaa", "bbb"],
+        "unknown IDs change nothing"
+    );
+    assert_eq!(with_rail_pinned(list.clone(), "", true), ["aaa", "bbb"], "not a device ID");
+    assert_eq!(with_rail_pinned(list, "a/b", true), ["aaa", "bbb"], "not a device ID");
+
+    let mut full = Vec::new();
+    for i in 0..MAX_RAIL_DEVICES + 3 {
+        full = with_rail_pinned(full, &format!("dev{i}"), true);
+    }
+    assert_eq!(full.len(), MAX_RAIL_DEVICES);
+    assert_eq!(full.last().map(String::as_str), Some(format!("dev{}", MAX_RAIL_DEVICES - 1).as_str()));
+}
+
+#[test]
+fn moving_a_pinned_device_keeps_it_inside_the_list() {
+    let list = || vec!["a".to_owned(), "b".to_owned(), "c".to_owned(), "d".to_owned()];
+    assert_eq!(with_rail_moved(list(), "c", 0), ["c", "a", "b", "d"]);
+    assert_eq!(with_rail_moved(list(), "a", 3), ["b", "c", "d", "a"]);
+    assert_eq!(with_rail_moved(list(), "a", 1), ["b", "a", "c", "d"]);
+    assert_eq!(with_rail_moved(list(), "b", 99), ["a", "c", "d", "b"], "past the end goes last");
+    assert_eq!(with_rail_moved(list(), "b", 1), list(), "same place");
+    assert_eq!(with_rail_moved(list(), "x", 0), list(), "not pinned");
+}
+
+#[test]
+fn unpaired_devices_drop_out_only_once_the_device_list_is_known() {
+    let list = vec!["a".to_owned(), "gone".to_owned(), "b".to_owned()];
+    let paired = ["b".to_owned(), "a".to_owned()];
+    assert_eq!(rail_devices_among(list.clone(), &paired), ["a", "b"], "the user's order stays");
+    assert_eq!(rail_devices_among(list.clone(), &[]), list, "nothing loaded yet: nothing dropped");
+}
+
+#[test]
+fn the_pinned_list_is_cleaned_up_when_read() {
+    let mut raw =
+        vec![" abc ".to_owned(), "abc".to_owned(), String::new(), "../x".to_owned(), "x".repeat(65)];
+    raw.extend((0..MAX_RAIL_DEVICES + 2).map(|i| format!("dev{i}")));
+    let kept = normalize_rail_devices(raw);
+    assert_eq!(kept.len(), MAX_RAIL_DEVICES);
+    assert_eq!(kept[0], "abc");
+    assert_eq!(kept[1], "dev0");
+
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join(FILE_NAME), r#"{ "railDevices": ["b", "a", "b", "", "no spaces"] }"#)
+        .unwrap();
+    assert_eq!(Settings::load(dir.path()).rail_devices, ["b", "a"]);
+    fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+    assert!(Settings::load(dir.path()).rail_devices.is_empty(), "a file from before #873 pins nothing");
+
+    Settings::default().save(dir.path()).unwrap();
+    let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+    assert!(!text.contains("railDevices"), "nothing pinned leaves it out of the file");
+    let pinned = Settings { rail_devices: vec!["b".into(), "a".into()], ..Settings::default() };
+    pinned.save(dir.path()).unwrap();
+    assert_eq!(Settings::load(dir.path()).rail_devices, ["b", "a"], "order kept");
+}
+
+#[test]
+fn rail_pages_order_is_normalized_moved_and_persisted() {
+    assert_eq!(effective_rail_pages(&[]), DEFAULT_RAIL_PAGES);
+    assert!(is_default_rail_pages(&[]));
+    assert!(
+        normalize_rail_pages(DEFAULT_RAIL_PAGES.iter().map(|s| (*s).to_owned()).collect()).is_empty()
+    );
+
+    // Unknown, duplicate, and pinned keys are stripped; missing defaults append in order.
+    let cleaned = normalize_rail_pages(vec![
+        "home".into(),
+        "Photos".into(),
+        "photos".into(),
+        "bogus".into(),
+        "settings".into(),
+        "messages".into(),
+    ]);
+    assert_eq!(cleaned, ["photos", "messages", "notifications", "calls", "apps", "deck", "guide"]);
+
+    // Moving a movable page reorders; moving it back restores default (empty).
+    let moved = with_rail_page_moved(Vec::new(), "photos", 0);
+    assert_eq!(moved, ["photos", "notifications", "messages", "calls", "apps", "deck", "guide"]);
+    assert!(!is_default_rail_pages(&moved));
+    let back = with_rail_page_moved(moved.clone(), "photos", 3);
+    assert!(back.is_empty(), "moving back to default stores empty");
+
+    // Pinned or unknown pages do not move.
+    assert_eq!(with_rail_page_moved(moved.clone(), "home", 4), moved);
+    assert_eq!(with_rail_page_moved(moved.clone(), "settings", 0), moved);
+    assert_eq!(with_rail_page_moved(moved.clone(), "unknown", 2), moved);
+
+    // Disk round-trip: default omits the key, custom order persists.
+    let dir = tempfile::tempdir().unwrap();
+    Settings::default().save(dir.path()).unwrap();
+    let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+    assert!(!text.contains("railPages"), "default order stays out of the file");
+
+    let custom = Settings { rail_pages: moved.clone(), ..Settings::default() };
+    custom.save(dir.path()).unwrap();
+    assert_eq!(Settings::load(dir.path()).rail_pages, moved, "custom order survives restart");
+
+    // Hand-edited partial list on disk fills in the rest without losing the user's order.
+    fs::write(dir.path().join(FILE_NAME), r#"{ "railPages": ["deck", "home", "calls", "deck"] }"#)
+        .unwrap();
+    assert_eq!(
+        Settings::load(dir.path()).rail_pages,
+        ["deck", "calls", "notifications", "messages", "photos", "apps", "guide"]
+    );
+}
+
+#[test]
+fn the_shelf_device_is_kept_only_when_it_can_be_a_device_id() {
+    assert_eq!(normalize_shelf_device(Some(" abc ".into())), Some("abc".into()));
+    assert_eq!(normalize_shelf_device(Some(String::new())), None);
+    assert_eq!(normalize_shelf_device(Some("../x".into())), None);
+    assert_eq!(normalize_shelf_device(Some("x".repeat(65))), None);
+    assert_eq!(normalize_shelf_device(None), None);
+
+    let dir = tempfile::tempdir().unwrap();
+    Settings::default().save(dir.path()).unwrap();
+    let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+    assert!(!text.contains("shelfDevice"), "none picked leaves it out of the file");
+    assert_eq!(Settings::load(dir.path()).shelf_device, None, "a file from before #1167 picks none");
+
+    fs::write(dir.path().join(FILE_NAME), r#"{ "shelfDevice": "no spaces" }"#).unwrap();
+    assert_eq!(Settings::load(dir.path()).shelf_device, None);
+    let picked = Settings { shelf_device: Some("abc".into()), ..Settings::default() };
+    picked.save(dir.path()).unwrap();
+    assert_eq!(Settings::load(dir.path()).shelf_device, Some("abc".into()));
+}
+
+#[test]
+fn received_files_go_to_the_default_until_a_folder_is_chosen() {
+    let default = PathBuf::from("Downloads").join("Nectarlink");
+    assert_eq!(pick_received_folder(None, default.clone()), (default.clone(), false));
+    assert_eq!(
+        pick_received_folder(Some(Path::new("")), default.clone()),
+        (default, false),
+        "an empty path is no choice"
+    );
+}
+
+#[test]
+fn received_files_go_to_the_chosen_folder_while_it_takes_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let default = dir.path().join("default");
+    let (picked, passed_over) = pick_received_folder(Some(dir.path()), default);
+    assert_eq!(picked, dir.path());
+    assert!(!passed_over);
+    let left: Vec<_> = fs::read_dir(dir.path()).unwrap().collect();
+    assert!(left.is_empty(), "the check leaves nothing behind");
+}
+
+#[test]
+fn a_missing_or_unusable_folder_falls_back_to_the_default() {
+    let dir = tempfile::tempdir().unwrap();
+    let default = dir.path().join("default");
+    let missing = dir.path().join("unplugged drive");
+    assert_eq!(pick_received_folder(Some(&missing), default.clone()), (default.clone(), true));
+
+    let file = dir.path().join("notes.txt");
+    fs::write(&file, b"not a folder").unwrap();
+    assert_eq!(pick_received_folder(Some(&file), default.clone()), (default.clone(), true));
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let locked = dir.path().join("locked");
+        fs::create_dir(&locked).unwrap();
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o555)).unwrap();
+        // Root writes anywhere; the check only means something for others.
+        if fs::write(locked.join("probe"), b"").is_err() {
+            assert_eq!(pick_received_folder(Some(&locked), default.clone()), (default, true));
+        }
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+}
+
+#[test]
+fn the_received_folder_is_kept_only_when_chosen() {
+    let chosen: Settings = serde_json::from_str(r#"{ "receivedFolder": "D:\\Phone" }"#).unwrap();
+    assert_eq!(chosen.received_folder, Some(PathBuf::from(r"D:\Phone")));
+    let json = serde_json::to_string(&Settings::default()).unwrap();
+    assert!(!json.contains("receivedFolder"), "the default isn't written");
+    assert_eq!(serde_json::from_str::<Settings>("{}").unwrap().received_folder, None);
+}
+
+/// Sets every runtime value that has no side effect outside this module
+/// from `s`, as [`Settings::apply_runtime`] does.
+fn set_runtime_values(s: &Settings) {
+    set_tray_left_click(&s.tray_left_click);
+    set_tray_double_click(&s.tray_double_click);
+    set_tray_middle_click(&s.tray_middle_click);
+    set_tray_middle_double_click(&s.tray_middle_double_click);
+    set_media_tray_left_click(&s.media_tray_left_click);
+    set_media_tray_double_click(&s.media_tray_double_click);
+    set_media_tray_middle_click(&s.media_tray_middle_click);
+    set_media_tray_middle_double_click(&s.media_tray_middle_double_click);
+    set_clipboard_auto_copy_received_files(s.clipboard_auto_copy_received_files);
+    set_open_shared_files(s.open_shared_files);
+    set_enter_sends(s.enter_sends);
+    set_sync_wifi_only(s.sync_wifi_only);
+    set_sync_passwords(s.sync_passwords);
+    set_smaller_copied_photo_png(s.smaller_copied_photo_png);
+    set_clipboard_exclusion_lists(
+        s.clipboard_excluded_apps.clone(),
+        s.clipboard_history_excluded_apps.clone(),
+    );
+    set_keep_popups_paused(s.keep_popups_paused);
+    set_usb_debugging(s.usb_debugging);
+    set_notification_badge_all(s.notification_badge_all);
+    set_mirror_quality(&s.mirror_quality);
+    set_pc_screen_quality(s.pc_screen_resolution, s.pc_screen_fps);
+    set_obs_settings(s.obs_port, s.obs_password.clone());
+    set_nectar_island(s.nectar_island);
+    set_nectar_island_calls(s.nectar_island_calls);
+    set_menu_bar_status(s.menu_bar_status);
+    set_pc_audio_phones(s.pc_audio_phones.clone());
+    set_share_pc_storage(s.share_pc_storage);
+    set_battery_full_threshold(s.battery_full_threshold);
+    set_battery_low_threshold(s.battery_low_threshold);
+    set_phone_sound_buffer_ms(s.phone_sound_buffer_ms);
+    set_keep_screen_off_phones(s.keep_screen_off.clone());
+    set_own_name(s.own_name.clone());
+    set_device_nicknames(s.device_nicknames.clone());
+    set_home_layouts_all(s.home_layouts.clone());
+    set_rail_devices(s.rail_devices.clone());
+    set_rail_pages(s.rail_pages.clone());
+    set_shelf_device(s.shelf_device.clone());
+    set_window_geometry(
+        s.window_screen.clone(),
+        s.window_x,
+        s.window_y,
+        s.window_width,
+        s.window_height,
+        s.window_maximized,
+    );
+    set_ring_sound(s.ring_sound.clone());
+    set_clear_photo_thumbnails_on_disconnect(s.clear_photo_thumbnails_on_disconnect);
+}
+
+/// Every runtime value [`set_runtime_values`] sets reads back as `s` has it.
+fn assert_runtime_values(s: &Settings) {
+    let click = |key: &str| TrayClickAction::parse(key).unwrap();
+    assert_eq!(tray_left_click(), click(&s.tray_left_click));
+    assert_eq!(tray_double_click(), click(&s.tray_double_click));
+    assert_eq!(tray_middle_click(), click(&s.tray_middle_click));
+    assert_eq!(tray_middle_double_click(), click(&s.tray_middle_double_click));
+    assert_eq!(media_tray_left_click(), click(&s.media_tray_left_click));
+    assert_eq!(media_tray_double_click(), click(&s.media_tray_double_click));
+    assert_eq!(media_tray_middle_click(), click(&s.media_tray_middle_click));
+    assert_eq!(media_tray_middle_double_click(), click(&s.media_tray_middle_double_click));
+    assert_eq!(clipboard_auto_copy_received_files(), s.clipboard_auto_copy_received_files);
+    assert_eq!(open_shared_files(), s.open_shared_files);
+    assert_eq!(enter_sends(), s.enter_sends);
+    assert_eq!(sync_wifi_only(), s.sync_wifi_only);
+    assert_eq!(sync_passwords(), s.sync_passwords);
+    assert_eq!(smaller_copied_photo_png(), s.smaller_copied_photo_png);
+    assert_eq!(clipboard_excluded_apps(), s.clipboard_excluded_apps);
+    assert_eq!(clipboard_history_excluded_apps(), s.clipboard_history_excluded_apps);
+    assert_eq!(
+        clipboard_exclusion_lists(),
+        (s.clipboard_excluded_apps.clone(), s.clipboard_history_excluded_apps.clone())
+    );
+    assert_eq!(has_clipboard_excluded_apps(), !s.clipboard_excluded_apps.is_empty());
+    assert_eq!(
+        has_clipboard_exclusion_rules(),
+        !s.clipboard_excluded_apps.is_empty() || !s.clipboard_history_excluded_apps.is_empty()
+    );
+    assert_eq!(keep_popups_paused(), s.keep_popups_paused);
+    assert_eq!(usb_debugging(), s.usb_debugging);
+    assert_eq!(notification_badge_all(), s.notification_badge_all);
+    assert_eq!(mirror_quality(), crate::mirror::Quality::parse(&s.mirror_quality));
+    #[cfg(any(windows, target_os = "linux"))]
+    assert_eq!(pc_screen_quality(), (s.pc_screen_resolution, s.pc_screen_fps));
+    assert_eq!(obs_settings(), (s.obs_port, s.obs_password.clone()));
+    assert_eq!(nectar_island(), s.nectar_island);
+    assert_eq!(nectar_island_calls(), s.nectar_island_calls);
+    assert_eq!(menu_bar_status(), s.menu_bar_status);
+    assert_eq!(pc_audio_phones(), s.pc_audio_phones);
+    assert_eq!(share_pc_storage(), s.share_pc_storage);
+    assert_eq!(battery_full_threshold(), s.battery_full_threshold);
+    assert_eq!(battery_low_threshold(), s.battery_low_threshold);
+    assert_eq!(phone_sound_buffer_ms(), u32::from(s.phone_sound_buffer_ms));
+    assert_eq!(keep_screen_off_phones(), s.keep_screen_off);
+    assert_eq!(own_name(), s.own_name);
+    assert_eq!(device_nicknames(), s.device_nicknames);
+    assert_eq!(home_layouts_all(), s.home_layouts);
+    assert_eq!(rail_devices(), s.rail_devices);
+    assert_eq!(rail_pages(), s.rail_pages);
+    assert_eq!(shelf_device(), s.shelf_device);
+    assert_eq!(
+        window_geometry(),
+        (
+            s.window_screen.clone(),
+            s.window_x,
+            s.window_y,
+            s.window_width,
+            s.window_height,
+            s.window_maximized
+        )
+    );
+    assert_eq!(ring_sound(), s.ring_sound);
+    assert_eq!(clear_photo_thumbnails_on_disconnect(), s.clear_photo_thumbnails_on_disconnect);
+}
+
+#[test]
+fn every_runtime_value_starts_at_the_default_and_reads_back_what_was_set() {
+    let _store = ScopedStore::new();
+    let defaults = Settings::default();
+    assert_runtime_values(&defaults);
+
+    let chosen = Settings {
+        tray_left_click: "flyout".into(),
+        tray_double_click: "send_files".into(),
+        tray_middle_click: "play_pause".into(),
+        tray_middle_double_click: "toggle_window".into(),
+        media_tray_left_click: "next".into(),
+        media_tray_double_click: "open".into(),
+        media_tray_middle_click: "none".into(),
+        media_tray_middle_double_click: "page:photos".into(),
+        clipboard_auto_copy_received_files: false,
+        open_shared_files: true,
+        enter_sends: true,
+        sync_wifi_only: true,
+        sync_passwords: true,
+        smaller_copied_photo_png: true,
+        clipboard_excluded_apps: vec!["KeePassXC.exe".into()],
+        clipboard_history_excluded_apps: vec!["Signal.exe".into()],
+        keep_popups_paused: true,
+        usb_debugging: false,
+        notification_badge_all: true,
+        mirror_quality: "sharper".into(),
+        pc_screen_resolution: 1080,
+        pc_screen_fps: 60,
+        obs_port: 4460,
+        obs_password: Some("sealed".into()),
+        nectar_island: true,
+        nectar_island_calls: false,
+        menu_bar_status: false,
+        pc_audio_phones: vec!["abc".into()],
+        share_pc_storage: true,
+        battery_full_threshold: 80,
+        battery_low_threshold: 20,
+        phone_sound_buffer_ms: 100,
+        keep_screen_off: vec!["abc".into()],
+        own_name: "Desk".into(),
+        device_nicknames: std::collections::HashMap::from([("abc".to_owned(), "Work phone".to_owned())]),
+        home_layouts: {
+            let catalog = crate::home_layout::Catalog::phone();
+            let mut layouts = crate::home_layout::HomeLayouts::default();
+            let hidden = catalog
+                .default
+                .apply(&crate::home_layout::Op::Hide { card: "chat".into() }, &catalog)
+                .unwrap();
+            layouts.set("abc", hidden);
+            layouts
+        },
+        rail_devices: vec!["def".into(), "abc".into()],
+        rail_pages: vec![
+            "messages".into(),
+            "notifications".into(),
+            "calls".into(),
+            "photos".into(),
+            "apps".into(),
+            "deck".into(),
+            "guide".into(),
+        ],
+        shelf_device: Some("ybndrfg8".into()),
+        window_screen: Some("DP-1".into()),
+        window_x: Some(180),
+        window_y: Some(120),
+        window_width: 1400,
+        window_height: 900,
+        window_maximized: true,
+        ring_sound: Some(PathBuf::from("bell.ogg")),
+        clear_photo_thumbnails_on_disconnect: true,
+        ..Settings::default()
+    };
+    set_runtime_values(&chosen);
+    assert_runtime_values(&chosen);
+
+    // The setters tidy what they're given, as loading a file does.
+    let generation = clipboard_excluded_generation();
+    set_clipboard_exclusion_lists(vec!["KeePassXC.exe".into()], vec!["Signal.exe".into()]);
+    assert_eq!(clipboard_excluded_generation(), generation, "the same lists aren't a change");
+    set_clipboard_exclusion_lists(vec![r"C:\Apps\KeePassXC.exe".into(), "keepassxc.EXE".into()], vec![]);
+    assert_eq!(clipboard_excluded_apps(), ["KeePassXC.exe"]);
+    assert!(clipboard_history_excluded_apps().is_empty());
+    assert!(clipboard_excluded_generation() > generation);
+    set_battery_full_threshold(10);
+    set_battery_low_threshold(90);
+    set_phone_sound_buffer_ms(5000);
+    assert_eq!(
+        (battery_full_threshold(), battery_low_threshold(), phone_sound_buffer_ms()),
+        (50, 50, 500)
+    );
+    set_pc_screen_quality(999, 999);
+    #[cfg(any(windows, target_os = "linux"))]
+    assert_eq!(pc_screen_quality(), (0, 0));
+    set_rail_devices(vec!["not an id!".into(), "abc".into(), "abc".into()]);
+    assert_eq!(rail_devices(), ["abc"]);
+    assert!(unpin_rail_device("abc"));
+    assert!(!unpin_rail_device("abc"));
+    assert!(rail_devices().is_empty());
+    set_rail_pages(DEFAULT_RAIL_PAGES.iter().map(|&p| p.to_owned()).collect());
+    assert!(rail_pages().is_empty(), "the default order is kept as empty");
+    set_shelf_device(Some(" not an id ".into()));
+    assert_eq!(shelf_device(), None);
+    set_window_geometry(Some("  ".into()), Some(5), None, 1, 99_999, false);
+    assert_eq!(window_geometry(), (None, None, None, MIN_WINDOW_WIDTH, MAX_WINDOW_HEIGHT, false));
+    set_nickname("abc", Some("  Desk phone ".into()));
+    assert_eq!(nickname_for("abc").as_deref(), Some("Desk phone"));
+    set_nickname("abc", Some("   ".into()));
+    assert_eq!(nickname_for("abc"), None);
+    with_home_layouts(|all| all.set("def", crate::home_layout::Catalog::phone().default.clone()));
+    assert!(!home_layouts_all().is_empty());
+
+    set_runtime_values(&defaults);
+    assert_runtime_values(&defaults);
+}
+
+#[test]
+fn a_test_store_keeps_its_runtime_values_to_its_own_thread() {
+    let outer = ScopedStore::new();
+    set_own_name("Outer".into());
+    {
+        let _inner = ScopedStore::new();
+        assert_eq!(own_name(), "", "a new store starts at the defaults");
+        set_own_name("Inner".into());
+        assert_eq!(own_name(), "Inner");
+    }
+    assert_eq!(own_name(), "Outer", "the outer store comes back");
+    let elsewhere = std::thread::spawn(|| {
+        let _store = ScopedStore::new();
+        own_name()
+    });
+    assert_eq!(elsewhere.join().unwrap(), "", "another thread never sees it");
+    drop(outer);
+    let _again = ScopedStore::new();
+    assert_eq!(own_name(), "");
+}
+
+#[test]
+fn runtime_values_set_from_many_threads_at_once_all_stay() {
+    let _store = ScopedStore::new();
+    let store = SCOPED_STORE.with(|scoped| scoped.borrow().clone()).unwrap();
+    const THREADS: usize = 8;
+    std::thread::scope(|scope| {
+        for t in 0..THREADS {
+            let store = store.clone();
+            scope.spawn(move || {
+                // Each thread uses the test's store, not the app's.
+                SCOPED_STORE.with(|scoped| *scoped.borrow_mut() = Some(store));
+                for i in 0..50 {
+                    set_app_pinned(&format!("phone{t}"), &format!("com.app{i}"), true);
+                    set_nickname(&format!("phone{t}"), Some(format!("Phone {t}")));
+                }
+                SCOPED_STORE.with(|scoped| *scoped.borrow_mut() = None);
+            });
+        }
+    });
+    for t in 0..THREADS {
+        assert_eq!(pinned_apps(&format!("phone{t}")).len(), MAX_PINNED_APPS);
+        assert_eq!(nickname_for(&format!("phone{t}")), Some(format!("Phone {t}")));
+    }
+}
