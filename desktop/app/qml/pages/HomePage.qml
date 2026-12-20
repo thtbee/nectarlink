@@ -95,6 +95,15 @@ Item {
         }
     }
 
+    // What the inline components (and the cards inside a phone's Home) take
+    // from the page. They are components of their own, so `page: page` inside
+    // one would find its own required `page` property before the page's id.
+    QtObject {
+        id: homeRefs
+        readonly property Item pageItem: page
+        readonly property FileDialog localsendFilePicker: localsendFilePicker
+    }
+
     visible: active
     readonly property bool resizing: Window.window && Window.window.resizing ? true : false
     // The pointer moving over Home wakes the Try Hive sample comb (hiveInvite).
@@ -3457,8 +3466,9 @@ Item {
     }
 
     // The transfers, newest first: every one, or the latest `limit` and how many more.
-    component TransferRows: Column {
+    component TransferRows: HomeTransferRows {
         id: rows
+        page: homeRefs.pageItem
         property int limit: -1
         spacing: 4
         Column {
@@ -3496,7 +3506,7 @@ Item {
         text: qsTr("+%1 more").arg(count)
     }
 
-    component ActionTile: Rectangle {
+    component ActionTile: HomeActionTile {
         id: tile
         property string title
         property string subtitle
@@ -3620,7 +3630,7 @@ Item {
     }
 
     // Debounced 0..=100 slider for a phone setting (media volume, screen brightness).
-    component ToggleSlider: Column {
+    component ToggleSlider: HomeToggleSlider {
         id: slider
         property string deviceId
         property string toggleId
@@ -3843,7 +3853,9 @@ Item {
     }
 
     // The nearby LocalSend devices with a Send button each, or why there are none.
-    component LocalSendPeers: Column {
+    component LocalSendPeers: HomeLocalSendPeers {
+        page: homeRefs.pageItem
+        localsendFilePicker: homeRefs.localsendFilePicker
         spacing: 10
         Txt {
             width: parent.width
