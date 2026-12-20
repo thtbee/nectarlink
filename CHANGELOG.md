@@ -8,6 +8,12 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Move an app's voice chat to your PC.** On Windows and macOS, the **Calls** page has a **Voice
+  chats** card: click **Find voice chats**, then **On PC** beside a game party or a chat app on your
+  phone, to hear it on the PC's speakers and talk through its microphone. **Back to phone** gives it
+  back, and it goes back by itself when the app leaves the chat. Needs Elevated on Android 13 or
+  newer. Thanks to [@EQQX0](https://github.com/EQQX0)
+  ([#1434](https://github.com/thtbee/nectarlink/pull/1434)).
 - **Your PC's mouse and keyboard can go over to a Mac.** Set a paired Mac to **Beside this PC** in
   a Windows PC's **Settings › Control**, push the mouse past that edge, and it moves, clicks and
   types on the Mac. The first time, the Mac asks you to allow NectarLink under **System Settings ›
