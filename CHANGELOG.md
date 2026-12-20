@@ -364,6 +364,11 @@ change things that need a step from you, and its notes say so.
   NVIDIA card only if those can't do the job. PCs whose NVIDIA card is awake work as before
   ([#1493](https://github.com/thtbee/nectarlink/issues/1493)). Thanks to
   [@Konakonai](https://github.com/Konakonai) ([#1494](https://github.com/thtbee/nectarlink/pull/1494)).
+- **Phone notifications for transfers, links and PC media show even before NectarLink's service
+  starts.** Their notification channels were made only when the connection service started, so
+  with the service off (such as LocalSend with no paired PC, or **USB only**) Android dropped them.
+  Each one now makes its channel before posting. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1569](https://github.com/thtbee/nectarlink/pull/1569)).
 
 ## 0.1.7 (2026-12-14)
 
