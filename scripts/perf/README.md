@@ -65,9 +65,12 @@ device toggle reads and writes, and the send queue. Each phase starts a fresh no
 timeline rows. The output gives the phase's wall time and calls per second, then per call kind
 the median, p95 (from 100 calls up) and worst latency. If calls per second stay flat as threads
 are added while p95 grows, the calls are queuing on the store's one connection.
-Time spent waiting for the lock versus holding it comes from the Core lane's lock probe inside
-`store/mod.rs` (same `perf-tests` feature), not from here. Core-only numbers are never reported as
-app results.
+**`bench=store_lock`** gives, per phase, the store lock's wait and hold apart, from the core's
+lock probe in `store/mod.rs` (`nectarlink_core::lock_timing`, same `perf-tests` feature): times
+taken and let go, then total, mean and worst wait and hold. Waits that grow with threads while
+holds stay flat mean the calls queue on the one connection. The node's own background work in the
+phase counts too, so `taken` can be a little above the call count. Core-only numbers are never
+reported as app results.
 
 **`bench=clip_rx`**: receiving a clipboard image of up to 32 MiB in 64 KiB, 16 KiB and 1,200-byte
 reads, as `take_image` does. `case=read` gives the whole read's allocations, reallocations and

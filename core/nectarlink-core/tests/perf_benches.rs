@@ -13,8 +13,9 @@
 //!   decides whether pooling packet buffers is worth trying.
 //! - `contended_store_workload`: the same fixed mix of store-backed `Node`
 //!   calls (timeline pages and inserts, device toggles, the send queue) from
-//!   1, 2, 4 and 8 threads, with per-call latency. Wait and hold time on the
-//!   store's lock itself come from the core's own lock probe, not from here.
+//!   1, 2, 4 and 8 threads, with per-call latency, and the wait for and
+//!   hold of the store's lock itself from the core's own lock probe
+//!   (`nectarlink_core::lock_timing`).
 //!
 //! All run in seconds and use fixed seeds, so every run does the same work.
 //! Opt-in (the `perf-tests` feature), and meant for release builds:
@@ -40,7 +41,7 @@ use std::{
 
 use nectarlink_core::{
     DeviceId, DeviceInfo, DeviceKind, Node, NodeConfig, NoopPlatform, PlainKeyProtector, TimelineKind,
-    TimelineQuery, TimelineRetention,
+    TimelineQuery, TimelineRetention, lock_timing,
 };
 use nectarlink_protocol::{PacketKind, read_video_packet, video_packet_header};
 use tempfile::TempDir;
@@ -712,11 +713,14 @@ async fn contended_store_workload() {
         node.set_timeline_retention(TimelineRetention { max_days: 3650, max_entries: 100_000 })
             .expect("retention");
         let worker = node.clone();
-        let (samples, wall) = tokio::task::spawn_blocking(move || {
+        let ((samples, wall), lock) = tokio::task::spawn_blocking(move || {
             for i in 0..SEED_ROWS {
                 insert(&worker, peer, i);
             }
-            run_phase(&worker, peer, threads)
+            // Count the phase's own calls, not the seeding.
+            lock_timing::reset();
+            let phase = run_phase(&worker, peer, threads);
+            (phase, lock_timing::snapshot())
         })
         .await
         .expect("phase ran");
@@ -737,8 +741,31 @@ async fn contended_store_workload() {
             );
             print_op_line(threads, op.name(), &us);
         }
+        print_lock_line(threads, &lock);
         node.shutdown().await;
     }
+}
+
+/// The store lock's wait and hold over one phase, from the core's probe.
+/// Waits growing with threads while holds stay flat mean the calls queue on
+/// the one connection rather than each getting slower.
+fn print_lock_line(threads: usize, lock: &lock_timing::LockTimes) {
+    let ms = |d: Duration| d.as_secs_f64() * 1e3;
+    let us = |d: Duration| d.as_secs_f64() * 1e6;
+    let mean = |d: Duration, n: u64| if n == 0 { 0.0 } else { us(d) / n as f64 };
+    println!(
+        "[PERF] bench=store_lock threads={threads} taken={} released={} \
+         wait_total_ms={:.1} wait_mean_us={:.1} wait_max_us={:.1} \
+         hold_total_ms={:.1} hold_mean_us={:.1} hold_max_us={:.1}",
+        lock.taken,
+        lock.released,
+        ms(lock.wait_total),
+        mean(lock.wait_total, lock.taken),
+        us(lock.wait_max),
+        ms(lock.hold_total),
+        mean(lock.hold_total, lock.released),
+        us(lock.hold_max)
+    );
 }
 
 /// Median and worst always; p95 only from 100 or more calls.
