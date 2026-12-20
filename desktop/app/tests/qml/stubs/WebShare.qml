@@ -8,8 +8,9 @@ QtObject {
     property string state: "{\"state\":\"idle\",\"problem\":\"\"}"
     property var calls: []
     function record(call) { calls = calls.concat([call]) }
-    function start(urls, receive) { record("start:" + urls.length + ":" + receive) }
+    function start(urls, texts, receive) { record("start:" + urls.length + ":" + texts.length + ":" + receive) }
     function addFiles(urls) { record("add:" + urls.length) }
+    function addText(text) { record("text:" + text) }
     function removeFile(id) { record("remove:" + id) }
     function extend() { record("extend") }
     function stop() { record("stop") }

@@ -129,7 +129,8 @@ Item {
     }
     Shortcut {
         sequence: "Esc"
-        enabled: page.active && !appSheet.opened && !imagePreviewSheet.opened && (page.confirmClearAll || searchInput.text.length > 0)
+        enabled: page.active && !appSheet.opened && !imagePreviewSheet.opened
+            && !ModalStack.top(page.Window.window) && (page.confirmClearAll || searchInput.text.length > 0)
         onActivated: {
             if (page.confirmClearAll)
                 page.confirmClearAll = false
@@ -372,7 +373,7 @@ Item {
         Rectangle {
             width: parent.width
             height: toastsOffRow.height + 20
-            visible: !AppController.toastsEnabled && page.notificationsAvailable
+            visible: !Appearance.toastsEnabled && page.notificationsAvailable
             radius: Theme.radiusMd
             color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHigh)
             border.width: Theme.graphite || Theme.glass ? 1 : 0

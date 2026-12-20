@@ -29,6 +29,7 @@ pub mod media_sessions;
 pub mod media_tray;
 pub mod mp4;
 pub mod net;
+pub mod pc_camera;
 pub mod pen;
 pub mod phone_unlock;
 pub mod radios;

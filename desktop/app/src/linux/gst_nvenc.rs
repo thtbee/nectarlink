@@ -15,7 +15,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use crate::pc_mirror::PIPEWIRE_EXACT_TARGET;
+use crate::pc_mirror::{MAX_PC_SCREEN_EDGE, MAX_PC_SCREEN_FPS, PIPEWIRE_EXACT_TARGET};
 
 const WORKER: &str = "--pc-mirror-nvenc-worker";
 const MAX_PACKET: usize = 8 * 1024 * 1024;
@@ -43,6 +43,14 @@ fn valid_pipewire_target(target: &str) -> bool {
     }
 }
 
+fn valid_worker_options(exact: u32, w: u32, h: u32, fps: u32, bitrate: u32) -> bool {
+    exact <= 1
+        && (10..=MAX_PC_SCREEN_FPS).contains(&fps)
+        && (64..=MAX_PC_SCREEN_EDGE).contains(&w)
+        && (64..=MAX_PC_SCREEN_EDGE).contains(&h)
+        && (500_000..=20_000_000).contains(&bitrate)
+}
+
 pub(crate) fn worker_main() -> Option<ExitCode> {
     let mut args = std::env::args_os().skip(1);
     if args.next().as_deref() != Some(WORKER.as_ref()) {
@@ -61,12 +69,7 @@ pub(crate) fn worker_main() -> Option<ExitCode> {
     else {
         return Some(ExitCode::FAILURE);
     };
-    if exact > 1
-        || !(10..=60).contains(&fps)
-        || !(64..=1920).contains(&w)
-        || !(64..=1920).contains(&h)
-        || !(500_000..=20_000_000).contains(&bitrate)
-    {
+    if !valid_worker_options(exact, w, h, fps, bitrate) {
         return Some(ExitCode::FAILURE);
     }
     if exact == 1 {
@@ -221,6 +224,24 @@ impl Drop for Capture {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn worker_accepts_the_new_screen_quality_presets() {
+        assert!(valid_worker_options(1, 1920, 1080, 60, 12_000_000));
+        assert!(valid_worker_options(1, 2560, 1440, 60, 18_000_000));
+        assert!(valid_worker_options(1, 1920, 1080, 90, 16_000_000));
+        assert!(valid_worker_options(1, 2560, 1440, 90, 20_000_000));
+        assert!(valid_worker_options(0, 1440, 2560, 90, 20_000_000));
+    }
+
+    #[test]
+    fn worker_still_rejects_out_of_bounds_options() {
+        assert!(!valid_worker_options(2, 2560, 1440, 90, 20_000_000));
+        assert!(!valid_worker_options(1, 2561, 1440, 90, 20_000_000));
+        assert!(!valid_worker_options(1, 1440, 2561, 90, 20_000_000));
+        assert!(!valid_worker_options(1, 2560, 1440, 91, 20_000_000));
+        assert!(!valid_worker_options(1, 2560, 1440, 90, 20_000_001));
+    }
 
     #[test]
     fn worker_accepts_only_numeric_pipewire_targets() {

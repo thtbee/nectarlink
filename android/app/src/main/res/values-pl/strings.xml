@@ -38,6 +38,8 @@
     <string name="link_usb_rtt">Przez USB · %1$d ms</string>
     <string name="link_usb_network">Przez sieć USB</string>
     <string name="link_usb_network_rtt">Przez sieć USB · %1$d ms</string>
+    <string name="link_hotspot">Przez Twój hotspot</string>
+    <string name="link_hotspot_rtt">Przez Twój hotspot · %1$d ms</string>
     <string name="link_bluetooth">Przez Bluetooth</string>
     <string name="link_away">Połączono poza siecią lokalną</string>
     <string name="link_connecting">Łączenie…</string>
@@ -84,7 +86,7 @@
     <string name="action_send_files">Wyślij pliki</string>
     <string name="action_send_folder">Wyślij folder</string>
     <string name="input_service_label">NectarLink: sterowanie z komputera</string>
-    <string name="input_service_description">Umożliwia dotykanie, przesuwanie i pisanie na tym telefonie za pomocą myszy i klawiatury komputera podczas udostępniania ekranu sparowanemu komputerowi. Nie odczytuje żadnych innych danych.</string>
+    <string name="input_service_description">Pozwala myszy i klawiaturze komputera stukać, przesuwać i pisać na tym telefonie, gdy udostępniasz jego ekran sparowanemu komputerowi lub piszesz na nim z komputera. Nie odczytuje niczego więcej.</string>
     <string name="control_title">Używaj myszy i klawiatury komputera</string>
     <string name="control_off">Dotykaj, przesuwaj i pisz z komputera, gdy wyświetla ten ekran. Włącz NectarLink w ustawieniach ułatwień dostępu.</string>
     <string name="control_harmony_blocked">Niedostępne w HarmonyOS. HarmonyOS nie pozwala aplikacjom na Androida sterować ekranem.</string>
@@ -100,6 +102,8 @@
     <string name="elevated_not_set_up">Obsługa dotyku w czasie rzeczywistym i wszystkich klawiszy oraz wyciszanie, wstrzymywanie i klawiatura numerów podczas rozmów — z komputera.</string>
     <string name="elevated_turn_on_wireless">Włączaj debugowanie bezprzewodowe samodzielnie</string>
     <string name="elevated_turn_on_wireless_hint">Elevated go potrzebuje, więc włącza je ponownie, gdy jest wyłączone, ale tylko w sieciach, w których już działało. Wyłącz to, aby włączać je samemu w opcjach programisty.</string>
+    <string name="elevated_watchdog_title">Uruchamiaj ponownie NectarLink, gdy telefon go zamknie</string>
+    <string name="elevated_watchdog_hint">Gdy działa Elevated, uruchamia NectarLink ponownie, jeśli telefon zamknie go w tle. Zamknięcie aplikacji lub wymuszenie zatrzymania pozostawia ją wyłączoną.</string>
     <string name="elevated_waiting">Oczekiwanie na debugowanie bezprzewodowe. Włącz je w opcjach programisty.</string>
     <string name="elevated_starting">Uruchamianie…</string>
     <string name="elevated_running">Włączone: mysz i klawiatura komputera działają jak prawdziwy ekran dotykowy i klawiatura.</string>
@@ -201,6 +205,8 @@
     <string name="clip_private">Aplikacja oznaczyła skopiowaną treść jako prywatną, więc nie została wysłana.</string>
     <string name="clip_empty">W schowku nie ma tekstu ani obrazu.</string>
     <string name="clip_image_too_large">Ten obraz jest zbyt duży, aby go wysłać.</string>
+    <string name="clip_auto_image_too_large_title">Nie wysłano skopiowanego obrazu</string>
+    <string name="clip_auto_image_too_large">Obrazy większe niż %1$d MB nie są wysyłane automatycznie.</string>
     <string name="clip_image_unreadable">Nie można odczytać tego obrazu.</string>
     <string name="clip_image_unsupported">Zaktualizuj NectarLink na urządzeniu %1$s, aby wysyłać do niego obrazy.</string>
     <string name="clip_nothing_shared">Brak tekstu do wysłania.</string>
@@ -233,6 +239,15 @@
     <string name="clip_action_call">Zadzwoń</string>
     <string name="clip_action_track">Śledź</string>
     <string name="clip_action_email">Napisz e-mail</string>
+    <string name="clipboard_history_save">Zapisz</string>
+    <string name="clipboard_history_saved">Zapisano</string>
+    <string name="clipboard_saved_to_photos">Zapisano w Zdjęciach</string>
+    <string name="clipboard_saved_to_downloads">Zapisano w Pobranych</string>
+    <string name="clipboard_save_failed">Nie udało się zapisać na telefonie</string>
+    <string name="clip_image_received_from">Obraz skopiowany z %1$s</string>
+    <string name="clip_image_save_prompt">Dotknij Zapisz, aby zachować kopię w Zdjęciach</string>
+    <string name="settings_clipboard_save_images">Automatycznie zapisuj skopiowane obrazy</string>
+    <string name="settings_clipboard_save_images_hint">Zapisuje kopię obrazów skopiowanych z komputera w Pictures/Nectarlink, aby można je było udostępniać w dowolnej aplikacji.</string>
     <string name="background_title">Zachowaj połączenie w tle</string>
     <string name="background_text">Android wstrzymuje NectarLink, aby oszczędzać baterię, więc komputer nie może się z nim połączyć. Zezwól na działanie w tle.</string>
     <string name="background_on">Zezwolono na utrzymywanie połączenia w tle</string>
@@ -247,7 +262,7 @@
     <string name="battery_guide_oppo_realme">Na telefonach Oppo / Realme: otwórz Informacje o aplikacji › Użycie baterii › włącz Zezwalaj na aktywność w tle i Zezwalaj na automatyczne uruchamianie.</string>
     <string name="battery_guide_vivo">Na telefonach Vivo / Funtouch / OriginOS: otwórz Informacje o aplikacji › Bateria › wybierz Bez ograniczeń (Wysokie zużycie energii w tle) i zezwól na Autostart.</string>
     <string name="battery_guide_huawei">Na telefonach Huawei / Honor: otwórz Uruchamianie aplikacji (Menedżer telefonu) › wyłącz Zarządzaj automatycznie dla NectarLink i pozostaw włączone Automatyczne uruchamianie, Uruchamianie pośrednie i Działanie w tle.</string>
-    <string name="battery_guide_transsion">Na telefonach Infinix / Tecno / itel: dodaj widżet NectarLink do ekranu głównego, dzięki temu nie będzie zamrażany w tle. Otwórz też Informacje o aplikacji › Bateria i wybierz Bez ograniczeń, a jeśli telefon ma Phone Master, włącz w nim autostart.</string>
+    <string name="battery_guide_transsion">Na telefonach Infinix / Tecno / itel: otwórz Informacje o aplikacji › Bateria i wybierz Bez ograniczeń, a następnie otwórz Ustawienia › Bateria › Power Consumption Ranking › NectarLink i w Power Consumption Behavior Control wybierz No Restrictions. Jeśli telefon ma Phone Master, włącz w nim też autostart albo dodaj widżet NectarLink do ekranu głównego.</string>
     <string name="battery_guide_pixel">Na telefonie Pixel: otwórz Informacje o aplikacji › Użycie baterii przez aplikację › dotknij Zezwalaj na działanie w tle i wybierz Bez ograniczeń.</string>
     <string name="action_manage">Zarządzaj</string>
     <string name="action_app_info">Informacje o aplikacji</string>
@@ -420,6 +435,8 @@
     <string name="settings_pc_media_notification_hint">Pokazuje odtwarzane multimedia z komputera w powiadomieniach i elementach sterowania multimediami telefonu. „Teraz odtwarzane” w aplikacji i widżety działają nadal po wyłączeniu.</string>
     <string name="settings_volume_keys_control_pc">Przyciski głośności sterują komputerem</string>
     <string name="settings_volume_keys_control_pc_hint">Gdy komputer odtwarza muzykę lub film, przyciski głośności telefonu zmieniają głośność komputera.</string>
+    <string name="settings_pause_media_on_pc_sound_stop">Wstrzymaj, gdy dźwięk przestanie grać na komputerze</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">Wstrzymuje odtwarzanie na tym telefonie, gdy jego dźwięk przestanie grać na komputerze lub połączenie się zerwie, aby nie grało dalej z głośnika telefonu.</string>
     <string name="settings_pc_sound_buffer">Bufor dźwięku z komputera</string>
     <string name="settings_pc_sound_buffer_hint">Jeśli dźwięk z komputera przerywa przy obciążonym Wi-Fi, większy bufor go wygładzi, kosztem nieco większego opóźnienia.</string>
     <string name="settings_buffer_low">Niski</string>
@@ -476,6 +493,12 @@
     <string name="gamepad_failed">Nie udało się podłączyć kontrolera do %1$s</string>
     <string name="gamepad_driver_title">%1$s potrzebuje sterownika kontrolera</string>
     <string name="gamepad_driver_text">Zainstaluj ViGEmBus na %1$s i spróbuj ponownie. Gry zobaczą kontroler Xbox.</string>
+    <string name="gamepad_hide_controls">Ukryj sterowanie</string>
+    <string name="gamepad_show_controls">Pokaż sterowanie</string>
+    <string name="gamepad_controller_connected">Kontroler podłączony</string>
+    <string name="gamepad_auto_hide">Ukrywaj automatycznie</string>
+    <string name="settings_gamepad_auto_hide">Ukrywaj sterowanie z kontrolerem</string>
+    <string name="settings_gamepad_auto_hide_hint">Ukrywa przyciski na ekranie podczas korzystania z podłączonego kontrolera</string>
     <string name="remote_air_no_gyro_title">Ten telefon nie ma żyroskopu</string>
     <string name="remote_air_no_gyro_text">Mysz powietrzna korzysta z żyroskopu, aby śledzić przechylenie telefonu. Zamiast tego użyj trybu touchpada.</string>
     <string name="remote_scroll_strip">Kółko przewijania: przeciągnij w górę lub w dół, aby przewijać na komputerze</string>
@@ -527,12 +550,14 @@
     <string name="pc_mirror_backspace">Backspace</string>
     <string name="pc_mirror_quality_720p">720p</string>
     <string name="pc_mirror_quality_1080p">1080p</string>
+    <string name="pc_mirror_quality_1440p">1440p</string>
     <string name="pc_mirror_quality_desc">Jakość transmisji: %1$s</string>
     <string name="pc_mirror_sound_on_phone">Dźwięk na telefonie</string>
     <string name="pc_mirror_sound_on_phone_desc">Dźwięk komputera gra tutaj, tak jak przy Odtwórz na telefonie. Komputer się wycisza, jeśli tak ustawiono.</string>
     <string name="pc_mirror_viewport_desc">Ekran %1$s</string>
     <string name="pc_mirror_viewport_desc_mouse">Ekran %1$s, tryb kursora myszy</string>
     <string name="pc_mirror_show_controls">Pokaż sterowanie</string>
+    <string name="pc_mirror_hide_controls">Ukryj sterowanie</string>
     <string name="pc_mirror_mode_touch">Dotyk</string>
     <string name="pc_mirror_mode_mouse">Mysz</string>
     <string name="pc_mirror_mode_touch_desc">Sterowanie: dotyk. Dotknij, aby użyć kursora myszy</string>
@@ -690,6 +715,12 @@
     <string name="webcam_status_ready">Gotowość do przesyłania obrazu do urządzenia %1$s</string>
     <string name="webcam_start">Uruchom kamerę telefonu</string>
     <string name="webcam_stop">Zatrzymaj kamerę telefonu</string>
+    <string name="webcam_direction_phone_to_pc">Telefon → PC</string>
+    <string name="webcam_direction_pc_to_phone">PC → Telefon</string>
+    <string name="webcam_pc_camera_ready">Zobacz kamerę internetową %1$s</string>
+    <string name="webcam_pc_camera_hint">Za pierwszym razem zezwól na %1$s.</string>
+    <string name="webcam_pc_camera_start">Pokaż kamerę PC</string>
+    <string name="webcam_pc_camera_stop">Zakończ podgląd</string>
     <string name="webcam_camera_back">Tylna</string>
     <string name="webcam_camera_front">Przednia</string>
     <string name="webcam_switch_to_front">Przełącz na przednią kamerę</string>
@@ -728,7 +759,7 @@
     <!-- Data & storage -->
     <string name="data_action_clear">Wyczyść</string>
     <string name="data_notifications_title">Historia powiadomień</string>
-    <string name="data_notifications_subtitle">Przesyłane na bieżąco do sparowanych komputerów · nie są zapisywane na tym telefonie (komputery przechowują usunięte powiadomienia przez maksymalnie 24 godziny, do 300 pozycji)</string>
+    <string name="data_notifications_subtitle">Przesyłane na bieżąco do sparowanych komputerów · nie są zapisywane na tym telefonie (każdy komputer przechowuje usunięte powiadomienia przez dzień, a jeśli wybierzesz, do 30 dni)</string>
     <string name="data_clipboard_title">Historia schowka</string>
     <string name="data_clipboard_subtitle">Szyfrowana na urządzeniu (bez haseł i kodów jednorazowych) · przechowywana przez 7 dni, do 50 wycinków / 128 MB</string>
     <plurals name="data_clipboard_count">
@@ -999,6 +1030,11 @@
     <string name="send_queue_offline_toast">%1$s jest offline. Wysyłanie rozpocznie się po przywróceniu połączenia.</string>
     <string name="send_queue_undo">Cofnij</string>
     <string name="send_queue_full">Kolejka wysyłania jest pełna. Wyczyść ją lub poczekaj na zakończenie wysyłania oczekujących elementów.</string>
+    <string name="send_queue_full_title">Nie udało się dodać do kolejki wysyłania</string>
+    <string name="send_queue_full_bytes">Wybrano %1$s, co przekracza limit %2$s dla skopiowanych plików w kolejce wysyłania. Wyślij je w mniejszych grupach.</string>
+    <string name="send_queue_full_bytes_with_used">Wybrano %1$s, ale w kolejce wysyłania może czekać tylko %2$s skopiowanych plików (%3$s już czeka). Poczekaj na zakończenie oczekujących elementów lub wyczyść je i spróbuj ponownie.</string>
+    <string name="send_queue_full_items">W kolejce wysyłania czeka już %1$d elementów (limit %2$d). Poczekaj na ich zakończenie lub wyczyść kolejkę przed wysłaniem kolejnych.</string>
+    <string name="send_queue_full_clipboard_image">Ten obraz ze schowka ma %1$s, co przekracza limit %2$s kolejki offline.</string>
     <string name="send_queue_dropped_unpair">Usunięto elementy z kolejki dla %2$s (liczba: %1$d), ponieważ usunięto parowanie urządzenia.</string>
 
     <!-- Setup Walkthrough -->
@@ -1485,7 +1521,7 @@
     <string name="guide_deck_pc_1">Dostosuj strony i kafelki Deck w NectarLink na komputerze.</string>
     <string name="guide_deck_opt_1">Pełny ekran: rozszerza siatkę Deck na cały ekran telefonu.</string>
     <string name="guide_deck_privacy">Układy Deck i statystyki systemu są wymieniane tylko między telefonem a sparowanym komputerem.</string>
-    <string name="guide_deck_limits">Kafelki poleceń powłoki wymagają włączenia opcji Uruchamiaj polecenia Deck dla tego telefonu na komputerze.</string>
+    <string name="guide_deck_limits">Kafelki poleceń powłoki wymagają włączenia opcji Uruchamianie poleceń powłoki z Deck dla tego telefonu w ustawieniach komputera › Sterowanie.</string>
 
     <!-- 24. Desk Mode -->
     <string name="guide_desk_title">Tryb biurkowy</string>
@@ -1524,7 +1560,7 @@
     <string name="guide_quick_pc_1">W NectarLink na komputerze steruj trybem Nie przeszkadzać, dzwonkiem, latarką, głośnością i jasnością telefonu.</string>
     <string name="guide_quick_opt_1">Nie przeszkadzać / Jasność ekranu: przyznaj uprawnienia w Ustawienia › Ekran i sterowanie.</string>
     <string name="guide_quick_privacy">Polecenia są uwierzytelniane osobno dla każdego urządzenia przez TLS 1.3.</string>
-    <string name="guide_quick_limits">Blokowanie i usypianie komputera można włączać i wyłączać osobno dla każdego telefonu w ustawieniach komputera › Urządzenia.</string>
+    <string name="guide_quick_limits">Blokowanie i usypianie komputera można włączać i wyłączać osobno dla każdego telefonu w ustawieniach komputera › Blokowanie, odblokowanie i wybudzanie.</string>
 
     <!-- 27. Connect over mobile data -->
     <string name="guide_away_title">Łącz przez dane komórkowe</string>
@@ -2097,6 +2133,7 @@
     <string name="settings_reset_home_all_snackbar">Zresetowano Ekran główny na wszystkich urządzeniach</string>
     <string name="pc_mirror_choose_source">Wybierz, co udostępnić</string>
     <string name="pc_mirror_entire_screen">Cały ekran</string>
+    <string name="pc_mirror_camera">Kamera komputera</string>
     <string name="pc_mirror_primary_screen">Ekran główny</string>
     <string name="pc_mirror_displays_error">Nie udało się wczytać ekranów.</string>
     <string name="pc_mirror_windows_error">Nie udało się wczytać okien.</string>
@@ -2119,8 +2156,8 @@
     <string name="disclosure_apps_title">Twoje aplikacje na komputerze</string>
     <string name="disclosure_apps_text">NectarLink wysyła nazwy i ikony aplikacji z tego telefonu do sparowanych komputerów, abyś widział, z której aplikacji jest powiadomienie, otwierał aplikacje z komputera i tam je odinstalowywał. Z Elevated obejmuje to też aplikacje w profilu służbowym i sklonowanym.</string>
     <string name="disclosure_control_title">Steruj tym telefonem z komputera</string>
-    <string name="disclosure_control_text">NectarLink używa usługi ułatwień dostępu Androida, aby sparowany komputer mógł sterować tym telefonem: dotknięcia, przesunięcia, przewijanie i pisanie myszą i klawiaturą komputera oraz odczyt pola tekstowego, w którym piszesz, aby wpisać tam tekst i nacisnąć Wyślij. Działa tylko na podstawie tego, co robisz na komputerze, nigdy samodzielnie, i nie zbiera ani nie udostępnia tego, co jest na ekranie.</string>
-    <string name="disclosure_elevated_text">Elevated daje NectarLink możliwości, których zwykłe aplikacje nie mają. Używa debugowania bezprzewodowego tego telefonu albo Shizuku lub roota, jeśli je wybierzesz, i działa tylko na tym telefonie. Dzięki niemu NectarLink może udostępniać ekran i dźwięk bez pytania za każdym razem, pokazywać wskaźnik komputera, otwierać aplikacje w osobnych oknach na komputerze, przesyłać dźwięk rozmów do komputera (nigdy nie jest nagrywany), sterować rozmowami, włączać i wyłączać Wi-Fi, Bluetooth, hotspot i lokalizację oraz ustawiać jasność i obrót ekranu. Daje sobie też dostęp do trybu Nie przeszkadzać i zmiany ustawień systemu. Może odczytywać to, co kopiujesz na tym telefonie, gdy NectarLink działa w tle, aby wysłać to do Twoich komputerów. Debugowanie bezprzewodowe włącza ponownie po restarcie tylko wtedy, gdy włączysz to w Ustawieniach. Elevated włączasz sam i możesz je w każdej chwili wyłączyć w Ustawieniach.</string>
+    <string name="disclosure_control_text">NectarLink używa usługi ułatwień dostępu Androida, aby sparowany komputer mógł sterować tym telefonem: dotknięcia, przesunięcia, przewijanie i pisanie myszą i klawiaturą komputera oraz odczyt pola tekstowego, w którym piszesz, aby wpisać tam tekst i nacisnąć Wyślij. Działa tylko na podstawie tego, co robisz na komputerze, nigdy samodzielnie, i nie zbiera ani nie udostępnia tego, co jest na ekranie. Ukrywa też klawiaturę tego telefonu, gdy piszesz z komputera, chyba że wyłączysz to w Ustawieniach.</string>
+    <string name="disclosure_elevated_text">Elevated daje NectarLink możliwości, których zwykłe aplikacje nie mają. Używa debugowania bezprzewodowego tego telefonu albo Shizuku lub roota, jeśli je wybierzesz, i działa tylko na tym telefonie. Dzięki niemu NectarLink może udostępniać ekran i dźwięk bez pytania za każdym razem, pokazywać wskaźnik komputera, otwierać aplikacje w osobnych oknach na komputerze, przesyłać dźwięk rozmów do komputera (nigdy nie jest nagrywany), sterować rozmowami, włączać i wyłączać Wi-Fi, Bluetooth, hotspot i lokalizację oraz ustawiać jasność i obrót ekranu. Daje sobie też dostęp do trybu Nie przeszkadzać i zmiany ustawień systemu. Może odczytywać to, co kopiujesz na tym telefonie, gdy NectarLink działa w tle, aby wysłać to do Twoich komputerów. Debugowanie bezprzewodowe włącza ponownie po restarcie tylko wtedy, gdy włączysz to w Ustawieniach. Elevated włączasz sam i możesz je w każdej chwili wyłączyć w Ustawieniach. Na Androidzie 13 i starszym Android nadal pyta przed każdym udostępnieniem ekranu, chyba że Elevated korzysta z roota.</string>
     <string name="disclosure_elevated_pause">Jeśli włączysz Assist tylko wtedy, gdy komputer korzysta z telefonu, lub wstrzymywanie dla aplikacji bankowych, daje sobie dostęp do danych o użytkowaniu, aby widzieć, która aplikacja jest otwarta, i na ten czas wyłącza i ponownie włącza własną usługę ułatwień dostępu. Nigdy nie włącza usługi, którą wyłączyłeś.</string>
     <string name="disclosure_usage_title">Która aplikacja jest otwarta</string>
     <string name="disclosure_usage_text">Aby wstrzymywać działanie, gdy otwarta jest aplikacja bankowa, NectarLink musi widzieć, która aplikacja jest na pierwszym planie. Sprawdza to tylko na telefonie i nigdzie tego nie wysyła.</string>
@@ -2285,4 +2322,5 @@
     <string name="clipboard_startup_text">Gdy NectarLink się uruchomi lub Elevated połączy się ponownie, wysłać ostatnio skopiowany tekst do sparowanych komputerów z udostępnianiem schowka? Tekst oznaczony jako poufny zostaje na tym telefonie.</string>
     <string name="mirror_request_title_both">Udostępnić ekran i dźwięk komputerowi %1$s?</string>
     <string name="mirror_request_text_both">Komputer dostaje Twój ekran i dźwięk odtwarzany na tym telefonie, nie mikrofon. Dotknij Zatrzymaj w powiadomieniu, aby zakończyć udostępnianie.</string>
+    <string name="transfer_too_many_picked">Możesz wybrać naraz do %1$d plików. Wyślij je w mniejszych grupach albo wyślij folder.</string>
 </resources>

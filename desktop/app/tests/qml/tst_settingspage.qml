@@ -97,6 +97,7 @@ Item {
             Preferences.clipboardExcludedAppsSupported = true
             Preferences.clipboardExcludedApps = "[]"
             AppController.featureStates = ({})
+            AppController.pointerPeers = ({})
             AppController.capsRevision += 1
         }
 
@@ -111,7 +112,13 @@ Item {
             Preferences.recordingsFolder = ""
             Preferences.textSize = 100
             Preferences.disconnectAlerts = false
+            Preferences.resetRailPages()
             Preferences.shelfControls = '{"closeOnCopy":false,"autoCloseSeconds":0,"showClipDevice":true,"edgeEnabled":false,"edgeLeft":false,"edgeOffset":50,"edgeHeight":25,"edgeThickness":4,"edgeIndicator":"off"}'
+            Preferences.phoneBeside = ""
+            Preferences.phoneBesideSide = ""
+            Preferences.besideOptions = "{}"
+            Preferences.besidePreviewCalls = 0
+            AppController.pointerPeers = ({})
             NotificationList.apps = "[]"
             NotificationList.reset()
         }
@@ -330,7 +337,7 @@ Item {
             const rows = JSON.parse(page.chipRows)
             const supported = ["windows", "linux"].includes(Qt.platform.os)
             compare(rows.screen.some(r => r.toggle === "pc_mirror"), supported)
-            compare(rows.control.some(r => r.toggle === "remote_input"), supported)
+            verify(rows.control.some(r => r.toggle === "remote_input"))
             compare(rows.control.some(r => r.toggle === "commands"), supported)
             verify(rows.control.some(r => r.toggle === "toggles"))
         }
@@ -433,6 +440,37 @@ Item {
                     return opts[i]
             }
             return null
+        }
+
+        function test_pc_screen_quality_and_follow_phone() {
+            if (Qt.platform.os === "osx")
+                skip("PC screen sharing isn't available on macOS")
+            const oldResolution = Preferences.pcScreenResolution
+            const oldFps = Preferences.pcScreenFps
+            try {
+                addPhone()
+                const page = make()
+                waitForSections(page)
+                page.showSection("screen")
+                tryVerify(() => page.sectionItem("screen").visible)
+                waitForPolish(root.Window.window)
+                const resolution = choiceWith(page, "screen", ["0", "480", "720", "1080", "1440"])
+                const rate = choiceWith(page, "screen", ["0", "15", "30", "60", "90"])
+                verify(resolution !== null && rate !== null)
+                verify(optionFor(rate, "120") === null)
+                clickOption(resolution, "1440")
+                clickOption(rate, "90")
+                compare(Preferences.pcScreenResolution, 1440)
+                compare(Preferences.pcScreenFps, 90)
+                clickOption(resolution, "0")
+                compare(Preferences.pcScreenResolution, 0)
+                compare(Preferences.pcScreenFps, 90)
+                clickOption(rate, "0")
+                compare(Preferences.pcScreenFps, 0)
+            } finally {
+                Preferences.pcScreenResolution = oldResolution
+                Preferences.pcScreenFps = oldFps
+            }
         }
 
         // Nightly 5: in a section built in the background a choice had no
@@ -647,9 +685,9 @@ Item {
             addPhone()
             const page = make()
             const parts = onDemandParts(page)
-            // 14 sheets, 4 folder pickers, the ring sound picker, the webcam video picker
+            // 15 sheets, 4 folder pickers, the ring sound picker, the webcam video picker
             // and the texts and calls backup's save dialog (#755).
-            compare(parts.length, 21)
+            compare(parts.length, 22)
             for (let i = 0; i < parts.length; i++)
                 compare(parts[i].item, null, "nothing built when Settings opens")
             for (let i = 0; i < parts.length; i++) {
@@ -772,6 +810,84 @@ Item {
             Preferences.folderSyncIntervalSecs = 60
         }
 
+        function test_folder_sync_ignore_patterns_presets_validation_and_dotfiles() {
+            Preferences.folderSyncRulesJson = "[]"
+            const page = make()
+            waitForSections(page)
+            page.showSection("files")
+            const sheet = findChild(page, "folderSyncSheet").load()
+            sheet.openFor("phone-1")
+
+            const input = findChild(sheet, "folderSyncIgnoreInput")
+            const errTxt = findChild(sheet, "folderSyncIgnoreError")
+            const dotToggle = findChild(sheet, "folderSyncIncludeDotfiles")
+            const buildChip = findChild(sheet, "folderSyncPreset:build")
+            const osChip = findChild(sheet, "folderSyncPreset:os")
+            const saveBtn = findChild(sheet, "folderSyncSave")
+            verify(input && errTxt && dotToggle && buildChip && osChip && saveBtn)
+
+            // Defaults match previous behaviour: no patterns, dotfiles excluded.
+            compare(sheet.ignorePatternsText, "")
+            compare(sheet.includeDotfiles, false)
+            verify(!errTxt.visible)
+            verify(saveBtn.enabled)
+
+            // Preset chips add and toggle off their patterns.
+            verify(!buildChip.selected)
+            buildChip.clicked()
+            verify(buildChip.selected)
+            verify(sheet.ignorePatternsText.indexOf("build/") >= 0)
+            verify(sheet.ignorePatternsText.indexOf("node_modules/") >= 0)
+            osChip.clicked()
+            verify(osChip.selected)
+            verify(sheet.ignorePatternsText.indexOf("Thumbs.db") >= 0)
+            buildChip.clicked()
+            verify(!buildChip.selected)
+            verify(sheet.ignorePatternsText.indexOf("build/") < 0)
+            verify(sheet.ignorePatternsText.indexOf("Thumbs.db") >= 0, "other preset kept")
+
+            // Invalid glob syntax shows error and blocks saving.
+            input.text = "/build\n[unclosed"
+            verify(errTxt.visible)
+            verify(errTxt.text.indexOf("2") >= 0)
+            verify(!saveBtn.enabled)
+
+            // Valid Rime patterns + dotfiles toggle save cleanly.
+            input.text = "/build\n*.userdb\n!.rime.yaml"
+            verify(!errTxt.visible)
+            verify(saveBtn.enabled)
+            dotToggle.toggled(true)
+            compare(sheet.includeDotfiles, true)
+            saveBtn.clicked()
+
+            const saved = JSON.parse(Preferences.folderSyncRulesJson)
+            compare(saved.length, 1)
+            compare(saved[0].ignorePatterns, ["/build", "*.userdb", "!.rime.yaml"])
+            compare(saved[0].includeDotfiles, true)
+
+            // Row description summarizes ignore patterns and dotfile inclusion.
+            const row = findChild(page, "syncRuleRow:" + saved[0].id)
+            verify(row)
+            verify(row.description.indexOf("3 ignore pattern") >= 0)
+            verify(row.description.indexOf("dotfiles included") >= 0)
+
+            // Editing loads existing patterns and dotfile switch and updates them.
+            sheet.openToEdit(saved[0])
+            compare(sheet.ignorePatternsText, "/build\n*.userdb\n!.rime.yaml")
+            compare(sheet.includeDotfiles, true)
+            input.text = "*.tmp"
+            dotToggle.toggled(false)
+            saveBtn.clicked()
+
+            const updated = JSON.parse(Preferences.folderSyncRulesJson)
+            compare(updated[0].ignorePatterns, ["*.tmp"])
+            compare(updated[0].includeDotfiles, false)
+            verify(row.description.indexOf("1 ignore pattern") >= 0)
+            verify(row.description.indexOf("dotfiles included") < 0)
+
+            Preferences.folderSyncRulesJson = "[]"
+        }
+
         function test_smaller_copied_photo_png_toggle_is_linux_only_and_updates_preference() {
             Preferences.smallerCopiedPhotoPng = false
             const page = make()
@@ -882,35 +998,35 @@ Item {
         }
 
         function test_a_tighter_clipboard_limit_asks_first_with_the_count() {
-            AppController.applyClipboardHistoryPolicy(false, 100, 604800)
-            AppController.clipsToDelete = 40
+            ClipboardOverlays.applyClipboardHistoryPolicy(false, 100, 604800)
+            ClipboardOverlays.clipsToDelete = 40
             const page = make()
             const sheet = pickClipLimit(page, "clipboardMaxItems", "50")
-            compare(AppController.clipLimitsAsked, [50, 604800])
+            compare(ClipboardOverlays.clipLimitsAsked, [50, 604800])
             verify(sheet, "it asks before deleting")
             compare(sheet.title, "Delete 40 clips?")
-            compare(JSON.parse(AppController.clipboardHistoryPolicy).items, 100, "nothing changes while it asks")
+            compare(JSON.parse(ClipboardOverlays.clipboardHistoryPolicy).items, 100, "nothing changes while it asks")
             firstIn(sheet, (it) => it.text === "Cancel" && typeof it.clicked === "function").clicked()
-            compare(JSON.parse(AppController.clipboardHistoryPolicy).items, 100)
+            compare(JSON.parse(ClipboardOverlays.clipboardHistoryPolicy).items, 100)
             // Delete applies it, keeping the age limit and incognito.
-            AppController.clipsToDelete = 1
+            ClipboardOverlays.clipsToDelete = 1
             const again = pickClipLimit(page, "clipboardRetention", "3600")
             compare(again.title, "Delete 1 clip?")
             firstIn(again, (it) => it.text === "Delete" && typeof it.clicked === "function").clicked()
-            compare(JSON.parse(AppController.clipboardHistoryPolicy),
+            compare(JSON.parse(ClipboardOverlays.clipboardHistoryPolicy),
                     { incognito: false, items: 100, seconds: 3600 })
-            AppController.clipsToDelete = 0
-            AppController.applyClipboardHistoryPolicy(false, 50, 604800)
+            ClipboardOverlays.clipsToDelete = 0
+            ClipboardOverlays.applyClipboardHistoryPolicy(false, 50, 604800)
         }
 
         function test_a_clipboard_limit_that_deletes_nothing_applies_at_once() {
-            AppController.applyClipboardHistoryPolicy(true, 50, 604800)
-            AppController.clipsToDelete = 0
+            ClipboardOverlays.applyClipboardHistoryPolicy(true, 50, 604800)
+            ClipboardOverlays.clipsToDelete = 0
             const page = make()
             compare(pickClipLimit(page, "clipboardRetention", "0"), null)
-            compare(JSON.parse(AppController.clipboardHistoryPolicy),
+            compare(JSON.parse(ClipboardOverlays.clipboardHistoryPolicy),
                     { incognito: true, items: 50, seconds: 0 })
-            AppController.applyClipboardHistoryPolicy(false, 50, 604800)
+            ClipboardOverlays.applyClipboardHistoryPolicy(false, 50, 604800)
         }
 
         // #1293: "Move a copied item to the top" toggles Preferences.clipboardMoveToTop
@@ -941,8 +1057,8 @@ Item {
 
         // Clearing clipboard history in Storage keeps pinned clips (#1303).
         function test_clearing_clipboard_history_keeps_pinned_clips() {
-            AppController.dataRetentionSummary = JSON.stringify({ clipboardItems: 3 })
-            AppController.shelfCalls = []
+            Diagnostics.dataRetentionSummary = JSON.stringify({ clipboardItems: 3 })
+            ClipboardOverlays.shelfCalls = []
             const page = make()
             page.showSection("storage")
             const row = firstIn(page, (it) => it.title === "Clipboard history" && it.iconPath !== undefined
@@ -958,9 +1074,9 @@ Item {
             compare(sheet.title, "Clear clipboard history?")
             verify(sheet.detail.indexOf("Pinned clips") >= 0, "it says pinned clips stay")
             firstIn(sheet, (it) => it.text === "Clear" && typeof it.clicked === "function").clicked()
-            compare(AppController.shelfCalls.map(call => call.name), ["clearUnpinned"])
-            AppController.dataRetentionSummary = "{}"
-            AppController.shelfCalls = []
+            compare(ClipboardOverlays.shelfCalls.map(call => call.name), ["clearUnpinned"])
+            Diagnostics.dataRetentionSummary = "{}"
+            ClipboardOverlays.shelfCalls = []
         }
 
         function test_a_chat_notes_period_that_deletes_nothing_applies_at_once() {
@@ -1028,35 +1144,35 @@ Item {
             verify(row && fix)
             // The section may be off screen: the button shows while the row can fix something.
             Preferences.bluetoothLink = false
-            AppController.bluetoothLinkStatus = "waiting"
+            Diagnostics.bluetoothLinkStatus = "waiting"
             compare(row.reason, "", "off says nothing more")
             verify(!row.canFix)
 
             Preferences.bluetoothLink = true
-            AppController.bluetoothLinkStatus = "not_paired"
+            Diagnostics.bluetoothLinkStatus = "not_paired"
             verify(row.canFix)
             compare(fix.text, "Pair over Bluetooth")
             verify(!row.reasonMuted, "what's missing reads as a warning")
-            const pairs = AppController.pairOverBluetoothCalls
+            const pairs = Diagnostics.pairOverBluetoothCalls
             fix.clicked()
-            compare(AppController.pairOverBluetoothCalls, pairs + 1)
+            compare(Diagnostics.pairOverBluetoothCalls, pairs + 1)
 
-            AppController.bluetoothLinkStatus = "bt_off"
+            Diagnostics.bluetoothLinkStatus = "bt_off"
             compare(fix.text, "Turn on Bluetooth")
-            const turns = AppController.turnOnBluetoothLinkCalls
+            const turns = Diagnostics.turnOnBluetoothLinkCalls
             fix.clicked()
-            compare(AppController.turnOnBluetoothLinkCalls, turns + 1)
+            compare(Diagnostics.turnOnBluetoothLinkCalls, turns + 1)
 
-            AppController.bluetoothLinkStatus = "waiting"
+            Diagnostics.bluetoothLinkStatus = "waiting"
             compare(row.reason, "Waiting for the phone")
             verify(row.reasonMuted)
             verify(!row.canFix)
-            AppController.bluetoothLinkStatus = "connected"
+            Diagnostics.bluetoothLinkStatus = "connected"
             compare(row.reason, "Connected over Bluetooth")
             verify(!row.canFix)
 
             Preferences.bluetoothLink = false
-            AppController.bluetoothLinkStatus = ""
+            Diagnostics.bluetoothLinkStatus = ""
         }
 
         function test_links_open_their_section_and_row() {
@@ -1098,6 +1214,107 @@ Item {
             const portEdit = findChild(page, "localApiPortEdit")
             verify(portEdit !== null)
             compare(portEdit.Accessible.name, "Local automation API port")
+        }
+
+        function test_beside_crossing_zone_settings_persist_per_device_and_preview() {
+            if (Qt.platform.os !== "windows")
+                skip("Beside this PC is Windows-only")
+            addPhone()
+            Preferences.phoneBeside = "phone-1"
+            Preferences.phoneBesideSide = "right"
+            Preferences.besideOptions = "{}"
+            Preferences.besidePreviewCalls = 0
+            const page = make()
+            page.showSection("control")
+            tryVerify(() => page.sectionItem("control").loaded)
+            const zonePos = findChild(page, "besideZonePosition")
+            const zoneHeight = findChild(page, "besideZoneHeight")
+            verify(zonePos, "Crossing zone picker is in Control")
+            verify(zoneHeight, "Zone height picker is in Control")
+            compare(zonePos.value, "whole", "defaults to whole edge")
+            verify(!zoneHeight.parent.visible, "zone height hidden while whole edge is chosen")
+
+            zonePos.picked("middle")
+            compare(JSON.parse(Preferences.besideOptions)["phone-1"].zonePosition, "middle")
+            compare(zonePos.value, "middle")
+            verify(zoneHeight.parent.visible, "zone height shows for top/middle/bottom")
+            compare(zoneHeight.value, "50")
+            verify(Preferences.besidePreviewCalls >= 1, "changing zone previews it on screen")
+
+            const beforeHeight = Preferences.besidePreviewCalls
+            zoneHeight.picked("25")
+            compare(JSON.parse(Preferences.besideOptions)["phone-1"].zoneHeight, 25)
+            compare(zoneHeight.value, "25")
+            compare(Preferences.besidePreviewCalls, beforeHeight + 1)
+
+            const dwell = findChild(page, "besideDwellSlider")
+            verify(dwell, "Edge delay slider is in Control")
+            compare(dwell.value, 200, "defaults to 0.2 s")
+            compare(dwell.valueText, "0.2 s")
+            dwell.moved(0)
+            compare(JSON.parse(Preferences.besideOptions)["phone-1"].dwellMs, 0)
+            compare(dwell.valueText, "Instant")
+            dwell.moved(2000)
+            compare(JSON.parse(Preferences.besideOptions)["phone-1"].dwellMs, 2000)
+            compare(dwell.valueText, "2.0 s")
+            compare(JSON.parse(Preferences.besideOptions)["phone-1"].zonePosition, "middle", "keeps zone options")
+
+            const dragToggle = findChild(page, "besideDragToScrollToggle")
+            verify(dragToggle, "Drag to scroll switch is on the phone card")
+            verify(!dragToggle.checked, "off by default")
+            dragToggle.toggled(true)
+            compare(JSON.parse(Preferences.besideOptions)["phone-1"].dragToScroll, true)
+            verify(dragToggle.checked)
+            compare(JSON.parse(Preferences.besideOptions)["phone-1"].dwellMs, 2000, "keeps sibling options")
+        }
+
+        function test_beside_pc_peer_follows_mirror_pointer_capability() {
+            if (Qt.platform.os !== "windows")
+                skip("Beside this PC is Windows-only")
+            DeviceList.append({
+                deviceId: "mac-1", name: "MacBook Pro", rawName: "MacBook Pro", hasNickname: false,
+                kind: "laptop", os: "macos", osVersion: "15.0", model: "", online: true,
+                path: "lan", rttMs: 5, battery: 90, charging: false, batteryPlugged: "",
+                batteryFullIn: -1, cellBars: -1, cellType: "", wifiBars: 3, power: "n/a",
+                lastSeen: 0, pairedAt: 0, accent: "", screen: "", reconnect: true,
+                proximity: "", proximityReason: "", notifyHeldAway: false, awayNotify: true,
+                awayControl: true, proximityLevel: "room", proximityRssi: -999
+            })
+            DeviceList.revision += 1
+            AppController.pointerPeers = ({ "mac-1": false })
+            AppController.capsRevision += 1
+
+            const page = make()
+            page.showSection("control")
+            tryVerify(() => page.sectionItem("control").loaded)
+            const besideRow = findChild(page, "besideThisPcRow")
+            verify(besideRow !== null)
+            verify(!besideRow.visible, "older Mac without mirror.pointer stays hidden")
+
+            AppController.pointerPeers = ({ "mac-1": true })
+            AppController.capsRevision += 1
+            verify(besideRow.visible, "Mac offering mirror.pointer shows Beside this PC")
+        }
+
+        function test_sidebar_pages_row_reorders_and_resets_order() {
+            const page = make()
+            page.showSection("appearance")
+            tryVerify(() => page.sectionItem("appearance").loaded)
+            const reorderBtn = findChild(page, "reorderRailPagesBtn")
+            const resetBtn = findChild(page, "resetRailPagesBtn")
+            verify(reorderBtn !== null && resetBtn !== null)
+            verify(!resetBtn.enabled, "Reset order disabled when default")
+
+            reorderBtn.clicked()
+            const sheetLoader = findChild(page, "railPagesSheet")
+            verify(sheetLoader && sheetLoader.item && sheetLoader.item.opened)
+            sheetLoader.item.close()
+
+            Preferences.moveRailPage("photos", 0)
+            verify(resetBtn.enabled, "Reset order enabled after custom order")
+            resetBtn.clicked()
+            verify(!Preferences.railPagesCustom)
+            verify(!resetBtn.enabled)
         }
     }
 }

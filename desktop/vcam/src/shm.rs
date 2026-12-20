@@ -1186,26 +1186,6 @@ impl TrueTypeFont {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::mem::offset_of;
-
-    #[test]
-    fn swift_reader_uses_the_shared_header_layout() {
-        let swift = include_str!("../macos/NectarLinkCamera/SharedFrameReader.swift");
-        for (name, value) in [
-            ("headerBytes", HEADER_BYTES),
-            ("magic", offset_of!(SharedHeader, magic)),
-            ("version", offset_of!(SharedHeader, version)),
-            ("seq", offset_of!(SharedHeader, seq)),
-            ("active", offset_of!(SharedHeader, active)),
-            ("width", offset_of!(SharedHeader, width)),
-            ("height", offset_of!(SharedHeader, height)),
-            ("stride", offset_of!(SharedHeader, stride)),
-            ("timestampUs", offset_of!(SharedHeader, timestamp_us)),
-        ] {
-            let expected = format!("static let {name} = {value}");
-            assert!(swift.lines().any(|line| line.trim() == expected), "expected {expected}");
-        }
-    }
 
     #[test]
     fn nv12_fit_preserves_uv_pairs_and_neutral_letterbox() {

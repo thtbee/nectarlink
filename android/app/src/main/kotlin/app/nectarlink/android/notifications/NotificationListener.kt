@@ -13,6 +13,7 @@ import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationManagerCompat
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.calls.CallDnd
+import app.nectarlink.android.diag.Crashes
 import app.nectarlink.android.ui.Preferences
 
 /**
@@ -50,7 +51,7 @@ class NotificationListener : NotificationListenerService() {
             sent.clear()
             val (calls, others) = snapshot.partition { core.appCalls.isAppCall(it) }
             calls.forEach { reportCall(it, ranking) }
-            val items = others.mapNotNull { reader.read(it, ranking, update = false) }
+            val items = others.mapNotNull { readSafely(it, ranking, update = false) }
             sent.addAll(items.map { it.key })
             core.notificationAccessChanged(true, items)
         }
@@ -82,7 +83,9 @@ class NotificationListener : NotificationListenerService() {
         val key = sbn.key
         // A call or an alarm, which Android would light an asleep screen for:
         // a screen turned off for PCs lights too, so it shows (#1424).
-        if (sbn.notification.fullScreenIntent != null) core.lightScreenForAlert(key, sbn.notification.`when`)
+        sbn.notification?.let { n ->
+            if (n.fullScreenIntent != null) core.lightScreenForAlert(key, n.`when`)
+        }
         work {
             // A call in another app goes to PCs as a call, not a notification (#434).
             if (core.appCalls.isAppCall(sbn)) {
@@ -92,7 +95,7 @@ class NotificationListener : NotificationListenerService() {
             }
             // A call's notification that stopped being one ("Call ended") ends it.
             core.appCalls.removed(sbn)
-            val notification = reader.read(sbn, rankingMap, update = key in sent, livePost = true)
+            val notification = readSafely(sbn, rankingMap, update = key in sent, livePost = true)
             if (notification == null) {
                 // Something we mirrored may have turned into something we don't
                 // (e.g. it became ongoing); take it away on the PC.
@@ -155,12 +158,24 @@ class NotificationListener : NotificationListenerService() {
         }
     }
 
+    private fun readSafely(
+        sbn: StatusBarNotification,
+        ranking: RankingMap?,
+        update: Boolean,
+        livePost: Boolean = false,
+    ) = runCatching {
+        reader.read(sbn, ranking, update = update, livePost = livePost)
+    }.onFailure { err ->
+        if (err is VirtualMachineError) throw err
+        Crashes.caught(this, "NotificationListener.read", err)
+    }.getOrNull()
+
     /** Re-reads active notifications after Elevated grants sensitive notification access. */
     internal fun refreshActive() {
         work {
             val items = runCatching {
                 val ranking = currentRanking
-                activeNotifications.orEmpty().mapNotNull { reader.read(it, ranking, update = true) }
+                activeNotifications.orEmpty().mapNotNull { readSafely(it, ranking, update = true) }
             }.getOrDefault(emptyList())
             sent.addAll(items.map { it.key })
             core.notificationsRefreshed(items)

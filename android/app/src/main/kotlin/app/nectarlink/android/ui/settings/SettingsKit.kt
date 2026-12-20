@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -34,6 +35,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -60,6 +62,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -69,6 +72,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -746,7 +750,7 @@ internal fun SettingsCardScope.LinkRow(
     }
 }
 
-/** A row with its title and a short choice of up to three (Mode, Resolution, buffer). */
+/** A row with its title and a short choice (Mode, Resolution, buffer). */
 @Composable
 internal fun SettingsCardScope.SegmentRow(
     key: String,
@@ -755,6 +759,7 @@ internal fun SettingsCardScope.SegmentRow(
     options: List<Pair<String, String>>,
     selected: String,
     enabled: Boolean = true,
+    wrap: Boolean = false,
     onSelect: (String) -> Unit,
 ) {
     Column(
@@ -765,7 +770,33 @@ internal fun SettingsCardScope.SegmentRow(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         RowText(title, hint, null, dim = !enabled, modifier = Modifier.fillMaxWidth())
-        Choice(options, selected, enabled, onSelect)
+        if (wrap) AdaptiveChoice(options, selected, title, enabled, onSelect)
+        else Choice(options, selected, enabled, onSelect)
+    }
+}
+
+/** Keep the segmented row when the widest translated label fits in every segment. */
+@Composable
+internal fun AdaptiveChoice(
+    options: List<Pair<String, String>>,
+    selected: String,
+    contentLabel: String,
+    enabled: Boolean = true,
+    onSelect: (String) -> Unit,
+) {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge
+    val padding = SegmentedButtonDefaults.ContentPadding
+    val direction = LocalLayoutDirection.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val widest = options.maxOf { measurer.measure(it.second, style, maxLines = 1).size.width }
+        val segment = with(LocalDensity.current) { widest.toDp() } +
+            padding.calculateLeftPadding(direction) + padding.calculateRightPadding(direction)
+        if (maxWidth >= segment.coerceAtLeast(48.dp) * options.size) {
+            Choice(options, selected, enabled, onSelect)
+        } else {
+            ChoiceChips(options, selected, enabled, contentLabel, maxPerRow = 2, onSelect = onSelect)
+        }
     }
 }
 
@@ -777,9 +808,11 @@ internal fun ChoiceChips(
     selected: String?,
     enabled: Boolean = true,
     contentLabel: String,
+    maxPerRow: Int = Int.MAX_VALUE,
     onSelect: (String) -> Unit,
 ) {
     FlowRow(
+        maxItemsInEachRow = maxPerRow,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier.selectableGroup().semantics { contentDescription = contentLabel },

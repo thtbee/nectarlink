@@ -12,7 +12,7 @@ use std::{
 
 use nectarlink_core::{ButtonAction, KeyMod, MouseButton, PowerAction, SlideAction, TouchAction};
 use windows::Win32::{
-    Foundation::{LPARAM, RECT, WPARAM},
+    Foundation::{GetLastError, LPARAM, RECT, WPARAM},
     UI::{
         Input::{
             Ime::ImmGetDefaultIMEWnd,
@@ -118,13 +118,34 @@ fn on_desktop(area: RECT, desktop: RECT, x: f32, y: f32) -> (i32, i32) {
     (ax.round().clamp(0.0, 65535.0) as i32, ay.round().clamp(0.0, 65535.0) as i32)
 }
 
+static LAST_SEND_WARN: Mutex<Option<Instant>> = Mutex::new(None);
+const SEND_WARN_INTERVAL: Duration = Duration::from_secs(30);
+
+fn warn_send_input_failed(count: usize) {
+    // SAFETY: plain thread-local error query right after SendInput failed.
+    let err = unsafe { GetLastError() };
+    let now = Instant::now();
+    let should_log = {
+        let mut last = LAST_SEND_WARN.lock().unwrap_or_else(|e| e.into_inner());
+        let due = last.is_none_or(|at| now.saturating_duration_since(at) >= SEND_WARN_INTERVAL);
+        if due {
+            *last = Some(now);
+        }
+        due
+    };
+    if should_log {
+        tracing::warn!(count, err = err.0, "SendInput returned 0 (UIPI or desktop blocked input)");
+    }
+}
+
 fn send_inputs(inputs: &[INPUT]) {
     if inputs.is_empty() {
         return;
     }
     // SAFETY: `inputs` is a valid slice of `INPUT` structs.
-    unsafe {
-        let _ = SendInput(inputs, std::mem::size_of::<INPUT>() as i32);
+    let sent = unsafe { SendInput(inputs, std::mem::size_of::<INPUT>() as i32) };
+    if sent == 0 {
+        warn_send_input_failed(inputs.len());
     }
 }
 
@@ -225,6 +246,30 @@ pub fn move_to_main(x: f32, y: f32) {
     send_inputs(&[mouse_input(ax, ay, 0, MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE)]);
 }
 
+/// Gap between button-down and button-up in a synthesized click, so shells
+/// like Windows 11's XAML taskbar see the press before the release (#1487).
+const CLICK_GAP: Duration = Duration::from_millis(20);
+
+/// When the mirror's left button last went down, to hold a tap's press for [`CLICK_GAP`].
+static LEFT_DOWN_AT: Mutex<Option<Instant>> = Mutex::new(None);
+
+fn lock_down_at() -> std::sync::MutexGuard<'static, Option<Instant>> {
+    LEFT_DOWN_AT.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Builds the `INPUT` sequence for a normalized mirror touch event.
+///
+/// Sending absolute `MOVE` as its own `INPUT` ahead of `LEFTDOWN`/`LEFTUP`
+/// lets XAML taskbar buttons update hover/hit-test state before the press (#1487).
+fn mirror_touch_inputs(action: TouchAction, ax: i32, ay: i32, desk: MOUSE_EVENT_FLAGS) -> Vec<INPUT> {
+    let move_input = mouse_input(ax, ay, 0, MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | desk);
+    match action {
+        TouchAction::Down => vec![move_input, mouse_input(0, 0, 0, MOUSEEVENTF_LEFTDOWN)],
+        TouchAction::Move => vec![move_input],
+        TouchAction::Up => vec![move_input, mouse_input(0, 0, 0, MOUSEEVENTF_LEFTUP)],
+    }
+}
+
 /// Injects a normalized touch event (`0.0..=1.0`) from reverse PC mirroring as
 /// absolute mouse movement + left button press/release.
 pub fn mirror_touch(action: TouchAction, x: f32, y: f32) {
@@ -232,23 +277,29 @@ pub fn mirror_touch(action: TouchAction, x: f32, y: f32) {
         return;
     }
     let (ax, ay, desk) = absolute(x, y);
-    let flags = desk
-        | match action {
-            TouchAction::Down => {
-                if let Ok(mut s) = STATE.lock() {
-                    s.held_left = true;
-                }
-                MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_LEFTDOWN
+    match action {
+        TouchAction::Down => {
+            if let Ok(mut s) = STATE.lock() {
+                s.held_left = true;
             }
-            TouchAction::Move => MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE,
-            TouchAction::Up => {
-                if let Ok(mut s) = STATE.lock() {
-                    s.held_left = false;
-                }
-                MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_LEFTUP
+            *lock_down_at() = Some(Instant::now());
+        }
+        TouchAction::Move => {}
+        TouchAction::Up => {
+            if let Ok(mut s) = STATE.lock() {
+                s.held_left = false;
             }
-        };
-    send_inputs(&[mouse_input(ax, ay, 0, flags)]);
+            // A tap's down and up arrive together; taskbars with shell mods
+            // (ExplorerPatcher, Windhawk) ignore a press released at once (#1487).
+            // Mirror input runs on a blocking thread, one event at a time.
+            let down_at = lock_down_at().take();
+            if let Some(wait) = down_at.and_then(|at| CLICK_GAP.checked_sub(at.elapsed())) {
+                std::thread::sleep(wait);
+            }
+        }
+    }
+    let inputs = mirror_touch_inputs(action, ax, ay, desk);
+    send_inputs(&inputs);
 }
 
 /// Presses, releases or clicks a mouse button.
@@ -271,7 +322,11 @@ pub fn mouse_button(button: MouseButton, action: ButtonAction) {
         ButtonAction::Down => send_inputs(&[mouse_input(0, 0, 0, down_flag)]),
         ButtonAction::Up => send_inputs(&[mouse_input(0, 0, 0, up_flag)]),
         ButtonAction::Click => {
-            send_inputs(&[mouse_input(0, 0, 0, down_flag), mouse_input(0, 0, 0, up_flag)]);
+            // `RemoteInput::Button` runs on `tokio::task::spawn_blocking`
+            // (core/remote.rs), so sleeping here never stalls an async worker.
+            send_inputs(&[mouse_input(0, 0, 0, down_flag)]);
+            std::thread::sleep(CLICK_GAP);
+            send_inputs(&[mouse_input(0, 0, 0, up_flag)]);
         }
     }
 }
@@ -1009,5 +1064,30 @@ mod tests {
         assert_eq!(resolve_key("a"), Some((VK_A, false, &[][..])));
         assert_eq!(resolve_key("f5"), Some((VK_F5, false, &[][..])));
         assert!(resolve_key("unknown_key").is_none());
+    }
+
+    #[test]
+    fn mirror_touch_splits_move_from_button_events() {
+        let mouse_of = |input: &INPUT| {
+            // SAFETY: every input built by `mirror_touch_inputs` is a mouse input.
+            let mi = unsafe { input.Anonymous.mi };
+            (mi.dx, mi.dy, mi.dwFlags)
+        };
+        let desk = MOUSEEVENTF_VIRTUALDESK;
+        let move_flags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | desk;
+
+        let down = mirror_touch_inputs(TouchAction::Down, 1234, 5678, desk);
+        assert_eq!(down.len(), 2);
+        assert_eq!(mouse_of(&down[0]), (1234, 5678, move_flags));
+        assert_eq!(mouse_of(&down[1]), (0, 0, MOUSEEVENTF_LEFTDOWN));
+
+        let mv = mirror_touch_inputs(TouchAction::Move, 1234, 5678, desk);
+        assert_eq!(mv.len(), 1);
+        assert_eq!(mouse_of(&mv[0]), (1234, 5678, move_flags));
+
+        let up = mirror_touch_inputs(TouchAction::Up, 1234, 5678, desk);
+        assert_eq!(up.len(), 2);
+        assert_eq!(mouse_of(&up[0]), (1234, 5678, move_flags));
+        assert_eq!(mouse_of(&up[1]), (0, 0, MOUSEEVENTF_LEFTUP));
     }
 }

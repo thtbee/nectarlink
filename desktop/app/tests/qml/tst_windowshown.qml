@@ -45,7 +45,7 @@ Item {
 
         function cleanup() {
             side.visible = false
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
         }
 
         function test_spinner_stops_while_its_window_is_hidden() {
@@ -58,7 +58,7 @@ Item {
         }
 
         function test_transfer_bar_moves_only_while_its_window_shows() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             verify(transfer.visible)
             verify(!transfer.motion, "no sweep in a hidden window")
             side.visible = true

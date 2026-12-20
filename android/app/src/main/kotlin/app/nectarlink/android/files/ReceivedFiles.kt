@@ -12,6 +12,7 @@ import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import java.io.File
 import java.nio.file.Files
+import java.util.Locale
 
 /**
  * Files from a PC land in the app's cache first (the core writes them
@@ -29,9 +30,32 @@ object ReceivedFiles {
         }
     }
 
+    private val FALLBACK_MIMES = mapOf(
+        "mkv" to "video/x-matroska",
+        "mka" to "audio/x-matroska",
+        "webm" to "video/webm",
+        "opus" to "audio/opus",
+    )
+
+    internal fun extensionOf(name: String): String {
+        val base = name.substringAfterLast('/').substringAfterLast('\\')
+        val dot = base.lastIndexOf('.')
+        if (dot <= 0 || dot == base.lastIndex) return ""
+        return base.substring(dot + 1).lowercase(Locale.US)
+    }
+
+    internal fun mimeOf(
+        name: String,
+        mimeFromExtension: (String) -> String?,
+    ): String {
+        val ext = extensionOf(name)
+        if (ext.isEmpty()) return "application/octet-stream"
+        FALLBACK_MIMES[ext]?.let { return it }
+        return mimeFromExtension(ext)?.takeIf { it.isNotBlank() } ?: "application/octet-stream"
+    }
+
     fun mimeOf(name: String): String =
-        MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase())
-            ?: "application/octet-stream"
+        mimeOf(name) { ext -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) }
 
     /**
      * Moves a received file, or a folder with everything in it, into
@@ -65,9 +89,8 @@ object ReceivedFiles {
         folder: String? = null,
     ): Uri? = runCatching {
         val cleanName = fileName.substringAfterLast('/').substringAfterLast('\\').ifBlank { file.name }
-        val mime = mimeOf(cleanName)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            toMediaStore(context, file, cleanName, mime, folder)
+            toMediaStore(context, file, cleanName, folder)
         } else {
             toAppDownloads(context, file, cleanName, folder)
         }
@@ -78,7 +101,7 @@ object ReceivedFiles {
         if (!file.isFile) return null
         val mime = mimeOf(file.name)
         val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            toMediaStore(context, file, file.name, mime, folder)
+            toMediaStore(context, file, file.name, folder)
         } else {
             toAppDownloads(context, file, file.name, folder)
         }
@@ -108,11 +131,13 @@ object ReceivedFiles {
     }.getOrNull()
 
     @RequiresApi(Build.VERSION_CODES.Q)
-    private fun toMediaStore(context: Context, file: File, displayName: String, mime: String, folder: String?): Uri {
+    private fun toMediaStore(context: Context, file: File, displayName: String, folder: String?): Uri {
         val resolver = context.contentResolver
+        // No MIME_TYPE: MediaProvider takes it from the name with its own
+        // table. Passing ours let a mismatch (some phones map mkv to
+        // video/webm) add a second extension, `Movie (1).mkv.webm` (#1542).
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
-            put(MediaStore.MediaColumns.MIME_TYPE, mime)
             put(MediaStore.MediaColumns.RELATIVE_PATH, listOfNotNull(Environment.DIRECTORY_DOWNLOADS, "Nectarlink", folder).joinToString("/"))
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }

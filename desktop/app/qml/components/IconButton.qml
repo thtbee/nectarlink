@@ -25,6 +25,8 @@ FocusScope {
     property bool filled: false
     // A small dot at the top right: something new behind this button.
     property bool dot: false
+    // A count badge at the top right: e.g. pending offline sends (#1300). Hidden at 0.
+    property int badgeCount: 0
     property color iconColor: filled ? (Theme.graphite ? Theme.surface : Theme.primaryContent)
         : (tonal ? Theme.secondaryContainerContent : Theme.surfaceContentVariant)
     signal clicked
@@ -44,8 +46,9 @@ FocusScope {
 
     Accessible.role: Accessible.Button
     Accessible.name: hasText ? text : label
-    Accessible.description: dot ? qsTr("New changes")
-        : (hasText && label.length > 0 && label !== text ? label : "")
+    Accessible.description: badgeCount > 0 ? qsTr("%1 pending").arg(badgeCount)
+        : (dot ? qsTr("New changes")
+            : (hasText && label.length > 0 && label !== text ? label : ""))
     Accessible.onPressAction: if (enabled) button.clicked()
     Keys.onPressed: (event) => {
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
@@ -118,8 +121,31 @@ FocusScope {
         y: 7
         color: Theme.primary
         visible: opacity > 0
-        opacity: button.dot ? 1 : 0
+        opacity: button.dot && button.badgeCount <= 0 ? 1 : 0
         Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
+    }
+    Rectangle {
+        id: countBadge
+        objectName: "iconButtonBadge"
+        visible: button.badgeCount > 0
+        width: Math.max(16, countBadgeText.implicitWidth + 7)
+        height: 16
+        radius: 8
+        x: LayoutMirroring.enabled ? 0 : body.width - width
+        y: 0
+        color: Theme.primary
+        border.width: Theme.fluent || Theme.glass ? 0 : 1.5
+        border.color: Theme.surface
+
+        Txt {
+            id: countBadgeText
+            anchors.centerIn: parent
+            text: button.badgeCount > 99 ? "99+" : String(button.badgeCount)
+            role: "label"
+            size: 10
+            weight: 700
+            color: Theme.primaryContent
+        }
     }
     Rectangle {
         anchors.fill: body

@@ -12,7 +12,7 @@ use std::{
         Mutex,
         atomic::{AtomicU64, Ordering},
     },
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::{SystemTime, UNIX_EPOCH},
 };
 
 use nectarlink_core::{CameraCaptureMode, DeviceId, Error, LinkState, NodeEvent};
@@ -343,15 +343,7 @@ pub fn dismiss_paste() {
 }
 
 fn spawn_focus_and_paste(hwnd: isize) {
-    let _ = std::thread::Builder::new().name("continuity-paste".into()).spawn(move || {
-        if crate::platform::tray::focus_window(hwnd) {
-            std::thread::sleep(Duration::from_millis(65));
-            if crate::platform::tray::is_window_alive_and_visible(hwnd) {
-                crate::platform::input::press_key("paste", &[]);
-                crate::platform::tray::send_paste_fallback_if_not_foreground(hwnd);
-            }
-        }
-    });
+    crate::paste::spawn_focus_and_paste(hwnd);
 }
 
 /// Handles Continuity Camera events from `nectarlink_core`.

@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package app.nectarlink.android.core
+
+import android.app.Application
+import app.nectarlink.core.PairingFailure
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
+
+/** [CorePairing] with no node running: answers that reach no core say so, and a stop lets go of discovery. */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
+@ConscryptMode(ConscryptMode.Mode.OFF)
+class CorePairingTest {
+
+    private val host = FakeCoreHost(RuntimeEnvironment.getApplication())
+    private val pairing = CorePairing(host, Dispatchers.IO.limitedParallelism(1))
+
+    @Test
+    fun aMatchingCodeThatReachesNoCoreFailsInsteadOfWaitingForever() {
+        host.updateState { it.copy(pairing = PairingState.Comparing("pc", "1234")) }
+
+        pairing.confirmCode(matches = true)
+        host.settle()
+
+        assertEquals(
+            PairingState.Failed(PairingFailure.Other("the answer didn't reach the core")),
+            host.state.value.pairing,
+        )
+    }
+
+    @Test
+    fun aDeclinedCodeStaysDeclinedWithNoCore() {
+        host.updateState { it.copy(pairing = PairingState.Comparing("pc", "1234")) }
+
+        pairing.confirmCode(matches = false)
+        host.settle()
+
+        assertEquals(PairingState.Failed(PairingFailure.Declined), host.state.value.pairing)
+    }
+
+    @Test
+    fun anAnswerWithNoCodeOnScreenChangesNothing() {
+        val before = host.state.value
+        pairing.confirmCode(matches = true)
+        host.settle()
+        assertEquals(before, host.state.value)
+    }
+
+    @Test
+    fun theScreensMulticastLockGoesWhenTheRunStops() {
+        pairing.setPairingScreenOpen(true)
+        host.settle()
+        assertTrue(pairing.screenOpen)
+        assertTrue(pairing.multicastHeldForTest)
+
+        // stop(): the lock goes; the screen itself may stay open for the next run.
+        pairing.releaseMulticast()
+        assertFalse(pairing.multicastHeldForTest)
+        assertTrue(pairing.screenOpen)
+    }
+
+    @Test
+    fun pairingStepsWithNoNodeLeaveTheStateAlone() = runBlocking {
+        assertNull(pairing.pairingLink())
+        pairing.acceptPairing(true)
+        pairing.joinWithLink("nectarlink://pair")
+        pairing.pairNearby("pc")
+        host.settle()
+
+        // Core drops a command while no node runs, before it changes anything.
+        assertEquals(2, host.commands)
+        assertEquals(0, host.stateUpdates)
+        assertEquals(emptyList<String>(), host.messages)
+    }
+}

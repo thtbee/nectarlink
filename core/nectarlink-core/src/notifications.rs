@@ -539,6 +539,13 @@ impl Shared {
     /// Sends this phone's notifications to one PC: everything when the
     /// user allows it, an empty list (which clears the PC) when not.
     pub(crate) async fn send_notification_snapshot(&self, session: &Arc<Session>) {
+        let _guard = session.notify_send.lock().await;
+        self.send_notification_snapshot_locked(session).await;
+    }
+
+    /// [`send_notification_snapshot`](Self::send_notification_snapshot) with
+    /// `session.notify_send` already held.
+    pub(crate) async fn send_notification_snapshot_locked(&self, session: &Arc<Session>) {
         if !self.notifications.is_active()
             || !self.shows_notifications(&session.peer)
             || session.notifications_held()
@@ -597,6 +604,10 @@ impl Shared {
             if self.hidden_by(&session.peer).contains(&n.app) {
                 continue;
             }
+            let _guard = session.notify_send.lock().await;
+            if session.notifications_held() {
+                continue;
+            }
             let same = {
                 let keeps = self.keeps_pictures(&session.peer);
                 let mut sent = session.sent_pictures();
@@ -619,16 +630,23 @@ impl Shared {
 
     pub(crate) async fn notification_removed(&self, key: String) {
         let Some(app) = self.notifications.remove(&key) else { return };
+        let env = Envelope::new(types::NOTIFY_REMOVED, &NotifyKey { key: key.clone() }).ok();
         for session in self.live_sessions() {
+            // Forgetting the sent pictures and sending the removal happen under the
+            // same lock as a post, so a post of the same key can't land in between.
+            let _guard = session.notify_send.lock().await;
             session.sent_pictures().remove(&key);
-        }
-        let Ok(env) = Envelope::new(types::NOTIFY_REMOVED, &NotifyKey { key }) else { return };
-        for session in self.notification_targets() {
             // A key names its app, so a hidden app's removals stay here too (#701).
-            if self.hidden_by(&session.peer).contains(&app) {
+            if !self.shows_notifications(&session.peer)
+                || !self.notifications_allowed(&session.peer)
+                || session.notifications_held()
+                || self.hidden_by(&session.peer).contains(&app)
+            {
                 continue;
             }
-            let _ = session.send(env.clone()).await;
+            if let Some(env) = &env {
+                let _ = session.send(env.clone()).await;
+            }
         }
     }
 
@@ -804,11 +822,13 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         }
         // ---- On the phone ----
         types::NOTIFY_SYNC => {
+            let _guard = session.notify_send.lock().await;
             session.sent_icons().clear();
-            shared.send_notification_snapshot(session).await;
+            shared.send_notification_snapshot_locked(session).await;
         }
         types::NOTIFY_HOLD => {
             let NotifyHold { held } = env.body()?;
+            let _guard = session.notify_send.lock().await;
             session.hold_notifications(held);
         }
         types::NOTIFY_HIDE => {

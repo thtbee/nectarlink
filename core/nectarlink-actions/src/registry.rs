@@ -239,7 +239,7 @@ static ACTIONS: &[ActionDef] = &[
         TS::Storage, S::Storage, Read, Risk::Medium, C::Never, R::Read, T::Device,
         tainted: true, idem: true, open: false, m::StorageReadArgs, m::storage_read),
     action!("storage.save", "Copy a phone file to this PC",
-        "Copies one file from the phone to this PC's received files folder and returns where it was saved.",
+        "Copies one file from the phone to this PC's received files folder. Returns a transfer id to follow with transfers_list.",
         TS::Storage, S::Storage, Write, Risk::Low, C::FirstUse, R::Write, T::Device,
         tainted: false, idem: false, open: false, m::StoragePathArgs, m::storage_save),
     action!("storage.upload", "Put a file on the phone",

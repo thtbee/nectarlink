@@ -1,0 +1,775 @@
+// SPDX-License-Identifier: MPL-2.0
+//! [`Node`]: the core's entry point. Owns the network endpoint, the trust
+//! store, live sessions and one reconnect supervisor per paired device.
+
+use std::{
+    collections::HashMap,
+    net::SocketAddr,
+    sync::{Arc, Mutex, RwLock, Weak},
+    time::Duration,
+};
+
+use iroh::{
+    Endpoint, EndpointAddr, RelayMap, RelayMode, Watcher,
+    address_lookup::{DnsAddressLookup, MemoryLookup, PkarrResolver},
+    endpoint::{
+        ConnectError, ConnectingError, Connection, ConnectionError, PortmapperConfig, QuicTransportConfig,
+        VarInt, presets,
+    },
+    endpoint_info::{EndpointInfo, UserData},
+    protocol::{AcceptError, ProtocolHandler, Router},
+};
+use iroh_mdns_address_lookup::{DiscoveryEvent, MdnsAddressLookup};
+use nectarlink_protocol::{
+    ALPN_PAIR, ALPN_SESSION, DeviceId, Envelope, ErrorCode, capabilities,
+    messages::{
+        Battery, ClipSet, DeviceInfo, DeviceKind, HelloUpdate, MediaCommand, MediaPlayer, Notification,
+        NotifyAction, NotifyKey, PermAsk, PowerLevel, Ring, types,
+    },
+    pairing::PairingUri,
+};
+use tokio::sync::{Notify, broadcast};
+use tokio_util::sync::CancellationToken;
+
+use crate::{
+    Error, NodeConfig, Platform, Result,
+    events::{ConnectionPath, DiscoveredDevice, LinkState, NodeEvent, PairedDevice, PairingEvent},
+    features::{self, CapabilityMatrix, DeviceFacts, MatrixInputs},
+    identity,
+    notifications::{self, Feed},
+    pairing::{self, PairingState},
+    relays::{
+        self, HomeRelay, RelayEdit, RelayEditError, RelayProbe, RelayRoute, RelaySettings, RelaySnapshot,
+    },
+    session::{self, CLOSE_DUPLICATE, CLOSE_NORMAL, REQUEST_TIMEOUT, Session},
+    store::Store,
+    transfer,
+};
+
+mod api;
+mod dial;
+mod endpoint;
+mod lan;
+mod queue;
+mod shared;
+
+use dial::*;
+use endpoint::*;
+use lan::*;
+pub(crate) use queue::*;
+
+const DIAL_TIMEOUT: Duration = Duration::from_secs(15);
+/// How long a peer has to confirm it read a transfer's cancel (see
+/// `Shared::deliver_transfer_cancels`); a slow link can take a while.
+const CANCEL_CONFIRM_TIMEOUT: Duration = Duration::from_secs(20);
+const BACKOFF_MIN: Duration = Duration::from_secs(1);
+/// The longest wait between redials of an offline device. Waking for a
+/// handshake every 30 s all night kept phones from sleeping; a network change,
+/// a LAN sighting, the PC dialing in or the phone being unlocked
+/// (`network_changed`) all redial at once anyway.
+const BACKOFF_MAX: Duration = Duration::from_secs(120);
+/// The per-device setting behind [`Node::set_reconnect`], on unless the user
+/// turned it off. Not one of the toggles the apps list.
+const RECONNECT_TOGGLE: &str = "reconnect";
+/// How long the device with the higher ID waits before dialing (see `maintain`).
+const DEFER_DIAL: Duration = Duration::from_millis(750);
+/// How long a phone plugged into a PC waits for the PC to dial through the cable before
+/// dialing itself (see [`Shared::usb_tunnel_inbound`]).
+const USB_DIAL_GRACE: Duration = Duration::from_secs(6);
+/// Broadcast channel capacity for [`NodeEvent`]s: large enough to absorb initial
+/// notification snapshots and multi-peer capability/state bursts without lagging
+/// UI or FFI subscribers.
+const EVENT_CAPACITY: usize = 2048;
+/// A connection with no traffic for this long is dead, and a quiet one gets a
+/// keep-alive this often. Both match iroh's own per-path limits (it pings an
+/// idle path every 5 s and drops one silent for 15 s), so a device that
+/// drops off shows as offline within ~15 s. Shorter kept the phone's Wi-Fi
+/// and CPU from ever sleeping on a connected phone.
+pub(crate) const KEEP_ALIVE_INTERVAL: Duration = Duration::from_secs(5);
+const IDLE_TIMEOUT: Duration = Duration::from_secs(15);
+/// How often this device asks the LAN who's there (mDNS). Answers to others'
+/// queries go out at once either way, so only a device showing a nearby list
+/// (pairing) needs to ask often; asking every 700 ms all the time kept phones
+/// awake (`Node::set_discovery_fast`). While the Android screen is off,
+/// periodic announcements/queries slow further to [`MDNS_SCREEN_OFF`] without
+/// stopping LAN discovery (`Node::set_screen_interactive`).
+const MDNS_FAST: Duration = Duration::from_millis(700);
+const MDNS_SLOW: Duration = Duration::from_secs(30);
+const MDNS_SCREEN_OFF: Duration = Duration::from_secs(300);
+
+/// Base mDNS query/announcement cadence for the current state.
+fn mdns_cadence(fast: bool, screen_interactive: bool) -> Duration {
+    if fast {
+        MDNS_FAST
+    } else if screen_interactive {
+        MDNS_SLOW
+    } else {
+        MDNS_SCREEN_OFF
+    }
+}
+/// How long opening a stream the PC asked for (its screen, an app window)
+/// waits for the connection to come back if it just dropped or was replaced.
+const STREAM_RECONNECT_WAIT: Duration = Duration::from_secs(10);
+
+/// Capabilities every build offers.
+const BASE_CAPABILITIES: &[&str] = &[
+    capabilities::CORE_PING,
+    capabilities::DEVICE_BATTERY,
+    capabilities::DEVICE_RING,
+    capabilities::FILES_TRANSFER,
+    capabilities::CLIP_IMAGE,
+    capabilities::CLIP_NO_HISTORY,
+    capabilities::MEDIA_REMOTE,
+    capabilities::LINK_OPEN,
+    capabilities::TASK_NOTIFY,
+    capabilities::UPDATE_HINT,
+    capabilities::MIRROR_PACE,
+    capabilities::DIAG_REPORT,
+    capabilities::DIAG_LINK,
+    capabilities::NOTIFY_HIDE,
+    capabilities::NOTIFY_POSTED_SAME_PICTURES,
+    capabilities::CHAT_MESSAGES,
+];
+
+/// What a server without a screen (`DeviceKind::Server`, #731) offers of
+/// [`BASE_CAPABILITIES`]: it has no battery, browser, media, clipboard images
+/// or notifications, so it doesn't claim them. The rest it adds itself.
+const HEADLESS_BASE_CAPABILITIES: &[&str] = &[
+    capabilities::CORE_PING,
+    capabilities::DEVICE_RING,
+    capabilities::FILES_TRANSFER,
+    capabilities::UPDATE_HINT,
+    capabilities::DIAG_LINK,
+];
+
+/// Offered by every phone and tablet: proximity awareness (#862), judged by
+/// the PC's beacon in either form.
+const PHONE_PROXIMITY: &[&str] = &[
+    capabilities::PROXIMITY,
+    capabilities::BEACON_PROXIMITY,
+    capabilities::BEACON_UUID,
+    capabilities::PROXIMITY_ASK,
+];
+
+/// This device's mutable description, sent to peers.
+#[derive(Debug, Clone)]
+pub(crate) struct LocalState {
+    pub app_version: String,
+    /// Never with an install ID: the app's is the install's secret, kept in
+    /// `install_key` ([`crate::identity::split_install_secret`]).
+    pub device: DeviceInfo,
+    /// Makes the install ID each peer sees once a pairing is confirmed.
+    pub install_key: Option<crate::identity::InstallKey>,
+    pub power: PowerLevel,
+    pub extra_capabilities: Vec<String>,
+    pub battery: Option<Battery>,
+    /// Watching adb for USB phones: can start a phone's Elevated helper over USB.
+    pub adb: bool,
+}
+
+impl LocalState {
+    /// This install's ID as `peer` sees it, if the app gave a secret.
+    pub fn install_id_for(&self, peer: &DeviceId) -> Option<String> {
+        self.install_key.as_ref().map(|key| key.id_for(peer))
+    }
+
+    /// The capabilities every build of this kind of device offers.
+    fn base_capabilities(&self) -> &'static [&'static str] {
+        if self.device.kind == DeviceKind::Server { HEADLESS_BASE_CAPABILITIES } else { BASE_CAPABILITIES }
+    }
+
+    pub fn capabilities(&self) -> Vec<String> {
+        let mut caps: Vec<String> = self.base_capabilities().iter().map(|c| (*c).to_owned()).collect();
+        if self.device.kind == DeviceKind::Server {
+            // No camera to take photos into, and no beacon to judge nearness by.
+        } else if matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet) {
+            // Takes a PC's beacon secret (`crate::beacon`).
+            caps.push(capabilities::BEACON_ROTATING.to_owned());
+            // Judges nearness by it, in either form (`crate::proximity`).
+            caps.extend(PHONE_PROXIMITY.iter().map(|c| (*c).to_owned()));
+        } else {
+            caps.push(capabilities::CAMERA_CONTINUITY.to_owned());
+            caps.push(capabilities::PROXIMITY.to_owned());
+        }
+        for cap in &self.extra_capabilities {
+            if !caps.contains(cap) {
+                caps.push(cap.clone());
+            }
+        }
+        if self.adb {
+            caps.push(capabilities::ELEVATED_USB.to_owned());
+        }
+        caps
+    }
+
+    /// Whether this device offers `cap`: `capabilities()` without building the list.
+    pub fn offers(&self, cap: &str) -> bool {
+        let pc = matches!(self.device.kind, DeviceKind::Desktop | DeviceKind::Laptop | DeviceKind::Unknown);
+        self.base_capabilities().contains(&cap)
+            || (cap == capabilities::CAMERA_CONTINUITY && pc)
+            || ((cap == capabilities::BEACON_ROTATING || PHONE_PROXIMITY.contains(&cap))
+                && matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet))
+            || (cap == capabilities::PROXIMITY && pc)
+            || self.extra_capabilities.iter().any(|c| c == cap)
+            || (self.adb && cap == capabilities::ELEVATED_USB)
+    }
+}
+
+struct Supervisor {
+    wake: Arc<Notify>,
+    /// Set with a wake for a change on this device ([`DialView::own_change`]).
+    own_change: Arc<std::sync::atomic::AtomicBool>,
+    /// Set with a wake when Reconnect is turned back on
+    /// ([`Shared::wake_supervisor_for_reconnect_on`]): the wait for a redial
+    /// ends at once and the backoff starts over.
+    reconnect_on: Arc<std::sync::atomic::AtomicBool>,
+    cancel: CancellationToken,
+}
+
+/// A PC's reader of a phone's mirroring: the phone, the session, video or sound.
+pub(crate) type MirrorStop = (DeviceId, u32, &'static str);
+
+/// State shared by the node, its sessions and background tasks.
+/// Notifications kept for listing and search as they arrive, at most: the
+/// oldest goes first. (A full snapshot is what the phone shows, which Android
+/// itself limits.)
+const NOTIFICATION_HISTORY_MAX: usize = 1000;
+
+pub(crate) struct Shared {
+    pub id: DeviceId,
+    secret: iroh::SecretKey,
+    pub endpoint: Endpoint,
+    pub store: Store,
+    pub platform: Arc<dyn Platform>,
+    pub local: RwLock<LocalState>,
+    pub pairing: PairingState,
+    pub cancel: CancellationToken,
+    events: broadcast::Sender<NodeEvent>,
+    /// What an app that fell behind the events needs again (see [`crate::Resync`]).
+    latest: Mutex<crate::resync::LatestState>,
+    sessions: Mutex<HashMap<DeviceId, Arc<Session>>>,
+    links: Mutex<HashMap<DeviceId, LinkState>>,
+    supervisors: Mutex<HashMap<DeviceId, Supervisor>>,
+    discovered: Mutex<HashMap<DeviceId, DiscoveredDevice>>,
+    /// Last LAN mDNS sighting per peer (timestamp and announced socket addresses).
+    lan_seen: Mutex<HashMap<DeviceId, (std::time::Instant, Vec<SocketAddr>)>>,
+    /// When each peer was last heard on the network itself: any mDNS
+    /// announcement (`DiscoveryEvent::Heard`, even an unchanged one) or a
+    /// LocalSend sighting. Unlike `lan_seen`, a lookup answered from mDNS's
+    /// cache during a dial doesn't count.
+    lan_heard: Mutex<HashMap<DeviceId, std::time::Instant>>,
+    /// Peers whose dial timeouts already restarted mDNS since they were last
+    /// connected or the network last changed: a peer that is simply off gets
+    /// one restart, not one every cooldown all night.
+    mdns_retried: Mutex<std::collections::HashSet<DeviceId>>,
+    /// This device's addresses as the last network change found them, to
+    /// tell a change that only brought an interface up from one that took
+    /// something away. `None` until the first change.
+    networks_seen: Mutex<Option<Arc<[netdev::ipnet::IpNet]>>>,
+    /// Each paired device's LocalSend fingerprint, from its hello: the
+    /// LocalSend nearby list leaves those devices out.
+    paired_localsend: Mutex<HashMap<DeviceId, String>>,
+    /// The newest build this device heard of, per channel (`announce_update`),
+    /// for peers that connect later.
+    update_hints: Mutex<HashMap<String, String>>,
+    /// The running mDNS's task and its current query/announcement cadence
+    /// (`install_mdns_locked`); `None` without LAN discovery.
+    lan_discovery: Mutex<Option<(CancellationToken, Duration)>>,
+    /// Whether the UI wants fast mDNS polling (nearby pairing screen open).
+    discovery_fast: std::sync::atomic::AtomicBool,
+    /// Whether the Android screen is interactive (on). When `false`, periodic
+    /// mDNS announcements/queries slow to [`MDNS_SCREEN_OFF`].
+    screen_interactive: std::sync::atomic::AtomicBool,
+    /// Serializes starting, stopping, and cadence-swapping mDNS.
+    /// Holds the last forced restart attempt across all peer supervisors.
+    mdns_switch: Mutex<Option<std::time::Instant>>,
+    /// LAN discovery should be running (it may have failed to start, #466).
+    lan_wanted: std::sync::atomic::AtomicBool,
+    /// A task is trying to start LAN discovery again.
+    lan_retrying: std::sync::atomic::AtomicBool,
+    /// Per incoming `(peer, offer_id)`: whose turn it is on its part files, and
+    /// how to tell the one running to stop.
+    #[allow(clippy::type_complexity)]
+    pub(crate) incoming_turns:
+        Mutex<HashMap<(DeviceId, String), (Arc<tokio::sync::Mutex<()>>, CancellationToken)>>,
+    /// Consecutive dials per peer since last connected that didn't reach it
+    /// directly: no answer, or only a path that isn't allowed. A dial the
+    /// peer answered and then refused isn't one: the network worked.
+    dial_failures: Mutex<HashMap<DeviceId, u32>>,
+    /// Peers whose last answer to a dial was "reconnect off": the user
+    /// turned reconnecting to this device off on that one.
+    declined_by_peer: Mutex<std::collections::HashSet<DeviceId>>,
+    /// Session connections per peer whose handshake is under way, from just before
+    /// this device greets the other until the session is registered (or isn't).
+    /// Turning reconnecting off closes them ([`Shared::begin_handshake`]).
+    handshakes: Mutex<HashMap<DeviceId, Vec<Connection>>>,
+    /// The last capability matrix emitted per device, to emit only changes.
+    matrices: Mutex<HashMap<DeviceId, CapabilityMatrix>>,
+    /// The toggles each peer has on for this device, as it last announced
+    /// them (`hello.update.allows`). Kept while it's away; unknown for
+    /// peers before 0.1.7.
+    peer_allows: Mutex<HashMap<DeviceId, std::collections::BTreeSet<String>>>,
+    pub(crate) away_mode: std::sync::atomic::AtomicBool,
+    /// Only USB connections are allowed: nothing is dialed, accepted,
+    /// announced or looked up over any network.
+    usb_only: std::sync::atomic::AtomicBool,
+    /// Whether this device has a network a paired device could be on: Wi-Fi,
+    /// Ethernet, a VPN or its own hotspot (#397). True unless the platform
+    /// says otherwise.
+    local_network: std::sync::atomic::AtomicBool,
+    /// The IPv4 addresses mDNS runs on, as the platform names them
+    /// ([`Node::set_lan_addresses`]). Empty: the one the OS picks.
+    mdns_addresses: Arc<std::sync::RwLock<std::collections::BTreeSet<std::net::Ipv4Addr>>>,
+    /// This device's own networks (interface address and prefix, and whether
+    /// it's a USB network) and the routers its default interface goes
+    /// through: one cache, read again when a caller needs it fresher than it
+    /// is or the network changed (`own_networks`, `default_gateways`,
+    /// [`crate::session::Session::path`], [`crate::usb_net::LocalNetworks`]).
+    pub(crate) local_nets: Arc<crate::usb_net::LocalNetworks>,
+    /// Paired devices seen on a direct path at this device's default gateway,
+    /// with that gateway: this device is on their hotspot, so every packet to
+    /// any of their addresses goes to them first (#945).
+    router_peers: Mutex<HashMap<DeviceId, crate::session::Gateway>>,
+    relay_settings: Mutex<RelaySettings>,
+    relay_map: RelayMap,
+    /// Wakes the task that keeps the relays iroh checks against in line with
+    /// how the paired devices are connected (`watch_relay_scope`).
+    relay_scope: Arc<Notify>,
+    #[cfg(target_os = "linux")]
+    relay_connector: Option<crate::direct_network::RelayConnector>,
+    memory: MemoryLookup,
+    /// Publishes the home relay while internet lookups are on, kept across
+    /// the lookups being rebuilt (`add_internet_lookups`).
+    pkarr: Mutex<Option<Arc<crate::pkarr::Publisher>>>,
+    /// This device's notifications, when it mirrors them (phones).
+    pub notifications: Feed,
+    /// Local notification history for fast listing and substring search.
+    pub(crate) notification_history: Mutex<Vec<Notification>>,
+    /// This device's media players (docs/protocol/media.md).
+    pub players: crate::media::Players,
+    pub(crate) rings: crate::ring::Rings,
+    /// This phone's call in progress (docs/protocol/calls.md).
+    pub(crate) calls: crate::calls::Current,
+    /// On a PC: the call each phone last said was going on (#1348).
+    pub(crate) shown_calls: crate::calls::Shown,
+    /// This phone's quick settings state (docs/protocol/toggles.md).
+    pub(crate) toggles: crate::toggles::Current,
+    /// Who watches this phone's wallpaper, and which phones this PC asked
+    /// for theirs (docs/protocol/wallpaper.md).
+    pub(crate) wallpaper: crate::wallpaper::State,
+    /// This PC's Wake-on-LAN adapter addresses (docs/protocol/actions.md).
+    pub(crate) wake_info: crate::actions::CurrentWakeInfo,
+    /// This PC's beacon secret once read or made (`crate::beacon`).
+    beacon_key: Mutex<Option<[u8; 32]>>,
+    /// Proximity awareness (#862): the phone's verdicts and gates, the PC's
+    /// reports from phones (`crate::proximity`).
+    pub(crate) proximity: crate::proximity::Hub,
+    /// Active watched tasks on this PC (`task.notify`, `docs/protocol/actions.md`).
+    pub(crate) tasks: crate::actions::ActiveTasks,
+    /// This PC's Deck layout and live state, and connected PCs' Decks (docs/protocol/deck.md).
+    pub(crate) deck: crate::deck::Current,
+    /// Stop signals for phone screens shown here, by phone.
+    pub(crate) mirror_stops: Mutex<HashMap<MirrorStop, Arc<tokio::sync::Notify>>>,
+    /// Active outgoing mirror session IDs requested by peers (`(peer, session)`).
+    pub(crate) outgoing_mirror_sessions: Mutex<std::collections::HashSet<(DeviceId, u32)>>,
+    /// Peers granted one-time reverse-mirror consent for the current session.
+    pub(crate) pc_mirror_sessions: Mutex<std::collections::HashSet<DeviceId>>,
+    /// Phones allowed to view this PC's webcam for this connection only.
+    pub(crate) pc_camera_sessions: Mutex<std::collections::HashSet<DeviceId>>,
+    /// Phones whose view of this PC (session 0) is its webcam, not its screen,
+    /// so stopping or revoking one leaves the other alone.
+    pub(crate) pc_camera_views: Mutex<std::collections::HashSet<DeviceId>>,
+    /// Play on phone offers this PC made, by phone: the player and when.
+    pub(crate) watch_offers: Mutex<HashMap<DeviceId, crate::media::WatchOffer>>,
+    /// Stop signals for phone webcam streams arriving here, by phone.
+    pub(crate) webcam_stops: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
+    /// Stop signals for phone microphone streams arriving here, by phone.
+    /// Problem-report requests in flight, both ways.
+    pub(crate) diag_asks: crate::diag_ask::State,
+    pub(crate) mic_stops: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
+    /// Stop signals for a call's sound arriving here, by peer.
+    pub(crate) call_audio_stops: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
+    /// On a phone: the call whose sound it lost while the call went on, which
+    /// stays on the phone from then on (`crate::call_audio`, #1343).
+    pub(crate) call_audio_lost: Mutex<Option<String>>,
+    /// On a phone: whether the sound it carries, or carried last, is an app's voice
+    /// chat. Losing that says nothing about the phone call in progress.
+    pub(crate) call_audio_app: std::sync::atomic::AtomicBool,
+    /// Tests of a call's sound under way (no call), by peer, with their stop signals.
+    pub(crate) call_audio_tests: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
+    /// Peers whose link test stream this device is answering now: one at a
+    /// time each (`crate::link_test`).
+    pub(crate) link_tests: Mutex<std::collections::HashSet<DeviceId>>,
+    /// Per-peer rate limiters and prompt state for remote input.
+    pub(crate) remote: Mutex<crate::remote::RemoteState>,
+    /// Pens going to PCs and coming in from phones (`crate::pen`).
+    pub(crate) pens: Mutex<crate::pen::Pens>,
+    /// This PC's unlock requests to phones and its record of failures (ADR 0009).
+    pub(crate) unlock_requests: Mutex<crate::unlock::Requests>,
+    /// Phone side: each PC's declined or unanswered unlock prompts, so a PC can't
+    /// keep asking this phone's owner.
+    pub(crate) unlock_prompts: Mutex<HashMap<DeviceId, crate::unlock::Requests>>,
+    pub(crate) linux_unlock_activity: crate::linux_unlock::Activity,
+    /// Per-peer prompt state and open folders for the storage service.
+    pub(crate) storage: Mutex<crate::storage::StorageState>,
+    /// Encrypted-at-rest history of the last 50 clips exchanged with peers.
+    pub(crate) clipboard_history: crate::clipboard_history::ClipboardHistoryStore,
+    /// Smart suggestion for the most recently received text clip, if any.
+    pub(crate) last_clip_suggestion: Mutex<Option<(DeviceId, crate::ClipSuggestion)>>,
+    pub(crate) private_clip_lifetime: std::time::Duration,
+    /// LocalSend v2.1 discovery, server, and outgoing transfers.
+    pub(crate) localsend: crate::localsend::LocalSendState,
+    /// Bound loopback TCP port for the phone-side USB tunnel listener (0 if disabled).
+    pub(crate) usb_listener_port: std::sync::atomic::AtomicU16,
+    /// Active loopback UDP bridge ports mapped to the `DeviceId` their `UsbHello` claimed.
+    pub(crate) usb_bridge_ports: Arc<Mutex<HashMap<u16, DeviceId>>>,
+    /// USB tunnels whose plaintext `UsbHello` arrived but whose QUIC identity is not yet verified.
+    pub(crate) usb_pending: Mutex<HashMap<u16, PendingUsbTunnel>>,
+    /// Loopback UDP bridge ports that carry a Bluetooth link rather than a USB cable.
+    pub(crate) bt_bridge_ports: Arc<Mutex<std::collections::HashSet<u16>>>,
+    /// Bound loopback TCP port the phone's Bluetooth links are piped into (0 if not started).
+    pub(crate) bt_listener_port: std::sync::atomic::AtomicU16,
+    /// Active USB tunnel peers mapped to their local UDP bridge address and cancellation token.
+    pub(crate) usb_peers: Arc<Mutex<HashMap<DeviceId, (SocketAddr, CancellationToken)>>>,
+    /// The adb serial, adb server, and local UDP bridge port each USB-tunnelled phone is on.
+    pub(crate) usb_serials: Mutex<HashMap<DeviceId, (String, SocketAddr, u16)>>,
+    /// Online wireless adb serials (`adb connect`, Wireless debugging) seen by the adb
+    /// watcher, paired with their adb server address. Used only to start Elevated without
+    /// opening a USB tunnel.
+    pub(crate) wireless_adb_serials: Mutex<HashMap<String, SocketAddr>>,
+    /// Elevated helpers started over adb (USB or wireless), by phone: each keeps the adb
+    /// serial it was started on so it stops when that adb connection ends.
+    pub(crate) usb_helpers: Mutex<HashMap<DeviceId, (String, tokio::task::JoinHandle<()>)>>,
+    /// Peers whose USB tunnel this device accepted (a phone plugged into that PC).
+    pub(crate) usb_inbound: Mutex<std::collections::HashSet<DeviceId>>,
+    /// USB peers that are only paired by hand (Android emulators).
+    pub(crate) usb_manual_pair: Mutex<std::collections::HashSet<DeviceId>>,
+    /// Phone: the nonces PCs gave it through adb, each for that PC and good for one tunnel.
+    pub(crate) usb_nonces: crate::usb::UsbNonces,
+    /// Bridge ports of the USB tunnels adb opened: the ones this PC opened, and the ones
+    /// a PC opened into this phone with a nonce it gave for itself first. Pairing over one needs no
+    /// pairing mode ([`Shared::may_pair_over_usb`]).
+    pub(crate) usb_adb_ports: Mutex<std::collections::HashSet<u16>>,
+    /// Wakes the PC-side ADB watcher immediately on `refresh()` or `poke_usb()`.
+    pub(crate) usb_poke: Arc<Notify>,
+    /// Wakes the persistent send-queue coordinator when items are enqueued, retried, or sessions change.
+    pub(crate) queue_notify: Arc<Notify>,
+    /// How long offline clipboard sends wait before expiring (`OfflineClipboardExpiry::to_atomic`, #1300).
+    pub(crate) offline_clipboard_expiry_ms: std::sync::atomic::AtomicI64,
+    /// Wakes the clipboard history expiry task when a clip is saved or the limits change.
+    pub(crate) clipboard_expiry: Arc<Notify>,
+    /// Peers currently being drained by a per-peer queue runner task.
+    /// Each device and lane whose queue is being worked through now.
+    pub(crate) queue_active_peers: Mutex<std::collections::HashSet<(DeviceId, crate::store::QueueLane)>>,
+    /// Number of wake-up ticks executed by `run_queue_coordinator`.
+    pub(crate) queue_coordinator_ticks: std::sync::atomic::AtomicUsize,
+    pub data_dir: std::path::PathBuf,
+    /// Where received files go. It can change while the node runs; each
+    /// transfer reads it once, so files already coming in keep their folder.
+    downloads_dir: std::sync::RwLock<std::path::PathBuf>,
+    /// Remembered save and staging folders for in-flight or paused incoming
+    /// transfers (keyed by `(peer, offer_id)`), plus per-transfer destination overrides.
+    pub(crate) incoming_targets: Mutex<HashMap<(DeviceId, String), IncomingTarget>>,
+    /// In-flight `PHOTOS_GET` requests that expect a custom `save_to` folder,
+    /// counted per peer so an early `FILES_OFFER` waits briefly for `PHOTOS_SENDING`.
+    pub(crate) pending_photo_fetches: Mutex<HashMap<DeviceId, usize>>,
+    pub(crate) pending_photo_notify: Arc<Notify>,
+    /// Destination `.nectarlink-incoming` roots remembered across restarts so
+    /// orphaned partials in custom folders (photo backup, Save to PC) are swept
+    /// and resumed after restart.
+    pub(crate) remembered_staging_roots: Mutex<std::collections::HashSet<std::path::PathBuf>>,
+    /// Remembered staging roots that recently timed out on probe (e.g. offline
+    /// SMB/mapped drive), skipped during cooldown so normal sends never stall.
+    unresponsive_staging_roots: Mutex<HashMap<std::path::PathBuf, std::time::Instant>>,
+    /// Serializes atomic writes to `incoming_roots.json` so concurrent updates
+    /// never overwrite newer state with a stale snapshot.
+    staging_roots_io_lock: Mutex<()>,
+    /// Earlier `downloads_dir` values seen during this run, so a transfer
+    /// started before `set_downloads_dir` still finds its staging folder.
+    pub(crate) prior_downloads_dirs: Mutex<Vec<std::path::PathBuf>>,
+    /// Running or paused transfers, to pause, resume, or cancel them.
+    transfers: Mutex<HashMap<String, TransferControl>>,
+    /// Transfer IDs cancelled by either side (persisted in `cancelled_transfers`),
+    /// checked under `transfers` -> `cancelled_transfers` lock order so a cancel
+    /// and a new offer/delivery can never race past each other.
+    cancelled_transfers: Mutex<std::collections::HashSet<(DeviceId, String)>>,
+    /// The node's runtime, for work started from non-async callers.
+    pub(crate) runtime: tokio::runtime::Handle,
+    /// One Away mode change at a time.
+    away_switch: tokio::sync::Mutex<()>,
+    /// Tests only (`test-support`): lets a test unpin a connection that started
+    /// pinned to its initial path.
+    #[cfg(feature = "test-support")]
+    pin_first_path: Option<Arc<std::sync::atomic::AtomicBool>>,
+    /// Tests only (`test-support`): places a test is stopping this node at.
+    #[cfg(feature = "test-support")]
+    pub(crate) holds: crate::test_support::Holds,
+}
+
+/// How long a receiver's resume that overtook its pause still counts: the
+/// two travel on different streams of one connection, so well under this.
+const EARLY_RESUME_WINDOW: Duration = Duration::from_secs(10);
+
+pub(crate) struct IncomingTarget {
+    pub save_to: std::path::PathBuf,
+    pub staging_dir: Option<std::path::PathBuf>,
+    pub on_destination: bool,
+    pub updated_at: std::time::Instant,
+}
+
+/// RAII guard for an in-flight `PHOTOS_GET` request carrying a custom `save_to`.
+pub(crate) struct PendingPhotoFetchGuard<'a> {
+    shared: &'a Shared,
+    peer: DeviceId,
+}
+
+impl Drop for PendingPhotoFetchGuard<'_> {
+    fn drop(&mut self) {
+        {
+            let mut map = lock(&self.shared.pending_photo_fetches);
+            if let Some(count) = map.get_mut(&self.peer) {
+                if *count <= 1 {
+                    map.remove(&self.peer);
+                } else {
+                    *count -= 1;
+                }
+            }
+        }
+        self.shared.pending_photo_notify.notify_waiters();
+    }
+}
+
+/// Maximum number of custom `.nectarlink-incoming` roots remembered on disk for
+/// startup orphan cleanup.
+const MAX_REMEMBERED_STAGING_ROOTS: usize = 32;
+/// How long `Node::start` waits for `downloads_dir/.nectarlink-incoming` cleanup
+/// before continuing so an offline network share never hangs startup.
+const STARTUP_CLEAN_TIMEOUT: Duration = Duration::from_secs(2);
+/// Upper bound for probing a single remembered custom staging root for an
+/// existing partial so an offline SMB/mapped drive never stalls incoming sends.
+const REMEMBERED_ROOT_PROBE_TIMEOUT: Duration = Duration::from_millis(250);
+/// Cooldown after a remembered staging root times out before probing it again.
+const UNRESPONSIVE_ROOT_COOLDOWN: Duration = Duration::from_secs(60);
+
+fn load_remembered_staging_roots(
+    data_dir: &std::path::Path,
+) -> std::collections::HashSet<std::path::PathBuf> {
+    let path = data_dir.join("incoming_roots.json");
+    let Ok(bytes) = std::fs::read(&path) else {
+        return std::collections::HashSet::new();
+    };
+    serde_json::from_slice::<Vec<std::path::PathBuf>>(&bytes)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|p| {
+            p.is_absolute()
+                && p.file_name().is_some_and(|n| n == transfer::INCOMING_STAGING_DIR)
+                && p.parent().is_some()
+        })
+        .take(MAX_REMEMBERED_STAGING_ROOTS)
+        .collect()
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum IncomingRegisterError {
+    /// Another peer already owns this transfer ID.
+    IdInUse,
+    /// This transfer was already cancelled by either side.
+    Cancelled,
+}
+
+pub(crate) struct TransferControl {
+    pub cancel: CancellationToken,
+    pub paused: tokio::sync::watch::Sender<bool>,
+    pub peer: DeviceId,
+    pub direction: transfer::Direction,
+    pub paused_transfer: Option<transfer::Transfer>,
+    pub running: bool,
+    /// How an incoming transfer was last shown when its receive attempt
+    /// ended (paused or waiting), so a cancel can still end its row.
+    pub last: Option<transfer::Transfer>,
+    /// When the receiver's `files.resume` came in while this sender didn't
+    /// know it was paused yet: the resume travels on the control stream and
+    /// can overtake the paused transfer stream's reset.
+    pub early_resume: Option<std::time::Instant>,
+    /// Driven by a local node task (such as `storage_save`) rather than a
+    /// `files.*` stream, so pause/resume/cancel never send `files.resume` or
+    /// `files.cancel` on the wire.
+    pub local_only: bool,
+}
+
+pub(crate) struct PendingUsbTunnel {
+    pub peer: DeviceId,
+    pub name: String,
+    pub bridge_addr: SocketAddr,
+    pub cancel: CancellationToken,
+    pub inbound: bool,
+    pub auto_pair: bool,
+    pub serial: Option<(String, SocketAddr)>,
+    pub on_verified: Option<Box<dyn FnOnce() + Send>>,
+}
+
+impl std::fmt::Debug for Shared {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Shared").field("id", &self.id).finish_non_exhaustive()
+    }
+}
+
+fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// The reason a device gives when it turns away one it isn't reconnecting to.
+const RECONNECT_OFF: &[u8] = b"reconnect off";
+/// The reason a device shutting down gives for a connection it turns away:
+/// the same as for the sessions it closes ([`Node::shutdown`]).
+const SHUTTING_DOWN: &[u8] = b"shutdown";
+
+/// A session handshake under way with a peer ([`Shared::begin_handshake`]);
+/// dropped once the session is registered or the handshake failed.
+struct Handshake<'a> {
+    shared: &'a Shared,
+    peer: DeviceId,
+    id: usize,
+}
+
+impl Drop for Handshake<'_> {
+    fn drop(&mut self) {
+        let mut handshakes = lock(&self.shared.handshakes);
+        if let Some(running) = handshakes.get_mut(&self.peer) {
+            running.retain(|conn| conn.stable_id() != self.id);
+            if running.is_empty() {
+                handshakes.remove(&self.peer);
+            }
+        }
+    }
+}
+
+/// Accepts `nectarlink/0` sessions from paired devices.
+#[derive(Debug, Clone)]
+struct SessionProtocol(Weak<Shared>);
+
+impl ProtocolHandler for SessionProtocol {
+    async fn accept(&self, conn: Connection) -> Result<(), AcceptError> {
+        let Some(shared) = self.0.upgrade() else { return Err(AcceptError::from_err(Error::Offline)) };
+        let peer = crate::device_id(&conn.remote_id());
+        if !shared.verify_usb_connection(&conn).await {
+            tracing::debug!(peer = %peer.short(), "refusing session: USB hello identity mismatch");
+            conn.close(VarInt::from_u32(ErrorCode::Denied.close_code()), b"usb identity mismatch");
+            return Err(AcceptError::from_err(Error::Denied));
+        }
+        if !shared.store.is_paired(&peer).unwrap_or(false) {
+            tracing::debug!(peer = %peer.short(), "refusing session from unpaired device");
+            conn.close(VarInt::from_u32(ErrorCode::Unpaired.close_code()), b"unpaired");
+            return Err(AcceptError::from_err(Error::NotPaired));
+        }
+        // "Stop reconnecting": refused before the handshake, so the device
+        // dialing never registers the session and shows this one online for a
+        // moment on each try. A switch turned off while the handshake runs closes
+        // it (`Shared::begin_handshake`).
+        let Some(_handshake) = shared.begin_handshake(peer, &conn) else {
+            tracing::debug!(peer = %peer.short(), "refusing incoming session: shutting down, or reconnecting is off for this device");
+            return Err(AcceptError::from_err(Error::Declined));
+        };
+        if !shared.wait_connection_allowed(&conn).await {
+            tracing::debug!(peer = %peer.short(), "refusing incoming session on non-LAN path while away_mode is off");
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), b"away mode disabled");
+            return Err(AcceptError::from_err(Error::Offline));
+        }
+        let hello = session::local_hello(&shared);
+        match session::handshake_listener(&conn, &hello).await {
+            Ok((send, recv, remote)) => {
+                shared.register_session(conn, peer, (send, recv), remote);
+                Ok(())
+            }
+            Err(e) => {
+                tracing::debug!(peer = %peer.short(), error = %e, "incoming handshake failed");
+                Err(AcceptError::from_err(e))
+            }
+        }
+    }
+}
+
+/// Accepts `nectarlink-pair/0` connections while pairing.
+#[derive(Debug, Clone)]
+struct PairProtocol(Weak<Shared>);
+
+impl ProtocolHandler for PairProtocol {
+    async fn accept(&self, conn: Connection) -> Result<(), AcceptError> {
+        let Some(shared) = self.0.upgrade() else { return Err(AcceptError::from_err(Error::Offline)) };
+        if !shared.verify_usb_connection(&conn).await {
+            conn.close(VarInt::from_u32(ErrorCode::Denied.close_code()), b"usb identity mismatch");
+            return Err(AcceptError::from_err(Error::Denied));
+        }
+        if !shared.wait_connection_allowed(&conn).await {
+            tracing::debug!("refusing incoming pairing on non-LAN path while away_mode is off");
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), b"away mode disabled");
+            return Err(AcceptError::from_err(Error::Offline));
+        }
+        pairing::accept(shared, conn).await;
+        Ok(())
+    }
+}
+
+/// See [`Node::peer_permissions`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PeerPermissions {
+    pub power: PowerLevel,
+    pub permissions: Vec<(features::Permission, bool)>,
+    pub allows: Option<std::collections::BTreeSet<String>>,
+    pub can_ask: bool,
+}
+
+/// The NectarLink engine. One per app.
+///
+/// Commands are async methods; everything that changes is reported through
+/// [`Node::events`]. Cheap to clone.
+#[derive(Clone)]
+pub struct Node {
+    shared: Arc<Shared>,
+    router: Arc<Router>,
+}
+
+impl std::fmt::Debug for Node {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Node").field("id", &self.shared.id).finish_non_exhaustive()
+    }
+}
+
+/// Per-peer discovery and connection diagnostics for the Connection Doctor.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct PeerDiagnostics {
+    /// Seconds since this peer was last seen announcing itself on LAN mDNS, if seen in this session.
+    pub mdns_seen_ago_secs: Option<u64>,
+    /// Last LAN IP/port addresses announced by this peer over mDNS.
+    pub mdns_addrs: Vec<SocketAddr>,
+    /// Consecutive dials since the peer last connected that didn't reach it
+    /// directly (no answer, or no direct path).
+    pub dial_failures: u32,
+    /// The peer's last answer to a dial was that reconnecting to this device
+    /// is off on it.
+    #[serde(default)]
+    pub declined_by_peer: bool,
+    /// The peer is this device's router right now: this device is on its
+    /// hotspot, so no router in between can be keeping them apart.
+    #[serde(default)]
+    pub is_router: bool,
+}
+
+/// Summary of locally stored history and cache counts for the Privacy & Data settings UI.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct DataRetentionCounts {
+    pub clipboard_items: u32,
+    pub clipboard_bytes: u64,
+    pub timeline_items: u32,
+    pub timeline_retention_days: u32,
+    pub chat_threads: u32,
+    pub chat_messages: u32,
+    pub received_file_records: u32,
+}
+
+#[cfg(test)]
+mod tests;
+
+#[cfg(test)]
+mod away_tests;

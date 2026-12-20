@@ -211,7 +211,7 @@ Item {
             toggleKey: "clipboard",
             summary: qsTr("Sync copied text, HTML, images, and files with a local clipboard history."),
             whereLabel: qsTr("Home › Send clipboard"),
-            needsLabel: qsTr("Clipboard toggle on Home; Elevated or quick tile for background phone copy"),
+            needsLabel: qsTr("Clipboard toggle in Settings › Clipboard; Elevated or quick tile for background phone copy"),
             targetId: "home:clipboard",
             docKey: "clipboard"
         },
@@ -224,7 +224,7 @@ Item {
             toggleKey: "files",
             summary: qsTr("Send files, folders, and links to your phone over your local Wi-Fi network."),
             whereLabel: qsTr("Home › Send files"),
-            needsLabel: qsTr("Send files toggle on Home"),
+            needsLabel: qsTr("Files toggle in Settings › Files"),
             targetId: "home:transfers",
             docKey: "transfers"
         },
@@ -331,7 +331,7 @@ Item {
             prefKey: "streamPcAudioToPhone",
             summary: qsTr("Stream PC system audio to your phone in real time."),
             whereLabel: qsTr("Home › Phone as speaker"),
-            needsLabel: qsTr("Phone as speaker enabled in Settings"),
+            needsLabel: qsTr("Stream PC audio to phone in Settings › Sound and media"),
             targetId: "settings:sound:speaker",
             docKey: "speaker"
         },
@@ -565,13 +565,13 @@ Item {
         if (item.localAlways)
             return { label: qsTr("Ready on PC"), tone: "available", visible: true }
         if (item.wolCheck) {
-            let st = AppController.wakeState
+            let st = Diagnostics.wakeState
             if (st === "enabled")
                 return { label: qsTr("Ready on PC"), tone: "available", visible: true }
             return { label: qsTr("Off in Settings"), tone: "off", visible: true }
         }
         if (item.localsendCheck) {
-            return AppController.localsendEnabled
+            return HomeDiscovery.localsendEnabled
                 ? { label: qsTr("Ready on PC"), tone: "available", visible: true }
                 : { label: qsTr("Off in Settings"), tone: "off", visible: true }
         }

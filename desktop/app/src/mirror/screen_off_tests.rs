@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use super::*;
+
+/// A state with no windows, made without the app's data directory.
+fn empty() -> State {
+    State {
+        windows: HashMap::new(),
+        focus_requested: None,
+        active_window: None,
+        last_focus_clip: None,
+        sound: HashSet::new(),
+        stay_awake: HashSet::new(),
+        screen_off: HashSet::new(),
+        kept_off_unsaid: HashSet::new(),
+        keyboard_device: None,
+        notices: HashMap::new(),
+        end_reasons: HashMap::new(),
+        apps: AppCache::default(),
+        all_apps: AppCache::default(),
+        saved: SavedWindows::default(),
+    }
+}
+
+fn open(s: &mut State, window: Window, phase: Phase) {
+    let shown = Shown { phase, app: None, pkg: None, restarting: false, pending_notification: None };
+    s.windows.insert(window, shown);
+}
+
+#[test]
+fn a_screen_lit_on_the_phone_stays_lit_for_the_rest_of_the_mirroring() {
+    let phone = DeviceId([7; 32]);
+    let mut s = empty();
+    // Keep phone screen off is on: the mirroring starts dark.
+    s.start_screen_off(&phone, true);
+    open(&mut s, Window::screen(phone), Phase::Showing);
+    assert!(s.screen_off.contains(&phone));
+
+    // Picked up (#1424): on now, and another window of the phone in the
+    // same mirroring doesn't turn it off again.
+    assert!(s.lit_on_phone(&phone));
+    assert!(!s.screen_off.contains(&phone));
+    s.start_screen_off(&phone, true);
+    open(&mut s, Window { device: phone, session: 4 }, Phase::Asking);
+    assert!(!s.screen_off.contains(&phone), "the setting is only read when a mirroring starts");
+    assert!(!s.lit_on_phone(&phone), "already on: nothing to say");
+
+    // The last window closed: the next mirroring starts from the setting again.
+    s.windows.clear();
+    s.end_screen_off(&phone);
+    s.start_screen_off(&phone, true);
+    assert!(s.screen_off.contains(&phone));
+}
+
+#[test]
+fn why_the_screen_is_dark_is_said_once_a_mirroring() {
+    let phone = DeviceId([8; 32]);
+    let mut s = empty();
+    s.start_screen_off(&phone, true);
+    open(&mut s, Window::screen(phone), Phase::Showing);
+    assert!(s.take_kept_off_notice(&phone), "the first window says it");
+    open(&mut s, Window { device: phone, session: 5 }, Phase::Showing);
+    assert!(!s.take_kept_off_notice(&phone), "not every window of the phone");
+
+    // A new mirroring says it again.
+    s.windows.clear();
+    s.end_screen_off(&phone);
+    s.start_screen_off(&phone, true);
+    assert!(s.take_kept_off_notice(&phone));
+
+    // Not when Settings doesn't keep it off, nor once it was lit before any window showed.
+    s.end_screen_off(&phone);
+    s.start_screen_off(&phone, false);
+    assert!(!s.take_kept_off_notice(&phone));
+    s.start_screen_off(&phone, true);
+    s.lit_on_phone(&phone);
+    assert!(!s.take_kept_off_notice(&phone));
+}
+
+#[test]
+fn the_screen_setting_ends_with_the_phones_last_window() {
+    let phone = DeviceId([9; 32]);
+    let mut s = empty();
+    s.start_screen_off(&phone, true);
+    open(&mut s, Window::screen(phone), Phase::Showing);
+    open(&mut s, Window { device: phone, session: 6 }, Phase::Asking);
+
+    // An app window that couldn't start: the screen's window still holds it.
+    s.windows.insert(
+        Window { device: phone, session: 6 },
+        Shown {
+            phase: Phase::Ended(None),
+            app: None,
+            pkg: None,
+            restarting: false,
+            pending_notification: None,
+        },
+    );
+    s.window_ended(&phone);
+    assert!(s.screen_off.contains(&phone));
+
+    // The last one gone: the next mirroring starts from Settings, and says so again.
+    s.windows.remove(&Window::screen(phone));
+    s.window_ended(&phone);
+    assert!(!s.screen_off.contains(&phone));
+    assert!(!s.take_kept_off_notice(&phone));
+}
+
+#[test]
+fn a_restart_keeps_the_screen_as_it_was() {
+    // The webcam handed the screen back (#1351): the window waits, opening,
+    // for its restart, which then finds a mirroring going and keeps it.
+    let phone = DeviceId([10; 32]);
+    let mut s = empty();
+    s.start_screen_off(&phone, true);
+    open(&mut s, Window::screen(phone), Phase::Asking);
+    s.lit_on_phone(&phone);
+    s.start_screen_off(&phone, true);
+    assert!(!s.screen_off.contains(&phone), "lit on the phone, and still the same mirroring");
+}
+
+#[test]
+fn only_the_screen_lit_notices_turn_the_screen_on() {
+    for code in
+        [nectarlink_core::MIRROR_NOTICE_SCREEN_LIT_HERE, nectarlink_core::MIRROR_NOTICE_SCREEN_LIT_ALERT]
+    {
+        assert!(screen_lit_notice(code).is_some_and(|t| !t.is_empty()), "{code}");
+    }
+    for code in
+        [nectarlink_core::MIRROR_NOTICE_INPUT_BLOCKED, nectarlink_core::proximity::NOTICE_PHONE_AWAY, "x"]
+    {
+        assert!(screen_lit_notice(code).is_none(), "{code}");
+    }
+    assert_ne!(kept_off_notice(true), kept_off_notice(false));
+}

@@ -265,6 +265,8 @@ data class CoreState(
     val transfers: List<Transfer> = emptyList(),
     /** Persistent outbound send queue items waiting to send, sending, failed, or expired. */
     val sendQueue: List<QueueItemUi> = emptyList(),
+    /** Persistent notice shown in a dialog when the send queue refuses a selection. */
+    val queueFullNotice: app.nectarlink.android.files.QueueFullNotice? = null,
     /** Whether the encrypted local clipboard history is enabled. */
     val clipboardHistoryEnabled: Boolean = true,
     /** The last 50 clips exchanged with paired PCs (pinned first, then newest first). */
@@ -297,6 +299,9 @@ data class CoreState(
     /** Whether the phone has Wi-Fi, Ethernet, USB or a VPN; without one (and without
      *  [awayMode]) it waits for one rather than trying to reach PCs (#397). */
     val hasNetwork: Boolean = true,
+    /** Whether the phone serves its own hotspot or tethering and is on no Wi-Fi, Ethernet or USB
+     *  network itself: a PC it reaches directly is on that hotspot (#1351). */
+    val onOwnHotspot: Boolean = false,
     /** Why the phone isn't looking for its PCs on the network it has, if it isn't (#397). */
     val dialingPause: DialingPause? = null,
     /** Nearby LocalSend devices discovered on the LAN. */

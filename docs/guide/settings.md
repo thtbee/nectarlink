@@ -152,10 +152,10 @@ Per paired device:
 | **Copy received files** | **On** | Automatically places small incoming files received from your phone onto the Windows clipboard (`CF_HDROP`) so you can press `Ctrl+V` to paste them anywhere. |
 | **LocalSend on local network** | **Off** (default) | Enables the built-in LocalSend v2.1 client and server (UDP/TCP port `53317`) to send and receive files with nearby LocalSend devices on your Wi-Fi network without pairing. |
 | **Voice recordings** | Format: `M4A` (default), `MP3`, `WAV`, `FLAC`; Folder: **Choose folder** / **Reset** | Sets where incoming voice notes from your phone are saved (`Documents\Nectarlink Recordings` or `Downloads\Nectarlink` by default) and automatically converts them to MP3, WAV, or FLAC if selected. |
-| **Synced folders** | **Sync now**, **Add folder**, per-rule toggle, **Edit** & **Remove** | Configures automatic folder sync rules. The phone folder is a one-tap chip, a typed path, or one picked with **Browse the phone's folders**. Each rule syncs **Phone to PC**, **PC to phone** or **Both ways** (keeping conflict copies), with BLAKE3 integrity verification. See [Automatic Folder Sync](files-and-transfers.md#automatic-folder-sync). |
+| **Synced folders** | **Sync now**, **Add folder**, per-rule toggle, **Edit** & **Remove** | Configures automatic folder sync rules. The phone folder is a one-tap chip, a typed path, or one picked with **Browse the phone's folders**. Each rule syncs **Phone to PC**, **PC to phone** or **Both ways** (keeping conflict copies), with BLAKE3 integrity verification, optional gitignore-style **Ignore patterns** (with preset chips and `!` negation), and an **Include dotfiles** switch (off by default; specific dotfiles can also be opted in with `!` patterns). Newly ignored files stop syncing and are never deleted on either side. See [Automatic Folder Sync](files-and-transfers.md#automatic-folder-sync). |
 | **Check synced folders every** | **1 min** (default); **15 s**, **30 s**, **5 min**, **15 min** | How often this PC checks synced folders while connected. Shorter intervals slow down to every 10 minutes while nothing changes, to save phone battery. |
 | **Sync on Wi-Fi only** | **Off** | Folder sync and photo backup wait while the phone is away, so they don't use its mobile data. |
-| **Your PC in your pocket** | **Off** (default) | Shares your PC's `Downloads`, `Documents`, `Desktop`, `Pictures`, and `NectarLink Shared` folders with paired phones that have **File Explorer integration** enabled. |
+| **Your PC in your pocket** | **Off** (default) | Shares your PC's `Downloads`, `Documents`, `Desktop`, `Pictures`, and `NectarLink Shared` folders with paired phones that have **Show the phone in File Explorer** enabled. |
 
 ---
 
@@ -172,6 +172,7 @@ Per paired device:
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
 | **Sync clipboard** | **On** | Automatically sends text and images copied on this PC (`Ctrl+C`) to connected phones and paired PCs. |
+| **Keep trying to send to offline devices for** | `1 day` (`Never`, `1 hour`, `1 day`, `1 week`, `Until sent`) | How long clipboard items wait for an offline device before they are dropped. Picking **Never** skips queueing clips for offline devices and drops any waiting clips; picking **Until sent** keeps them until delivered. |
 | **Clipboard follows control** | **On** | Sends the PC clipboard to the phone when you start controlling it: the mouse moves into its mirror window, or a remote control session starts. |
 | **Suggest clipboard actions** | **On** | Offers one-click context chips (**Open**, **Open in Maps**, **Call**, **Track**, **Email**) when a web link, street address, phone number, parcel tracking number, or email address arrives from your phone's clipboard. |
 | **Copy one-time codes** | **Off** | Automatically copies 4-to-8-digit verification codes detected in incoming phone notifications and SMS messages onto your PC clipboard. |
@@ -179,6 +180,25 @@ Per paired device:
 | **Sync copied passwords** *(Windows and Linux)* | **Off** | Also sends what password managers mark private. It leaves the phone's clipboard after a minute where Android allows it and is never kept in history. |
 | **Make copied photos smaller for apps that only take PNG** *(Linux)* | **Off** | Shrinks only the `image/png` copy of large copied photos to at most 2048 px on the longest side. Apps that take JPEG still get the original photo. |
 | **Apps kept out of clipboard history** *(Windows)* | Empty list | Lets you list apps whose copies stay out of clipboard history. Each app can be set to **Excluded** (neither saved to history nor sent to other devices) or **History only** (kept out of history on both devices while still syncing the latest copy). Add from currently running windowed apps or browse for a `.exe` file; matches by executable file name (case-insensitive). New apps start as **Excluded**. What a password manager marks private is never saved to history and never syncs as a normal copy, even from a **History only** app. |
+
+**Clipboard history**, its limits on this PC (with history off in Storage and privacy, they wait for it):
+
+| Setting | Default | What It Does |
+| :--- | :--- | :--- |
+| **Incognito mode** | **Off** | Stops this PC saving new clips to its history. Clips still sync. The Shelf's header has the same switch. |
+| **Move a copied item to the top** | **On** | Copying something already in history moves it to the top of recent clips. Pinned clips stay where they are. |
+| **Maximum saved clips** | `50` (`25`, `50`, `100`, `250`, `500`) | The oldest clips go first. Pinned clips don't count. |
+| **Keep clipboard history for** | `1 week` (`1 hour`, `1 day`, `1 week`, `30 days`, `Forever`) | How long unpinned clips stay. |
+
+**Shelf**, how it opens and closes:
+
+| Setting | Default | What It Does |
+| :--- | :--- | :--- |
+| **Paste clip on double-click** | **On** | Double-clicking a clip in the Shelf copies and pastes it into the previously active window (using `Shift+Insert` in terminals on Windows and X11), then restores your previous text clipboard if nothing else copied since. Falls back to copy-only on Wayland, and on macOS unless Accessibility permission is already granted. Turn off to only copy. |
+| **Close Shelf after copying** | **Off** | Hides the Shelf after you copy a clip from it. A pinned Shelf stays open. |
+| **Close Shelf after leaving it** | `Immediately` (`5 seconds` up to `15 minutes`) | How long an unpinned Shelf waits before closing when you click away. Coming back cancels the countdown. |
+| **Show which device each clip came from** | **On** | Lists the device name under each clip in the Shelf. |
+| **Open Shelf at screen edge** *(Windows)* | **Off** | Opens the Shelf when the pointer reaches the edge of the main screen. It waits while a full-screen app or game is in front. When on: **Screen edge** (`Left`, `Right`, default `Right`), **Trigger position** (`Top`, `Center`, `Bottom`, default `Center`), **Trigger height** (`15%`, `25%`, `50%`, default `25%`), **Trigger thickness** (`2 px`, `4 px`, `8 px`, default `4 px`) and **Edge indicator** (`Off`, `Neutral`, `Accent`, default `Off`). |
 
 ---
 
@@ -200,7 +220,7 @@ Per paired device:
 | **Frame rate** | **60** | 30, 60, 90 or 120 frames a second, where the phone's screen refreshes that fast. |
 | **Enter sends messages**, **Right-click is a long press** | **Off** | How the keyboard and mouse act on the phone. Enter sends messages works wherever this PC types on the phone: mirroring and app windows, **Type on phone**, and the mouse over the screen edge. Right-click is a long press works in mirroring and app windows. |
 | **Toolbar in mirroring and app windows**, **Toolbar layout**, **Toolbar beside the picture** | On, **Top bar**, Off | Whether the window's toolbar shows, as a row, a side bar or compact, and whether it gets its own strip beside the picture. |
-| **Resolution**, **Frame rate** *(under This PC's screen on your phones)* | **Follow phone** | The quality of the next stream when a phone views this PC: 480p, 720p or 1080p, and 15, 30 or 60 frames a second. **Follow phone** uses what the phone asks for; anything else wins over the phone's choice. |
+| **Resolution**, **Frame rate** *(under This PC's screen on your phones)* | **Follow phone** | Choose 480p, 720p, 1080p or 1440p and 15, 30, 60 or 90 frames a second for the next stream. **Follow phone** uses the phone's choice for that setting. A fixed value overrides it. |
 
 ---
 
@@ -247,6 +267,8 @@ Per paired device:
 | **Plain Now playing** | **Off** | Now playing on Home and in the tray flyout keeps the app's own colors, with no glow from the artwork behind it. In the flyout the card takes a calm surface with a touch of your accent color. Graphite already looks this way. |
 | **Player order** *(Windows and Linux)* | **Automatic** | The order of this PC's player buttons on the **Now playing** card: as Windows or Linux lists them (**Automatic**), by name (**A to Z**), or your own (**Custom**). With **Custom**, drag a button on the card to move it, or focus it and press `Ctrl` with the left or right arrow; NectarLink remembers the order, and players it hasn't seen yet go at the end. |
 | **Now playing layout** | **Compact** | Choose **Compact**, **Controls** or **Full** for Now playing on Home and in the tray flyout. |
+| **Active player at bottom** | **Off** | In the all-players list, puts the active player below the others, so its buttons sit closer to a taskbar at the bottom. |
+| **Show Open app button** | **On** | Keeps the open-app button in Now playing's header. Clicking the cover or title still opens the app. |
 | **Show what's playing in Discord** | **Off** | Shows what's playing on your phone or this PC as your Discord status: "Listening to", the title, the artist (or the app) and the time. It goes through the Discord app on this PC and appears once Discord is running. Discord shows it to people who can see your status. It clears when playback pauses or stops, and nothing shows for apps set to **Hide** under **Notifications** or while the PC is locked. |
 | **Stream PC audio to phone** | **Off** (default) | Streams real-time Windows system audio (uncompressed 16-bit stereo) to your connected phone so you can listen through your phone's speakers or headphones. |
 | **Mute this PC while a phone plays its sound** *(Windows and Linux)* | **On** | Mutes this PC's speakers while a phone plays its sound, so you don't hear it twice: with **Stream PC audio to phone**, **Play on phone** or **Sound on phone** on Windows, and with **Play on phone** or **Sound on phone** on Linux. They come back as they were when the sound stops, the phone disconnects or NectarLink quits, and at the next start after a crash. Speakers you muted yourself stay muted, and if you unmute them meanwhile, they stay on. |
@@ -264,7 +286,7 @@ Per paired device:
 
 | Switch | Default | What It Controls |
 | :--- | :--- | :--- |
-| **Remote mouse, keyboard & Deck** (`remote_input`) *(Windows and Linux)* | **Off** | Allowing this phone to move the PC cursor, type keystrokes, use presentation controls, and press standard `Deck` tiles. |
+| **Remote mouse, keyboard & Deck** *(**Remote mouse and keyboard** on macOS)* (`remote_input`) | **Off** | Allowing this phone or PC to move the PC cursor and type keystrokes (plus presentation controls and standard `Deck` tiles on Windows and Linux). |
 | **Run Deck shell commands** (`commands`) *(Windows and Linux)* | **Off** | Allowing this phone to trigger `Deck` tiles that execute custom shell commands on this PC. Only enable for a phone you trust. |
 | **Phone controls** (`toggles`) | **On** | Viewing and changing the phone's volume, ringer mode, Do Not Disturb, flashlight, brightness, Wi-Fi, and Bluetooth from PC Home. |
 | **Beside this PC** *(Windows)* | **Off** | Move the mouse past the left or right edge of the screen to use it on that device, and type there. Ctrl+Alt+Esc comes back. |
@@ -272,6 +294,7 @@ Per paired device:
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
+| **Accessibility** *(macOS)* | **Allowed** or **Allow…** | Shows whether macOS Accessibility permission is granted so another PC or phone can move this Mac's pointer and type here, and opens **System Settings › Privacy & Security › Accessibility** when needed. |
 | **OBS Studio** | Port `4455`, no password | Where Deck tiles with `obs:` commands (`obs:record`, `obs:stream`, `obs:scene:<name>`) reach OBS's WebSocket server on this PC. Enter the password from OBS's **Tools › WebSocket Server Settings** and click **Save**; it is stored encrypted with Windows DPAPI. **Test connection** checks the port and password. |
 
 ---
@@ -310,6 +333,7 @@ Theme, mode, size, font and layout.
 | **Phone picture** | `Theme` (default), `Phone's wallpaper`, `Custom image…` | What the phone picture on Home shows on its screen. **Theme** uses the theme's colors. **Phone's wallpaper** shows each phone's home-screen wallpaper (NectarLink 0.1.7 on the phone, **Photos** on for it on both sides; on Android 13 and later the phone needs **All files access**, which the Google Play version doesn't have). **Custom image…** shows a picture from this PC for every phone; **Change image…** picks another. See [Home](home.md#the-phones-picture). |
 | **Settings layout** | **Sidebar** | **Sidebar** shows one section at a time. **One page** lists every section, and each opens where it is. A narrow window always shows one page. |
 | **Home layout** | | **Reset Home on all devices** puts every phone's Home back to the default cards and order, with **Undo** until you leave Settings. To arrange a phone's Home, use **Customize** on Home (see [Home](home.md)). |
+| **Sidebar pages** | Default order | **Reorder pages** opens a list with **Move up** and **Move down** buttons for the sidebar's page buttons (**Home** stays first and **Settings** stays last). **Reset order** puts them back in the default order. You can also drag page buttons in the sidebar, press `Alt+Up` / `Alt+Down` on a focused button, or right-click one (see [Reordering Sidebar Pages](getting-started.md#reordering-sidebar-pages)). |
 | **Color** *(shown in Bloom and Glass)* | **Wallpaper** (default), **Honey**, **Lavender**, **Ocean**, **Sage**, **Black**, **Media artwork**, or **Phone color pills** | Picks the accent seed color. **Wallpaper** extracts colors from your desktop wallpaper. **Media artwork** dynamically adapts the app's palette to the album art of whatever song is currently playing. **Phone color pills** sync live with each paired phone's Material You wallpaper palette. |
 | **Pure black (AMOLED)** | **Off** (default) | Shown inline as an **AMOLED** pill when the **Black** color swatch is selected in Bloom/Glass, or as a dedicated row in **Graphite Dark**. Replaces dark gray backgrounds with pure `#000000` black for OLED monitors. |
 | **Animated comb** *(Hive)* | **On** (default) | Lets Hive's honeycomb breathe and pulse. It also holds still while animations are off in Windows, while energy saver is on, and while the window isn't in front. Shown in place of **Mica backdrop**, which Hive doesn't use. |
@@ -344,9 +368,11 @@ Language, startup, the tray and Nectar Island.
 | **Island edge** *(Windows, macOS, Linux X11 and Wayland with layer-shell, shown when the pill is on)* | **Top** | Places `Nectar Island` along the **Top** of the screen, or at the **Bottom** just above the taskbar, Dock or panel. On Wayland without layer-shell, such as GNOME, drag the pill instead. |
 | **Island position** *(Windows, macOS, Linux X11 and Wayland with layer-shell, shown when the pill is on)* | **Center** | Where the pill sits along that edge: **Left**, **Center** or **Right**. |
 | **Keep out of the way** *(Windows, shown when Nectar Island is On)* | **On** | With a window under it, the pill gets small and clicks go through to the window; rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls. |
+| **Island look** *(shown when Nectar Island is On)* | **Dark** | **Dark** keeps the Island dark always; **Like the app** makes it light or dark with the app. |
 | **Island size** *(shown when Nectar Island is On)* | `Small`, `Normal` (default), `Large` | How big the Island is, on top of App size. |
 | **Island shows** *(shown when the pill is on)* | **While something's on** | **Always** keeps the pill up with nothing on, showing your phone's name; a click opens NectarLink. **While something's on** shows it during a call, a transfer, a song or a notification. **Briefly** shows it for a few seconds when something starts or ends, then hides it until the next thing; calls stay shown all through. To never show it, turn off **Nectar Island**. |
 | **Small pill** *(shown when the pill is on)* | **Off** | Keeps the Island small on any system, showing only what's on (the album art, a transfer's progress, a call's time) without words or buttons. Point at it to open it whole. A new song, call, transfer or notification shows it whole for a few seconds. |
+| **This PC's players too** *(Windows and Linux, shown when Island triggers › Media is On)* | **Off** | Also shows music and videos playing on this PC. With more than one, a button switches between them. |
 
 **Quit NectarLink** sits in its own card at the foot of **General**. It asks first only when quitting would stop something, such as a file still sending, a call or screen sharing, and says what. `Ctrl+Q` (`Cmd+Q` on a Mac), the tray menu, a right-click on Nectar Island and the Command Palette quit the same way.
 
@@ -381,7 +407,7 @@ History, caches and what leaves this PC.
 | :--- | :--- | :--- |
 | **Hide from screen sharing** | **Off** | Keeps NectarLink windows, mirrored screens and pop-ups out of screen shares and screenshots. |
 | **Send a daily count** | **On** | Once a day sends the app's version, the platform and how often each feature worked or failed, with a random ID made only for counting installs. Off, nothing goes and that ID is deleted. See [Privacy and Security](privacy-and-security.md). |
-| **Clipboard history** | **On** (default) / up to 50 clips / 128 MB / kept 7 days | Toggles the Windows DPAPI encrypted local clipboard history (`clipboard_history.enc` and `clipboard_images/<id>.enc`) and provides a **Clear** button. |
+| **Clipboard history** | **On** (default) / up to 50 clips, kept 7 days (both set in Clipboard) / 128 MB of images | Toggles the encrypted local clipboard history (Windows DPAPI or the macOS Keychain; on Linux only file permissions protect it) (`clipboard_history.enc` and `clipboard_images/<id>.enc`) and provides a **Clear** button. |
 | **Notification history** | **On** (default) / up to 300 alerts a day, at most 3,000 | Keeps dismissed phone notifications (`notification-history.json`) and cached notification images on this PC, with a **Clear** button. |
 | **Keep notification history for** | **1 day** (default), 3 days, 1 week or 30 days | How long notification history is kept before it's removed. Cached images stay a day longer. |
 | **Cross-device timeline** | `30d`, `90d` (default), `1y`, `All` (max 5,000 items) | Sets how long `Timeline` activity entries are kept before auto-purging, with **Open** and **Clear** buttons. |
@@ -484,7 +510,7 @@ The power level as one thing, with a bar of three steps lit up to where the phon
 
 - **Standard**, always on: notifications, calls, messages, photos, files, the Send clipboard tile and view-only mirroring.
 - **Assist**, on or off: mouse and keyboard from your PC while it shows this screen. **Allow** opens Android's Accessibility settings. On HarmonyOS 5 and later the system doesn't run it, and Settings says so.
-- **Elevated**: real touch and every key, the clipboard in the background, apps in their own PC windows, the camera and microphone without a tap. It shows its state (Not set up, Waiting, Starting, On, Stopped) with the step to take: **Set up**, **Try again**, **Developer options**, **Type the code**, **Open Shizuku** or **Turn off**. **Start with** picks Wireless debugging, Shizuku or root when the phone has more than one. With the system add-on that covers it, it's simply on.
+- **Elevated**: real touch and every key, the clipboard in the background, apps in their own PC windows, the camera and microphone without a tap. It shows its state (Not set up, Waiting, Starting, On, Stopped) with the step to take: **Set up**, **Try again**, **Developer options**, **Type the code**, **Open Shizuku** or **Turn off**. **Start with** picks Wireless debugging, Shizuku or root when the phone has more than one. With the system add-on that covers it, it's on by itself.
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
@@ -492,6 +518,7 @@ The power level as one thing, with a bar of three steps lit up to where the phon
 | **Assist › Assist only while a PC uses the phone** | **Off** | Shown once Elevated is set up. Keeps Assist off until a PC needs it. |
 | **Assist › Pause for banking apps** | None chosen | A page of its own. Some banking apps won't open while debugging or an accessibility service is on: choose them, and NectarLink turns those off while they're open and back on when you leave. Each chosen app gets **Add shortcut**, which opens it with the pause. In the GitHub and F-Droid builds on Android 12 and later, **Choose services** under **Pause other accessibility services** pauses chosen accessibility services from other apps too. Needs Elevated set up once, and usage access to see which app is open. |
 | **Elevated › Turn on Wireless debugging by itself** | **On** | Shown once Elevated is set up through Wireless debugging. Elevated needs it, so NectarLink turns it back on when it finds it off, on networks where it has worked before. Turn this off to switch it on yourself in Developer options. |
+| **Elevated › Bring NectarLink back if the phone closes it** | **On** | Shown once Elevated is set up. While Elevated is running and **Run in the background** is on (and **USB only** is off), the Elevated helper starts NectarLink's connection service again if the phone closes it in the background, backing off up to a cap. Quitting or force-stopping NectarLink keeps it off. |
 
 **Android permissions** lists every permission NectarLink uses, each with **Allow** when it's off (with why, beside a warning sign) or **Manage** when it's allowed: notification access, calls, contacts, texts, photos and videos (**Select photos** while only some are allowed), All files access, Do Not Disturb, screen brightness, staying reachable in the background, display over other apps (not Play), and on Play **Your apps on your PC**. The same rows sit in each feature's own section; both open Android's own screen, so they always agree.
 
@@ -534,7 +561,7 @@ The power level as one thing, with a bar of three steps lit up to where the phon
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
-| **Your PC's screen on this phone › Resolution**, **Frame rate** | `720p`, `30 fps` | What a new stream of your PC's screen starts with (`480p`, `720p`, `1080p`; `15`, `30`, `60` fps). The quality button in **Control PC › Screen** changes it while you watch. |
+| **Your PC's screen on this phone › Resolution**, **Frame rate** | `720p`, `30 fps` | Choose `480p`, `720p`, `1080p` or `1440p` at `15`, `30` or `60` fps. On displays that support at least 90 Hz, you can also choose `90` fps. The quality button in **Control PC › Screen** changes it while you watch. |
 | **Your PC's screen on this phone › Touchpad speed** | `1.0×` | The pointer's speed when you use the phone as your PC's touchpad (`0.5×` to `2.5×`). |
 | **Your PC's screen on this phone › Stylus** *(phones and tablets with a stylus)* | | A page of its own: **Use as a pen** (**On**: the stylus is the PC's own pen on its screen, with pressure and tilt, on a Windows or Linux PC with NectarLink 0.1.7 or later; off, it's a finger), **Side button** (**Pen button**, the PC's own pen button, right click in most apps; or **Eraser**, which erases while you hold it), and **Pressure feel** (**Soft**, **Normal**, **Firm**: how hard you press for a full line, for apps with no pressure curve of their own, such as Photoshop and OneNote). On a phone with Samsung's Air command, turn off **Open Air command with Pen button** in S Pen settings, or Air command opens first. |
 | **This phone from your PC › Hide the phone's keyboard while typing from your PC** | **On** | Needs Assist. Keeps Android's keyboard out of the way while a PC types on the phone's screen, and brings it back once typing stops, mirroring ends, the connection drops, or after 30 seconds idle. |
@@ -567,7 +594,7 @@ The power level as one thing, with a bar of three steps lit up to where the phon
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
 | **Run in the background** | **On** | Keeps this phone reachable. Off, it connects only while the app is open. |
-| **Stay reachable in the background** | Off until allowed | Android's unrestricted battery use, with steps for your phone's maker (Samsung, Xiaomi, OnePlus, Oppo and Realme, Vivo, Huawei, Pixel) and **Battery settings** for the maker's own screen. |
+| **Stay reachable in the background** | Off until allowed | Android's unrestricted battery use, with steps for your phone's maker (Samsung, Xiaomi, OnePlus, Oppo and Realme, Vivo, Huawei, Infinix, Tecno and itel, Pixel) and **Battery settings** for the maker's own screen. |
 | **Hide from recent apps** | **Off** | Clearing recent apps can't close it by accident. |
 | **Wake when PC is nearby (Companion Device)** | Not set up | Associates your PC with Android's companion devices, so Android wakes NectarLink when your PC's Bluetooth beacon is in range. The PC broadcasts it only while a phone has this set up, and what it broadcasts changes every 15 minutes, so only your paired phones recognise it. See [Wake when PC is nearby](wake-when-nearby.md). |
 | **Charging › Battery limit alerts** | **Off** | A page of its own. Reminds you to unplug at an upper limit (70 to 95%, 80% by default) and to plug in at a lower one (10 to 30%, 20% by default), silent at night if you like, and on your PCs too. Android doesn't let apps stop charging, so these only remind. Details in [Charging limits](input-and-control.md#charging-limits). |
@@ -608,7 +635,7 @@ Each paired device keeps its own Home layout. The PC card comes first, with the 
 | :--- | :--- | :--- |
 | **History › Notification history** | | Notifications go to your PCs live and aren't kept a second time on the phone. |
 | **History › Clipboard history** | **On**, with **Clear** | The encrypted history on this phone (Android Keystore, AES-256-GCM; 50 items, 7 days, 128 MB) and a way to clear it. |
-| **History › Keep the Timeline for** | **90 days** (30 days, 90 days, 1 year, Always), with **Clear** | How long the cross-device Timeline keeps things on this phone (up to 5,000 items). |
+| **History › Timeline** | **90 days** (30 days, 90 days, 1 year, Always), with **Clear** | How long the cross-device Timeline keeps things on this phone (up to 5,000 items). |
 | **Caches › Message cache** | **Clear** | Temporary MMS files, cleared by themselves after 5 minutes. |
 | **Caches › Photo thumbnails & camera cache** | **Clear** | Temporary Continuity Camera captures, cleared by themselves within 24 hours. |
 | **Caches › Received-file history** | **Clear** | The transfer list, not the files in `Download/Nectarlink`. |

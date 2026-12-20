@@ -32,6 +32,8 @@
     <string>NectarLink discovers and connects to your paired phone over the local network.</string>
     <key>NSBluetoothAlwaysUsageDescription</key>
     <string>NectarLink uses Bluetooth to discover nearby paired devices.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>NectarLink sends your phone's camera picture to the NectarLink Webcam, the virtual camera other apps on this Mac can use.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>NectarLink records the Mac's microphone when you talk on a phone call through the Mac.</string>
     <key>NSContactsUsageDescription</key>

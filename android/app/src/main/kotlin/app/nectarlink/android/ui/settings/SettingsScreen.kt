@@ -57,6 +57,7 @@ import app.nectarlink.android.core.Device
 import app.nectarlink.android.core.StoreCapabilities
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.ui.AppLanguage
+import app.nectarlink.android.ui.rememberScreenFrameRates
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.glassModalContainerColor
@@ -98,6 +99,8 @@ internal class SettingsEnv(
     val onSetPcMediaNotification: (Boolean) -> Unit,
     val volumeKeysControlPc: Boolean,
     val onSetVolumeKeysControlPc: (Boolean) -> Unit,
+    val pauseMediaOnPcSoundStop: Boolean,
+    val onSetPauseMediaOnPcSoundStop: (Boolean) -> Unit,
     val pcSoundBufferMs: Int,
     val onSetPcSoundBufferMs: (Int) -> Unit,
     val quietWhileUsingPc: Boolean,
@@ -192,6 +195,8 @@ internal fun SettingsScreen(
     onSetPcMediaNotification: (Boolean) -> Unit = {},
     volumeKeysControlPc: Boolean = true,
     onSetVolumeKeysControlPc: (Boolean) -> Unit = {},
+    pauseMediaOnPcSoundStop: Boolean = true,
+    onSetPauseMediaOnPcSoundStop: (Boolean) -> Unit = {},
     pcSoundBufferMs: Int = 40,
     onSetPcSoundBufferMs: (Int) -> Unit = {},
     quietWhileUsingPc: Boolean = false,
@@ -294,7 +299,7 @@ internal fun SettingsScreen(
             onTouchpadSensitivity = onTouchpadSensitivity,
             screenResolution = screenResolution,
             onScreenResolution = onScreenResolution,
-            screenFrameRate = screenFrameRate,
+            screenFrameRate = rememberScreenFrameRates().effective(screenFrameRate),
             onScreenFrameRate = onScreenFrameRate,
             onAccessChanged = onAccessChanged,
             updater = updater,
@@ -317,6 +322,8 @@ internal fun SettingsScreen(
             onSetPcMediaNotification = onSetPcMediaNotification,
             volumeKeysControlPc = volumeKeysControlPc,
             onSetVolumeKeysControlPc = onSetVolumeKeysControlPc,
+            pauseMediaOnPcSoundStop = pauseMediaOnPcSoundStop,
+            onSetPauseMediaOnPcSoundStop = onSetPauseMediaOnPcSoundStop,
             pcSoundBufferMs = pcSoundBufferMs,
             onSetPcSoundBufferMs = onSetPcSoundBufferMs,
             quietWhileUsingPc = quietWhileUsingPc,

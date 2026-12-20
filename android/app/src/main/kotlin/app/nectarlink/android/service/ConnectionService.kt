@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -32,6 +33,8 @@ import app.nectarlink.android.banking.bankingPollWaitMs
 import app.nectarlink.android.banking.bankingReadyTimeoutMs
 import app.nectarlink.android.clipboard.SendActivity
 import app.nectarlink.android.core.CoreState
+import app.nectarlink.android.elevated.AppWatchdog
+import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.ui.MainActivity
 import app.nectarlink.android.ui.Preferences
 import app.nectarlink.android.ui.RingActivity
@@ -109,6 +112,7 @@ class ConnectionService : LifecycleService() {
                         fun post(next: OngoingLook) {
                             if (next == postedLook) return
                             postedLook = next
+                            postedWhileBlocked = !NotificationManagerCompat.from(this@ConnectionService).areNotificationsEnabled()
                             getSystemService(NotificationManager::class.java)
                                 ?.notify(ONGOING_ID, ongoingNotification(next))
                         }
@@ -252,8 +256,25 @@ class ConnectionService : LifecycleService() {
             }
             (application as NectarlinkApplication).core.start()
         }
+        if (intent?.action == ACTION_WATCHDOG_WAKE) {
+            // Started by the Elevated helper after the phone closed NectarLink (#1165).
+            if (!Preferences.canReconnectInBackground(this)) {
+                Elevated.disarmWatchdog()
+                stopAndRestore(startId)
+                return START_NOT_STICKY
+            }
+            Log.i(TAG, "restarted by Elevated watchdog")
+            runCatching { countHealth("watchdog", "ok") }
+            (application as NectarlinkApplication).core.start()
+        }
         if (intent?.action == ACTION_STOP_RINGING) {
             (application as NectarlinkApplication).core.stopRinging()
+        }
+        if (intent?.action == ACTION_REPOST) {
+            postedLook?.let {
+                postedWhileBlocked = false
+                getSystemService(NotificationManager::class.java)?.notify(ONGOING_ID, ongoingNotification(it))
+            }
         }
         return START_STICKY
     }
@@ -354,6 +375,7 @@ class ConnectionService : LifecycleService() {
         }
         ServiceCompat.startForeground(this, ONGOING_ID, ongoingNotification(look), type)
         postedLook = look
+        postedWhileBlocked = !NotificationManagerCompat.from(this).areNotificationsEnabled()
     }.onFailure {
         android.util.Log.w("ConnectionService", "can't enter foreground", it)
         // Kept in the report's feature counts too: the log is often left out,
@@ -530,6 +552,8 @@ class ConnectionService : LifecycleService() {
         private const val ACTION_STOP_RINGING = "app.nectarlink.action.STOP_RINGING"
         /** Sent by a PC's adb, see usb.rs. Both components ask for DUMP, which a user can grant any app, so it only wakes. */
         internal const val ACTION_USB_WAKE = "app.nectarlink.action.USB_WAKE"
+        /** Sent by the Elevated shell helper when the phone closes NectarLink in the background (#1165). */
+        internal const val ACTION_WATCHDOG_WAKE = AppWatchdog.ACTION_WAKE
         private const val USB_IDLE_GRACE_MS = 5_000L
         /** How long a PC that dropped has to come back before the notification says it's gone. */
         internal const val DROP_GRACE_MS = 8_000L
@@ -537,9 +561,23 @@ class ConnectionService : LifecycleService() {
         private const val EXTRA_FOREGROUND_START = ForegroundServiceStart.EXTRA_FOREGROUND_START
         @Volatile
         internal var runningInForeground: Boolean = false
+        private const val ACTION_REPOST = "app.nectarlink.action.REPOST_ONGOING"
+        /**
+         * The ongoing notification last went out while notifications were off, so
+         * Android dropped it: on a first setup the phone pairs before it asks for them.
+         */
+        @Volatile
+        private var postedWhileBlocked: Boolean = false
+
+        /** Back in the app with notifications now allowed: show the ongoing notification Android dropped. */
+        fun repostIfAllowedNow(context: Context) {
+            if (!runningInForeground || !postedWhileBlocked) return
+            if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+            runCatching { context.startService(Intent(context, ConnectionService::class.java).setAction(ACTION_REPOST)) }
+        }
 
         internal fun intentRequiresForeground(action: String?, foregroundExtra: Boolean): Boolean =
-            foregroundExtra || action == ACTION_USB_WAKE
+            foregroundExtra || action == ACTION_USB_WAKE || action == ACTION_WATCHDOG_WAKE
 
         internal fun shouldPromoteBeforeStop(requiresForeground: Boolean, foregroundStarted: Boolean): Boolean =
             requiresForeground && !foregroundStarted

@@ -165,6 +165,16 @@ The device at the bottom of the sidebar, above the **+** button, is the one the 
 
 In a shorter window the pinned devices drop their names (hover one to see its name and whether it's connected), and when even that doesn't fit, the last ones move to the top of the **More** list. Up to 8 devices can be pinned. Unpairing a device unpins it.
 
+### Reordering Sidebar Pages
+
+You can arrange the page buttons in the left rail (**Notifications**, **Messages**, **Calls**, **Photos**, **Apps**, **Deck** and **Guide**) to match how you use the app. **Home** stays first and **Settings** stays last.
+
+- **Drag** a page button (or press and hold it, then drag) to a new spot; the other buttons slide aside and a highlight marks where it will land. Let go away from the rail, or press `Esc`, to cancel.
+- **Keyboard:** focus a page button and press `Alt+Up` or `Alt+Down` (`Option` on a Mac), or `Ctrl+Shift+Up` / `Ctrl+Shift+Down`.
+- **Menu or sheet:** right-click any button in the rail (or press `Shift+F10` or the Menu key) to move it up or down, open **Reorder pages…**, or pick **Reset order**. **Settings › Appearance › Sidebar pages** has **Reorder pages** and **Reset order** as well.
+
+Your order is saved across restarts and applies in every theme and compact rail height, separate from pinned devices.
+
 ### Bluetooth When There's No Network
 
 A phone and PC that are already paired in NectarLink can keep notifications, texts, calls (without their sound), clipboard text and quick settings going over Bluetooth when there's no Wi-Fi, data or cable. Files, mirroring, the webcam and other heavy features wait for a network. It's on Windows and Linux; not on Mac yet.

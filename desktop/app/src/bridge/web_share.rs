@@ -32,13 +32,17 @@ pub mod qobject {
     impl cxx_qt::Initialize for WebShare {}
 
     unsafe extern "RustQt" {
-        /// Starts sharing the picked files (file URLs), and taking files sent
-        /// back when `receive`.
+        /// Starts sharing the picked files and folders (file URLs) and
+        /// `texts`, and taking files sent back when `receive`.
         #[qinvokable]
-        fn start(self: &WebShare, urls: &QStringList, receive: bool);
+        fn start(self: &WebShare, urls: &QStringList, texts: &QStringList, receive: bool);
+        /// Shares more files and folders (file URLs).
         #[qinvokable]
         #[cxx_name = "addFiles"]
         fn add_files(self: &WebShare, urls: &QStringList);
+        #[qinvokable]
+        #[cxx_name = "addText"]
+        fn add_text(self: &WebShare, text: &QString);
         #[qinvokable]
         #[cxx_name = "removeFile"]
         fn remove_file(self: &WebShare, id: i32);
@@ -98,12 +102,18 @@ impl qobject::WebShare {
         self.set_state(QString::from(&state));
     }
 
-    pub fn start(&self, urls: &QStringList, receive: bool) {
-        web_share::start(local_paths(urls), receive);
+    pub fn start(&self, urls: &QStringList, texts: &QStringList, receive: bool) {
+        let texts =
+            QList::<QString>::from(texts).iter().map(String::from).filter(|t| !t.trim().is_empty()).collect();
+        web_share::start(local_paths(urls), texts, receive);
     }
 
     pub fn add_files(&self, urls: &QStringList) {
         web_share::add_files(local_paths(urls));
+    }
+
+    pub fn add_text(&self, text: &QString) {
+        web_share::add_text(&String::from(text));
     }
 
     pub fn remove_file(&self, id: i32) {

@@ -42,6 +42,8 @@
     <string name="link_usb_rtt">On USB · %1$d ms</string>
     <string name="link_usb_network">On a USB network</string>
     <string name="link_usb_network_rtt">On a USB network · %1$d ms</string>
+    <string name="link_hotspot">On your hotspot</string>
+    <string name="link_hotspot_rtt">On your hotspot · %1$d ms</string>
     <string name="link_bluetooth">On Bluetooth</string>
     <string name="link_away">Connected while away</string>
     <string name="link_connecting">Connecting…</string>
@@ -89,7 +91,7 @@
     <string name="action_send_files">Send files</string>
     <string name="action_send_folder">Send a folder</string>
     <string name="input_service_label">NectarLink: control from your PC</string>
-    <string name="input_service_description">Lets your PC\'s mouse and keyboard tap, swipe and type on this phone while you share its screen with a paired PC. It reads nothing else.</string>
+    <string name="input_service_description">Lets your PC\'s mouse and keyboard tap, swipe and type on this phone while you share its screen with a paired PC or type on it from the PC. It reads nothing else.</string>
     <string name="control_title">Use your PC\'s mouse and keyboard</string>
     <string name="control_off">Tap, swipe and type from your PC while it shows this screen. Turn on NectarLink in Accessibility.</string>
     <string name="control_harmony_blocked">Not available on HarmonyOS. HarmonyOS doesn\'t let Android apps control the screen.</string>
@@ -107,6 +109,8 @@
     <string name="elevated_not_set_up">Real-time touch, every key, and mute, hold and keypad on calls from your PC.</string>
     <string name="elevated_turn_on_wireless">Turn on Wireless debugging by itself</string>
     <string name="elevated_turn_on_wireless_hint">Elevated needs it, so it turns it back on when it finds it off, but only on networks where it has worked before. Turn this off to switch it on yourself in Developer options.</string>
+    <string name="elevated_watchdog_title">Bring NectarLink back if the phone closes it</string>
+    <string name="elevated_watchdog_hint">While Elevated is running, starts NectarLink again if the phone closes it in the background. Quitting or force-stopping NectarLink keeps it off.</string>
     <string name="elevated_waiting">Waiting for Wireless debugging. Turn it on in Developer options.</string>
     <string name="elevated_starting">Starting…</string>
     <string name="elevated_running">On: your PC\'s mouse and keyboard work like a real touchscreen and keyboard.</string>
@@ -179,6 +183,7 @@
     <string name="photos_off">Browse photos and videos on your PC and get new screenshots right away. Needs access to photos and videos.</string>
     <string name="action_select_photos">Allow all</string>
     <string name="transfer_too_many">That folder has too many files to send at once.</string>
+    <string name="transfer_too_many_picked">You can pick up to %1$d files at once. Send them in smaller groups, or send a folder instead.</string>
     <string name="transfers_title">Transfers</string>
     <string name="transfers_clear">Clear</string>
     <string name="transfers_clear_description">Clear finished transfers</string>
@@ -210,6 +215,8 @@
     <string name="clip_private">What you copied is marked private by its app, so it wasn’t sent.</string>
     <string name="clip_empty">There’s no text or image on the clipboard.</string>
     <string name="clip_image_too_large">That image is too large to send.</string>
+    <string name="clip_auto_image_too_large_title">Copied image not sent</string>
+    <string name="clip_auto_image_too_large">Images over %1$d MB aren’t sent automatically.</string>
     <string name="clip_image_unreadable">That image can’t be read.</string>
     <string name="clip_image_unsupported">Update NectarLink on %1$s to send it images.</string>
     <string name="clip_nothing_shared">There’s no text to send.</string>
@@ -242,6 +249,15 @@
     <string name="clip_action_call">Call</string>
     <string name="clip_action_track">Track</string>
     <string name="clip_action_email">Email</string>
+    <string name="clipboard_history_save">Save</string>
+    <string name="clipboard_history_saved">Saved</string>
+    <string name="clipboard_saved_to_photos">Saved to Photos</string>
+    <string name="clipboard_saved_to_downloads">Saved to Downloads</string>
+    <string name="clipboard_save_failed">Couldn\'t save to phone</string>
+    <string name="clip_image_received_from">Image copied from %1$s</string>
+    <string name="clip_image_save_prompt">Tap Save to keep a copy in Photos</string>
+    <string name="settings_clipboard_save_images">Save copied images automatically</string>
+    <string name="settings_clipboard_save_images_hint">Keep a copy of images copied from your PC in Pictures/Nectarlink, so you can share them in any app.</string>
     <string name="background_title">Stay reachable in the background</string>
     <string name="background_text">Android is pausing NectarLink to save battery, so your PC can\'t reach it. Let it run in the background.</string>
     <string name="background_on">Allowed to stay connected in the background</string>
@@ -256,7 +272,7 @@
     <string name="battery_guide_oppo_realme">On Oppo / Realme: open App info › Battery usage › turn on Allow background activity and Allow auto-launch.</string>
     <string name="battery_guide_vivo">On Vivo / Funtouch / OriginOS: open App info › Battery › select Unrestricted (High background power usage) and allow Autostart.</string>
     <string name="battery_guide_huawei">On Huawei / Honor: open App launch (Phone Manager) › turn off Manage automatically for NectarLink and keep Auto-launch, Secondary launch, and Run in background on.</string>
-    <string name="battery_guide_transsion">On Infinix / Tecno / itel: add a NectarLink widget to your Home screen, which keeps it from being frozen in the background. Also open App info › Battery and select Unrestricted, and turn on Auto-start in Phone Master if your phone has it.</string>
+    <string name="battery_guide_transsion">On Infinix / Tecno / itel: open App info › Battery and select Unrestricted, then open Settings › Battery › Power Consumption Ranking › NectarLink and choose No Restrictions under Power Consumption Behavior Control. Also turn on Auto-start in Phone Master if your phone has it, or add a NectarLink widget to your Home screen.</string>
     <string name="battery_guide_pixel">On Pixel: open App info › App battery usage › tap Allow background usage and select Unrestricted.</string>
     <string name="action_manage">Manage</string>
     <string name="action_app_info">App info</string>
@@ -421,6 +437,8 @@
     <string name="settings_pc_media_notification_hint">Show what\'s playing on your PC in your phone\'s notifications and media controls. Now playing in the app and widgets still work when off.</string>
     <string name="settings_volume_keys_control_pc">Volume buttons control your PC</string>
     <string name="settings_volume_keys_control_pc_hint">While your PC plays music or video, your phone\'s volume buttons change the PC\'s volume.</string>
+    <string name="settings_pause_media_on_pc_sound_stop">Pause when the sound stops playing on the PC</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">Pause what\'s playing on this phone when its sound stops playing on the PC or the connection drops, so it doesn\'t keep playing from the phone\'s speaker.</string>
     <string name="settings_pc_sound_buffer">PC sound buffer</string>
     <string name="settings_pc_sound_buffer_hint">If the PC\'s sound skips on a busy Wi-Fi, a bigger buffer smooths it out, with a little more delay.</string>
     <string name="settings_buffer_low">Low</string>
@@ -482,6 +500,12 @@
     <string name="gamepad_failed">Couldn\'t plug a controller into %1$s</string>
     <string name="gamepad_driver_title">%1$s needs a controller driver</string>
     <string name="gamepad_driver_text">Install ViGEmBus on %1$s, then try again. Games there will see an Xbox controller.</string>
+    <string name="gamepad_hide_controls">Hide controls</string>
+    <string name="gamepad_show_controls">Show controls</string>
+    <string name="gamepad_controller_connected">Controller connected</string>
+    <string name="gamepad_auto_hide">Auto-hide</string>
+    <string name="settings_gamepad_auto_hide">Auto-hide controls with controller</string>
+    <string name="settings_gamepad_auto_hide_hint">Hide on-screen buttons when you use a connected game controller</string>
     <string name="remote_air_no_gyro_title">No gyroscope on this phone</string>
     <string name="remote_air_no_gyro_text">Air mouse uses a gyroscope to follow how you tilt the phone. Use Touchpad mode instead.</string>
     <string name="remote_scroll_strip">Scroll wheel: drag up or down to scroll on the PC</string>
@@ -533,12 +557,14 @@
     <string name="pc_mirror_backspace">Backspace</string>
     <string name="pc_mirror_quality_720p">720p</string>
     <string name="pc_mirror_quality_1080p">1080p</string>
+    <string name="pc_mirror_quality_1440p">1440p</string>
     <string name="pc_mirror_quality_desc">Stream quality: %1$s</string>
     <string name="pc_mirror_sound_on_phone">Sound on phone</string>
     <string name="pc_mirror_sound_on_phone_desc">The PC\'s sound plays here, as with Play on phone. The PC mutes itself if it\'s set to mute while a phone watches.</string>
     <string name="pc_mirror_viewport_desc">%1$s screen</string>
     <string name="pc_mirror_viewport_desc_mouse">%1$s screen, mouse pointer mode</string>
     <string name="pc_mirror_show_controls">Show controls</string>
+    <string name="pc_mirror_hide_controls">Hide controls</string>
     <string name="pc_mirror_mode_touch">Touch</string>
     <string name="pc_mirror_mode_mouse">Mouse</string>
     <string name="pc_mirror_mode_touch_desc">Control: touch. Tap to use a mouse pointer</string>
@@ -694,6 +720,12 @@
     <string name="webcam_status_ready">Ready to stream to %1$s</string>
     <string name="webcam_start">Start webcam</string>
     <string name="webcam_stop">Stop webcam</string>
+    <string name="webcam_direction_phone_to_pc">Phone → PC</string>
+    <string name="webcam_direction_pc_to_phone">PC → Phone</string>
+    <string name="webcam_pc_camera_ready">Watch %1$s’s webcam</string>
+    <string name="webcam_pc_camera_hint">The first time, allow it on %1$s.</string>
+    <string name="webcam_pc_camera_start">View PC webcam</string>
+    <string name="webcam_pc_camera_stop">Stop viewing</string>
     <string name="webcam_camera_back">Back</string>
     <string name="webcam_camera_front">Front</string>
     <string name="webcam_switch_to_front">Switch to front camera</string>
@@ -732,7 +764,7 @@
     <!-- Data & storage -->
     <string name="data_action_clear">Clear</string>
     <string name="data_notifications_title">Notification history</string>
-    <string name="data_notifications_subtitle">Mirrored live to paired PCs · not stored on this phone (PCs keep dismissed notifications for up to 24 hours / 300 items)</string>
+    <string name="data_notifications_subtitle">Mirrored live to paired PCs · not stored on this phone (each PC keeps dismissed notifications for a day, or up to 30 days if you choose)</string>
     <string name="data_clipboard_title">Clipboard history</string>
     <string name="data_clipboard_subtitle">Encrypted on device (passwords and OTPs excluded) · kept for 7 days, up to 50 clips / 128 MB</string>
     <plurals name="data_clipboard_count">
@@ -1001,6 +1033,11 @@
     <string name="send_queue_offline_toast">%1$s is offline. Will send when it\'s back.</string>
     <string name="send_queue_undo">Undo</string>
     <string name="send_queue_full">Send queue is full. Clear or wait for pending items to finish.</string>
+    <string name="send_queue_full_title">Couldn\'t add to send queue</string>
+    <string name="send_queue_full_bytes">Selected %1$s, which exceeds the %2$s limit for copied files in the send queue. Send them in smaller groups.</string>
+    <string name="send_queue_full_bytes_with_used">Selected %1$s, but only %2$s of copied files can wait in the send queue (%3$s already waiting). Wait for queued items to finish or clear them, then try again.</string>
+    <string name="send_queue_full_items">The send queue already has %1$d items waiting (limit %2$d). Wait for them to finish or clear them before sending more.</string>
+    <string name="send_queue_full_clipboard_image">This clipboard image is %1$s, which exceeds the %2$s offline queue limit.</string>
     <string name="send_queue_dropped_unpair">Dropped %1$d queued item(s) for %2$s (device unpaired).</string>
 
     <!-- Setup Walkthrough -->
@@ -1489,7 +1526,7 @@
     <string name="guide_deck_pc_1">Customize Deck pages and tiles in NectarLink on your PC.</string>
     <string name="guide_deck_opt_1">Full screen: Expands the Deck grid across your phone screen.</string>
     <string name="guide_deck_privacy">Deck layouts and system stats stay between your phone and paired PC.</string>
-    <string name="guide_deck_limits">Shell command tiles require Run Deck commands enabled for this phone on your PC.</string>
+    <string name="guide_deck_limits">Shell command tiles require Run Deck shell commands enabled for this phone in PC Settings › Control.</string>
 
     <!-- 24. Desk Mode -->
     <string name="guide_desk_title">Desk Mode</string>
@@ -1528,7 +1565,7 @@
     <string name="guide_quick_pc_1">Toggle phone DND, ringer, flashlight, volume, and brightness from NectarLink on your PC.</string>
     <string name="guide_quick_opt_1">Do Not Disturb / Screen brightness: Grant in Settings › Screen and control.</string>
     <string name="guide_quick_privacy">Commands are authenticated per device over TLS 1.3.</string>
-    <string name="guide_quick_limits">Locking and sleeping the PC can be toggled per phone in PC Settings › Devices.</string>
+    <string name="guide_quick_limits">Locking and sleeping the PC can be toggled per phone in PC Settings › Lock, unlock and wake.</string>
 
     <!-- 27. Connect over mobile data -->
     <string name="guide_away_title">Connect over mobile data</string>
@@ -2101,6 +2138,7 @@
     <string name="settings_reset_home_all_snackbar">Home reset on all devices</string>
     <string name="pc_mirror_choose_source">Choose what to share</string>
     <string name="pc_mirror_entire_screen">Entire screen</string>
+    <string name="pc_mirror_camera">PC webcam</string>
     <string name="pc_mirror_primary_screen">Primary screen</string>
     <string name="pc_mirror_displays_error">Couldn\'t load screens.</string>
     <string name="pc_mirror_windows_error">Couldn\'t load windows.</string>
@@ -2124,9 +2162,9 @@
     <string name="disclosure_apps_title">Your apps on your PC</string>
     <string name="disclosure_apps_text">NectarLink sends the names and icons of the apps on this phone to your paired PCs, so you can see which app a notification is from, open apps from the PC and uninstall them there. With Elevated, that includes apps in work and cloned profiles.</string>
     <string name="disclosure_control_title">Control this phone from your PC</string>
-    <string name="disclosure_control_text">NectarLink uses Android\'s Accessibility service so a paired PC can control this phone: taps, swipes, scrolling and typing from the PC\'s mouse and keyboard, and reading the text field you\'re typing in to put text there and press Send. It only acts on what you do on the PC, never on its own, and doesn\'t collect or share what\'s on your screen.</string>
-    <string name="disclosure_elevated_text">Elevated gives NectarLink powers ordinary apps don\'t have. It uses this phone\'s own Wireless debugging, or Shizuku or root if you pick them, and runs only on this phone. With it, NectarLink can share the screen and sound without asking each time, show the PC\'s pointer, open apps in their own windows on the PC, carry call sound to the PC (never recorded), control calls, turn Wi-Fi, Bluetooth, hotspot and location on or off, and set brightness and rotation. It also gives itself Do Not Disturb and Write settings access. It can read what you copy on this phone while NectarLink is in the background, to send it to your PCs. It turns Wireless debugging back on after a restart only if you switch that on in Settings. You turn Elevated on yourself and can turn it off in Settings at any time.</string>
-    <string name="disclosure_elevated_pause">If you turn on Assist on demand or Pause for banking apps, it gives itself usage access to see which app is open and switches its own Accessibility service off and back on for them. It never turns on one you switched off.</string>
+    <string name="disclosure_control_text">NectarLink uses Android\'s Accessibility service so a paired PC can control this phone: taps, swipes, scrolling and typing from the PC\'s mouse and keyboard, and reading the text field you\'re typing in to put text there and press Send. It only acts on what you do on the PC, never on its own, and doesn\'t collect or share what\'s on your screen. It also hides this phone\'s keyboard while you type from the PC, unless you turn that off in Settings.</string>
+    <string name="disclosure_elevated_text">Elevated gives NectarLink powers ordinary apps don\'t have. It uses this phone\'s own Wireless debugging, or Shizuku or root if you pick them, and runs only on this phone. With it, NectarLink can share the screen and sound without asking each time, show the PC\'s pointer, open apps in their own windows on the PC, carry call sound to the PC (never recorded), control calls, turn Wi-Fi, Bluetooth, hotspot and location on or off, and set brightness and rotation. It also gives itself Do Not Disturb and Write settings access. It can read what you copy on this phone while NectarLink is in the background, to send it to your PCs. It turns Wireless debugging back on after a restart only if you switch that on in Settings. You turn Elevated on yourself and can turn it off in Settings at any time. On Android 13 and older, Android still asks before each screen share unless Elevated uses root.</string>
+    <string name="disclosure_elevated_pause">If you turn on Assist only while a PC uses the phone, or Pause for banking apps, it gives itself usage access to see which app is open and switches its own Accessibility service off and back on for them. It never turns on one you switched off.</string>
     <string name="disclosure_usage_title">Which app is open</string>
     <string name="disclosure_usage_text">To pause while a banking app is open, NectarLink needs to see which app is in front. It checks this on the phone only and never sends it anywhere.</string>
     <string name="disclosure_private">It goes only to your own paired devices, encrypted end to end, and never to us.</string>

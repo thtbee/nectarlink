@@ -317,6 +317,33 @@ internal object TransferNotifications {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 
+    /** A send was refused because the waiting queue hit a limit: persistent notification. */
+    fun queueRefused(context: Context, title: String, message: String) {
+        if (!allowed(context)) return
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
+        val tap = launch?.let {
+            PendingIntent.getActivity(
+                context,
+                QUEUE_REFUSED_ID,
+                it,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        }
+        val notification = NotificationCompat.Builder(context, CHANNEL_RECEIVED)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setAutoCancel(true)
+            .apply { if (tap != null) setContentIntent(tap) }
+            .build()
+        post(context, QUEUE_REFUSED_ID, notification)
+    }
+
+    private const val QUEUE_REFUSED_ID = 0x51554555
+
     /** A send from the phone arrived: a quiet confirmation that clears itself. */
     private fun sent(context: Context, transfer: Transfer, pcName: String) {
         val to = pcName.ifEmpty { context.getString(R.string.your_pc) }

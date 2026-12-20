@@ -52,6 +52,13 @@ pub const KEYFRAME_WAIT: Duration = Duration::from_secs(3);
 /// How often a keyframe is asked for again while one is awaited: an
 /// encoder may accept the request and then not act on it.
 pub const KEYFRAME_ASK_AGAIN: Duration = Duration::from_millis(500);
+/// How long an encoder that's going away may take to finish the frames it
+/// has in hand (`MFT_MESSAGE_COMMAND_DRAIN` to `METransformDrainComplete`).
+/// One that answers each frame at once is done in a frame or two.
+pub const TEARDOWN_DRAIN: Duration = Duration::from_millis(500);
+/// How long its last request for an event, when its answer is already on
+/// the way, may take to come back once it's shut down.
+pub const TEARDOWN_EVENT: Duration = Duration::from_millis(50);
 
 /// An event from the encoder that the pump acts on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

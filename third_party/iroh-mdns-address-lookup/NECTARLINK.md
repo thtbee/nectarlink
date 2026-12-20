@@ -44,5 +44,5 @@ they aren't built here.
 Upstream is working on the same problem
 (n0-computer/iroh-address-lookups#7 and #26). Once a release has it, remove
 this folder and the `[patch.crates-io]` entry in the workspace `Cargo.toml`,
-and switch `install_mdns` in `core/nectarlink-core/src/node.rs` to the
+and switch `install_mdns_locked` in `core/nectarlink-core/src/node/lan.rs` to the
 upstream option.

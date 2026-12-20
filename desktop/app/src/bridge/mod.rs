@@ -11,15 +11,27 @@ pub mod agents;
 #[allow(unsafe_code)]
 pub mod app;
 #[allow(unsafe_code)]
+pub mod appearance;
+#[cfg(test)]
+pub(crate) mod bench;
+#[allow(unsafe_code)]
 pub mod calls;
 #[allow(unsafe_code)]
 pub mod chat;
+#[allow(unsafe_code)]
+pub mod clipboard_history;
+#[allow(unsafe_code)]
+pub mod clipboard_overlays;
 #[allow(unsafe_code)]
 pub mod deck;
 #[allow(unsafe_code)]
 pub mod devices;
 #[allow(unsafe_code)]
+pub mod diagnostics;
+#[allow(unsafe_code)]
 pub mod history;
+#[allow(unsafe_code)]
+pub mod home_discovery;
 #[allow(unsafe_code)]
 pub mod keymap;
 #[allow(unsafe_code)]
@@ -37,6 +49,8 @@ pub mod notifications;
 #[allow(unsafe_code)]
 pub mod pairing;
 #[allow(unsafe_code)]
+pub mod palette_results;
+#[allow(unsafe_code)]
 pub mod phone_files;
 #[allow(unsafe_code)]
 pub mod phone_install;
@@ -50,12 +64,19 @@ pub mod phone_picture;
 pub mod photo_backup;
 #[allow(unsafe_code)]
 pub mod photos;
+#[cfg(test)]
+mod pins;
 #[allow(unsafe_code)]
 pub mod prefs;
 #[allow(unsafe_code)]
+pub mod prompts;
+#[allow(unsafe_code)]
 pub mod report;
+pub(crate) use nectarlink_desktop_logic::rows;
 #[allow(unsafe_code)]
 pub mod setup;
+#[allow(unsafe_code)]
+pub mod shelf_items;
 #[allow(unsafe_code)]
 pub mod texts_backup;
 #[allow(unsafe_code)]
@@ -63,14 +84,18 @@ pub mod timeline;
 #[allow(unsafe_code)]
 pub mod transfers;
 #[allow(unsafe_code)]
+pub mod updater;
+#[allow(unsafe_code)]
 pub mod web_share;
 #[allow(unsafe_code)]
 pub mod webcam;
 
+pub(crate) use rows::{Edit, diff};
+
 use std::{
     pin::Pin,
     sync::{
-        Arc,
+        Arc, Mutex, OnceLock,
         atomic::{AtomicBool, Ordering},
     },
 };
@@ -103,104 +128,99 @@ where
     });
 }
 
+/// Starts a singleton QML makes when it first needs it: `handle` goes in
+/// `slot`, where other threads find it to send their updates, and then
+/// `show` sets what it shows from what they kept for it in statics before
+/// it was made. In that order an update in between isn't lost: it either
+/// finds the handle (initialize runs on the Qt thread, so what it queues
+/// runs after `show`) or is kept before `show` reads it.
+pub(crate) fn attach<H, R>(slot: &OnceLock<Mutex<Option<H>>>, handle: H, show: impl FnOnce() -> R) -> R {
+    *slot.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner()) = Some(handle);
+    #[cfg(test)]
+    tests::between_attach_steps();
+    show()
+}
+
 /// Parses a device ID coming from QML.
 pub(crate) fn parse_device(id: &QString) -> Option<DeviceId> {
     String::from(id).parse().ok()
 }
 
-/// One step turning a list model's rows into new ones.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Edit {
-    Remove(usize),
-    Insert(usize),
-    Change(usize),
-}
-
-/// Edits from `old` to `new` (rows identified by `key`), applied in order,
-/// so QML delegates keep their state and animate. A row that moved (e.g. an
-/// updated notification going to the top) is removed and inserted again;
-/// the model is never reset.
-pub(crate) fn diff<T: PartialEq, K: Eq + std::hash::Hash>(
-    old: &[T],
-    new: &[T],
-    key: impl Fn(&T) -> K,
-) -> Vec<Edit> {
-    let mut edits = Vec::new();
-    if old.is_empty() && new.is_empty() {
-        return edits;
-    }
-    let new_keys: Vec<K> = new.iter().map(&key).collect();
-    let new_set: std::collections::HashSet<&K> = new_keys.iter().collect();
-    // Rows as they are after each edit so far.
-    let mut rows: Vec<(K, &T)> = old.iter().map(|r| (key(r), r)).collect();
-    // Removals first, from the end so earlier indices stay valid.
-    for row in (0..rows.len()).rev() {
-        if !new_set.contains(&rows[row].0) {
-            rows.remove(row);
-            edits.push(Edit::Remove(row));
-        }
-    }
-    for (row, (item, k)) in new.iter().zip(new_keys).enumerate() {
-        if rows.get(row).is_some_and(|(rk, _)| *rk == k) {
-            if *rows[row].1 != *item {
-                rows[row].1 = item;
-                edits.push(Edit::Change(row));
-            }
-            continue;
-        }
-        // Moved here from further down: take it out there first.
-        if let Some(from) = rows.iter().skip(row).position(|(rk, _)| *rk == k).map(|i| i + row) {
-            rows.remove(from);
-            edits.push(Edit::Remove(from));
-        }
-        rows.insert(row, (k, item));
-        edits.push(Edit::Insert(row));
-    }
-    // Drop leftover trailing rows when duplicate keys shrink (e.g. closing one of several windows).
-    for row in (new.len()..rows.len()).rev() {
-        rows.remove(row);
-        edits.push(Edit::Remove(row));
-    }
-    edits
-}
-
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use std::{
+        cell::RefCell,
+        sync::{Arc, Mutex, OnceLock},
+    };
 
-    /// Applies edits the way the models do.
-    fn apply(old: &[(u8, &str)], new: &[(u8, &str)]) -> Vec<(u8, String)> {
-        let mut rows: Vec<(u8, String)> = old.iter().map(|(k, v)| (*k, (*v).to_owned())).collect();
-        for edit in diff(old, new, |r| r.0) {
-            match edit {
-                Edit::Remove(r) => {
-                    rows.remove(r);
-                }
-                Edit::Insert(r) => rows.insert(r, (new[r].0, new[r].1.to_owned())),
-                Edit::Change(r) => rows[r] = (new[r].0, new[r].1.to_owned()),
+    thread_local! {
+        /// What a test runs while [`super::attach`] is between its steps.
+        static BETWEEN_ATTACH_STEPS: RefCell<Option<Box<dyn FnOnce()>>> = RefCell::new(None);
+    }
+
+    pub(super) fn between_attach_steps() {
+        if let Some(pause) = BETWEEN_ATTACH_STEPS.with(|hook| hook.borrow_mut().take()) {
+            pause();
+        }
+    }
+
+    // Updater, HomeDiscovery and Appearance are made when QML first needs
+    // them, long after startup. What changes meanwhile is kept in statics
+    // (BUSY and INSTALLING, BADGES, the system's look) and sent through the
+    // handle once there is one. An update that lands while the singleton is
+    // starting, after it read the statics and before its handle was in
+    // place, must still reach it.
+    #[test]
+    fn an_update_while_a_lazy_singleton_starts_is_not_lost() {
+        // Stand-ins for a singleton's handle (a Qt queue), its slot and the
+        // static it starts from.
+        type Queue = Arc<Mutex<Vec<u32>>>;
+        static SLOT: OnceLock<Mutex<Option<Queue>>> = OnceLock::new();
+        static KEPT: Mutex<u32> = Mutex::new(1);
+        // As show_badges and show_install send an update from any thread.
+        fn update(value: u32) {
+            *KEPT.lock().unwrap() = value;
+            let handle = SLOT.get().and_then(|slot| slot.lock().unwrap().clone());
+            if let Some(queue) = handle {
+                queue.lock().unwrap().push(value);
             }
         }
-        rows
+
+        let queue = Queue::default();
+        // Another thread sends an update while initialize is between steps.
+        BETWEEN_ATTACH_STEPS.with(|hook| {
+            *hook.borrow_mut() = Some(Box::new(|| std::thread::spawn(|| update(2)).join().unwrap()));
+        });
+        let mut shown = super::attach(&SLOT, queue.clone(), || *KEPT.lock().unwrap());
+        // Then the Qt thread runs what was queued for the object meanwhile.
+        for value in queue.lock().unwrap().drain(..) {
+            shown = value;
+        }
+        assert_eq!(shown, 2, "the update sent while the singleton started never reached it");
     }
 
-    fn owned(rows: &[(u8, &str)]) -> Vec<(u8, String)> {
-        rows.iter().map(|(k, v)| (*k, (*v).to_owned())).collect()
-    }
-
+    // The singletons the test above stands for start through attach, and
+    // read what's kept for them inside it.
     #[test]
-    fn edits_turn_old_rows_into_new_ones() {
-        type Rows<'a> = &'a [(u8, &'a str)];
-        let cases: &[(Rows, Rows)] = &[
-            (&[], &[(1, "a"), (2, "b")]),
-            (&[(1, "a"), (2, "b")], &[]),
-            (&[(1, "a"), (2, "b"), (3, "c")], &[(1, "a"), (2, "B"), (4, "d")]),
-            // An update moves to the top.
-            (&[(1, "a"), (2, "b"), (3, "c")], &[(3, "C"), (1, "a"), (2, "b")]),
-            // Reversed, with additions and removals.
-            (&[(1, "a"), (2, "b"), (3, "c"), (4, "d")], &[(5, "e"), (4, "d"), (2, "b"), (1, "a")]),
-        ];
-        for (old, new) in cases {
-            assert_eq!(apply(old, new), owned(new), "{old:?} -> {new:?}");
+    fn lazy_singletons_read_what_is_kept_for_them_through_attach() {
+        for (file, type_name, slot, reads) in [
+            ("src/bridge/updater.rs", "Updater", "UPDATER", &["busy()", "installing()"][..]),
+            ("src/bridge/home_discovery.rs", "HomeDiscovery", "HOME_DISCOVERY", &["BADGES"][..]),
+            ("src/bridge/appearance.rs", "Appearance", "APPEARANCE", &["refresh_appearance()"][..]),
+        ] {
+            let body = super::pins::fn_body(
+                &super::pins::sources(&[file]),
+                &format!("impl cxx_qt::Initialize for qobject::{type_name}"),
+                "initialize",
+            );
+            let attach = body
+                .find(&format!("super::attach(&{slot},"))
+                .unwrap_or_else(|| panic!("{type_name} doesn't start through attach:\n{body}"));
+            assert!(!body.contains(&format!("{slot}.get_or_init")), "{type_name}:\n{body}");
+            for read in reads {
+                let at = body.find(read).unwrap_or_else(|| panic!("{type_name} doesn't read {read}"));
+                assert!(at > attach, "{type_name} reads {read} before attach:\n{body}");
+            }
         }
     }
 
@@ -329,28 +349,5 @@ mod tests {
             }
         }
         assert!(checked > 100, "{checked}");
-    }
-
-    #[test]
-    fn unchanged_rows_need_no_edits_and_moves_touch_only_the_moved_row() {
-        let rows = [(1, "a"), (2, "b"), (3, "c")];
-        assert_eq!(diff(&rows, &rows, |r| r.0), []);
-        let moved = [(3, "c"), (1, "a"), (2, "b")];
-        assert_eq!(diff(&rows, &moved, |r| r.0), [Edit::Remove(2), Edit::Insert(0)]);
-    }
-
-    #[test]
-    fn duplicate_keys_shrink_grow_and_reorder_cleanly() {
-        type Rows<'a> = &'a [(u8, &'a str)];
-        let cases: &[(Rows, Rows)] = &[
-            (&[(1, "a"), (1, "b"), (1, "c")], &[(1, "b")]),
-            (&[(1, "a"), (1, "b"), (1, "c")], &[(1, "a"), (1, "c")]),
-            (&[(1, "a")], &[(1, "a"), (1, "b"), (1, "c")]),
-            (&[(1, "a"), (2, "x"), (1, "b"), (1, "c")], &[(2, "x"), (1, "c")]),
-            (&[(1, "a"), (1, "b")], &[]),
-        ];
-        for (old, new) in cases {
-            assert_eq!(apply(old, new), owned(new), "{old:?} -> {new:?}");
-        }
     }
 }

@@ -237,6 +237,14 @@ class SettingsLogicTest {
             sectionSummary(SettingsSection.SCREEN, inputs.copy(resolution = 1080, frameRate = 60, touchpad = 1.5f)),
         )
         assertEquals(
+            listOf(
+                SummaryPart.Res(R.string.pc_mirror_quality_1440p),
+                SummaryPart.Res(R.string.pc_mirror_fps, listOf(90)),
+                SummaryPart.Res(R.string.settings_sum_touchpad, listOf(1.5f)),
+            ),
+            sectionSummary(SettingsSection.SCREEN, inputs.copy(resolution = 1440, frameRate = 90, touchpad = 1.5f)),
+        )
+        assertEquals(
             listOf(SummaryPart.Res(R.string.settings_sum_buffer, listOf(ResArg(R.string.settings_buffer_low)))),
             sectionSummary(SettingsSection.SOUND, inputs.copy(pcMedia = false)),
         )

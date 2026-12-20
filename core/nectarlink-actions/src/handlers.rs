@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use nectarlink_core::{CallCommand, LinkState, MediaAction};
+use nectarlink_core::{CallCommand, LinkState, MediaAction, Transfer, TransferState};
 use schemars::JsonSchema;
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
@@ -228,7 +228,7 @@ pub enum TransferAction {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct TransferControlArgs {
-    /// The transfer's id, from transfers_list or files_send.
+    /// The transfer's id, from transfers_list, files_send, photos_save or storage_save.
     pub id: String,
     pub action: TransferAction,
 }
@@ -597,18 +597,55 @@ handler!(clipboard_get, NoArgs, |ctx, _a| {
     Ok(json!({ "text": clean_message(&text, 20_000, ctx.show_codes), "_untrusted": ["text"] }))
 });
 
+/// Whether a clipboard history entry may be shown: clips from this PC
+/// always, a device's clips only when `may_see` allows that device. Clips
+/// kept before devices were recorded go by name, shown only when every
+/// paired device with that name is allowed.
+fn clip_visible(
+    e: &nectarlink_core::ClipboardHistoryEntry,
+    paired: &[(nectarlink_core::DeviceId, String)],
+    may_see: impl Fn(nectarlink_core::DeviceId) -> bool,
+) -> bool {
+    match e.device_id {
+        Some(device) => may_see(device),
+        None if !e.incoming => true,
+        None => {
+            let mut named = paired.iter().filter(|(_, name)| *name == e.device_name).peekable();
+            named.peek().is_some() && named.all(|(device, _)| may_see(*device))
+        }
+    }
+}
+
+pub(crate) fn clip_visible_for_id(
+    node: &nectarlink_core::Node,
+    id: &str,
+    may_see: impl Fn(nectarlink_core::DeviceId) -> bool,
+) -> Result<bool, ActionError> {
+    let entries = node.clipboard_history(None);
+    let Some(entry) = entries.iter().find(|e| e.id == id) else {
+        return Ok(false);
+    };
+    let paired: Vec<_> = node.paired_devices()?.into_iter().map(|d| (d.id, d.info.name)).collect();
+    Ok(clip_visible(entry, &paired, may_see))
+}
+
 handler!(clipboard_history, QueryArgs, |ctx, a| {
     let query = search_query(a.query.as_deref());
-    let entries = ctx.node()?.clipboard_history(query.as_deref());
+    let node = ctx.node()?;
+    let entries = node.clipboard_history(query.as_deref());
+    let paired: Vec<_> = node.paired_devices()?.into_iter().map(|d| (d.id, d.info.name)).collect();
     // The node matched the raw text; keep what still matches as shown, so a
     // search can't find a hidden code. Pictures have no text to hide.
-    let shown = entries.iter().filter(|e| {
-        query.as_deref().is_none_or(|q| {
-            e.kind == nectarlink_core::ClipboardItemKind::Image
-                || shown_contains(&e.text, FIELD_MAX, ctx.show_codes, q)
-                || e.device_name.to_lowercase().contains(q)
-        })
-    });
+    let shown = entries
+        .iter()
+        .filter(|e| clip_visible(e, &paired, |device| ctx.may_see(device, crate::def::Scope::Clipboard)))
+        .filter(|e| {
+            query.as_deref().is_none_or(|q| {
+                e.kind == nectarlink_core::ClipboardItemKind::Image
+                    || shown_contains(&e.text, FIELD_MAX, ctx.show_codes, q)
+                    || e.device_name.to_lowercase().contains(q)
+            })
+        });
     Ok(json!({ "entries": shown.take(limit(a.limit) as usize).map(|e| json!({
         "id": e.id,
         "text": clean_message(&e.text, FIELD_MAX, ctx.show_codes),
@@ -626,14 +663,22 @@ handler!(clipboard_set, ClipboardSetArgs, |ctx, a| {
 });
 
 handler!(clipboard_history_pin, HistoryPinArgs, |ctx, a| {
-    if !ctx.node()?.pin_clipboard_history(&a.id, a.pinned) {
+    let node = ctx.node()?;
+    if !clip_visible_for_id(node, &a.id, |device| ctx.may_see(device, crate::def::Scope::Clipboard))? {
+        return Err(ActionError::new(crate::error::Code::NotFound, "No clipboard entry with that id."));
+    }
+    if !node.pin_clipboard_history(&a.id, a.pinned) {
         return Err(ActionError::new(crate::error::Code::NotFound, "No clipboard entry with that id."));
     }
     Ok(ok())
 });
 
 handler!(clipboard_history_delete, IdArgs, |ctx, a| {
-    if !ctx.node()?.delete_clipboard_history(&a.id) {
+    let node = ctx.node()?;
+    if !clip_visible_for_id(node, &a.id, |device| ctx.may_see(device, crate::def::Scope::Clipboard))? {
+        return Err(ActionError::new(crate::error::Code::NotFound, "No clipboard entry with that id."));
+    }
+    if !node.delete_clipboard_history(&a.id) {
         return Err(ActionError::new(crate::error::Code::NotFound, "No clipboard entry with that id."));
     }
     Ok(ok())
@@ -682,13 +727,67 @@ fn may_see_transfer(ctx: &Ctx, device: nectarlink_core::DeviceId) -> bool {
                 .is_ok_and(|n| matches!(n.device_toggles(device), Err(nectarlink_core::Error::NotPaired))))
 }
 
+/// Formats a core [`Transfer`] as the JSON object returned by `transfers.list`,
+/// including `saved` paths once the transfer finishes.
+pub fn transfer_json(t: &Transfer) -> Value {
+    let state = match &t.state {
+        TransferState::Requested => "requested",
+        TransferState::Waiting => "waiting",
+        TransferState::Running => "running",
+        TransferState::Paused => "paused",
+        TransferState::Done { .. } => "done",
+        TransferState::Failed(_) => "failed",
+        TransferState::Cancelled => "cancelled",
+    };
+    let mut obj = json!({
+        "id": t.id,
+        "device": t.device.to_string(),
+        "direction": format!("{:?}", t.direction).to_lowercase(),
+        "names": t.names.iter().take(20).map(|n| clean(n, 200)).collect::<Vec<_>>(),
+        "files": t.files,
+        "bytes_total": t.total,
+        "bytes_done": t.done,
+        "state": state,
+    });
+    if let TransferState::Done { saved } = &t.state
+        && !saved.is_empty()
+        && let Some(map) = obj.as_object_mut()
+    {
+        map.insert(
+            "saved".into(),
+            json!(saved.iter().map(|p| p.to_string_lossy().into_owned()).collect::<Vec<_>>()),
+        );
+    }
+    obj
+}
+
 handler!(transfers_list, NoArgs, |ctx, _a| {
-    let transfers: Vec<Value> = ctx
+    let mut transfers: Vec<Value> = ctx
         .host
         .transfers()
         .into_iter()
         .filter(|t| transfer_device(t).is_none_or(|d| may_see_transfer(&ctx, d)))
         .collect();
+    if let Ok(node) = ctx.node() {
+        let mut extra = Vec::new();
+        for t in node.storage_save_transfers() {
+            if !ctx.may_see(t.device, crate::def::Scope::Files) {
+                continue;
+            }
+            let entry = transfer_json(&t);
+            if let Some(existing) =
+                transfers.iter_mut().find(|v| v.get("id").and_then(Value::as_str) == Some(t.id.as_str()))
+            {
+                *existing = entry;
+            } else {
+                extra.push(entry);
+            }
+        }
+        if !extra.is_empty() {
+            extra.extend(transfers);
+            transfers = extra;
+        }
+    }
     Ok(json!({ "transfers": transfers, "_untrusted": ["transfers[].names"] }))
 });
 
@@ -702,7 +801,8 @@ handler!(transfer_control, TransferControlArgs, |ctx, a| {
         .and_then(|t| transfer_device(&t))
         .or_else(|| {
             node.send_queue(None).ok()?.into_iter().find(|item| item.id == a.id).map(|item| item.peer)
-        });
+        })
+        .or_else(|| node.storage_save_transfer(&a.id).map(|t| t.device));
     let Some(device) = owner else {
         return Err(ActionError::new(Code::NotFound, "No transfer with that id."));
     };
@@ -806,5 +906,110 @@ mod notification_search_tests {
         for shown in ["bank", "com.bank", "SIGN", "login code"] {
             assert!(notification_matches(&n, &q(shown), false), "{shown}");
         }
+    }
+}
+
+#[cfg(test)]
+mod clipboard_history_tests {
+    use nectarlink_core::{ClipboardHistoryEntry, ClipboardItemKind, DeviceId};
+
+    use super::*;
+
+    const PIXEL: DeviceId = DeviceId([1; 32]);
+    const TAB: DeviceId = DeviceId([2; 32]);
+    const LAPTOP: DeviceId = DeviceId([3; 32]);
+
+    fn clip(device_name: &str, device_id: Option<DeviceId>, incoming: bool) -> ClipboardHistoryEntry {
+        ClipboardHistoryEntry {
+            id: "clip_00000001".into(),
+            kind: ClipboardItemKind::Text,
+            text: "dinner at eight".into(),
+            mime: None,
+            device_name: device_name.into(),
+            device_id,
+            incoming,
+            timestamp: 1_700_000_000,
+            pinned: false,
+        }
+    }
+
+    fn paired() -> Vec<(DeviceId, String)> {
+        vec![(PIXEL, "Pixel".into()), (TAB, "Galaxy Tab".into()), (LAPTOP, "Pixel".into())]
+    }
+
+    // Only the Pixel may be seen: the tablet's clipboard sharing is off, or
+    // the agent may not use it.
+    fn only_pixel(device: DeviceId) -> bool {
+        device == PIXEL
+    }
+
+    #[test]
+    fn clips_from_a_hidden_device_are_left_out() {
+        assert!(clip_visible(&clip("Pixel", Some(PIXEL), true), &paired(), only_pixel));
+        assert!(!clip_visible(&clip("Galaxy Tab", Some(TAB), true), &paired(), only_pixel));
+        // Sent on from here, it still came from the tablet.
+        assert!(!clip_visible(&clip("Pixel", Some(TAB), false), &paired(), only_pixel));
+    }
+
+    #[test]
+    fn clips_copied_on_this_pc_are_shown() {
+        assert!(clip_visible(&clip("Galaxy Tab", None, false), &paired(), |_| false));
+        assert!(clip_visible(&clip("", None, false), &[], |_| false));
+    }
+
+    #[test]
+    fn older_clips_show_only_when_their_name_is_an_allowed_device() {
+        assert!(clip_visible(&clip("Galaxy Tab", None, true), &paired(), |d| d == TAB));
+        assert!(!clip_visible(&clip("Galaxy Tab", None, true), &paired(), only_pixel));
+        assert!(!clip_visible(&clip("Old Phone", None, true), &paired(), |_| true), "no longer paired");
+        // Two devices share the name and one is hidden: can't tell which.
+        assert!(!clip_visible(&clip("Pixel", None, true), &paired(), only_pixel));
+        assert!(clip_visible(&clip("Pixel", None, true), &paired(), |d| d != TAB));
+    }
+}
+
+#[cfg(test)]
+mod transfer_json_tests {
+    use nectarlink_core::{DeviceId, Direction, Transfer, TransferFailure, TransferState};
+
+    use super::*;
+
+    fn sample(state: TransferState) -> Transfer {
+        Transfer {
+            id: "tr_1".into(),
+            device: DeviceId([5; 32]),
+            direction: Direction::Incoming,
+            names: vec!["movie\u{202E}.mp4".into()],
+            files: 1,
+            total: 1024,
+            done: 512,
+            state,
+            recording: false,
+            markers: Vec::new(),
+            open_on_arrival: false,
+            share_on_arrival: false,
+        }
+    }
+
+    #[test]
+    fn includes_saved_paths_only_when_done_and_cleans_names() {
+        let running = transfer_json(&sample(TransferState::Running));
+        assert_eq!(running["state"], "running");
+        assert_eq!(running["bytes_done"], 512);
+        assert_eq!(running["names"], json!(["movie.mp4"]));
+        assert!(running.get("saved").is_none());
+
+        let done =
+            transfer_json(&sample(TransferState::Done { saved: vec![PathBuf::from("/tmp/movie.mp4")] }));
+        assert_eq!(done["state"], "done");
+        assert_eq!(done["saved"], json!(["/tmp/movie.mp4"]));
+
+        let failed = transfer_json(&sample(TransferState::Failed(TransferFailure::Unreachable)));
+        assert_eq!(failed["state"], "failed");
+        assert!(failed.get("saved").is_none());
+
+        let cancelled = transfer_json(&sample(TransferState::Cancelled));
+        assert_eq!(cancelled["state"], "cancelled");
+        assert!(cancelled.get("saved").is_none());
     }
 }

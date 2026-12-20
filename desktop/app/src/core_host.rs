@@ -16,6 +16,7 @@ use std::{
 };
 
 use nectarlink_core::{DeviceInfo, DeviceKind, LinkState, Node, NodeConfig, Platform};
+use nectarlink_protocol::capabilities as cap;
 use tokio::{
     runtime::Runtime,
     sync::{Notify, broadcast::error::RecvError},
@@ -203,118 +204,129 @@ pub fn start(data_dir: PathBuf, platform: Arc<dyn Platform>) -> std::io::Result<
 const _: () =
     assert!(nectarlink_core::PLAYS_OPUS, "the desktop app offers mirror.audio.opus without the decoder");
 
+/// Appends macOS remote-input capabilities: `mirror.pointer` is always offered
+/// so another PC can move its mouse across the screen edge (D432), while
+/// `input.inject` is offered once `remote_input` is enabled for at least one
+/// paired device. Gestures, gamepad, magnifier, Deck actions and reverse screen
+/// mirroring stay omitted on macOS.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn append_macos_input_capabilities(caps: &mut Vec<String>, remote_input_enabled: bool) {
+    caps.push(cap::MIRROR_POINTER.into());
+    if remote_input_enabled {
+        caps.push(cap::INPUT_INJECT.into());
+    }
+}
+
 /// Computes the PC's advertised capabilities, advertising capture (`mirror.capture`)
 /// and input injection (`mirror.input`, `input.inject`) only when enabled for at
 /// least one paired device (or actively sharing).
-pub fn compute_capabilities(
-    #[cfg_attr(not(any(windows, target_os = "linux")), allow(unused_variables))] node: Option<&Node>,
-) -> Vec<String> {
+pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
     let mut caps = vec![
-        "pc.power".into(),
+        cap::PC_POWER.into(),
         // Another PC's clipboard lands here (#432); phones already send theirs.
-        "clip.write".into(),
-        nectarlink_core::PHOTOS_SHOW.into(),
-        nectarlink_core::CAMERA_CONTINUITY.into(),
-        nectarlink_core::CALLS_SHOW.into(),
-        nectarlink_core::CALLS_SILENCED.into(),
-        // Plays a phone app's voice chat (call.audio.app).
-        #[cfg(any(windows, target_os = "macos"))]
-        nectarlink_core::CALLS_AUDIO_APP.into(),
-        nectarlink_core::CONTACTS_SHOW.into(),
-        nectarlink_core::SMS_SHOW.into(),
+        cap::CLIP_WRITE.into(),
+        cap::PHOTOS_SHOW.into(),
+        cap::CAMERA_CONTINUITY.into(),
+        cap::CALL_SHOW.into(),
+        cap::CALL_SILENCED.into(),
+        cap::CONTACTS_SHOW.into(),
+        cap::SMS_SHOW.into(),
         // Keeps a backup of a phone's texts and calls, once both allow it (#755).
-        nectarlink_core::backup::SHOW.into(),
-        nectarlink_core::TOGGLES_SHOW.into(),
-        nectarlink_core::MIRROR_VIEW.into(),
-        nectarlink_core::MIRROR_APP_PROFILES.into(),
-        nectarlink_core::MIRROR_LISTEN.into(),
+        cap::BACKUP_SHOW.into(),
+        cap::TOGGLES_SHOW.into(),
+        cap::MIRROR_VIEW.into(),
+        cap::MIRROR_APP_PROFILES.into(),
+        cap::MIRROR_LISTEN.into(),
         // The phone's sound may come as Opus, about a tenth of PCM's data (#1043);
         // the core's decoder is built in (PLAYS_OPUS, checked above).
-        nectarlink_core::MIRROR_AUDIO_OPUS.into(),
-        nectarlink_core::MIRROR_LISTEN_ASK.into(),
-        nectarlink_core::MIRROR_VOLUME.into(),
-        nectarlink_core::MIC_LISTEN.into(),
-        nectarlink_core::RECORDER.into(),
+        cap::MIRROR_AUDIO_OPUS.into(),
+        cap::MIRROR_LISTEN_ASK.into(),
+        cap::MIRROR_VOLUME.into(),
+        cap::MIC_LISTEN.into(),
+        cap::RECORDER.into(),
     ];
     // Screens off, the rest left running: only where that doesn't also sleep the PC.
     if crate::platform::shell::can_screen_off() {
-        caps.push(nectarlink_core::PC_SCREEN_OFF.into());
+        caps.push(cap::PC_POWER_SCREEN_OFF.into());
     }
+    // Plays a phone app's voice chat (call.audio.app), as it plays a call's sound.
+    #[cfg(any(windows, target_os = "macos"))]
+    caps.push(cap::CALL_AUDIO_APP.into());
     #[cfg(target_os = "macos")]
     {
-        caps.push(nectarlink_core::PC_AUDIO.into());
-        caps.push(nectarlink_core::STORAGE_MOUNT.into());
-        caps.push(nectarlink_core::STORAGE_READ.into());
-        caps.push(nectarlink_core::STORAGE_WRITE.into());
+        caps.push(cap::PC_AUDIO.into());
+        caps.push(cap::STORAGE_MOUNT.into());
+        caps.push(cap::STORAGE_READ.into());
+        caps.push(cap::STORAGE_WRITE.into());
         // Its beacon is a rotating service UUID (#862).
-        caps.push(nectarlink_core::proximity::BEACON_UUID_CAP.into());
+        caps.push(cap::BEACON_UUID.into());
     }
     #[cfg(any(windows, target_os = "linux"))]
     {
-        caps.push(nectarlink_core::PC_WAKE.into());
-        caps.push("media.control".into());
-        caps.push(nectarlink_core::STORAGE_MOUNT.into());
-        caps.push(nectarlink_core::STORAGE_READ.into());
-        caps.push(nectarlink_core::STORAGE_WRITE.into());
-        caps.push(nectarlink_core::DECK_ACTIONS.into());
-        caps.push(nectarlink_core::PC_AUDIO.into());
+        caps.push(cap::PC_WAKE.into());
+        caps.push(cap::MEDIA_CONTROL.into());
+        caps.push(cap::STORAGE_MOUNT.into());
+        caps.push(cap::STORAGE_READ.into());
+        caps.push(cap::STORAGE_WRITE.into());
+        caps.push(cap::DECK_ACTIONS.into());
+        caps.push(cap::PC_AUDIO.into());
         // Wi-Fi and Bluetooth for phones, where there are any (#636).
         if crate::platform::radios::available() {
-            caps.push(nectarlink_core::PC_RADIOS.into());
+            caps.push(cap::PC_RADIOS.into());
         }
         // Another PC's mouse, over the edge of its screen (D432).
-        caps.push(nectarlink_core::MIRROR_POINTER.into());
-        caps.push(nectarlink_core::PC_SHUTDOWN.into());
+        caps.push(cap::MIRROR_POINTER.into());
+        caps.push(cap::PC_POWER_SHUTDOWN.into());
         // Restarts the way it shuts down: `shutdown /r`, or `systemctl reboot`.
-        caps.push(nectarlink_core::PC_RESTART.into());
+        caps.push(cap::PC_POWER_RESTART.into());
         // Only while hibernation is on: Windows can turn it off (#355).
         if crate::platform::shell::can_hibernate() {
-            caps.push(nectarlink_core::PC_HIBERNATE.into());
+            caps.push(cap::PC_POWER_HIBERNATE.into());
         }
         #[cfg(windows)]
         {
-            caps.push(nectarlink_core::WEBCAM_VIRTUAL.into());
-            caps.push(nectarlink_core::WEBCAM_SCREEN.into());
+            caps.push(cap::CAMERA_VIRTUAL.into());
+            caps.push(cap::CAMERA_SCREEN.into());
             if crate::webcam::supports_hevc() {
-                caps.push(nectarlink_core::WEBCAM_HEVC.into());
-                caps.push(nectarlink_core::MIRROR_HEVC.into());
+                caps.push(cap::CAMERA_VIRTUAL_HEVC.into());
+                caps.push(cap::MIRROR_DECODE_HEVC.into());
             }
-            caps.push(nectarlink_core::MEDIA_STREAM.into());
+            caps.push(cap::MEDIA_STREAM.into());
         }
         #[cfg(target_os = "linux")]
         {
             // As far as known without opening the GPU here (#1179):
             // `video_probe` adds it once a probe process has answered.
             if crate::platform::video_probe::hevc_decode() {
-                caps.push(nectarlink_core::MIRROR_HEVC.into());
+                caps.push(cap::MIRROR_DECODE_HEVC.into());
             }
             if crate::platform::vcam::dll_path().is_some() || crate::platform::vcam::is_registered() {
-                caps.push(nectarlink_core::WEBCAM_VIRTUAL.into());
-                caps.push(nectarlink_core::WEBCAM_SCREEN.into());
+                caps.push(cap::CAMERA_VIRTUAL.into());
+                caps.push(cap::CAMERA_SCREEN.into());
             }
             if crate::platform::window_capture::is_available() && crate::pc_mirror::is_capture_available() {
-                caps.push(nectarlink_core::MEDIA_STREAM.into());
+                caps.push(cap::MEDIA_STREAM.into());
             }
         }
     }
     #[cfg(target_os = "macos")]
     {
         if crate::platform::vcam::is_available() {
-            caps.push(nectarlink_core::WEBCAM_VIRTUAL.into());
-            caps.push(nectarlink_core::WEBCAM_SCREEN.into());
+            caps.push(cap::CAMERA_VIRTUAL.into());
+            caps.push(cap::CAMERA_SCREEN.into());
         }
     }
     #[cfg(any(windows, target_os = "linux"))]
-    let mut pc_mirror_enabled = crate::pc_mirror::is_active();
-    #[cfg(any(windows, target_os = "linux"))]
+    // A phone viewing only the webcam doesn't make the screen on offer.
+    let mut pc_mirror_enabled = crate::pc_mirror::is_active() && !crate::pc_mirror::is_camera_active();
     let mut remote_input_enabled = false;
-    #[cfg(any(windows, target_os = "linux"))]
     if let Some(node) = node
         && let Ok(devices) = node.paired_devices()
     {
         for d in devices {
             if let Ok(toggles) = node.device_toggles(d.id) {
                 for (name, on) in toggles {
+                    #[cfg(any(windows, target_os = "linux"))]
                     if on && name == nectarlink_core::PC_MIRROR_TOGGLE {
                         pc_mirror_enabled = true;
                     }
@@ -325,58 +337,140 @@ pub fn compute_capabilities(
             }
         }
     }
+    #[cfg(target_os = "macos")]
+    append_macos_input_capabilities(&mut caps, remote_input_enabled);
     #[cfg(any(windows, target_os = "linux"))]
-    if pc_mirror_enabled && crate::pc_mirror::is_capture_available() {
-        caps.push(nectarlink_core::MIRROR_CAPTURE.into());
-        // A phone viewing this PC may have its sound too (Sound on phone).
-        caps.push(nectarlink_core::MIRROR_CAPTURE_SOUND.into());
-        // A phone viewing this PC picks which screen (#442).
-        #[cfg(windows)]
-        {
-            caps.push(nectarlink_core::MIRROR_DISPLAYS.into());
-            caps.push(nectarlink_core::MIRROR_WINDOWS.into());
-        }
-        // On Wayland, the monitors picked in the portal for this sharing (#885).
-        #[cfg(target_os = "linux")]
-        if crate::pc_mirror::wayland_session() {
-            caps.push(nectarlink_core::MIRROR_DISPLAYS.into());
-        }
-    }
-    #[cfg(windows)]
-    let input_available = true;
-    #[cfg(target_os = "linux")]
-    let input_available = crate::platform::input::is_available();
-    #[cfg(any(windows, target_os = "linux"))]
-    if remote_input_enabled && input_available {
-        caps.push(nectarlink_core::MIRROR_INPUT.into());
-        caps.push(nectarlink_core::INPUT_INJECT.into());
-        if crate::gamepad::is_supported() {
-            caps.push(nectarlink_core::INPUT_GAMEPAD.into());
-        }
-        caps.push(nectarlink_core::INPUT_GESTURES.into());
-        if crate::magnifier::is_available() {
-            caps.push(nectarlink_core::INPUT_MAGNIFIER.into());
-        }
-        // The phone's stylus as a pen tablet, while it views this PC's screen.
-        if crate::pen_player::is_available() {
-            caps.push(nectarlink_core::MIRROR_PEN.into());
-        }
-    }
+    push_switch_capabilities(&mut caps, pc_mirror_enabled, remote_input_enabled, &SystemChecks);
     if crate::platform::vcam::is_registered() {
-        caps.push(nectarlink_core::WEBCAM_ADDON_VCAM.into());
+        caps.push(cap::ADDON_VCAM.into());
     }
     // Unlock with phone: only once the credential provider is in place.
     #[cfg(windows)]
     if crate::platform::unlock::is_registered() {
-        caps.push(nectarlink_core::unlock::PC.into());
-        caps.push(nectarlink_core::unlock::FROM_PHONE.into());
+        caps.push(cap::UNLOCK_PC.into());
+        caps.push(cap::UNLOCK_PC_FROM_PHONE.into());
         crate::platform::unlock::serve();
     }
     #[cfg(target_os = "linux")]
     if crate::platform::phone_unlock::available() {
-        caps.push(nectarlink_protocol::messages::linux_unlock::CAP_PC.into());
+        caps.push(cap::UNLOCK_LINUX_PC.into());
     }
     caps
+}
+
+/// The checks behind what a device's switches turn on, and the webcam offered
+/// between them. `compute_capabilities` asks this PC ([`SystemChecks`]); tests
+/// give their own answers.
+#[cfg(any(windows, target_os = "linux"))]
+trait SwitchChecks {
+    /// This PC's screen can be captured.
+    fn capture_available(&self) -> bool;
+    /// A Wayland session, where the portal picks the monitors to share.
+    #[cfg(target_os = "linux")]
+    fn wayland_session(&self) -> bool;
+    /// This PC has a webcam a phone may view.
+    fn camera_available(&self) -> bool;
+    /// Input from another device can be injected here.
+    fn input_available(&self) -> bool;
+    /// A virtual gamepad can be plugged in.
+    fn gamepad_supported(&self) -> bool;
+    /// The screen magnifier can be driven.
+    fn magnifier_available(&self) -> bool;
+    /// The phone's stylus can drive a pen tablet here.
+    fn pen_available(&self) -> bool;
+}
+
+/// The checks as this PC answers them.
+#[cfg(any(windows, target_os = "linux"))]
+struct SystemChecks;
+
+#[cfg(any(windows, target_os = "linux"))]
+impl SwitchChecks for SystemChecks {
+    fn capture_available(&self) -> bool {
+        crate::pc_mirror::is_capture_available()
+    }
+
+    #[cfg(target_os = "linux")]
+    fn wayland_session(&self) -> bool {
+        crate::pc_mirror::wayland_session()
+    }
+
+    fn camera_available(&self) -> bool {
+        crate::pc_mirror::is_camera_available()
+    }
+
+    #[cfg(windows)]
+    fn input_available(&self) -> bool {
+        true
+    }
+
+    #[cfg(target_os = "linux")]
+    fn input_available(&self) -> bool {
+        crate::platform::input::is_available()
+    }
+
+    fn gamepad_supported(&self) -> bool {
+        crate::gamepad::is_supported()
+    }
+
+    fn magnifier_available(&self) -> bool {
+        crate::magnifier::is_available()
+    }
+
+    fn pen_available(&self) -> bool {
+        crate::pen_player::is_available()
+    }
+}
+
+/// Appends what the `pc_mirror` and `remote_input` switches turn on (switched
+/// on for any paired device, or a sharing already on for `pc_mirror`), with
+/// the webcam in between. Each check is asked only when its answer is needed,
+/// in the order the list is built.
+#[cfg(any(windows, target_os = "linux"))]
+fn push_switch_capabilities(
+    caps: &mut Vec<String>,
+    pc_mirror_enabled: bool,
+    remote_input_enabled: bool,
+    checks: &impl SwitchChecks,
+) {
+    if pc_mirror_enabled && checks.capture_available() {
+        caps.push(cap::MIRROR_CAPTURE.into());
+        // A phone viewing this PC may have its sound too (Sound on phone).
+        caps.push(cap::MIRROR_CAPTURE_SOUND.into());
+        // A phone viewing this PC picks which screen (#442).
+        #[cfg(windows)]
+        {
+            caps.push(cap::MIRROR_DISPLAYS.into());
+            caps.push(cap::MIRROR_WINDOWS.into());
+        }
+        // On Wayland, the monitors picked in the portal for this sharing (#885).
+        #[cfg(target_os = "linux")]
+        if checks.wayland_session() {
+            caps.push(cap::MIRROR_DISPLAYS.into());
+        }
+    }
+    // A phone may view this PC's webcam. Offered whether or not a phone may
+    // yet: it asks, and this PC asks its user (`pc_camera`).
+    if checks.camera_available() {
+        caps.push(cap::MIRROR_CAMERA.into());
+    }
+    // Asked whether or not remote input is on.
+    let input_available = checks.input_available();
+    if remote_input_enabled && input_available {
+        caps.push(cap::MIRROR_INPUT.into());
+        caps.push(cap::INPUT_INJECT.into());
+        if checks.gamepad_supported() {
+            caps.push(cap::INPUT_GAMEPAD.into());
+        }
+        caps.push(cap::INPUT_GESTURES.into());
+        if checks.magnifier_available() {
+            caps.push(cap::INPUT_MAGNIFIER.into());
+        }
+        // The phone's stylus as a pen tablet, while it views this PC's screen.
+        if checks.pen_available() {
+            caps.push(cap::MIRROR_PEN.into());
+        }
+    }
 }
 
 /// Recomputes and broadcasts this PC's advertised capabilities when feature toggles
@@ -402,7 +496,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     crate::platform::video_probe::load_cached(&data_dir);
     let wake = crate::platform::wol::query_wake_status();
     let config = || {
-        let settings = crate::settings::Settings::load(&data_dir);
+        let settings = crate::settings::saved(&data_dir);
         // The core can start before the settings are applied: its name is read here.
         crate::settings::set_own_name(settings.own_name.clone());
         crate::settings::set_received_folder(settings.received_folder.clone());
@@ -413,7 +507,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         config.away_mode = settings.away_mode;
         #[cfg(target_os = "linux")]
         {
-            config.network_interface = Some(settings.network_interface);
+            config.network_interface = Some(settings.network_interface.clone());
         }
         // This PC's own players, for phones (crate::win::media_sessions).
         config.capabilities = compute_capabilities(None);
@@ -773,7 +867,7 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
         crate::platform::pointer_hooks::on_event(event);
         crate::platform::edge_drop::on_event(event);
     }
-    crate::bridge::app::on_home_event(event);
+    crate::bridge::home_discovery::on_home_event(event);
 }
 
 /// Where received files go unless the user chose a folder: `Downloads\Nectarlink`.
@@ -1150,6 +1244,26 @@ mod pc_active_tests {
             Some(false)
         );
     }
+
+    #[test]
+    fn macos_input_capabilities_mirror_pointer_always_and_inject_when_enabled() {
+        let mut caps_off = Vec::new();
+        append_macos_input_capabilities(&mut caps_off, false);
+        assert!(caps_off.contains(&nectarlink_core::MIRROR_POINTER.into()));
+        assert!(!caps_off.contains(&nectarlink_core::INPUT_INJECT.into()));
+        assert!(!caps_off.contains(&nectarlink_core::INPUT_GESTURES.into()));
+        assert!(!caps_off.contains(&nectarlink_core::DECK_ACTIONS.into()));
+
+        let mut caps_on = Vec::new();
+        append_macos_input_capabilities(&mut caps_on, true);
+        assert!(caps_on.contains(&nectarlink_core::MIRROR_POINTER.into()));
+        assert!(caps_on.contains(&nectarlink_core::INPUT_INJECT.into()));
+        assert!(!caps_on.contains(&nectarlink_core::MIRROR_INPUT.into()));
+        assert!(!caps_on.contains(&nectarlink_core::INPUT_GESTURES.into()));
+        assert!(!caps_on.contains(&nectarlink_core::INPUT_GAMEPAD.into()));
+        assert!(!caps_on.contains(&nectarlink_core::INPUT_MAGNIFIER.into()));
+        assert!(!caps_on.contains(&nectarlink_core::DECK_ACTIONS.into()));
+    }
 }
 
 #[cfg(all(test, target_os = "macos"))]
@@ -1225,5 +1339,409 @@ mod tests {
         assert!(caps.contains(&nectarlink_core::STORAGE_MOUNT.into()));
         assert!(caps.contains(&nectarlink_core::STORAGE_READ.into()));
         assert!(caps.contains(&nectarlink_core::STORAGE_WRITE.into()));
+        assert!(
+            caps.contains(&nectarlink_core::MIRROR_POINTER.into()),
+            "macOS must advertise mirror.pointer"
+        );
+        assert!(
+            !caps.contains(&nectarlink_core::INPUT_INJECT.into()),
+            "macOS must not advertise input.inject until remote_input is enabled for a device"
+        );
+        assert!(
+            !caps.contains(&nectarlink_core::INPUT_GESTURES.into()),
+            "macOS must not advertise input.gestures"
+        );
+    }
+}
+
+/// The capability IDs this PC advertises, pinned as the strings phones and
+/// other PCs see. Each OS's list is checked on that OS.
+#[cfg(test)]
+mod capability_tests {
+    use super::*;
+
+    /// Advertised first, in this order, on every OS.
+    const EVERY_OS: [&str; 18] = [
+        "pc.power",
+        "clip.write",
+        "photos.show",
+        "camera.continuity",
+        "call.show",
+        "call.silenced",
+        "contacts.show",
+        "sms.show",
+        "backup.show",
+        "toggles.show",
+        "mirror.view",
+        "mirror.app_profiles",
+        "mirror.listen",
+        "mirror.audio.opus",
+        "mirror.listen.ask",
+        "mirror.volume",
+        "mic.listen",
+        "recorder",
+    ];
+
+    /// What `compute_capabilities` advertises before any device's switches
+    /// are read (at start, with no node), built step by step from the same
+    /// probes: each ID, its place and what it is offered under.
+    fn expected_without_node() -> Vec<String> {
+        let mut caps: Vec<&str> = EVERY_OS.to_vec();
+        if crate::platform::shell::can_screen_off() {
+            caps.push("pc.power.screen-off");
+        }
+        #[cfg(any(windows, target_os = "macos"))]
+        caps.push("call.audio.app");
+        #[cfg(target_os = "macos")]
+        {
+            caps.extend(["pc.audio", "storage.mount", "storage.read", "storage.write", "beacon.uuid"]);
+            if crate::platform::vcam::is_available() {
+                caps.extend(["camera.virtual", "camera.screen"]);
+            }
+            // No device has remote input on yet, so no input.inject.
+            caps.push("mirror.pointer");
+        }
+        #[cfg(any(windows, target_os = "linux"))]
+        {
+            caps.extend([
+                "pc.wake",
+                "media.control",
+                "storage.mount",
+                "storage.read",
+                "storage.write",
+                "deck.actions",
+                "pc.audio",
+            ]);
+            if crate::platform::radios::available() {
+                caps.push("pc.radios");
+            }
+            caps.extend(["mirror.pointer", "pc.power.shutdown", "pc.power.restart"]);
+            if crate::platform::shell::can_hibernate() {
+                caps.push("pc.power.hibernate");
+            }
+            #[cfg(windows)]
+            {
+                caps.extend(["camera.virtual", "camera.screen"]);
+                // The startup HEVC probe's answer, once it has run.
+                if crate::webcam::supports_hevc() {
+                    caps.extend(["camera.virtual.hevc", "mirror.decode.hevc"]);
+                }
+                caps.push("media.stream");
+            }
+            #[cfg(target_os = "linux")]
+            {
+                if crate::platform::video_probe::hevc_decode() {
+                    caps.push("mirror.decode.hevc");
+                }
+                if crate::platform::vcam::dll_path().is_some() || crate::platform::vcam::is_registered() {
+                    caps.extend(["camera.virtual", "camera.screen"]);
+                }
+                if crate::platform::window_capture::is_available() && crate::pc_mirror::is_capture_available()
+                {
+                    caps.push("media.stream");
+                }
+            }
+            // No device's switches are read, so only a sharing already on
+            // offers the screen.
+            if crate::pc_mirror::is_active()
+                && !crate::pc_mirror::is_camera_active()
+                && crate::pc_mirror::is_capture_available()
+            {
+                caps.extend(["mirror.capture", "mirror.capture.sound"]);
+                #[cfg(windows)]
+                caps.extend(["mirror.displays", "mirror.windows"]);
+                #[cfg(target_os = "linux")]
+                if crate::pc_mirror::wayland_session() {
+                    caps.push("mirror.displays");
+                }
+            }
+            if crate::pc_mirror::is_camera_available() {
+                caps.push("mirror.camera");
+            }
+            // No device has remote input on yet, so no mirror.input and the rest.
+        }
+        if crate::platform::vcam::is_registered() {
+            caps.push("addon.vcam");
+        }
+        #[cfg(windows)]
+        if crate::platform::unlock::is_registered() {
+            caps.extend(["unlock.pc", "unlock.pc.from-phone"]);
+        }
+        #[cfg(target_os = "linux")]
+        if crate::platform::phone_unlock::available() {
+            caps.push("unlock.linux.pc");
+        }
+        caps.into_iter().map(str::to_owned).collect()
+    }
+
+    #[test]
+    fn the_capabilities_advertised_at_start_are_pinned() {
+        // With unlock with phone set up, working out the list also starts
+        // its pipe, which a test leaves to the app.
+        #[cfg(windows)]
+        if crate::platform::unlock::is_registered() {
+            eprintln!("skipped: unlock with phone is set up on this PC");
+            return;
+        }
+        let caps = compute_capabilities(None);
+        assert_eq!(caps[..EVERY_OS.len()], EVERY_OS);
+        assert_eq!(caps, expected_without_node());
+        let unique: std::collections::BTreeSet<&String> = caps.iter().collect();
+        assert_eq!(unique.len(), caps.len(), "an ID is offered twice: {caps:?}");
+
+        // Windows probes for an HEVC decoder once the core is up; when it
+        // finds one, the camera and the mirror offer HEVC from then on.
+        #[cfg(windows)]
+        {
+            let hevc = crate::webcam::probe_hevc();
+            let caps = compute_capabilities(None);
+            assert_eq!(caps.iter().any(|c| c == "camera.virtual.hevc"), hevc);
+            assert_eq!(caps.iter().any(|c| c == "mirror.decode.hevc"), hevc);
+            assert_eq!(caps, expected_without_node());
+        }
+    }
+
+    #[test]
+    fn the_macos_input_capabilities_are_pinned() {
+        let mut off = Vec::new();
+        append_macos_input_capabilities(&mut off, false);
+        assert_eq!(off, ["mirror.pointer"]);
+        let mut on = Vec::new();
+        append_macos_input_capabilities(&mut on, true);
+        assert_eq!(on, ["mirror.pointer", "input.inject"]);
+    }
+
+    /// Offered only once a device's switch allows it, which takes a running
+    /// node: the switch and the IDs, as phones see them.
+    #[test]
+    fn the_capabilities_a_device_switch_turns_on_keep_their_ids() {
+        let ids = [
+            (nectarlink_core::PC_MIRROR_TOGGLE, "pc_mirror"),
+            (nectarlink_core::MIRROR_CAPTURE, "mirror.capture"),
+            (nectarlink_core::MIRROR_CAPTURE_SOUND, "mirror.capture.sound"),
+            (nectarlink_core::MIRROR_DISPLAYS, "mirror.displays"),
+            (nectarlink_core::MIRROR_WINDOWS, "mirror.windows"),
+            (nectarlink_core::MIRROR_INPUT, "mirror.input"),
+            (nectarlink_core::INPUT_INJECT, "input.inject"),
+            (nectarlink_core::INPUT_GAMEPAD, "input.gamepad"),
+            (nectarlink_core::INPUT_GESTURES, "input.gestures"),
+            (nectarlink_core::INPUT_MAGNIFIER, "input.magnifier"),
+            (nectarlink_core::MIRROR_PEN, "mirror.pen"),
+        ];
+        for (id, pinned) in ids {
+            assert_eq!(id, pinned);
+        }
+    }
+
+    /// A check `push_switch_capabilities` asked, in the order it asked.
+    #[cfg(any(windows, target_os = "linux"))]
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum Asked {
+        Capture,
+        #[cfg(target_os = "linux")]
+        Wayland,
+        Camera,
+        Input,
+        Gamepad,
+        Magnifier,
+        Pen,
+    }
+
+    /// Answers given in place of this PC's probes, noting what was asked.
+    #[cfg(any(windows, target_os = "linux"))]
+    #[derive(Default)]
+    struct Answers {
+        capture: bool,
+        #[cfg(target_os = "linux")]
+        wayland: bool,
+        camera: bool,
+        input: bool,
+        gamepad: bool,
+        magnifier: bool,
+        pen: bool,
+        asked: std::cell::RefCell<Vec<Asked>>,
+    }
+
+    #[cfg(any(windows, target_os = "linux"))]
+    impl Answers {
+        fn all(answer: bool) -> Self {
+            Self {
+                capture: answer,
+                #[cfg(target_os = "linux")]
+                wayland: answer,
+                camera: answer,
+                input: answer,
+                gamepad: answer,
+                magnifier: answer,
+                pen: answer,
+                asked: Default::default(),
+            }
+        }
+
+        fn ask(&self, check: Asked, answer: bool) -> bool {
+            self.asked.borrow_mut().push(check);
+            answer
+        }
+
+        fn asked(&self) -> Vec<Asked> {
+            self.asked.borrow().clone()
+        }
+    }
+
+    #[cfg(any(windows, target_os = "linux"))]
+    impl SwitchChecks for Answers {
+        fn capture_available(&self) -> bool {
+            self.ask(Asked::Capture, self.capture)
+        }
+
+        #[cfg(target_os = "linux")]
+        fn wayland_session(&self) -> bool {
+            self.ask(Asked::Wayland, self.wayland)
+        }
+
+        fn camera_available(&self) -> bool {
+            self.ask(Asked::Camera, self.camera)
+        }
+
+        fn input_available(&self) -> bool {
+            self.ask(Asked::Input, self.input)
+        }
+
+        fn gamepad_supported(&self) -> bool {
+            self.ask(Asked::Gamepad, self.gamepad)
+        }
+
+        fn magnifier_available(&self) -> bool {
+            self.ask(Asked::Magnifier, self.magnifier)
+        }
+
+        fn pen_available(&self) -> bool {
+            self.ask(Asked::Pen, self.pen)
+        }
+    }
+
+    #[cfg(any(windows, target_os = "linux"))]
+    fn switched(pc_mirror: bool, remote_input: bool, answers: &Answers) -> Vec<String> {
+        let mut caps = Vec::new();
+        push_switch_capabilities(&mut caps, pc_mirror, remote_input, answers);
+        caps
+    }
+
+    /// With both switches off, only the webcam may be offered, and only the
+    /// webcam and input checks are asked.
+    #[cfg(any(windows, target_os = "linux"))]
+    #[test]
+    fn with_no_switch_on_only_the_webcam_is_offered() {
+        let answers = Answers::all(true);
+        assert_eq!(switched(false, false, &answers), ["mirror.camera"]);
+        assert_eq!(answers.asked(), [Asked::Camera, Asked::Input]);
+
+        let answers = Answers::all(false);
+        assert!(switched(false, false, &answers).is_empty());
+        assert_eq!(answers.asked(), [Asked::Camera, Asked::Input]);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn the_pc_mirror_switch_offers_the_screen_where_it_can_be_captured() {
+        let answers = Answers { capture: true, ..Answers::default() };
+        assert_eq!(
+            switched(true, false, &answers),
+            ["mirror.capture", "mirror.capture.sound", "mirror.displays", "mirror.windows"]
+        );
+        assert_eq!(answers.asked(), [Asked::Capture, Asked::Camera, Asked::Input]);
+
+        let answers = Answers { capture: false, ..Answers::default() };
+        assert!(switched(true, false, &answers).is_empty());
+        assert_eq!(answers.asked(), [Asked::Capture, Asked::Camera, Asked::Input]);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_pc_mirror_switch_offers_the_screen_where_it_can_be_captured() {
+        // On Wayland the portal picks the monitors, so the phone may pick too.
+        let answers = Answers { capture: true, wayland: true, ..Answers::default() };
+        assert_eq!(
+            switched(true, false, &answers),
+            ["mirror.capture", "mirror.capture.sound", "mirror.displays"]
+        );
+        assert_eq!(answers.asked(), [Asked::Capture, Asked::Wayland, Asked::Camera, Asked::Input]);
+
+        let answers = Answers { capture: true, wayland: false, ..Answers::default() };
+        assert_eq!(switched(true, false, &answers), ["mirror.capture", "mirror.capture.sound"]);
+
+        // Nothing to capture: the Wayland session isn't asked.
+        let answers = Answers { capture: false, wayland: true, ..Answers::default() };
+        assert!(switched(true, false, &answers).is_empty());
+        assert_eq!(answers.asked(), [Asked::Capture, Asked::Camera, Asked::Input]);
+    }
+
+    #[cfg(any(windows, target_os = "linux"))]
+    #[test]
+    fn the_remote_input_switch_offers_input_where_it_can_be_injected() {
+        let answers =
+            Answers { input: true, gamepad: true, magnifier: true, pen: true, ..Answers::default() };
+        assert_eq!(
+            switched(false, true, &answers),
+            [
+                "mirror.input",
+                "input.inject",
+                "input.gamepad",
+                "input.gestures",
+                "input.magnifier",
+                "mirror.pen"
+            ]
+        );
+        assert_eq!(
+            answers.asked(),
+            [Asked::Camera, Asked::Input, Asked::Gamepad, Asked::Magnifier, Asked::Pen]
+        );
+
+        // Gestures come with input; the gamepad, magnifier and pen only where they work.
+        let answers = Answers { input: true, ..Answers::default() };
+        assert_eq!(switched(false, true, &answers), ["mirror.input", "input.inject", "input.gestures"]);
+
+        // No way to inject input: nothing, and the extras aren't asked.
+        let answers =
+            Answers { input: false, gamepad: true, magnifier: true, pen: true, ..Answers::default() };
+        assert!(switched(false, true, &answers).is_empty());
+        assert_eq!(answers.asked(), [Asked::Camera, Asked::Input]);
+    }
+
+    /// Everything on: the screen, then the webcam, then input, in that order.
+    #[cfg(any(windows, target_os = "linux"))]
+    #[test]
+    fn everything_switched_on_keeps_its_order() {
+        let answers = Answers::all(true);
+        let mut expected = vec!["mirror.capture", "mirror.capture.sound", "mirror.displays"];
+        #[cfg(windows)]
+        expected.push("mirror.windows");
+        expected.extend([
+            "mirror.camera",
+            "mirror.input",
+            "input.inject",
+            "input.gamepad",
+            "input.gestures",
+            "input.magnifier",
+            "mirror.pen",
+        ]);
+        assert_eq!(switched(true, true, &answers), expected);
+        let mut asked = vec![Asked::Capture];
+        #[cfg(target_os = "linux")]
+        asked.push(Asked::Wayland);
+        asked.extend([Asked::Camera, Asked::Input, Asked::Gamepad, Asked::Magnifier, Asked::Pen]);
+        assert_eq!(answers.asked(), asked);
+    }
+
+    /// This PC's own answers, with both switches off and no sharing on, give
+    /// what `compute_capabilities` offers at start between the probes before
+    /// and the add-on after: at most the webcam.
+    #[cfg(any(windows, target_os = "linux"))]
+    #[test]
+    fn this_pcs_answers_with_no_switch_on_offer_at_most_the_webcam() {
+        let mut caps = Vec::new();
+        push_switch_capabilities(&mut caps, false, false, &SystemChecks);
+        let webcam = crate::pc_mirror::is_camera_available();
+        assert_eq!(caps, if webcam { vec!["mirror.camera".to_owned()] } else { Vec::new() });
     }
 }

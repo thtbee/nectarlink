@@ -106,7 +106,6 @@ pub fn accept(id: &str) {
 pub fn cancel(id: &str) {
     if let Some(node) = core_host::node() {
         node.cancel_transfer(id);
-        let _ = node.cancel_queue_item(id);
     }
 }
 
@@ -614,5 +613,108 @@ mod tests {
         for light in [QueueKind::Clipboard, QueueKind::Link, QueueKind::TaskNotify] {
             assert!(!waits_on_bluetooth(light, &bt), "{light:?} goes over Bluetooth");
         }
+    }
+
+    /// One queued item as send_queue_snapshot writes it, without the hub:
+    /// the item's own device name, no live transfer row, not held for
+    /// Bluetooth.
+    fn old_queue_item_json(item: &nectarlink_core::QueueItem) -> serde_json::Value {
+        let (title, subtitle) = queue_labels(item);
+        let progress = if item.bytes_total == 0 {
+            0.0
+        } else {
+            (item.bytes_done as f64 / item.bytes_total as f64).clamp(0.0, 1.0)
+        };
+        serde_json::json!({
+            "id": item.id,
+            "deviceId": item.peer.to_string(),
+            "deviceName": item.peer_name,
+            "kind": item.kind.as_str(),
+            "icon": "file",
+            "title": title,
+            "subtitle": subtitle,
+            "status": "waiting",
+            "reason": queue_reason(""),
+            "totalBytes": item.bytes_total,
+            "doneBytes": item.bytes_done,
+            "progress": progress,
+            "filesTotal": item.files_total,
+            "filesDone": item.files_done,
+            "createdAt": item.created_at,
+            "expiresAt": item.expires_at,
+            "attempts": item.attempts,
+            "live": false,
+            "overBluetooth": false,
+        })
+    }
+
+    /// H5 measurement for TransferList.sendQueue: what TransferList's refresh
+    /// spends on it. The refresh runs on every transfers, devices, LocalSend
+    /// and queue change (a transfer's progress about five times a second)
+    /// and send_queue_snapshot builds the whole queue's JSON every time; the
+    /// setter's QString compare drops it when nothing changed. The tape is
+    /// progress ticks of another transfer, and every 20th a queued item's
+    /// progress moving.
+    ///
+    /// cargo test -p nectarlink-desktop --release send_queue_update_cost -- --ignored --nocapture
+    ///
+    /// NECTARLINK_BENCH_UPDATES (default 500) and NECTARLINK_BENCH_QUEUED (5).
+    #[test]
+    #[ignore = "a measurement: run it with --ignored --nocapture"]
+    fn send_queue_update_cost() {
+        use crate::bridge::bench::{env_or, spread, timed};
+        use cxx_qt_lib::QString;
+        use nectarlink_core::{QueueItem, QueueKind, QueueStatus};
+
+        let updates = env_or("NECTARLINK_BENCH_UPDATES", 500).max(20);
+        let queued = env_or("NECTARLINK_BENCH_QUEUED", 5).max(1);
+        let mut items: Vec<QueueItem> = (0..queued)
+            .map(|i| QueueItem {
+                id: format!("queued-{i}"),
+                seq: i as i64,
+                peer: DeviceId([7; 32]),
+                peer_name: "Pixel 9".into(),
+                kind: QueueKind::Files,
+                status: QueueStatus::Waiting,
+                created_at: 1_765_000_000,
+                expires_at: 1_765_086_400,
+                attempts: 0,
+                title: format!("holiday photo {i}.jpg"),
+                detail: String::new(),
+                bytes_total: 4_000_000,
+                bytes_done: 0,
+                files_total: 1,
+                files_done: 0,
+                files: Vec::new(),
+            })
+            .collect();
+
+        let (mut refresh_ns, mut sent, mut bytes) = (Vec::with_capacity(updates), 0usize, 0usize);
+        let mut last = QString::default();
+        for update in 0..updates {
+            if update % 20 == 19 {
+                let at = update / 20 % queued;
+                items[at].bytes_done = (items[at].bytes_done + 400_000).min(items[at].bytes_total);
+            }
+            let ((json, changed), ns) = timed(|| {
+                let json =
+                    serde_json::Value::Array(items.iter().map(old_queue_item_json).collect()).to_string();
+                let q = QString::from(&json);
+                let changed = q != last;
+                last = q;
+                (json, changed)
+            });
+            refresh_ns.push(ns);
+            if changed {
+                sent += 1;
+                bytes += json.len();
+            }
+        }
+        println!("[PERF] send queue: {updates} refreshes, {queued} queued items");
+        println!(
+            "[PERF] old  sendQueue: {}; {sent} of {updates} refreshes changed it, {} bytes per change",
+            spread(&mut refresh_ns),
+            bytes / sent.max(1)
+        );
     }
 }

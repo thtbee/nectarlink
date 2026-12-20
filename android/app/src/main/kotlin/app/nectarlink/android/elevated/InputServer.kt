@@ -72,6 +72,21 @@ object InputServer {
     internal const val STAY = "stay"
     /** The line on the app's connection that ends the helper, also one that [STAY]s. */
     internal const val QUIT = "QUIT"
+    /** Control line `WD 1` / `WD 0`: arms or disarms the app watchdog ([AppWatchdog], #1165). */
+    internal const val WATCHDOG = "WD"
+    /** Command on a dedicated loopback connection to fetch a pending clipboard image (#1499). */
+    internal const val CLIP_IMAGE_CMD = "CLIPIMG"
+    /** Control-line prefix when a copied image is ready to fetch (#1499). */
+    internal const val CLIP_IMAGE_PREFIX = "CLIPIMG\t"
+    /** Control-line prefix when a copied image exceeds [MAX_AUTO_CLIP_IMAGE_BYTES] (#1499). */
+    internal const val CLIP_IMAGE_LARGE_PREFIX = "CLIPIMG_LARGE\t"
+    /** Maximum raw image size read automatically from the clipboard (20 MiB, #1499). */
+    internal const val MAX_AUTO_CLIP_IMAGE_BYTES = app.nectarlink.android.clipboard.AutoClipboardImage.MAX_BYTES
+    private const val CONTENT_READ_TIMEOUT_MS = 15_000L
+    private const val CONTENT_GETTYPE_TIMEOUT_MS = 3_000L
+    private const val MAX_IMAGE_CLIP_PROBES = 4
+    private const val CONTENT_STDERR_MAX_CHARS = 2 * 1024
+    private const val PENDING_CLIP_IMAGE_TTL_MS = 30_000L
     /**
      * Picking the phone up lights its screen while it's dark for the PC
      * (#1424): never in the [play] build, where the phone's input devices
@@ -85,6 +100,9 @@ object InputServer {
     internal const val PICKUP = "PICKUP"
     /** Told to the app: the screen, dark for the PC, was picked up (lit) or went to sleep (lights when it wakes). */
     internal const val LIT = "LIT"
+    /** Starts an info diagnostic line from the helper to the app's log (#1509). */
+    internal const val DIAG = "IL\t"
+    private const val MAX_DIAG_CHARS = 400
     private const val MAX_CLIENTS = 16
     /** How often a helper that [STAY]s checks its APK is still installed. */
     private const val APK_CHECK_MS = 30_000L
@@ -92,6 +110,8 @@ object InputServer {
     private const val MANAGE_TIMEOUT_MS = 15_000L
     /** What the helper reads of a `MANAGE` command's output, at most. */
     private const val MANAGE_OUTPUT_CHARS = 8 * 1024
+    /** What the helper reads of `dumpsys package` output when checking for force-stop. */
+    private const val WATCHDOG_DUMP_CHARS = 256 * 1024
     /** The answers to a `MANAGE` line: done and checked; refused (no command for it); tried and didn't work. */
     internal const val MANAGE_DONE = "OK"
     internal const val MANAGE_REFUSED = "NO"
@@ -117,6 +137,11 @@ object InputServer {
      */
     @Volatile private var staysForApp = false
     @Volatile private var controlOut: java.io.Writer? = null
+    private val watchdogLock = Any()
+    private var watchdogArmed = false
+    private val watchdogTracker = AppWatchdog.Tracker()
+    private var watchdogThread: Thread? = null
+    private var watchdogGeneration = 0L
     @Volatile private var displayTurnedOff = false
     /** How the phone's screen went dark, while it is ([ScreenDark]); it comes back on the same way. */
     @Volatile private var darkWay: ScreenDark.Way? = null
@@ -318,7 +343,7 @@ object InputServer {
     }
 
     /** Runs [command] (arguments, no shell) and gives its exit code and output, or null if it didn't end in time. */
-    private fun runForResult(command: List<String>): Pair<Int, String>? = runCatching {
+    private fun runForResult(command: List<String>, maxChars: Int = MANAGE_OUTPUT_CHARS): Pair<Int, String>? = runCatching {
         val proc = ProcessBuilder(command).redirectErrorStream(true).start()
         var output = ""
         val reader = thread(isDaemon = true, name = "manage-output") {
@@ -330,7 +355,7 @@ object InputServer {
                     while (true) {
                         val n = r.read(buf)
                         if (n < 0) break
-                        if (text.length < MANAGE_OUTPUT_CHARS) text.append(buf, 0, minOf(n, MANAGE_OUTPUT_CHARS - text.length))
+                        if (text.length < maxChars) text.append(buf, 0, minOf(n, maxChars - text.length))
                     }
                     text.toString()
                 }
@@ -444,6 +469,109 @@ object InputServer {
             .orEmpty()
         val safeTs = timestampMs.coerceAtLeast(0L)
         return "CR\t$seq\tclip\t$b64Text\t$b64Html\t${if (sensitive) "1" else "0"}\t${if (own) "1" else "0"}\t$safeTs"
+    }
+
+    /** Formats a control line announcing a copied image ready to fetch via `CLIPIMG <seq>` (#1499). */
+    internal fun formatClipboardImageNotice(
+        imgSeq: Long,
+        mime: String,
+        size: Long,
+        uri: String,
+        timestampMs: Long,
+    ): String {
+        val cleanMime = mime.trim().lowercase().replace('\t', ' ').replace('\n', ' ').replace('\r', ' ')
+        val b64Uri = java.util.Base64.getEncoder().encodeToString(uri.toByteArray(Charsets.UTF_8))
+        return "$CLIP_IMAGE_PREFIX$imgSeq\t$cleanMime\t$size\t$b64Uri\t${timestampMs.coerceAtLeast(0L)}"
+    }
+
+    /** Formats a control line announcing a copied image skipped for exceeding [MAX_AUTO_CLIP_IMAGE_BYTES] (#1499). */
+    internal fun formatClipboardImageTooLarge(uri: String, timestampMs: Long): String {
+        val b64Uri = java.util.Base64.getEncoder().encodeToString(uri.toByteArray(Charsets.UTF_8))
+        return "$CLIP_IMAGE_LARGE_PREFIX$b64Uri\t${timestampMs.coerceAtLeast(0L)}"
+    }
+
+    /**
+     * Whether a clipboard URI may be passed to `content read` / `content gettype` as the shell.
+     * Rejects non-content schemes, blocked system providers, NectarLink's own FileProvider,
+     * leading dashes, and control characters.
+     */
+    internal fun isSafeShellContentUri(
+        uriString: String?,
+        scheme: String?,
+        authority: String?,
+        appPackage: String = PKG,
+    ): Boolean {
+        if (uriString.isNullOrBlank()) return false
+        if (uriString.startsWith("-")) return false
+        if (uriString.any { it.code < 0x20 || it.code == 0x7F }) return false
+        if (!app.nectarlink.android.files.OutgoingFiles.isAllowedShareUri(scheme, authority, appPackage)) return false
+        val cleanAuth = app.nectarlink.android.files.OutgoingFiles.stripAuthorityUserInfo(authority) ?: return false
+        if (cleanAuth == "${appPackage.lowercase()}.files") return false
+        return true
+    }
+
+    /** Parses the MIME type printed by `content gettype --uri <uri>` (`Result: image/png`). */
+    internal fun parseContentGetType(output: String): String? {
+        val match = Regex("""(?m)^\s*Result:\s*(\S+)""").find(output) ?: return null
+        val mime = match.groupValues[1].trim()
+        if (mime.isEmpty() || mime.equals("null", ignoreCase = true)) return null
+        return mime.lowercase()
+    }
+
+    /**
+     * Decides whether a clipboard URI item is an image clip and returns its image MIME type
+     * (or null when it isn't an image). Avoids calling [queryMime] when [descMimeTypes] already
+     * proves a specific image or non-image type.
+     */
+    internal fun resolveImageClipMime(
+        descMimeTypes: List<String>,
+        queryMime: () -> String?,
+    ): String? {
+        val normalized = descMimeTypes.map { it.trim().lowercase() }.filter { it.isNotEmpty() }
+        val descImage = normalized.firstOrNull { it.startsWith("image/") }
+        if (descImage != null) {
+            if (descImage != "image/*") return descImage
+            val probed = queryMime()?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+            return when {
+                probed == null -> "image/*"
+                probed.startsWith("image/") -> probed
+                else -> null
+            }
+        }
+        val canProbe = normalized.isEmpty() || normalized.all {
+            it == "*/*" || it == "application/octet-stream" || it == "text/uri-list"
+        }
+        if (!canProbe) return null
+        val probed = queryMime()?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
+        return probed.takeIf { it.startsWith("image/") }
+    }
+
+    /** Bounded stream read result for `content read`. */
+    internal sealed interface ReadBytesResult {
+        class Ok(val bytes: ByteArray) : ReadBytesResult
+        data object TooLarge : ReadBytesResult
+        data object Empty : ReadBytesResult
+    }
+
+    /**
+     * Reads [input] up to [maxBytes], returning [ReadBytesResult.TooLarge] as soon as one byte
+     * past [maxBytes] arrives (so callers can stop reading immediately without buffering huge files).
+     */
+    internal fun readStreamCapped(input: java.io.InputStream, maxBytes: Long): ReadBytesResult {
+        if (maxBytes <= 0L) return ReadBytesResult.TooLarge
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(64 * 1024)
+        var total = 0L
+        while (true) {
+            val remainingPlusOne = (maxBytes - total + 1L).coerceAtMost(buf.size.toLong()).toInt()
+            val n = input.read(buf, 0, remainingPlusOne)
+            if (n < 0) break
+            if (n == 0) continue
+            total += n
+            if (total > maxBytes) return ReadBytesResult.TooLarge
+            out.write(buf, 0, n)
+        }
+        return if (out.size() == 0) ReadBytesResult.Empty else ReadBytesResult.Ok(out.toByteArray())
     }
 
     /**
@@ -687,7 +815,10 @@ object InputServer {
         val proxy = clipListenerProxy ?: return@synchronized
         val method = if (on) add else remove ?: return@synchronized
         runCatching { method.invoke(clipboard, *buildClipboardArgs(method.parameterTypes, proxy, null)) }
-            .onSuccess { clipWatching = on }
+            .onSuccess {
+                clipWatching = on
+                if (!on) clearPendingClipImage()
+            }
             .onFailure { System.err.println("can't ${if (on) "start" else "stop"} watching the clipboard: $it") }
     }
 
@@ -852,9 +983,16 @@ object InputServer {
             runCatching {
                 val clip = get.invoke(clipboard, *buildClipboardArgs(get.parameterTypes, null, null, deviceId))
                     as? android.content.ClipData ?: return@runCatching
-                val copy = phoneCopyOf(clip) ?: return@runCatching
-                val (service, set) = clipService ?: return@runCatching
-                set.invoke(service, *buildClipboardArgs(set.parameterTypes, null, copy))
+                val copy = phoneCopyOf(clip)
+                if (copy != null) {
+                    val (service, set) = clipService ?: return@runCatching
+                    set.invoke(service, *buildClipboardArgs(set.parameterTypes, null, copy))
+                } else if (clipWatching && !isOwnClip(clip.description)) {
+                    // App window copied an image URI: the shell can't re-post another app's
+                    // content URI on the phone clipboard, so send it straight to the app (#1499).
+                    val out = controlOut ?: return@runCatching
+                    handlePrimaryImageClip(clip, out)
+                }
             }.onFailure { System.err.println("can't pass on an app window's copy: $it") }
         }
     }
@@ -918,6 +1056,172 @@ object InputServer {
     @Volatile private var lastSentClipKey: String? = null
     private val clipExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
         Thread(r, "nectarlink-clip-watcher").apply { isDaemon = true }
+    }
+
+    private class PendingClipImage(val seq: Long, val bytes: ByteArray, val createdAtMs: Long)
+    private val pendingClipImageLock = Any()
+    private var pendingClipImage: PendingClipImage? = null
+    private val clipImageSeq = java.util.concurrent.atomic.AtomicLong(0L)
+
+    private fun storePendingClipImage(bytes: ByteArray): Long = synchronized(pendingClipImageLock) {
+        val seq = clipImageSeq.incrementAndGet()
+        pendingClipImage = PendingClipImage(seq, bytes, SystemClock.uptimeMillis())
+        seq
+    }
+
+    private fun clearPendingClipImage() = synchronized(pendingClipImageLock) {
+        pendingClipImage = null
+    }
+
+    /** Sends the pending copied image for [reqSeq] as a 4-byte big-endian length + raw bytes (#1499). */
+    private fun servePendingClipImage(out: java.io.OutputStream, reqSeq: Long?) {
+        val bytes = synchronized(pendingClipImageLock) {
+            val current = pendingClipImage
+            if (current == null || reqSeq == null || current.seq != reqSeq) {
+                null
+            } else {
+                pendingClipImage = null
+                val age = SystemClock.uptimeMillis() - current.createdAtMs
+                if (age in 0..PENDING_CLIP_IMAGE_TTL_MS) current.bytes else null
+            }
+        }
+        val dataOut = java.io.DataOutputStream(out)
+        if (bytes == null) {
+            dataOut.writeInt(0)
+            dataOut.flush()
+            return
+        }
+        dataOut.writeInt(bytes.size)
+        dataOut.write(bytes)
+        dataOut.flush()
+    }
+
+    /** Queries the content provider's MIME type via `content gettype --uri <uri>` as shell. */
+    private fun queryContentType(uriString: String): String? = runCatching {
+        val proc = ProcessBuilder("content", "gettype", "--uri", uriString)
+            .redirectErrorStream(true)
+            .start()
+        var output = ""
+        val reader = thread(isDaemon = true, name = "clip-gettype") {
+            output = runCatching {
+                proc.inputStream.bufferedReader().use { r ->
+                    val buf = CharArray(512)
+                    val sb = StringBuilder()
+                    while (true) {
+                        val n = r.read(buf)
+                        if (n < 0) break
+                        if (sb.length < CONTENT_STDERR_MAX_CHARS) {
+                            sb.append(buf, 0, minOf(n, CONTENT_STDERR_MAX_CHARS - sb.length))
+                        }
+                    }
+                    sb.toString()
+                }
+            }.getOrDefault("")
+        }
+        if (!proc.waitFor(CONTENT_GETTYPE_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+            proc.destroyForcibly()
+            return@runCatching null
+        }
+        reader.join(500)
+        if (proc.exitValue() != 0) null else parseContentGetType(output)
+    }.getOrNull()
+
+    /**
+     * Reads [uriString] as the shell user via `content read --uri <uri>`, leveraging the
+     * UID 2000 URI read grant that Android's ClipboardService gave on `getPrimaryClip` (#1499).
+     */
+    private fun readContentUriBytes(uriString: String, maxBytes: Long): ReadBytesResult? = runCatching {
+        val proc = ProcessBuilder("content", "read", "--uri", uriString).start()
+        var readResult: ReadBytesResult? = null
+        val stdoutThread = thread(isDaemon = true, name = "clip-img-read") {
+            readResult = runCatching {
+                proc.inputStream.use { readStreamCapped(it, maxBytes) }
+            }.getOrNull()
+            if (readResult === ReadBytesResult.TooLarge) {
+                proc.destroyForcibly()
+            }
+        }
+        val stderrThread = thread(isDaemon = true, name = "clip-img-err") {
+            runCatching {
+                proc.errorStream.use { err ->
+                    val sink = ByteArray(1024)
+                    while (err.read(sink) >= 0) {
+                        // Drain stderr so the child process never blocks on a full pipe.
+                    }
+                }
+            }
+        }
+        val finished = proc.waitFor(CONTENT_READ_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
+        if (!finished) {
+            proc.destroyForcibly()
+            stdoutThread.join(500)
+            stderrThread.join(500)
+            if (readResult === ReadBytesResult.TooLarge) return@runCatching ReadBytesResult.TooLarge
+            System.err.println("copied image read timed out")
+            return@runCatching null
+        }
+        stdoutThread.join(1_000)
+        stderrThread.join(500)
+        val result = readResult
+        if (result === ReadBytesResult.TooLarge) return@runCatching ReadBytesResult.TooLarge
+        val exit = proc.exitValue()
+        if (exit != 0 || result !is ReadBytesResult.Ok) {
+            System.err.println("can't read copied image via content read (exit=$exit)")
+            return@runCatching null
+        }
+        result
+    }.getOrNull()
+
+    private fun handlePrimaryImageClip(clip: android.content.ClipData, out: java.io.Writer) {
+        val desc = clip.description
+        if (desc?.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) return
+        val descMimes = if (desc != null) {
+            (0 until desc.mimeTypeCount).mapNotNull { desc.getMimeType(it) }
+        } else {
+            emptyList()
+        }
+        val timestampMs = runCatching { desc?.timestamp ?: 0L }.getOrDefault(0L).coerceAtLeast(0L)
+        var probes = 0
+        for (i in 0 until clip.itemCount) {
+            val uri = clip.getItemAt(i).uri ?: continue
+            val uriString = uri.toString()
+            if (!isSafeShellContentUri(uriString, uri.scheme, uri.authority, PKG)) continue
+            // Past the probe cap, stop: a null probe reads as "image/*" when
+            // the clip says image/*, which would take a non-image for one.
+            var capped = false
+            val mime = resolveImageClipMime(descMimes) {
+                if (probes >= MAX_IMAGE_CLIP_PROBES) {
+                    capped = true
+                    return@resolveImageClipMime null
+                }
+                probes += 1
+                queryContentType(uriString)
+            }
+            if (capped) break
+            if (mime == null) continue
+            val dedupKey = "img\u0000$uriString\u0000$timestampMs"
+            if (dedupKey == lastSentClipKey) return
+            when (val read = readContentUriBytes(uriString, MAX_AUTO_CLIP_IMAGE_BYTES)) {
+                ReadBytesResult.TooLarge -> {
+                    lastSentClipKey = dedupKey
+                    synchronized(out) {
+                        out.write(formatClipboardImageTooLarge(uriString, timestampMs) + "\n")
+                        out.flush()
+                    }
+                }
+                is ReadBytesResult.Ok -> {
+                    lastSentClipKey = dedupKey
+                    val seq = storePendingClipImage(read.bytes)
+                    val notice = formatClipboardImageNotice(seq, mime, read.bytes.size.toLong(), uriString, timestampMs)
+                    synchronized(out) {
+                        out.write(notice + "\n")
+                        out.flush()
+                    }
+                }
+                ReadBytesResult.Empty, null -> Unit
+            }
+            return
+        }
     }
 
     private class PrimaryClipSnapshot(
@@ -995,7 +1299,11 @@ object InputServer {
                     lastSentClipKey = null
                     return@runCatching
                 }
-                val snap = extractPrimaryClip(clip) ?: return@runCatching
+                val snap = extractPrimaryClip(clip)
+                if (snap == null) {
+                    handlePrimaryImageClip(clip, out)
+                    return@runCatching
+                }
                 val normalized = snap.text.replace("\r\n", "\n").replace('\r', '\n')
                 val dedupKey = "$normalized\u0000${snap.html.orEmpty()}"
                 if (dedupKey == lastSentClipKey) return@runCatching
@@ -1028,14 +1336,18 @@ object InputServer {
         runCatching { PointerFlow.stop() }
         runCatching { UhidBridge.closeAll() }
         watchClipboard(false)
+        clearPendingClipImage()
     }
+
+    private fun ownApkFile(): File? =
+        System.getenv("CLASSPATH")?.takeIf { it.isNotEmpty() }?.let(::File)
 
     /**
      * A helper that [STAY]s ends once the APK it runs from is gone: NectarLink
      * was uninstalled or updated, and nothing will connect to it again.
      */
     private fun stopWithOwnApk() {
-        val apk = System.getenv("CLASSPATH")?.takeIf { it.isNotEmpty() }?.let(::File) ?: return
+        val apk = ownApkFile() ?: return
         thread(isDaemon = true, name = "own-apk") {
             while (true) {
                 Thread.sleep(APK_CHECK_MS)
@@ -1048,7 +1360,124 @@ object InputServer {
         }
     }
 
+    private fun setWatchdogArmed(on: Boolean) {
+        synchronized(watchdogLock) {
+            watchdogArmed = on
+            if (!on) {
+                watchdogGeneration++
+                watchdogThread?.interrupt()
+                watchdogThread = null
+                watchdogTracker.reset()
+            }
+        }
+    }
+
+    private fun onAppConnectedForWatchdog() {
+        synchronized(watchdogLock) {
+            watchdogGeneration++
+            watchdogThread?.interrupt()
+            watchdogThread = null
+            watchdogTracker.onAppConnected(SystemClock.uptimeMillis())
+        }
+    }
+
+    private fun cancelWatchdog() {
+        synchronized(watchdogLock) {
+            watchdogGeneration++
+            watchdogThread?.interrupt()
+            watchdogThread = null
+            watchdogTracker.reset()
+        }
+    }
+
+    private fun onAppDisconnectedForWatchdog() {
+        val (gen, firstDelay) = synchronized(watchdogLock) {
+            val delay = watchdogTracker.onAppDisconnected(
+                nowMs = SystemClock.uptimeMillis(),
+                armed = watchdogArmed,
+                quit = false,
+            ) ?: return
+            watchdogGeneration++
+            watchdogThread?.interrupt()
+            watchdogGeneration to delay
+        }
+        val worker = thread(isDaemon = true, name = "app-watchdog") {
+            runWatchdogLoop(gen, firstDelay)
+        }
+        synchronized(watchdogLock) {
+            if (watchdogGeneration == gen) watchdogThread = worker else worker.interrupt()
+        }
+    }
+
+    private fun runWatchdogLoop(gen: Long, firstDelayMs: Long) {
+        var delayMs: Long? = firstDelayMs
+        while (delayMs != null) {
+            try {
+                Thread.sleep(delayMs)
+            } catch (_: InterruptedException) {
+                return
+            }
+            synchronized(watchdogLock) {
+                if (watchdogGeneration != gen || !watchdogArmed || controlOut != null) return
+            }
+            val apkExists = ownApkFile()?.exists() != false
+            val pidofRes = if (apkExists) runForResult(AppWatchdog.pidofCommand(PKG)) else null
+            val processRunning = pidofRes != null && AppWatchdog.isProcessRunning(pidofRes.first, pidofRes.second)
+            val forceStopped = if (apkExists && !processRunning) {
+                val pkgRes = runForResult(AppWatchdog.dumpsysPackageCommand(PKG), maxChars = WATCHDOG_DUMP_CHARS)
+                pkgRes != null && AppWatchdog.isPackageForceStopped(pkgRes.second)
+            } else {
+                false
+            }
+            val serviceRunning = if (apkExists && processRunning) {
+                val svcRes = runForResult(AppWatchdog.dumpsysServiceCommand(PKG), maxChars = WATCHDOG_DUMP_CHARS)
+                svcRes != null && AppWatchdog.isConnectionServiceRunning(svcRes.second, PKG)
+            } else {
+                false
+            }
+            val (decision, nextDelay) = synchronized(watchdogLock) {
+                if (watchdogGeneration != gen) return
+                val decided = watchdogTracker.decide(
+                    armed = watchdogArmed,
+                    appConnected = controlOut != null,
+                    apkExists = apkExists,
+                    forceStopped = forceStopped,
+                    processRunning = processRunning,
+                    serviceRunning = serviceRunning,
+                )
+                val next = if (decided == AppWatchdog.Decision.STOP) null else watchdogTracker.nextDelayMs()
+                decided to next
+            }
+            when (decision) {
+                AppWatchdog.Decision.STOP -> {
+                    if (forceStopped) System.err.println("watchdog: $PKG was force-stopped; leaving it off")
+                    return
+                }
+                AppWatchdog.Decision.WAIT_ALIVE -> {
+                    System.err.println("watchdog: $PKG and ConnectionService are running; waiting for reconnect")
+                }
+                AppWatchdog.Decision.RESTART -> {
+                    val started = restartAppForWatchdog()
+                    System.err.println("watchdog: restarted $PKG (${if (started) "ok" else "failed"})")
+                }
+            }
+            delayMs = nextDelay
+        }
+    }
+
+    private fun restartAppForWatchdog(): Boolean {
+        val svc = runForResult(AppWatchdog.startServiceCommand(PKG))
+        if (svc != null && AppWatchdog.serviceStartSucceeded(svc.first, svc.second)) {
+            return true
+        }
+        System.err.println("watchdog: start-foreground-service failed (${svc?.second?.trim().orEmpty()}); trying broadcast")
+        val bc = runForResult(AppWatchdog.fallbackBroadcastCommand(PKG))
+        return bc != null && AppWatchdog.broadcastSucceeded(bc.first, bc.second)
+    }
+
     private fun shutdown() {
+        cancelWatchdog()
+        clearPendingClipImage()
         runCatching { serverSocket?.close() }
         runCatching { PointerFlow.stop() }
         runCatching { UhidBridge.closeAll() }
@@ -1071,6 +1500,14 @@ object InputServer {
                 out.flush()
             }
         }
+    }
+
+    /** Records a diagnostic line to both stderr and the app's info log (#1509). */
+    internal fun diag(message: String) {
+        val clean = message.replace('\n', ' ').replace('\r', ' ').trim().take(MAX_DIAG_CHARS)
+        if (clean.isEmpty()) return
+        System.err.println(clean)
+        tellApp(DIAG + clean)
     }
 
     private fun reportInputBlocked() {
@@ -1125,8 +1562,15 @@ object InputServer {
                 }
                 return
             }
+            // Dedicated binary transfer for a copied image (#1499), keeping the control line fast.
+            if (first != null && first.startsWith("$CLIP_IMAGE_CMD ")) {
+                val reqSeq = digitsToLong(first.removePrefix("$CLIP_IMAGE_CMD ").trim())
+                servePendingClipImage(client.getOutputStream(), reqSeq)
+                return
+            }
             val writer = java.io.OutputStreamWriter(client.getOutputStream(), Charsets.UTF_8)
             controlOut = writer
+            onAppConnectedForWatchdog()
             blockedReported = false
             // Picking the phone up lights its screen (#1424): the app tells PCs.
             if (!app.nectarlink.android.BuildConfig.PLAY && pickupReadable) {
@@ -1138,6 +1582,16 @@ object InputServer {
                 }
             }
             var quit = false
+            val queue = InputCommandQueue()
+            val worker = thread(isDaemon = true, name = "input-dispatch") {
+                while (true) {
+                    val input = queue.take() ?: break
+                    runCatching { injector.handle(input) }.onFailure { e ->
+                        val cause = InputDiag.unwrapCause(e)
+                        System.err.println("input failed: $cause")
+                    }
+                }
+            }
             try {
                 var line: String? = if (first == "H") runCatching { reader.nextLine(MAX_LINE_CHARS) }.getOrNull() else first
                 while (line != null) {
@@ -1146,18 +1600,23 @@ object InputServer {
                         quit = true
                         break
                     }
-                    if (input != "H") {
-                        runCatching { injector.handle(input) }.onFailure { System.err.println("input failed: $it") }
-                    }
+                    if (input != "H" && !queue.put(input)) break
                     line = runCatching { reader.nextLine(MAX_LINE_CHARS) }.getOrNull()
                 }
             } finally {
+                queue.close()
+                runCatching { worker.join(2_000) }
                 // No finger stays down on the phone once the app can't lift it (#739).
                 runCatching { injector.liftFingers(null) }
                 if (controlOut === writer) {
                     controlOut = null
                     if (displayTurnedOff || screenOffAsked) runCatching { askScreenPower(true) }
-                    if (staysForApp && !quit) letGoOfApp() else shutdown()
+                    if (staysForApp && !quit) {
+                        letGoOfApp()
+                        onAppDisconnectedForWatchdog()
+                    } else {
+                        shutdown()
+                    }
                 }
             }
         }
@@ -1410,7 +1869,7 @@ object InputServer {
         if (current == ScreenDark.Way.DISPLAY) {
             // A mirror of the screen opened while its display was off for app windows.
             System.err.println("the phone's screen is mirrored now: its display goes back on, dark another way")
-            requestDisplayPower(true)
+            if (!bringDisplayBack()) return
         }
         if (current == null) backlightLitBefore = backlightLit()
         darkWay = null
@@ -1593,20 +2052,46 @@ object InputServer {
     }
 
     /**
+     * The whole display asked to come back, once more after a failed try
+     * ([ScreenDark.bringBack]); a second failure hands the still-off display to
+     * the next screen-on attempt and keeps its recovery record. Under [panelLock].
+     */
+    private fun bringDisplayBack(): Boolean {
+        val back = ScreenDark.bringBack(
+            on = { requestDisplayPower(true) },
+            sleep = { Thread.sleep(it) },
+            log = { System.err.println(it) },
+        )
+        if (back) return true
+        handOffDisplayOff()
+        return false
+    }
+
+    /**
      * The screen back on the way it went dark, and the panel too either way.
      * Then, when it was turned dark and is to be lit ([relight]) and the phone
      * is awake, its brightness is pushed to the panel again ([pushBrightnessAgain]): Android
      * never saw a panel turned off on its own, so the panel came back with its
      * backlight still at 0 until the brightness slider moved (#1314, ColorOS
-     * 16). Under [panelLock].
+     * 16). A whole display that doesn't come back is asked once more; if it
+     * still doesn't, the off state is kept for the next attempt. Under [panelLock].
      */
     private fun screenOn(relight: Boolean) {
-        val current = darkWay
+        val wasWay = darkWay
         darkWay = null
         heldDark = false
         stopPickupWatch()
         val panel = setPanelPowerMode(true)
-        val display = current == ScreenDark.Way.DISPLAY && requestDisplayPower(true)
+        var display = false
+        if (wasWay == ScreenDark.Way.DISPLAY) {
+            display = bringDisplayBack()
+            if (!display) {
+                // The display is still off: restoring the backlight or writing
+                // the setting here is skipped, because neither reaches a panel
+                // that has no display.
+                return
+            }
+        }
         // Any node turned off is put back, whichever way the screen went dark.
         val light = runCatching { backlight.restore() }.getOrDefault(false)
         val saved = savedBrightness
@@ -1624,33 +2109,79 @@ object InputServer {
             else -> null
         }
         System.err.println(if (how != null) "screen on through ${ScreenDark.label(how)}" else "can't turn the phone's screen on")
-        // Back on: nothing left for a helper after this one to light.
-        dropDarkRecord()
-        if (!relight) return
-        if (phoneInteractive?.invoke() == false) {
-            System.err.println("the phone isn't awake: its brightness is left as it is")
+        if (!relight) {
+            dropDarkRecord()
+            clearBrightnessSnapshots()
             return
         }
-        if (pushBrightnessAgain()) System.err.println("pushed the screen's brightness to the panel again")
+        if (phoneInteractive?.invoke() == false) {
+            System.err.println("the phone isn't awake: its brightness is left as it is")
+            dropDarkRecord()
+            clearBrightnessSnapshots()
+            return
+        }
+        pushBrightnessAgain(wasWay)
+        // Keep the record until the screen is really back: a failed power-on
+        // during the push leaves it for the next helper.
+        if (!displayTurnedOff) {
+            dropDarkRecord()
+            clearBrightnessSnapshots()
+        }
+    }
+
+    /** Forgets the backlight reading taken before the screen went dark; it is only for the relight when it comes back. */
+    private fun clearBrightnessSnapshots() {
+        backlightLitBefore = null
     }
 
     /**
-     * The screen's brightness sent to its panel again, without touching the
-     * display's power, so a mirror keeps moving (#683). Android sends a
-     * brightness only when it changes, so a temporary one a step away
-     * ([ScreenDark.nudge]) is held for a moment, as the brightness slider does
-     * while it's dragged, then let go: the screen's own brightness, set or
-     * adaptive, comes back and reaches the panel. Nothing is saved and
-     * adaptive brightness learns nothing from it.
-     *
-     * A nudge let go is no promise the panel lit: on ColorOS 16 the backlight
-     * stayed at 0 after it (#1314). So a backlight that read lit before the
-     * screen went dark is read back, and when it's still at 0 the display's
-     * power is cycled, so Android sends its brightness down afresh. Still dark
-     * after that, it's logged and left. False when nothing could be done or the
-     * backlight still reads 0.
+     * Pushes the brightness again on the path the display's own scale selects:
+     * BrightnessInfo maximum above 1.5 on Android 13 and newer goes through
+     * [ScreenDark.RawRelight]; Android 12 and older and a 0..1 or unreadable
+     * range keep the legacy nudge path unchanged.
      */
-    private fun pushBrightnessAgain(): Boolean {
+    private fun pushBrightnessAgain(wasWay: ScreenDark.Way?) {
+        val sdk = android.os.Build.VERSION.SDK_INT
+        val reading = if (sdk >= 33) brightnessInfo(android.view.Display.DEFAULT_DISPLAY) else null
+        if (!ScreenDark.usesRawScale(sdk, reading?.maximum)) {
+            if (pushBrightnessAgainLegacy()) System.err.println("pushed the screen's brightness to the panel again")
+            return
+        }
+        pushBrightnessAgainRaw(wasWay)
+    }
+
+    /**
+     * The raw-scale relight: settle, read the panel, temporary brightness A,
+     * equal-value setBrightness B, poll for lit, then the proven power cycle.
+     * [ScreenDark.RawRelight] has the chain and why each step is what it is.
+     * Its power callback goes through [bringDisplayBack], so a failed on is
+     * retried and, if it still fails, leaves the display handed off with its
+     * persistent recovery record. [wasWay] is how the screen went dark.
+     */
+    private fun pushBrightnessAgainRaw(wasWay: ScreenDark.Way?) {
+        val display = android.view.Display.DEFAULT_DISPLAY
+        ScreenDark.RawRelight(
+            sdk = android.os.Build.VERSION.SDK_INT,
+            backlightLitBefore = backlightLitBefore,
+            wasWay = wasWay,
+            probe = { backlightProbe() },
+            reread = { brightnessInfo(display) },
+            temporary = { value -> setTemporaryBrightness(display, value) },
+            hasSetBrightness = hasSetDisplayBrightness(),
+            setBrightness = { value -> setDisplayBrightness(display, value) },
+            power = { on -> if (on) bringDisplayBack() else requestDisplayPower(on) },
+            sleep = { Thread.sleep(it) },
+            log = { System.err.println(it) },
+        ).run()
+    }
+
+    /**
+     * The legacy 0..1 push, unchanged from main: nudge the temporary
+     * brightness and release it, then cycle the display's power when the
+     * backlight was seen lit before and reads dark now. Android 10 to 12 keep
+     * their own setTemporaryBrightness signatures through [ScreenDark.temporaryArgs].
+     */
+    private fun pushBrightnessAgainLegacy(): Boolean {
         var pushed = nudgeBrightness()
         var done = ScreenDark.Relight.NUDGE
         val before = backlightLitBefore
@@ -1679,9 +2210,98 @@ object InputServer {
         return pushed
     }
 
+    /**
+     * Leaves the whole display recorded off when a power-on failed: [displayTurnedOff]
+     * stays true and [darkWay] becomes DISPLAY, so the next [setDisplayPower] true
+     * (session end or disconnect, window wake) asks for it again. The on-disk
+     * recovery record is kept too, for a helper after this one if the process
+     * exits first. Under [panelLock].
+     */
+    private fun handOffDisplayOff() {
+        System.err.println("relight: the display wouldn't come back")
+        displayTurnedOff = true
+        darkWay = ScreenDark.Way.DISPLAY
+        keepDarkRecord(ScreenDark.Way.DISPLAY)
+    }
+
+    /**
+     * One look at the backlight nodes for a relight check: whether they read
+     * lit ([ScreenDark.lit]) and every node path with the value it read, for
+     * the log only. Null when the look itself fails. The same single
+     * backlight.nodes() look gives both, so the logged values are the ones
+     * the decision was made on.
+     */
+    private fun backlightProbe(): ScreenDark.NodeReading? =
+        runCatching {
+            val nodes = backlight.nodes()
+            ScreenDark.NodeReading(
+                lit = ScreenDark.lit(nodes.map { it.value }),
+                detail = nodes.takeIf { it.isNotEmpty() }
+                    ?.joinToString(", ") { "${it.dir}=${it.value}" },
+            )
+        }.getOrNull()
+
     /** Whether the backlight reads lit ([ScreenDark.lit]); null when no node could be read. */
-    private fun backlightLit(): Boolean? =
-        runCatching { ScreenDark.lit(backlight.nodes().map { it.value }) }.getOrNull()
+    private fun backlightLit(): Boolean? = backlightProbe()?.lit
+
+    /**
+     * The brightness BrightnessInfo reports for [display] now: its brightness
+     * and the range it is on. Null when it can't be read. This is the
+     * relight's only source for S; getBrightness is never used (on this
+     * ColorOS in automatic mode it returns a third value that would move the
+     * slider if written back).
+     */
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
+    private fun brightnessInfo(display: Int): ScreenDark.Reading? {
+        val manager = runCatching { displayManager() }.getOrNull() ?: return null
+        return runCatching {
+            val info = manager.javaClass.getMethod("getBrightnessInfo", Int::class.javaPrimitiveType).invoke(manager, display) ?: return null
+            val brightness = info.javaClass.getField("brightness").getFloat(info)
+            val minimum = runCatching { info.javaClass.getField("brightnessMinimum").getFloat(info) }.getOrDefault(0f)
+            val maximum = runCatching { info.javaClass.getField("brightnessMaximum").getFloat(info) }
+                .recoverCatching { info.javaClass.getField("brightnessMax").getFloat(info) }.getOrNull()
+            check(minimum.isFinite() && (maximum == null || maximum.isFinite()))
+            check(maximum == null || maximum >= minimum)
+            ScreenDark.Reading(brightness, minimum, maximum)
+        }.getOrNull()
+    }
+
+    /**
+     * Sets [display]'s brightness to [value] through the display manager's
+     * setBrightness; [value] is on the display's own scale (2..4095 here), not
+     * Android's 0..1. Throws when the method is missing or the call fails;
+     * [ScreenDark.RawRelight] catches it and logs the target and cause.
+     */
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
+    private fun setDisplayBrightness(display: Int, value: Float): Boolean {
+        val manager = displayManager()
+        manager.javaClass.getMethod("setBrightness", Int::class.javaPrimitiveType, Float::class.javaPrimitiveType)
+            .invoke(manager, display, value)
+        return true
+    }
+
+    /** Whether this release has IDisplayManager.setBrightness(int, float): some ROMs the relight meets don't. */
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
+    private fun hasSetDisplayBrightness(): Boolean = runCatching {
+        displayManager().javaClass.getMethod("setBrightness", Int::class.javaPrimitiveType, Float::class.javaPrimitiveType)
+        true
+    }.getOrDefault(false)
+
+    /**
+     * The relight's temporary brightness A: `IDisplayManager.setTemporaryBrightness(int, float)`
+     * on [display], on the same display-own scale as setBrightness and the
+     * brightness BrightnessInfo reports (raw 2..4095 on ColorOS 16, not 0..1).
+     * Throws when the method is missing or the call fails; [ScreenDark.RawRelight]
+     * catches it and logs the temporary value and cause. A is never let go
+     * with NaN: B's equal-value setBrightness clears the temporary layer instead.
+     */
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
+    private fun setTemporaryBrightness(display: Int, value: Float): Boolean {
+        val manager = displayManager()
+        manager.javaClass.getMethod("setTemporaryBrightness", Int::class.javaPrimitiveType, Float::class.javaPrimitiveType)
+            .invoke(manager, display, value)
+        return true
+    }
 
     /**
      * A temporary brightness a step away ([ScreenDark.nudge]) held for a moment,
@@ -2486,6 +3106,10 @@ object InputServer {
         private val setDisplayId: Method? = runCatching {
             InputEvent::class.java.getMethod("setDisplayId", Int::class.javaPrimitiveType)
         }.getOrNull()
+        private val getDisplayId: Method? = runCatching { InputEvent::class.java.getMethod("getDisplayId") }.getOrNull()
+        private val inputDiag = InputDiag()
+        @Volatile private var missingSetDisplayIdLogged = false
+        @Volatile private var lastClipFailLogMs = 0L
 
         init {
             // Android 14 moved injection to InputManagerGlobal.
@@ -2529,7 +3153,21 @@ object InputServer {
                     val (dx, dy, buttons, wheel) = rest.split(' ').map { it.toInt() }
                     PointerFlow.move(dx, dy, buttons, wheel)
                 }
-                "FW" -> reply(PointerFlow.where())
+                "FW" -> {
+                    val out = controlOut
+                    if (out != null) {
+                        PointerFlow.whereAsync { answer ->
+                            if (controlOut === out) {
+                                runCatching {
+                                    synchronized(out) {
+                                        out.write(answer + "\n")
+                                        out.flush()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 "FX" -> PointerFlow.stop()
                 "T" -> type(rest)
                 "G" -> gamepad(rest)
@@ -2563,11 +3201,20 @@ object InputServer {
                     parseSmsDeleteRequest(rest)?.let { deleteSms(it.seq, it.thread, it.target) }
                 }
                 "P" -> if (display < 0) askScreenPower(rest.trim() != "0")
-                "B" -> if (display < 0) {
-                    setClipboard(rest)
-                } else {
-                    // For an app window's paste: the clipboard of the device its display is on.
-                    VirtualDevice.deviceIdOf(display)?.let { setClipboard(rest, it) } ?: setClipboard(rest)
+                "B" -> {
+                    val took = if (display < 0) {
+                        setClipboard(rest)
+                    } else {
+                        // For an app window's paste: the clipboard of the device its display is on.
+                        VirtualDevice.deviceIdOf(display)?.let { setClipboard(rest, it) } ?: setClipboard(rest)
+                    }
+                    if (!took) {
+                        val now = SystemClock.uptimeMillis()
+                        if (now - lastClipFailLogMs >= InputDiag.REPEAT_FAILURE_MS) {
+                            lastClipFailLogMs = now
+                            diag("clipboard write for display ${if (display >= 0) display else 0} did not take")
+                        }
+                    }
                 }
                 // `BW <seq> <what B takes>`: the phone's clipboard, saying how it went (`SW <seq> ok|fail`),
                 // so the app writes it itself when this didn't take (#1049).
@@ -2580,6 +3227,7 @@ object InputServer {
                 "PING" -> if (display < 0) rest.trim().toLongOrNull()?.let { reply("SW $it ok") }
                 "X" -> if (display < 0) clearClipboard(rest)
                 "W" -> if (display < 0) watchClipboard(rest.trim() != "0")
+                WATCHDOG -> if (display < 0) setWatchdogArmed(rest.trim() != "0")
             }
         }
 
@@ -2592,6 +3240,16 @@ object InputServer {
             }
         }
 
+        private fun eventKind(event: InputEvent): String = when (event) {
+            is KeyEvent -> "key"
+            is MotionEvent -> when {
+                event.actionMasked == MotionEvent.ACTION_SCROLL -> "scroll"
+                event.isFromSource(InputDevice.SOURCE_JOYSTICK) -> "gamepad"
+                else -> "touch"
+            }
+            else -> "event"
+        }
+
         private fun send(event: InputEvent) {
             if (display > 0 && event is MotionEvent &&
                 WindowWake.startsInput(event.actionMasked, event.isFromSource(InputDevice.SOURCE_JOYSTICK))
@@ -2599,14 +3257,29 @@ object InputServer {
                 wakeBeforeInput(display)
                 undimBeforeInput(display)
             }
-            if (display >= 0) setDisplayId?.invoke(event, display)
+            val targetDisplay = if (display >= 0) display else 0
+            val kind = eventKind(event)
+            val now = SystemClock.uptimeMillis()
+            if (display >= 0) {
+                val setter = setDisplayId
+                if (setter != null) {
+                    setter.invoke(event, display)
+                } else if (!missingSetDisplayIdLogged) {
+                    missingSetDisplayIdLogged = true
+                    diag("InputEvent.setDisplayId unavailable on sdk=${android.os.Build.VERSION.SDK_INT}")
+                }
+            }
+            val eventDisplay = if (display >= 0) runCatching { getDisplayId?.invoke(event) as? Int }.getOrNull() else null
             // 0: asynchronous; the app doesn't wait for the target app.
             try {
-                inject.invoke(manager, event, 0)
+                val injected = (inject.invoke(manager, event, 0) as? Boolean) != false
+                inputDiag.recordResult(targetDisplay, kind, injected, setDisplayId != null, eventDisplay, now)?.let(::diag)
             } catch (e: java.lang.reflect.InvocationTargetException) {
+                val cause = InputDiag.unwrapCause(e)
                 // Xiaomi, Redmi and POCO refuse it until USB debugging
                 // (Security settings) is on: the app tells the PC what to do.
-                if (e.cause is SecurityException) reportInputBlocked()
+                if (cause is SecurityException) reportInputBlocked()
+                inputDiag.recordFailure(targetDisplay, kind, cause, now)?.let(::diag)
                 throw e
             }
         }
@@ -3144,10 +3817,18 @@ object InputServer {
             val canSay: Boolean,
         )
 
-        private var measured: Measured? = null
+        /** How long a single `dumpsys input` call may run before it is aborted. */
+        private const val DUMP_INPUT_TIMEOUT_MS = 2_000L
+
+        @Volatile private var measured: Measured? = null
+        private val whereExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+            Thread(r, "pointer-where").apply { isDaemon = true }
+        }
+        private val whereRunner = PointerWhereRunner(::where, whereExecutor)
 
         @Synchronized
         fun start(edge: String, y: Float): String {
+            whereRunner.cancel()
             ballistics = null
             owedX = 0f
             owedY = 0f
@@ -3278,7 +3959,16 @@ object InputServer {
             buttonsSent = buttons
         }
 
-        fun where(): String = position()?.let { (x, y) -> "FP $x $y" } ?: "FP -1 -1"
+        fun where(): String = position()?.let { (x, y) -> "FP $x $y" } ?: PointerWhereRunner.UNKNOWN
+
+        /** Answers a `FW` query off the input-injection thread so `FM` moves never stall (#1455). */
+        fun whereAsync(reply: (String) -> Unit) {
+            if (measured?.canSay == false) {
+                reply(PointerWhereRunner.UNKNOWN)
+                return
+            }
+            whereRunner.request(reply)
+        }
 
         /**
          * Pixels per count from `pointer_speed` (-7 to 7), as Android's input
@@ -3294,6 +3984,7 @@ object InputServer {
 
         @Synchronized
         fun stop() {
+            whereRunner.cancel()
             ballistics = null
             UhidBridge.closeMouse()
             restoreAcceleration()
@@ -3320,8 +4011,19 @@ object InputServer {
         }
 
         private fun dumpInput(): String? = runCatching {
-            val proc = Runtime.getRuntime().exec(arrayOf("dumpsys", "input"))
-            proc.inputStream.bufferedReader().use { it.readText() }.also { proc.waitFor() }
+            val proc = ProcessBuilder("dumpsys", "input").redirectErrorStream(true).start()
+            var output = ""
+            val reader = thread(isDaemon = true, name = "dumpsys-input") {
+                output = runCatching {
+                    proc.inputStream.bufferedReader().use { it.readText() }
+                }.getOrDefault("")
+            }
+            if (!proc.waitFor(DUMP_INPUT_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                proc.destroyForcibly()
+                return@runCatching null
+            }
+            reader.join(500)
+            if (proc.exitValue() == 0) output else null
         }.getOrNull()
 
         /** The screen's size as the pointer sees it (turned with the phone). */
@@ -3335,11 +4037,7 @@ object InputServer {
         /** Where the virtual mouse's pointer is, from `dumpsys input`. */
         private fun position(): Pair<Float, Float>? {
             val dump = dumpInput() ?: return null
-            val id = Regex("""Device (\d+): ${Regex.escape(UhidBridge.MOUSE_NAME)}""").find(dump)?.groupValues?.get(1)
-                ?: return null
-            val at = Regex("""DeviceId\($id\):[^\n]*?Pointer\(id=0, MOUSE\) at \(([\d.]+), ([\d.]+)\)""").find(dump)
-                ?: return null
-            return at.groupValues[1].toFloat() to at.groupValues[2].toFloat()
+            return PointerPositionParser.parse(dump, UhidBridge.MOUSE_NAME)
         }
     }
 }

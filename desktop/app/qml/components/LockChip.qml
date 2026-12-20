@@ -92,7 +92,7 @@ Rectangle {
         case "clipboard": case "clipboard_receive": return "clipboard"
         case "photos": return "photos"
         case "mirroring": case "pc_mirror": return "screen"
-        case "webcam": return "camera"
+        case "webcam": case "pc_camera": return "camera"
         case "media": case "mic": return "sound"
         case "toggles": case "remote_input": case "commands": return "control"
         case "pc_actions": case "unlock": return "lock_wake"

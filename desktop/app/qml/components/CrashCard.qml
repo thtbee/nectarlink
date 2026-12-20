@@ -73,7 +73,7 @@ Rectangle {
                 visible: Report.crashFixedIn !== ""
                 text: qsTr("Update")
                 onClicked: {
-                    AppController.checkForUpdates()
+                    Updater.checkForUpdates()
                     Report.crashDone(false)
                 }
             }

@@ -2,6 +2,7 @@
 package app.nectarlink.android.ui.webcam
 
 import android.Manifest
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -18,8 +19,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -29,6 +33,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -38,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,19 +60,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
+import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.detached
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.remote.PcMirrorView
 import app.nectarlink.android.webcam.WebcamService
 
 @Composable
 fun WebcamScreen(
     device: Device,
+    core: Core,
     autoStart: Boolean = false,
     initialHeight: Int? = null,
     initialCamera: String? = null,
@@ -134,34 +147,55 @@ fun WebcamScreen(
 
     val isStreamingHere = session.active && session.pcId == device.id
 
+    // Which way the video goes: this phone's camera to the PC (as its webcam),
+    // or the PC's webcam to this phone (`mirror.camera`), when the PC has one.
+    val canViewPcCamera = !device.isAndroid && device.has("mirror.camera")
+    var pcToPhone by rememberSaveable(device.id) { mutableStateOf(false) }
+    val showPcCamera = canViewPcCamera && pcToPhone
+    var viewingPcCamera by rememberSaveable(device.id) { mutableStateOf(false) }
+    var pcCameraFullScreen by rememberSaveable(device.id) { mutableStateOf(false) }
+    LaunchedEffect(showPcCamera, device.online) {
+        if (!showPcCamera || !device.online) {
+            viewingPcCamera = false
+            pcCameraFullScreen = false
+        }
+    }
+    val pcCameraOn = showPcCamera && viewingPcCamera
+    // The screen keeps clear of the system bars; the PC's webcam in full screen goes under them.
+    val barsClear = modifier.windowInsetsPadding(ScaffoldDefaults.contentWindowInsets)
+
+    // PC -> phone: one pane whose viewer stays in place in and out of full screen, so
+    // resizing the picture never stops the stream (which would end a one-time allow).
+    if (showPcCamera) {
+        BackHandler(enabled = pcCameraOn && pcCameraFullScreen) { pcCameraFullScreen = false }
+        PcCameraPane(
+            device = device,
+            core = core,
+            viewing = viewingPcCamera,
+            fullScreen = pcCameraOn && pcCameraFullScreen,
+            onViewingChange = { viewingPcCamera = it },
+            onFullScreenChange = { pcCameraFullScreen = it },
+            onBack = onBack,
+            onPhoneToPc = { pcToPhone = false },
+            modifier = if (pcCameraOn && pcCameraFullScreen) modifier else barsClear,
+        )
+        return
+    }
+
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = barsClear.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // Header: Back icon button, PC name, online dot
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        painter = painterResource(NectarIcons.Back),
-                        contentDescription = stringResource(R.string.action_back),
-                    )
-                }
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    device.name,
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.weight(1f),
-                )
-                Surface(
-                    shape = CircleShape,
-                    color = if (device.online) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.size(10.dp),
-                ) {}
+        item { WebcamHeader(device, onBack) }
+
+        if (canViewPcCamera) {
+            item {
+                DirectionSelector(pcToPhone = false, onChange = { toPhone ->
+                    // One direction at a time: this phone's camera stops going to the PC.
+                    if (toPhone && isStreamingHere) WebcamService.stop(context)
+                    pcToPhone = toPhone
+                })
             }
         }
 
@@ -447,6 +481,199 @@ fun WebcamScreen(
                             ),
                             modifier = Modifier.semantics { contentDescription = zoomLabel },
                         )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Back, the PC's name and whether it's online. */
+@Composable
+private fun WebcamHeader(device: Device, onBack: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(
+                painter = painterResource(NectarIcons.Back),
+                contentDescription = stringResource(R.string.action_back),
+            )
+        }
+        Spacer(Modifier.width(4.dp))
+        Text(
+            device.name,
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Surface(
+            shape = CircleShape,
+            color = if (device.online) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+            modifier = Modifier.size(10.dp),
+        ) {}
+    }
+}
+
+/** Which way the video goes: this phone's camera to the PC, or the PC's webcam to this phone. */
+@Composable
+private fun DirectionSelector(pcToPhone: Boolean, onChange: (Boolean) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        listOf(
+            R.string.webcam_direction_phone_to_pc,
+            R.string.webcam_direction_pc_to_phone,
+        ).forEachIndexed { i, label ->
+            SegmentedButton(
+                selected = pcToPhone == (i == 1),
+                onClick = { onChange(i == 1) },
+                shape = SegmentedButtonDefaults.itemShape(i, 2),
+                icon = {},
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+/**
+ * The PC's webcam on this phone: its video, then Start or Stop. In full screen only the video
+ * shows, from the same viewer, so going in or out of full screen keeps the stream.
+ */
+@Composable
+private fun PcCameraPane(
+    device: Device,
+    core: Core,
+    viewing: Boolean,
+    fullScreen: Boolean,
+    onViewingChange: (Boolean) -> Unit,
+    onFullScreenChange: (Boolean) -> Unit,
+    onBack: () -> Unit,
+    onPhoneToPc: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .then(
+                if (fullScreen) {
+                    Modifier
+                } else {
+                    Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                },
+            ),
+        verticalArrangement = Arrangement.spacedBy(if (fullScreen) 0.dp else 16.dp),
+    ) {
+        if (!fullScreen) {
+            WebcamHeader(device, onBack)
+            DirectionSelector(pcToPhone = true, onChange = { if (!it) onPhoneToPc() })
+            if (!device.online) {
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                ) {
+                    Text(
+                        stringResource(R.string.not_connected),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    )
+                }
+            }
+        }
+        Box(
+            modifier = if (fullScreen) {
+                Modifier.fillMaxSize()
+            } else {
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+                    .clip(MaterialTheme.shapes.extraLarge)
+                    .background(Color(0xFF101216))
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            if (viewing) {
+                PcMirrorView(
+                    pcId = device.id,
+                    pcName = device.name,
+                    core = core,
+                    camera = true,
+                    isFullScreen = fullScreen,
+                    onFullScreenChange = onFullScreenChange,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(24.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.webcam_pc_camera_ready, device.name),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        stringResource(R.string.webcam_pc_camera_hint, device.name),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.72f),
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+            if (!fullScreen) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = Color.Black.copy(alpha = 0.58f),
+                    contentColor = Color.White,
+                    modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.pc_mirror_camera),
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                }
+            }
+        }
+        if (!fullScreen) {
+            Surface(
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (viewing) {
+                        Button(
+                            onClick = { onViewingChange(false) },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError,
+                            ),
+                            modifier = Modifier.fillMaxWidth().height(ControlHeight),
+                        ) {
+                            Text(stringResource(R.string.webcam_pc_camera_stop))
+                        }
+                        FilledTonalButton(
+                            onClick = { onFullScreenChange(true) },
+                            modifier = Modifier.fillMaxWidth().height(ControlHeight),
+                        ) {
+                            Text(stringResource(R.string.pc_mirror_fullscreen))
+                        }
+                    } else {
+                        Button(
+                            enabled = device.online,
+                            onClick = { onViewingChange(true) },
+                            modifier = Modifier.fillMaxWidth().height(ControlHeight),
+                        ) {
+                            Text(stringResource(R.string.webcam_pc_camera_start))
+                        }
                     }
                 }
             }

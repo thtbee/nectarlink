@@ -96,4 +96,25 @@ class HomeDeviceCardsTest {
         val devices = state.devices.map { if (it.id == "pc2") it.copy(link = lan) else it }
         assertEquals(listOf("tablet", "pc2", "pc1", "phone1"), homeDeviceCards(devices, state.connectedOrder).map { it.id })
     }
+
+    @Test
+    fun savedHomeDeviceSelectionSurvivesEmptyStartupAndReordering() {
+        val cards = homeDeviceCards(start.link("pc1", lan).devices, listOf("pc1"))
+        // Before devices load, the saved choice is not overwritten.
+        assertEquals("pc2", reconcileSelectedHomeDeviceId("pc2", emptyList()))
+        assertEquals(null, resolveHomeDevice(emptyList(), "pc2"))
+
+        // Once devices load, the saved choice wins even when another device is first.
+        assertEquals("pc2", resolveHomeDevice(cards, "pc2")?.id)
+        assertEquals("pc2", reconcileSelectedHomeDeviceId("pc2", cards))
+
+        // Without a saved choice, Home shows the first card and does not overwrite preferences.
+        assertEquals("pc1", resolveHomeDevice(cards, null)?.id)
+        assertEquals(null, reconcileSelectedHomeDeviceId(null, cards))
+
+        // Only when the device list is loaded and the saved ID is truly gone does it fall back.
+        val withoutPc2 = cards.filterNot { it.id == "pc2" }
+        assertEquals("pc1", resolveHomeDevice(withoutPc2, "pc2")?.id)
+        assertEquals("pc1", reconcileSelectedHomeDeviceId("pc2", withoutPc2))
+    }
 }

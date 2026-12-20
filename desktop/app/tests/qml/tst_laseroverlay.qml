@@ -13,14 +13,14 @@ Item {
         function test_diagonal_move_updates_the_layer_once() {
             AppController.layerShellSupported = true
             try {
-                const before = AppController.styleShelfWindowCalls
-                AppController.laserX = 1
-                AppController.laserY = 1
-                tryCompare(AppController, "styleShelfWindowCalls", before + 1)
+                const before = ClipboardOverlays.styleShelfWindowCalls
+                ClipboardOverlays.laserX = 1
+                ClipboardOverlays.laserY = 1
+                tryCompare(ClipboardOverlays, "styleShelfWindowCalls", before + 1)
             } finally {
                 AppController.layerShellSupported = false
-                AppController.laserX = 0
-                AppController.laserY = 0
+                ClipboardOverlays.laserX = 0
+                ClipboardOverlays.laserY = 0
             }
         }
     }

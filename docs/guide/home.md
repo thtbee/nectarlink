@@ -2,11 +2,11 @@
 
 Home on the PC shows the phone you picked as a set of cards: the phone itself with Now playing, Quick actions, Phone controls, Type on phone, Notifications, Chat, Timeline and, while a LocalSend device is near, LocalSend nearby. You can put each card where you want it, make it as wide as you like, change its size, hide the ones you don't use and choose what a few of them show.
 
-Four cards show only while something is going on: **Call**, **Webcam** (while the phone is this PC's webcam), **Waiting to send** and **Transfers**. They start at the top, across every column, and take no space while there's nothing to show. You can move and resize them like the other cards, but not hide them. While you customize, each one shows faded with what it's for, so you can put it where you want it.
+Four cards show only while something is going on: **Call**, **Webcam** (while the webcam runs), **Waiting to send** and **Transfers**. They start at the top, across every column, and take no space while there's nothing to show. You can move and resize them like the other cards, but not hide them. While you customize, each one shows faded with what it's for, so you can put it where you want it.
 
 ## The phone card
 
-At **Medium** and **Large**, the phone card shows the phone's picture, its name, how it's connected and **Disconnect** (while it charges, the picture says how long until it's full), with Now playing on the right: what plays on the phone or this PC, with its controls, or "Nothing playing". When the card is too narrow for both side by side, Now playing goes under the phone. **Large** adds the battery, the signal and when the phone was paired.
+At **Medium** and **Large**, the phone card shows the phone's picture, its name, how it's connected (**Wi-Fi**, **Hotspot** when this PC is on the phone's own hotspot, **USB**, **Bluetooth** or **Away**) and **Disconnect** (while it charges, the picture says how long until it's full), with Now playing on the right: what plays on the phone or this PC, with its controls, or "Nothing playing". When the card is too narrow for both side by side, Now playing goes under the phone. **Large** adds the battery, the signal and when the phone was paired.
 
 At **Small**, the phone card is one row, and Now playing gets a card of its own, in the place it had before, with its own sizes and **Hide when nothing plays**.
 
@@ -46,13 +46,13 @@ The menu has what that card can do:
 ## Quick actions at each size
 
 - **Small** shows each action as an icon with its name under it, all the same size in one row, like the toggles in Phone controls. A name that doesn't fit takes a second line, then ends in "…". What's running, such as mirroring, the webcam or ringing the phone, is lit. When the card is too narrow for them all, they fold onto a second row instead of scrolling, so every action stays in sight. `Tab` moves between them and `Space` or `Enter` runs one.
-- **Medium** shows a tile for each action, with its side action (such as **Send a folder**) in the corner.
+- **Medium** shows a tile for each action, with its side action (such as **Send a folder**) in the corner. **Phone as webcam**'s corner button picks the webcam's source and starts it.
 - **Large** adds **Open an app** and **Send a folder** as tiles of their own.
 
 ## The cards that come and go
 
 - **Call** shows the call on the phone with its controls. It has one size.
-- **Webcam** shows the phone's camera while it's this PC's webcam, with **Stop**, **Open in a window** and the camera's settings. **Small** leaves out the picture.
+- **Webcam** shows the webcam's picture while it runs, with **Stop**, **Open in a window** and the camera's settings. Its source button (such as **Phone camera**) switches to the phone's screen, a window on this PC or a video file without going to Settings. A window or video file shows on every phone's Home. **Small** leaves out the picture.
 - **Waiting to send** lists what waits to go to the phone, and **Transfers** the files on their way. At **Small**, Waiting to send shows the next three to go and Transfers the latest three, each with how many more there are. **Medium** shows all of them.
 
 ## Phone controls

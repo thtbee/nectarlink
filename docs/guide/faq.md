@@ -74,7 +74,7 @@ When connected and idle in the background, NectarLink maintains a single lightwe
 
 ### Does NectarLink work on Linux or Windows 7?
 
-Linux, yes, from 0.1.5: Ubuntu 24.04 or newer, Debian 13, Fedora 40 or newer and other distributions from 2024 on. See [Getting Started](getting-started.md) and what's different in [Known Limitations](known-limitations.md#on-linux). Windows needs Windows 10 version 2004 or newer, so Windows 7 and 8 aren't supported.
+Linux, yes, from 0.1.5: Ubuntu 24.04 or newer, Debian 13, Fedora 40 or newer and other distributions from 2024 on, on 64-bit Intel or AMD, and on 64-bit ARM from 0.1.7. See [Getting Started](getting-started.md) and what's different in [Known Limitations](known-limitations.md#on-linux). Windows needs Windows 10 version 2004 or newer, so Windows 7 and 8 aren't supported. The Mac app, a preview, needs macOS 14.4 or newer.
 
 ### How much RAM and CPU does the Windows app use in the background?
 

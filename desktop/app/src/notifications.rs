@@ -733,7 +733,7 @@ pub fn on_toast(event: ToastEvent) {
         ToastEvent::Dismissed { device, .. } if device == crate::send_to::TOAST_GROUP => return,
         // "Update" on the update notice.
         ToastEvent::Action { device, .. } if device == crate::updater::TOAST_GROUP => {
-            return crate::bridge::app::install_update_in_background();
+            return crate::bridge::updater::install_update_in_background();
         }
         ToastEvent::Dismissed { device, .. } if device == crate::updater::TOAST_GROUP => return,
         ToastEvent::Opened { device, .. } if device == crate::updater::TOAST_GROUP => {
@@ -827,6 +827,15 @@ pub fn on_toast(event: ToastEvent) {
         {
             return crate::chat::on_toast(&event);
         }
+        // macOS Accessibility permission notice: opening or clicking the action opens System Settings.
+        ToastEvent::Opened { device, .. } | ToastEvent::Action { device, .. }
+            if device == crate::remote::TOAST_GROUP =>
+        {
+            #[cfg(target_os = "macos")]
+            crate::platform::open_accessibility_settings();
+            return;
+        }
+        ToastEvent::Dismissed { device, .. } if device == crate::remote::TOAST_GROUP => return,
         _ => {}
     }
     match event {

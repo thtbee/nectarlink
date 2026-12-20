@@ -30,7 +30,7 @@ import androidx.lifecycle.LifecycleOwner
 import app.nectarlink.core.MirrorSendResult
 import app.nectarlink.core.MirrorStream
 import app.nectarlink.core.VideoPacketKind
-import app.nectarlink.core.webcamConfigCodec
+import app.nectarlink.core.webcamConfigPicture
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -226,6 +226,7 @@ internal class CameraEncoder(
 
     fun setZoomRatio(ratio: Float) {
         main.post {
+            if (!running) return@post
             val cam = boundCamera ?: return@post
             val minZ = liveState.minZoomRatio
             val maxZ = liveState.maxZoomRatio
@@ -237,6 +238,7 @@ internal class CameraEncoder(
 
     fun setTorch(on: Boolean) {
         main.post {
+            if (!running) return@post
             val cam = boundCamera ?: return@post
             if (!cam.cameraInfo.hasFlashUnit()) return@post
             cam.cameraControl.enableTorch(on)
@@ -246,12 +248,14 @@ internal class CameraEncoder(
 
     fun setUiPreview(target: WebcamPreviewTarget?) {
         main.post {
+            if (!shouldApplyPreviewTarget(running, detaching = target == null)) return@post
             pendingUiPreview = target
             activeCodec?.pipe?.setPreviewTarget(target)
         }
     }
 
     private fun updateState(transform: (CameraLiveState) -> CameraLiveState) {
+        if (!running) return
         liveState = transform(liveState)
         onStateChanged(liveState)
     }
@@ -314,7 +318,8 @@ internal class CameraEncoder(
                 started.pipe.updateTransform(info.rotationDegrees, info.isMirroring)
             }
             main.post {
-                if (activeCodec === started) started.pipe.setPreviewTarget(pendingUiPreview)
+                if (!shouldApplyCodecSurface(running, activeCodec === started)) return@post
+                started.pipe.setPreviewTarget(pendingUiPreview)
                 updateState { it.copy(width = started.width, height = started.height, camera = facingForRequest) }
             }
             request.provideSurface(inputSurface, surfaceExecutor) {
@@ -500,8 +505,18 @@ internal class CameraEncoder(
 
         private fun drainLoop() {
             val maxHeight = if (supports4k) 2160u else 1080u
-            val cfgBytes = webcamConfigCodec(codecName, width.toUInt(), height.toUInt(), camera, fps.toUInt(), maxHeight)
-            if (stream.send(VideoPacketKind.CONFIG, 0u, cfgBytes) == MirrorSendResult.CLOSED) {
+            // The PC learns where the picture sits between the bars, and again when it moves.
+            var sentPicture = pipe.picture
+            fun sendConfig(box: FrameQuad.PictureBox): Boolean {
+                val bars = !box.fills(width, height)
+                val cfgBytes = webcamConfigPicture(
+                    codecName, width.toUInt(), height.toUInt(), camera, fps.toUInt(), maxHeight,
+                    if (bars) box.x.toUInt() else 0u, if (bars) box.y.toUInt() else 0u,
+                    if (bars) box.width.toUInt() else 0u, if (bars) box.height.toUInt() else 0u,
+                )
+                return stream.send(VideoPacketKind.CONFIG, 0u, cfgBytes) != MirrorSendResult.CLOSED
+            }
+            if (!sendConfig(sentPicture)) {
                 this@CameraEncoder.stop()
                 return
             }
@@ -509,6 +524,16 @@ internal class CameraEncoder(
             var parameters = ByteArray(0)
             try {
                 while (active.get() && running) {
+                    val box = pipe.picture
+                    if (box != sentPicture) {
+                        // The phone turned: the new config goes before the keyframe it needs.
+                        if (!sendConfig(box)) {
+                            this@CameraEncoder.stop()
+                            return
+                        }
+                        sentPicture = box
+                        keyframeWanted = true
+                    }
                     if (keyframeWanted) {
                         keyframeWanted = false
                         runCatching {
@@ -725,5 +750,10 @@ internal class CameraEncoder(
                 }.getOrDefault(false)
             }
 
+        internal fun shouldApplyCodecSurface(running: Boolean, isCurrentCodec: Boolean): Boolean =
+            running && isCurrentCodec
+
+        internal fun shouldApplyPreviewTarget(running: Boolean, detaching: Boolean): Boolean =
+            running || detaching
     }
 }

@@ -103,7 +103,7 @@ Item {
         }
 
         function cleanup() {
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
             toggle.motion = "spring"
             Preferences.theme = "bloom"
             Preferences.colorMode = "light"
@@ -114,7 +114,7 @@ Item {
         }
 
         function test_a_click_moves_it_before_checked_changes() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             mouseClick(toggle)
             compare(root.reported, [true])
             verify(toggle.shownOn, "shows the new state at once")
@@ -158,7 +158,7 @@ Item {
         }
 
         function test_no_answer_eases_it_back_and_says_why() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             toggle.confirmTimeout = 150
             mouseClick(toggle)
             verify(toggle.shownOn)
@@ -246,7 +246,7 @@ Item {
         }
 
         function test_reduced_motion_jumps_and_fades_the_colors() {
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
             root.syncSource = true
             mouseClick(toggle)
             compare(toggle.pos, 1, "the knob jumps")
@@ -255,7 +255,7 @@ Item {
         }
 
         function test_it_springs_a_hair_over_in_bloom() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             Preferences.theme = "bloom"
             root.syncSource = true
             mouseClick(toggle)
@@ -264,7 +264,7 @@ Item {
         }
 
         function test_it_settles_without_overshoot_in_fluent() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             Preferences.theme = "fluent"
             root.syncSource = true
             mouseClick(toggle)
@@ -274,7 +274,7 @@ Item {
         }
 
         function test_bezier_moves_flat_with_no_overshoot() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             toggle.motion = "bezier"
             root.syncSource = true
             mouseClick(toggle)
@@ -284,7 +284,7 @@ Item {
         }
 
         function test_hover_and_press_are_transforms_not_size() {
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
             const thumb = findChild(toggle, "toggleThumb")
             const width = thumb.width
             const x = thumb.x

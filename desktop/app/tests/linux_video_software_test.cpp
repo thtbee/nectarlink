@@ -1,12 +1,67 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "../cpp/linux_video_codec.cpp"
 #include <cassert>
+#include <cstdlib>
 #include <cstring>
+#include <fstream>
+
+static void write_line(const std::filesystem::path& path, const char* value)
+{
+    std::filesystem::create_directories(path.parent_path());
+    std::ofstream(path) << value << '\n';
+}
+
+static void sleeping_gpus_go_last()
+{
+    char pattern[] = "/tmp/nectarlink-sysfs-XXXXXX";
+    const char* dir = mkdtemp(pattern);
+    assert(dir);
+    const std::filesystem::path sys = dir;
+    assert(!nvidia_asleep(sys));
+    const auto gpu = sys / "bus" / "pci" / "devices" / "0000:01:00.0";
+    const auto audio = sys / "bus" / "pci" / "devices" / "0000:01:00.1";
+    const auto intel = sys / "bus" / "pci" / "devices" / "0000:00:02.0";
+    write_line(gpu / "vendor", "0x10de");
+    write_line(gpu / "class", "0x030200");
+    write_line(gpu / "power" / "runtime_status", "suspended");
+    write_line(audio / "vendor", "0x10de");
+    write_line(audio / "class", "0x040300");
+    write_line(audio / "power" / "runtime_status", "active");
+    write_line(intel / "vendor", "0x8086");
+    write_line(intel / "class", "0x030000");
+    write_line(intel / "power" / "runtime_status", "active");
+    assert(nvidia_asleep(sys));
+    const auto cuda = hardware_devices(AV_HWDEVICE_TYPE_CUDA, sys);
+    assert(cuda.size() == 1 && cuda[0].asleep && cuda[0].deferred);
+    write_line(gpu / "power" / "runtime_status", "active");
+    assert(!nvidia_asleep(sys));
+    write_line(sys / "class" / "drm" / "renderD129" / "device" / "power" / "runtime_status", "suspended");
+    assert(runtime_suspended(sys / "class" / "drm" / "renderD129" / "device"));
+    assert(!runtime_suspended(sys / "class" / "drm" / "renderD128" / "device"));
+    std::filesystem::remove_all(sys);
+
+    struct Candidate
+    {
+        std::string device;
+        bool deferred = false;
+        int backend = 0;
+    };
+    std::vector<Candidate> candidates{{"", true, 7}, {"/dev/dri/renderD129", false, 3}};
+    expand_deferred(candidates, 0, {"0", "1"});
+    assert(candidates.size() == 3);
+    assert(candidates[0].device == "0" && !candidates[0].deferred && candidates[0].backend == 7);
+    assert(candidates[1].device == "1" && !candidates[1].deferred && candidates[1].backend == 7);
+    assert(candidates[2].device == "/dev/dri/renderD129" && candidates[2].backend == 3);
+    candidates = {{"", true, 7}, {"/dev/dri/renderD129", false, 3}};
+    expand_deferred(candidates, 0, {});
+    assert(candidates.size() == 1 && candidates[0].device == "/dev/dri/renderD129");
+}
 
 int main(int argc, char** argv)
 {
     if (argc == 2 && std::strcmp(argv[1], "cuda-stub") == 0)
         assert(video_devices(AV_HWDEVICE_TYPE_CUDA).empty());
+    sleeping_gpus_go_last();
     const uint8_t keyframe[] = {
         0x00, 0x00, 0x00, 0x01, 0x67, 0x42, 0xc0, 0x0a, 0xd9, 0x04, 0x26, 0xc0, 0x44, 0x00, 0x00, 0x03, 0x00,
         0x04, 0x00, 0x00, 0x03, 0x00, 0xc8, 0x3c, 0x48, 0x99, 0x20, 0x00, 0x00, 0x00, 0x01, 0x68, 0xcb, 0x83,

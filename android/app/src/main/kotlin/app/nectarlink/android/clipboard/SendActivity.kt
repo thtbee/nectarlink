@@ -326,10 +326,9 @@ class SendActivity : ComponentActivity() {
      */
     private fun sendFilesTo(pc: Device, uris: List<Uri>, handoff: Boolean) {
         val core = (application as NectarlinkApplication).core
-        val offlineNotice = if (pc.online) null else getString(R.string.send_queue_offline_toast, pc.name)
         val close = {
             if (!isFinishing && !isDestroyed) {
-                if (offlineNotice == null) closeActivity() else finishWith(offlineNotice)
+                closeActivity()
             }
         }
         // A provider that never answers mustn't leave this see-through screen
@@ -338,7 +337,7 @@ class SendActivity : ComponentActivity() {
             delay(OPEN_WAIT_MS)
             close()
         }
-        core.sendFiles(pc.id, uris, handoff) { runOnUiThread(close) }
+        core.sendFiles(pc.id, uris, handoff, showOfflineToast = true) { runOnUiThread(close) }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

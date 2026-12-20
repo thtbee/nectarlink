@@ -183,6 +183,8 @@
     "wide": "width",
     "switchCamera": "cameraswitch",
     "turnRight": "rotate_90_degrees_cw",
+    "rotateLeft": "rotate_left",
+    "rotateRight": "rotate_right",
     "minimize": "minimize",
     "popOut": "pip"
   },

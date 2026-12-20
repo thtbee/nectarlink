@@ -95,7 +95,8 @@ pub struct FaultNote {
     cause: Option<String>,
     thread: Option<String>,
     /// Innermost first, each a module and offset (`Qt6Quick.dll+0x1a2b3c`),
-    /// `null+0x…` or `elsewhere`.
+    /// `null+0x…` or `elsewhere`, with an optional ` ×N` repeat count for
+    /// collapsed recursive runs.
     frames: Vec<String>,
 }
 
@@ -123,7 +124,7 @@ fn parse_note(text: &str) -> Option<FaultNote> {
             "cause" => note.cause = checked_cause(value),
             "thread" if thread_name_ok(value) => note.thread = Some(value.to_owned()),
             "frame" if note.frames.len() < MAX_FRAMES => {
-                note.frames.push(checked_place(value).unwrap_or_else(|| "<unknown>".to_owned()));
+                note.frames.push(checked_frame(value).unwrap_or_else(|| "<unknown>".to_owned()));
             }
             _ => {}
         }
@@ -131,6 +132,22 @@ fn parse_note(text: &str) -> Option<FaultNote> {
     note.at = at?;
     note.code = code?;
     Some(note)
+}
+
+/// A `frame` line's value: a [`checked_place`], optionally followed by a
+/// collapsed repeat count (` x11` or ` ×11`, count >= 2).
+fn checked_frame(value: &str) -> Option<String> {
+    if let Some((place, suffix)) = value.rsplit_once(' ')
+        && let Some(digits) = suffix.strip_prefix('x').or_else(|| suffix.strip_prefix('×'))
+        && !digits.is_empty()
+        && digits.len() <= 5
+        && digits.chars().all(|c| c.is_ascii_digit())
+        && let Ok(count) = digits.parse::<usize>()
+        && count >= 2
+    {
+        return checked_place(place).map(|p| format!("{p} ×{count}"));
+    }
+    checked_place(value)
 }
 
 /// A place as the note writes it, with a module name that isn't one (or
@@ -233,9 +250,59 @@ fn thread_name_ok(name: &str) -> bool {
         })
 }
 
+/// Windows OS and CRT "sink" modules where crashes originating in callers
+/// (drivers, Qt, or our own code) commonly terminate. Skipped when choosing
+/// the blame module for a crash signature so unrelated crashes that stop
+/// inside e.g. `ntdll.dll` don't collide on one signature (#1449).
+const SINK_MODULES: &[&str] = &[
+    "ntdll.dll",
+    "kernelbase.dll",
+    "kernel32.dll",
+    "ucrtbase.dll",
+    "vcruntime140.dll",
+    "vcruntime140_1.dll",
+    "msvcp140.dll",
+    "msvcp140_1.dll",
+    "msvcp140_2.dll",
+    "msvcrt.dll",
+    "combase.dll",
+    "rpcrt4.dll",
+    "user32.dll",
+    "win32u.dll",
+];
+
+fn is_sink_module(module: &str) -> bool {
+    SINK_MODULES.iter().any(|sink| module.eq_ignore_ascii_case(sink))
+}
+
+/// A frame's place (`module+0xoffset`, `null+0x…`, `elsewhere` or `<unknown>`),
+/// without any trailing ` ×N` repeat count.
+fn frame_place(frame: &str) -> &str {
+    frame.split_once(' ').map_or(frame, |(place, _)| place)
+}
+
+/// The module name in a frame or location (`Qt6Quick.dll` from
+/// `Qt6Quick.dll+0x1a2b3c ×11`), or `"unknown"` for `null+0x…` and places
+/// outside any module.
+fn frame_module(frame: &str) -> &str {
+    match frame_place(frame).rsplit_once("+0x") {
+        // Windows calls a place outside any module "unknown".
+        Some(("null", _)) | None => "unknown",
+        Some((module, _)) => module,
+    }
+}
+
+/// The first non-sink module in `frames`, if any.
+fn first_non_sink_module(frames: &[String]) -> Option<&str> {
+    frames.iter().map(|frame| frame_module(frame)).find(|module| !is_sink_module(module))
+}
+
 /// One record from Windows' `event` and the run's `note`. The note adds the
 /// stack, the thread and what was touched to Windows' record when both are
-/// of the same crash (the same code); alone, it stands in for it.
+/// of the same crash (the same code); alone, it stands in for it. When the
+/// faulting frame sits inside a Windows/CRT sink DLL, the signature blames
+/// the first non-sink module on the stack while `location` keeps the real
+/// top frame (#1449).
 fn combine(event: Option<CrashRecord>, note: Option<FaultNote>, version: &str) -> Option<CrashRecord> {
     let note = match (&event, note) {
         (Some(event), Some(note)) if event.message != format!("exception {}", note.code) => None,
@@ -244,13 +311,14 @@ fn combine(event: Option<CrashRecord>, note: Option<FaultNote>, version: &str) -
     let Some(note) = note else { return event };
     let mut record = event.unwrap_or_else(|| {
         let top = note.frames.first().map_or("<unknown>", String::as_str);
-        let module = match top.rsplit_once("+0x") {
-            // Windows calls a place outside any module "unknown".
-            Some(("null", _)) | None => "unknown",
-            Some((module, _)) => module,
-        };
-        native_record(module, top, &note.code, note.at, version)
+        let top_place = frame_place(top);
+        native_record(frame_module(top), top_place, &note.code, note.at, version)
     });
+    if is_sink_module(frame_module(&record.location))
+        && let Some(blame) = first_non_sink_module(&note.frames)
+    {
+        record.sig = native_signature(blame, &note.code);
+    }
     if let Some(access) = &note.access {
         record.message = format!("{} ({access})", record.message);
     }
@@ -264,11 +332,16 @@ fn combine(event: Option<CrashRecord>, note: Option<FaultNote>, version: &str) -
     Some(record)
 }
 
-/// A native crash's record: the same module and code is the same bug at any
-/// offset, so they alone make its signature.
+fn native_signature(module: &str, code: &str) -> String {
+    crash::signature(&["native", &module.to_ascii_lowercase(), code])
+}
+
+/// A native crash's record: the blame module and exception code make its
+/// signature (the same bug at any offset), while `location` keeps the real top
+/// frame.
 fn native_record(module: &str, location: &str, code: &str, at: u64, version: &str) -> CrashRecord {
     CrashRecord {
-        sig: crash::signature(&["native", &module.to_ascii_lowercase(), code]),
+        sig: native_signature(module, code),
         kind: "native".to_owned(),
         location: location.to_owned(),
         message: format!("exception {code}"),
@@ -596,9 +669,14 @@ mod tests {
 
     #[test]
     fn heap_corruption_and_user_callback_notes_combine_with_events() {
-        for (module, code, sig) in
-            [("ntdll.dll", "c0000374", "d0672bf4dda0"), ("Qt6Quick.dll", "c000041d", "9431a8bdd408")]
-        {
+        // Heap corruption faults inside `ntdll.dll` (a sink), so the signature
+        // blames the first non-sink caller (`nectarlink-desktop.exe`) while
+        // `location` stays at `ntdll.dll+0xa1b2c` (#1449).
+        let cases = [
+            ("ntdll.dll", "c0000374", crash::signature(&["native", "nectarlink-desktop.exe", "c0000374"])),
+            ("Qt6Quick.dll", "c000041d", "9431a8bdd408".to_owned()),
+        ];
+        for (module, code, sig) in cases {
             let xml =
                 event("2026-12-11T09:32:00.0Z", "nectarlink-desktop.exe", module).replace("c0000005", code);
             let ev = newest_crash(&xml, "nectarlink-desktop.exe", 0, "0.1.7");
@@ -608,10 +686,153 @@ mod tests {
             ));
             let combined = combine(ev, note, "0.1.7").unwrap();
             assert_eq!(combined.sig, sig);
+            assert_eq!(combined.location, format!("{module}+0xa1b2c"));
             assert_eq!(
                 combined.frames.as_deref(),
                 Some(format!("{module}+0xa1b2c, nectarlink-desktop.exe+0x42").as_str())
             );
         }
+    }
+
+    #[test]
+    fn sink_top_frame_blames_first_non_sink_module_and_keeps_top_location() {
+        // #1449: two unrelated c0000005 crashes whose top frame is in ntdll.dll
+        // must not collide on ntdll's signature (`44cab6bcc121`).
+        let ntdll_sig = crash::signature(&["native", "ntdll.dll", "c0000005"]);
+        assert_eq!(ntdll_sig, "44cab6bcc121");
+
+        let nvenc_note = parse_note(
+            "nectarlink-native-crash 1\nat 1796981520\ncode c0000005\n\
+             frame ntdll.dll+0x6479f\nframe nvEncMFThevcx.dll+0x1234\n",
+        );
+        let core_note = parse_note(
+            "nectarlink-native-crash 1\nat 1796981520\ncode c0000005\n\
+             frame ntdll.dll+0x6479f\nframe nectarlink-desktop.exe+0x5555\nthread nectarlink-core\n",
+        );
+
+        let nvenc_alone = combine(None, nvenc_note.clone(), "0.1.8").unwrap();
+        let core_alone = combine(None, core_note.clone(), "0.1.8").unwrap();
+        assert_ne!(nvenc_alone.sig, core_alone.sig);
+        assert_ne!(nvenc_alone.sig, ntdll_sig);
+        assert_ne!(core_alone.sig, ntdll_sig);
+        assert_eq!(nvenc_alone.sig, crash::signature(&["native", "nvencmfthevcx.dll", "c0000005"]));
+        assert_eq!(core_alone.sig, crash::signature(&["native", "nectarlink-desktop.exe", "c0000005"]));
+        // `location` remains the real top frame.
+        assert_eq!(nvenc_alone.location, "ntdll.dll+0x6479f");
+        assert_eq!(core_alone.location, "ntdll.dll+0x6479f");
+
+        // Combining with Windows' Event 1000 (which also names ntdll.dll) yields
+        // the same blame signature and keeps the event's top location.
+        let xml = event("2026-12-11T09:32:00.0Z", "nectarlink-desktop.exe", "ntdll.dll")
+            .replace("00000000000a1b2c", "000000000006479f");
+        let ev = newest_crash(&xml, "nectarlink-desktop.exe", 0, "0.1.8");
+        let nvenc_combined = combine(ev.clone(), nvenc_note, "0.1.8").unwrap();
+        let core_combined = combine(ev, core_note, "0.1.8").unwrap();
+        assert_eq!(nvenc_combined.sig, nvenc_alone.sig);
+        assert_eq!(core_combined.sig, core_alone.sig);
+        assert_eq!(nvenc_combined.location, "ntdll.dll+0x6479f");
+        assert_eq!(core_combined.location, "ntdll.dll+0x6479f");
+    }
+
+    #[test]
+    fn same_blame_module_at_different_offsets_keeps_same_signature() {
+        let a = parse_note(
+            "nectarlink-native-crash 1\nat 10\ncode c0000005\n\
+             frame NTDLL.DLL+0x1111 x3\nframe KernelBase.dll+0x2222\nframe nvEncMFThevcx.dll+0xaaaa\n",
+        );
+        let b = parse_note(
+            "nectarlink-native-crash 1\nat 20\ncode c0000005\n\
+             frame ntdll.dll+0x9999\nframe ucrtbase.dll+0x3333\nframe NVENCMFTHEVCX.DLL+0xbbbb x2\n",
+        );
+        let rec_a = combine(None, a, "0.1.8").unwrap();
+        let rec_b = combine(None, b, "0.1.9").unwrap();
+        assert_eq!(rec_a.sig, rec_b.sig);
+        assert_eq!(rec_a.location, "NTDLL.DLL+0x1111");
+        assert_eq!(rec_b.location, "ntdll.dll+0x9999");
+    }
+
+    #[test]
+    fn all_sink_stack_and_empty_frames_fall_back_to_top_module() {
+        let all_sinks = parse_note(
+            "nectarlink-native-crash 1\nat 10\ncode c0000005\n\
+             frame ntdll.dll+0x10\nframe KERNELBASE.dll+0x20\nframe kernel32.dll+0x30\n\
+             frame ucrtbase.dll+0x40\nframe vcruntime140.dll+0x50\nframe vcruntime140_1.dll+0x60\n\
+             frame msvcp140.dll+0x70\nframe combase.dll+0x80\nframe rpcrt4.dll+0x90\n\
+             frame user32.dll+0xa0\nframe win32u.dll+0xb0\n",
+        );
+        let alone = combine(None, all_sinks.clone(), "0.1.8").unwrap();
+        assert_eq!(alone.sig, "44cab6bcc121");
+        assert_eq!(alone.location, "ntdll.dll+0x10");
+
+        let xml = event("2026-12-11T09:32:00.0Z", "nectarlink-desktop.exe", "ntdll.dll");
+        let ev = newest_crash(&xml, "nectarlink-desktop.exe", 0, "0.1.8");
+        let combined = combine(ev.clone(), all_sinks, "0.1.8").unwrap();
+        assert_eq!(combined.sig, "44cab6bcc121");
+        assert_eq!(combined.location, "ntdll.dll+0xa1b2c");
+
+        let no_frames = parse_note("nectarlink-native-crash 1\nat 10\ncode c0000005\n");
+        let no_frames_alone = combine(None, no_frames.clone(), "0.1.8").unwrap();
+        assert_eq!(no_frames_alone.sig, crash::signature(&["native", "unknown", "c0000005"]));
+        assert_eq!(no_frames_alone.location, "<unknown>");
+
+        let no_frames_combined = combine(ev, no_frames, "0.1.8").unwrap();
+        assert_eq!(no_frames_combined.sig, "44cab6bcc121");
+    }
+
+    #[test]
+    fn every_known_sink_module_is_skipped_case_insensitively() {
+        for sink in [
+            "ntdll.dll",
+            "KERNELBASE.dll",
+            "Kernel32.DLL",
+            "ucrtbase.dll",
+            "VCRUNTIME140.dll",
+            "vcruntime140_1.dll",
+            "MSVCP140.DLL",
+            "combase.dll",
+            "RPCRT4.dll",
+            "User32.dll",
+            "win32u.dll",
+        ] {
+            let note = parse_note(&format!(
+                "nectarlink-native-crash 1\nat 10\ncode c0000005\n\
+                 frame {sink}+0x10\nframe Qt6Gui.dll+0x20\n"
+            ));
+            let record = combine(None, note, "0.1.8").unwrap();
+            assert_eq!(record.location, format!("{sink}+0x10"), "sink {sink}");
+            assert_eq!(record.sig, crash::signature(&["native", "qt6gui.dll", "c0000005"]), "sink {sink}");
+        }
+    }
+
+    #[test]
+    fn repeated_frames_parse_and_keep_clean_location_and_signature() {
+        let note = parse_note(
+            "nectarlink-native-crash 1\nat 1796981520\ncode c0000005\n\
+             frame Qt6Quick.dll+0x1a2b3c x11\nframe Qt6Quick.dll+0x44f0 ×3\n\
+             frame elsewhere x2\nframe null+0x0 x4\n\
+             frame Qt6Quick.dll+0x1 x1\nframe Qt6Quick.dll+0x1 x0\n\
+             frame Qt6Quick.dll+0x1 x999999\nframe 0x7ff6a1b2c3d4 x5\n\
+             frame nectarlink-desktop.exe+0x99\n",
+        )
+        .unwrap();
+        assert_eq!(
+            note.frames,
+            [
+                "Qt6Quick.dll+0x1a2b3c ×11",
+                "Qt6Quick.dll+0x44f0 ×3",
+                "elsewhere ×2",
+                "null+0x0 ×4",
+                "<unknown>",
+                "<unknown>",
+                "<unknown>",
+                "<unknown>",
+                "nectarlink-desktop.exe+0x99",
+            ]
+        );
+
+        let record = combine(None, Some(note), "0.1.8").unwrap();
+        assert_eq!(record.sig, crash::signature(&["native", "qt6quick.dll", "c0000005"]));
+        assert_eq!(record.location, "Qt6Quick.dll+0x1a2b3c");
+        assert!(record.frames.as_deref().unwrap().starts_with("Qt6Quick.dll+0x1a2b3c ×11, "));
     }
 }

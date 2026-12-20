@@ -4,6 +4,8 @@ package app.nectarlink.android.mirror
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.content.BroadcastReceiver
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -13,14 +15,17 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PersistableBundle
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
+import android.view.Display
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
+import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.TouchPhase
 import kotlin.math.abs
@@ -368,7 +373,7 @@ class InputService : AccessibilityService() {
                     return
                 }
                 runCatching { node.refresh() }
-                val shown = if (node.isShowingHintText) 0 else node.text?.length ?: 0
+                val shown = node.fieldText().length
                 // A password field may show no length: select what Assist typed there.
                 val known = if (node.isPassword) secret.selectAll(node, SystemClock.uptimeMillis()) else null
                 if (known == null) {
@@ -392,6 +397,43 @@ class InputService : AccessibilityService() {
     private fun type(typed: String) = edit { text, start, end -> Edit(text.replaceRange(start, end, typed), start + typed.length) }
 
     private data class Edit(val text: String, val cursor: Int)
+
+    /**
+     * Types [typed] into the focused field. Where no field takes it, [otherwise] hands it to the
+     * helper to paste; where the phone refuses the helper's input too (Xiaomi without USB
+     * debugging (Security settings)), Assist pastes it into the field itself (#1509).
+     */
+    private fun typeOrPaste(typed: String, otherwise: (String) -> Boolean) {
+        PcTyping.writeOr({ type(typed) }) {
+            Log.i(TAG, "no field took the text; handing it on")
+            if (otherwise(typed)) {
+                typing.clear()
+            } else {
+                focused()?.takeIf { isNodeEditable(it) && !it.isPassword }?.let { pasteWithAssist(it, typed) }
+            }
+        }
+    }
+
+    /** Puts [text] on the clipboard (marked as the phone's own copy) and pastes it into [node]. */
+    private fun pasteWithAssist(node: AccessibilityNodeInfo, text: String) {
+        if (text.isEmpty() || !setTypingClipboard(text)) return
+        val pasted = runCatching { node.performAction(AccessibilityNodeInfo.ACTION_PASTE) }.getOrDefault(false)
+        typing.clear()
+        Log.i(TAG, "Assist paste ${if (pasted) "taken" else "refused"}")
+    }
+
+    private fun setTypingClipboard(text: String): Boolean = runCatching {
+        val manager = getSystemService(ClipboardManager::class.java) ?: return false
+        // Not sent back to the PC it came from.
+        PhoneClipboard.recordLocalCopy(text, null)
+        val clip = ClipData.newPlainText("Nectarlink", text)
+        clip.description.extras = PersistableBundle().apply {
+            putBoolean("com.android.systemui.SUPPRESS_CLIPBOARD_OVERLAY", true)
+            putBoolean("android.content.extra.IS_REMOTE_DEVICE", true)
+        }
+        manager.setPrimaryClip(clip)
+        true
+    }.getOrDefault(false)
 
     /** What was just typed, while the field may still show its old text (main thread only). */
     private val typing = TypingCache()
@@ -425,11 +467,46 @@ class InputService : AccessibilityService() {
             return false
         }
         runCatching { node.refresh() }
-        val showingHint = node.isShowingHintText
-        if (node.isPassword) return editSecret(node, showingHint, change)
+        val rawText = node.fieldText()
+        if (node.isPassword) return editSecret(node, rawText.length, change)
+        return editPlain(node, rawText, change)
+    }
+
+    /**
+     * Types [typed] into the focused editable field on [display] (an app window's
+     * own display, API 30+). Never touches the default display or its clipboard (#1586).
+     */
+    private fun typeOn(display: Int, typed: String): DisplayTypeResult =
+        editOn(display) { text, start, end -> Edit(text.replaceRange(start, end, typed), start + typed.length) }
+
+    private fun editOn(display: Int, change: (String, Int, Int) -> Edit?): DisplayTypeResult {
+        if (display <= Display.DEFAULT_DISPLAY || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            return DisplayTypeResult.NO_FIELD
+        }
+        val node = focusedOn(display)?.takeIf { isNodeEditable(it) }
+        if (node == null) {
+            forgetFields()
+            return DisplayTypeResult.NO_FIELD
+        }
+        runCatching { node.refresh() }
+        val rawText = node.fieldText()
+        if (node.isPassword) {
+            return if (editSecretOnDisplay(node, rawText.length, change)) {
+                DisplayTypeResult.WRITTEN
+            } else {
+                DisplayTypeResult.REFUSED
+            }
+        }
+        return if (editPlain(node, rawText, change)) {
+            DisplayTypeResult.WRITTEN
+        } else {
+            DisplayTypeResult.REFUSED
+        }
+    }
+
+    private fun editPlain(node: AccessibilityNodeInfo, rawText: String, change: (String, Int, Int) -> Edit?): Boolean {
         // Focus left the password field.
         forgetSecret()
-        val rawText = if (showingHint) "" else node.text?.toString().orEmpty()
         val now = SystemClock.uptimeMillis()
         val lagging = typing.lagging(node, rawText, now)
         val usePending = lagging != null
@@ -459,9 +536,8 @@ class InputService : AccessibilityService() {
      * runs on what Assist typed there itself ([SecretField]). Never writes the
      * field's shown text back, and logs nothing of what's typed.
      */
-    private fun editSecret(node: AccessibilityNodeInfo, showingHint: Boolean, change: (String, Int, Int) -> Edit?): Boolean {
+    private fun editSecret(node: AccessibilityNodeInfo, shown: Int, change: (String, Int, Int) -> Edit?): Boolean {
         typing.clear()
-        val shown = if (showingHint) 0 else node.text?.length ?: 0
         val decided = secret.edit(node, shown, node.textSelectionStart, node.textSelectionEnd, SystemClock.uptimeMillis()) { text, start, end ->
             change(text, start, end)?.let { SecretField.Typed(it.text, it.cursor) }
         }
@@ -476,22 +552,56 @@ class InputService : AccessibilityService() {
         return true
     }
 
+    /**
+     * [editSecret] for an app window's display: returns false when the edit was
+     * skipped or ACTION_SET_TEXT failed so the caller can fall back to the helper.
+     */
+    private fun editSecretOnDisplay(
+        node: AccessibilityNodeInfo,
+        shown: Int,
+        change: (String, Int, Int) -> Edit?,
+    ): Boolean {
+        typing.clear()
+        val decided = secret.edit(node, shown, node.textSelectionStart, node.textSelectionEnd, SystemClock.uptimeMillis()) { text, start, end ->
+            change(text, start, end)?.let { SecretField.Typed(it.text, it.cursor) }
+        }
+        val ok = when (decided) {
+            is SecretField.Edit.Write -> {
+                val wrote = write(node, Edit(decided.typed.text, decided.typed.cursor), decided.setText)
+                if (!wrote) forgetSecret()
+                wrote
+            }
+            SecretField.Edit.Unchanged -> true
+            SecretField.Edit.Skipped -> {
+                Log.i(TAG, "password field changed outside typing; handing text on")
+                false
+            }
+        }
+        main.removeCallbacks(secretIdle)
+        if (secret.holding) main.postDelayed(secretIdle, SecretField.IDLE_MS)
+        return ok
+    }
+
     /** Puts [result] in [node]: its text when [setText], then the cursor. False if the text didn't go in. */
     private fun write(node: AccessibilityNodeInfo, result: Edit, setText: Boolean): Boolean {
         if (setText) {
-            val took = node.performAction(
-                AccessibilityNodeInfo.ACTION_SET_TEXT,
-                Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, result.text) },
-            )
+            val took = runCatching {
+                node.performAction(
+                    AccessibilityNodeInfo.ACTION_SET_TEXT,
+                    Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, result.text) },
+                )
+            }.getOrDefault(false)
             if (!took) return false
         }
-        node.performAction(
-            AccessibilityNodeInfo.ACTION_SET_SELECTION,
-            Bundle().apply {
-                putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, result.cursor)
-                putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, result.cursor)
-            },
-        )
+        runCatching {
+            node.performAction(
+                AccessibilityNodeInfo.ACTION_SET_SELECTION,
+                Bundle().apply {
+                    putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, result.cursor)
+                    putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, result.cursor)
+                },
+            )
+        }
         return true
     }
 
@@ -563,6 +673,14 @@ class InputService : AccessibilityService() {
         return null
     }
 
+    /** Why [typeOnOr] did or did not write into an app window's focused field (#1586). */
+    internal enum class DisplayTypeResult {
+        WRITTEN,
+        NO_FIELD,
+        REFUSED,
+        UNAVAILABLE,
+    }
+
     companion object {
         private const val TAG = "InputService"
         internal const val TAP_MS = 40L
@@ -610,14 +728,42 @@ class InputService : AccessibilityService() {
          * don't show to accessibility services, or don't take text from them (#1249). Queued
          * behind earlier input. Logs nothing of what's typed.
          */
-        fun typeOr(text: String, otherwise: () -> Unit) {
-            val service = instance ?: return otherwise()
-            service.main.post {
-                PcTyping.writeOr({ service.type(text) }) {
-                    Log.i(TAG, "no field took the text; handing it on")
-                    otherwise()
+        fun typeOr(text: String, otherwise: (String) -> Boolean) {
+            val service = instance ?: run {
+                otherwise(text)
+                return
+            }
+            service.main.post { service.typeOrPaste(text, otherwise) }
+        }
+
+        /**
+         * Types [text] into the focused editable field on an app window's [display]
+         * (never display 0 / the phone's own screen), or runs [otherwise] with the
+         * reason when Assist isn't running, sees no editable field on [display], or
+         * the field didn't take the text (#1586). Queued behind earlier Assist input,
+         * mirroring [typeOr]. Logs nothing of [text].
+         */
+        internal fun typeOnOr(display: Int, text: String, otherwise: (DisplayTypeResult) -> Unit) {
+            if (display <= Display.DEFAULT_DISPLAY || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                otherwise(DisplayTypeResult.NO_FIELD)
+                return
+            }
+            val service = instance ?: run {
+                otherwise(DisplayTypeResult.UNAVAILABLE)
+                return
+            }
+            val posted = service.main.post {
+                val result = if (instance === service) {
+                    service.typeOn(display, text)
+                } else {
+                    DisplayTypeResult.UNAVAILABLE
+                }
+                if (result != DisplayTypeResult.WRITTEN) {
+                    Log.i(TAG, "no field on display $display took the text ($result); handing it on")
+                    otherwise(result)
                 }
             }
+            if (!posted) otherwise(DisplayTypeResult.UNAVAILABLE)
         }
 
         /**

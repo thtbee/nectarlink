@@ -8,9 +8,12 @@ It is what a phone's **Start webcam** feeds on a Mac.
 ## Architecture
 
 - **`NectarLinkCamera/`**: Swift `CMIOExtensionProviderSource` / `CMIOExtensionDeviceSource` /
-  `CMIOExtensionStreamSource` reading seqlock-synchronized `BGRX` (`kCVPixelFormatType_32BGRA`)
-  frames from `SharedFrameMapping` (`NLVC` v1, defined in `desktop/vcam/src/shm.rs`).
-  `Info.plist.in` is a template (version, App Group) that the build fills in.
+  `CMIOExtensionStreamSource`. The device has two streams: the camera stream apps open, and a
+  *sink* stream the NectarLink app writes `BGRA` (`kCVPixelFormatType_32BGRA`) frames to. The
+  camera stream shows the newest sink frame, or an idle slate when none arrived for a second.
+  It lists landscape and portrait formats and switches to the portrait one while the picture is
+  portrait, so a portrait video fills the frame; the app sends 1920x1080 or 1080x1920 accordingly.
+  `Info.plist.in` is a template (version, mach service name) that the build fills in.
 - **`desktop/app/cpp/mac_sysext.mm`**: asks `OSSystemExtensionManager` to activate (or remove) the
   extension, from NectarLink's own executable. It has to be the app's main executable: macOS only
   honors the restricted `com.apple.developer.system-extension.install` entitlement, backed by the
@@ -18,9 +21,13 @@ It is what a phone's **Start webcam** feeds on a Mac.
   at launch (tried and confirmed). Errors map to messages in `desktop/app/src/mac/vcam.rs`.
 - **`build-vcam-extension.sh`**: compiles the extension with `swiftc` (one slice per
   architecture, joined with `lipo`) and renders the entitlements for the team.
-- The desktop side (`desktop/app/src/mac/vcam.rs`) writes decoded frames into the App Group
-  shared-memory file and requests the activation when the user clicks Settings → Virtual
-  camera add-on → Set up.
+- **`desktop/app/cpp/mac_vcam.mm`**: the app's end of the sink stream. It finds the
+  `NectarLink Webcam` device through the CoreMediaIO C API, starts the sink stream and enqueues
+  1920x1080 sample buffers on its queue. The frames can't go through a file in the App Group
+  container: macOS runs the extension as `_cmiodalassistants`, whose container is not the
+  user's, so the extension can't open what the app writes.
+- The desktop side (`desktop/app/src/mac/vcam.rs`) hands decoded frames to `mac_vcam.mm` and
+  requests the activation when the user clicks Settings → Virtual camera add-on → Set up.
 
 Identifiers (they have to agree everywhere):
 
@@ -30,6 +37,7 @@ Identifiers (they have to agree everywhere):
 | Extension bundle ID | `app.nectarlink.desktop.camera-extension` (must start with the host's ID, or macOS refuses to install it) |
 | App Group | `<TEAMID>.group.com.nectarlink.desktop` (`group.com.nectarlink.desktop` in builds without a team) |
 | Mach service | `<App Group>.camera-extension` (must start with an App Group the extension is in) |
+| Device UID | `8E6C3B74-5D4A-4B9E-9A12-7C8F1E2D3A40`, the same in `CameraProvider.swift` and `mac_vcam.mm` |
 
 ## How the DMG gets it
 

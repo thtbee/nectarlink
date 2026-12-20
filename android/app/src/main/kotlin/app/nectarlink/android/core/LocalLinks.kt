@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.core
 
+import app.nectarlink.core.Link
+
 /**
  * The links a PC could share with the phone right now.
  *
@@ -8,11 +10,16 @@ package app.nectarlink.android.core
  *   a VPN, or the phone's own hotspot or tethering.
  * @property mdnsAddresses The IPv4 addresses mDNS should run on, or empty to
  *   leave it on the interface the system picks (see [mdnsAddresses]).
+ * @property onOwnHotspot Whether the phone serves a hotspot or tethering and
+ *   hasn't joined Wi-Fi, Ethernet or a USB link itself, so a PC it reaches
+ *   directly is on that hotspot (#1351). A VPN doesn't change that: DNS
+ *   filters run as one on mobile data.
  */
 internal data class LocalLinks(
     val local: Boolean,
     val mdnsAddresses: List<String>,
     val wifi: Boolean = false,
+    val onOwnHotspot: Boolean = false,
 ) {
     companion object {
         /** Until the first check: as if there were a network, as before it was checked at all. */
@@ -89,21 +96,36 @@ internal data class LocalLinks(
             val networkInterfaces = mutableSetOf<String>()
             val lanAddresses = mutableListOf<String>()
             var local = false
+            var lan = false
             var wifi = false
             for (network in networks) {
                 if (network.localOnly) continue
                 network.iface?.let(networkInterfaces::add)
                 if (network.wifi) wifi = true
                 if (network.local) local = true
-                if (network.lan) lanAddresses.addAll(network.ipv4)
+                if (network.lan) {
+                    lan = true
+                    lanAddresses.addAll(network.ipv4)
+                }
             }
             val tether = tetherAddresses(interfaces, networkInterfaces, tethered)
             return LocalLinks(
                 local = local || tether.isNotEmpty(),
                 mdnsAddresses = mdnsAddresses(tether, lanAddresses),
                 wifi = wifi,
+                onOwnHotspot = tether.isNotEmpty() && !lan,
             )
         }
+
+        /**
+         * Whether [link] runs over the phone's own hotspot or tethering: a
+         * direct link (not a relay, the cable or Bluetooth) while the phone
+         * serves one and is on no other network ([LocalLinks.onOwnHotspot]).
+         * The phone isn't on Wi-Fi then, but the PC is on its hotspot (#1351).
+         */
+        fun overOwnHotspot(link: Link, onOwnHotspot: Boolean): Boolean =
+            onOwnHotspot && link is Link.Online &&
+                !link.relayed && !link.usb && !link.usbNetwork && !link.bluetooth
 
         /**
          * Whether a default-network change should ask the core to re-check paths

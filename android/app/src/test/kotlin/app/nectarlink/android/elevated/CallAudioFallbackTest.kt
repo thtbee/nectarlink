@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.elevated
 
+import android.media.AudioDeviceInfo
 import app.nectarlink.android.elevated.CallAudio.Downlink
 import app.nectarlink.android.elevated.CallAudio.Read
 import app.nectarlink.android.elevated.CallAudio.Uplink
@@ -32,7 +33,9 @@ class CallAudioFallbackTest {
         val ways = CallAudio.Fallback(Downlink.entries)
         assertEquals(Downlink.DOWNLINK, ways.next(Downlink.REDIRECTED, retry = false))
         assertEquals(Downlink.CALL, ways.next(Downlink.DOWNLINK, retry = false))
-        assertNull(ways.next(Downlink.CALL, retry = false))
+        assertEquals(Downlink.DOWNLINK_TELEPHONY, ways.next(Downlink.CALL, retry = false))
+        assertEquals(Downlink.CALL_TELEPHONY, ways.next(Downlink.DOWNLINK_TELEPHONY, retry = false))
+        assertNull(ways.next(Downlink.CALL_TELEPHONY, retry = false))
     }
 
     @Test
@@ -49,7 +52,168 @@ class CallAudioFallbackTest {
         assertEquals(Uplink.REDIRECTED, ways.next(Uplink.REDIRECTED, retry = true))
         assertEquals(Uplink.ASSISTANT, ways.next(Uplink.REDIRECTED, retry = false))
         assertEquals(Uplink.ASSISTANT, ways.next(Uplink.ASSISTANT, retry = true))
-        assertNull(ways.next(Uplink.ASSISTANT, retry = true))
+        assertEquals(Uplink.ASSISTANT_TELEPHONY, ways.next(Uplink.ASSISTANT, retry = true))
+        assertEquals(Uplink.INCALL_MUSIC, ways.next(Uplink.ASSISTANT_TELEPHONY, retry = false))
+        assertEquals(Uplink.INCALL_MUSIC, ways.next(Uplink.INCALL_MUSIC, retry = true))
+        assertNull(ways.next(Uplink.INCALL_MUSIC, retry = true))
+    }
+
+    @Test
+    fun uplinkTriesPreferredTelephonyFallbacksOnlyAfterExistingWays() {
+        // #1492: existing REDIRECTED and ASSISTANT ways come first, then the telephony-pinned
+        // fallbacks, ending cleanly with null so a failing fallback never loops.
+        assertEquals(
+            listOf(
+                Uplink.REDIRECTED,
+                Uplink.ASSISTANT,
+                Uplink.ASSISTANT_TELEPHONY,
+                Uplink.INCALL_MUSIC,
+            ),
+            Uplink.entries,
+        )
+        val ways = CallAudio.Fallback(Uplink.entries)
+        var current: Uplink? = Uplink.entries.first()
+        val tried = mutableListOf<Uplink>()
+        while (current != null) {
+            tried += current
+            current = ways.next(current, retry = true)
+        }
+        assertEquals(
+            listOf(
+                Uplink.REDIRECTED,
+                Uplink.REDIRECTED,
+                Uplink.ASSISTANT,
+                Uplink.ASSISTANT,
+                Uplink.ASSISTANT_TELEPHONY,
+                Uplink.ASSISTANT_TELEPHONY,
+                Uplink.INCALL_MUSIC,
+                Uplink.INCALL_MUSIC,
+            ),
+            tried,
+        )
+    }
+
+    @Test
+    fun telephonyOutputPicksOnlyTelephonySink() {
+        data class FakeDevice(val id: Int, val type: Int, val sink: Boolean)
+
+        val devices = listOf(
+            FakeDevice(id = 2, type = AudioDeviceInfo.TYPE_BUILTIN_EARPIECE, sink = true),
+            FakeDevice(id = 3, type = AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, sink = true),
+            // Telephony downlink input has the same TYPE_TELEPHONY, but is a source, not a sink.
+            FakeDevice(id = 20, type = AudioDeviceInfo.TYPE_TELEPHONY, sink = false),
+            FakeDevice(id = 13, type = AudioDeviceInfo.TYPE_TELEPHONY, sink = true),
+        )
+        val picked = CallAudio.telephonyOutput(devices, FakeDevice::type, FakeDevice::sink)
+        assertEquals(13, picked?.id)
+
+        val withoutTx = devices.filterNot { it.id == 13 }
+        assertNull(CallAudio.telephonyOutput(withoutTx, FakeDevice::type, FakeDevice::sink))
+        assertNull(CallAudio.telephonyOutput(emptyList<FakeDevice>(), FakeDevice::type, FakeDevice::sink))
+    }
+
+    @Test
+    fun routedDeviceCheckRejectsNonTelephonyOutputs() {
+        assertTrue(CallAudio.routedToTelephonyOrUnknown(AudioDeviceInfo.TYPE_TELEPHONY))
+        assertTrue(CallAudio.routedToTelephonyOrUnknown(null))
+        assertFalse(CallAudio.routedToTelephonyOrUnknown(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE))
+        assertFalse(CallAudio.routedToTelephonyOrUnknown(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER))
+    }
+
+    @Test
+    fun downlinkTriesPreferredTelephonyFallbacksOnlyAfterExistingWays() {
+        assertEquals(
+            listOf(
+                Downlink.REDIRECTED,
+                Downlink.DOWNLINK,
+                Downlink.CALL,
+                Downlink.DOWNLINK_TELEPHONY,
+                Downlink.CALL_TELEPHONY,
+            ),
+            Downlink.entries,
+        )
+        val ways = CallAudio.Fallback(Downlink.entries)
+        var current: Downlink? = Downlink.entries.first()
+        val tried = mutableListOf<Downlink>()
+        while (current != null) {
+            tried += current
+            current = ways.next(current, retry = true)
+        }
+        assertEquals(
+            listOf(
+                Downlink.REDIRECTED,
+                Downlink.REDIRECTED,
+                Downlink.DOWNLINK,
+                Downlink.DOWNLINK,
+                Downlink.CALL,
+                Downlink.CALL,
+                Downlink.DOWNLINK_TELEPHONY,
+                Downlink.DOWNLINK_TELEPHONY,
+                Downlink.CALL_TELEPHONY,
+                Downlink.CALL_TELEPHONY,
+            ),
+            tried,
+        )
+    }
+
+    @Test
+    fun telephonyInputPicksOnlyTelephonySource() {
+        data class FakeDevice(val id: Int, val type: Int, val source: Boolean)
+
+        val devices = listOf(
+            FakeDevice(id = 4, type = AudioDeviceInfo.TYPE_BUILTIN_MIC, source = true),
+            // Telephony uplink output has the same TYPE_TELEPHONY, but is a sink, not a source.
+            FakeDevice(id = 13, type = AudioDeviceInfo.TYPE_TELEPHONY, source = false),
+            FakeDevice(id = 20, type = AudioDeviceInfo.TYPE_TELEPHONY, source = true),
+        )
+        val picked = CallAudio.telephonyInput(devices, FakeDevice::type, FakeDevice::source)
+        assertEquals(20, picked?.id)
+
+        val withoutRx = devices.filterNot { it.id == 20 }
+        assertNull(CallAudio.telephonyInput(withoutRx, FakeDevice::type, FakeDevice::source))
+        assertNull(CallAudio.telephonyInput(emptyList<FakeDevice>(), FakeDevice::type, FakeDevice::source))
+    }
+
+    @Test
+    fun deviceTypesAreSortedDistinctInts() {
+        data class FakeDevice(val type: Int)
+
+        val devices = listOf(
+            FakeDevice(AudioDeviceInfo.TYPE_TELEPHONY),
+            FakeDevice(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE),
+            FakeDevice(AudioDeviceInfo.TYPE_TELEPHONY),
+            FakeDevice(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER),
+        )
+        assertEquals(
+            "${AudioDeviceInfo.TYPE_BUILTIN_EARPIECE},${AudioDeviceInfo.TYPE_BUILTIN_SPEAKER},${AudioDeviceInfo.TYPE_TELEPHONY}",
+            CallAudio.deviceTypes(devices, FakeDevice::type),
+        )
+        assertEquals("", CallAudio.deviceTypes(emptyList<FakeDevice>(), FakeDevice::type))
+    }
+
+    @Test
+    fun bufferBytesHonorsLargerHardwareMinimum() {
+        val defaultBuf = CallAudio.CHUNK_BYTES * 4
+        assertEquals(defaultBuf, CallAudio.bufferBytes(-2))
+        assertEquals(defaultBuf, CallAudio.bufferBytes(0))
+        assertEquals(defaultBuf, CallAudio.bufferBytes(1280))
+        assertEquals(defaultBuf, CallAudio.bufferBytes(defaultBuf))
+        assertEquals(4096, CallAudio.bufferBytes(4096))
+    }
+
+    @Test
+    fun endReasonKeepsFirstCauseAndDeliversOnce() {
+        val delivered = mutableListOf<String>()
+        val empty = CallAudio.EndReason()
+        empty.reportOnce { delivered += it }
+        assertTrue(delivered.isEmpty())
+
+        val reason = CallAudio.EndReason()
+        reason.record("first cause")
+        reason.record("second cause")
+        reason.reportOnce { delivered += it }
+        reason.reportOnce { delivered += it }
+        assertEquals(listOf("first cause"), delivered)
     }
 
     @Test
@@ -61,7 +225,10 @@ class CallAudioFallbackTest {
         assertEquals(Downlink.DOWNLINK, ways.next(Downlink.DOWNLINK, retry = true))
         assertEquals(Downlink.CALL, ways.next(Downlink.DOWNLINK, retry = true))
         assertEquals(Downlink.CALL, ways.next(Downlink.CALL, retry = true))
-        assertNull(ways.next(Downlink.CALL, retry = true))
+        assertEquals(Downlink.DOWNLINK_TELEPHONY, ways.next(Downlink.CALL, retry = true))
+        assertEquals(Downlink.CALL_TELEPHONY, ways.next(Downlink.DOWNLINK_TELEPHONY, retry = false))
+        assertEquals(Downlink.CALL_TELEPHONY, ways.next(Downlink.CALL_TELEPHONY, retry = true))
+        assertNull(ways.next(Downlink.CALL_TELEPHONY, retry = true))
     }
 
     @Test
@@ -128,10 +295,15 @@ class CallAudioFallbackTest {
         val long = CallAudio.MAX_SILENT_CHUNKS
         assertTrue(CallAudio.unfed(Downlink.DOWNLINK, long, heard = false))
         assertTrue(CallAudio.unfed(Downlink.CALL, long, heard = false))
+        assertTrue(CallAudio.unfed(Downlink.DOWNLINK_TELEPHONY, long, heard = false))
+        assertTrue(CallAudio.unfed(Downlink.CALL_TELEPHONY, long, heard = false))
         assertFalse(CallAudio.unfed(Downlink.DOWNLINK, long - 1, heard = false))
         assertFalse(CallAudio.unfed(Downlink.DOWNLINK, long, heard = true))
         // Android's own way for this is never second-guessed.
         assertFalse(CallAudio.unfed(Downlink.REDIRECTED, long * 10, heard = false))
+        // Unfed fallback sources move straight on instead of retrying the same silent source.
+        assertFalse(CallAudio.retryAfterStop(unfed = true))
+        assertTrue(CallAudio.retryAfterStop(unfed = false))
     }
 
     @Test
@@ -163,7 +335,17 @@ class CallAudioFallbackTest {
             stopped = next
         }
         assertEquals(
-            listOf(Downlink.REDIRECTED, Downlink.DOWNLINK, Downlink.DOWNLINK, Downlink.CALL, Downlink.CALL),
+            listOf(
+                Downlink.REDIRECTED,
+                Downlink.DOWNLINK,
+                Downlink.DOWNLINK,
+                Downlink.CALL,
+                Downlink.CALL,
+                Downlink.DOWNLINK_TELEPHONY,
+                Downlink.DOWNLINK_TELEPHONY,
+                Downlink.CALL_TELEPHONY,
+                Downlink.CALL_TELEPHONY,
+            ),
             tried,
         )
     }
