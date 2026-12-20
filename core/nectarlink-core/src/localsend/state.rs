@@ -156,6 +156,8 @@ pub(crate) struct LocalSendState {
     pub(super) server_tls: Arc<ServerConfig>,
     pub(super) client_tls: Arc<ClientConfig>,
     peers: Mutex<HashMap<DeviceId, KnownPeer>>,
+    /// Peers being asked whether they still answer, so one isn't asked twice at once.
+    checking: Mutex<HashSet<DeviceId>>,
     running: Mutex<Option<RunningState>>,
     pub(super) pending_approvals: Mutex<HashMap<String, oneshot::Sender<bool>>>,
     /// Who has transfers waiting for the user's answer.
@@ -312,6 +314,7 @@ impl LocalSendState {
             server_tls,
             client_tls,
             peers: Mutex::new(HashMap::new()),
+            checking: Mutex::new(HashSet::new()),
             running: Mutex::new(None),
             pending_approvals: Mutex::new(HashMap::new()),
             approval_sources: Arc::default(),
@@ -414,6 +417,68 @@ impl LocalSendState {
             shared.emit(NodeEvent::LocalSendChanged);
         }
         changed
+    }
+
+    /// Asks each peer not heard from for [`PEER_STALE`] whether it still
+    /// answers, in the background. The ones that don't drop off the list.
+    pub(super) fn check_stale_peers(&self, shared: &Arc<Shared>) {
+        let stale =
+            stale_peers(&self.peers.lock().unwrap_or_else(|e| e.into_inner()), Instant::now(), PEER_STALE);
+        for (id, seen) in stale {
+            self.spawn_check(shared, id, seen);
+        }
+    }
+
+    /// Asks `id` whether it still answers, in the background, and drops it
+    /// off the list if it doesn't. For a send that couldn't reach it.
+    pub(crate) fn recheck_peer(&self, shared: &Arc<Shared>, id: DeviceId) {
+        let seen = self.peers.lock().unwrap_or_else(|e| e.into_inner()).get(&id).map(|k| k.seen);
+        if let Some(seen) = seen {
+            self.spawn_check(shared, id, seen);
+        }
+    }
+
+    fn spawn_check(&self, shared: &Arc<Shared>, id: DeviceId, seen: Instant) {
+        let _runtime = shared.runtime.enter();
+        let shared = shared.clone();
+        tokio::spawn(async move { shared.localsend.check_peer(&shared, id, seen).await });
+    }
+
+    /// Asks `id`, last heard from at `seen`, for its info, and drops it if
+    /// nothing was heard from it since: no answer, or another device answers
+    /// at its address. Its answer marks it heard from, so a peer that answers
+    /// stays. True if it was dropped.
+    pub(super) async fn check_peer(&self, shared: &Arc<Shared>, id: DeviceId, seen: Instant) -> bool {
+        let Some(peer) = self.peer(&id) else { return false };
+        if !self.enabled() {
+            return false;
+        }
+        let first = self.checking.lock().unwrap_or_else(|e| e.into_inner()).insert(id);
+        if !first {
+            return false;
+        }
+        let _ = probe_peer(shared, &peer.ip, peer.port).await;
+        self.checking.lock().unwrap_or_else(|e| e.into_inner()).remove(&id);
+        let dropped = drop_if_unheard(&mut self.peers.lock().unwrap_or_else(|e| e.into_inner()), &id, seen);
+        if dropped {
+            tracing::debug!("a LocalSend peer stopped answering; dropped from the list");
+            shared.emit(NodeEvent::LocalSendChanged);
+        }
+        dropped
+    }
+
+    /// Tests only: asks every listed peer whether it still answers, however
+    /// recently it was heard from, and waits for the answers.
+    #[cfg(feature = "test-support")]
+    pub(crate) async fn check_all_peers(&self, shared: &Arc<Shared>) {
+        let all = stale_peers(
+            &self.peers.lock().unwrap_or_else(|e| e.into_inner()),
+            Instant::now(),
+            Duration::ZERO,
+        );
+        for (id, seen) in all {
+            self.check_peer(shared, id, seen).await;
+        }
     }
 
     pub fn resolve_transfer_approval(&self, id: &str, accepted: bool) -> bool {
@@ -585,6 +650,7 @@ impl LocalSendState {
                     _ = &mut next_announce => {
                         let Some(shared) = weak.upgrade() else { return };
                         send_multicast_announcement(&shared, &udp, bound_port, receiving).await;
+                        shared.localsend.check_stale_peers(&shared);
                         let cadence = announce_interval(shared.screen_interactive());
                         next_announce.as_mut().reset(tokio::time::Instant::now() + cadence);
                     }
@@ -664,6 +730,29 @@ pub(super) fn make_room_for_peer(map: &mut HashMap<DeviceId, KnownPeer>, ip: &st
     while map.len() >= MAX_PEERS {
         let Some(id) = oldest(map, false) else { break };
         map.remove(&id);
+    }
+}
+
+/// The listed peers not heard from for `stale_after` at `now`, with when
+/// each was last heard from.
+pub(super) fn stale_peers(
+    map: &HashMap<DeviceId, KnownPeer>,
+    now: Instant,
+    stale_after: Duration,
+) -> Vec<(DeviceId, Instant)> {
+    map.iter()
+        .filter(|(_, k)| now.saturating_duration_since(k.seen) >= stale_after)
+        .map(|(id, k)| (*id, k.seen))
+        .collect()
+}
+
+/// Drops `id` if nothing was heard from it since `seen`. True if it was dropped.
+pub(super) fn drop_if_unheard(map: &mut HashMap<DeviceId, KnownPeer>, id: &DeviceId, seen: Instant) -> bool {
+    if map.get(id).is_some_and(|k| k.seen <= seen) {
+        map.remove(id);
+        true
+    } else {
+        false
     }
 }
 
