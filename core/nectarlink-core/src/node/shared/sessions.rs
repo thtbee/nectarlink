@@ -1,0 +1,491 @@
+// SPDX-License-Identifier: MPL-2.0
+
+use super::*;
+
+impl Shared {
+    /// Registers an established session, resolving duplicates: if both
+    /// devices dialed at once, the connection opened by the device with the
+    /// lower ID wins on both sides.
+    pub(in crate::node) fn register_session(
+        self: &Arc<Self>,
+        conn: Connection,
+        dialer: DeviceId,
+        streams: (iroh::endpoint::SendStream, iroh::endpoint::RecvStream),
+        remote: nectarlink_protocol::messages::Hello,
+    ) -> Option<Arc<Session>> {
+        let peer = crate::device_id(&conn.remote_id());
+        if conn.close_reason().is_some() {
+            return None;
+        }
+        if !self.is_connection_allowed(&conn) {
+            tracing::debug!(peer = %peer.short(), "refusing session on non-LAN path while away_mode is off");
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), b"away mode disabled");
+            return None;
+        }
+        // Unpaired while the handshake ran (both sides check before it).
+        if !self.store.is_paired(&peer).unwrap_or(false) {
+            tracing::debug!(peer = %peer.short(), "refusing session: no longer paired");
+            conn.close(VarInt::from_u32(ErrorCode::Unpaired.close_code()), b"unpaired");
+            return None;
+        }
+        // Either side may have dialed: while the user has reconnecting off,
+        // this device stays disconnected from that one.
+        if !self.reconnects(&peer) {
+            tracing::debug!(peer = %peer.short(), "refusing session: reconnecting is off for this device");
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), RECONNECT_OFF);
+            return None;
+        }
+        let is_usb = self.is_usb_connection(&conn);
+        // Read before the sessions lock, which the proximity side doesn't nest in.
+        let held_while_away = self.holds_while_away(&peer);
+        let mut sessions = lock(&self.sessions);
+        // Shutting down: `Node::shutdown` cancels, then takes the sessions under
+        // this lock, so one registered after that would outlive it.
+        if self.cancel.is_cancelled() {
+            drop(sessions);
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), SHUTTING_DOWN);
+            return None;
+        }
+        if let Some(existing) = sessions.get(&peer).filter(|s| s.is_alive()) {
+            if keeps_existing_session(is_usb, existing, dialer) {
+                drop(sessions);
+                conn.close(VarInt::from_u32(CLOSE_DUPLICATE), b"duplicate");
+                return None;
+            }
+            existing.close(CLOSE_DUPLICATE, b"duplicate");
+        }
+
+        let localsend = remote.localsend_fingerprint().map(str::to_ascii_lowercase);
+        let localsend_changed = {
+            let mut known = lock(&self.paired_localsend);
+            match &localsend {
+                Some(f) => known.insert(peer, f.clone()).as_ref() != Some(f),
+                None => known.remove(&peer).is_some(),
+            }
+        };
+        if localsend_changed {
+            self.emit(NodeEvent::LocalSendChanged);
+        }
+        let remote_device = remote.device.sanitized();
+        if let Err(e) = self.store.update_info(&peer, &remote_device) {
+            tracing::warn!(error = %e, "failed to update peer info");
+        }
+        // What the apps show is what's stored, so the event carries that.
+        let effective_device = self.store.get_peer(&peer).ok().flatten().map(|p| p.info);
+        let caps = features::sanitize_capabilities(remote.caps);
+        if let Err(e) = self.store.update_capabilities(&peer, Some(&caps), Some(remote.power.effective())) {
+            tracing::warn!(error = %e, "failed to update peer capabilities");
+        }
+
+        // The pen starts afresh with the session, before it can carry any:
+        // the other side's numbering may have started over with it (its app
+        // restarted).
+        lock(&self.pens).remove_peer(&peer);
+        let weak = Arc::downgrade(self);
+        let no_history = caps.contains("clip.no_history");
+        let session = Session::spawn(self, conn, dialer, streams, no_history, move |ended| {
+            if let Some(shared) = weak.upgrade() {
+                shared.on_session_end(&ended);
+            }
+        });
+        // Held before it's in the map, where a notification posted now would find
+        // it: replacing a held session must not let one out (prime_proximity below
+        // is too late for that).
+        session.hold_for_proximity(held_while_away);
+        sessions.insert(peer, session.clone());
+        drop(sessions);
+        lock(&self.dial_failures).remove(&peer);
+        lock(&self.declined_by_peer).remove(&peer);
+
+        tracing::info!(peer = %peer.short(), path = ?session.path(), "connected");
+        let allow_wan = self.away_mode();
+        let addrs: Vec<SocketAddr> = session
+            .remote_ip_addrs()
+            .into_iter()
+            .filter(|a| {
+                !a.ip().to_canonical().is_loopback() && (allow_wan || self.is_lan_peer_ip(&peer, a.ip()))
+            })
+            .collect();
+        let persisted_addrs = if addrs.is_empty() {
+            self.store
+                .get_peer(&peer)
+                .ok()
+                .flatten()
+                .map(|r| {
+                    r.last_addrs
+                        .into_iter()
+                        .filter(|a| {
+                            !a.ip().to_canonical().is_loopback()
+                                && (allow_wan || self.is_lan_peer_ip(&peer, a.ip()))
+                        })
+                        .collect()
+                })
+                .unwrap_or_default()
+        } else {
+            addrs
+        };
+        if let Err(e) = self.store.record_seen(&peer, crate::now_unix(), &persisted_addrs) {
+            tracing::warn!(error = %e, "failed to record peer addresses");
+        }
+        self.remember_addrs(&peer, &persisted_addrs);
+        if let Some(info) = effective_device {
+            self.emit(NodeEvent::PeerInfoChanged { device: peer, info });
+        }
+        self.emit(NodeEvent::PeerPowerChanged { device: peer, power: remote.power.effective() });
+        self.refresh_capabilities(&peer);
+        // Before anything goes out on it: notifications held while away stay held.
+        self.prime_proximity(&session);
+        self.publish_online(&session);
+        // Only now: nothing the peer sends is handled before it's online here.
+        session.start();
+        self.queue_notify.notify_waiters();
+
+        // Unlock keys it was meant to forget while away. A task of its own: a
+        // Linux forget waits for the phone's answer.
+        {
+            let (shared, session) = (self.clone(), session.clone());
+            tokio::spawn(async move {
+                let _ = crate::unlock::send_owed_forgets(shared, session).await;
+            });
+        }
+
+        // Bring the peer up to date with state it may have missed.
+        let battery = self.local.read().unwrap_or_else(|e| e.into_inner()).battery.clone();
+        // Its own task: confirming the cancels waits for a reply.
+        let (shared, s) = (self.clone(), session.clone());
+        tokio::spawn(async move { shared.send_pending_transfer_cancels(&s).await });
+        let shared = self.clone();
+        let s = session.clone();
+        tokio::spawn(async move {
+            if let Some(battery) = battery
+                && let Ok(env) = Envelope::new(types::EVENT_BATTERY, &battery)
+            {
+                let _ = s.send(env).await;
+            }
+            shared.send_media_state(&s).await;
+            shared.send_held_notifications(&s).await;
+            shared.send_hidden_apps(&s).await;
+            shared.send_notification_snapshot(&s).await;
+            shared.send_call_state(&s).await;
+            shared.send_toggles_state(&s).await;
+            shared.send_allows(&s).await;
+            crate::actions::send_wake_info(&shared, &s).await;
+            crate::beacon::send_key(&shared, &s).await;
+            shared.send_proximity_hello(&s).await;
+            crate::actions::send_active_tasks(&shared, &s).await;
+            shared.send_deck(&s).await;
+            shared.send_update_hints(&s).await;
+        });
+        Some(session)
+    }
+
+    fn on_session_end(&self, ended: &Arc<Session>) {
+        let paired = self.store.is_paired(&ended.peer).unwrap_or(false);
+        let mut sessions = lock(&self.sessions);
+        let current = sessions.get(&ended.peer).is_some_and(|current| Arc::ptr_eq(current, ended));
+        if current {
+            sessions.remove(&ended.peer);
+            self.clear_remote_ring(ended.peer, None);
+            lock(&self.pc_mirror_sessions).remove(&ended.peer);
+            lock(&self.pc_camera_sessions).remove(&ended.peer);
+            lock(&self.pc_camera_views).remove(&ended.peer);
+            lock(&self.watch_offers).remove(&ended.peer);
+            lock(&self.pens).remove_peer(&ended.peer);
+            lock(&self.storage).remove_peer(&ended.peer);
+            self.toggles.remove_peer(&ended.peer);
+            self.deck.remove_peer(&ended.peer);
+            self.proximity_session_ended(&ended.peer);
+            if paired {
+                // Why, as QUIC tells it: timed out, closed by the other side...
+                let reason = ended.conn.close_reason().map(|r| r.to_string()).unwrap_or_default();
+                tracing::info!(peer = %ended.peer.short(), %reason, "disconnected");
+                // Still under the lock: a new session for the peer can't
+                // register (and say it's online) until this is said, so a
+                // stale "offline" never lands after a fresh "online".
+                self.set_link(ended.peer, LinkState::Offline { last_seen: Some(crate::now_unix()) });
+            }
+            drop(sessions);
+            self.stop_showing_all(&ended.peer);
+            self.stop_webcam(&ended.peer);
+            self.stop_mic(&ended.peer);
+            // A PC gone while its mouse was here can't send it back.
+            if self.we_offer(crate::MIRROR_POINTER) {
+                let peer = ended.peer;
+                let platform = self.platform.clone();
+                tokio::task::spawn_blocking(move || platform.pointer_leave(&peer));
+            }
+            let outgoing = self.take_outgoing_mirror_sessions(&ended.peer);
+            if !outgoing.is_empty() {
+                let peer = ended.peer;
+                let platform = self.platform.clone();
+                tokio::task::spawn_blocking(move || {
+                    for session_id in outgoing {
+                        platform.mirror_stop_requested(&peer, session_id);
+                    }
+                });
+            }
+            let _ = self.store.clear_send_queue_retry_delays(&ended.peer);
+            self.queue_notify.notify_waiters();
+        }
+    }
+
+    pub(in crate::node) fn start_supervisor(self: &Arc<Self>, peer: DeviceId) {
+        let mut supervisors = lock(&self.supervisors);
+        if supervisors.contains_key(&peer) {
+            return;
+        }
+        let wake = Arc::new(Notify::new());
+        let own_change = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let reconnect_on = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let cancel = self.cancel.child_token();
+        supervisors.insert(
+            peer,
+            Supervisor {
+                wake: wake.clone(),
+                own_change: own_change.clone(),
+                reconnect_on: reconnect_on.clone(),
+                cancel: cancel.clone(),
+            },
+        );
+        let signals = DialSignals { wake, own_change, reconnect_on };
+        tokio::spawn(maintain(Arc::downgrade(self), peer, signals, cancel));
+    }
+
+    pub(in crate::node) fn wake_supervisor(&self, peer: &DeviceId) {
+        if let Some(sup) = lock(&self.supervisors).get(peer) {
+            sup.wake.notify_one();
+        }
+    }
+
+    /// [`Self::wake_supervisor`] for Reconnect turned back on: a change on
+    /// this device ([`DialView::own_change`]), and one the user asked for, so
+    /// it ends a wait for a redial whatever the cooldown on wakes, and starts
+    /// the backoff over.
+    pub(in crate::node) fn wake_supervisor_for_reconnect_on(&self, peer: &DeviceId) {
+        if let Some(sup) = lock(&self.supervisors).get(peer) {
+            sup.own_change.store(true, std::sync::atomic::Ordering::Relaxed);
+            sup.reconnect_on.store(true, std::sync::atomic::Ordering::Relaxed);
+            sup.wake.notify_one();
+        }
+    }
+
+    /// Forgets a Reconnect the supervisor hasn't acted on yet, as Reconnect
+    /// was turned off again.
+    pub(in crate::node) fn forget_reconnect_on(&self, peer: &DeviceId) {
+        if let Some(sup) = lock(&self.supervisors).get(peer) {
+            sup.reconnect_on.store(false, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
+
+    /// Dials a paired device and runs the handshake.
+    pub(in crate::node) async fn dial(self: &Arc<Self>, peer: DeviceId, lan_timeouts: &mut u32) -> Result<Arc<Session>> {
+        struct CloseOnDrop(Option<Connection>);
+        impl Drop for CloseOnDrop {
+            fn drop(&mut self) {
+                if let Some(conn) = self.0.take() {
+                    conn.close(VarInt::from_u32(CLOSE_NORMAL), b"dial cancelled");
+                }
+            }
+        }
+
+        // Only a connect timeout continues the streak, not a stalled hello.
+        let previous = std::mem::take(lan_timeouts);
+        let usb = self.usb_peer_addr(&peer);
+        let mut addr = EndpointAddr::new(crate::public_key(&peer)?);
+        if let Some(usb_addr) = usb {
+            addr = addr.with_ip_addr(usb_addr);
+        } else if self.usb_only() {
+            // No cable, and nothing else may be tried.
+            return Err(Error::Offline);
+        }
+        let conn = match tokio::time::timeout(DIAL_TIMEOUT, self.endpoint.connect(addr, ALPN_SESSION)).await {
+            Ok(Ok(conn)) => conn,
+            Err(_)
+            | Ok(Err(
+                ConnectError::Connection { source: ConnectionError::TimedOut, .. }
+                | ConnectError::Connecting {
+                    source: ConnectingError::ConnectionError { source: ConnectionError::TimedOut, .. },
+                    ..
+                },
+            )) => {
+                if usb.is_none() && self.local_network.load(std::sync::atomic::Ordering::Relaxed) {
+                    *lan_timeouts = previous.saturating_add(1);
+                }
+                self.count_unreached_dial(peer);
+                return Err(Error::Timeout);
+            }
+            Ok(Err(e)) => {
+                self.count_unreached_dial(peer);
+                return Err(crate::error::net(e));
+            }
+        };
+        let mut guard = CloseOnDrop(Some(conn));
+        #[cfg(feature = "test-support")]
+        self.holds.pass("dial.connected").await;
+        let conn_ref = guard.0.as_ref().expect("connection present");
+        let usb_verified = self.verify_usb_connection(conn_ref).await;
+        if !usb_verified || !self.wait_connection_allowed(conn_ref).await {
+            tracing::debug!(peer = %peer.short(), "refusing outgoing session on non-LAN path while away_mode is off");
+            if let Some(c) = guard.0.take() {
+                c.close(VarInt::from_u32(CLOSE_NORMAL), b"away mode disabled");
+            }
+            if usb_verified {
+                // Reached, but over no direct path this device may use.
+                self.count_unreached_dial(peer);
+            }
+            return Err(Error::Offline);
+        }
+        // The other device connected while this dialed (a dial can take many
+        // seconds to reach a device that was off, and lands when it comes back):
+        // no hello. Greeting would make a second session, and settling the pair
+        // closes one with whatever was on its way over it. Except over the cable,
+        // where it greets whenever `register_session` would let it replace the
+        // session, by the same rule ([`keeps_existing_session`]). Not by the
+        // session's path: that reads as the cable as soon as the peer has a
+        // tunnel, also for a session that came up another way before it.
+        if let Some(existing) = self.session(&peer)
+            && (!self.is_usb_connection(conn_ref) || keeps_existing_session(true, &existing, self.id))
+        {
+            tracing::debug!(peer = %peer.short(), "not greeting: already connected");
+            return Ok(existing);
+        }
+        // Reconnecting was turned off while this dialed: no hello, so the other
+        // device doesn't register a session this one would close at once.
+        let Some(_handshake) = self.begin_handshake(peer, conn_ref) else {
+            tracing::debug!(peer = %peer.short(), "not greeting: shutting down, or reconnecting is off for this device");
+            return Err(Error::Declined);
+        };
+        let hello = session::local_hello(self);
+        let (send, recv, remote) = match session::handshake_dialer(conn_ref, &hello).await {
+            Ok(parts) => parts,
+            Err(e) => {
+                self.note_dial_refusal(peer, conn_ref);
+                return Err(e);
+            }
+        };
+        let conn = guard.0.take().expect("connection present");
+        let answered = conn.clone();
+        match self.register_session(conn, self.id, (send, recv), remote).or_else(|| self.session(&peer)) {
+            Some(session) => Ok(session),
+            None => {
+                self.note_dial_refusal(peer, &answered);
+                Err(Error::Offline)
+            }
+        }
+    }
+
+    /// Counts a dial that didn't reach `peer` directly, for the Connection
+    /// Doctor's AP isolation check.
+    fn count_unreached_dial(&self, peer: DeviceId) {
+        *lock(&self.dial_failures).entry(peer).or_insert(0) += 1;
+    }
+
+    /// Remembers that `peer` turned this dial away because reconnecting to
+    /// this device is off on it (`reconnect off`, from its accept or its
+    /// `register_session`).
+    fn note_dial_refusal(&self, peer: DeviceId, conn: &Connection) {
+        if closed_as_reconnect_off(conn) {
+            lock(&self.declined_by_peer).insert(peer);
+        }
+    }
+
+    /// Starts a session handshake with `peer` over `conn`, unless this node is
+    /// shutting down or reconnecting to `peer` is off: then `conn` is closed
+    /// (as turned away, for the switch), and `None`. Each is read and the
+    /// handshake recorded under one lock, and shutting down or turning the
+    /// switch off closes what's recorded afterwards ([`Self::close_handshakes`]),
+    /// so a handshake that saw neither is closed: it can't greet the other
+    /// device (which would register the session and show this one online) or
+    /// register here after either.
+    pub(in crate::node) fn begin_handshake(&self, peer: DeviceId, conn: &Connection) -> Option<Handshake<'_>> {
+        let mut handshakes = lock(&self.handshakes);
+        if self.cancel.is_cancelled() {
+            drop(handshakes);
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), SHUTTING_DOWN);
+            return None;
+        }
+        if !self.reconnects(&peer) {
+            drop(handshakes);
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), RECONNECT_OFF);
+            return None;
+        }
+        handshakes.entry(peer).or_default().push(conn.clone());
+        Some(Handshake { shared: self, peer, id: conn.stable_id() })
+    }
+
+    /// Closes the session handshakes under way with `peer`: reconnecting to it was
+    /// just turned off.
+    pub(in crate::node) fn close_handshakes(&self, peer: &DeviceId) {
+        let running = lock(&self.handshakes).remove(peer).unwrap_or_default();
+        for conn in running {
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), RECONNECT_OFF);
+        }
+    }
+
+    /// Closes every session handshake under way: this node is shutting down.
+    pub(in crate::node) fn close_all_handshakes(&self) {
+        let running: Vec<_> = lock(&self.handshakes).drain().flat_map(|(_, conns)| conns).collect();
+        for conn in running {
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), SHUTTING_DOWN);
+        }
+    }
+
+    /// Verifies a newly connected USB tunnel by completing a QUIC TLS 1.3 handshake
+    /// exclusively over `bridge_addr` before trusting `UsbHello`.
+    pub(crate) async fn probe_usb_tunnel(self: &Arc<Self>, peer: DeviceId, bridge_addr: SocketAddr) {
+        let Ok(key) = crate::public_key(&peer) else {
+            self.cancel_pending_usb_port(bridge_addr.port());
+            return;
+        };
+        let Ok(builder) = Endpoint::builder(presets::Minimal)
+            .crypto_provider(crate::tls::provider())
+            .secret_key(self.secret.clone())
+            .relay_mode(RelayMode::Disabled)
+            .portmapper_config(PortmapperConfig::Disabled)
+            .clear_ip_transports()
+            .bind_addr(SocketAddr::from(([127, 0, 0, 1], 0)))
+        else {
+            self.cancel_pending_usb_port(bridge_addr.port());
+            return;
+        };
+        let Ok(probe_ep) = builder.bind().await else {
+            self.cancel_pending_usb_port(bridge_addr.port());
+            return;
+        };
+        let addr = EndpointAddr::new(key).with_ip_addr(bridge_addr);
+        let Ok(Ok(conn)) = tokio::time::timeout(DIAL_TIMEOUT, probe_ep.connect(addr, ALPN_SESSION)).await
+        else {
+            self.cancel_pending_usb_port(bridge_addr.port());
+            probe_ep.close().await;
+            return;
+        };
+        if !self.verify_usb_connection(&conn).await || self.usb_peer_addr(&peer) != Some(bridge_addr) {
+            self.cancel_pending_usb_port(bridge_addr.port());
+        }
+        conn.close(VarInt::from_u32(CLOSE_NORMAL), b"usb probe");
+        probe_ep.close().await;
+    }
+
+    /// Sends a message to every connected device.
+    /// Tells `session`'s peer of the newest builds this device heard of.
+    async fn send_update_hints(&self, session: &Session) {
+        if !self.offers(&session.peer, nectarlink_protocol::messages::UPDATE_HINT).unwrap_or(false) {
+            return;
+        }
+        let hints: Vec<(String, String)> = lock(&self.update_hints).clone().into_iter().collect();
+        for (channel, version) in hints {
+            let hint = nectarlink_protocol::messages::UpdateHint { channel, version };
+            if let Ok(env) = Envelope::new(types::EVENT_UPDATE, &hint) {
+                let _ = session.send(env).await;
+            }
+        }
+    }
+
+    pub(in crate::node) async fn broadcast(&self, env: Envelope) {
+        for session in self.live_sessions() {
+            if let Err(e) = session.send(env.clone()).await {
+                tracing::debug!(peer = %session.peer.short(), error = %e, "broadcast failed");
+            }
+        }
+    }
+}

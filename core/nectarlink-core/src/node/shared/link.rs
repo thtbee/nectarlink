@@ -1,0 +1,297 @@
+// SPDX-License-Identifier: MPL-2.0
+
+use super::*;
+
+impl Shared {
+    /// Every connected device's session.
+    pub fn live_sessions(&self) -> Vec<Arc<Session>> {
+        lock(&self.sessions).values().filter(|s| s.is_alive()).cloned().collect()
+    }
+
+    /// Whether this device reconnects to `peer` by itself (see [`Node::set_reconnect`]).
+    pub(crate) fn reconnects(&self, peer: &DeviceId) -> bool {
+        self.store.toggle(peer, RECONNECT_TOGGLE).ok().flatten().unwrap_or(true)
+    }
+
+    /// Whether a device toggle (see [`features::DEVICE_TOGGLES`]) is on for
+    /// `peer`; unknown toggles are off.
+    pub fn toggle_on(&self, peer: &DeviceId, toggle: &str) -> bool {
+        self.store
+            .toggle(peer, toggle)
+            .ok()
+            .flatten()
+            .or_else(|| features::toggle_default(toggle))
+            .unwrap_or(false)
+    }
+
+    /// The capabilities this device offers right now.
+    pub fn local_capabilities(&self) -> Vec<String> {
+        self.local.read().unwrap_or_else(|e| e.into_inner()).capabilities()
+    }
+
+    /// Whether this device offers `cap` right now (checked per message, so it
+    /// doesn't build the list).
+    pub fn we_offer(&self, cap: &str) -> bool {
+        self.local.read().unwrap_or_else(|e| e.into_inner()).offers(cap)
+    }
+
+    pub fn session(&self, peer: &DeviceId) -> Option<Arc<Session>> {
+        lock(&self.sessions).get(peer).filter(|s| s.is_alive()).cloned()
+    }
+
+    pub(in crate::node) fn set_link(&self, peer: DeviceId, link: LinkState) {
+        let before = lock(&self.links).insert(peer, link.clone());
+        if before.as_ref() != Some(&link) {
+            // The way a device is connected changed, not just its round trip.
+            let route = |link: &LinkState| match link {
+                LinkState::Online { path, .. } => Some(*path),
+                _ => None,
+            };
+            if before.as_ref().map(route) != Some(route(&link)) {
+                self.relay_scope.notify_one();
+                self.proximity_link_changed(peer);
+            }
+            self.emit(NodeEvent::LinkChanged { device: peer, link });
+        }
+    }
+
+    pub fn link(&self, peer: &DeviceId, last_seen: Option<i64>) -> LinkState {
+        lock(&self.links).get(peer).cloned().unwrap_or(LinkState::Offline { last_seen })
+    }
+
+    /// Publishes the session's current path and round-trip time, if it's
+    /// still the peer's session (a replaced one has nothing to say).
+    pub fn publish_online(&self, session: &Session) {
+        let sessions = lock(&self.sessions);
+        if sessions
+            .get(&session.peer)
+            .is_some_and(|current| std::ptr::eq(current.as_ref(), session) && current.is_alive())
+        {
+            self.set_link(session.peer, LinkState::Online { path: session.path(), rtt_ms: session.rtt_ms() });
+        }
+    }
+
+    pub(crate) fn screen_interactive(&self) -> bool {
+        self.screen_interactive.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    pub fn away_mode(&self) -> bool {
+        self.away_mode.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    pub fn usb_only(&self) -> bool {
+        self.usb_only.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// Whether relays and internet lookups run: Away mode, unless only the cable is wanted.
+    pub(crate) fn internet_on(&self) -> bool {
+        self.away_mode() && !self.usb_only()
+    }
+
+    /// Whether iroh's network checks can leave out every relay but the home
+    /// relay: this is a phone or tablet, no pairing screen is open, and every
+    /// auto-reconnecting paired device is connected over a local path.
+    pub(crate) fn trims_relays(&self) -> bool {
+        let mobile = matches!(
+            self.local.read().unwrap_or_else(|e| e.into_inner()).device.kind,
+            DeviceKind::Phone | DeviceKind::Tablet
+        );
+        if !mobile
+            || self.discovery_fast.load(std::sync::atomic::Ordering::Relaxed)
+            || self.pairing.is_hosting()
+        {
+            return false;
+        }
+        let Ok(peers) = self.store.list_peers() else { return false };
+        let kept: Vec<DeviceId> = peers.into_iter().map(|p| p.id).filter(|id| self.reconnects(id)).collect();
+        let paths: Vec<Option<ConnectionPath>> = {
+            let sessions = lock(&self.sessions);
+            kept.iter().map(|id| sessions.get(id).filter(|s| s.is_alive()).map(|s| s.path())).collect()
+        };
+        all_local(&paths)
+    }
+
+    /// The relays iroh checks the network against: the enabled ones, or only
+    /// the home relay while [`Self::trims_relays`] (see
+    /// [`RelaySettings::probe_scope`]).
+    pub(in crate::node) fn relays_to_check(&self) -> RelayMap {
+        let full = lock(&self.relay_settings).enabled_map(self.internet_on());
+        if full.len() < 2 || !self.trims_relays() {
+            return full;
+        }
+        let home = self.endpoint.home_relay_status().get().first().map(|relay| relay.url().clone());
+        RelaySettings::probe_scope(full, home.as_ref())
+    }
+
+    pub(crate) fn is_allowed_peer_ip(&self, peer: &DeviceId, ip: std::net::IpAddr) -> bool {
+        self.away_mode() || self.is_lan_peer_ip(peer, ip)
+    }
+
+    /// Whether `ip` reaches `peer` on this network (`session::is_lan_peer_ip`),
+    /// from the addresses `peer` last announced over mDNS here.
+    pub(crate) fn is_lan_peer_ip(&self, peer: &DeviceId, ip: std::net::IpAddr) -> bool {
+        crate::session::is_lan_ip(ip)
+            || lock(&self.lan_seen)
+                .get(peer)
+                .is_some_and(|(_, announced)| crate::session::is_lan_peer_ip(ip, announced))
+            || crate::session::is_on_own_link(ip, &self.own_networks())
+    }
+
+    /// This device's own networks: the address and prefix of each interface
+    /// that's up, from the OS (never the outside address a relay sees). Sessions
+    /// ask on every heartbeat, so the list is shared rather than copied.
+    pub(crate) fn own_networks(&self) -> Arc<[netdev::ipnet::IpNet]> {
+        Arc::clone(&self.local_nets.get(crate::usb_net::NETS_FRESH).ips)
+    }
+
+    /// The routers this device's default interface sends through (an IPv4
+    /// and an IPv6 one, usually), from the OS. Empty when the OS doesn't say.
+    pub(crate) fn default_gateways(&self) -> Vec<crate::session::Gateway> {
+        // Fresher: the hotspot check (`is_current_gateway`) admits a peer at
+        // this router, and on a Mac nothing reports joining a new network.
+        self.local_nets.get(crate::usb_net::LIVE_FRESH).gateways.clone()
+    }
+
+    /// Forgets the cached [`own_networks`](Self::own_networks) (and the
+    /// gateways and USB networks read with them), so the next caller reads
+    /// them from the OS.
+    pub(crate) fn forget_own_networks(&self) {
+        self.local_nets.forget();
+    }
+
+    /// The kinds of path a connection has (relay, usb, v4-private, v6-global
+    /// and so on), for logs: never the addresses.
+    pub(crate) fn path_kinds(&self, conn: &Connection) -> String {
+        let kinds: Vec<&str> = conn
+            .paths()
+            .iter()
+            .map(|p| {
+                if p.is_relay() {
+                    return "relay";
+                }
+                match p.remote_addr() {
+                    iroh::TransportAddr::Ip(addr) if self.is_usb_addr(addr) => "usb",
+                    iroh::TransportAddr::Ip(addr) => crate::session::address_kind(addr.ip()),
+                    _ => "other",
+                }
+            })
+            .collect();
+        if kinds.is_empty() { "none".to_owned() } else { kinds.join(",") }
+    }
+
+    /// Whether `ip` is the peer's address on this network, strictly enough to unlock a
+    /// PC with: a private, link-local or loopback address (never a tailnet or CGNAT
+    /// one), or one the peer announced over mDNS here that's also on one of this
+    /// device's own subnets. An address announced here once but reached later from
+    /// elsewhere (a phone's mobile data address) doesn't count.
+    pub(crate) fn is_unlock_local_ip(&self, peer: &DeviceId, ip: std::net::IpAddr) -> bool {
+        let ip = ip.to_canonical();
+        if crate::session::is_private_lan_ip(ip) {
+            return true;
+        }
+        if crate::session::is_tailnet_ip(ip) {
+            return false;
+        }
+        let announced = lock(&self.lan_seen)
+            .get(peer)
+            .is_some_and(|(_, addrs)| addrs.iter().any(|a| a.ip().to_canonical() == ip));
+        announced
+            && self.endpoint.addr().ip_addrs().any(|own| {
+                let own = own.ip().to_canonical();
+                !own.is_loopback() && crate::session::is_same_subnet(own, ip)
+            })
+    }
+
+    pub(crate) fn is_connection_allowed(&self, conn: &Connection) -> bool {
+        if self.usb_only() {
+            return self.is_usb_connection(conn);
+        }
+        if self.away_mode() || self.is_usb_connection(conn) {
+            return true;
+        }
+        // Any direct LAN (or USB) path will do: a connection often reports its
+        // relay path first while the direct one comes up.
+        let peer = crate::device_id(&conn.remote_id());
+        let direct: Vec<SocketAddr> = conn
+            .paths()
+            .iter()
+            .filter(|p| !p.is_relay())
+            .filter_map(|p| match p.remote_addr() {
+                iroh::TransportAddr::Ip(addr) => Some(*addr),
+                _ => None,
+            })
+            .collect();
+        let (usb, ip): (Vec<SocketAddr>, Vec<SocketAddr>) =
+            direct.into_iter().partition(|a| self.is_usb_addr(a));
+        if usb.iter().any(|a| self.is_usb_addr_for(&peer, a)) {
+            return true;
+        }
+        if ip.is_empty() {
+            return false;
+        }
+        // On the peer's hotspot, iroh keeps one direct path and may pick the
+        // peer's mobile address over its hotspot one; that path still goes
+        // straight to the peer, as its router (#945).
+        let gateways = self.default_gateways();
+        if let Some(gateway) = ip.iter().find_map(|a| crate::session::gateway_at(a.ip(), &gateways)) {
+            lock(&self.router_peers).insert(peer, gateway);
+        }
+        ip.iter().any(|a| self.is_allowed_peer_ip(&peer, a.ip()))
+            || lock(&self.router_peers)
+                .get(&peer)
+                .is_some_and(|g| crate::session::is_current_gateway(g, &gateways))
+    }
+
+    pub(crate) async fn wait_connection_allowed(&self, conn: &Connection) -> bool {
+        if !self.usb_only() && (self.away_mode() || self.is_usb_connection(conn)) {
+            return true;
+        }
+        // Up to 200 ms for a direct path, not just for the first path of any kind.
+        for _ in 0..20 {
+            if self.is_connection_allowed(conn) {
+                return true;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        self.is_connection_allowed(conn)
+    }
+
+    /// Our direct addresses, for pairing links. Waits briefly for the
+    /// endpoint to learn them right after startup; if no non-loopback
+    /// interface is up yet (e.g. right after a PC restart while Wi-Fi is still
+    /// associating), falls back to `127.0.0.1:<port>` from the bound socket.
+    pub async fn direct_addrs(&self) -> Vec<SocketAddr> {
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+        loop {
+            let addrs: Vec<SocketAddr> = self
+                .endpoint
+                .addr()
+                .ip_addrs()
+                .copied()
+                .filter(|a| self.away_mode() || self.is_pairing_addr(a.ip()))
+                .collect();
+            if addrs.iter().any(|a| !a.ip().is_loopback()) || tokio::time::Instant::now() >= deadline {
+                if !addrs.is_empty() {
+                    return addrs;
+                }
+                return self
+                    .bound_v4_port()
+                    .map(|port| vec![SocketAddr::from(([127, 0, 0, 1], port))])
+                    .unwrap_or_default();
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+    }
+
+    /// Whether a pairing link may name `ip`: a LAN address, or one of this
+    /// device's own interface addresses on a network outside the private
+    /// ranges (#774), so a phone there can reach it. Never the outside address
+    /// a relay reports.
+    fn is_pairing_addr(&self, ip: std::net::IpAddr) -> bool {
+        crate::session::is_lan_ip(ip)
+            || self.own_networks().iter().any(|net| {
+                net.addr().to_canonical() == ip.to_canonical()
+                    && crate::session::is_on_own_link(ip, std::slice::from_ref(net))
+            })
+    }
+}
