@@ -12,9 +12,11 @@ Item {
     width: 800
     height: 600
 
+    // Every property WalkthroughOptionalStep reads from its walkthrough.
     Item {
         id: fakeWalkthrough
         property int step: 5
+        property string doctorSummaryLabel: ""
     }
     WalkthroughOptionalStep { id: optional; width: 600; walkthrough: fakeWalkthrough }
 
