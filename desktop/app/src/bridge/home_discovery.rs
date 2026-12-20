@@ -54,6 +54,9 @@ pub mod qobject {
         #[qproperty(bool, localsend_enabled)]
         #[qproperty(bool, localsend_receiving)]
         #[qproperty(QString, localsend_peers_json)]
+        /// Paired devices that answer LocalSend nearby and aren't listed:
+        /// they send through NectarLink. The card says so while there are any.
+        #[qproperty(i32, localsend_paired_hidden)]
         type HomeDiscovery = super::HomeDiscoveryRust;
 
         /// Enables or disables LocalSend LAN discovery and file sharing.
@@ -113,6 +116,7 @@ pub struct HomeDiscoveryRust {
     localsend_enabled: bool,
     localsend_receiving: bool,
     localsend_peers_json: QString,
+    localsend_paired_hidden: i32,
 }
 
 /// The HomeDiscovery's thread handle while QML has it.
@@ -209,6 +213,8 @@ impl qobject::HomeDiscovery {
         self.as_mut().set_localsend_enabled(enabled);
         self.as_mut().set_localsend_receiving(receiving);
         self.as_mut().set_localsend_peers_json(QString::from(&json));
+        let hidden = core_host::node().filter(|_| enabled).map_or(0, |node| node.localsend_paired_hidden());
+        self.as_mut().set_localsend_paired_hidden(i32::try_from(hidden).unwrap_or(i32::MAX));
     }
 
     pub fn toggle_localsend(mut self: Pin<&mut Self>, enabled: bool) {
@@ -683,6 +689,7 @@ mod tests {
         "localsendEnabled: bool",
         "localsendReceiving: bool",
         "localsendPeersJson: QString",
+        "localsendPairedHidden: i32",
     ];
 
     #[test]
@@ -740,6 +747,7 @@ mod tests {
             ("unread_messages_badge", h.unread_messages_badge),
             ("missed_calls_badge", h.missed_calls_badge),
             ("notifications_badge", h.notifications_badge),
+            ("localsend_paired_hidden", h.localsend_paired_hidden),
         ] {
             assert_eq!(value, 0, "{name}");
             declared.push(format!("{}: i32", camel(name)));
