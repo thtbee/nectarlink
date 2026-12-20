@@ -65,8 +65,7 @@ pub fn logs_dir(data_dir: &Path) -> PathBuf {
 /// logs to stderr only.
 pub fn init(data_dir: &Path) {
     diag::init_roots(data_dir);
-    let (filter, handle) =
-        reload::Layer::new(filter_for(crate::settings::Settings::load(data_dir).detailed_log));
+    let (filter, handle) = reload::Layer::new(filter_for(crate::settings::saved(data_dir).detailed_log));
     let _ = FILTER.set(handle);
     let dir = logs_dir(data_dir);
     let full = std::env::var_os("NECTARLINK_LOG_FULL").is_some_and(|v| v == "1");

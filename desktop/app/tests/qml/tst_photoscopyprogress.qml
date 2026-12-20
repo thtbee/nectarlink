@@ -38,11 +38,11 @@ Item {
         when: windowShown
 
         property bool savedReduceMotion: false
-        function initTestCase() { savedReduceMotion = AppController.reduceMotion }
-        function cleanupTestCase() { AppController.reduceMotion = savedReduceMotion }
+        function initTestCase() { savedReduceMotion = Appearance.reduceMotion }
+        function cleanupTestCase() { Appearance.reduceMotion = savedReduceMotion }
 
         function init() {
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
             Photos.fill(3)
             Photos.saving = false
             Photos.downloadProgress = "{}"

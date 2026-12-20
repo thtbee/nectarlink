@@ -166,7 +166,7 @@ pub fn on_event(event: &nectarlink_core::NodeEvent) {
         PHONE_CONNECTED.store(has_online_phone(), Ordering::Relaxed);
         sync_running();
         if IN_DROP_SESSION.load(Ordering::Acquire) {
-            crate::bridge::app::on_edge_drop_link_changed();
+            crate::bridge::clipboard_overlays::on_edge_drop_link_changed();
         }
     }
 }
@@ -753,7 +753,7 @@ fn set_strip_alpha(hwnd: HWND, alpha: u8) {
 
 fn leave_pill() {
     if IN_DROP_SESSION.swap(false, Ordering::AcqRel) {
-        crate::bridge::app::on_edge_drop_leave();
+        crate::bridge::clipboard_overlays::on_edge_drop_leave();
     }
 }
 
@@ -790,7 +790,7 @@ fn enter_pill(hwnd: HWND, strip: Strip, side: Side, y: i32, keys: MODIFIERKEYS_F
     ACTIVE_DPI.store(strip.dpi, Ordering::Relaxed);
     *lock(&ACTIVE_WORK) = Some(work);
     IN_DROP_SESSION.store(true, Ordering::Release);
-    crate::bridge::app::on_edge_drop_enter(shift_held(keys));
+    crate::bridge::clipboard_overlays::on_edge_drop_enter(shift_held(keys));
 }
 
 fn sync_capture_to_pill_rect(hwnd: HWND) {
@@ -1064,7 +1064,7 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
             {
                 *effect = DROPEFFECT_COPY;
                 if matches!(strip.mode, Mode::Standalone(_)) {
-                    crate::bridge::app::on_edge_drop_shift(shift_held(keys));
+                    crate::bridge::clipboard_overlays::on_edge_drop_shift(shift_held(keys));
                 }
             }
             Ok(())
@@ -1114,7 +1114,7 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
                 } else {
                     match strip.mode {
                         Mode::Standalone(_) => {
-                            crate::bridge::app::on_edge_drop_files(paths, shift_held(keys));
+                            crate::bridge::clipboard_overlays::on_edge_drop_files(paths, shift_held(keys));
                             true
                         }
                         Mode::Phone(device, side) => {
@@ -1134,7 +1134,7 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
                 false
             };
             if had_pill && !accepted {
-                crate::bridge::app::on_edge_drop_leave();
+                crate::bridge::clipboard_overlays::on_edge_drop_leave();
             }
             Ok(())
         })

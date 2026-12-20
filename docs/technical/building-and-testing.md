@@ -69,6 +69,36 @@ cargo build --release -p nectarlink-desktop
 
 The compiled executable is placed at `target/release/nectarlink-desktop.exe`.
 
+#### QML from disk (debug builds only)
+
+A change to a `.qml` file normally needs a build, because the QML is compiled
+into the executable. A debug build can load it from a folder instead, so a QML
+edit needs only a relaunch of the same executable:
+
+```powershell
+# Use a data folder of its own, so the instance doesn't meet the installed app.
+target\debug\nectarlink-desktop.exe --qml-from desktop\app\qml --data-dir $env:TEMP\nl-qml
+# The same with the environment variable (handy for scripts/ui-check.ps1):
+$env:NECTARLINK_QML_FROM = "$PWD\desktop\app\qml"
+```
+
+`--qml-from=<dir>` works too. When both are given, the flag wins. The app
+prints `nectarlink: loading QML from <dir> (debug build)` when it uses one.
+
+- The folder must have `App.qml` in it. A missing folder or `App.qml` stops the
+  app with a message; a file that would resolve outside the folder, or is
+  missing from it, is reported as a `dev-qml:` warning and its compiled copy
+  is used.
+- Edit, close the app, start it again. There is no live reload.
+- New component files work without a build, but add them to `QML` in
+  `desktop/app/build.rs` before the change lands. A new singleton still needs
+  a build.
+- QML's disk cache is off while it is used, and startup is a little slower
+  because every file is compiled at launch.
+- It is off unless asked for, so normal debug runs still test the compiled
+  QML. A release build has none of it, which
+  `python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop` checks (CI runs it after every release build).
+
 ### 3. Windows Virtual Camera DLL (`nectarlink-vcam`)
 
 ```powershell
@@ -93,9 +123,9 @@ target\release\nectarlink-desktop.exe --register-vcam
 > (`Stop-Service FrameServer`), copy it over the installed DLL, and run the
 > installed `nectarlink-desktop.exe --register-vcam` elevated.
 
-### 4. Design Tokens and Third-Party Notices (`cargo xtask`)
+### 4. Generated Files and Third-Party Notices (`cargo xtask`)
 
-[`tools/xtask`](../../tools/xtask/src/main.rs) generates platform design-system files from [`docs/design/tokens.json`](../../docs/design/tokens.json) and compiles the third-party license attribution bundle:
+[`tools/xtask`](../../tools/xtask/src/main.rs) generates platform design-system files from [`docs/design/tokens.json`](../../docs/design/tokens.json), the capability ID constants from [`docs/protocol/capabilities.json`](../../docs/protocol/capabilities.json), and the third-party license attribution bundle:
 
 ```powershell
 # Regenerate desktop/app/qml/Tokens.qml and android/.../ui/theme/Tokens.kt
@@ -103,6 +133,15 @@ cargo xtask tokens
 
 # Verify generated token files are up to date without modifying disk
 cargo xtask tokens --check
+
+# Regenerate the capability ID constants for the core and the Android app
+# (core/nectarlink-protocol/src/capabilities.rs and
+# android/.../core/CapabilityIds.kt) after editing capabilities.json
+cargo xtask capabilities
+
+# Check the list against the IDs each app is pinned to announce, and that both
+# generated files are up to date, without writing anything (CI runs this)
+cargo xtask capabilities --check
 
 # Write the third-party notices a desktop package ships (Windows by default;
 # the packaging scripts pass --target for Linux and macOS). A package that
@@ -159,7 +198,7 @@ Artifacts are written to `target/package/`:
 
 ### Full Pre-Commit Verification (`scripts/check.ps1`)
 
-The canonical one-command verification script runs `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `scripts/check-headers.ps1`, `cargo xtask tokens --check`, and `cargo deny`:
+The canonical one-command verification script runs `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, the QML tests, `scripts/check-headers.ps1`, the generated-file checks (`cargo xtask tokens --check`, `strings --check`, `icons --check` and `capabilities --check`), and `cargo deny`:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1
@@ -189,9 +228,86 @@ cargo test -p nectarlink-core --release --features perf-tests --test scale_tests
 # UniFFI binding round-trip tests
 cargo test -p nectarlink-ffi
 
+# The desktop app's Qt-free logic (Home layout, list row edits, search,
+# EXIF rotation, versions and the rest): needs no Qt installed
+cargo test -p nectarlink-desktop-logic
+
 # Desktop notification store, localhost HTTP API auth/CORS guards, and vcam shared memory tests
 cargo test -p nectarlink-desktop -p nectarlink-vcam
 ```
+
+### Performance Benches
+
+The benches are tests marked `#[ignore]`, so the normal runs skip them. Run
+them on a release build, with `--nocapture` to see what they print. To compare
+two commits, build each as its own test binary and run them alternately (see
+[`scripts/perf/README.md`](../../scripts/perf/README.md) for the rules).
+
+```powershell
+# Core probes: how the buffer for a received clipboard image grows
+# (bench=clip_rx), allocations per packet on the mirror receive path
+# (bench=mirror_rx) and the store under 1 to 8 threads (bench=store_contended);
+# every result is one [PERF] line
+cargo test --release -p nectarlink-core --features perf-tests --test perf_benches -- --ignored --nocapture --test-threads 1
+
+# Transfer benchmarks (the weekly workflow runs these and scale_tests)
+cargo test --locked --release -p nectarlink-core --features perf-tests --test transfer_bench -- --ignored --nocapture --test-threads 1
+
+# Reconnect time after a path change, a drop and return, and a restart, over
+# loopback (NECTARLINK_RECONNECT_CYCLES sets the cycles per case, 5 by default)
+cargo test -p nectarlink-core --test two_devices reconnect_times -- --ignored --nocapture
+
+# Home's notification preview over feeds of 100, 1,000 and 10,000
+# (NECTARLINK_BENCH_RUNS sets the runs per case, 200 by default)
+cargo test -p nectarlink-desktop --release notification_preview_cost -- --ignored --nocapture
+
+# A clipboard history update, the old JSON way and the list model
+# (NECTARLINK_BENCH_CLIPS, NECTARLINK_BENCH_UPDATES, NECTARLINK_BENCH_PREVIEW_KB
+# and NECTARLINK_BENCH_IMAGE_EVERY change the tape)
+cargo test -p nectarlink-desktop --release clipboard_history_update_cost -- --ignored --nocapture
+
+# QML's side of the same (not a tst_ file, so qml-tests.ps1 skips it)
+qmltestrunner -platform offscreen -input desktop/app/tests/qml/bench/bench_clipboard_history.qml
+```
+
+On Android, `PcMirrorDecoderTest` counts the PC mirror's output drainer
+wake-ups on a fake codec and a virtual clock, and runs with the unit tests:
+
+```powershell
+Push-Location android
+.\gradlew.bat testGithubDebugUnitTest --tests "app.nectarlink.android.ui.remote.PcMirrorDecoderTest"
+Pop-Location
+```
+
+### Performance Runners (`scripts/perf/`)
+
+These measure from outside the app, need no secrets and write their results to
+a folder you give them. Each one takes `--help` (for the PowerShell one,
+`Get-Help .\scripts\perf\desktop-startup-memory.ps1 -Full` works too). Point `--out`
+(or `-OutDir`) outside the repo. [`scripts/perf/README.md`](../../scripts/perf/README.md) has
+the full procedures; use a test instance and a test phone only.
+
+```powershell
+# Desktop startup, idle CPU and memory on every page (H9, H9b); a debug build
+# opens every page by itself, a release build only Timeline, Guide and Settings
+.\scripts\perf\desktop-startup-memory.ps1 -Exe target\debug\nectarlink-desktop.exe -OutDir $env:TEMP\nl-h9-debug
+.\scripts\perf\desktop-startup-memory.ps1 -Exe target\package\Nectarlink\nectarlink-desktop.exe -OutDir $env:TEMP\nl-h9-tray -Minimized
+
+# Phone battery while connected and idle (H12), off USB for the hour
+python scripts\perf\phone-battery-idle.py start --serial <serial> --out C:\perf\h12
+python scripts\perf\phone-battery-idle.py collect --serial <serial> --out C:\perf\h12
+
+# Reconnect time after real events (H13): mark each event, then read the log
+python scripts\perf\reconnect-times.py mark --markers C:\perf\h13\markers.txt --event wifi-change
+python scripts\perf\reconnect-times.py analyze --markers C:\perf\h13\markers.txt --log "C:\perf\h13-data\logs\nectarlink*.log" --out C:\perf\h13 --windows-resume
+
+# Crash classes over the last 30 days (H14) and flaky CI jobs (H15); need gh
+python scripts\perf\crash-classes.py --out C:\perf\h14 --days 30
+python scripts\perf\ci-flakes.py --out C:\perf\h15 --limit 50
+```
+
+The results so far are in [`docs/PERFORMANCE.md`](../PERFORMANCE.md) and
+[Performance Budgets](performance-budgets.md).
 
 ### Frame Times
 

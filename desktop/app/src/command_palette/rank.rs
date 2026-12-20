@@ -1,0 +1,225 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use super::*;
+
+/// Above every other item (the highest otherwise is 100).
+pub(super) const CLIPBOARD_BOOST: i64 = 150;
+
+/// Filters and ranks `candidates` against `query` using fast fuzzy matching,
+/// synthesizing direct `"Text <query>"` / `"Call <query>"` actions when the
+/// user types an explicit prefix like `text ...` or `call ...`.
+pub(crate) fn filter_and_rank(candidates: &[PaletteCandidate], query: &str) -> Vec<PaletteCandidate> {
+    let trimmed = query.trim();
+    if trimmed.is_empty() {
+        let mut initial: Vec<PaletteCandidate> = candidates.to_vec();
+        initial.sort_by(|a, b| b.base_boost.cmp(&a.base_boost).then_with(|| a.title.cmp(&b.title)));
+        initial.truncate(MAX_RESULTS);
+        return initial;
+    }
+
+    let mut scored: Vec<(i64, PaletteCandidate)> = Vec::new();
+    for c in candidates {
+        if let Some(score) = score_candidate(c, trimmed) {
+            scored.push((score + c.base_boost, c.clone()));
+        }
+    }
+
+    // Synthesize ad-hoc "Text <target>" or "Call <target>" if the user typed a direct prefix
+    if let Some(synth) = synthesize_direct_command(candidates, trimmed) {
+        let already_exact = scored.iter().any(|(_, c)| c.title.eq_ignore_ascii_case(&synth.title));
+        if !already_exact {
+            scored.push((1_800, synth));
+        }
+    }
+
+    scored.sort_by(|(sa, ca), (sb, cb)| sb.cmp(sa).then_with(|| ca.title.cmp(&cb.title)));
+    scored.into_iter().take(MAX_RESULTS).map(|(_, c)| c).collect()
+}
+
+fn synthesize_direct_command(candidates: &[PaletteCandidate], query: &str) -> Option<PaletteCandidate> {
+    let lower = query.to_ascii_lowercase();
+    let dev_id = candidates.iter().find_map(|c| {
+        c.id.strip_prefix("action:send_clipboard:")
+            .or_else(|| c.id.strip_prefix("action:ring:"))
+            .map(str::to_owned)
+    })?;
+
+    for prefix in ["text ", "message ", "sms "] {
+        if lower.starts_with(prefix) {
+            let target = query[prefix.len()..].trim();
+            if !target.is_empty() {
+                return Some(PaletteCandidate {
+                    id: format!("text_contact:{dev_id}:{target}\t{target}"),
+                    title: tr!("CommandPalette", "Text %1", target),
+                    subtitle: tr!("CommandPalette", "Start a new message conversation"),
+                    category: tr!("CommandPalette", "Messages"),
+                    icon: "messages".into(),
+                    badge: tr!("CommandPalette", "New"),
+                    shortcut: String::new(),
+                    keywords: String::new(),
+                    base_boost: 100,
+                });
+            }
+        }
+    }
+
+    for prefix in ["call ", "dial "] {
+        if lower.starts_with(prefix) {
+            let target = query[prefix.len()..].trim();
+            if !target.is_empty() {
+                return Some(PaletteCandidate {
+                    id: format!("call_contact:{dev_id}:{target}"),
+                    title: tr!("CommandPalette", "Call %1", target),
+                    subtitle: tr!("CommandPalette", "Place a phone call or open in dialer"),
+                    category: tr!("CommandPalette", "Calls"),
+                    icon: "call".into(),
+                    badge: tr!("CommandPalette", "Dial"),
+                    shortcut: String::new(),
+                    keywords: String::new(),
+                    base_boost: 100,
+                });
+            }
+        }
+    }
+
+    None
+}
+
+fn score_candidate(c: &PaletteCandidate, query: &str) -> Option<i64> {
+    let q_lower = query.to_ascii_lowercase();
+    let title_lower = c.title.to_ascii_lowercase();
+    let sub_lower = c.subtitle.to_ascii_lowercase();
+    let kw_lower = c.keywords.to_ascii_lowercase();
+    let cat_lower = c.category.to_ascii_lowercase();
+
+    // Multi-token queries: every whitespace-separated token must match somewhere
+    // in title, subtitle, keywords, or category, and each token's best score sums.
+    let tokens: Vec<&str> = q_lower.split_whitespace().filter(|t| !t.is_empty()).collect();
+    if tokens.is_empty() {
+        return Some(0);
+    }
+
+    let mut total: i64 = 0;
+
+    // Bonus for full-query match on title
+    if title_lower == q_lower {
+        total += 2_000;
+    } else if title_lower.starts_with(&q_lower) {
+        total += 1_200;
+    } else if let Some(pos) = title_lower.find(&q_lower) {
+        total += 850 - (pos as i64 * 4).min(200);
+    } else if let Some(fscore) = fuzzy_subsequence_score(&title_lower, &q_lower) {
+        total += fscore;
+    }
+
+    for tok in &tokens {
+        let mut best_tok: Option<i64> = None;
+        if let Some(s) = token_score(&title_lower, tok, 500) {
+            best_tok = Some(best_tok.map_or(s, |b| b.max(s)));
+        }
+        if let Some(s) = token_score(&kw_lower, tok, 300) {
+            best_tok = Some(best_tok.map_or(s, |b| b.max(s)));
+        }
+        if let Some(s) = token_score(&sub_lower, tok, 240) {
+            best_tok = Some(best_tok.map_or(s, |b| b.max(s)));
+        }
+        if let Some(s) = token_score(&cat_lower, tok, 180) {
+            best_tok = Some(best_tok.map_or(s, |b| b.max(s)));
+        }
+        // Chinese names in a title (a contact, a conversation, an app, or any
+        // command in a Chinese UI) also match their pinyin: `wx` finds
+        // "Mirror 微信" (search.rs). Scored like a word in the title that
+        // starts with it, a little more when it spells through to the end.
+        if best_tok.is_none_or(|b| b < PINYIN_TOKEN_SCORE + 20) {
+            let pinyin = match pinyin_finds(tok, &c.title) {
+                Some(PinyinMatch::ToTheEnd) => Some(PINYIN_TOKEN_SCORE + 20),
+                Some(PinyinMatch::Part) => Some(PINYIN_TOKEN_SCORE),
+                None => None,
+            };
+            best_tok = best_tok.max(pinyin);
+        }
+        total += best_tok?;
+    }
+
+    Some(total)
+}
+
+/// A query word that's the pinyin of a name in the title: about what a
+/// title word starting with it scores (`token_score` at weight 500).
+const PINYIN_TOKEN_SCORE: i64 = 600;
+
+fn token_score(haystack: &str, needle: &str, weight: i64) -> Option<i64> {
+    if haystack == needle {
+        return Some(weight + 250);
+    }
+    if haystack.starts_with(needle) {
+        return Some(weight + 180);
+    }
+    // Word-boundary prefix match inside haystack
+    for (idx, word) in haystack.split(|c: char| !c.is_alphanumeric()).enumerate() {
+        if word == needle {
+            return Some(weight + 150 - (idx as i64 * 8).min(80));
+        }
+        if word.starts_with(needle) {
+            return Some(weight + 110 - (idx as i64 * 8).min(80));
+        }
+    }
+    if let Some(pos) = haystack.find(needle) {
+        return Some(weight + 40 - (pos as i64 * 2).min(60));
+    }
+    fuzzy_subsequence_score(haystack, needle).map(|s| (s * weight) / 400)
+}
+
+/// Scores a fuzzy subsequence match of `needle` inside `haystack` (both lowercase),
+/// rewarding consecutive character runs and word-boundary alignments.
+pub(crate) fn fuzzy_subsequence_score(haystack: &str, needle: &str) -> Option<i64> {
+    let n_chars: Vec<char> = needle.chars().filter(|c| !c.is_whitespace()).collect();
+    if n_chars.is_empty() {
+        return Some(0);
+    }
+    let h_chars: Vec<char> = haystack.chars().collect();
+    if n_chars.len() > h_chars.len() {
+        return None;
+    }
+
+    let mut score: i64 = 0;
+    let mut n_idx = 0;
+    let mut prev_match_idx: Option<usize> = None;
+    let mut first_match_idx: Option<usize> = None;
+
+    for (h_idx, &hc) in h_chars.iter().enumerate() {
+        if hc == n_chars[n_idx] {
+            if first_match_idx.is_none() {
+                first_match_idx = Some(h_idx);
+            }
+            let at_boundary = h_idx == 0 || !h_chars[h_idx - 1].is_alphanumeric();
+            if at_boundary {
+                score += 35;
+            }
+            if let Some(prev) = prev_match_idx {
+                if h_idx == prev + 1 {
+                    score += 45;
+                } else {
+                    let gap = (h_idx - prev - 1) as i64;
+                    score -= (gap * 4).min(32);
+                }
+            } else {
+                score += 25;
+            }
+            prev_match_idx = Some(h_idx);
+            n_idx += 1;
+            if n_idx == n_chars.len() {
+                break;
+            }
+        }
+    }
+
+    if n_idx < n_chars.len() {
+        return None;
+    }
+
+    let span = prev_match_idx.unwrap_or(0).saturating_sub(first_match_idx.unwrap_or(0)) + 1;
+    let compactness_bonus = ((n_chars.len() * 20) / span.max(1)) as i64;
+    let final_score = score + compactness_bonus;
+    (final_score > 20).then_some(final_score)
+}

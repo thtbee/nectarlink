@@ -89,10 +89,16 @@ Item {
             TransferList.openedIds = []
             TransferList.shownInFolderIds = []
             MediaList.clear()
+            MediaList.updating = false
             MediaList.lastCommands = []
             MediaList.phoneSoundStates = ({})
             MediaList.lastPhoneSound = null
             island.mediaPick = ""
+            island.mediaPickAllowsPaused = false
+            island.lastPlayingMedia = ({})
+            island.recentPausedMedia = ({})
+            island.pausedMediaSeq = 0
+            island.maxPausedMedia = 5
             island.pausedKeepMs = 5 * 60 * 1000
             island.dismissedMedia = ({})
             island.hiddenMediaTrack = null
@@ -102,7 +108,7 @@ Item {
             NotificationList.reset()
             island.lastNotificationAlertRevision = 0
             AppController.highlightTarget = ""
-            AppController.openNowPlayingCalls = 0
+            ClipboardOverlays.openNowPlayingCalls = 0
             AppController.featureStates = ({})
             AppController.notificationsPaused = false
             Preferences.nectarIslandEdge = "top"
@@ -114,6 +120,7 @@ Item {
             Preferences.nectarIslandSmall = false
             island.briefMs = 5000
             island.briefShown = false
+            island.workAreaSettleMs = 300
             AppController.workAreaForTest = null
             island.workArea = AppController.workArea()
             AppController.islandAwareForTest = false
@@ -385,10 +392,11 @@ Item {
             compare(island.primaryLabel, "Transfer complete")
         }
 
-        function player(device, id, title) {
+        function player(device, id, title, isPlaying) {
             MediaList.append({
                 deviceId: device, playerId: id, app: id, title: title, artist: "", art: "",
-                playing: true, canPlay: true, canPause: true, canNext: true, canPrevious: true,
+                playing: isPlaying === undefined ? true : Boolean(isPlaying),
+                canPlay: true, canPause: true, canNext: true, canPrevious: true,
                 duration: 0, position: 0, positionAt: 0
             })
         }
@@ -500,7 +508,7 @@ Item {
             const centerX = island.x
             verify(leftX < centerX)
 
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             try {
                 start("t1", "video.mp4")
                 tryVerify(() => island.visible)
@@ -515,7 +523,7 @@ Item {
                 }
                 compare(pill.width, island.closedPill.width)
             } finally {
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
                 Preferences.nectarIslandPosition = "center"
             }
         }
@@ -523,7 +531,7 @@ Item {
         // Music playing: the bars step on their own 30 fps clock, and the
         // Island has nothing else to repaint for.
         function test_the_equalizer_runs_on_its_own_clock_while_music_plays() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             try {
                 player("phone", "spotify", "Song")
                 island.recomputeMedia()
@@ -540,7 +548,7 @@ Item {
                 wait(120)
                 compare(island.eqTime, held, "paused, the clock rests")
             } finally {
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
             }
         }
 
@@ -567,7 +575,7 @@ Item {
         // While the main window draws, its frames move the clock: the Island
         // doesn't repaint on its own timer as well.
         function test_the_island_leaves_repainting_to_the_main_window_while_it_draws() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             island.mainWindow = fakeMain
             try {
                 start("t1", "video.mp4")
@@ -588,7 +596,7 @@ Item {
                 Preferences.nectarIslandPosition = "center"
                 // The next test starts from a pill at rest.
                 tryCompare(island, "animating", false, 2000)
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
             }
         }
 
@@ -742,7 +750,7 @@ Item {
         }
 
         function test_clicks_follow_the_pill_open_and_closed() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             try {
                 compare(island.inputOpen, false)
                 compare(island.inputRect, island.pillInputRect("center", 400, 104, false))
@@ -757,7 +765,7 @@ Item {
                 compare(island.inputRect, island.pillInputRect("center", 400, 104, false))
             } finally {
                 ring(false)
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
             }
         }
 
@@ -1234,7 +1242,7 @@ Item {
             verify(compact !== null && expanded !== null)
 
             // Under Reduced motion, switching views snaps with no blank frame.
-            compare(AppController.reduceMotion, true)
+            compare(Appearance.reduceMotion, true)
             ring(true)
             compare(expanded.visible, true)
             compare(expanded.opacity, 1)
@@ -1247,7 +1255,7 @@ Item {
             compare(expanded.opacity, 0)
 
             // With motion on, the outgoing view stays visible while fading out.
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             try {
                 waitForRendering(island.contentItem)
                 ring(true)
@@ -1264,7 +1272,7 @@ Item {
                 tryCompare(compact, "opacity", 1, 2000)
                 tryCompare(expanded, "visible", false, 2000)
             } finally {
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
                 ring(false)
                 // The part that takes clicks shrinks a moment after the pill;
                 // the next test starts from the closed pill.
@@ -1273,7 +1281,7 @@ Item {
         }
 
         function test_step_aside_small_change_restarts_repaint_clock_when_motion_is_on() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             try {
                 AppController.islandAwareForTest = true
                 AppController.islandCoverForTest = 0
@@ -1296,7 +1304,7 @@ Item {
                 compare(island.small, false)
                 compare(island.animating, true, "expanding from small restarts repaint clock")
             } finally {
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
             }
         }
 
@@ -1378,7 +1386,7 @@ Item {
 
         function test_rtl_marquee_starts_at_the_right_edge() {
             island.LayoutMirroring.enabled = true
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             try {
                 player("phone", "spotify", "Song ".repeat(30))
                 island.recomputeMedia()
@@ -1388,7 +1396,7 @@ Item {
                 tryVerify(() => title.x + title.width > title.parent.width + 1, 4000)
             } finally {
                 island.LayoutMirroring.enabled = Qt.application.layoutDirection === Qt.RightToLeft
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
             }
         }
 
@@ -1504,7 +1512,7 @@ Item {
         }
 
         function test_layer_shell_enables_bottom_edge_and_clears_kept_for_minutes() {
-            const callsBefore = AppController.styleShelfWindowCalls
+            const callsBefore = ClipboardOverlays.styleShelfWindowCalls
             island.keptForMinutes = true
             island.layerShellActive = true
             try {
@@ -1513,11 +1521,11 @@ Item {
 
                 Preferences.nectarIslandEdge = "bottom"
                 compare(island.atBottom, true, "layer-shell honors bottom edge even on Wayland")
-                verify(AppController.styleShelfWindowCalls > callsBefore, "re-syncs layer-shell anchors on edge change")
+                verify(ClipboardOverlays.styleShelfWindowCalls > callsBefore, "re-syncs layer-shell anchors on edge change")
 
-                const afterEdge = AppController.styleShelfWindowCalls
+                const afterEdge = ClipboardOverlays.styleShelfWindowCalls
                 Preferences.nectarIslandPosition = "right"
-                verify(AppController.styleShelfWindowCalls > afterEdge, "re-syncs layer-shell anchors on position change")
+                verify(ClipboardOverlays.styleShelfWindowCalls > afterEdge, "re-syncs layer-shell anchors on position change")
             } finally {
                 island.layerShellActive = false
                 Preferences.nectarIslandEdge = "top"
@@ -1558,7 +1566,7 @@ Item {
         // until the next one.
         function test_briefly_pauses_cover_checks_and_bars_until_the_next_song() {
             AppController.islandAwareForTest = true
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             try {
                 Preferences.nectarIslandShow = "brief"
                 player("phone", "spotify", "Song")
@@ -1575,7 +1583,7 @@ Item {
                 tryVerify(() => AppController.lastIslandCoverArea !== null)
                 tryCompare(island, "eqRunning", true)
             } finally {
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
             }
         }
 
@@ -1735,14 +1743,19 @@ Item {
             eSwitch.Accessible.pressAction()
             compare(island.primaryLabel, "On the PC")
 
-            // Pausing every player flips Play/Pause labels to "Play" and hides source switch.
+            // Pausing every player flips Play/Pause labels to "Play" while keeping
+            // recently paused sessions switchable until only one session remains (#1574).
             MediaList.lastCommands = []
             MediaList.setProperty(0, "playing", false)
             MediaList.setProperty(1, "playing", false)
             island.recomputeMedia()
             compare(cPlay.Accessible.name, "Play")
             compare(ePlay.Accessible.name, "Play")
-            verify(!eSwitch.visible)
+            verify(eSwitch.visible, "both recently paused players stay switchable")
+            eSwitch.Accessible.pressAction()
+            compare(island.primaryLabel, "On the PC")
+            MediaList.remove(1)
+            verify(!eSwitch.visible, "closing the other session hides the switcher")
             ePlay.Accessible.pressAction()
             compare(MediaList.lastCommands.length, 1)
             compare(MediaList.lastCommands[0].action, "play")
@@ -1813,7 +1826,7 @@ Item {
                 tryCompare(island, "y", expectedY, 1000)
 
                 // Answer the call (flags toggle under step-aside) and displace again with motion on.
-                AppController.reduceMotion = false
+                Appearance.reduceMotion = false
                 PhoneCall.ringing = false
                 island.setX(8)
                 island.setY(Math.round(island.areaH / 3))
@@ -1821,13 +1834,13 @@ Item {
                 tryCompare(island, "y", expectedY, 1000)
 
                 // Position and edge bindings still work after recovery.
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
                 Preferences.nectarIslandPosition = "right"
                 compare(island.x, island.targetX)
                 Preferences.nectarIslandEdge = "bottom"
                 compare(island.y, island.targetY)
             } finally {
-                AppController.reduceMotion = true
+                Appearance.reduceMotion = true
                 Preferences.nectarIslandPosition = "center"
                 Preferences.nectarIslandEdge = "top"
                 ring(false)
@@ -1860,14 +1873,14 @@ Item {
 
         function test_answering_a_call_over_a_window_claims_when_pointer_is_on_pill_and_collapses_when_away() {
             underAWindow()
-            const callsBefore = AppController.styleShelfWindowCalls
+            const callsBefore = ClipboardOverlays.styleShelfWindowCalls
             ring(true)
             try {
                 verify(!island.yielding)
                 verify(island.expanded)
                 verify(!passesClicks())
                 if (!island.onWayland)
-                    tryVerify(() => AppController.styleShelfWindowCalls > callsBefore, 1000)
+                    tryVerify(() => ClipboardOverlays.styleShelfWindowCalls > callsBefore, 1000)
 
                 // Answered while pointer is away: steps aside and collapses.
                 AppController.pointerInsideForTest = false
@@ -1918,7 +1931,7 @@ Item {
             island.runMenuAction("media:next")
             compare(MediaList.lastCommands[1].action, "next")
             island.runMenuAction("media:openNowPlaying")
-            compare(AppController.openNowPlayingCalls, 1)
+            compare(ClipboardOverlays.openNowPlayingCalls, 1)
             island.runMenuAction("media:phoneSoundOnPc")
             compare(MediaList.lastPhoneSound.device, "phone1")
             compare(MediaList.lastPhoneSound.on, true)
@@ -2264,6 +2277,189 @@ Item {
                 AppController.workAreaForTest = null
                 island.refreshWorkArea()
             }
+        }
+
+        // #1572: Windows can return the old work area right as a resolution change
+        // fires; the settle timer re-reads it and re-centres the anchored Island.
+        function test_work_area_settle_recentres_after_stale_first_read() {
+            if (island.onWayland)
+                skip("Wayland lets the user drag the Island")
+            const dpr = island.dpr
+            const oldArea = { x: 0, y: 0, width: Math.round(1920 * dpr), height: Math.round(1040 * dpr) }
+            const newArea = { x: 0, y: 0, width: Math.round(1280 * dpr), height: Math.round(680 * dpr) }
+            const oldCenterX = Math.round((oldArea.width / dpr - island.width) / 2)
+            const newCenterX = Math.round((newArea.width / dpr - island.width) / 2)
+            AppController.workAreaForTest = oldArea
+            island.refreshWorkArea()
+            island.workAreaSettleMs = 60
+            player("phone", "spotify", "Song")
+            island.recomputeMedia()
+            try {
+                tryVerify(() => island.visible)
+                compare(island.targetX, oldCenterX)
+                tryCompare(island, "x", oldCenterX, 1000)
+
+                // First read during the trigger still sees the stale rect.
+                island.scheduleWorkAreaRefresh()
+                compare(island.targetX, oldCenterX, "first read still sees stale work area")
+
+                // OS updates the work area before the settle timer fires.
+                AppController.workAreaForTest = newArea
+                tryCompare(island, "targetX", newCenterX, 1000)
+                tryCompare(island, "x", newCenterX, 1000)
+                tryCompare(island, "y", 8, 1000)
+
+                // Also re-asserts position after settle when drift retries were exhausted
+                // and the work area itself did not change on the second read.
+                island.driftRetries = 4
+                island.setX(12)
+                island.scheduleWorkAreaRefresh()
+                tryCompare(island, "x", newCenterX, 1000)
+                tryCompare(island, "y", 8, 1000)
+
+                // Menu-bar mode is not anchored and does not schedule the settle refresh.
+                inTheMenuBar()
+                verify(!island.anchoredPosition)
+                island.scheduleWorkAreaRefresh()
+                AppController.workAreaForTest = oldArea
+                wait(island.workAreaSettleMs * 2)
+                compare(island.workArea.width, newArea.width)
+            } finally {
+                island.onMac = false
+                Preferences.nectarIsland = true
+                island.workAreaSettleMs = 300
+                AppController.workAreaForTest = null
+                island.refreshWorkArea()
+                island.driftRetries = 0
+            }
+        }
+
+        // #1574: Pausing one of two playing PC players keeps it in the switcher
+        // so the user can switch back to it and resume playback from the Island.
+        function test_paused_pc_player_stays_switchable_and_resumable() {
+            Preferences.nectarIslandPcMedia = true
+            player("local", "chrome", "YouTube Video")
+            player("local", "ytm-rs", "YTM-RS Song")
+            compare(island.mode, "media")
+            compare(island.mediaSources, 2)
+            compare(island.primaryLabel, "YouTube Video")
+
+            // Pause YouTube while YTM-RS keeps playing: YTM-RS shows first, YouTube stays in the switcher.
+            MediaList.setProperty(0, "playing", false)
+            compare(island.mode, "media")
+            compare(island.primaryLabel, "YTM-RS Song")
+            compare(island.mediaPlaying, true)
+            compare(island.mediaSources, 2, "paused YouTube stays switchable")
+
+            // Switch back to the paused YouTube session and resume it.
+            island.nextMediaSource()
+            compare(island.mode, "media", "Island stays visible on the paused pick")
+            compare(island.primaryLabel, "YouTube Video")
+            compare(island.mediaPlaying, false)
+            compare(island.mediaSources, 2)
+
+            MediaList.lastCommands = []
+            island.runMenuAction("media:playPause")
+            compare(MediaList.lastCommands.length, 1)
+            compare(MediaList.lastCommands[0].device, "local")
+            compare(MediaList.lastCommands[0].player, "chrome")
+            compare(MediaList.lastCommands[0].action, "play")
+
+            // Resuming YouTube keeps it shown and playing.
+            MediaList.setProperty(0, "playing", true)
+            compare(island.primaryLabel, "YouTube Video")
+            compare(island.mediaPlaying, true)
+            compare(island.mediaSources, 2)
+
+            // Closing the paused player's session drops it from the switcher.
+            MediaList.setProperty(1, "playing", false)
+            compare(island.mediaSources, 2)
+            MediaList.remove(1)
+            compare(island.mediaSources, 1)
+            compare(island.primaryLabel, "YouTube Video")
+        }
+
+        // #1574: Order is playing first, then most recently paused; capped by
+        // maxPausedMedia, and never-played paused sessions are excluded.
+        function test_paused_switcher_orders_most_recently_paused_and_respects_limit() {
+            Preferences.nectarIslandPcMedia = true
+            island.maxPausedMedia = 2
+
+            // Already-paused session that was never playing does not enter the switcher.
+            player("local", "vlc", "Idle VLC", false)
+            compare(island.mode, "idle")
+
+            player("local", "p1", "Track 1")
+            player("local", "p2", "Track 2")
+            player("local", "p3", "Track 3")
+            player("local", "p4", "Track 4")
+            compare(island.mediaSources, 4, "never-played VLC stays out")
+
+            // Pause p1, then p2, then p3 while p4 keeps playing.
+            MediaList.setProperty(1, "playing", false)
+            MediaList.setProperty(2, "playing", false)
+            MediaList.setProperty(3, "playing", false)
+
+            // Limit of 2 paused sessions evicts p1 (oldest paused), keeping p3 then p2.
+            compare(island.mediaSources, 3, "p4 playing + 2 most recently paused")
+            compare(island.primaryLabel, "Track 4")
+            island.nextMediaSource()
+            compare(island.primaryLabel, "Track 3", "most recently paused comes first")
+            island.nextMediaSource()
+            compare(island.primaryLabel, "Track 2", "older paused comes next")
+            island.nextMediaSource()
+            compare(island.primaryLabel, "Track 4", "wraps back to playing; evicted p1 and idle VLC stay out")
+        }
+
+        // #1574: Reordering rows during a MediaList refresh (remove + insert as paused)
+        // must not drop a playing player from the paused switcher.
+        function test_paused_player_survives_atomic_medialist_reorder() {
+            Preferences.nectarIslandPcMedia = true
+            player("local", "ytm-rs", "YTM-RS Song")
+            player("local", "chrome", "YouTube Video")
+            compare(island.mediaSources, 2)
+
+            // Simulate MediaList.refresh() moving a paused session via Remove + Insert.
+            MediaList.updating = true
+            MediaList.remove(0)
+            player("local", "ytm-rs", "YTM-RS Song", false)
+            MediaList.updating = false
+
+            compare(island.mode, "media")
+            compare(island.primaryLabel, "YouTube Video")
+            compare(island.mediaSources, 2, "reordered paused player stays switchable")
+            island.nextMediaSource()
+            compare(island.primaryLabel, "YTM-RS Song")
+            compare(island.mediaPlaying, false)
+        }
+
+        // #1574: When every player pauses, recently paused ones stay switchable
+        // through pausedKeep and clear cleanly once the keep window expires.
+        function test_all_paused_players_stay_switchable_until_keep_window_expires() {
+            Preferences.nectarIslandPcMedia = true
+            island.pausedKeepMs = 80
+            player("local", "chrome", "YouTube Video")
+            player("local", "ytm-rs", "YTM-RS Song")
+
+            MediaList.setProperty(0, "playing", false)
+            MediaList.setProperty(1, "playing", false)
+            compare(island.mode, "media")
+            compare(island.primaryLabel, "YTM-RS Song", "most recently paused shows first")
+            compare(island.mediaSources, 2)
+
+            island.nextMediaSource()
+            compare(island.primaryLabel, "YouTube Video")
+            compare(island.mediaPlaying, false)
+
+            // After pausedKeep expires, the Island goes idle and drops old paused history.
+            tryCompare(island, "mode", "idle", 1000)
+            compare(island.mediaSources, 0)
+
+            // Starting a new player later does not resurrect the expired paused sessions.
+            player("local", "spotify", "Fresh Song")
+            compare(island.mode, "media")
+            compare(island.primaryLabel, "Fresh Song")
+            compare(island.mediaSources, 1)
         }
     }
 }

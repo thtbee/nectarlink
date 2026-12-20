@@ -40,7 +40,7 @@ Item {
         function init() {
             front.animate = false
             front.picture = ""
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
             Preferences.theme = "bloom"
             Preferences.colorMode = "light"
             Preferences.phonePicture = "theme"
@@ -57,7 +57,7 @@ Item {
             DeviceList.clear()
             Preferences.theme = "bloom"
             Preferences.colorMode = "light"
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
         }
 
         // ---- Home's phone ----
@@ -123,7 +123,7 @@ Item {
             tryVerify(() => front.showsPicture)
             const before = front.wallpaper.front
             front.animate = true
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             verify(front.wallpaper.fades)
             front.picture = root.blue
             // The one before stays until the new one has loaded, and the screen
@@ -144,7 +144,7 @@ Item {
             front.picture = root.light
             tryVerify(() => front.showsPicture)
             front.animate = true
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
             verify(!front.wallpaper.fades)
             const before = front.wallpaper.front
             front.picture = root.blue

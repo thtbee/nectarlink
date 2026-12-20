@@ -1,0 +1,213 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import app.nectarlink
+
+// Settings, Control: both ways, mouse, keyboard and Deck.
+SettingsSection {
+    required property Item page
+    required property SettingsLogic settingsLogic
+    required property Component controlExtra
+
+    settingsSection: "control"
+    iconPath: page.category("control").icon
+    title: page.sectionTitle("control")
+    subtitle: page.category("control").subtitle
+    groupLabel: page.groupLabelFor("control")
+    onePage: page.onePage
+    shown: page.sectionShown("control")
+    isNew: page.newSections.indexOf("control") >= 0
+    chipKind: page.statusOf("control").kind
+    chipText: page.statusOf("control").text
+    prefetch: page.buildRest
+    onToggled: page.toggleSection("control")
+
+    SettingsBody {
+        FeatureDeviceCards {
+            width: parent.width
+            logic: settingsLogic
+            rows: page.featureRows.control
+            extra: controlExtra
+            onOpenPermissions: page.showSection("permissions")
+        }
+
+        // macOS Accessibility permission, required for incoming mouse and keyboard control.
+        Card {
+            id: macAccessibilityCard
+            readonly property bool platformExcluded: !page.onMac
+            visible: !platformExcluded
+            width: parent.width
+            property bool granted: page.onMac ? AppController.accessibilityGranted() : true
+            Timer {
+                interval: 2000
+                repeat: true
+                running: page.onMac && page.active && page.sectionShown("control") && !macAccessibilityCard.granted
+                onTriggered: macAccessibilityCard.granted = AppController.accessibilityGranted()
+            }
+            Connections {
+                target: page
+                function onActiveChanged() {
+                    if (page.onMac && page.active)
+                        macAccessibilityCard.granted = AppController.accessibilityGranted()
+                }
+            }
+            ListRow {
+                objectName: "macAccessibilityRow"
+                readonly property bool platformExcluded: !page.onMac
+                width: parent.width
+                iconPath: StrokeIcons.settingsShield
+                title: qsTranslate("SettingsPage", "Accessibility")
+                description: macAccessibilityCard.granted
+                    ? qsTranslate("SettingsPage", "Allowed. Other devices can move this Mac's pointer and type here.")
+                    : qsTranslate("SettingsPage", "Needed so another PC or phone can move this Mac's pointer and type here. Turn on NectarLink in System Settings › Privacy & Security › Accessibility.")
+                Row {
+                    spacing: 10
+                    Row {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: macAccessibilityCard.granted
+                        spacing: 6
+                        StatusDot {
+                            anchors.verticalCenter: parent.verticalCenter
+                            online: true
+                        }
+                        Txt {
+                            anchors.verticalCenter: parent.verticalCenter
+                            role: "bodySmall"
+                            muted: true
+                            text: qsTranslate("SettingsPage", "Allowed")
+                        }
+                    }
+                    Button {
+                        objectName: "macAccessibilityAllowButton"
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: !macAccessibilityCard.granted
+                        variant: "tonal"
+                        size: "sm"
+                        text: qsTranslate("SettingsPage", "Allow…")
+                        onClicked: AppController.openAccessibilitySettings()
+                    }
+                }
+            }
+        }
+
+        // OBS Studio, for Deck tiles that run "obs:" commands.
+        Card {
+            id: obsCard
+            width: parent.width
+            property bool hasPassword: Preferences.obsHasPassword()
+            Column {
+                width: parent.width
+                spacing: 12
+                ListRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.terminal
+                    title: qsTranslate("SettingsPage", "OBS Studio")
+                    description: qsTranslate("SettingsPage", "For Deck tiles that run obs: commands. Turn on OBS's WebSocket server in Tools › WebSocket Server Settings.")
+                }
+                Row {
+                    spacing: 10
+                    Txt {
+                        anchors.verticalCenter: parent.verticalCenter
+                        role: "bodySmall"
+                        muted: true
+                        text: qsTranslate("SettingsPage", "Port")
+                    }
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 76
+                        height: 32
+                        radius: Theme.radiusSm
+                        color: Theme.surfaceContainerHighest
+                        border.width: obsPortEdit.activeFocus ? 2 : 1
+                        border.color: obsPortEdit.activeFocus ? Theme.primary : Theme.outlineVariant
+                        TextInput {
+                            id: obsPortEdit
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 8
+                            verticalAlignment: TextInput.AlignVCenter
+                            horizontalAlignment: TextInput.AlignHCenter
+                            color: Theme.surfaceContent
+                            selectionColor: Theme.primaryContainer
+                            selectedTextColor: Theme.primaryContainerContent
+                            font.family: Theme.fontMono
+                            font.pixelSize: Theme.textPx(12)
+                            renderType: Theme.textRenderType
+                            text: String(Preferences.obsPort())
+                            validator: IntValidator { bottom: 1024; top: 65535 }
+                            Accessible.name: qsTranslate("SettingsPage", "OBS WebSocket port")
+                        }
+                    }
+                    Txt {
+                        anchors.verticalCenter: parent.verticalCenter
+                        role: "bodySmall"
+                        muted: true
+                        text: qsTranslate("SettingsPage", "Password")
+                    }
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 180
+                        height: 32
+                        radius: Theme.radiusSm
+                        color: Theme.surfaceContainerHighest
+                        border.width: obsPasswordEdit.activeFocus ? 2 : 1
+                        border.color: obsPasswordEdit.activeFocus ? Theme.primary : Theme.outlineVariant
+                        TextInput {
+                            id: obsPasswordEdit
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 8
+                            verticalAlignment: TextInput.AlignVCenter
+                            color: Theme.surfaceContent
+                            selectionColor: Theme.primaryContainer
+                            selectedTextColor: Theme.primaryContainerContent
+                            font.family: Theme.fontUi
+                            font.variableAxes: Theme.fieldAxes
+                            font.pixelSize: Theme.textPx(12)
+                            renderType: Theme.textRenderType
+                            echoMode: TextInput.Password
+                            passwordCharacter: "\u2022"
+                            Accessible.name: qsTranslate("SettingsPage", "OBS WebSocket password")
+                            Txt {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width
+                                visible: Theme.hintShown(obsPasswordEdit) && !obsPasswordEdit.activeFocus
+                                role: "bodySmall"
+                                muted: true
+                                text: obsCard.hasPassword ? qsTranslate("SettingsPage", "Saved") : qsTranslate("SettingsPage", "None")
+                            }
+                        }
+                    }
+                }
+                Row {
+                    spacing: 8
+                    Button {
+                        size: "sm"
+                        text: qsTranslate("SettingsPage", "Save")
+                        onClicked: {
+                            Preferences.saveObs(parseInt(obsPortEdit.text) || Preferences.obsPort(),
+                                                obsPasswordEdit.text, obsPasswordEdit.text.length > 0)
+                            obsPasswordEdit.text = ""
+                            obsCard.hasPassword = Preferences.obsHasPassword()
+                        }
+                    }
+                    Button {
+                        size: "sm"
+                        variant: "tonal"
+                        text: qsTranslate("SettingsPage", "Test connection")
+                        onClicked: Preferences.testObs()
+                    }
+                    Button {
+                        size: "sm"
+                        variant: "tonal"
+                        visible: obsCard.hasPassword
+                        text: qsTranslate("SettingsPage", "Remove password")
+                        onClicked: {
+                            Preferences.saveObs(Preferences.obsPort(), "", true)
+                            obsCard.hasPassword = Preferences.obsHasPassword()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

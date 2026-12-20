@@ -1,0 +1,466 @@
+// SPDX-License-Identifier: MPL-2.0
+
+use super::*;
+
+/// Waits until `check` returns `Some`, checking again each time `notify` wakes
+/// its waiters, and gives up (`None`) at `deadline` or on `cancel`.
+///
+/// The wake-up is registered before each check, so a `notify_waiters` that
+/// lands between a failed check and the wait is not lost.
+pub(crate) async fn wait_until_notified<T>(
+    notify: &Notify,
+    deadline: tokio::time::Instant,
+    cancel: &CancellationToken,
+    mut check: impl FnMut() -> Option<T>,
+) -> Option<T> {
+    loop {
+        let notified = notify.notified();
+        tokio::pin!(notified);
+        notified.as_mut().enable();
+        if let Some(found) = check() {
+            return Some(found);
+        }
+        if tokio::time::Instant::now() >= deadline {
+            return None;
+        }
+        tokio::select! {
+            () = &mut notified => {}
+            () = cancel.cancelled() => return None,
+            () = tokio::time::sleep_until(deadline) => {}
+        }
+    }
+}
+
+struct ActivePeerQueueGuard {
+    weak: Weak<Shared>,
+    peer: DeviceId,
+    lane: crate::store::QueueLane,
+}
+
+impl Drop for ActivePeerQueueGuard {
+    fn drop(&mut self) {
+        if let Some(shared) = self.weak.upgrade() {
+            lock(&shared.queue_active_peers).remove(&(self.peer, self.lane));
+            if shared.session(&self.peer).is_some()
+                && shared.store.has_active_queue_for_peer(&self.peer).unwrap_or(false)
+            {
+                shared.queue_notify.notify_waiters();
+            }
+        }
+    }
+}
+
+/// Deletes clipboard history clips as they pass the age limit, and their
+/// Timeline rows. It sleeps until the oldest unpinned clip is due, and is woken
+/// when a clip is saved or the limits change. The hour cap only bounds how late
+/// it can be after the PC or phone sleeps; there's no steady tick.
+pub(super) fn run_clipboard_expiry(owner: Weak<Shared>, wake: Arc<Notify>, cancel: CancellationToken) {
+    const IDLE: Duration = Duration::from_secs(3600);
+    tokio::spawn(async move {
+        loop {
+            let wait = {
+                let Some(shared) = owner.upgrade() else { break };
+                shared.clipboard_history.next_expiry().map_or(IDLE, |at| {
+                    let secs = at.saturating_sub(crate::now_unix()).clamp(1, IDLE.as_secs() as i64);
+                    Duration::from_secs(secs as u64)
+                })
+            };
+            tokio::select! {
+                _ = cancel.cancelled() => break,
+                _ = wake.notified() => continue,
+                _ = tokio::time::sleep(wait) => {}
+            }
+            let Some(shared) = owner.upgrade() else { break };
+            let _ = tokio::task::spawn_blocking(move || {
+                if let Ok(removed) = shared.clipboard_history.prune() {
+                    shared.notify_clipboard_pruned(removed);
+                }
+            })
+            .await;
+        }
+    });
+}
+
+pub(super) fn run_queue_coordinator(weak: Weak<Shared>, cancel: CancellationToken) {
+    tokio::spawn(async move {
+        loop {
+            if cancel.is_cancelled() {
+                return;
+            }
+            let Some(shared) = weak.upgrade() else { return };
+            shared.queue_coordinator_ticks.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let notify = shared.queue_notify.clone();
+            let notified = notify.notified();
+            tokio::pin!(notified);
+            notified.as_mut().enable();
+
+            let now_ms = crate::now_unix_ms();
+            if shared.store.expire_stale_queue_items(now_ms).unwrap_or(0) > 0 {
+                shared.emit(NodeEvent::QueueChanged);
+            }
+            if let Ok(lanes) = shared.store.lanes_with_waiting_items() {
+                for (peer, lane) in lanes {
+                    if shared.session(&peer).is_some() {
+                        let should_spawn = lock(&shared.queue_active_peers).insert((peer, lane));
+                        if should_spawn {
+                            let peer_weak = weak.clone();
+                            let peer_cancel = cancel.child_token();
+                            tokio::spawn(async move {
+                                run_peer_queue(peer_weak, peer, lane, peer_cancel).await;
+                            });
+                        }
+                    }
+                }
+            }
+            let online_peers: Vec<DeviceId> = shared.live_sessions().into_iter().map(|s| s.peer).collect();
+            // A lane with a worker on it is that worker's to retry; its guard wakes
+            // this loop when it stops. Counting its due retries here made this loop
+            // spin every 50 ms for as long as the worker stayed busy.
+            let busy_lanes = lock(&shared.queue_active_peers).clone();
+            let sleep_dur = match shared.store.next_queue_wake_ms(&online_peers, &busy_lanes).ok().flatten() {
+                Some(wake_ms) if wake_ms <= now_ms => Some(Duration::from_millis(50)),
+                Some(wake_ms) => Some(Duration::from_millis((wake_ms - now_ms) as u64)),
+                None => None,
+            };
+            drop(shared);
+            let sleep_fut = async move {
+                match sleep_dur {
+                    Some(d) => tokio::time::sleep(d).await,
+                    None => std::future::pending::<()>().await,
+                }
+            };
+            tokio::select! {
+                _ = cancel.cancelled() => return,
+                _ = &mut notified => {}
+                _ = sleep_fut => {}
+            }
+        }
+    });
+}
+
+/// Works through one lane of `peer`'s queue, oldest first, while it's online.
+async fn run_peer_queue(
+    weak: Weak<Shared>,
+    peer: DeviceId,
+    lane: crate::store::QueueLane,
+    cancel: CancellationToken,
+) {
+    let _guard = ActivePeerQueueGuard { weak: weak.clone(), peer, lane };
+    loop {
+        if cancel.is_cancelled() {
+            return;
+        }
+        let Some(shared) = weak.upgrade() else { return };
+        let notify = shared.queue_notify.clone();
+        let notified = notify.notified();
+        tokio::pin!(notified);
+        notified.as_mut().enable();
+
+        let now_ms = crate::now_unix_ms();
+        if shared.store.expire_stale_queue_items(now_ms).unwrap_or(0) > 0 {
+            shared.emit(NodeEvent::QueueChanged);
+        }
+
+        let Some(session) = shared.session(&peer) else {
+            let _ = shared.store.clear_send_queue_retry_delays(&peer);
+            return;
+        };
+
+        let head = match shared.store.head_waiting_item_for_peer(&peer, lane) {
+            Ok(Some(h)) => h,
+            Ok(None) => return,
+            Err(e) => {
+                tracing::warn!(peer = %peer.short(), error = %e, "failed to query send queue head");
+                return;
+            }
+        };
+
+        let (item, payload, blob, next_retry_ms) = head;
+        if next_retry_ms > now_ms {
+            let wait_ms = (next_retry_ms - now_ms).min(15_000) as u64;
+            let session_cancel = session.cancel.clone();
+            drop(session);
+            drop(shared);
+            tokio::select! {
+                _ = cancel.cancelled() => return,
+                _ = session_cancel.cancelled() => continue,
+                _ = &mut notified => continue,
+                _ = tokio::time::sleep(Duration::from_millis(wait_ms)) => continue,
+            }
+        }
+
+        // A picture and the camera need more than a Bluetooth link carries:
+        // they wait for a network path instead of failing (#1220). Files wait
+        // in their own loop ([`transfer::deliver_queued_files`]).
+        if matches!(
+            payload,
+            crate::QueuePayload::ClipboardImage { .. } | crate::QueuePayload::CameraRequest { .. }
+        ) && session.on_bluetooth()
+        {
+            let session_cancel = session.cancel.clone();
+            drop(session);
+            drop(shared);
+            tokio::select! {
+                _ = cancel.cancelled() => return,
+                _ = session_cancel.cancelled() => continue,
+                _ = &mut notified => continue,
+                _ = tokio::time::sleep(crate::bluetooth::LOOK_FOR_A_NETWORK_EVERY) => continue,
+            }
+        }
+
+        match payload {
+            crate::QueuePayload::Files { .. }
+            | crate::QueuePayload::Folder { .. }
+            | crate::QueuePayload::HandoffDocument { .. }
+            | crate::QueuePayload::Recording { .. } => {
+                drop(session);
+                transfer::deliver_queued_files(&shared, &item, &payload).await;
+            }
+            _ => {
+                deliver_queued_rpc(&shared, &session, &item, &payload, blob).await;
+            }
+        }
+    }
+}
+
+async fn deliver_queued_rpc(
+    shared: &Arc<Shared>,
+    session: &Arc<Session>,
+    item: &crate::QueueItem,
+    payload: &crate::QueuePayload,
+    blob: Option<Vec<u8>>,
+) {
+    let peer = item.peer;
+    // Gone or no longer waiting (cleared, say): it must not go out now.
+    if !matches!(shared.store.mark_queue_sending(&item.id), Ok(true)) {
+        return;
+    }
+    shared.emit(NodeEvent::QueueChanged);
+
+    let outcome: Result<()> = match payload {
+        crate::QueuePayload::Clipboard { no_history: true, .. }
+        | crate::QueuePayload::ClipboardImage { no_history: true, .. } => Err(Error::Denied),
+        crate::QueuePayload::Clipboard { text, html, rtf, skip_history, no_history } => {
+            if !shared.toggle_on(&peer, crate::clipboard::TOGGLE) {
+                Err(Error::Denied)
+            } else {
+                match Envelope::new(
+                    types::CLIP_SET,
+                    &ClipSet {
+                        text: text.clone(),
+                        html: html.clone(),
+                        rtf: rtf.clone(),
+                        sensitive: false,
+                        no_history: *no_history,
+                    },
+                ) {
+                    Ok(env) => match session.request(env, REQUEST_TIMEOUT).await {
+                        Ok(reply) => match reply.expect(types::OK) {
+                            Ok(()) => {
+                                let peer_name = shared.peer_name(&peer);
+                                // Cleared while it was on its way: don't bring it back.
+                                let recorded = if !*skip_history
+                                    && !*no_history
+                                    && shared.store.has_queue_item(&item.id)
+                                {
+                                    shared.clipboard_history.record_text_with_id(text, &peer_name, false)
+                                } else {
+                                    None
+                                };
+                                if let Some((clip_id, evicted)) = recorded {
+                                    shared.record_timeline_clip(
+                                        peer, &peer_name, false, "text", clip_id, evicted,
+                                    );
+                                    shared.emit(NodeEvent::ClipboardHistoryChanged);
+                                }
+                                Ok(())
+                            }
+                            Err(e) => Err(e.into()),
+                        },
+                        Err(e) => Err(e),
+                    },
+                    Err(e) => Err(e.into()),
+                }
+            }
+        }
+        crate::QueuePayload::ClipboardImage { mime, skip_history, no_history, .. } => match blob {
+            Some(bytes) if !bytes.is_empty() => {
+                crate::clipboard::send_image(shared, session, mime, &bytes, *skip_history, *no_history).await
+            }
+            _ => Err(Error::Internal("Queued clipboard image payload is missing".into())),
+        },
+        crate::QueuePayload::Link { url, title } => {
+            crate::actions::open_link_on_session(shared, session, url.clone(), title.clone()).await
+        }
+        crate::QueuePayload::TaskNotify { task } => {
+            crate::actions::task_notify_on_session(shared, session, task).await
+        }
+        crate::QueuePayload::CameraRequest { request_id, mode } => {
+            crate::continuity_camera::request_on_session(shared, session, request_id.clone(), *mode).await
+        }
+        crate::QueuePayload::Files { .. }
+        | crate::QueuePayload::Folder { .. }
+        | crate::QueuePayload::HandoffDocument { .. }
+        | crate::QueuePayload::Recording { .. } => {
+            // File payloads go through the transfer path; reaching here is a bug, and the
+            // item must fail rather than be reported as delivered.
+            Err(Error::Internal("file payload routed to the message path".into()))
+        }
+    };
+
+    match outcome {
+        Ok(()) => {
+            if persist_queue_state(&shared.cancel, &item.id, "complete", || {
+                shared.store.complete_queue_item(&item.id)
+            })
+            .await
+            .is_ok()
+            {
+                transfer::cleanup_staging_id(shared, &item.id);
+                shared.emit(NodeEvent::QueueChanged);
+            } else if !shared.cancel.is_cancelled() {
+                // Delivery already succeeded: keep retrying DB completion in
+                // the background without ever re-delivering, and only clean up
+                // staging once the row is actually removed.
+                let weak = Arc::downgrade(shared);
+                let item_id = item.id.clone();
+                let cancel = shared.cancel.clone();
+                tokio::spawn(async move {
+                    let completed = persist_queue_state_with_delays(
+                        &cancel,
+                        &item_id,
+                        "complete_bg",
+                        &QUEUE_COMPLETE_BG_RETRY_MS,
+                        || {
+                            let Some(shared) = weak.upgrade() else {
+                                return Ok(None);
+                            };
+                            shared.store.complete_queue_item(&item_id)
+                        },
+                    )
+                    .await
+                    .is_ok();
+                    if completed && let Some(shared) = weak.upgrade() {
+                        transfer::cleanup_staging_id(&shared, &item_id);
+                        shared.emit(NodeEvent::QueueChanged);
+                    }
+                });
+            }
+        }
+        Err(e) if !crate::actions::is_transient_send_error(&e) => {
+            let reason = e.to_string();
+            if persist_queue_state(&shared.cancel, &item.id, "mark_failed", || {
+                shared.store.mark_queue_failed(&item.id, &reason)
+            })
+            .await
+            .is_ok()
+            {
+                shared.emit(NodeEvent::QueueChanged);
+            }
+        }
+        Err(e) => {
+            let reason = e.to_string();
+            let peer_disconnected = !session.is_alive() || shared.session(&peer).is_none();
+            if peer_disconnected {
+                if persist_queue_state(&shared.cancel, &item.id, "mark_retry_disconnected", || {
+                    shared.store.mark_queue_retry_or_wait(&item.id, 0, 0, Some(&reason))
+                })
+                .await
+                .is_ok()
+                {
+                    if let Err(clear_err) =
+                        persist_queue_state(&shared.cancel, &item.id, "clear_retry_delays", || {
+                            shared.store.clear_send_queue_retry_delays(&peer)
+                        })
+                        .await
+                    {
+                        tracing::warn!(
+                            peer = %peer.short(),
+                            error = %clear_err,
+                            "failed to clear send queue retry delays after disconnect"
+                        );
+                    }
+                    shared.emit(NodeEvent::QueueChanged);
+                }
+            } else {
+                const RETRY_BACKOFF_MS: [i64; 5] = [1_000, 2_000, 4_000, 8_000, 15_000];
+                let attempts = item.attempts.saturating_add(1);
+                if (attempts as usize) > RETRY_BACKOFF_MS.len() {
+                    if persist_queue_state(&shared.cancel, &item.id, "mark_failed_exhausted", || {
+                        shared.store.mark_queue_failed(&item.id, &reason)
+                    })
+                    .await
+                    .is_ok()
+                    {
+                        shared.emit(NodeEvent::QueueChanged);
+                    }
+                } else {
+                    let delay_ms = RETRY_BACKOFF_MS[(attempts as usize) - 1];
+                    let next_retry = crate::now_unix_ms().saturating_add(delay_ms);
+                    if persist_queue_state(&shared.cancel, &item.id, "mark_retry", || {
+                        shared.store.mark_queue_retry_or_wait(&item.id, attempts, next_retry, Some(&reason))
+                    })
+                    .await
+                    .is_ok()
+                    {
+                        shared.emit(NodeEvent::QueueChanged);
+                    }
+                }
+            }
+        }
+    }
+}
+
+const QUEUE_PERSIST_RETRY_MS: [u64; 5] = [50, 100, 250, 500, 1_000];
+const QUEUE_COMPLETE_BG_RETRY_MS: [u64; 5] = [2_000, 4_000, 8_000, 15_000, 30_000];
+
+/// Retries a send-queue store transition with short backoff on transient store
+/// errors. Only the state write is retried — never the network delivery.
+pub(crate) async fn persist_queue_state<T>(
+    cancel: &CancellationToken,
+    item_id: &str,
+    op: &'static str,
+    write: impl FnMut() -> Result<T>,
+) -> Result<T> {
+    persist_queue_state_with_delays(cancel, item_id, op, &QUEUE_PERSIST_RETRY_MS, write).await
+}
+
+pub(super) async fn persist_queue_state_with_delays<T>(
+    cancel: &CancellationToken,
+    item_id: &str,
+    op: &'static str,
+    retry_delays_ms: &[u64],
+    mut write: impl FnMut() -> Result<T>,
+) -> Result<T> {
+    let mut attempt = 0usize;
+    loop {
+        match write() {
+            Ok(v) => return Ok(v),
+            Err(e) => {
+                let Some(&delay_ms) = retry_delays_ms.get(attempt) else {
+                    tracing::error!(
+                        id = %item_id,
+                        op,
+                        error = %e,
+                        attempts = attempt + 1,
+                        "failed to persist send queue state after retries"
+                    );
+                    return Err(e);
+                };
+                tracing::warn!(
+                    id = %item_id,
+                    op,
+                    error = %e,
+                    attempt = attempt + 1,
+                    delay_ms,
+                    "send queue state write failed; retrying"
+                );
+                attempt += 1;
+                tokio::select! {
+                    _ = cancel.cancelled() => return Err(e),
+                    _ = tokio::time::sleep(Duration::from_millis(delay_ms)) => {}
+                }
+            }
+        }
+    }
+}
