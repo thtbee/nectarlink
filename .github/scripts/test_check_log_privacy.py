@@ -36,6 +36,24 @@ class CheckLogPrivacyTest(unittest.TestCase):
         source = 'fn a() {}\n#[cfg(test)]\nmod tests {\n    fn b() { warn!("{x}"); }\n}\n'
         self.assertNotIn("warn!", without_tests(source))
 
+    def test_a_test_module_declaration_cuts_nothing(self):
+        # `mod tests;` near the top, the tests in their own file: the code
+        # after it is still checked.
+        source = '#[cfg(test)]\nmod tests;\n\nfn a() { warn!("{x}"); }\n'
+        self.assertEqual(without_tests(source), source)
+        (p,) = check(without_tests(source))
+        self.assertIn("x.rs:4", p)
+
+    def test_inline_tests_after_a_declaration_still_cut(self):
+        source = (
+            '#[cfg(test)]\nmod tests;\nfn a() { warn!("{x}"); }\n'
+            '#[cfg(test)]\nmod more_tests;\n'
+            '#[cfg(test)] mod tests {\n    fn b() { info!("{y}"); }\n}\n'
+        )
+        kept = without_tests(source)
+        self.assertIn('warn!("{x}")', kept)
+        self.assertNotIn("info!", kept)
+
 
 if __name__ == "__main__":
     unittest.main()

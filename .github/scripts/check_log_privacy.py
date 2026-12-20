@@ -13,7 +13,8 @@ are checked here:
    whole one (`%peer`, `device = %d.id`).
 
 A line that has to do otherwise says why, with `// log-ok: <reason>` on it
-or the line before. Unit tests (`#[cfg(test)] mod tests`) aren't checked.
+or the line before. Unit tests written in the file (`#[cfg(test)] mod tests {`)
+aren't checked; a `mod tests;` declaration cuts nothing, the code after it is.
 
 Usage: check_log_privacy.py [root]. Exits 1 and lists what's wrong.
 """
@@ -28,7 +29,8 @@ DEVICE_FIELD = re.compile(r"\b(peer|device|from)\s*=\s*%\s*([^,]+?)\s*(?:,|$)")
 # `%peer` is short for `peer = %peer`: the whole ID.
 DEVICE_SHORTHAND = re.compile(r"(?<![\w.])[%?]\s*(peer|device|from)\b(?!\s*[.=(])")
 VALUE_IN_TEXT = re.compile(r"(?<!\{)\{(?!\{)")
-TESTS = re.compile(r"#\[cfg\(test\)\]\s*mod tests")
+# Only a test module written inline: `mod tests;` declares one in its own file.
+TESTS = re.compile(r"#\[cfg\(test\)\]\s*mod tests\s*\{")
 DIRS = ("core", "desktop")
 
 
@@ -82,7 +84,7 @@ def message(body):
 
 
 def without_tests(source):
-    """`source` up to its unit tests."""
+    """`source` up to its inline unit tests."""
     m = TESTS.search(source)
     return source[: m.start()] if m else source
 
