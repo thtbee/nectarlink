@@ -1,0 +1,293 @@
+// SPDX-License-Identifier: MPL-2.0
+
+use super::*;
+
+/// Schema migrations, applied in order. Index + 1 is the schema version.
+pub(super) const MIGRATIONS: &[&str] = &[
+    // v1: trust store
+    "CREATE TABLE peers (
+        id          BLOB PRIMARY KEY NOT NULL CHECK (length(id) = 32),
+        name        TEXT NOT NULL,
+        kind        TEXT NOT NULL,
+        os          TEXT NOT NULL,
+        os_ver      TEXT NOT NULL,
+        model       TEXT,
+        accent      INTEGER,
+        paired_at   INTEGER NOT NULL,
+        last_seen   INTEGER,
+        last_addrs  TEXT NOT NULL DEFAULT ''
+    ) STRICT;",
+    // v2: last known capabilities and power level (for the capability matrix
+    // while a device is offline), and per-device toggles.
+    "ALTER TABLE peers ADD COLUMN caps TEXT NOT NULL DEFAULT '';
+     ALTER TABLE peers ADD COLUMN power TEXT NOT NULL DEFAULT 'basic';
+     CREATE TABLE peer_toggles (
+        peer        BLOB NOT NULL REFERENCES peers(id) ON DELETE CASCADE,
+        toggle      TEXT NOT NULL,
+        enabled     INTEGER NOT NULL CHECK (enabled IN (0, 1)),
+        PRIMARY KEY (peer, toggle)
+     ) STRICT;",
+    // v3: Wake-on-LAN adapter MAC and subnet broadcast addresses per paired PC.
+    "ALTER TABLE peers ADD COLUMN wake_info TEXT NOT NULL DEFAULT '';",
+    // v4: measured phone/tablet front-screen geometry (`DeviceInfo.screen`).
+    "ALTER TABLE peers ADD COLUMN screen TEXT NOT NULL DEFAULT '';",
+    // v5: local timeline of items shared between devices (files/folders, clips
+    // linked by ID without content duplication, links, saved photos, voice
+    // recordings, and mirroring/webcam sessions) and key-value settings.
+    "CREATE TABLE timeline (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind          TEXT NOT NULL,
+        device_id     BLOB NOT NULL CHECK (length(device_id) = 32),
+        device_name   TEXT NOT NULL,
+        incoming      INTEGER NOT NULL CHECK (incoming IN (0, 1)),
+        timestamp     INTEGER NOT NULL,
+        title         TEXT NOT NULL DEFAULT '',
+        detail        TEXT NOT NULL DEFAULT '',
+        target        TEXT NOT NULL DEFAULT '',
+        size_bytes    INTEGER NOT NULL DEFAULT 0,
+        duration_secs INTEGER NOT NULL DEFAULT 0,
+        ref_id        TEXT
+     ) STRICT;
+     CREATE INDEX idx_timeline_time ON timeline(timestamp DESC, id DESC);
+     CREATE INDEX idx_timeline_ref ON timeline(ref_id) WHERE ref_id IS NOT NULL;
+     CREATE TABLE meta (
+        key           TEXT PRIMARY KEY NOT NULL,
+        value         TEXT NOT NULL
+     ) STRICT;",
+    // v6: unified conversations persisted from MessagingStyle notifications.
+    "CREATE TABLE IF NOT EXISTS chat_threads (
+        peer             TEXT NOT NULL,
+        thread_id        TEXT NOT NULL,
+        app              TEXT NOT NULL,
+        app_name         TEXT NOT NULL,
+        notification_key TEXT NOT NULL,
+        reply_action_id  TEXT,
+        title            TEXT NOT NULL,
+        is_group         INTEGER NOT NULL DEFAULT 0,
+        snippet          TEXT NOT NULL DEFAULT '',
+        last_sender      TEXT,
+        updated_ms       INTEGER NOT NULL,
+        unread           INTEGER NOT NULL DEFAULT 0,
+        active           INTEGER NOT NULL DEFAULT 1,
+        avatar           BLOB,
+        app_icon         BLOB,
+        PRIMARY KEY (peer, thread_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_chat_threads_peer_updated
+        ON chat_threads (peer, updated_ms DESC);
+
+    CREATE TABLE IF NOT EXISTS chat_messages (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        peer       TEXT NOT NULL,
+        thread_id  TEXT NOT NULL,
+        sender     TEXT,
+        text       TEXT NOT NULL,
+        time_ms    INTEGER NOT NULL,
+        self_sent  INTEGER NOT NULL DEFAULT 0,
+        avatar     BLOB
+    );
+    CREATE INDEX IF NOT EXISTS idx_chat_messages_thread_time
+        ON chat_messages (peer, thread_id, time_ms DESC, id DESC);",
+    // v7: persistent bidirectional outgoing send queue.
+    "CREATE TABLE IF NOT EXISTS send_queue (
+        id              TEXT PRIMARY KEY,
+        seq             INTEGER NOT NULL,
+        peer_id         TEXT NOT NULL,
+        kind            TEXT NOT NULL,
+        status          TEXT NOT NULL,
+        created_at      INTEGER NOT NULL,
+        expires_at      INTEGER NOT NULL,
+        next_retry_ms   INTEGER NOT NULL DEFAULT 0,
+        attempts        INTEGER NOT NULL DEFAULT 0,
+        title           TEXT NOT NULL,
+        detail          TEXT NOT NULL,
+        payload_json    TEXT NOT NULL,
+        payload_blob    BLOB,
+        bytes_total     INTEGER NOT NULL DEFAULT 0,
+        bytes_done      INTEGER NOT NULL DEFAULT 0,
+        files_total     INTEGER NOT NULL DEFAULT 0,
+        files_done      INTEGER NOT NULL DEFAULT 0,
+        error_msg       TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_send_queue_peer_fifo
+        ON send_queue(peer_id, status, seq ASC);
+    CREATE INDEX IF NOT EXISTS idx_send_queue_status_wake
+        ON send_queue(status, next_retry_ms ASC, expires_at ASC);",
+    // v8: a device's install-stable ID, the only key used to merge re-paired entries
+    "ALTER TABLE peers ADD COLUMN install_id TEXT;",
+    // v9: unlock the PC with a phone (ADR 0009): per phone and Windows user, the
+    // password sealed under a key only the phone holds, and that key as the
+    // phone wrapped it. Neither opens anything on its own.
+    "CREATE TABLE unlock_vault (
+        peer        BLOB NOT NULL REFERENCES peers(id) ON DELETE CASCADE,
+        user        TEXT NOT NULL,
+        user_name   TEXT NOT NULL,
+        nonce       BLOB NOT NULL,
+        sealed      BLOB NOT NULL,
+        wrapped     BLOB NOT NULL,
+        enrolled_at INTEGER NOT NULL,
+        PRIMARY KEY (peer, user)
+    ) STRICT;",
+    // v10: chat messages deleted on the PC stay as hidden rows, so the
+    // notification that repeats them doesn't bring them back.
+    "ALTER TABLE chat_messages ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0;",
+    // v11: the bytes NectarLink holds copies of for each queued item, the only bytes
+    // the 10 GiB cap counts. Items queued before this count in full until they finish.
+    "ALTER TABLE send_queue ADD COLUMN staged_bytes INTEGER NOT NULL DEFAULT 0;
+     UPDATE send_queue SET staged_bytes = bytes_total
+      WHERE status IN ('waiting', 'sending', 'failed', 'expired')
+        AND kind IN ('files', 'folder', 'handoff_document', 'recording', 'clipboard_image');",
+    // v12: unlock forgets a device couldn't be told when they happened (it was
+    // away), sent at its next connection. `kind` is FORGET_UNLOCK or
+    // FORGET_LINUX; `user` is a Windows SID or a Linux uid, '' for everyone.
+    // `id` is never reused, so a delivery finishing late can only remove the
+    // forget it sent, never one noted again since.
+    "CREATE TABLE unlock_forget_pending (
+        id   INTEGER PRIMARY KEY AUTOINCREMENT,
+        peer BLOB NOT NULL REFERENCES peers(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        user TEXT NOT NULL,
+        UNIQUE (peer, kind, user)
+    ) STRICT;",
+    // v13: transfer IDs cancelled by either side, persisted across restarts and
+    // reconnects so a lost `files.cancel` or late `files.offer` never restarts
+    // a cancelled transfer. `notify_peer = 1` marks locally initiated cancels
+    // that still need to be sent when the peer next connects.
+    "CREATE TABLE IF NOT EXISTS cancelled_transfers (
+        peer_id      TEXT NOT NULL,
+        transfer_id  TEXT NOT NULL,
+        cancelled_at INTEGER NOT NULL,
+        notify_peer  INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (peer_id, transfer_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_cancelled_transfers_time
+        ON cancelled_transfers(cancelled_at ASC);
+    CREATE INDEX IF NOT EXISTS idx_cancelled_transfers_notify
+        ON cancelled_transfers(peer_id, notify_peer) WHERE notify_peer != 0;",
+];
+
+pub(super) fn migrate(conn: &Connection) -> Result<()> {
+    let current: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+    let current = usize::try_from(current).unwrap_or(usize::MAX);
+    if current > MIGRATIONS.len() {
+        return Err(Error::Storage(format!(
+            "the database was created by a newer NectarLink (schema {current}); please update"
+        )));
+    }
+    for (index, sql) in MIGRATIONS.iter().enumerate().skip(current) {
+        let version = index + 1;
+        let tx = conn.unchecked_transaction()?;
+        tx.execute_batch(sql)?;
+        tx.pragma_update(None, "user_version", version as i64)?;
+        tx.commit()?;
+        tracing::debug!(version, "applied storage migration");
+    }
+    cleanup_peers(conn, None, &[])?;
+    Ok(())
+}
+
+/// Merges entries for the same physical device paired again after a reinstall (which
+/// creates a new identity), keeping timeline history under the current entry.
+///
+/// Devices count as the same only when they report the same install ID. Name and model
+/// never do: two family phones of the same model often share a default name, and
+/// merging them would silently unpair one.
+pub(super) fn cleanup_peers(
+    conn: &Connection,
+    keep_id: Option<&DeviceId>,
+    skip_ids: &[DeviceId],
+) -> rusqlite::Result<()> {
+    let tx = conn.unchecked_transaction()?;
+    cleanup_peers_in_tx(&tx, keep_id, skip_ids)?;
+    tx.commit()
+}
+
+pub(super) fn cleanup_peers_in_tx(
+    conn: &Connection,
+    keep_id: Option<&DeviceId>,
+    skip_ids: &[DeviceId],
+) -> rusqlite::Result<()> {
+    struct PeerRow {
+        id: DeviceId,
+        kind: String,
+        install_id: String,
+        paired_at: i64,
+        last_seen: Option<i64>,
+    }
+
+    let rows: Vec<PeerRow> = {
+        let mut stmt = conn.prepare(
+            "SELECT id, kind, install_id, paired_at, last_seen FROM peers
+             WHERE install_id IS NOT NULL AND install_id != ''",
+        )?;
+        let mapped = stmt.query_map([], |r| {
+            let bytes: Vec<u8> = r.get(0)?;
+            let arr: [u8; 32] = bytes.try_into().map_err(|_| {
+                rusqlite::Error::InvalidColumnType(0, "id".into(), rusqlite::types::Type::Blob)
+            })?;
+            Ok(PeerRow {
+                id: DeviceId(arr),
+                kind: r.get(1)?,
+                install_id: r.get(2)?,
+                paired_at: r.get(3)?,
+                last_seen: r.get(4)?,
+            })
+        })?;
+        mapped.collect::<rusqlite::Result<Vec<_>>>()?
+    };
+
+    let mut groups: Vec<Vec<PeerRow>> = Vec::new();
+    for row in rows {
+        if let Some(group) =
+            groups.iter_mut().find(|g| g[0].install_id == row.install_id && g[0].kind == row.kind)
+        {
+            group.push(row);
+        } else {
+            groups.push(vec![row]);
+        }
+    }
+
+    for group in groups {
+        if group.len() <= 1 {
+            continue;
+        }
+        let winner_id = if let Some(keep) = keep_id
+            && group.iter().any(|r| &r.id == keep)
+        {
+            *keep
+        } else {
+            group.iter().max_by_key(|r| (r.last_seen.unwrap_or(0), r.paired_at)).expect("non-empty group").id
+        };
+        let winner_str = winner_id.to_string();
+        for row in &group {
+            if row.id == winner_id || skip_ids.contains(&row.id) {
+                continue;
+            }
+            let stale_str = row.id.to_string();
+            // Unlocking with the phone is never carried over: the new identity is turned
+            // on for it again by hand (ADR 0009).
+            conn.execute(
+                "INSERT OR IGNORE INTO peer_toggles (peer, toggle, enabled)
+                 SELECT ?1, toggle, enabled FROM peer_toggles WHERE peer = ?2 AND toggle <> 'unlock'",
+                params![winner_id.as_bytes().as_slice(), row.id.as_bytes().as_slice()],
+            )?;
+            conn.execute(
+                "UPDATE timeline SET device_id = ?1 WHERE device_id = ?2",
+                params![winner_id.as_bytes().as_slice(), row.id.as_bytes().as_slice()],
+            )?;
+            conn.execute(
+                "UPDATE send_queue SET peer_id = ?1 WHERE peer_id = ?2",
+                params![&winner_str, &stale_str],
+            )?;
+            conn.execute("DELETE FROM chat_messages WHERE peer = ?1", [&stale_str])?;
+            conn.execute("DELETE FROM chat_threads WHERE peer = ?1", [&stale_str])?;
+            // What unpairing removes of its settings too.
+            conn.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(&row.id)])?;
+            conn.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(&row.id)])?;
+            conn.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(&row.id)])?;
+            conn.execute("DELETE FROM peers WHERE id = ?1", [row.id.as_bytes().as_slice()])?;
+        }
+    }
+
+    Ok(())
+}

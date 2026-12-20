@@ -1,0 +1,458 @@
+// SPDX-License-Identifier: MPL-2.0
+
+use nectarlink_core as core;
+
+mod comms;
+mod device;
+mod files_deck;
+mod media;
+
+pub use comms::*;
+pub use device::*;
+pub use files_deck::*;
+pub use media::*;
+
+// ---- Records and enums ----
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct DeviceToggle {
+    pub name: String,
+    pub enabled: bool,
+}
+
+/// Everything the UI needs to know about, as it happens.
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
+pub enum Event {
+    DeviceAdded {
+        device: PairedDevice,
+    },
+    DeviceRemoved {
+        id: String,
+    },
+    LinkChanged {
+        id: String,
+        link: Link,
+    },
+    PeerInfoChanged {
+        id: String,
+        info: DeviceInfo,
+    },
+    PeerPowerChanged {
+        id: String,
+        power: PowerLevel,
+    },
+    /// A paired PC asks the user to allow something on this phone
+    /// (`perm.ask`): `"power"`, `"permission:<id>"` or `"allow:<toggle>"`.
+    PermissionAsked {
+        id: String,
+        what: String,
+    },
+    Battery {
+        id: String,
+        battery: Battery,
+    },
+    /// A device heard of a new NectarLink build on `channel` ("stable" or
+    /// "nightly"): check that channel's feed now.
+    UpdateHint {
+        id: String,
+        channel: String,
+        version: String,
+    },
+    /// A device asked this one to start (or stop) ringing.
+    Ring {
+        id: String,
+        on: bool,
+    },
+    RemoteRing {
+        id: String,
+        on: bool,
+    },
+    Discovered {
+        device: DiscoveredDevice,
+    },
+    DiscoveryExpired {
+        id: String,
+    },
+    /// Show this 6-digit code and ask the user whether it matches.
+    PairingCode {
+        peer: String,
+        code: String,
+    },
+    Paired {
+        device: PairedDevice,
+    },
+    PairingFailed {
+        failure: PairingFailure,
+    },
+    Capabilities {
+        id: String,
+        features: Vec<Feature>,
+    },
+    NotificationsReset {
+        id: String,
+        items: Vec<Notification>,
+    },
+    NotificationPosted {
+        id: String,
+        notification: Notification,
+    },
+    NotificationRemoved {
+        id: String,
+        key: String,
+    },
+    /// A device put text on this phone's clipboard.
+    ClipboardReceived {
+        id: String,
+    },
+    /// The local clipboard history changed.
+    ClipboardHistoryChanged,
+    /// A file transfer started, progressed or finished.
+    Transfer {
+        transfer: Transfer,
+    },
+    /// A device's media players (all of them; empty when nothing plays
+    /// there, or media is off for it).
+    MediaChanged {
+        id: String,
+        players: Vec<MediaPlayer>,
+    },
+    /// A paired phone took a photo (PCs only; phones announce theirs).
+    PhotoAdded {
+        id: String,
+        photo_id: String,
+    },
+    /// A call on a paired phone changed (PCs only; phones report theirs).
+    CallChanged {
+        id: String,
+        call_id: String,
+    },
+    /// A paired phone's call history changed (PCs only).
+    CallLogChanged {
+        id: String,
+    },
+    /// A paired phone's contacts changed (PCs only).
+    ContactsChanged {
+        id: String,
+    },
+    /// A paired device making a problem report asks for this phone's recent
+    /// activity log: ask the user, then `report_log_answer`.
+    DiagLogAsked {
+        id: String,
+    },
+    /// The log asked for with `report_ask` arrived (`shared`) or was
+    /// declined; `report_prepare` now includes it.
+    ReportLogArrived {
+        id: String,
+        shared: bool,
+    },
+    /// A paired phone's screen (session 0) or app window started or
+    /// stopped showing (PCs only).
+    Mirroring {
+        id: String,
+        session: u32,
+        on: bool,
+    },
+    /// A paired phone's messages changed (PCs only).
+    SmsChanged {
+        id: String,
+        thread: Option<String>,
+    },
+    /// A paired phone's photo library changed (PCs only).
+    PhotosChanged {
+        id: String,
+    },
+    /// A paired phone asked to control this PC while `remote_input` is off
+    /// (PCs only).
+    RemoteInputRequested {
+        id: String,
+    },
+    /// A paired phone's quick settings state (PCs only).
+    PhoneToggles {
+        id: String,
+        toggles: PhoneToggles,
+    },
+    /// Proximity awareness (#862): this phone's verdict for PC `id` changed,
+    /// or what it listens for. `None` when it stops judging that PC.
+    Proximity {
+        id: String,
+        view: Option<ProximityView>,
+    },
+    /// PC `id` asked to change this phone's limits for it ("Ask on phone"):
+    /// offer its "When you're away" settings.
+    ProximityAsked {
+        id: String,
+    },
+    /// A paired PC's stored Wake-on-LAN addresses changed (phones only).
+    WakeInfoChanged {
+        id: String,
+        can_wake: bool,
+    },
+    /// Reconnecting to a paired device by itself was turned off or back on
+    /// (`set_reconnect`).
+    ReconnectChanged {
+        id: String,
+        on: bool,
+    },
+    /// A paired PC's Deck layout arrived or changed (phones only).
+    DeckLayout {
+        id: String,
+        layout: DeckLayout,
+    },
+    /// A paired PC's live Deck state arrived or changed (phones only).
+    DeckState {
+        id: String,
+        state: DeckState,
+    },
+    /// A paired phone's camera started or stopped streaming as a webcam
+    /// (PCs only).
+    Webcam {
+        id: String,
+        on: bool,
+    },
+    /// A paired PC asked to browse this phone's storage while `storage` is off
+    /// (phones only).
+    StorageRequested {
+        id: String,
+    },
+    /// A folder on a paired phone changed (PCs only).
+    StorageChanged {
+        id: String,
+        path: String,
+    },
+    /// The local cross-device timeline changed.
+    TimelineChanged,
+    /// A paired device sent a note in the chat between them (#698).
+    ChatReceived {
+        id: String,
+        note_id: String,
+        text: String,
+    },
+    /// The LocalSend compatibility setting or discovered LocalSend peers changed.
+    LocalSendChanged,
+    /// A PCM audio frame arrived from a paired PC (`audio.pcm`).
+    PcAudioFrame {
+        device: String,
+        sample_rate: u32,
+        channels: u8,
+        pcm: Vec<u8>,
+    },
+    /// A paired PC's microphone for the call in progress (`call.audio`):
+    /// 16 kHz mono 16-bit PCM to put into the call.
+    CallAudioUplink {
+        device: String,
+        pcm: Vec<u8>,
+    },
+    /// A paired PC's test sound (`call.audio.test`): 16 kHz mono 16-bit PCM
+    /// for the phone's speaker. The core sends it back to the PC itself.
+    CallAudioTestUplink {
+        device: String,
+        pcm: Vec<u8>,
+    },
+    /// The test with a paired PC ended: the speaker goes quiet.
+    CallAudioTestEnded {
+        device: String,
+    },
+    /// A paired PC started streaming its screen to this phone (`mirror` video stream config).
+    PcMirrorConfig {
+        id: String,
+        codec: String,
+        width: u32,
+        height: u32,
+        /// Which of the PC's screens it shows (`PcDisplay::id`), when the PC says.
+        display: Option<u32>,
+    },
+    /// An encoded video frame arrived from a paired PC's screen stream.
+    PcMirrorFrame {
+        id: String,
+        keyframe: bool,
+        time_us: u64,
+        data: Vec<u8>,
+    },
+    /// A paired PC's screen stream ended.
+    PcMirrorEnded {
+        id: String,
+    },
+    /// The PC couldn't start or continue sharing its screen.
+    PcMirrorCaptureFailed {
+        id: String,
+    },
+    /// Windows shows its secure desktop on the PC whose screen this phone
+    /// views (`on`): a UAC prompt or Ctrl+Alt+Del, or with `locked` the lock
+    /// screen. Its picture holds and input waits until it's answered on the
+    /// PC. `on: false` when the PC's own desktop is back (#1110).
+    PcMirrorSecureScreen {
+        id: String,
+        on: bool,
+        locked: bool,
+    },
+    /// The persistent outgoing send queue changed.
+    QueueChanged,
+    /// Pending outgoing queue items were dropped because the peer was unpaired.
+    QueueDroppedOnUnpair {
+        device_id: String,
+        device_name: String,
+        dropped_count: u32,
+    },
+}
+
+macro_rules! private_debug {
+    ($($t:ty),*) => {$(
+        /// Never prints numbers, names or text (protocol v0 §11).
+        impl std::fmt::Debug for $t {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.debug_struct(stringify!($t)).finish_non_exhaustive()
+            }
+        }
+    )*};
+}
+
+private_debug!(SmsThread, SmsMessage, SmsPartData, SmsAttachment, CallLogEntry, ContactNumber, Contact);
+
+private_debug!(
+    PhotoAlbum,
+    PhotoItem,
+    PhotoThumb,
+    StorageEntry,
+    ClipboardHistoryEntry,
+    TimelineEntry,
+    FfiQueueItem
+);
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, uniffi::Error)]
+pub enum NectarlinkError {
+    #[error("device is not paired")]
+    NotPaired,
+    #[error("device is offline")]
+    Offline,
+    #[error("the operation was denied")]
+    Denied,
+    #[error("declined")]
+    Declined,
+    #[error("timed out")]
+    Timeout,
+    /// `this_device`: whether this app (true) or the other device's app
+    /// (false) needs an update.
+    #[error("an app is too old for this connection")]
+    VersionTooOld { this_device: bool },
+    #[error("not supported by the other device")]
+    Unsupported,
+    #[error("it no longer exists")]
+    NotFound,
+    #[error("too large to send")]
+    TooLarge,
+    #[error("send queue is full ({kind:?}: requested={requested}, used={used}, limit={limit})")]
+    QueueFull { kind: QueueFullKind, requested: u64, used: u64, limit: u64 },
+    #[error("no pairing in progress")]
+    NotPairing,
+    #[error("invalid pairing link")]
+    InvalidPairingLink,
+    #[error("invalid device ID")]
+    InvalidDeviceId,
+    #[error("network error: {reason}")]
+    Network { reason: String },
+    #[error("storage error: {reason}")]
+    Storage { reason: String },
+    #[error("internal error: {reason}")]
+    Internal { reason: String },
+    /// The PC won't start an unlock this phone asked for, or this phone
+    /// didn't ask (#981). A PC before 0.1.7 gives [`NectarlinkError::Denied`].
+    #[error("can't unlock the PC: {reason:?}")]
+    PcUnlockRefused { reason: PcUnlockRefusal },
+}
+
+/// Which limit refused an item from the persistent send queue.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum QueueFullKind {
+    TooManyItems,
+    BytesLimit,
+    ClipboardImageTooLarge,
+}
+
+impl From<core::QueueFullKind> for QueueFullKind {
+    fn from(kind: core::QueueFullKind) -> Self {
+        match kind {
+            core::QueueFullKind::TooManyItems => QueueFullKind::TooManyItems,
+            core::QueueFullKind::BytesLimit => QueueFullKind::BytesLimit,
+            core::QueueFullKind::ClipboardImageTooLarge => QueueFullKind::ClipboardImageTooLarge,
+        }
+    }
+}
+
+/// Why "Unlock PC" didn't start, for the phone to say.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PcUnlockRefusal {
+    /// Unlocking is off for the other device, here or on the PC.
+    Off,
+    /// Not on the same network (or the USB cable) as the PC.
+    Away,
+    /// The PC isn't locked.
+    NotLocked,
+    /// The PC needs its password typed once since NectarLink started there.
+    PasswordFirst,
+    /// The account on the PC isn't set up to unlock with this phone.
+    NotEnrolled,
+    /// The PC can't unlock with a phone right now.
+    NotReady,
+    /// The PC is already waiting on an unlock from a phone.
+    Busy,
+}
+
+impl From<core::unlock::PcUnlockRefusal> for PcUnlockRefusal {
+    fn from(reason: core::unlock::PcUnlockRefusal) -> Self {
+        use nectarlink_core::unlock::PcUnlockRefusal as R;
+        match reason {
+            R::Off => PcUnlockRefusal::Off,
+            R::Away => PcUnlockRefusal::Away,
+            R::NotLocked => PcUnlockRefusal::NotLocked,
+            R::PasswordFirst => PcUnlockRefusal::PasswordFirst,
+            R::NotEnrolled => PcUnlockRefusal::NotEnrolled,
+            R::NotReady => PcUnlockRefusal::NotReady,
+            R::Busy => PcUnlockRefusal::Busy,
+        }
+    }
+}
+
+// An exception in the app's answer (the key protector's): an error the core
+// handles, never a panic (#846).
+impl From<uniffi::UnexpectedUniFFICallbackError> for NectarlinkError {
+    fn from(e: uniffi::UnexpectedUniFFICallbackError) -> Self {
+        NectarlinkError::Internal { reason: e.reason }
+    }
+}
+
+impl From<core::Error> for NectarlinkError {
+    fn from(e: core::Error) -> Self {
+        match e {
+            core::Error::NotPaired => NectarlinkError::NotPaired,
+            core::Error::Offline => NectarlinkError::Offline,
+            core::Error::Denied | core::Error::PhoneAway => NectarlinkError::Denied,
+            core::Error::Declined => NectarlinkError::Declined,
+            core::Error::Timeout => NectarlinkError::Timeout,
+            core::Error::VersionTooOld { side } => {
+                NectarlinkError::VersionTooOld { this_device: side == core::Side::Local }
+            }
+            core::Error::Unsupported => NectarlinkError::Unsupported,
+            core::Error::NotFound => NectarlinkError::NotFound,
+            core::Error::TooLarge => NectarlinkError::TooLarge,
+            core::Error::QueueFull(err) => NectarlinkError::QueueFull {
+                kind: err.kind.into(),
+                requested: err.requested,
+                used: err.used,
+                limit: err.limit,
+            },
+            core::Error::NotPairing => NectarlinkError::NotPairing,
+            core::Error::InvalidPairingLink(_) => NectarlinkError::InvalidPairingLink,
+            core::Error::Network(reason) => NectarlinkError::Network { reason },
+            core::Error::Storage(reason) => NectarlinkError::Storage { reason },
+            core::Error::Io(e) => NectarlinkError::Storage { reason: e.to_string() },
+            core::Error::Protocol(reason) | core::Error::Internal(reason) => {
+                NectarlinkError::Internal { reason }
+            }
+            core::Error::PcUnlockRefused(reason) => {
+                NectarlinkError::PcUnlockRefused { reason: reason.into() }
+            }
+        }
+    }
+}
+
+pub(super) type Result<T, E = NectarlinkError> = std::result::Result<T, E>;

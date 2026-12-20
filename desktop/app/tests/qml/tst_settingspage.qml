@@ -998,35 +998,35 @@ Item {
         }
 
         function test_a_tighter_clipboard_limit_asks_first_with_the_count() {
-            AppController.applyClipboardHistoryPolicy(false, 100, 604800)
-            AppController.clipsToDelete = 40
+            ClipboardOverlays.applyClipboardHistoryPolicy(false, 100, 604800)
+            ClipboardOverlays.clipsToDelete = 40
             const page = make()
             const sheet = pickClipLimit(page, "clipboardMaxItems", "50")
-            compare(AppController.clipLimitsAsked, [50, 604800])
+            compare(ClipboardOverlays.clipLimitsAsked, [50, 604800])
             verify(sheet, "it asks before deleting")
             compare(sheet.title, "Delete 40 clips?")
-            compare(JSON.parse(AppController.clipboardHistoryPolicy).items, 100, "nothing changes while it asks")
+            compare(JSON.parse(ClipboardOverlays.clipboardHistoryPolicy).items, 100, "nothing changes while it asks")
             firstIn(sheet, (it) => it.text === "Cancel" && typeof it.clicked === "function").clicked()
-            compare(JSON.parse(AppController.clipboardHistoryPolicy).items, 100)
+            compare(JSON.parse(ClipboardOverlays.clipboardHistoryPolicy).items, 100)
             // Delete applies it, keeping the age limit and incognito.
-            AppController.clipsToDelete = 1
+            ClipboardOverlays.clipsToDelete = 1
             const again = pickClipLimit(page, "clipboardRetention", "3600")
             compare(again.title, "Delete 1 clip?")
             firstIn(again, (it) => it.text === "Delete" && typeof it.clicked === "function").clicked()
-            compare(JSON.parse(AppController.clipboardHistoryPolicy),
+            compare(JSON.parse(ClipboardOverlays.clipboardHistoryPolicy),
                     { incognito: false, items: 100, seconds: 3600 })
-            AppController.clipsToDelete = 0
-            AppController.applyClipboardHistoryPolicy(false, 50, 604800)
+            ClipboardOverlays.clipsToDelete = 0
+            ClipboardOverlays.applyClipboardHistoryPolicy(false, 50, 604800)
         }
 
         function test_a_clipboard_limit_that_deletes_nothing_applies_at_once() {
-            AppController.applyClipboardHistoryPolicy(true, 50, 604800)
-            AppController.clipsToDelete = 0
+            ClipboardOverlays.applyClipboardHistoryPolicy(true, 50, 604800)
+            ClipboardOverlays.clipsToDelete = 0
             const page = make()
             compare(pickClipLimit(page, "clipboardRetention", "0"), null)
-            compare(JSON.parse(AppController.clipboardHistoryPolicy),
+            compare(JSON.parse(ClipboardOverlays.clipboardHistoryPolicy),
                     { incognito: true, items: 50, seconds: 0 })
-            AppController.applyClipboardHistoryPolicy(false, 50, 604800)
+            ClipboardOverlays.applyClipboardHistoryPolicy(false, 50, 604800)
         }
 
         // #1293: "Move a copied item to the top" toggles Preferences.clipboardMoveToTop
@@ -1057,8 +1057,8 @@ Item {
 
         // Clearing clipboard history in Storage keeps pinned clips (#1303).
         function test_clearing_clipboard_history_keeps_pinned_clips() {
-            AppController.dataRetentionSummary = JSON.stringify({ clipboardItems: 3 })
-            AppController.shelfCalls = []
+            Diagnostics.dataRetentionSummary = JSON.stringify({ clipboardItems: 3 })
+            ClipboardOverlays.shelfCalls = []
             const page = make()
             page.showSection("storage")
             const row = firstIn(page, (it) => it.title === "Clipboard history" && it.iconPath !== undefined
@@ -1074,9 +1074,9 @@ Item {
             compare(sheet.title, "Clear clipboard history?")
             verify(sheet.detail.indexOf("Pinned clips") >= 0, "it says pinned clips stay")
             firstIn(sheet, (it) => it.text === "Clear" && typeof it.clicked === "function").clicked()
-            compare(AppController.shelfCalls.map(call => call.name), ["clearUnpinned"])
-            AppController.dataRetentionSummary = "{}"
-            AppController.shelfCalls = []
+            compare(ClipboardOverlays.shelfCalls.map(call => call.name), ["clearUnpinned"])
+            Diagnostics.dataRetentionSummary = "{}"
+            ClipboardOverlays.shelfCalls = []
         }
 
         function test_a_chat_notes_period_that_deletes_nothing_applies_at_once() {
@@ -1144,35 +1144,35 @@ Item {
             verify(row && fix)
             // The section may be off screen: the button shows while the row can fix something.
             Preferences.bluetoothLink = false
-            AppController.bluetoothLinkStatus = "waiting"
+            Diagnostics.bluetoothLinkStatus = "waiting"
             compare(row.reason, "", "off says nothing more")
             verify(!row.canFix)
 
             Preferences.bluetoothLink = true
-            AppController.bluetoothLinkStatus = "not_paired"
+            Diagnostics.bluetoothLinkStatus = "not_paired"
             verify(row.canFix)
             compare(fix.text, "Pair over Bluetooth")
             verify(!row.reasonMuted, "what's missing reads as a warning")
-            const pairs = AppController.pairOverBluetoothCalls
+            const pairs = Diagnostics.pairOverBluetoothCalls
             fix.clicked()
-            compare(AppController.pairOverBluetoothCalls, pairs + 1)
+            compare(Diagnostics.pairOverBluetoothCalls, pairs + 1)
 
-            AppController.bluetoothLinkStatus = "bt_off"
+            Diagnostics.bluetoothLinkStatus = "bt_off"
             compare(fix.text, "Turn on Bluetooth")
-            const turns = AppController.turnOnBluetoothLinkCalls
+            const turns = Diagnostics.turnOnBluetoothLinkCalls
             fix.clicked()
-            compare(AppController.turnOnBluetoothLinkCalls, turns + 1)
+            compare(Diagnostics.turnOnBluetoothLinkCalls, turns + 1)
 
-            AppController.bluetoothLinkStatus = "waiting"
+            Diagnostics.bluetoothLinkStatus = "waiting"
             compare(row.reason, "Waiting for the phone")
             verify(row.reasonMuted)
             verify(!row.canFix)
-            AppController.bluetoothLinkStatus = "connected"
+            Diagnostics.bluetoothLinkStatus = "connected"
             compare(row.reason, "Connected over Bluetooth")
             verify(!row.canFix)
 
             Preferences.bluetoothLink = false
-            AppController.bluetoothLinkStatus = ""
+            Diagnostics.bluetoothLinkStatus = ""
         }
 
         function test_links_open_their_section_and_row() {

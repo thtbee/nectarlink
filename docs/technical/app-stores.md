@@ -90,8 +90,8 @@ with it); the bundle does, for Play.
 
 ## What the Google Play build changes
 
-Play's policies, and the review of this build (owner decisions of 2026-11-24 and
-2026-12-04), shape these:
+Play's policies, and the review of this build (2026-11-24 and 2026-12-04),
+shape these:
 
 - **Disclosures.** Before Android's own prompt or settings page, a screen says
   what NectarLink reads and where it goes, with Continue and Not now

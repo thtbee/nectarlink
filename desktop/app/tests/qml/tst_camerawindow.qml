@@ -165,8 +165,8 @@ Item {
         }
 
         function test_tab_and_backtab_wake_hidden_toolbar() {
-            const savedReduceMotion = AppController.reduceMotion
-            AppController.reduceMotion = true
+            const savedReduceMotion = Appearance.reduceMotion
+            Appearance.reduceMotion = true
             try {
                 win.requestActivate()
                 tryVerify(() => win.active)
@@ -220,7 +220,7 @@ Item {
                 compare(win.turn, 90)
             } finally {
                 Webcam.activeSource = "camera"
-                AppController.reduceMotion = savedReduceMotion
+                Appearance.reduceMotion = savedReduceMotion
             }
         }
     }

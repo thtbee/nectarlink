@@ -1,0 +1,688 @@
+// SPDX-License-Identifier: MPL-2.0
+
+use super::*;
+
+/// One PC's mouse and keyboard on another (D432): the other PC takes them
+/// only with remote input on for it, asking once while it's off.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pcs_mouse_goes_over_to_another_pc_with_remote_input_on() {
+    use nectarlink_core::{PointerEdge, PointerMove};
+    let mut left = device_with("Laptop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut right = device_with(
+        "Desktop",
+        DeviceKind::Desktop,
+        &[nectarlink_core::MIRROR_VIEW, nectarlink_core::MIRROR_POINTER, nectarlink_core::INPUT_INJECT],
+    )
+    .await;
+    pair_qr(&mut left, &mut right).await;
+    let (left_id, right_id) = (left.node.device_id(), right.node.device_id());
+
+    // Remote input is off for the laptop: refused, and the desktop asks once.
+    assert!(matches!(left.node.pointer_enter(right_id, PointerEdge::Left, 0.5).await, Err(Error::Denied)));
+    wait_for(&mut right, "the remote input prompt", |e| match e {
+        NodeEvent::RemoteInputRequested { device } if *device == left_id => Some(()),
+        _ => None,
+    })
+    .await;
+    // A move sent anyway lands while it's still off, and goes nowhere.
+    let _ = left.node.pointer_move(right_id, PointerMove { dx: 5, dy: 0, buttons: 0, wheel: 0 }).await;
+    // Nothing to wait on for a move that goes nowhere: give it time to land.
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert!(right.platform.mirror_asks.lock().unwrap().is_empty());
+
+    right.node.set_device_toggle(left_id, "remote_input", true).unwrap();
+    let screen = left.node.pointer_enter(right_id, PointerEdge::Left, 0.25).await.unwrap();
+    assert_eq!((screen.width, screen.height), (1080, 2400));
+    left.node.pointer_move(right_id, PointerMove { dx: 7, dy: 3, buttons: 1, wheel: 0 }).await.unwrap();
+    let at = left.node.pointer_where(right_id).await.unwrap();
+    assert_eq!((at.x, at.y), (0.0, 600.0));
+    left.node.pointer_leave(right_id).await.unwrap();
+
+    let deadline = tokio::time::Instant::now() + WAIT;
+    let asks = loop {
+        let asks = right.platform.mirror_asks.lock().unwrap().clone();
+        if asks.iter().any(|a| a == "pointer out") || tokio::time::Instant::now() >= deadline {
+            break asks;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    };
+    assert_eq!(asks, ["pointer in Left 0.25", "pointer 7,3 b1 w0", "pointer out"]);
+}
+
+/// A Mac (or PC before `remote_input` is enabled for any device) advertises
+/// `mirror.pointer` without `input.inject`: it still refuses `pointer.enter`
+/// with `Denied` and prompts once, and once allowed, refuses with a clear
+/// Accessibility reason until Accessibility trust is granted.
+#[tokio::test(flavor = "multi_thread")]
+async fn pointer_enter_prompts_without_input_inject_and_reports_accessibility_refusal() {
+    use nectarlink_core::{ACCESSIBILITY_REQUIRED, ERR_ACCESSIBILITY_REQUIRED, PointerEdge};
+    let mut sender = device_with("Windows", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut mac = device_with(
+        "Mac",
+        DeviceKind::Laptop,
+        &[nectarlink_core::MIRROR_VIEW, nectarlink_core::MIRROR_POINTER],
+    )
+    .await;
+    pair_qr(&mut sender, &mut mac).await;
+    let (sender_id, mac_id) = (sender.node.device_id(), mac.node.device_id());
+
+    // Even before `input.inject` is advertised, `remote_input` off denies and prompts once.
+    assert!(matches!(sender.node.pointer_enter(mac_id, PointerEdge::Left, 0.5).await, Err(Error::Denied)));
+    wait_for(&mut mac, "the remote input prompt", |e| match e {
+        NodeEvent::RemoteInputRequested { device } if *device == sender_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    // User turns on remote_input, but macOS Accessibility is not granted yet.
+    mac.node.set_device_toggle(sender_id, "remote_input", true).unwrap();
+    *mac.platform.pointer_enter_error.lock().unwrap() = Some(ACCESSIBILITY_REQUIRED.into());
+    match sender.node.pointer_enter(mac_id, PointerEdge::Left, 0.5).await {
+        Err(Error::Protocol(msg)) => {
+            assert!(msg.contains(ERR_ACCESSIBILITY_REQUIRED), "missing error code in {msg:?}");
+            assert!(msg.contains(ACCESSIBILITY_REQUIRED), "missing reason in {msg:?}");
+        }
+        other => panic!("expected accessibility refusal, got {other:?}"),
+    }
+
+    // Once Accessibility is granted, pointer.enter succeeds.
+    *mac.platform.pointer_enter_error.lock().unwrap() = None;
+    let screen = sender.node.pointer_enter(mac_id, PointerEdge::Left, 0.5).await.unwrap();
+    assert_eq!((screen.width, screen.height), (1080, 2400));
+}
+
+/// A desktop advertising `mirror.pointer` only takes another PC's mouse, never
+/// a phone's via the default-on `mirroring` toggle.
+#[tokio::test(flavor = "multi_thread")]
+async fn phone_cannot_use_pointer_control_on_desktop() {
+    use nectarlink_core::{PointerEdge, PointerMove};
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_CAPTURE]).await;
+    let mut mac = device_with(
+        "Mac",
+        DeviceKind::Laptop,
+        &[nectarlink_core::MIRROR_VIEW, nectarlink_core::MIRROR_POINTER],
+    )
+    .await;
+    pair_qr(&mut phone, &mut mac).await;
+    let (phone_id, mac_id) = (phone.node.device_id(), mac.node.device_id());
+
+    assert!(matches!(phone.node.pointer_enter(mac_id, PointerEdge::Left, 0.5).await, Err(Error::Denied)));
+    assert!(matches!(phone.node.pointer_where(mac_id).await, Err(Error::Denied)));
+    phone.node.pointer_move(mac_id, PointerMove { dx: 10, dy: 5, buttons: 1, wheel: 0 }).await.unwrap();
+    // Synchronize on a request/response round trip so any accepted move would have landed.
+    assert!(matches!(phone.node.pointer_where(mac_id).await, Err(Error::Denied)));
+    assert!(mac.platform.mirror_asks.lock().unwrap().is_empty());
+
+    // Even when remote_input is enabled for the phone's touchpad, desktop pointer.* stays desktop-only.
+    mac.node.set_device_toggle(phone_id, "remote_input", true).unwrap();
+    assert!(matches!(phone.node.pointer_enter(mac_id, PointerEdge::Left, 0.5).await, Err(Error::Denied)));
+    assert!(mac.platform.mirror_asks.lock().unwrap().is_empty());
+}
+
+/// `pointer.leave` is awaited on the receiver so a slow leave cannot clear a
+/// subsequent `pointer.enter` session.
+#[tokio::test(flavor = "multi_thread")]
+async fn pointer_leave_completes_before_following_pointer_enter() {
+    use nectarlink_core::PointerEdge;
+    let mut sender = device_with("Windows", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut mac = device_with(
+        "Mac",
+        DeviceKind::Laptop,
+        &[nectarlink_core::MIRROR_VIEW, nectarlink_core::MIRROR_POINTER],
+    )
+    .await;
+    pair_qr(&mut sender, &mut mac).await;
+    let (sender_id, mac_id) = (sender.node.device_id(), mac.node.device_id());
+    mac.node.set_device_toggle(sender_id, "remote_input", true).unwrap();
+
+    mac.platform.pointer_leave_delay_ms.store(60, std::sync::atomic::Ordering::Relaxed);
+    sender.node.pointer_enter(mac_id, PointerEdge::Left, 0.5).await.unwrap();
+    sender.node.pointer_leave(mac_id).await.unwrap();
+    sender.node.pointer_enter(mac_id, PointerEdge::Left, 0.25).await.unwrap();
+
+    assert_eq!(
+        *mac.platform.mirror_asks.lock().unwrap(),
+        vec!["pointer in Left 0.5", "pointer out", "pointer in Left 0.25"]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn slow_pointer_where_does_not_block_pointer_moves() {
+    use nectarlink_core::{PointerEdge, PointerMove};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_CAPTURE]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    phone
+        .node
+        .update_power(
+            PowerLevel::Elevated,
+            vec![
+                nectarlink_core::MIRROR_CAPTURE.into(),
+                nectarlink_core::MIRROR_POINTER.into(),
+                nectarlink_core::INPUT_INJECT.into(),
+            ],
+        )
+        .await;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        match pc.node.pointer_enter(phone_id, PointerEdge::Left, 0.25).await {
+            Ok(_) => break,
+            Err(_) if tokio::time::Instant::now() < deadline => {
+                tokio::time::sleep(std::time::Duration::from_millis(50)).await
+            }
+            Err(e) => panic!("the mouse didn't go over: {e}"),
+        }
+    }
+
+    let barrier = Arc::new(std::sync::Barrier::new(2));
+    *phone.platform.pointer_where_barrier.lock().unwrap() = Some(barrier.clone());
+
+    let pc_node = pc.node.clone();
+    let where_task = tokio::spawn(async move { pc_node.pointer_where(phone_id).await });
+
+    // Wait until the phone is blocked inside `pointer_where`.
+    tokio::task::spawn_blocking({
+        let barrier = barrier.clone();
+        move || barrier.wait()
+    })
+    .await
+    .unwrap();
+
+    // A `pointer.move` sent while `pointer.where` is blocked still arrives.
+    pc.node.pointer_move(phone_id, PointerMove { dx: 12, dy: -5, buttons: 0, wheel: 0 }).await.unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    let moved_arrived = loop {
+        if phone.platform.mirror_asks.lock().unwrap().iter().any(|a| a == "pointer 12,-5 b0 w0") {
+            break true;
+        }
+        if tokio::time::Instant::now() >= deadline {
+            break false;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    };
+
+    // Release `pointer_where` before asserting so its worker thread never hangs.
+    tokio::task::spawn_blocking(move || barrier.wait()).await.unwrap();
+    assert!(moved_arrived, "pointer.move must not stall behind pointer.where");
+    let at = with_timeout("pointer.where finishes", where_task).await.unwrap().expect("pointer position");
+    assert_eq!((at.x, at.y), (0.0, 600.0));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_pcs_mouse_goes_over_to_a_phone_that_takes_it() {
+    use nectarlink_core::{PointerEdge, PointerMove};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_CAPTURE]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+
+    // A phone that doesn't offer it (no Elevated) is never asked.
+    assert!(matches!(pc.node.pointer_enter(phone_id, PointerEdge::Left, 0.5).await, Err(Error::Unsupported)));
+    // With Elevated a phone also takes another phone's touchpad (#651): that
+    // must not make it treat the PC's mouse as one PC driving another (#895).
+    phone
+        .node
+        .update_power(
+            PowerLevel::Elevated,
+            vec![
+                nectarlink_core::MIRROR_CAPTURE.into(),
+                nectarlink_core::MIRROR_POINTER.into(),
+                nectarlink_core::INPUT_INJECT.into(),
+            ],
+        )
+        .await;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    let screen = loop {
+        match pc.node.pointer_enter(phone_id, PointerEdge::Left, 0.25).await {
+            Ok(screen) => break screen,
+            Err(_) if tokio::time::Instant::now() < deadline => {
+                tokio::time::sleep(std::time::Duration::from_millis(50)).await
+            }
+            Err(e) => panic!("the mouse didn't go over: {e}"),
+        }
+    };
+    assert_eq!((screen.width, screen.height, screen.scale), (1080, 2400, 2.0));
+    assert!(matches!(pc.node.pointer_enter(phone_id, PointerEdge::Left, 2.0).await, Err(Error::Protocol(_))));
+
+    pc.node.pointer_move(phone_id, PointerMove { dx: 10, dy: -4, buttons: 0, wheel: 0 }).await.unwrap();
+    pc.node.pointer_move(phone_id, PointerMove { dx: 0, dy: 0, buttons: 1, wheel: 0 }).await.unwrap();
+    pc.node.pointer_move(phone_id, PointerMove { dx: 0, dy: 0, buttons: 0, wheel: -1 }).await.unwrap();
+    assert!(matches!(
+        pc.node.pointer_move(phone_id, PointerMove { dx: 0, dy: 0, buttons: 9, wheel: 0 }).await,
+        Err(Error::Protocol(_))
+    ));
+    let at = pc.node.pointer_where(phone_id).await.unwrap();
+    assert_eq!((at.x, at.y), (0.0, 600.0));
+    pc.node.pointer_leave(phone_id).await.unwrap();
+
+    let wanted = [
+        "pointer in Left 0.25",
+        "pointer 10,-4 b0 w0",
+        "pointer 0,0 b1 w0",
+        "pointer 0,0 b0 w-1",
+        "pointer out",
+    ];
+    let deadline = tokio::time::Instant::now() + WAIT;
+    let asks = loop {
+        let asks: Vec<String> = phone
+            .platform
+            .mirror_asks
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|a| a.starts_with("pointer"))
+            .cloned()
+            .collect();
+        if asks.len() >= wanted.len() || tokio::time::Instant::now() >= deadline {
+            break asks;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    };
+    assert_eq!(asks, wanted, "in order, and nothing invalid got through");
+
+    // Mirroring turned off for this PC on the phone: the mouse can't come over.
+    phone.node.set_device_toggle(pc.node.device_id(), "mirroring", false).unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        match pc.node.pointer_enter(phone_id, PointerEdge::Right, 0.5).await {
+            Err(Error::Denied) => break,
+            other if tokio::time::Instant::now() >= deadline => panic!("still let in: {other:?}"),
+            _ => tokio::time::sleep(std::time::Duration::from_millis(50)).await,
+        }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn remote_input_needs_toggle_and_delivers_motion_keys_and_slides() {
+    use nectarlink_core::{
+        ButtonAction, INPUT_INJECT, KeyMod, MouseButton, RemoteInput, SlideAction, remote_keys,
+    };
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // Without `input.inject` on the PC, remote input is unsupported.
+    assert!(matches!(phone.node.remote_check(pc_id).await, Err(Error::Unsupported)));
+    assert!(matches!(
+        phone
+            .node
+            .remote_input(
+                pc_id,
+                RemoteInput::Button { button: MouseButton::Left, action: ButtonAction::Click }
+            )
+            .await,
+        Err(Error::Unsupported)
+    ));
+
+    // The PC announces `input.inject`.
+    pc.node.update_power(PowerLevel::NotApplicable, vec!["media.control".into(), INPUT_INJECT.into()]).await;
+    wait_for(&mut phone, "input.remote available on phone", |e| match e {
+        NodeEvent::Capabilities(m)
+            if m.device == pc_id && m.state("input.remote") == Some(FeatureState::Available) =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+
+    // On the PC, `remote_input` is off by default: the first ask is refused and
+    // triggers the one-time prompt event on the PC.
+    let toggles = pc.node.device_toggles(phone_id).unwrap();
+    assert!(toggles.contains(&("remote_input", false)));
+    assert!(matches!(phone.node.remote_check(pc_id).await, Err(Error::Denied)));
+    wait_for(&mut pc, "remote input prompt", |e| match e {
+        NodeEvent::RemoteInputRequested { device } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    // While the toggle is off, discrete and datagram inputs are both refused.
+    assert!(matches!(
+        phone
+            .node
+            .remote_input(
+                pc_id,
+                RemoteInput::Button { button: MouseButton::Left, action: ButtonAction::Click }
+            )
+            .await,
+        Err(Error::Denied)
+    ));
+    assert!(matches!(
+        phone.node.remote_input(pc_id, RemoteInput::Move { dx: 10.0, dy: 20.0 }).await,
+        Err(Error::Denied)
+    ));
+    phone.node.remote_move(pc_id, 10.0, 20.0).await.unwrap();
+    // Nothing to wait on for input that is dropped: give it time to land.
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert!(pc.platform.remote_inputs.lock().unwrap().is_empty(), "nothing injected while toggle is off");
+
+    // The PC user enables `remote_input` for this phone.
+    pc.node.set_device_toggle(phone_id, "remote_input", true).unwrap();
+    with_timeout("remote_check allowed", phone.node.remote_check(pc_id)).await.unwrap();
+
+    // Pointer motion (datagram), buttons, drag, scroll, text, keys, slides, and laser.
+    phone.node.remote_move(pc_id, 18.5, -12.0).await.unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        if pc.platform.remote_inputs.lock().unwrap().contains(&RemoteInput::Move { dx: 18.5, dy: -12.0 }) {
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "timed out waiting for move datagram");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+
+    let events = vec![
+        RemoteInput::Button { button: MouseButton::Left, action: ButtonAction::Click },
+        RemoteInput::Button { button: MouseButton::Right, action: ButtonAction::Click },
+        RemoteInput::Button { button: MouseButton::Left, action: ButtonAction::Down },
+        RemoteInput::Button { button: MouseButton::Left, action: ButtonAction::Up },
+        RemoteInput::Scroll { dx: 0.0, dy: -3.0 },
+        RemoteInput::Text { text: "Hello NectarLink 🐝".into() },
+        RemoteInput::Key { key: remote_keys::ENTER.into(), mods: vec![] },
+        RemoteInput::Key { key: "c".into(), mods: vec![KeyMod::Ctrl] },
+        RemoteInput::Key { key: remote_keys::COPY.into(), mods: vec![] },
+        RemoteInput::Slide { action: SlideAction::Next },
+        RemoteInput::Slide { action: SlideAction::Previous },
+        RemoteInput::Slide { action: SlideAction::Black },
+    ];
+    for ev in &events {
+        with_timeout("remote_input", phone.node.remote_input(pc_id, ev.clone())).await.unwrap();
+    }
+    with_timeout("laser off", phone.node.remote_laser(pc_id, false, 0.0, 0.0)).await.unwrap();
+
+    let recorded = pc.platform.remote_inputs.lock().unwrap().clone();
+    for ev in &events {
+        assert!(recorded.contains(ev), "missing {ev:?} in {recorded:?}");
+    }
+    assert!(recorded.contains(&RemoteInput::Laser { on: false, x: 0.0, y: 0.0 }));
+
+    // Voice typing rewrites what it typed: the phone sends a backspace for each
+    // character it replaces, then the new text, each as soon as the last is
+    // answered. None of it may be refused (GitHub #52).
+    pc.platform.remote_inputs.lock().unwrap().clear();
+    let backspace = RemoteInput::Key { key: remote_keys::BACKSPACE.into(), mods: vec![] };
+    let rewrite = RemoteInput::Text { text: "नमस्ते, how are you doing today".into() };
+    for _ in 0..80 {
+        with_timeout("backspace", phone.node.remote_input(pc_id, backspace.clone())).await.unwrap();
+    }
+    with_timeout("rewritten text", phone.node.remote_input(pc_id, rewrite.clone())).await.unwrap();
+    let recorded = pc.platform.remote_inputs.lock().unwrap().clone();
+    let mut expected = vec![backspace; 80];
+    expected.push(rewrite);
+    assert_eq!(recorded, expected, "every backspace and the text arrive, in order");
+
+    // Invalid inputs are rejected.
+    assert!(
+        phone
+            .node
+            .remote_input(pc_id, RemoteInput::Key { key: "unknown_key".into(), mods: vec![] })
+            .await
+            .is_err()
+    );
+    assert!(phone.node.remote_move(pc_id, 99999.0, 0.0).await.is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn gamepad_goes_to_pcs_that_offer_it_reliably_or_by_datagram() {
+    use std::sync::atomic::Ordering;
+
+    use nectarlink_core::{INPUT_GAMEPAD, INPUT_INJECT, PadState, RemoteInput};
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, "remote_input", true).unwrap();
+    let pad = PadState {
+        buttons: PadState::A | PadState::RB,
+        lt: 200,
+        lx: -20000,
+        ry: 12000,
+        ..PadState::default()
+    };
+
+    // A PC with the mouse and keyboard but no controller (an older one, or a Mac).
+    pc.node.update_power(PowerLevel::NotApplicable, vec![INPUT_INJECT.into()]).await;
+    wait_for(&mut phone, "input.remote available on phone", |e| match e {
+        NodeEvent::Capabilities(m)
+            if m.device == pc_id && m.state("input.remote") == Some(FeatureState::Available) =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    assert!(matches!(phone.node.remote_pad(pc_id, pad).await, Err(Error::Unsupported)));
+    assert!(matches!(
+        phone.node.remote_input(pc_id, RemoteInput::Pad { pad }).await,
+        Err(Error::Unsupported)
+    ));
+
+    pc.node.update_power(PowerLevel::NotApplicable, vec![INPUT_INJECT.into(), INPUT_GAMEPAD.into()]).await;
+    wait_for(&mut phone, "input.gamepad available on phone", |e| match e {
+        NodeEvent::Capabilities(m)
+            if m.device == pc_id && m.state("input.gamepad") == Some(FeatureState::Available) =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+
+    // Reliable: the PC waits for the controller and says how it went.
+    with_timeout("reliable pad", phone.node.remote_input(pc_id, RemoteInput::Pad { pad })).await.unwrap();
+    assert_eq!(pc.platform.remote_pads.lock().unwrap().as_slice(), &[(Some(pad), true)]);
+
+    // By datagram: never waits.
+    let moved = PadState { lx: 32767, ..pad };
+    phone.node.remote_pad(pc_id, moved).await.unwrap();
+    eventually("the pad datagram", || {
+        pc.platform.remote_pads.lock().unwrap().contains(&(Some(moved), false))
+    })
+    .await;
+    // None of it went in as mouse or keyboard input.
+    assert!(pc.platform.remote_inputs.lock().unwrap().is_empty());
+
+    // Unplugging is reliable.
+    with_timeout("pad off", phone.node.remote_input(pc_id, RemoteInput::PadOff)).await.unwrap();
+    assert_eq!(pc.platform.remote_pads.lock().unwrap().last(), Some(&(None, true)));
+
+    // No driver on the PC: the phone hears it's unsupported, to say what to install.
+    pc.platform.pad_driver_missing.store(true, Ordering::SeqCst);
+    assert!(matches!(
+        with_timeout("pad without driver", phone.node.remote_input(pc_id, RemoteInput::Pad { pad })).await,
+        Err(Error::Unsupported)
+    ));
+    pc.platform.pad_driver_missing.store(false, Ordering::SeqCst);
+
+    // Remote input turned off for this phone: refused like the rest.
+    pc.node.set_device_toggle(phone_id, "remote_input", false).unwrap();
+    assert!(matches!(
+        with_timeout("pad while off", phone.node.remote_input(pc_id, RemoteInput::Pad { pad })).await,
+        Err(Error::Denied)
+    ));
+    // A button the Xbox layout doesn't have never leaves the phone.
+    let bad = PadState { buttons: 0x0800, ..PadState::default() };
+    assert!(phone.node.remote_pad(pc_id, bad).await.is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn phone_stylus_reaches_a_pc_that_takes_its_pen() {
+    use nectarlink_core::{MIRROR_CAPTURE, MIRROR_PEN, PC_MIRROR_TOGGLE, PenContact, PenSample, PenTool};
+    use std::sync::atomic::Ordering;
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[MIRROR_CAPTURE, MIRROR_PEN]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_VIEW]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, PC_MIRROR_TOGGLE, true).unwrap();
+
+    let pen_at = |x: f32, contact: PenContact| PenSample {
+        x,
+        y: 0.25,
+        contact,
+        tool: PenTool::Pen,
+        pressure: if contact == PenContact::Touch { 0.5 } else { 0.0 },
+        tilt_x: 20.0,
+        tilt_y: -10.0,
+        buttons: 0,
+        time_us: (x * 1_000_000.0) as u64,
+    };
+
+    // A PC that takes no pen is never sent one.
+    assert!(matches!(
+        pc.node.mirror_pen(phone_id, &[pen_at(0.1, PenContact::Hover)]),
+        Err(Error::Unsupported)
+    ));
+
+    // A phone with a stylus says so with a pen away: that asks nothing.
+    phone.node.mirror_pen(pc_id, &[pen_at(0.05, PenContact::Away)]).unwrap();
+    // Nothing to wait on for a prompt that must not come: give it time to.
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    while let Ok(event) = pc.events.try_recv() {
+        assert!(
+            !matches!(event, NodeEvent::RemoteInputRequested { .. }),
+            "a pen that only went away asks for nothing"
+        );
+    }
+
+    // `remote_input` is the PC's to decide: while it's off there, the pen is
+    // refused and the PC asks.
+    phone.node.mirror_pen(pc_id, &[pen_at(0.1, PenContact::Hover)]).unwrap();
+    wait_for(&mut pc, "pc remote input prompt event", |e| match e {
+        NodeEvent::RemoteInputRequested { device } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    assert!(pc.platform.pen.lock().unwrap().is_empty());
+
+    // Once it's on, every sample arrives once and in order, and none it
+    // refused before, though the first report it takes repeats them.
+    pc.node.set_device_toggle(phone_id, "remote_input", true).unwrap();
+    let stroke = [
+        pen_at(0.2, PenContact::Hover),
+        pen_at(0.3, PenContact::Touch),
+        pen_at(0.4, PenContact::Touch),
+        pen_at(0.5, PenContact::Hover),
+        pen_at(0.5, PenContact::Away),
+    ];
+    for sample in stroke {
+        phone.node.mirror_pen(pc_id, &[sample]).unwrap();
+    }
+    let expected: Vec<PenSample> = stroke.to_vec();
+    eventually("every pen sample", || pc.platform.pen.lock().unwrap().len() >= expected.len()).await;
+    assert_eq!(*pc.platform.pen.lock().unwrap(), expected);
+
+    // The phone repeats the pen going away, for a PC that might have missed it.
+    eventually("the pen's repeat", || pc.platform.pen_repeats.load(Ordering::SeqCst) > 0).await;
+    assert_eq!(pc.platform.pen.lock().unwrap().len(), expected.len(), "a repeat brings nothing new");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_takes_no_pen_from_a_phone_it_doesnt_share_its_screen_with() {
+    use nectarlink_core::{MIRROR_CAPTURE, MIRROR_PEN, PenContact, PenSample, PenTool};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[MIRROR_CAPTURE, MIRROR_PEN]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_VIEW]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    // Input is allowed, but the PC shares no screen with this phone.
+    pc.node.set_device_toggle(phone_id, "remote_input", true).unwrap();
+
+    let touching = PenSample {
+        x: 0.5,
+        y: 0.5,
+        contact: PenContact::Touch,
+        tool: PenTool::Pen,
+        pressure: 0.8,
+        tilt_x: 0.0,
+        tilt_y: 0.0,
+        buttons: 0,
+        time_us: 1_000,
+    };
+    phone.node.mirror_pen(pc_id, &[touching]).unwrap();
+    phone
+        .node
+        .mirror_pen(
+            pc_id,
+            &[PenSample { contact: PenContact::Away, pressure: 0.0, time_us: 2_000, ..touching }],
+        )
+        .unwrap();
+    // Nothing to wait on for a pen that must not draw: give it time to.
+    tokio::time::sleep(Duration::from_millis(400)).await;
+
+    assert!(pc.platform.pen.lock().unwrap().is_empty(), "nothing drawn");
+    while let Ok(event) = pc.events.try_recv() {
+        assert!(
+            !matches!(event, NodeEvent::RemoteInputRequested { .. }),
+            "and nothing asked: the pen isn't this phone's to use here"
+        );
+    }
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// The PC's screen magnifier from the phone: only to a PC that offers it,
+/// under the same remote input toggle, and a PC that can't zoom right now
+/// says so (unsupported) rather than doing nothing.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_magnifier_steps_reach_a_pc_that_offers_it_and_one_that_cannot_says_so() {
+    use nectarlink_core::{INPUT_INJECT, INPUT_MAGNIFIER, MagnifyAction, RemoteInput};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[INPUT_INJECT]).await;
+    let mut phone = device("Galaxy", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, "remote_input", true).unwrap();
+    let zoom_in = RemoteInput::Magnify { action: MagnifyAction::In };
+
+    // A PC from before it (input, but no magnifier): the phone doesn't send it.
+    assert!(matches!(phone.node.remote_input(pc_id, zoom_in.clone()).await, Err(Error::Unsupported)));
+    assert_ne!(
+        phone.node.capabilities(pc_id).unwrap().state("input.magnifier"),
+        Some(FeatureState::Available)
+    );
+
+    pc.node
+        .update_power(
+            PowerLevel::NotApplicable,
+            vec!["media.control".into(), INPUT_INJECT.into(), INPUT_MAGNIFIER.into()],
+        )
+        .await;
+    wait_for(&mut phone, "the magnifier offered", |e| match e {
+        NodeEvent::Capabilities(m)
+            if m.device == pc_id && m.state("input.magnifier") == Some(FeatureState::Available) =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    for action in [MagnifyAction::In, MagnifyAction::Out, MagnifyAction::Off] {
+        with_timeout("magnify", phone.node.remote_input(pc_id, RemoteInput::Magnify { action }))
+            .await
+            .unwrap();
+    }
+    assert_eq!(
+        *pc.platform.remote_inputs.lock().unwrap(),
+        [MagnifyAction::In, MagnifyAction::Out, MagnifyAction::Off]
+            .map(|action| RemoteInput::Magnify { action })
+    );
+
+    // Can't zoom right now: unsupported, not silence.
+    pc.platform.magnifier_unavailable.store(true, std::sync::atomic::Ordering::SeqCst);
+    assert!(matches!(phone.node.remote_input(pc_id, zoom_in.clone()).await, Err(Error::Unsupported)));
+
+    // Remote input turned off for the phone: refused like any other input.
+    pc.platform.magnifier_unavailable.store(false, std::sync::atomic::Ordering::SeqCst);
+    pc.node.set_device_toggle(phone_id, "remote_input", false).unwrap();
+    assert!(matches!(phone.node.remote_input(pc_id, zoom_in).await, Err(Error::Denied)));
+    assert_eq!(pc.platform.remote_inputs.lock().unwrap().len(), 3);
+}

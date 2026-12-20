@@ -4,7 +4,7 @@ import app.nectarlink
 
 // Asks, now and then, to come chat on the Discord server: only after an
 // update, at most once a month, and never again after joining or after
-// it was shown three times (settings.rs). It waits for the star prompt,
+// it was shown three times (settings/model.rs). It waits for the star prompt,
 // which goes first, and comes a little after the window is in use.
 Item {
     id: prompt

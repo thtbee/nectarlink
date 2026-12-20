@@ -373,7 +373,7 @@ Item {
         Rectangle {
             width: parent.width
             height: toastsOffRow.height + 20
-            visible: !AppController.toastsEnabled && page.notificationsAvailable
+            visible: !Appearance.toastsEnabled && page.notificationsAvailable
             radius: Theme.radiusMd
             color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHigh)
             border.width: Theme.graphite || Theme.glass ? 1 : 0

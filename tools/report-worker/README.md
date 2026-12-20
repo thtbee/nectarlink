@@ -11,7 +11,7 @@ runs as a Cloudflare Worker with a D1 database, and files issues as the
 | `GET /v1/report/<rid>` | `200 { issue, url }`, `202` while queued, `404` when unknown |
 | `POST /v1/report/<rid>/reply` | `200 { comment }`: the reporter's answer, posted on the issue |
 | `POST /v1/ping` | `204`: the daily count |
-| `GET /stats?key=<key>` | The owner's page of daily totals; `404` without the key |
+| `GET /stats?key=<key>` | The private page of daily totals; `404` without the key |
 
 ## The daily count
 

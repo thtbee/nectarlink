@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package app.nectarlink.android.core
+
+import android.util.Log
+import app.nectarlink.core.MirrorInputEvent
+import app.nectarlink.core.NectarlinkException
+import app.nectarlink.core.NectarlinkNode
+import app.nectarlink.core.PenSample
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * What [Core] asks of a PC streaming its screen to this phone: start and stop
+ * (`mirror.start` / `mirror.stop`, session 0), keyframes, input and the pen.
+ *
+ * The start and stop requests run one after another on the node's current run,
+ * so a resumed view can't overtake its stop and a slow reply doesn't hold up
+ * remote input. That chain belongs to one run: a request goes only into a run
+ * that's up, it's cancelled with that run, and [forgetRequests] (from stop(),
+ * under the same lock as the run's own fields) keeps the next run's first
+ * request from waiting on it.
+ *
+ * The feed itself (formats, packets, the last keyframe, capture failures and
+ * the secure screen) stays Core's; this only clears or sets the parts a
+ * request changes, through the flows and [clearVideo] it's given.
+ */
+internal class CoreMirror(
+    private val host: CoreHost,
+    /** Core's lock for the run's node, scope and queues. */
+    private val lock: Any,
+    /** Core's ordered remote-input queue (dropped while no node runs). */
+    private val remoteOp: (suspend (NectarlinkNode) -> Unit) -> Unit,
+    /** The PC whose capture failed (Core's feed). */
+    private val captureFailed: MutableStateFlow<String?>,
+    /** The PC whose secure desktop is up (Core's feed). */
+    private val secureScreen: MutableStateFlow<Core.PcMirrorSecureScreenState?>,
+    /** Drops the format and last keyframe Core keeps for a PC's stream. */
+    private val clearVideo: (String) -> Unit,
+) {
+    // Guarded by lock and cleared when the current core run stops.
+    private var lastRequest: Job? = null
+
+    @Volatile private var penFailureLogged = false
+
+    // Order just the screen requests, so a resumed view cannot overtake its stop
+    // and a slow mirror reply does not hold up remote input.
+    private fun enqueue(op: suspend (NectarlinkNode) -> Unit): Job? =
+        synchronized(lock) {
+            val currentRun = host.runScope ?: return@synchronized null
+            val previous = lastRequest
+            currentRun.launch {
+                previous?.join()
+                host.awaitStart()
+                ensureActive()
+                val activeNode = host.node ?: return@launch
+                try {
+                    op(activeNode)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "PC mirror request failed", e)
+                }
+            }.also { lastRequest = it }
+        }
+
+    /** The run stopped: its requests are gone, and the next run's first one waits on none. */
+    fun forgetRequests() {
+        synchronized(lock) {
+            lastRequest = null
+        }
+    }
+
+    /**
+     * Asks a paired PC to start streaming its desktop screen to this phone (`mirror.start`,
+     * session 0), or with [watch], what that PC player plays, with its sound (Play on phone).
+     * With [sound] (Sound on phone), the PC's sound comes with its screen. With [camera], the
+     * PC's webcam instead of its screen (`mirror.camera`): view only, without sound.
+     */
+    fun startPcMirror(
+        id: String,
+        maxSize: Int,
+        fps: Int,
+        bitrate: Int,
+        watch: String?,
+        display: Int?,
+        clearCachedVideo: Boolean,
+        sound: Boolean,
+        window: String?,
+        camera: Boolean,
+    ): Job? = enqueue { node ->
+        captureFailed.compareAndSet(id, null)
+        if (secureScreen.value?.pcId == id) secureScreen.value = null
+        if (clearCachedVideo) clearVideo(id)
+        try {
+            node.startPcMirror(
+                id,
+                maxSize.coerceIn(320, if (watch == null) 2560 else 1920).toUInt(),
+                fps.coerceIn(10, if (watch == null) 90 else 60).toUInt(),
+                bitrate.coerceIn(500_000, 20_000_000).toUInt(),
+                watch,
+                display?.takeIf { window == null && !camera }?.toUInt(),
+                sound && window == null && !camera,
+                window.takeIf { !camera },
+                camera,
+            )
+        } catch (e: NectarlinkException) {
+            // A webcam the PC hasn't allowed yet is waiting on its prompt, not failed:
+            // once allowed there, the stream arrives without asking again.
+            if (window != null || (camera && e !is NectarlinkException.Denied)) {
+                captureFailed.value = id
+            }
+            host.message(host.describe(e))
+        }
+    }
+
+    /** Stops an active PC-to-phone screen mirror session (`mirror.stop`, session 0). */
+    fun stopPcMirror(id: String) {
+        captureFailed.compareAndSet(id, null)
+        if (secureScreen.value?.pcId == id) secureScreen.value = null
+        clearVideo(id)
+        enqueue { node ->
+            node.mirrorStop(id, 0u)
+        }
+    }
+
+    /** Requests an immediate IDR keyframe from a paired PC streaming its screen. */
+    fun requestPcMirrorKeyframe(id: String) {
+        remoteOp { runCatching { it.requestPcMirrorKeyframe(id) } }
+    }
+
+    /** Sends a normalized touch, scroll, key, or text event to a paired PC during reverse mirroring. */
+    fun sendPcMirrorInput(id: String, input: MirrorInputEvent) {
+        remoteOp { node ->
+            runCatching { node.sendPcMirrorInput(id, input) }
+                .onFailure { Log.w(TAG, "screen input not sent", it) }
+        }
+    }
+
+    /**
+     * Sends stylus [samples] to a PC that offers `mirror.pen`, at once on the
+     * calling thread: it only hands a datagram to the connection, so it never
+     * waits, and skipping the remote-op queue keeps the pen's latency low. A
+     * failure (PC gone, pen refused) is logged once; the PC lifts the pen when
+     * it stops hearing from it.
+     */
+    fun sendPcMirrorPen(id: String, samples: List<PenSample>) {
+        if (samples.isEmpty()) return
+        val node = host.node ?: return
+        runCatching { node.sendPcMirrorPen(id, samples) }
+            .onSuccess { penFailureLogged = false }
+            .onFailure {
+                if (!penFailureLogged) {
+                    penFailureLogged = true
+                    Log.w(TAG, "pen input not sent", it)
+                }
+            }
+    }
+
+    private companion object {
+        const val TAG = "Nectarlink"
+    }
+}

@@ -32,7 +32,7 @@ Window {
 
     readonly property string side: Preferences.screenEdgeDropSide === "left" ? "left" : "right"
     // Always set before the pill opens; "your phone" when there's no name.
-    readonly property string phoneName: AppController.edgeDropPhoneName
+    readonly property string phoneName: ClipboardOverlays.edgeDropPhoneName
 
     width: 296
     height: 64
@@ -41,33 +41,33 @@ Window {
 
     property bool positioned: false
     property bool dismissing: false
-    readonly property bool shown: positioned && !dismissing && (AppController.edgeDropHovering || AppController.edgeDropSent)
+    readonly property bool shown: positioned && !dismissing && (ClipboardOverlays.edgeDropHovering || ClipboardOverlays.edgeDropSent)
 
     readonly property string pillLabel: {
         // Sent means handed to the transfer queue, which can still turn it
         // down, so it says "Sending". The count is dropped items: a folder is one.
-        if (AppController.edgeDropSent) {
-            const n = AppController.edgeDropFileCount
+        if (ClipboardOverlays.edgeDropSent) {
+            const n = ClipboardOverlays.edgeDropFileCount
             return n > 1
                 ? qsTr("Sending %1 items to %2").arg(n).arg(phoneName)
                 : qsTr("Sending to %1").arg(phoneName)
         }
-        if (!AppController.edgeDropOnline) {
+        if (!ClipboardOverlays.edgeDropOnline) {
             return qsTr("No phone connected")
         }
-        return AppController.edgeDropOpenOnDevice
+        return ClipboardOverlays.edgeDropOpenOnDevice
             ? qsTr("Drop to send and open on %1").arg(phoneName)
             : qsTr("Drop to send to %1").arg(phoneName)
     }
 
     function syncLifecycle() {
-        if (AppController.edgeDropHovering) {
+        if (ClipboardOverlays.edgeDropHovering) {
             dismissing = false
             confirmHideTimer.stop()
             closeDelayTimer.stop()
             return
         }
-        if (AppController.edgeDropSent) {
+        if (ClipboardOverlays.edgeDropSent) {
             dismissing = false
             closeDelayTimer.stop()
             confirmHideTimer.restart()
@@ -75,21 +75,21 @@ Window {
         }
         confirmHideTimer.stop()
         if (Theme.reduceMotion) {
-            AppController.finishEdgeDropClose()
+            ClipboardOverlays.finishEdgeDropClose()
         } else {
             closeDelayTimer.restart()
         }
     }
 
     Component.onCompleted: {
-        AppController.styleEdgeDropWindow()
+        ClipboardOverlays.styleEdgeDropWindow()
         positioned = true
-        Qt.callLater(() => AppController.styleEdgeDropWindow())
+        Qt.callLater(() => ClipboardOverlays.styleEdgeDropWindow())
         syncLifecycle()
     }
 
     Connections {
-        target: AppController
+        target: ClipboardOverlays
         function onEdgeDropHoveringChanged() { edgeDropWin.syncLifecycle() }
         function onEdgeDropSentChanged() { edgeDropWin.syncLifecycle() }
     }
@@ -101,7 +101,7 @@ Window {
         onTriggered: {
             edgeDropWin.dismissing = true
             if (Theme.reduceMotion) {
-                AppController.finishEdgeDropClose()
+                ClipboardOverlays.finishEdgeDropClose()
             } else {
                 closeDelayTimer.restart()
             }
@@ -112,7 +112,7 @@ Window {
         id: closeDelayTimer
         interval: 160
         repeat: false
-        onTriggered: AppController.finishEdgeDropClose()
+        onTriggered: ClipboardOverlays.finishEdgeDropClose()
     }
 
     Item {
@@ -171,7 +171,7 @@ Window {
                     height: 28
                     radius: Theme.pill(height)
                     // Sent: the theme's ink, never a success green.
-                    color: AppController.edgeDropSent
+                    color: ClipboardOverlays.edgeDropSent
                         ? Theme.primary
                         : Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.18)
 
@@ -183,8 +183,8 @@ Window {
                     Icon {
                         anchors.centerIn: parent
                         size: Theme.iconXs
-                        name: AppController.edgeDropSent ? Icons.check : Icons.send
-                        color: AppController.edgeDropSent ? Theme.primaryContent : Theme.primary
+                        name: ClipboardOverlays.edgeDropSent ? Icons.check : Icons.send
+                        color: ClipboardOverlays.edgeDropSent ? Theme.primaryContent : Theme.primary
                     }
                 }
 

@@ -69,11 +69,11 @@ Item {
         property bool savedReduceMotion: false
 
         function initTestCase() {
-            savedReduceMotion = AppController.reduceMotion
+            savedReduceMotion = Appearance.reduceMotion
         }
 
         function init() {
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
             nav.height = 240
             nav.currentSection = "devices"
             nav.flick.contentY = 0
@@ -82,7 +82,7 @@ Item {
         }
 
         function cleanup() {
-            AppController.reduceMotion = savedReduceMotion
+            Appearance.reduceMotion = savedReduceMotion
         }
 
         function test_a_short_window_scrolls_with_a_scrollbar() {
