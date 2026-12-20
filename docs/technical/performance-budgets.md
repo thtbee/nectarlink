@@ -57,10 +57,10 @@ One row per horizon of the refactor's performance program (H1 to H15, and H9b). 
 | H2 | Reconnect, scripted fault cycles | Replaced by H13 | not attempted (replaced by H13) |
 | H3 | PC mirror decoder wake-ups on a still screen | `>= 90%` fewer idle drainer wake-ups | met on the fake codec (5,000 to 66 idle wake-ups, the final frame still 8 ms after it was ready); phone check pending (`P-DECODER`) |
 | H4 | Mirror packet allocations | `>= 25%` fewer bytes per frame or `-10%` CPU, only past the `5%` profile gate | not attempted (`P-MIRROR-POOL`) |
-| H5 | Lists sent to QML, Home's notification preview | `-30%` preview CPU or allocations; `-80%` bytes per change | pending: `P-NOTIF` kept (3.5x faster), clipboard history 4.16 MB to 16.5 KB per update on the Rust side; QML's side of the clipboard bench still to measure |
+| H5 | Lists sent to QML, Home's notification preview | `-30%` preview CPU or allocations; `-80%` bytes per change | met: `P-NOTIF` kept (3.5x faster); clipboard history 4.16 MB to 16.5 KB per update in Rust, and in QML 16 ms to 0.044 ms to parse and 58 ms to 0.012 ms to rebuild the delegates |
 | H5 | Shelf items sent to QML (`S-MODELS` Shelf) | `-30%` CPU and `-80%` bytes per change | kept: 29 us to 4.5 us per change, 18,111 to 4,222 bytes (`-77%`, just under the bytes aim; `b25a94b06`) |
 | H5 | Phone colour schemes (`S-MODELS` phone colors) | `-30%` refresh CPU | kept: 110 us to 6.9 us per refresh with one phone, 440 us to 27.6 us with four (`a0b017dcd`) |
-| H5 | Command Palette results (`S-MODELS-HOT`) | `-30%` CPU per keystroke, `-80%` bytes per change | to measure (bench: `palette_results_update_cost`; the change is `5c6acaad7`) |
+| H5 | Command Palette results (`S-MODELS-HOT`) | `-30%` CPU per keystroke, `-80%` bytes per change | kept: 18 us to 5 us per keystroke, 2,614 to 939 bytes (`-64%`, under the bytes aim; `5c6acaad7`) |
 | H6 | Android Home recompositions | `>= 50%` fewer unrelated recompositions | pending |
 | H7 | Copies of a copied image | No performance claim | n/a (`P-CLIP` kept as a refactor; `P-CLIP-CORE` dropped) |
 | H8 | Settings writes | One writer thread, one startup read, `-50%` burst writes | pending |
