@@ -244,7 +244,8 @@ two commits, build each as its own test binary and run them alternately (see
 [`scripts/perf/README.md`](../../scripts/perf/README.md) for the rules).
 
 ```powershell
-# Core probes: allocations per packet on the mirror receive path
+# Core probes: how the buffer for a received clipboard image grows
+# (bench=clip_rx), allocations per packet on the mirror receive path
 # (bench=mirror_rx) and the store under 1 to 8 threads (bench=store_contended);
 # every result is one [PERF] line
 cargo test --release -p nectarlink-core --features perf-tests --test perf_benches -- --ignored --nocapture --test-threads 1
