@@ -3426,12 +3426,11 @@ async fn wait_before_redial(
     last_wake_reset: &mut Option<std::time::Instant>,
     cancel: &CancellationToken,
 ) -> RedialWait {
-    use std::sync::atomic::Ordering::Relaxed;
     loop {
         tokio::select! {
             _ = tokio::time::sleep_until(deadline) => return RedialWait::Over,
             _ = signals.wake.notified() => {
-                if signals.reconnect_on.swap(false, Relaxed) {
+                if signals.take_reconnect_on() {
                     return RedialWait::ReconnectOn;
                 }
                 if wake_resets(std::time::Instant::now(), last_wake_reset) {
@@ -3576,6 +3575,22 @@ struct DialSignals {
     reconnect_on: Arc<std::sync::atomic::AtomicBool>,
 }
 
+impl DialSignals {
+    /// Takes a Reconnect turned on that the loop hasn't acted on yet
+    /// (`reconnect_on`). That is a change on this device whenever it lands,
+    /// so it marks `own_change` again: the loop forgets changes made while
+    /// connected once the session has ended, and a Reconnect turned on just
+    /// then would lose its mark with them and wait `DEFER_DIAL` to dial.
+    fn take_reconnect_on(&self) -> bool {
+        use std::sync::atomic::Ordering::Relaxed;
+        let on = self.reconnect_on.swap(false, Relaxed);
+        if on {
+            self.own_change.store(true, Relaxed);
+        }
+        on
+    }
+}
+
 /// Keeps one paired device connected: waits while a session is alive,
 /// otherwise dials with exponential backoff. Woken early by LAN discovery.
 async fn maintain(shared: Weak<Shared>, peer: DeviceId, signals: DialSignals, cancel: CancellationToken) {
@@ -3594,9 +3609,9 @@ async fn maintain(shared: Weak<Shared>, peer: DeviceId, signals: DialSignals, ca
         // A Reconnect turned on before this pass is answered by it: the pass
         // waits on the session that came up, dials (which clears it again,
         // for one turned on since), or idles with the backoff reset anyway.
-        // Cleared before looking for a session, so one turned on after the
+        // Taken before looking for a session, so one turned on after the
         // session is found still ends the wait once it closes.
-        reconnect_on.store(false, Relaxed);
+        signals.take_reconnect_on();
         if let Some(session) = node.session(&peer) {
             lan_timeouts = 0;
             waited_for_usb = false;
@@ -3605,6 +3620,10 @@ async fn maintain(shared: Weak<Shared>, peer: DeviceId, signals: DialSignals, ca
             tokio::select! {
                 _ = session.cancel.cancelled() => {}
                 _ = cancel.cancelled() => return,
+            }
+            #[cfg(feature = "test-support")]
+            if let Some(n) = shared.upgrade() {
+                n.holds.pass("supervisor.session_ended").await;
             }
             // A change here while connected says nothing about why it ended.
             own_change.store(false, Relaxed);
@@ -3681,6 +3700,8 @@ async fn maintain(shared: Weak<Shared>, peer: DeviceId, signals: DialSignals, ca
                 continue;
             }
             DialStep::DeferThenDial => {
+                #[cfg(feature = "test-support")]
+                node.holds.pass("dial.deferred").await;
                 drop(node);
                 tokio::select! {
                     _ = tokio::time::sleep(DEFER_DIAL) => {}
@@ -3713,7 +3734,7 @@ async fn maintain(shared: Weak<Shared>, peer: DeviceId, signals: DialSignals, ca
         };
         // A Reconnect turned on while the dial was under way: its wake came
         // back after the dial failed (`await_dial_with_wake`).
-        let reconnect = woken && reconnect_on.swap(false, Relaxed);
+        let reconnect = woken && signals.take_reconnect_on();
         let now = std::time::Instant::now();
         backoff = backoff_after_failed_dial(backoff, woken, reconnect, now, &mut last_wake_reset);
     }
@@ -4648,8 +4669,11 @@ impl Node {
     /// `request.send` (a request has its session and is about to go out on it),
     /// `reply:<type>` (a reply of that type arrived and is about to reach the
     /// request waiting for it), `dial.connected` (a dial's connection is up and
-    /// its hello not yet sent) and `shutdown.sessions_closed` ([`Node::shutdown`]
-    /// closed the sessions and is about to stop accepting connections).
+    /// its hello not yet sent), `dial.deferred` (the reconnect loop is about to
+    /// wait `DEFER_DIAL` before a dial), `supervisor.session_ended` (the
+    /// reconnect loop saw its session end and has done nothing about it yet)
+    /// and `shutdown.sessions_closed` ([`Node::shutdown`] closed the sessions
+    /// and is about to stop accepting connections).
     #[cfg(feature = "test-support")]
     pub fn hold_at(&self, place: &str) -> crate::test_support::Hold {
         self.shared.holds.hold(place)
@@ -10353,6 +10377,7 @@ mod seen_on_lan_tests {
         .await;
         assert_eq!(waited, Ok(RedialWait::ReconnectOn));
         assert!(!signals.reconnect_on.load(Relaxed), "the Reconnect is spent");
+        assert!(signals.own_change.load(Relaxed), "and marks a change on this device");
         assert_eq!(last_wake_reset, Some(now), "Reconnect doesn't use up the cooldown");
 
         // The flag alone, without its wake, ends nothing: only a wake is acted on.

@@ -2525,6 +2525,46 @@ async fn a_late_cable_dial_from_the_lower_id_replaces_a_session_from_before_the_
     phone.node.shutdown().await;
 }
 
+/// Reconnect turned off and back on while the reconnect loop is just seeing
+/// the session end still dials without `DEFER_DIAL`: it is a change on this
+/// device whenever it lands. The loop forgets changes made while connected
+/// once the session has ended, and forgot this one with them, so the higher
+/// ID waited 750 ms first.
+#[tokio::test(flavor = "multi_thread")]
+async fn reconnect_turned_on_as_the_session_ends_dials_without_waiting() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    // Only the higher ID defers its dial.
+    let (high, low) = if pc.node.device_id() > phone.node.device_id() { (pc, phone) } else { (phone, pc) };
+    let (high_id, low_id) = (high.node.device_id(), low.node.device_id());
+    // The higher ID's loop, started by the pairing, may still be waiting out
+    // its first `DEFER_DIAL` (750 ms): it then finds the session and waits on it.
+    tokio::time::sleep(Duration::from_secs(2)).await;
+
+    let mut ended = high.node.hold_at("supervisor.session_ended");
+    let mut deferred = high.node.hold_at("dial.deferred");
+    let mut dialed = high.node.hold_at("dial.connected");
+    high.node.set_reconnect(low_id, false).unwrap();
+    with_timeout("the reconnect loop to see the session end", ended.reached()).await;
+    high.node.set_reconnect(low_id, true).unwrap();
+    ended.release();
+    let first = with_timeout("the next dial", async {
+        tokio::select! {
+            _ = deferred.reached() => "deferred",
+            _ = dialed.reached() => "dialed",
+        }
+    })
+    .await;
+    assert_eq!(first, "dialed", "Reconnect turned on as the session ended waited DEFER_DIAL to dial");
+    // Dropped, the holds let go.
+    drop((deferred, dialed));
+    eventually("connected again", || {
+        high.node.session_epoch(&low_id).is_some() && low.node.session_epoch(&high_id).is_some()
+    })
+    .await;
+}
+
 /// Turning Reconnect back on dials at once, every time: `Node::set_reconnect`
 /// promises "On: it dials the device right away". Only the first time in two
 /// minutes does it. Turning it off ends the session, and `maintain` counts
