@@ -926,7 +926,12 @@ impl SettingsStore {
             settings.save_locked(dir)?;
             self.writes.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         }
+        // What's saved and the changes in flight change together, under the
+        // writer's lock: what's planned is never the new file with the older
+        // changes it was made from on top again.
+        let mut writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
         self.note_saved(dir, &settings);
+        writer.in_flight = Patch::default();
         Ok(())
     }
 
