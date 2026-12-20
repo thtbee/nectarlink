@@ -9,6 +9,7 @@ secrets, and writes its results under a folder you give it.
 | :-- | :-- | :-- | :-- |
 | H4 | Allocations per packet on the mirror receive path | `core/nectarlink-core/tests/perf_benches.rs` (`mirror_receive_allocations`) | any PC, release build |
 | W0 | Contended store workload | `perf_benches.rs` (`contended_store_workload`) | any PC, release build |
+| W5 | Connection drops on a seeded schedule, 10-minute soak | `core/nectarlink-core/tests/two_devices/chaos.rs` | any PC, release build; weekly on Ubuntu |
 | H9, H9b | Desktop startup time, idle CPU, memory on every page | `desktop-startup-memory.ps1` | Windows, a built app |
 | H12 | Phone battery while connected and idle | `phone-battery-idle.py` | a test phone over adb |
 | H13 | Reconnect time after real events | `reconnect-times.py` | the PC's log, plus you |
@@ -65,6 +66,81 @@ are added while p95 grows, the calls are queuing on the store's one connection.
 Time spent waiting for the lock versus holding it comes from the Core lane's lock probe inside
 `store.rs` (same `perf-tests` feature), not from here. Core-only numbers are never reported as
 app results.
+
+## Chaos and soak runs (W5)
+
+Two in-process devices from the `two_devices` harness, a PC and a phone. Both tests need the
+`perf-tests` feature and are `#[ignore]`, so a plain `cargo test` and PR CI never build or run
+them. Run each one on its own, in a release build:
+
+```powershell
+# Seeded connection drops (a few minutes):
+cargo test --locked --release -p nectarlink-core --features perf-tests --test two_devices -- --ignored --exact --nocapture --test-threads 1 chaos::drops_on_a_seeded_schedule_lose_and_repeat_nothing
+
+# Replay a failed run's schedule (the seed is the first line it prints):
+$env:NECTARLINK_CHAOS_SEED = "1234567890"
+cargo test --locked --release -p nectarlink-core --features perf-tests --test two_devices -- --ignored --exact --nocapture --test-threads 1 chaos::drops_on_a_seeded_schedule_lose_and_repeat_nothing
+Remove-Item Env:NECTARLINK_CHAOS_SEED
+
+# The 10-minute soak:
+cargo test --locked --release -p nectarlink-core --features perf-tests --test two_devices -- --ignored --exact --nocapture --test-threads 1 chaos::ten_thousand_mixed_events_arrive_once_and_memory_stays_flat
+
+# A quick soak to try the test itself (same checks, fewer events):
+$env:NECTARLINK_SOAK_EVENTS = "500"; $env:NECTARLINK_SOAK_SECS = "30"
+cargo test --locked --release -p nectarlink-core --features perf-tests --test two_devices -- --ignored --exact --nocapture --test-threads 1 chaos::ten_thousand_mixed_events_arrive_once_and_memory_stays_flat
+Remove-Item Env:NECTARLINK_SOAK_EVENTS, Env:NECTARLINK_SOAK_SECS
+```
+
+On Linux or macOS, put the variable in front instead: `NECTARLINK_CHAOS_SEED=1234567890 cargo test ...`.
+
+**The chaos run** (`chaos::drops_on_a_seeded_schedule_lose_and_repeat_nothing`). While a 64 MiB
+file and up to 16 more (256 KiB to 16 MiB, both ways) transfer, the PC sends notification replies
+and web links and the phone sends clipboard text. Meanwhile one side or the other turns
+reconnecting off, which closes the session at once. The connection stays down for 0 to 600 ms,
+comes back, and carries traffic for 50 to 1,500 ms before the next drop, 20 times
+(`NECTARLINK_CHAOS_DROPS` changes the count). Turning reconnecting back on dials at once, so each
+drop must have a new session on both sides within 20 s. The seed decides the sides, the timings and the
+file sizes. It is new on every run unless `NECTARLINK_CHAOS_SEED` sets it, decimal or `0x` hex.
+A replay repeats the schedule, but not the exact order the threads run in, so a failure that
+depends on a race may need a few tries. Once the drops end, the two get 180 s to settle. Then:
+
+- every file arrives exactly once, whole, with its BLAKE3 hash;
+- no notification reply runs twice, and every reply that reported success ran (the same promise
+  `Node::request` keeps for one request, now under load);
+- every link and every clip that reported success arrived. Links and clips are at-least-once by
+  design: one whose answer was lost with its session goes into the send queue and can arrive
+  again. Those repeats are counted and printed (`link_repeats`, `clip_repeats`), not failed.
+  The send queue keeps only the newest clip, so one queued during a drop is replaced by the
+  next and never arrives: counted as `clip_replaced`, as long as a later clip arrived;
+- nothing is left in either send queue or in a staging folder;
+- the runtime's live tasks come back to within 8 of a baseline taken after a warm-up drop, so no
+  session outlived its connection;
+- both sides end connected, and a reply and a link still work.
+
+**The soak** (`chaos::ten_thousand_mixed_events_arrive_once_and_memory_stays_flat`). 10,000
+events, one every 60 ms: 30% clipboard text, 30% phone notifications (32 keys reused, unique
+titles), 25% web links, 15% transfers of 1 to 32 KiB, with a random direction except for
+notifications. The seed is fixed (`NECTARLINK_SOAK_SEED` changes it), so every run does the same
+work. Every event must arrive exactly once. Memory is read at event 1,000 and at the end, each
+time once nothing is in flight:
+
+| Check | Bound | Why |
+| :-- | :-- | :-- |
+| Live heap growth (counted by the test's allocator) | 24 MiB | About 2.7 KiB per measured event. What may grow is small and capped: SQLite's page cache, the clipboard and notification histories, the test's own records. A buffer leaked per event or per transfer goes past it. |
+| Resident memory growth (Linux only) | 128 MiB | Catches what the heap count can't see, such as thread stacks or mapped files. Looser, because the allocator keeps pages it freed. |
+| Open file descriptors (Linux only) | +16 | A transfer that leaves its file open leaks one each time. |
+| Live runtime tasks | +8 | A task left behind per event or per transfer. |
+
+The soak prints `[PERF] bench=soak point=baseline|running|end ...` readings and a final
+`[PERF] bench=soak ...` line with the growth, how many events ran late and the slowest one.
+
+A failure in either test prints the seed and a redacted dump: link states, session numbers, send
+queue entries by kind and state, counts by outcome, file sizes and arrivals. It never includes
+device IDs, addresses or keys. File names, link addresses and clip texts are the test's own.
+
+`chaos::a_link_whose_answer_is_lost_opens_once` (same command with that name) documents the
+at-least-once behaviour of links with a hold, so it happens every time instead of by luck. It
+asserts at-most-once, so it is expected to fail until the owner chooses at-most-once for links.
 
 ## Desktop startup and memory (H9, H9b)
 
