@@ -52,8 +52,7 @@ fn clipboard_excluded_apps_default_empty_sanitize_and_round_trip() {
     assert_eq!(loaded.clipboard_excluded_apps, ["KeePassXC.exe", "notepad.exe"]);
 
     // Cap is respected.
-    let many: Vec<String> =
-        (0..MAX_CLIPBOARD_EXCLUDED_APPS + 10).map(|i| format!("app{i}.exe")).collect();
+    let many: Vec<String> = (0..MAX_CLIPBOARD_EXCLUDED_APPS + 10).map(|i| format!("app{i}.exe")).collect();
     assert_eq!(normalize_clipboard_excluded_apps(many).len(), MAX_CLIPBOARD_EXCLUDED_APPS);
 
     // Add / remove helpers deduplicate and match case-insensitively.
@@ -160,8 +159,7 @@ fn clipboard_exclusion_lists_normalize_disjoint_and_switch_modes() {
     assert_eq!(hist, ["Signal.exe"]);
 
     // Combined cap applies across both lists.
-    let many_ex: Vec<String> =
-        (0..MAX_CLIPBOARD_EXCLUDED_APPS - 2).map(|i| format!("ex{i}.exe")).collect();
+    let many_ex: Vec<String> = (0..MAX_CLIPBOARD_EXCLUDED_APPS - 2).map(|i| format!("ex{i}.exe")).collect();
     let many_hist: Vec<String> = (0..10).map(|i| format!("hi{i}.exe")).collect();
     let (capped_ex, capped_hist) = normalize_clipboard_exclusion_lists(many_ex, many_hist);
     assert_eq!(capped_ex.len() + capped_hist.len(), MAX_CLIPBOARD_EXCLUDED_APPS);
@@ -178,8 +176,7 @@ fn clipboard_exclusion_lists_normalize_disjoint_and_switch_modes() {
     assert!(hist.is_empty());
 
     // Adding the same app again doesn't overwrite or duplicate it.
-    let (ex, hist) =
-        add_clipboard_excluded_app(ex, hist, "signal.exe", ClipboardAppExclusion::HistoryOnly);
+    let (ex, hist) = add_clipboard_excluded_app(ex, hist, "signal.exe", ClipboardAppExclusion::HistoryOnly);
     assert_eq!(ex, ["Signal.exe"]);
     assert!(hist.is_empty());
 
@@ -190,8 +187,7 @@ fn clipboard_exclusion_lists_normalize_disjoint_and_switch_modes() {
     assert_eq!(hist, ["Signal.exe"]);
 
     // Switching mode on an unlisted app is a no-op.
-    let (ex, hist) =
-        set_clipboard_excluded_app_mode(ex, hist, "Other.exe", ClipboardAppExclusion::Excluded);
+    let (ex, hist) = set_clipboard_excluded_app_mode(ex, hist, "Other.exe", ClipboardAppExclusion::Excluded);
     assert!(ex.is_empty());
     assert_eq!(hist, ["Signal.exe"]);
 
@@ -212,11 +208,8 @@ fn clipboard_exclusion_lists_normalize_disjoint_and_switch_modes() {
 
     // A list saved before History only existed keeps every app fully
     // excluded after the upgrade, and saves back unchanged.
-    fs::write(
-        dir.path().join(FILE_NAME),
-        r#"{ "clipboardExcludedApps": ["KeePassXC.exe", "Notes.exe"] }"#,
-    )
-    .unwrap();
+    fs::write(dir.path().join(FILE_NAME), r#"{ "clipboardExcludedApps": ["KeePassXC.exe", "Notes.exe"] }"#)
+        .unwrap();
     let upgraded = Settings::load(dir.path());
     assert_eq!(upgraded.clipboard_excluded_apps, ["KeePassXC.exe", "Notes.exe"]);
     assert!(upgraded.clipboard_history_excluded_apps.is_empty());

@@ -206,8 +206,7 @@ const SAVED_WHEN_SET_KEYS: [&str; 28] = [
 ];
 
 fn sorted_keys(value: &serde_json::Value) -> Vec<&str> {
-    let mut keys: Vec<&str> =
-        value.as_object().expect("a JSON object").keys().map(String::as_str).collect();
+    let mut keys: Vec<&str> = value.as_object().expect("a JSON object").keys().map(String::as_str).collect();
     keys.sort_unstable();
     keys
 }

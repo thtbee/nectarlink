@@ -36,11 +36,7 @@ fn pinning_to_the_sidebar_appends_once_up_to_the_cap() {
     assert_eq!(list, ["aaa", "bbb"]);
     assert_eq!(with_rail_pinned(list.clone(), "aaa", true), ["aaa", "bbb"], "no duplicates");
     assert_eq!(with_rail_pinned(list.clone(), "aaa", false), ["bbb"]);
-    assert_eq!(
-        with_rail_pinned(list.clone(), "zzz", false),
-        ["aaa", "bbb"],
-        "unknown IDs change nothing"
-    );
+    assert_eq!(with_rail_pinned(list.clone(), "zzz", false), ["aaa", "bbb"], "unknown IDs change nothing");
     assert_eq!(with_rail_pinned(list.clone(), "", true), ["aaa", "bbb"], "not a device ID");
     assert_eq!(with_rail_pinned(list, "a/b", true), ["aaa", "bbb"], "not a device ID");
 
@@ -82,8 +78,7 @@ fn the_pinned_list_is_cleaned_up_when_read() {
     assert_eq!(kept[1], "dev0");
 
     let dir = tempfile::tempdir().unwrap();
-    fs::write(dir.path().join(FILE_NAME), r#"{ "railDevices": ["b", "a", "b", "", "no spaces"] }"#)
-        .unwrap();
+    fs::write(dir.path().join(FILE_NAME), r#"{ "railDevices": ["b", "a", "b", "", "no spaces"] }"#).unwrap();
     assert_eq!(Settings::load(dir.path()).rail_devices, ["b", "a"]);
     fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
     assert!(Settings::load(dir.path()).rail_devices.is_empty(), "a file from before #873 pins nothing");
@@ -100,9 +95,7 @@ fn the_pinned_list_is_cleaned_up_when_read() {
 fn rail_pages_order_is_normalized_moved_and_persisted() {
     assert_eq!(effective_rail_pages(&[]), DEFAULT_RAIL_PAGES);
     assert!(is_default_rail_pages(&[]));
-    assert!(
-        normalize_rail_pages(DEFAULT_RAIL_PAGES.iter().map(|s| (*s).to_owned()).collect()).is_empty()
-    );
+    assert!(normalize_rail_pages(DEFAULT_RAIL_PAGES.iter().map(|s| (*s).to_owned()).collect()).is_empty());
 
     // Unknown, duplicate, and pinned keys are stripped; missing defaults append in order.
     let cleaned = normalize_rail_pages(vec![
@@ -138,8 +131,7 @@ fn rail_pages_order_is_normalized_moved_and_persisted() {
     assert_eq!(Settings::load(dir.path()).rail_pages, moved, "custom order survives restart");
 
     // Hand-edited partial list on disk fills in the rest without losing the user's order.
-    fs::write(dir.path().join(FILE_NAME), r#"{ "railPages": ["deck", "home", "calls", "deck"] }"#)
-        .unwrap();
+    fs::write(dir.path().join(FILE_NAME), r#"{ "railPages": ["deck", "home", "calls", "deck"] }"#).unwrap();
     assert_eq!(
         Settings::load(dir.path()).rail_pages,
         ["deck", "calls", "notifications", "messages", "photos", "apps", "guide"]
@@ -429,10 +421,7 @@ fn every_runtime_value_starts_at_the_default_and_reads_back_what_was_set() {
     set_battery_full_threshold(10);
     set_battery_low_threshold(90);
     set_phone_sound_buffer_ms(5000);
-    assert_eq!(
-        (battery_full_threshold(), battery_low_threshold(), phone_sound_buffer_ms()),
-        (50, 50, 500)
-    );
+    assert_eq!((battery_full_threshold(), battery_low_threshold(), phone_sound_buffer_ms()), (50, 50, 500));
     set_pc_screen_quality(999, 999);
     #[cfg(any(windows, target_os = "linux"))]
     assert_eq!(pc_screen_quality(), (0, 0));

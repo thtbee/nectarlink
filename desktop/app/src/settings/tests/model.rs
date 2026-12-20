@@ -564,9 +564,7 @@ fn media_solid_colour_is_off_by_default_and_round_trips() {
     let settings = Settings { media_solid_colour: true, ..Settings::default() };
     settings.save(dir.path()).unwrap();
     assert!(Settings::load(dir.path()).media_solid_colour);
-    assert!(
-        fs::read_to_string(dir.path().join(FILE_NAME)).unwrap().contains("\"mediaSolidColour\": true")
-    );
+    assert!(fs::read_to_string(dir.path().join(FILE_NAME)).unwrap().contains("\"mediaSolidColour\": true"));
 }
 
 #[test]
@@ -916,13 +914,11 @@ fn call_media_comes_from_the_old_switch_and_round_trips() {
     assert_eq!(Settings::load(dir.path()).call_media, "pause");
 
     // Once chosen, the choice wins, and the old switch follows it for older versions.
-    fs::write(dir.path().join(FILE_NAME), r#"{ "pauseMediaOnCall": true, "callMedia": "lower" }"#)
-        .unwrap();
+    fs::write(dir.path().join(FILE_NAME), r#"{ "pauseMediaOnCall": true, "callMedia": "lower" }"#).unwrap();
     let lower = Settings::load(dir.path());
     assert_eq!(lower.call_media, "lower");
     assert!(!lower.pause_media_on_call);
-    fs::write(dir.path().join(FILE_NAME), r#"{ "pauseMediaOnCall": false, "callMedia": "bogus" }"#)
-        .unwrap();
+    fs::write(dir.path().join(FILE_NAME), r#"{ "pauseMediaOnCall": false, "callMedia": "bogus" }"#).unwrap();
     let odd = Settings::load(dir.path());
     assert_eq!(odd.call_media, "pause", "a value from a newer build");
     assert!(odd.pause_media_on_call);
@@ -1037,11 +1033,8 @@ fn nectar_island_show_and_small_default_round_trip_and_sanitize() {
     assert_eq!((old.nectar_island_show.as_str(), old.nectar_island_small), ("activity", false));
 
     for show in ["always", "activity", "brief"] {
-        let chosen = Settings {
-            nectar_island_show: show.into(),
-            nectar_island_small: true,
-            ..Settings::default()
-        };
+        let chosen =
+            Settings { nectar_island_show: show.into(), nectar_island_small: true, ..Settings::default() };
         chosen.save(dir.path()).unwrap();
         let loaded = Settings::load(dir.path());
         assert_eq!(loaded.nectar_island_show, show);

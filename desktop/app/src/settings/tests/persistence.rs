@@ -331,8 +331,7 @@ fn a_saved_color_tile_moves_to_the_menu_bar_default_once_on_a_mac() {
 fn defaults_save_every_key_except_the_ones_left_out_when_empty() {
     let saved = serde_json::to_value(Settings::default()).unwrap();
     assert_eq!(sorted_keys(&saved), ALWAYS_SAVED_KEYS);
-    let mut all: Vec<&str> =
-        ALWAYS_SAVED_KEYS.iter().chain(SAVED_WHEN_SET_KEYS.iter()).copied().collect();
+    let mut all: Vec<&str> = ALWAYS_SAVED_KEYS.iter().chain(SAVED_WHEN_SET_KEYS.iter()).copied().collect();
     all.sort_unstable();
     all.dedup();
     assert_eq!(all.len(), ALWAYS_SAVED_KEYS.len() + SAVED_WHEN_SET_KEYS.len(), "a key is in both lists");
@@ -424,8 +423,7 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
         ..Settings::default()
     };
     let expected = serde_json::to_value(&full).unwrap();
-    let mut all: Vec<&str> =
-        ALWAYS_SAVED_KEYS.iter().chain(SAVED_WHEN_SET_KEYS.iter()).copied().collect();
+    let mut all: Vec<&str> = ALWAYS_SAVED_KEYS.iter().chain(SAVED_WHEN_SET_KEYS.iter()).copied().collect();
     all.sort_unstable();
     assert_eq!(sorted_keys(&expected), all, "every field is in the file");
     assert_eq!(
@@ -502,8 +500,7 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
 
     // A legacy snake_case name reads into its field and is saved under
     // the current name only.
-    fs::write(&path, r#"{ "accent": "ocean", "close_to_tray": false, "local_api_port": 54321 }"#)
-        .unwrap();
+    fs::write(&path, r#"{ "accent": "ocean", "close_to_tray": false, "local_api_port": 54321 }"#).unwrap();
     Settings::load(dir.path()).save(dir.path()).unwrap();
     let saved: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
     assert_eq!(saved["seed"], "ocean");
