@@ -445,8 +445,9 @@ impl LocalSendState {
     }
 
     /// Asks `id`, last heard from at `seen`, for its info, and drops it if
-    /// nothing was heard from it since: no answer, or another device answers
-    /// at its address. Its answer marks it heard from, so a peer that answers
+    /// nothing was heard from it since: no answer within [`PEER_CHECK_TIMEOUT`]
+    /// (refused, or taken and never answered), or another device answers at
+    /// its address. Its answer marks it heard from, so a peer that answers
     /// stays. True if it was dropped.
     pub(super) async fn check_peer(&self, shared: &Arc<Shared>, id: DeviceId, seen: Instant) -> bool {
         let Some(peer) = self.peer(&id) else { return false };
@@ -457,7 +458,8 @@ impl LocalSendState {
         if !first {
             return false;
         }
-        let _ = probe_peer(shared, &peer.ip, peer.port).await;
+        // An answer marks it heard from; no answer in time leaves it as it was.
+        let _ = tokio::time::timeout(PEER_CHECK_TIMEOUT, probe_peer(shared, &peer.ip, peer.port)).await;
         self.checking.lock().unwrap_or_else(|e| e.into_inner()).remove(&id);
         let dropped = drop_if_unheard(&mut self.peers.lock().unwrap_or_else(|e| e.into_inner()), &id, seen);
         if dropped {

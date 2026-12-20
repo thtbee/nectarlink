@@ -177,6 +177,93 @@ async fn a_localsend_peer_stays_while_it_answers_and_drops_off_when_it_stops() {
     pc.node.shutdown().await;
 }
 
+/// A LocalSend server over plain HTTP that answers while `answering` is set.
+/// After that it takes each connection and never says a word, as a port left
+/// open by an app that is gone does.
+async fn start_silent_localsend(answering: Arc<std::sync::atomic::AtomicBool>) -> u16 {
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        let mut held = Vec::new();
+        loop {
+            let Ok((tcp, _)) = listener.accept().await else { return };
+            if answering.load(std::sync::atomic::Ordering::SeqCst) {
+                tokio::spawn(answer_localsend_info(tcp, port));
+            } else {
+                held.push(tcp);
+            }
+        }
+    });
+    port
+}
+
+/// Reads one HTTP request and answers with this server's LocalSend info.
+/// A TLS hello is dropped at once, so the client goes on to plain HTTP.
+async fn answer_localsend_info(mut tcp: tokio::net::TcpStream, port: u16) {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let mut buf = Vec::new();
+    let mut chunk = [0u8; 4096];
+    let head_end = loop {
+        let Ok(n) = tcp.read(&mut chunk).await else { return };
+        if n == 0 || (buf.is_empty() && chunk[0] == 0x16) {
+            return;
+        }
+        buf.extend_from_slice(&chunk[..n]);
+        if let Some(i) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+            break i + 4;
+        }
+    };
+    let head = String::from_utf8_lossy(&buf[..head_end]).to_ascii_lowercase();
+    let length: usize = head
+        .lines()
+        .find_map(|l| l.strip_prefix("content-length:"))
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(0);
+    while buf.len() < head_end + length {
+        let Ok(n) = tcp.read(&mut chunk).await else { return };
+        if n == 0 {
+            return;
+        }
+        buf.extend_from_slice(&chunk[..n]);
+    }
+    let body = serde_json::json!({
+        "alias": "Silent", "version": "2.1", "deviceType": "desktop",
+        "fingerprint": "silent-fp", "port": port, "protocol": "http", "download": false,
+    })
+    .to_string();
+    let response = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
+    let _ = tcp.write_all(response.as_bytes()).await;
+    let _ = tcp.shutdown().await;
+}
+
+/// A listed peer whose port still takes connections but never answers (the
+/// app behind it is gone) drops off when checked, within the check's own
+/// time limit rather than after every read timeout runs out.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_localsend_peer_that_takes_connections_but_never_answers_drops_off() {
+    let pc = start_localsend_in(tempfile::tempdir().unwrap(), "PC", DeviceKind::Desktop, None).await;
+    pc.node.set_localsend_enabled(true).unwrap();
+    let _ = wait_localsend_receiving(&pc).await;
+    let answering = Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let port = start_silent_localsend(answering.clone()).await;
+    let found = pc.node.probe_localsend_peer("127.0.0.1", port).await.expect("probe the server");
+    assert_eq!(found.protocol, "http");
+    assert!(pc.node.localsend_peers().iter().any(|p| p.id == found.id));
+
+    answering.store(false, std::sync::atomic::Ordering::SeqCst);
+    tokio::time::timeout(WAIT, pc.node.check_localsend_peers())
+        .await
+        .expect("a check of a silent peer ends within its time limit");
+    assert!(
+        !pc.node.localsend_peers().iter().any(|p| p.id == found.id),
+        "a peer that never answers drops off the list"
+    );
+    pc.node.shutdown().await;
+}
+
 /// A send that can't reach a listed LocalSend peer checks it, and a peer
 /// that doesn't answer drops off the list instead of failing again.
 #[tokio::test(flavor = "multi_thread")]
