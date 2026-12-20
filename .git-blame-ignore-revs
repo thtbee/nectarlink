@@ -237,3 +237,36 @@ f4d798d7b7e64ab9e8fc9ebcdc528fe7ab0a6a02
 c8dca4bf852fc4bd21f85f83165f78b13e4a941c
 # refactor(core): split node.rs's impl Node into node/api/
 3a226aec385ca4db19719d64859d73b883a056ac
+
+# refactor(desktop): move pointer_flow.rs into nectarlink-desktop-logic
+e43e97c2a0ee0dc6535af396dc701ee25fc1930b
+# refactor(desktop): move mac_input.rs into nectarlink-desktop-logic
+604ace6739f95af6c1d64a0f1b67866ef1d0257c
+# refactor(desktop): move link_change.rs into nectarlink-desktop-logic
+13047ce63aecbb2d371205eaa1b026f5a031c926
+# refactor(desktop): move section_status.rs into nectarlink-desktop-logic
+7041e83d75d88c494a1fe89bbf4ea70553e401df
+# refactor(desktop): move switch_worker.rs into nectarlink-desktop-logic
+375ab0ad1851282128f91121922c75c3800a8de5
+# refactor(desktop): move palette.rs into nectarlink-desktop-logic
+7f142b238897e25eb6abc491e0fc5f9d19e5d27e
+# refactor(desktop): split pointer_flow.rs into pointer_flow/
+5cee5d78e4b73c2ee9057bde64604ead35034947
+# style(desktop): rustfmt after pointer_flow.rs split
+bb5140cf8ed8c2a256e15de4d01a8e2cad2231d7
+# refactor(desktop): split settings.rs into settings/
+25d3cfa538b28191fd718c66ad847c6996e165ba
+# style(desktop): rustfmt after settings.rs split
+f83d06566d3895c9dcbde6780c8f046d8ac4118e
+# refactor(protocol): split messages.rs into messages/
+4a8cb2ead1b90813ced7890b0f4be52362a50b1b
+# refactor(ffi): split lib.rs into modules
+759553acc7bd69fa076355b30ce57edd3b096f9a
+# style(ffi): rustfmt after lib.rs split
+82ee1f260bd78d5cc09100e69caacea28fc96576
+# refactor(ffi): split node/mod.rs into node/
+e6eca5458f57cbb954e6892897fd3ca53a46058b
+# refactor(core): split two_devices.rs into two_devices/
+e240ed46d1323a347c23798a5d2c2a7814b7bd42
+# style(core): rustfmt after two_devices.rs split
+e4cf32460c0f434e4aac4860188ebeb7c62c48df
