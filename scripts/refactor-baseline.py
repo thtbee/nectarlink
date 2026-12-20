@@ -788,7 +788,7 @@ def build(repo, since_days=30):
         "`H14` crash and hang classes",
         "`H9b` desktop memory after visiting every page",
     ]
-    w(table(["Baseline", "Result"], [(p, "pending (lead captures on hardware)") for p in perf]))
+    w(table(["Baseline", "Result"], [(p, "pending (needs real hardware)") for p in perf]))
     w("")
 
     w("### Top-level items of each Rust target")

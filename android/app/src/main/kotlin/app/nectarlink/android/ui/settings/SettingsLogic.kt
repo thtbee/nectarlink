@@ -85,7 +85,7 @@ internal fun needsYou(inputs: NeedsInputs): List<NeedsYou> =
 internal fun wantedFor(asked: Set<String>): Set<NeedsYou> =
     NeedsYou.entries.filterTo(mutableSetOf()) { it.optional && it.askedAs in asked }
 
-/** The card shows up to this many, then "And N more" (the owner's call, 2026-12-08). */
+/** The card shows up to this many, then "And N more". */
 internal const val NEEDS_YOU_SHOWN = 3
 
 /** The card's rows and how many more there are past them. */
