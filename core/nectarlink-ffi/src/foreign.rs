@@ -269,9 +269,18 @@ pub trait Platform: Send + Sync {
     /// The PC clicked a notification (its key) of the app in its window
     /// `session`, which is open: open its screen there. Must return quickly.
     fn mirror_open_notification(&self, pc_id: String, session: u32, key: String);
-    /// The PC resized an app window (`session` != 0) to `width × height`,
-    /// the app drawing at `zoom` percent of its usual size.
-    fn mirror_resize_requested(&self, pc_id: String, session: u32, width: u32, height: u32, zoom: u32);
+    /// The PC resized an app window (`session` != 0) to `width x height`,
+    /// at density `dpi` when given or `zoom` percent of its usual size when
+    /// absent.
+    fn mirror_resize_requested(
+        &self,
+        pc_id: String,
+        session: u32,
+        width: u32,
+        height: u32,
+        zoom: u32,
+        dpi: Option<u32>,
+    );
     /// The PC updated `stay_awake` or `screen_off` while mirroring the screen (`session == 0`).
     fn mirror_power_requested(&self, pc_id: String, stay_awake: bool, screen_off: bool);
     /// The PC wants the mirrored screen in landscape or portrait.

@@ -50,6 +50,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -62,6 +63,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.min
@@ -105,17 +107,18 @@ internal fun DeskCustomize(
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val look = LocalDeskLook.current
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         val panelWidth = min(360.dp, maxWidth * 0.56f)
         AnimatedVisibility(
             visible = visible,
             enter = when {
                 reduced -> fadeIn(tween(120))
-                landscape -> slideInHorizontally(tween(450)) { it }
+                landscape -> slideInHorizontally(tween(450)) { DeskDirection.customizeSlideOffset(it, rtl) }
                 else -> slideInVertically(tween(450)) { it }
             },
             exit = when {
                 reduced -> fadeOut(tween(120))
-                landscape -> slideOutHorizontally(tween(300)) { it }
+                landscape -> slideOutHorizontally(tween(300)) { DeskDirection.customizeSlideOffset(it, rtl) }
                 else -> slideOutVertically(tween(300)) { it }
             },
             modifier = Modifier.align(if (landscape) Alignment.CenterEnd else Alignment.BottomCenter),

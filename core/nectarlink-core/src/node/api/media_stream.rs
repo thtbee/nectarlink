@@ -46,7 +46,8 @@ impl Node {
     }
 
     /// Resizes an app window's display (`mirroring` != 0) on a phone; the app
-    /// draws at `zoom` percent of its usual size (100: as it is).
+    /// draws at `dpi` when given, or `zoom` percent of its usual size (100: as
+    /// it is) when `dpi` is absent.
     pub async fn mirror_resize(
         &self,
         peer: DeviceId,
@@ -54,9 +55,10 @@ impl Node {
         width: u32,
         height: u32,
         zoom: u32,
+        dpi: Option<u32>,
     ) -> Result<()> {
         let session = self.connected(&peer)?;
-        crate::mirror::resize(&self.shared, &session, mirroring, width, height, zoom).await
+        crate::mirror::resize(&self.shared, &session, mirroring, width, height, zoom, dpi).await
     }
 
     /// Updates `stay_awake` and `screen_off` while mirroring a phone's screen (`session == 0`).

@@ -103,6 +103,12 @@ the user taps to open it. `INTERNAL` means it couldn't be opened or shown.
 `DENIED` means the receiver's user turned links off for the sender (the
 `links` device toggle, on by default).
 
+Links open at most once. When the peer is offline, or the session ends before
+the `link.open` request is written, the link waits in the send queue and opens
+once on reconnect. Once a `link.open` request has gone out on the wire, a lost
+answer fails the call (or drops a queued link without retrying) instead of
+sending it a second time.
+
 ### 2.3 `pc.wake_info` (Wake-on-LAN)
 
 Sent by a PC to a paired phone on session startup and whenever the PC's

@@ -921,10 +921,22 @@ async fn phone_apps_open_in_windows_of_their_own() {
     })
     .await;
     assert_eq!(session, 7);
-    assert!(matches!(pc.node.mirror_resize(phone_id, 0, 800, 600, 100).await, Err(Error::Protocol(_))));
-    assert!(matches!(pc.node.mirror_resize(phone_id, 7, 10, 600, 100).await, Err(Error::Protocol(_))));
-    assert!(matches!(pc.node.mirror_resize(phone_id, 7, 1024, 768, 400).await, Err(Error::Protocol(_))));
-    pc.node.mirror_resize(phone_id, 7, 1024, 768, 100).await.unwrap();
+    assert!(matches!(pc.node.mirror_resize(phone_id, 0, 800, 600, 100, None).await, Err(Error::Protocol(_))));
+    assert!(matches!(pc.node.mirror_resize(phone_id, 7, 10, 600, 100, None).await, Err(Error::Protocol(_))));
+    assert!(matches!(
+        pc.node.mirror_resize(phone_id, 7, 1024, 768, 400, None).await,
+        Err(Error::Protocol(_))
+    ));
+    assert!(matches!(
+        pc.node.mirror_resize(phone_id, 7, 1024, 768, 100, Some(40)).await,
+        Err(Error::Protocol(_))
+    ));
+    assert!(matches!(
+        pc.node.mirror_resize(phone_id, 7, 1024, 768, 100, Some(1200)).await,
+        Err(Error::Protocol(_))
+    ));
+    pc.node.mirror_resize(phone_id, 7, 1024, 768, 100, None).await.unwrap();
+    pc.node.mirror_resize(phone_id, 7, 1800, 1200, 100, Some(240)).await.unwrap();
     assert!(matches!(
         pc.node.mirror_open_notification(phone_id, 0, "synthetic-key".into()).await,
         Err(Error::Protocol(_))
@@ -946,6 +958,7 @@ async fn phone_apps_open_in_windows_of_their_own() {
         "start 1280 com.example.chat@999 as 9",
         "start 1280 com.example.chat as 7 from 0|com.example.chat|4|null|10123",
         "resize 7 1024x768",
+        "resize 7 1800x1200@240",
         "open notification 7 synthetic-key",
         "Key(back) on 7",
         "keyframe 7",

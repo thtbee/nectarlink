@@ -467,5 +467,34 @@ Item {
                 wait(20)
             }
         }
+
+        function test_app_window_resize_passes_device_pixel_ratio() {
+            const windows = Mirror.windows
+            const info = JSON.parse(windows)[0]
+            try {
+                info.app = true
+                info.flexible = true
+                Mirror.windows = JSON.stringify([info])
+                Mirror.lastResize = null
+                wait(20)
+                mirror.sizeSettled()
+                verify(Mirror.lastResize !== null, "flexible app window sends resize")
+                compare(Mirror.lastResize.width, Math.round(mirror.picWidth))
+                compare(Mirror.lastResize.height, Math.round(mirror.picHeight))
+                compare(Mirror.lastResize.scale, mirror.dpr)
+                verify(mirror.dpr > 0)
+
+                info.flexible = false
+                Mirror.windows = JSON.stringify([info])
+                Mirror.lastResize = null
+                wait(20)
+                mirror.sizeSettled()
+                compare(Mirror.lastResize, null, "flex mode off skips resize")
+            } finally {
+                Mirror.windows = windows
+                Mirror.lastResize = null
+                mirror.resizing = false
+            }
+        }
     }
 }

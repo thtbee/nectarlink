@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Opt-in chaos and soak runs on the two-device harness (refactor step
-//! `W5-CHAOS`). They build only with the `perf-tests` feature and are all
-//! `#[ignore]`, so a plain `cargo test` and PR CI never compile or run them.
-//! The weekly workflow runs them in a release build, one at a time:
+//! `W5-CHAOS`). They build only with the `perf-tests` feature; the long chaos
+//! and soak runs are `#[ignore]`, so a plain `cargo test` and PR CI never
+//! compile or run them. The weekly workflow runs them in a release build, one
+//! at a time:
 //!
 //! ```text
 //! cargo test --release -p nectarlink-core --features perf-tests --test two_devices -- \
@@ -13,11 +14,12 @@
 //!   carry file transfers both ways, clipboard text, web links and a stream of
 //!   notification replies while their connection is dropped 20 times on a
 //!   seeded schedule. Every transfer arrives with a matching BLAKE3 hash, no
-//!   request runs twice (links and clips are at-least-once by design, so their
-//!   repeats are counted and printed instead, as are clips a newer one
-//!   replaced in the send queue), nothing is left in a send queue or a
-//!   staging folder,
-//!   the runtime holds no more tasks than before, and the two end connected.
+//!   request or link runs twice (queued links whose later send hits a drop are
+//!   not retried and are counted instead; clips are at-least-once by design,
+//!   so their repeats and clips a newer one replaced in the send queue are
+//!   counted and printed), nothing is left in a send queue or a staging
+//!   folder, the runtime holds no more tasks than before, and the two end
+//!   connected.
 //!   The seed is printed first; `NECTARLINK_CHAOS_SEED=<n>` replays its
 //!   schedule (the drop sides and the timings, not the threads' interleaving).
 //! - `ten_thousand_mixed_events_arrive_once_and_memory_stays_flat`: 10,000
@@ -25,8 +27,8 @@
 //!   minutes at a steady rate. Each arrives exactly once, and the live heap,
 //!   resident memory and open files (the last two on Linux) stay within the
 //!   bounds below.
-//! - `a_link_whose_answer_is_lost_opens_once`: documents that links are
-//!   at-least-once. Expected to fail until the owner chooses at-most-once.
+//! - `a_link_whose_answer_is_lost_opens_once`: verifies that links open at
+//!   most once when a link's answer is lost with its session.
 //!
 //! A failure prints the seed and a redacted state dump: counts, states and
 //! the test's own item names only, never device IDs, addresses or keys.
@@ -371,13 +373,15 @@ fn outcome_counts(calls: &[(String, Outcome)]) -> String {
     format!("{} [{}]", calls.len(), parts.join(","))
 }
 
-/// What a stream promises about repeats and replaced items.
+/// What a stream promises about repeats and items that never arrive.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Delivery {
     /// Each call runs at most once: a repeat is a violation.
     AtMostOnce,
-    /// A call may run again after a drop: repeats are counted, not failed.
-    AtLeastOnce,
+    /// At-most-once with offline queueing (`open_link`): a repeat is a
+    /// violation, while a link queued offline whose later send hits a drop is
+    /// not retried and may never arrive (counted instead of failed).
+    QueuedAtMostOnce,
     /// At-least-once, and the send queue keeps only the newest waiting item
     /// of the kind (clipboard): one queued while offline is replaced by the
     /// next, so a call that succeeded may never arrive once a later one did.
@@ -388,8 +392,10 @@ enum Delivery {
 /// Checks one stream against what the receiving platform recorded: nothing
 /// ran twice, nothing that succeeded went missing, and nothing failed in a
 /// way a dropped connection doesn't explain, as `delivery` defines them.
-/// Returns the repeats (counted unless at-most-once) and the calls that
-/// succeeded but were replaced before they went out (`Delivery::Newest`).
+/// Returns `(repeats, missing)`: repeats counted when at-least-once, and
+/// calls that returned `Ok` without arriving when allowed (`QueuedAtMostOnce`
+/// for queued links dropped in flight, `Newest` for clips replaced before
+/// going out).
 fn check_stream(
     name: &str,
     calls: &[(String, Outcome)],
@@ -400,18 +406,19 @@ fn check_stream(
     // A queued call that a later one replaced never arrives; one after the
     // last call that arrived has nothing to have replaced it.
     let last_arrived = calls.iter().rposition(|(item, _)| recorded.contains_key(item));
-    let (mut repeats, mut replaced) = (0, 0);
+    let (mut repeats, mut missing) = (0, 0);
     for (i, (item, ended)) in calls.iter().enumerate() {
         let times = recorded.get(item).copied().unwrap_or(0);
         if times > 1 {
             repeats += 1;
-            if delivery == Delivery::AtMostOnce {
+            if matches!(delivery, Delivery::AtMostOnce | Delivery::QueuedAtMostOnce) {
                 violations.push(format!("{name}: {item} ran {times} times ({})", ended.kind()));
             }
         }
         let later_arrived = last_arrived.is_some_and(|last| i < last);
         match ended {
-            Outcome::Ok if times == 0 && delivery == Delivery::Newest && later_arrived => replaced += 1,
+            Outcome::Ok if times == 0 && delivery == Delivery::QueuedAtMostOnce => missing += 1,
+            Outcome::Ok if times == 0 && delivery == Delivery::Newest && later_arrived => missing += 1,
             Outcome::Ok if times == 0 => {
                 violations.push(format!("{name}: {item} succeeded but never arrived"))
             }
@@ -420,7 +427,7 @@ fn check_stream(
             Outcome::Stuck => violations.push(format!("{name}: {item} got no answer within {WAIT:?}")),
         }
     }
-    (repeats, replaced)
+    (repeats, missing)
 }
 
 // ---- Files ----
@@ -944,13 +951,18 @@ async fn drops_on_a_seeded_schedule_lose_and_repeat_nothing() {
     let replies =
         tally(chaos.phone.platform.actions.lock().unwrap().iter().filter_map(|(_, _, r)| r.as_ref()));
     check_stream("request", &chaos.requests.lock().unwrap(), &replies, Delivery::AtMostOnce, &mut violations);
-    // Links (like clips, notifications and camera sends) are at-least-once by
-    // design: a link whose answer was lost with its session goes into the send
-    // queue and can open again. Counted and printed, not failed, until the
-    // owner chooses at-most-once (see `a_link_whose_answer_is_lost_opens_once`).
+    // Links open at most once: a link that already went out before its answer
+    // was lost is not queued or sent again. Any repeat is a violation; a link
+    // queued while offline whose later send hits a drop may never arrive and
+    // is counted instead.
     let opened = tally(chaos.phone.platform.links.lock().unwrap().iter());
-    let (link_repeats, _) =
-        check_stream("link", &chaos.links.lock().unwrap(), &opened, Delivery::AtLeastOnce, &mut violations);
+    let (_, link_lost) = check_stream(
+        "link",
+        &chaos.links.lock().unwrap(),
+        &opened,
+        Delivery::QueuedAtMostOnce,
+        &mut violations,
+    );
     // The same text set twice in a row changes nothing; repeats are counted,
     // not failed. Only the newest clip waits in the send queue (a copy made
     // offline replaces the one before it), so clips sent during a drop may
@@ -988,11 +1000,13 @@ async fn drops_on_a_seeded_schedule_lose_and_repeat_nothing() {
     let link = outcome(tokio::time::timeout(WAIT, link).await);
     if link != Outcome::Ok {
         violations.push(format!("a link after the chaos: {}", link.kind()));
+    } else if !chaos.pc.platform.links.lock().unwrap().iter().any(|u| u == "https://example.com/final") {
+        violations.push("the final link succeeded but never arrived".into());
     }
 
     let bytes: u64 = chaos.files.lock().unwrap().iter().map(|f| f.len).sum();
     println!(
-        "[CHAOS] seed={seed} drops={drops} requests={} links={} link_repeats={link_repeats} clips={} clip_repeats={clip_repeats} clip_replaced={clip_replaced} files={} \
+        "[CHAOS] seed={seed} drops={drops} requests={} links={} link_lost={link_lost} clips={} clip_repeats={clip_repeats} clip_replaced={clip_replaced} files={} \
          file_bytes={bytes} tasks_baseline={} {} elapsed_s={}",
         outcome_counts(&chaos.requests.lock().unwrap()),
         outcome_counts(&chaos.links.lock().unwrap()),
@@ -1228,19 +1242,14 @@ async fn ten_thousand_mixed_events_arrive_once_and_memory_stays_flat() {
     phone_watch.abort();
 }
 
-// ---- Links are at-least-once ----
+// ---- Links open at most once ----
 
-/// Documents the at-least-once behaviour of links, made certain with a hold
-/// instead of hit by luck as in the chaos run. A link the phone opened, whose
-/// answer is lost with its session, fails with `Offline` like one that never
-/// went out, so `open_link` puts it in the send queue and it opens a second
-/// time. Links, notifications, clipboard and camera sends work this way by
-/// design; making them at-most-once (as `Node::request` already is, see
-/// `a_request_the_peer_ran_fails_and_is_not_sent_again_when_its_answer_is_lost`)
-/// is an open owner decision. This test asserts at-most-once, so it is
-/// expected to fail until the owner chooses that.
+/// A link the phone opened, whose answer is lost with its session, fails with
+/// `Offline` instead of entering the send queue, so it never opens a second
+/// time on the session that comes next (the same at-most-once rule
+/// `Node::request` keeps, see
+/// `a_request_the_peer_ran_fails_and_is_not_sent_again_when_its_answer_is_lost`).
 #[tokio::test(flavor = "multi_thread")]
-#[ignore = "documents at-least-once links; expected to fail until the owner chooses at-most-once"]
 async fn a_link_whose_answer_is_lost_opens_once() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
     let mut phone = device("Pixel", DeviceKind::Phone).await;
@@ -1263,6 +1272,12 @@ async fn a_link_whose_answer_is_lost_opens_once() {
     // The session ends with the answer still on its way.
     phone.node.set_reconnect(pc_id, false).unwrap();
     let result = with_timeout("the link", open).await.unwrap();
+    assert!(matches!(result, Err(Error::Offline)), "no false success: {result:?}");
+    assert!(
+        queue_of(&pc, phone_id).is_empty(),
+        "a link that already went out is not queued: {}",
+        describe(&pc, phone_id)
+    );
     drop(hold);
     wait_for(&mut pc, "the phone offline", |e| match e {
         NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),

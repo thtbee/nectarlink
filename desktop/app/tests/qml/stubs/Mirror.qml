@@ -73,7 +73,7 @@ QtObject {
     function startAppFromNotification(device, app, label, notificationKey) {
         startedApps = startedApps.concat([{ device: device, app: app, label: label, notificationKey: notificationKey }])
     }
-    function resize(key, w, h) { lastResize = { width: w, height: h } }
+    function resize(key, w, h, scale) { lastResize = { width: w, height: h, scale: scale } }
     function press(key, what) { presses = presses.concat([what]) }
     function saveGeometry(key, x, y, w, h) {}
     function changeZoom(key, steps) { return false }
