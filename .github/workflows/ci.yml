@@ -296,6 +296,8 @@ jobs:
       - name: Build and Package
         shell: pwsh
         run: ./scripts/package.ps1 -Arch arm64
+      - name: The release build has no dev-only QML loading
+        run: python3 scripts/check-no-dev-qml.py target/package/Nectarlink/nectarlink-desktop.exe
       - name: Check the packaged QML modules have what they import, and the notices Qt's code
         shell: pwsh
         run: |
