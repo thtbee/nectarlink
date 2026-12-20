@@ -1729,8 +1729,13 @@ pub fn remember_popups_paused(paused: bool) {
     if !keep_popups_paused() {
         return;
     }
+    save_popups_paused(&crate::core_host::host().data_dir, paused);
+}
+
+/// Saves whether pop-ups are paused in `dir`.
+fn save_popups_paused(dir: &Path, paused: bool) {
     // In order with every other save, so a toggle can't undo one in between.
-    save_in_background(&crate::core_host::host().data_dir, |settings| settings.popups_paused = paused);
+    save_in_background(dir, |settings| settings.popups_paused = paused);
 }
 
 pub fn sync_wifi_only() -> bool {
@@ -2115,8 +2120,12 @@ pub fn set_phone_sound_volume(level: u8) {
 /// Sets and saves it, for a change from the phone (its volume keys).
 pub fn remember_phone_sound_volume(level: u8) {
     set_phone_sound_volume(level);
-    let level = phone_sound_volume();
-    save_in_background(&crate::core_host::host().data_dir, |settings| settings.phone_sound_volume = level);
+    save_phone_sound_volume(&crate::core_host::host().data_dir, phone_sound_volume());
+}
+
+/// Saves how loud a phone's sound plays here in `dir`.
+fn save_phone_sound_volume(dir: &Path, level: u8) {
+    save_in_background(dir, |settings| settings.phone_sound_volume = level);
 }
 
 fn default_battery_low_threshold() -> u8 {
@@ -7069,5 +7078,118 @@ mod tests {
         let on_disk = Settings::load(dir.path());
         assert_eq!(on_disk.star_prompt_minutes, 1);
         assert_eq!(on_disk.community_prompt_count, 2, "the writer had taken the first change: {took:?}");
+    }
+
+    /// Waits until `flag` is set, for at most 10 s.
+    fn wait_for(flag: &std::sync::atomic::AtomicBool) {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while !flag.load(std::sync::atomic::Ordering::SeqCst) {
+            assert!(std::time::Instant::now() < deadline, "waited 10 s");
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    }
+
+    #[test]
+    fn flush_waits_for_the_after_save_callback_to_finish() {
+        use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::SeqCst};
+        static STARTED: AtomicBool = AtomicBool::new(false);
+        static LET_GO: AtomicBool = AtomicBool::new(false);
+        static DONE: AtomicU32 = AtomicU32::new(0);
+        fn after_save() {
+            STARTED.store(true, SeqCst);
+            wait_for(&LET_GO);
+            DONE.fetch_add(1, SeqCst);
+        }
+        let _store = ScopedStore::new();
+        let dir = tempfile::tempdir().unwrap();
+        let page = (*saved(dir.path())).clone();
+        save_changes(dir.path(), Some(&page), &Settings { amoled: true, ..page.clone() }, after_save);
+        wait_for(&STARTED);
+        // The change is on disk and the callback is running: not done yet.
+        let early = flush(std::time::Duration::from_millis(300));
+        LET_GO.store(true, SeqCst);
+        assert!(!early, "flush returned while the after-save callback was still running");
+        assert!(flush(FLUSH));
+        assert_eq!(DONE.load(SeqCst), 1, "flush returned before the callback finished");
+    }
+
+    #[test]
+    fn a_change_made_while_an_update_finishes_is_made_on_what_the_update_saved() {
+        use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+        use std::sync::mpsc;
+        use std::time::Duration;
+        static IN_CALLBACK: AtomicBool = AtomicBool::new(false);
+        static LET_CALLBACK_GO: AtomicBool = AtomicBool::new(false);
+        fn after_save() {
+            IN_CALLBACK.store(true, SeqCst);
+            wait_for(&LET_CALLBACK_GO);
+        }
+        let _store = ScopedStore::new();
+        let store = SCOPED_STORE.with(|scoped| scoped.borrow().clone()).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let page = (*saved(dir.path())).clone();
+
+        // The direct update stops once its file is saved, until let go.
+        let (reached_tx, reached) = mpsc::channel::<Pause>();
+        let (go_tx, go) = mpsc::channel::<()>();
+        let go = std::sync::Mutex::new(go);
+        *store.pause.lock().unwrap() = Some(std::sync::Arc::new(move |at: Pause| {
+            if at == Pause::UpdateSaved {
+                let _ = reached_tx.send(at);
+                let _ = go.lock().unwrap().recv_timeout(Duration::from_secs(10));
+            }
+        }));
+
+        // The writer thread is kept in its after-save callback, so the
+        // changes below wait for the direct update to take them.
+        save_changes(dir.path(), Some(&page), &Settings { amoled: true, ..page.clone() }, after_save);
+        wait_for(&IN_CALLBACK);
+        save_in_background(dir.path(), |s| {
+            s.star_prompt_minutes = 1;
+            s.community_prompt_count = 1;
+        });
+        let update = {
+            let store = store.clone();
+            let dir = dir.path().to_path_buf();
+            std::thread::spawn(move || {
+                SCOPED_STORE.with(|scoped| *scoped.borrow_mut() = Some(store));
+                Settings::update(&dir, |s| {
+                    assert_eq!(s.star_prompt_minutes, 1, "takes the changes waiting first");
+                    s.star_prompt_minutes = 2;
+                    s.community_prompt_count = 2;
+                })
+            })
+        };
+        // The update has saved its file and not yet marked what it took done.
+        assert_eq!(reached.recv_timeout(Duration::from_secs(10)).unwrap(), Pause::UpdateSaved);
+        // Back to the value the update took from the writer, and one made
+        // from the saved value: both come after the update.
+        save_in_background(dir.path(), |s| s.star_prompt_minutes = 1);
+        save_in_background(dir.path(), |s| s.community_prompt_count += 10);
+        go_tx.send(()).unwrap();
+        update.join().unwrap().unwrap();
+        LET_CALLBACK_GO.store(true, SeqCst);
+        assert!(flush(FLUSH));
+        let on_disk = Settings::load(dir.path());
+        assert_eq!(on_disk.star_prompt_minutes, 1, "set back after the update, so saved");
+        assert_eq!(on_disk.community_prompt_count, 12, "made on the update's 2");
+    }
+
+    #[test]
+    fn a_remembered_value_is_saved_over_one_edited_into_the_file() {
+        let _store = ScopedStore::new();
+        let dir = tempfile::tempdir().unwrap();
+        let start = (*saved(dir.path())).clone();
+        assert!(!start.popups_paused);
+        // Edited outside this process, as this process still plans the old values.
+        let edited = Settings { popups_paused: true, phone_sound_volume: 7, ..start.clone() };
+        fs::write(Settings::path(dir.path()), serde_json::to_string_pretty(&edited).unwrap()).unwrap();
+
+        save_popups_paused(dir.path(), false);
+        save_phone_sound_volume(dir.path(), start.phone_sound_volume);
+        assert!(flush(FLUSH));
+        let on_disk = Settings::load(dir.path());
+        assert!(!on_disk.popups_paused, "remembered as not paused");
+        assert_eq!(on_disk.phone_sound_volume, start.phone_sound_volume);
     }
 }
