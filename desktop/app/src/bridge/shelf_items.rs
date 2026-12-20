@@ -678,6 +678,61 @@ mod tests {
         );
     }
 
+    /// The body of the first `fn name(` after `anchor` in `file`, from its
+    /// `{` to the matching `}`.
+    fn body(file: &str, anchor: &str, name: &str) -> String {
+        let source = sources(&[file]);
+        let from = source.find(anchor).unwrap_or_else(|| panic!("no {anchor:?}"));
+        let at = from + source[from..].find(&format!("fn {name}(")).unwrap_or_else(|| panic!("no fn {name}"));
+        let open = at + source[at..].find('{').unwrap();
+        let mut depth = 0;
+        for (i, c) in source[open..].char_indices() {
+            match c {
+                '{' => depth += 1,
+                '}' => depth -= 1,
+                _ => {}
+            }
+            if depth == 0 {
+                return source[open + 1..open + i].to_owned();
+            }
+        }
+        panic!("fn {name} has no end");
+    }
+
+    // QML makes ShelfItems as the Shelf first opens, when ShelfWindow reads
+    // it: the items it shows then are there in its first frame, as the
+    // shelfItems JSON was, not a queued refresh later.
+    #[test]
+    fn shelf_items_starts_with_the_items() {
+        let init = body(
+            "src/bridge/shelf_items.rs",
+            "impl cxx_qt::Initialize for qobject::ShelfItems",
+            "initialize",
+        );
+        let refresh = init.find("self.as_mut().refresh();").unwrap_or_else(|| panic!("no refresh:\n{init}"));
+        let subscribe = init.find("super::subscribe(").unwrap();
+        assert!(refresh < subscribe, "{init}");
+    }
+
+    // Opening the Shelf fills ShelfItems before ShelfWindow is made (it's
+    // made on shelfOpen), so the window never shows an empty Shelf first and
+    // a drop right after it opens finds ShelfItems.deviceId. Picking its
+    // device and its refresh button show the change at once too, as the
+    // shelfItems JSON did; other changes stay queued.
+    #[test]
+    fn opening_the_shelf_fills_its_items_before_the_window_reads_them() {
+        let overlays = "src/bridge/clipboard_overlays.rs";
+        let open = body(overlays, "impl qobject::ClipboardOverlays", "open_shelf");
+        let fill = open.find("shelf_items::refresh_now();").unwrap_or_else(|| panic!("not filled:\n{open}"));
+        let shown = open.find("set_shelf_open(true)").unwrap();
+        assert!(fill < shown, "{open}");
+        for name in ["set_shelf_device", "refresh_shelf"] {
+            let b = body(overlays, "impl qobject::ClipboardOverlays", name);
+            assert!(b.contains("shelf_items::refresh_now();"), "{name}:\n{b}");
+            assert!(!b.contains("shelf_items::refresh();"), "{name}:\n{b}");
+        }
+    }
+
     // ---- H5 measurement (S-MODELS-HOT): what one Shelf change costs ----
 
     /// The shelfItems JSON QML parsed before ShelfItems:
