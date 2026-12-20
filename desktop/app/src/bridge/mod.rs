@@ -95,7 +95,7 @@ pub(crate) use rows::{Edit, diff};
 use std::{
     pin::Pin,
     sync::{
-        Arc,
+        Arc, Mutex, OnceLock,
         atomic::{AtomicBool, Ordering},
     },
 };
@@ -128,6 +128,18 @@ where
     });
 }
 
+/// Starts a singleton QML makes when it first needs it: `show` sets what
+/// it shows from what other threads kept for it in statics before it was
+/// made, and `handle` goes in `slot`, where those threads find it to send
+/// their later updates.
+pub(crate) fn attach<H, R>(slot: &OnceLock<Mutex<Option<H>>>, handle: H, show: impl FnOnce() -> R) -> R {
+    let shown = show();
+    #[cfg(test)]
+    tests::between_attach_steps();
+    *slot.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner()) = Some(handle);
+    shown
+}
+
 /// Parses a device ID coming from QML.
 pub(crate) fn parse_device(id: &QString) -> Option<DeviceId> {
     String::from(id).parse().ok()
@@ -135,6 +147,82 @@ pub(crate) fn parse_device(id: &QString) -> Option<DeviceId> {
 
 #[cfg(test)]
 mod tests {
+    use std::{
+        cell::RefCell,
+        sync::{Arc, Mutex, OnceLock},
+    };
+
+    thread_local! {
+        /// What a test runs while [`super::attach`] is between its steps.
+        static BETWEEN_ATTACH_STEPS: RefCell<Option<Box<dyn FnOnce()>>> = RefCell::new(None);
+    }
+
+    pub(super) fn between_attach_steps() {
+        if let Some(pause) = BETWEEN_ATTACH_STEPS.with(|hook| hook.borrow_mut().take()) {
+            pause();
+        }
+    }
+
+    // Updater, HomeDiscovery and Appearance are made when QML first needs
+    // them, long after startup. What changes meanwhile is kept in statics
+    // (BUSY and INSTALLING, BADGES, the system's look) and sent through the
+    // handle once there is one. An update that lands while the singleton is
+    // starting, after it read the statics and before its handle was in
+    // place, must still reach it.
+    #[test]
+    fn an_update_while_a_lazy_singleton_starts_is_not_lost() {
+        // Stand-ins for a singleton's handle (a Qt queue), its slot and the
+        // static it starts from.
+        type Queue = Arc<Mutex<Vec<u32>>>;
+        static SLOT: OnceLock<Mutex<Option<Queue>>> = OnceLock::new();
+        static KEPT: Mutex<u32> = Mutex::new(1);
+        // As show_badges and show_install send an update from any thread.
+        fn update(value: u32) {
+            *KEPT.lock().unwrap() = value;
+            let handle = SLOT.get().and_then(|slot| slot.lock().unwrap().clone());
+            if let Some(queue) = handle {
+                queue.lock().unwrap().push(value);
+            }
+        }
+
+        let queue = Queue::default();
+        // Another thread sends an update while initialize is between steps.
+        BETWEEN_ATTACH_STEPS.with(|hook| {
+            *hook.borrow_mut() = Some(Box::new(|| std::thread::spawn(|| update(2)).join().unwrap()));
+        });
+        let mut shown = super::attach(&SLOT, queue.clone(), || *KEPT.lock().unwrap());
+        // Then the Qt thread runs what was queued for the object meanwhile.
+        for value in queue.lock().unwrap().drain(..) {
+            shown = value;
+        }
+        assert_eq!(shown, 2, "the update sent while the singleton started never reached it");
+    }
+
+    // The singletons the test above stands for start through attach, and
+    // read what's kept for them inside it.
+    #[test]
+    fn lazy_singletons_read_what_is_kept_for_them_through_attach() {
+        for (file, type_name, slot, reads) in [
+            ("src/bridge/updater.rs", "Updater", "UPDATER", &["busy()", "installing()"][..]),
+            ("src/bridge/home_discovery.rs", "HomeDiscovery", "HOME_DISCOVERY", &["BADGES"][..]),
+            ("src/bridge/appearance.rs", "Appearance", "APPEARANCE", &["refresh_appearance()"][..]),
+        ] {
+            let body = super::pins::fn_body(
+                &super::pins::sources(&[file]),
+                &format!("impl cxx_qt::Initialize for qobject::{type_name}"),
+                "initialize",
+            );
+            let attach = body
+                .find(&format!("super::attach(&{slot},"))
+                .unwrap_or_else(|| panic!("{type_name} doesn't start through attach:\n{body}"));
+            assert!(!body.contains(&format!("{slot}.get_or_init")), "{type_name}:\n{body}");
+            for read in reads {
+                let at = body.find(read).unwrap_or_else(|| panic!("{type_name} doesn't read {read}"));
+                assert!(at > attach, "{type_name} reads {read} before attach:\n{body}");
+            }
+        }
+    }
+
     /// `snake_case` as cxx-qt names it for C++.
     fn camel(snake: &str) -> String {
         let mut out = String::new();

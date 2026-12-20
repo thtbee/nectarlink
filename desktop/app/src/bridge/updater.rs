@@ -215,20 +215,21 @@ impl cxx_qt::Initialize for qobject::Updater {
             spawn_update_support_refresh(self.qt_thread());
         }
         self.as_mut().refresh_update();
-        // An install started from its notification before QML asked for the
-        // Updater shows where it is; otherwise nothing is downloading (0 would
-        // show an empty bar).
-        self.as_mut().set_update_busy(busy());
-        let install = installing().clone();
-        match install {
-            Some((progress, status)) => {
-                self.as_mut().set_update_progress(progress);
-                self.as_mut().set_update_status(QString::from(&status));
-            }
-            None => self.as_mut().set_update_progress(-1.0),
-        }
         let qt = self.qt_thread();
-        *UPDATER.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner()) = Some(qt.clone());
+        super::attach(&UPDATER, qt.clone(), || {
+            // An install started from its notification before QML asked for
+            // the Updater shows where it is; otherwise nothing is downloading
+            // (0 would show an empty bar).
+            self.as_mut().set_update_busy(busy());
+            let install = installing().clone();
+            match install {
+                Some((progress, status)) => {
+                    self.as_mut().set_update_progress(progress);
+                    self.as_mut().set_update_status(QString::from(&status));
+                }
+                None => self.as_mut().set_update_progress(-1.0),
+            }
+        });
         super::subscribe(qt, Changes::UPDATE, Self::refresh_update);
     }
 }

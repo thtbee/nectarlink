@@ -164,15 +164,15 @@ impl cxx_qt::Initialize for qobject::HomeDiscovery {
     fn initialize(mut self: Pin<&mut Self>) {
         self.as_mut().set_localsend_peers_json(QString::from("[]"));
         self.as_mut().refresh_localsend_state();
-        // What's known now: the main window may open long after startup.
-        let badges = BADGES.lock().unwrap_or_else(|e| e.into_inner()).clone();
-        if let Some(badges) = badges {
-            self.as_mut().show_badges(&badges);
-        }
-        self.as_mut().refresh_continuity();
         let qt = self.qt_thread();
-        *HOME_DISCOVERY.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner()) =
-            Some(qt.clone());
+        super::attach(&HOME_DISCOVERY, qt.clone(), || {
+            // What's known now: the main window may open long after startup.
+            let badges = BADGES.lock().unwrap_or_else(|e| e.into_inner()).clone();
+            if let Some(badges) = badges {
+                self.as_mut().show_badges(&badges);
+            }
+            self.as_mut().refresh_continuity();
+        });
         super::subscribe(qt.clone(), Changes::CONTINUITY, Self::refresh_continuity);
         super::subscribe(qt, Changes::LOCALSEND | Changes::STATUS, Self::refresh_localsend_state);
     }

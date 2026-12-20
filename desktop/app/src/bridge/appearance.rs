@@ -87,9 +87,8 @@ impl cxx_qt::Initialize for qobject::Appearance {
         // On Linux, whether notifications show is asked off this thread:
         // until it's answered, they're taken to, so no warning flashes up.
         self.as_mut().set_toasts_enabled(true);
-        self.as_mut().refresh_appearance();
         let qt = self.qt_thread();
-        *APPEARANCE.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner()) = Some(qt.clone());
+        super::attach(&APPEARANCE, qt.clone(), || self.as_mut().refresh_appearance());
         // What AppController's refresh listened to when it set the phones' colors.
         super::subscribe(
             qt,
