@@ -122,7 +122,7 @@ mod startup;
 mod state;
 mod storage;
 mod storage_thumbs;
-mod switch_worker;
+pub(crate) use nectarlink_desktop_logic::switch_worker;
 mod texts_backup;
 mod transfers;
 // The macOS menu bar item doesn't use it (yet).
