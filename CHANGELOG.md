@@ -189,6 +189,13 @@ change things that need a step from you, and its notes say so.
 - **The phone's Desk clock reads correctly in Arabic, Hebrew, Persian and Urdu.** The digits were laid out
   right to left, so the time showed reversed. The media buttons, the hold-to-lock fill and the Customize sheet
   now follow the reading direction too ([#1600](https://github.com/thtbee/nectarlink/issues/1600)).
+- **Mirroring your phone's screen no longer raises the phone's own volume to 100%.** Elevated
+  audio capture used to send repeated volume-up key presses as soon as mirroring connected so the
+  remote submix would not sound quiet, which could turn the phone's speaker or ringtone volume from
+  0 up to 100%. It now asks Android's audio recorder for fixed full-scale submix capture instead,
+  leaving the phone's own volume where you set it
+  ([#1550](https://github.com/thtbee/nectarlink/issues/1550)).
+
 - **Typing with an input method and pasting into app windows work while the phone is locked.**
   Words from the PC's input method (such as Chinese) and pasted text could silently fail in an
   app window while the phone was locked because Android blocks clipboard reads behind the lock
