@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.database.ContentObserver
-import android.graphics.SurfaceTexture
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -16,7 +15,6 @@ import android.view.HapticFeedbackConstants
 import android.view.InputDevice
 import android.view.OrientationEventListener
 import android.view.Surface
-import android.view.TextureView
 import android.view.accessibility.AccessibilityManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -84,6 +82,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -105,10 +104,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
@@ -139,7 +136,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -455,7 +451,8 @@ internal fun PcMirrorView(
     val canView = session != null && (watch != null || pcInfo.online)
     var requestTick by remember(pcId) { mutableIntStateOf(0) }
     val attempt = remember(core, pcId, watch, session, canView, requestTick, sourceSelectionTick) { Any() }
-    var surface by remember { mutableStateOf<DecoderTarget<Surface>?>(null) }
+    val surfaceState: MutableState<DecoderTarget<Surface>?> = remember { mutableStateOf(null) }
+    val surface by surfaceState
     var hasRenderedFrame by remember(attempt) { mutableStateOf(false) }
     var initialRequestFinished by remember(attempt) { mutableStateOf(false) }
     var reconnectTick by remember { mutableIntStateOf(0) }
@@ -1649,74 +1646,15 @@ internal fun PcMirrorView(
                         modifier = Modifier.swipePage(swipe, neighbourPage = false, aspect = { aspect }, baseCorner = pageCorner),
                     )
                 }
-                // Single persistent TextureView positioned to the exact fitted video rectangle.
-                // While a swipe moves it, a still of it moves instead, and it stays hidden
-                // until a new screen's first frame, rather than show the old one stretched.
-                Box(
-                    modifier = Modifier
-                        .swipePage(
-                            swipe,
-                            neighbourPage = false,
-                            aspect = { aspect },
-                            baseCorner = pageCorner,
-                            alpha = { if (swipe.liveShowing) swipe.fade.value else 0f },
-                        )
-                        // Zoomed, inside the picture's own frame: the bars beside it stay put.
-                        .graphicsLayer {
-                            alpha = if (hasRenderedFrame && !captureFailed) 1f else 0f
-                            transformOrigin = TransformOrigin(0f, 0f)
-                            scaleX = zoom.scale
-                            scaleY = zoom.scale
-                            translationX = zoom.x * size.width
-                            translationY = zoom.y * size.height
-                        },
-                ) {
-                    AndroidView(
-                        factory = { ctx ->
-                            TextureView(ctx).apply {
-                                textureRef.view = this
-                                isOpaque = false
-                                surfaceTextureListener = object : TextureView.SurfaceTextureListener {
-                                    private var activeSt: SurfaceTexture? = null
-                                    private var activeTarget: DecoderTarget<Surface>? = null
-
-                                    override fun onSurfaceTextureAvailable(
-                                        st: SurfaceTexture,
-                                        width: Int,
-                                        height: Int,
-                                    ) {
-                                        if (activeSt === st && activeTarget?.output?.isValid == true) return
-                                        activeTarget?.retire()
-                                        activeSt = st
-                                        activeTarget = DecoderTarget(Surface(st)) { it.release() }
-                                        surface = activeTarget
-                                    }
-
-                                    override fun onSurfaceTextureSizeChanged(
-                                        st: SurfaceTexture,
-                                        width: Int,
-                                        height: Int,
-                                    ) = Unit
-
-                                    override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
-                                        if (activeSt !== st) return true
-                                        val old = activeTarget ?: return true
-                                        activeSt = null
-                                        activeTarget = null
-                                        if (surface === old) surface = null
-                                        // TextureView must leave the texture to the last decoder.
-                                        old.retire { st.release() }
-                                        return false
-                                    }
-
-                                    override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
-                                }
-                            }
-                        },
-                        onRelease = { if (textureRef.view === it) textureRef.view = null },
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
+                VideoSurface(
+                    surface = surfaceState,
+                    textureRef = textureRef,
+                    swipe = swipe,
+                    aspect = { aspect },
+                    baseCorner = pageCorner,
+                    shown = { hasRenderedFrame && !captureFailed },
+                    zoom = { zoom },
+                )
                 if (snap != null && snap.index == swipe.anchor) {
                     SnapshotPage(
                         snap,
