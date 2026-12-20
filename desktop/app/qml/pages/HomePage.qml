@@ -102,6 +102,15 @@ Item {
         id: homeRefs
         readonly property Item pageItem: page
         readonly property FileDialog localsendFilePicker: localsendFilePicker
+        readonly property Flickable homeFlick: homeFlick
+        readonly property Item column: column
+        readonly property HomeNicknameSheet nicknameSheet: nicknameSheet
+        readonly property AppsSheet appsSheet: appsSheet
+        readonly property HomeHistorySheet historySheet: historySheet
+        readonly property HomeClipboardSheet clipboardSheet: clipboardSheet
+        readonly property NotificationAppSheet appSheet: appSheet
+        readonly property NotificationImageSheet imagePreviewSheet: imagePreviewSheet
+        readonly property HomeGallerySheet gallerySheet: gallerySheet
     }
 
     visible: active
@@ -115,7 +124,7 @@ Item {
             const at = point.scenePosition
             if (Math.abs(at.x - last.x) + Math.abs(at.y - last.y) >= 1) {
                 last = at
-                hiveSampleAwake.restart()
+                hiveInvite.hiveSampleAwake.restart()
             }
         }
     }
@@ -176,9 +185,10 @@ Item {
             spacing: Theme.gutter
 
             // Gentle "What's new" banner for returning or upgraded users.
-            Card {
+            HomeWhatsNewCard {
                 id: whatsNewCard
                 width: column.width
+                page: page
                 visible: Preferences.walkthroughCompleted && !Preferences.whatsNewDismissed && !page.editing
                 padding: 16
                 Item {
@@ -231,9 +241,11 @@ Item {
             }
 
             // A one-time invitation to try Hive, after the What's new card.
-            Card {
+            HomeHiveInviteCard {
                 id: hiveInvite
                 width: column.width
+                page: page
+                property alias hiveSampleAwake: hiveSampleAwake
                 visible: Preferences.walkthroughCompleted && Preferences.whatsNewDismissed
                          && !Preferences.hiveInviteDismissed && !Theme.hive && !page.editing
                 padding: 14
@@ -331,8 +343,9 @@ Item {
             }
 
             // Card shown when no phone is paired yet (for example after skipping first-run setup).
-            Card {
+            HomeNoPhoneCard {
                 width: column.width
+                page: page
                 visible: DeviceList.count === 0
                 padding: 20
                 Item {
@@ -498,7 +511,7 @@ Item {
                 }
             }
 
-            Card {
+            HomeStandaloneTransfersCard {
                 width: column.width
                 visible: DeviceList.count === 0 && TransferList.count > 0
                 Column {
@@ -942,10 +955,11 @@ Item {
             // be placed.
 
             // The call in progress on the phone.
-            HomeCardFrame {
+            HomeCallCard {
                 id: callFrame
                 cardId: "call"
                 controller: arrange
+                home: home
                 ownHeader: true
                 available: PhoneCall.active && PhoneCall.device === home.deviceId
                 restingNote: qsTr("Shows during a call")
@@ -959,10 +973,14 @@ Item {
             }
 
             // The phone as this PC's webcam.
-            HomeCardFrame {
+            HomeWebcamCard {
                 id: webcamFrame
                 cardId: "webcam"
                 controller: arrange
+                home: home
+                column: homeRefs.column
+                grid: grid
+                homeFlick: homeRefs.homeFlick
                 ownHeader: true
                 readonly property bool isThisPhone: home.webcamOn
                 available: isThisPhone
@@ -1109,10 +1127,12 @@ Item {
             }
 
             // Files on their way, either way.
-            HomeCardFrame {
+            HomeTransfersCard {
                 id: transfersFrame
                 cardId: "transfers"
                 controller: arrange
+                arrange: arrange
+                page: homeRefs.pageItem
                 available: TransferList.count > 0
                 restingNote: qsTr("Shows while files are on their way")
                 headerActions: [
@@ -1132,17 +1152,23 @@ Item {
                         onClicked: TransferList.clearFinished()
                     }
                 ]
-                TransferRows {
+                HomeTransferRows {
+                    page: transfersFrame.page
                     width: parent.width
                     limit: arrange.countFor("transfers", transfersFrame.size)
                 }
             }
 
             // The phone: its picture, name and connection.
-            HomeCardFrame {
+            HomeDeviceCard {
                 id: deviceFrame
                 cardId: "device"
                 controller: arrange
+                home: home
+                arrange: arrange
+                page: homeRefs.pageItem
+                phoneControls: phoneControls
+                nicknameSheet: homeRefs.nicknameSheet
                 hero: true
 
                 Column {
@@ -1436,10 +1462,13 @@ Item {
             // side at every size, and Large opens Sound & display (ringer,
             // volume, brightness). Its button opens and closes Sound & display
             // without changing the card's size (#1093).
-            HomeCardFrame {
+            HomePhoneControlsCard {
                 id: phoneControls
                 cardId: "phoneControls"
                 controller: arrange
+                home: home
+                arrange: arrange
+                page: homeRefs.pageItem
                 readonly property var chosen: arrange.itemsOf("phoneControls")
                 function shows(item) { return chosen.indexOf(item) >= 0 }
                 readonly property bool connected: home.online && state !== null
@@ -1785,7 +1814,7 @@ Item {
                         }
 
                         // Media volume slider.
-                        ToggleSlider {
+                        HomeToggleSlider {
                             width: parent.width
                             deviceId: home.deviceId
                             toggleId: "volume"
@@ -1796,7 +1825,7 @@ Item {
                         }
 
                         // Screen brightness slider.
-                        ToggleSlider {
+                        HomeToggleSlider {
                             width: parent.width
                             deviceId: home.deviceId
                             toggleId: "brightness"
@@ -1811,10 +1840,13 @@ Item {
 
             // What plays on the phone or this PC, as a card of its own while
             // the phone card is Small; otherwise the player is in the phone card.
-            HomeCardFrame {
+            HomeNowPlayingCard {
                 id: nowPlayingFrame
                 cardId: "nowPlaying"
                 controller: arrange
+                home: home
+                arrange: arrange
+                phoneControls: phoneControls
                 idle: home.media.activeMediaRow < 0
                 restingNote: qsTr("Shows when something plays")
 
@@ -1830,10 +1862,14 @@ Item {
             }
 
             // Mirror, send, clipboard, find phone, camera and webcam, as chosen.
-            HomeCardFrame {
+            HomeQuickActionsCard {
                 id: quickFrame
                 cardId: "quickActions"
                 controller: arrange
+                home: home
+                arrange: arrange
+                appsSheet: homeRefs.appsSheet
+                clipboardSheet: homeRefs.clipboardSheet
                 readonly property var chosen: arrange.itemsOf("quickActions")
                 // Large adds the tiles' corner actions as tiles of their own.
                 readonly property var shownItems: size !== "l" ? chosen
@@ -1965,7 +2001,7 @@ Item {
                     case "mirror": appsSheet.openFor(home.deviceId, home.name); break
                     case "sendFiles": home.pickFolder(); break
                     case "sendClipboard":
-                        clipboardSearch.text = ""
+                        clipboardSheet.clipboardSearch.text = ""
                         clipboardSheet.open()
                         break
                     case "continuity":
@@ -1993,7 +2029,7 @@ Item {
                         readonly property real tileWidth: (width - spacing * (columns - 1)) / columns
                         Repeater {
                             model: quickFrame.size !== "s" ? quickFrame.shownItems : []
-                            delegate: ActionTile {
+                            delegate: HomeActionTile {
                                 id: quickTile
                                 required property string modelData
                                 width: quickTiles.tileWidth
@@ -2041,9 +2077,12 @@ Item {
             }
 
             // Nearby devices running LocalSend; there only while one is near.
-            HomeCardFrame {
+            HomeLocalSendCard {
+                id: localSendFrame
                 cardId: "localSend"
                 controller: arrange
+                page: homeRefs.pageItem
+                localsendFilePicker: homeRefs.localsendFilePicker
                 available: HomeDiscovery.localsendEnabled && page.localsendPeers.length > 0
                 restingNote: qsTr("Shows while a LocalSend device is near")
                 title: page.localsendPeers.length > 0
@@ -2058,14 +2097,19 @@ Item {
                         onClicked: HomeDiscovery.refreshLocalsend()
                     }
                 ]
-                LocalSendPeers { width: parent.width }
+                HomeLocalSendPeers {
+                    page: localSendFrame.page
+                    localsendFilePicker: localSendFrame.localsendFilePicker
+                    width: parent.width
+                }
             }
 
             // Type on phone: its keys go to the phone while it's on.
-            HomeCardFrame {
+            HomeTypeOnPhoneCard {
                 id: typeOnPhoneCard
                 cardId: "typeOnPhone"
                 controller: arrange
+                home: home
                 readonly property var remoteInputFeature: home.feature("mirroring.control")
                 readonly property bool inputReady: remoteInputFeature.state === "available"
                 readonly property bool canStart: home.online
@@ -2284,10 +2328,16 @@ Item {
             }
 
             // The phone's notifications.
-            HomeCardFrame {
+            HomeNotificationsCard {
                 id: feed
                 cardId: "notifications"
                 controller: arrange
+                home: home
+                arrange: arrange
+                page: homeRefs.pageItem
+                historySheet: homeRefs.historySheet
+                appSheet: homeRefs.appSheet
+                imagePreviewSheet: homeRefs.imagePreviewSheet
                 readonly property var state: home.feature("notifications.mirror")
                 readonly property int count: NotificationList.count >= 0 ? NotificationList.countFor(home.deviceId) : 0
                 // How many show at this size.
@@ -2310,7 +2360,7 @@ Item {
                         text: qsTr("History")
                         label: qsTr("Notification history (last 24 hours)")
                         onClicked: {
-                            historySearch.text = ""
+                            historySheet.historySearch.text = ""
                             historySheet.open()
                         }
                     },
@@ -2488,10 +2538,12 @@ Item {
             }
 
             // The chat with this device (#698): its latest notes or files, and the way in.
-            HomeCardFrame {
+            HomeChatCard {
                 id: chatHomeCard
                 cardId: "chat"
                 controller: arrange
+                home: home
+                page: homeRefs.pageItem
                 readonly property var latest: {
                     const raw = ChatModel.revision >= 0 ? ChatModel.latest(home.deviceId) : ""
                     try {
@@ -2603,10 +2655,11 @@ Item {
             }
 
             // Recent timeline items across devices.
-            HomeCardFrame {
+            HomeTimelineCard {
                 id: timelineHomeCard
                 cardId: "timeline"
                 controller: arrange
+                arrange: arrange
                 readonly property var previewItems: {
                     try {
                         return ClipboardOverlays.timelinePreview.length > 0
@@ -2708,7 +2761,10 @@ Item {
         }
 
         // ---- Everything hidden ----
-        Item {
+        HomeEmptyState {
+            arrange: arrange
+            grid: grid
+            gallerySheet: homeRefs.gallerySheet
             width: parent.width
             height: emptyColumn.implicitHeight + 64
             visible: (arrange.layout.cards || []).every(c => c.hidden === true || !arrange.spec(c.id).hideable
@@ -2782,7 +2838,7 @@ Item {
     }
 
     // Set a custom PC-side nickname for a phone.
-    Sheet {
+    HomeNicknameSheet {
         id: nicknameSheet
         property string targetDeviceId: ""
         property string currentName: ""
@@ -2860,8 +2916,10 @@ Item {
         id: appsSheet
     }
 
-    Sheet {
+    HomeHistorySheet {
         id: historySheet
+        page: page
+        property alias historySearch: historySearch
         cardWidth: 560
         Column {
             width: parent.width
@@ -2985,8 +3043,10 @@ Item {
         }
     }
 
-    Sheet {
+    HomeClipboardSheet {
         id: clipboardSheet
+        page: page
+        property alias clipboardSearch: clipboardSearch
         objectName: "homeClipboardSheet"
         cardWidth: 560
         Column {
@@ -3354,7 +3414,7 @@ Item {
             spacing: 12
             readonly property real tileWidth: (width - spacing * (columns - 1)) / columns
 
-            ActionTile {
+            HomeActionTile {
                 width: pcActions.tileWidth
                 deviceOnline: pcHome.online
                 queueableWhenOffline: true
@@ -3367,7 +3427,7 @@ Item {
                 sideLabel: qsTr("Send a folder")
                 onSideClicked: page.pickers.open(pcFolderPicker, "send_folder", null)
             }
-            ActionTile {
+            HomeActionTile {
                 width: pcActions.tileWidth
                 deviceOnline: pcHome.online
                 title: qsTr("Send clipboard")
@@ -3376,7 +3436,7 @@ Item {
                 feature: pcHome.feature("pc.clipboard")
                 onClicked: ClipboardOverlays.sendClipboard(pcHome.deviceId)
             }
-            ActionTile {
+            HomeActionTile {
                 width: pcActions.tileWidth
                 deviceOnline: pcHome.online
                 queueableWhenOffline: true
@@ -3386,7 +3446,7 @@ Item {
                 feature: pcHome.feature("pc.links")
                 onClicked: pcLinkSheet.openFor(pcHome.deviceId, pcHome.name)
             }
-            ActionTile {
+            HomeActionTile {
                 width: pcActions.tileWidth
                 deviceOnline: pcHome.online
                 title: pcHome.ringing ? qsTr("Stop ringing") : qsTr("Ring PC")
@@ -3461,20 +3521,8 @@ Item {
                     }
                 }
             }
-            TransferRows { width: parent.width }
+            HomeTransferRows { page: homeRefs.pageItem; width: parent.width }
         }
-    }
-
-    // The transfers, newest first: every one, or the latest `limit` and how many more.
-    component TransferRows: HomeTransferRows {
-        page: homeRefs.pageItem
-    }
-
-    component ActionTile: HomeActionTile {
-    }
-
-    // Debounced 0..=100 slider for a phone setting (media volume, screen brightness).
-    component ToggleSlider: HomeToggleSlider {
     }
 
     // Nearby devices running LocalSend on the local Wi-Fi network.
@@ -3514,14 +3562,12 @@ Item {
                     onClicked: HomeDiscovery.refreshLocalsend()
                 }
             }
-            LocalSendPeers { width: parent.width }
+            HomeLocalSendPeers {
+                page: homeRefs.pageItem
+                localsendFilePicker: homeRefs.localsendFilePicker
+                width: parent.width
+            }
         }
-    }
-
-    // The nearby LocalSend devices with a Send button each, or why there are none.
-    component LocalSendPeers: HomeLocalSendPeers {
-        page: homeRefs.pageItem
-        localsendFilePicker: homeRefs.localsendFilePicker
     }
 
     // Inline lightbox preview for notification images.
