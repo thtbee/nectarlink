@@ -88,7 +88,7 @@ A `nectarlink/0` session uses four distinct QUIC transport primitives:
 
 ## Resumable File Transfers (`files.v0`)
 
-Implemented in `core/nectarlink-core/src/transfer.rs` and specified in [`docs/protocol/files.md`](../protocol/files.md).
+Implemented in `core/nectarlink-core/src/transfer/` and specified in [`docs/protocol/files.md`](../protocol/files.md).
 
 ```text
 Sender                                                  Receiver
