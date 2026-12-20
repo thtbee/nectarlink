@@ -2449,6 +2449,57 @@ async fn a_dial_that_connects_after_the_peer_did_sends_no_hello() {
     assert_eq!(low.node.session_epoch(&high_id), Some(epoch), "the first session stays");
 }
 
+/// Turning Reconnect back on dials at once, every time: `Node::set_reconnect`
+/// promises "On: it dials the device right away". Only the first time in two
+/// minutes does it. Turning it off ends the session, and `maintain` counts
+/// that as a session that dropped too soon: it waits out the backoff and
+/// doubles it (1, 2, 4, 8 s...). The wake Reconnect sends may cut that wait
+/// short only once per `WAKE_BACKOFF_RESET_COOLDOWN` (120 s), a limit meant
+/// for network and LAN wakes. So each Reconnect after the first waits for a
+/// backoff to run out, on this device or the other one, whose backoff grows
+/// the same way.
+#[tokio::test(flavor = "multi_thread")]
+async fn reconnect_turned_back_on_dials_at_once_every_time() {
+    const ROUNDS: u32 = 8;
+    // A dial and handshake between two in-process devices take tens of ms,
+    // and a change on this device skips `DEFER_DIAL`. Today the eight rounds
+    // take tens of seconds.
+    const AT_ONCE: Duration = Duration::from_secs(1);
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let sessions = |pc: &TestDevice, phone: &TestDevice| {
+        (pc.node.session_epoch(&phone_id), phone.node.session_epoch(&pc_id))
+    };
+
+    let mut took = Vec::new();
+    for round in 1..=ROUNDS {
+        let before = sessions(&pc, &phone);
+        assert!(before.0.is_some() && before.1.is_some(), "round {round}: connected to start with");
+        pc.node.set_reconnect(phone_id, false).unwrap();
+        eventually("the session ended on both", || sessions(&pc, &phone) == (None, None)).await;
+        pc.node.set_reconnect(phone_id, true).unwrap();
+        let started = tokio::time::Instant::now();
+        // Longer than `WAIT`: a wait for the 120 s backoff fails below, not here.
+        loop {
+            let (a, b) = sessions(&pc, &phone);
+            if a.is_some() && b.is_some() && a != before.0 && b != before.1 {
+                break;
+            }
+            assert!(started.elapsed() < Duration::from_secs(60), "round {round}: no new session in 60 s");
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        took.push(started.elapsed());
+    }
+    println!("Reconnect to a new session, by round: {took:?}");
+    let total: Duration = took.iter().sum();
+    assert!(
+        total < AT_ONCE * ROUNDS,
+        "{ROUNDS} Reconnects took {total:?} in all, not at once each: {took:?}"
+    );
+}
+
 /// Asks `to` to stop ringing until it answers: the first request that gets
 /// through. Returns how long that took.
 async fn first_answer(from: &TestDevice, to: nectarlink_core::DeviceId) -> Duration {
