@@ -119,7 +119,12 @@ impl Node {
         session.try_send_realtime(env)
     }
 
-    /// Opens a web link on a paired device.
+    /// Opens a web link on a paired device, at most once.
+    ///
+    /// If the device is offline (or the session ends before the request goes
+    /// out), the link waits in the send queue and opens once when the device
+    /// reconnects. If the request already went out and its answer is lost, the
+    /// call fails instead of queueing a second try.
     pub async fn open_link(&self, peer: DeviceId, url: String) -> Result<()> {
         crate::actions::open_link(&self.shared, peer, url).await
     }
