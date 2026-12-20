@@ -463,6 +463,79 @@ impl qobject::MessageList {
     }
 }
 
+/// Benchmark harness for `messages_update_cost`, mirroring `apply` without Qt signals.
+#[cfg(test)]
+pub(crate) struct BenchMessages {
+    rows: Vec<Row>,
+    source: Vec<MessageItem>,
+}
+
+#[cfg(test)]
+impl BenchMessages {
+    pub(crate) fn new(items: Vec<MessageItem>) -> Self {
+        let rows = rows_from(&items, &[]);
+        Self { rows, source: items }
+    }
+
+    pub(crate) fn update(&mut self, items: Vec<MessageItem>) -> (usize, usize) {
+        if self.source == items {
+            return (0, 0);
+        }
+        let new = rows_from(&items, &self.rows);
+        let edits = diff(&self.rows, &new, |r| r.id.clone());
+        let mut units = 0usize;
+        for edit in &edits {
+            match *edit {
+                Edit::Remove(r) => {
+                    self.rows.remove(r);
+                }
+                Edit::Insert(r) => {
+                    units += row_units(&new[r]);
+                    self.rows.insert(r, new[r].clone());
+                }
+                Edit::Change(r) => {
+                    let roles = changed_roles(&self.rows[r], &new[r]);
+                    for &role in roles.iter() {
+                        units += role_units(&new[r], role);
+                    }
+                    self.rows[r] = new[r].clone();
+                }
+            }
+        }
+        self.source = items;
+        (units, edits.len())
+    }
+}
+
+#[cfg(test)]
+fn row_units(row: &Row) -> usize {
+    row.id.encode_utf16().count()
+        + row.body.len() as usize
+        + row.status.len() as usize
+        + row.images_json.len() as usize
+        + row.audios_json.len() as usize
+        + row.sender.len() as usize
+        + row.code.len() as usize
+        + row.prev_sender.len() as usize
+        + 12
+}
+
+#[cfg(test)]
+fn role_units(row: &Row, id: i32) -> usize {
+    match ROLES.get((id - USER_ROLE) as usize).copied() {
+        Some("messageId") => row.id.encode_utf16().count(),
+        Some("body") => row.body.len() as usize,
+        Some("date") | Some("prevDate") => 4,
+        Some("status") => row.status.len() as usize,
+        Some("images") => row.images_json.len() as usize,
+        Some("audios") => row.audios_json.len() as usize,
+        Some("sender") => row.sender.len() as usize,
+        Some("code") => row.code.len() as usize,
+        Some("prevSender") => row.prev_sender.len() as usize,
+        _ => 1,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

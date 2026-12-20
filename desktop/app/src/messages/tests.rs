@@ -746,12 +746,12 @@ fn a_text_link_starts_on_a_phone_that_can_text() {
     assert_eq!(pick(None, &[]), None);
 }
 
-/// H5 measurement for Messages.threads and Messages.messages: what one text
-/// arriving costs the UI thread with the page open. update_view builds the
-/// whole view again (every conversation's JSON, sorted newest first, and
-/// every message of the open one), compares the lists as values, and prints
-/// and converts each list that differs; the page parses it again. The tape
-/// is a text arriving in a random conversation, every 4th the open one.
+/// H5 measurement for `MessageThreads` and `MessageList`: what one text
+/// arriving costs the UI thread with the page open, the old way (every
+/// conversation's JSON, sorted newest first, and every message of the open
+/// one, printed and converted to a QString) next to the new models (typed
+/// items, row diffing, cached QStrings and OTP codes, without Qt signals).
+/// The tape is a text arriving in a random conversation, every 4th the open one.
 ///
 /// cargo test -p nectarlink-desktop --release messages_update_cost -- --ignored --nocapture
 ///
@@ -760,7 +760,11 @@ fn a_text_link_starts_on_a_phone_that_can_text() {
 #[test]
 #[ignore = "a measurement: run it with --ignored --nocapture"]
 fn messages_update_cost() {
-    use crate::bridge::bench::{env_or, spread, timed, Lcg};
+    use crate::bridge::{
+        bench::{env_or, spread, timed, Lcg},
+        message_list::BenchMessages,
+        message_threads::BenchThreads,
+    };
     use cxx_qt_lib::QString;
     use serde_json::Value;
 
@@ -791,8 +795,7 @@ fn messages_update_cost() {
         .collect();
     let pictures = std::collections::HashMap::new();
 
-    // update_view's lists: the conversations newest first, the open one's
-    // messages newest last as the page reads them.
+    // Old path: update_view's JSON lists.
     let threads_value = |threads: &[super::SmsThread]| {
         let mut combined: Vec<(i64, String, Value)> =
             threads.iter().map(|t| (t.date, t.id.clone(), super::json::thread_json(t, None))).collect();
@@ -803,11 +806,28 @@ fn messages_update_cost() {
         Value::Array(messages.iter().rev().map(|m| super::json::message_json(m, &pictures, None)).collect())
     };
 
+    // New path: typed items fed to MessageThreads and MessageList.
+    let threads_typed = |threads: &[super::SmsThread]| {
+        let mut items: Vec<ThreadItem> = threads.iter().map(|t| super::json::thread_item(t, None)).collect();
+        items.sort_by(|a, b| b.date.cmp(&a.date).then_with(|| a.id.cmp(&b.id)));
+        items
+    };
+    let messages_typed = |messages: &[super::SmsMessage]| -> Vec<MessageItem> {
+        messages.iter().rev().map(|m| super::json::message_item(m, &pictures, None)).collect()
+    };
+
     let mut rng = Lcg(5);
-    let (mut threads_ns, mut messages_ns) = (Vec::with_capacity(updates), Vec::with_capacity(updates));
-    let (mut thread_bytes, mut thread_sends, mut message_bytes, mut message_sends) =
+    let (mut old_threads_ns, mut new_threads_ns) = (Vec::with_capacity(updates), Vec::with_capacity(updates));
+    let (mut old_messages_ns, mut new_messages_ns) =
+        (Vec::with_capacity(updates), Vec::with_capacity(updates));
+    let (mut old_thread_units, mut old_thread_sends, mut old_message_units, mut old_message_sends) =
+        (0usize, 0usize, 0usize, 0usize);
+    let (mut new_thread_units, mut new_thread_edits, mut new_message_units, mut new_message_edits) =
         (0usize, 0usize, 0usize, 0usize);
     let (mut last_threads, mut last_messages) = (threads_value(&threads), messages_value(&messages));
+    let mut bench_threads = BenchThreads::new(threads_typed(&threads));
+    let mut bench_messages = BenchMessages::new(messages_typed(&messages));
+
     for update in 0..updates {
         let at = if update % 4 == 0 { 0 } else { rng.below(threads.len()) };
         let date = 1_765_000_000_000 + update as i64 * 1000;
@@ -824,34 +844,55 @@ fn messages_update_cost() {
             last_threads = value;
             sent
         });
-        threads_ns.push(ns);
+        old_threads_ns.push(ns);
         if let Some(len) = sent {
-            thread_sends += 1;
-            thread_bytes += len;
+            old_thread_sends += 1;
+            old_thread_units += len;
         }
+        let ((units, edits), ns) = timed(|| bench_threads.update(threads_typed(&threads)));
+        new_threads_ns.push(ns);
+        new_thread_units += units;
+        new_thread_edits += edits;
+
         let (sent, ns) = timed(|| {
             let value = messages_value(&messages);
             let sent = (value != last_messages).then(|| QString::from(&value.to_string()).len() as usize);
             last_messages = value;
             sent
         });
-        messages_ns.push(ns);
+        old_messages_ns.push(ns);
         if let Some(len) = sent {
-            message_sends += 1;
-            message_bytes += len;
+            old_message_sends += 1;
+            old_message_units += len;
         }
+        let ((units, edits), ns) = timed(|| bench_messages.update(messages_typed(&messages)));
+        new_messages_ns.push(ns);
+        new_message_units += units;
+        new_message_edits += edits;
     }
     println!(
         "[PERF] messages: {updates} texts arriving, {thread_count} conversations, {message_count} messages open"
     );
     println!(
-        "[PERF] old  threads: {}; sent {thread_sends} of {updates}, {} UTF-16 units per send",
-        spread(&mut threads_ns),
-        thread_bytes / thread_sends.max(1)
+        "[PERF] old  threads: {}; sent {old_thread_sends} of {updates}, {} UTF-16 units per send",
+        spread(&mut old_threads_ns),
+        old_thread_units / old_thread_sends.max(1)
     );
     println!(
-        "[PERF] old  messages: {}; sent {message_sends} of {updates}, {} UTF-16 units per send",
-        spread(&mut messages_ns),
-        message_bytes / message_sends.max(1)
+        "[PERF] new  threads: {}; {} UTF-16 units and {:.1} row edits per update",
+        spread(&mut new_threads_ns),
+        new_thread_units / updates,
+        new_thread_edits as f64 / updates as f64
+    );
+    println!(
+        "[PERF] old  messages: {}; sent {old_message_sends} of {updates}, {} UTF-16 units per send",
+        spread(&mut old_messages_ns),
+        old_message_units / old_message_sends.max(1)
+    );
+    println!(
+        "[PERF] new  messages: {}; {} UTF-16 units and {:.1} row edits per update",
+        spread(&mut new_messages_ns),
+        new_message_units / updates,
+        new_message_edits as f64 / updates as f64
     );
 }

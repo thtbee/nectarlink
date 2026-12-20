@@ -497,6 +497,81 @@ impl qobject::MessageThreads {
     }
 }
 
+/// Benchmark harness for `messages_update_cost`, mirroring `apply` without Qt signals.
+#[cfg(test)]
+pub(crate) struct BenchThreads {
+    rows: Vec<Row>,
+    source: Vec<ThreadItem>,
+}
+
+#[cfg(test)]
+impl BenchThreads {
+    pub(crate) fn new(items: Vec<ThreadItem>) -> Self {
+        let rows = rows_from(&items, &[]);
+        Self { rows, source: items }
+    }
+
+    pub(crate) fn update(&mut self, items: Vec<ThreadItem>) -> (usize, usize) {
+        if self.source == items {
+            return (0, 0);
+        }
+        let new = rows_from(&items, &self.rows);
+        let edits = diff(&self.rows, &new, |r| r.id.clone());
+        let mut units = 0usize;
+        for edit in &edits {
+            match *edit {
+                Edit::Remove(r) => {
+                    self.rows.remove(r);
+                }
+                Edit::Insert(r) => {
+                    units += row_units(&new[r]);
+                    self.rows.insert(r, new[r].clone());
+                }
+                Edit::Change(r) => {
+                    let roles = changed_roles(&self.rows[r], &new[r]);
+                    for &role in roles.iter() {
+                        units += role_units(&new[r], role);
+                    }
+                    self.rows[r] = new[r].clone();
+                }
+            }
+        }
+        self.source = items;
+        (units, edits.len())
+    }
+}
+
+#[cfg(test)]
+fn row_units(row: &Row) -> usize {
+    row.id.encode_utf16().count()
+        + row.title.len() as usize
+        + row.addresses.len() as usize
+        + row.snippet.len() as usize
+        + row.photo.len() as usize
+        + row.app.len() as usize
+        + row.app_name.len() as usize
+        + row.app_icon.len() as usize
+        + row.last_sender.len() as usize
+        + 16
+}
+
+#[cfg(test)]
+fn role_units(row: &Row, id: i32) -> usize {
+    match ROLES.get((id - USER_ROLE) as usize).copied() {
+        Some("threadId") => row.id.encode_utf16().count(),
+        Some("title") => row.title.len() as usize,
+        Some("addresses") => row.addresses.len() as usize,
+        Some("snippet") => row.snippet.len() as usize,
+        Some("date") => 4,
+        Some("photo") => row.photo.len() as usize,
+        Some("app") => row.app.len() as usize,
+        Some("appName") => row.app_name.len() as usize,
+        Some("appIcon") => row.app_icon.len() as usize,
+        Some("lastSender") => row.last_sender.len() as usize,
+        _ => 1,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
