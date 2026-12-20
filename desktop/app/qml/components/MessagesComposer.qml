@@ -90,8 +90,10 @@ Rectangle {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 9
         interactive: !Messages.sending
-        // "SIM 1 · Airtel" shows as "SIM 1"; a label without a slot as it is.
-        text: fullLabel.split(" · ")[0]
+        // The whole "SIM 1 · Airtel", as Calls shows it (#1609), so two
+        // lines are told apart; a long carrier name is cut short.
+        text: fullLabel
+        width: Math.min(implicitWidth, Math.max(96, composer.width * 0.3))
         Accessible.name: qsTranslate("MessagesPage", "Sending from %1. Switch SIM").arg(fullLabel)
         onClicked: Messages.chooseSim(sims[(current + 1) % sims.length].id)
     }

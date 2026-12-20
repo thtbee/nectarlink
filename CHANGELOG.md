@@ -171,6 +171,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Messages shows which SIM a text goes out on by name.** With two SIMs, the button next to the
+  message box said only **SIM 1** or **SIM 2**; it now shows the carrier too, as **Calls** does.
+  Thanks to [@jed84](https://github.com/jed84) for the report
+  ([#1609](https://github.com/thtbee/nectarlink/issues/1609)).
 - **A link you send to a paired device opens once.** If the connection dropped just after a link
   reached the other device, NectarLink sent it again when they reconnected and it opened twice.
   Now a link that already went out isn't sent again; one that never left still waits and opens
