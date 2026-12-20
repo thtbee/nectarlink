@@ -97,6 +97,7 @@ pub struct MessageRow {
 
 impl MessageRow {
     /// Serializes the row as the JSON object QML parsed before `MessageItems`.
+    #[cfg(test)]
     pub fn to_json(&self) -> Value {
         json!({
             "id": self.id,

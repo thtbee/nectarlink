@@ -37,7 +37,7 @@ Item {
             MessageThreads.search = ""
             MessageThreads.setThreads([])
             Messages.thread = ""
-            Messages.messages = "[]"
+            MessageItems.setMessages([])
             Messages.composeTo = ""
             Messages.composeName = ""
             Messages.composeBody = ""

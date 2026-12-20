@@ -8,26 +8,38 @@ Item {
     required property Item page
     required property Selection msgSel
     required property Sheet msgImagePreviewSheet
+    required property string messageId
+    required property string body
+    required property real date
+    required property bool outgoing
+    required property string status
+    required property string images
+    required property string audios
+    required property int attachments
+    required property string sender
+    required property string code
+    required property bool hasPrev
+    required property real prevDate
+    required property string prevSender
 
     id: bubble
-    property var message
-    // The message before it (the page adds what is needed of it to each row).
-    readonly property var previous: message.hasPrev ? ({ date: message.prevDate, sender: message.prevSender }) : null
-    readonly property bool mine: message.outgoing
+    readonly property bool mine: outgoing
     // Chosen among others to copy, delete...
-    readonly property bool picked: msgSel.has(message.id)
+    readonly property bool picked: msgSel.has(messageId)
     readonly property real maxWidth: Math.min(width * 0.72, 520)
-    readonly property bool hasUrl: message.body.indexOf("http://") >= 0 || message.body.indexOf("https://") >= 0
+    readonly property bool hasUrl: body.indexOf("http://") >= 0 || body.indexOf("https://") >= 0
+    readonly property var imageList: images.length > 0 ? JSON.parse(images) : []
+    readonly property var audioList: audios.length > 0 ? JSON.parse(audios) : []
     readonly property bool newDay: {
-        if (!previous)
+        if (!hasPrev)
             return true
         // By the calendar alone: 23:55 and 00:02 are two days.
-        const d1 = new Date(previous.date)
-        const d2 = new Date(message.date)
+        const d1 = new Date(prevDate)
+        const d2 = new Date(date)
         return d1.getFullYear() !== d2.getFullYear() || d1.getMonth() !== d2.getMonth() || d1.getDate() !== d2.getDate()
     }
-    readonly property bool showSender: !!message.sender && (!previous || previous.sender !== message.sender || newDay)
-    height: day.height + sender.height + content.height + meta.height + codeRow.height + 4
+    readonly property bool showSender: sender.length > 0 && (!hasPrev || prevSender !== sender || newDay)
+    height: day.height + senderLabel.height + content.height + meta.height + codeRow.height + 4
 
     HoverHandler { id: bubbleHover }
 
@@ -49,11 +61,11 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         role: "label"
         muted: true
-        text: bubble.newDay ? page.dayLabel(bubble.message.date) : ""
+        text: bubble.newDay ? page.dayLabel(bubble.date) : ""
     }
     // Who wrote it, in a group.
     Txt {
-        id: sender
+        id: senderLabel
         anchors.top: day.bottom
         anchors.left: parent.left
         anchors.leftMargin: 30
@@ -61,17 +73,16 @@ Item {
         visible: bubble.showSender
         role: "bodySmall"
         muted: true
-        text: bubble.message.sender || ""
+        text: bubble.sender
     }
 
     Rectangle {
         id: content
-        anchors.top: sender.bottom
+        anchors.top: senderLabel.bottom
         anchors.right: bubble.mine ? parent.right : undefined
         anchors.left: bubble.mine ? undefined : parent.left
         anchors.leftMargin: 24
         anchors.rightMargin: 24
-        readonly property var audioList: bubble.message.audios || []
         width: Math.max(pictures.width, audiosCol.width, Math.min(text.implicitWidth, bubble.maxWidth - 28) + 28)
         height: pictures.height + audiosCol.height + (text.visible ? text.height + 18 : 0)
         radius: 18
@@ -80,15 +91,15 @@ Item {
         border.color: Theme.outlineVariant
         Column {
             id: pictures
-            width: bubble.message.images.length > 0 ? Math.min(260, bubble.maxWidth) : 0
+            width: bubble.imageList.length > 0 ? Math.min(260, bubble.maxWidth) : 0
             // By count, so a picture arriving only changes its own source: a new list
             // of the same pictures would build every one of them again.
             Repeater {
-                model: bubble.message.images.length
+                model: bubble.imageList.length
                 delegate: Item {
                     id: picItem
                     required property int index
-                    readonly property string modelData: bubble.message.images[index] || ""
+                    readonly property string modelData: bubble.imageList[index] || ""
                     width: pictures.width
                     // A frame of one size, loaded or not: a bubble that changes height as its
                     // picture arrives moves everything above it. The picture is cropped to it
@@ -134,14 +145,14 @@ Item {
         Column {
             id: audiosCol
             anchors.top: pictures.bottom
-            width: content.audioList.length > 0 ? Math.min(240, bubble.maxWidth) : 0
+            width: bubble.audioList.length > 0 ? Math.min(240, bubble.maxWidth) : 0
             spacing: 4
             Repeater {
-                model: content.audioList.length
+                model: bubble.audioList.length
                 delegate: Rectangle {
                     id: audioPill
                     required property int index
-                    readonly property var modelData: content.audioList[index]
+                    readonly property var modelData: bubble.audioList[index]
                     width: audiosCol.width
                     height: 44
                     radius: 14
@@ -196,9 +207,9 @@ Item {
             anchors.left: parent.left
             anchors.leftMargin: 14
             width: Math.min(implicitWidth, bubble.maxWidth - 28)
-            visible: bubble.message.body.length > 0 || bubble.message.attachments > 0
-            text: bubble.message.body.length > 0
-                ? (bubble.hasUrl ? page.linkified(bubble.message.body) : bubble.message.body)
+            visible: bubble.body.length > 0 || bubble.attachments > 0
+            text: bubble.body.length > 0
+                ? (bubble.hasUrl ? page.linkified(bubble.body) : bubble.body)
                 : qsTranslate("MessagesPage", "Attachment (open it on the phone)")
             readOnly: true
             selectByMouse: !msgSel.active
@@ -211,7 +222,7 @@ Item {
             font.variableAxes: font.italic ? ({}) : Theme.fieldAxes
             font.pixelSize: Theme.textPx(14)
             renderType: Theme.textRenderType
-            font.italic: bubble.message.body.length === 0
+            font.italic: bubble.body.length === 0
             color: bubble.mine ? Theme.primaryContainerContent : Theme.surfaceContent
             selectionColor: Theme.primary
             selectedTextColor: Theme.primaryContent
@@ -245,16 +256,16 @@ Item {
         anchors.topMargin: day.height
         z: 5
         function pick(modifiers) {
-            msgSel.click(bubble.message.id, page.messageOrder,
+            msgSel.click(bubble.messageId, page.messageOrder,
                 (modifiers & Qt.ControlModifier) !== 0, (modifiers & Qt.ShiftModifier) !== 0)
         }
         TapHandler {
             acceptedButtons: Qt.RightButton
-            onTapped: (point) => page.openMessageMenu(pointer, point.position.x, point.position.y, bubble.message)
+            onTapped: (point) => page.openMessageMenu(pointer, point.position.x, point.position.y, bubble.messageId)
         }
         TapHandler {
             acceptedDevices: PointerDevice.TouchScreen
-            onLongPressed: page.openMessageMenu(pointer, point.position.x, point.position.y, bubble.message)
+            onLongPressed: page.openMessageMenu(pointer, point.position.x, point.position.y, bubble.messageId)
         }
         TapHandler {
             acceptedButtons: Qt.LeftButton
@@ -281,7 +292,7 @@ Item {
         color: "transparent"
         border.width: 2
         border.color: Theme.primary
-        opacity: page.focusId === bubble.message.id ? 1 : 0
+        opacity: page.focusId === bubble.messageId ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
     }
     Txt {
@@ -294,11 +305,11 @@ Item {
         anchors.rightMargin: 6
         role: "bodySmall"
         size: 11
-        color: bubble.message.status === "failed" ? Theme.error : Theme.surfaceContentVariant
-        text: bubble.message.status === "failed" ? qsTranslate("MessagesPage", "Not sent")
-            : bubble.message.status === "pending" ? qsTranslate("MessagesPage", "Sending…")
+        color: bubble.status === "failed" ? Theme.error : Theme.surfaceContentVariant
+        text: bubble.status === "failed" ? qsTranslate("MessagesPage", "Not sent")
+            : bubble.status === "pending" ? qsTranslate("MessagesPage", "Sending…")
             // The day is in the separator above.
-            : new Date(bubble.message.date).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
+            : new Date(bubble.date).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
     }
     // Copy the text (shown while hovered).
     IconButton {
@@ -307,20 +318,20 @@ Item {
         anchors.right: bubble.mine ? content.left : undefined
         anchors.margins: 4
         width: 32; height: 32
-        visible: bubble.message.body.length > 0
+        visible: bubble.body.length > 0
         opacity: bubbleHover.hovered || activeFocus ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
         iconPath: Icons.copy
         label: qsTranslate("MessagesPage", "Copy text")
-        onClicked: Messages.copy(bubble.message.body)
+        onClicked: Messages.copy(bubble.body)
     }
     // A one-time code, one click from the clipboard.
     Item {
         id: codeRow
         anchors.top: meta.bottom
         width: parent.width
-        height: bubble.message.code ? codeButton.height + 6 : 0
-        visible: !!bubble.message.code
+        height: bubble.code.length > 0 ? codeButton.height + 6 : 0
+        visible: bubble.code.length > 0
         Button {
             id: codeButton
             anchors.left: parent.left
@@ -330,9 +341,9 @@ Item {
             size: "sm"
             iconPath: copied ? Icons.check : Icons.copy
             property bool copied: false
-            text: copied ? qsTranslate("MessagesPage", "Copied") : qsTranslate("MessagesPage", "Copy code %1").arg(bubble.message.code || "")
+            text: copied ? qsTranslate("MessagesPage", "Copied") : qsTranslate("MessagesPage", "Copy code %1").arg(bubble.code)
             onClicked: {
-                Messages.copy(bubble.message.code)
+                Messages.copy(bubble.code)
                 copied = true
                 copiedTimer.restart()
             }

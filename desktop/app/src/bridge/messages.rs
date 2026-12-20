@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! `Messages`: a phone's conversations and the open one's messages for the
-//! Messages page (JSON arrays QML reads), and what the page asks of them.
+//! `Messages`: the Messages page's state and commands (the active conversations
+//! and the open conversation's messages live in `MessageThreads` and
+//! `MessageItems`).
 
 use std::pin::Pin;
 
@@ -26,8 +27,6 @@ pub mod qobject {
         #[qproperty(QString, status)]
         /// The open conversation's ID ("" for none).
         #[qproperty(QString, thread)]
-        /// Its messages, oldest first (JSON).
-        #[qproperty(QString, messages)]
         /// Older messages can be loaded.
         #[qproperty(bool, more)]
         #[qproperty(bool, loading_older, cxx_name = "loadingOlder")]
@@ -224,7 +223,6 @@ pub struct MessagesRust {
     device: QString,
     status: QString,
     thread: QString,
-    messages: QString,
     more: bool,
     loading_older: bool,
     sending: bool,
@@ -257,7 +255,6 @@ pub struct MessagesRust {
 impl cxx_qt::Initialize for qobject::Messages {
     fn initialize(mut self: Pin<&mut Self>) {
         self.as_mut().set_status(QString::from("idle"));
-        self.as_mut().set_messages(QString::from("[]"));
         self.as_mut().set_available_apps(QString::from("[]"));
         self.as_mut().set_sims(QString::from("[]"));
         self.as_mut().set_archived_threads(QString::from("[]"));
@@ -289,10 +286,7 @@ impl qobject::Messages {
         // The messages before the conversation they belong to: the page resets its list
         // when the conversation changes, and must find the new conversation's messages.
         if last.as_ref().is_none_or(|l| l.messages != view.messages) {
-            let json = serde_json::Value::Array(
-                view.messages.iter().rev().map(messages::MessageRow::to_json).collect(),
-            );
-            self.as_mut().set_messages(QString::from(&json.to_string()));
+            super::message_items::apply_now(view.messages.clone());
         }
         self.as_mut().set_thread(QString::from(view.thread.as_deref().unwrap_or_default()));
         self.as_mut().set_more(view.more);
@@ -496,5 +490,51 @@ impl qobject::Messages {
 
     pub fn clear_attachment(&self) {
         messages::clear_attachment();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::bridge::pins::{bridge_members, owned, sorted, sources};
+
+    // W2-BRIDGE-PIN: `threads` and `messages` left `Messages` for the
+    // `MessageThreads` and `MessageItems` list models; every other property
+    // QML reads stays intact.
+    #[test]
+    fn messages_keeps_every_property_qml_reads() {
+        let members = bridge_members(&sources(&["src/bridge/messages.rs"]));
+        assert_eq!(
+            sorted(members.properties),
+            sorted(owned(&[
+                "device: QString",
+                "status: QString",
+                "thread: QString",
+                "more: bool",
+                "loadingOlder: bool",
+                "sending: bool",
+                "composeTo: QString",
+                "composeName: QString",
+                "composeBody: QString",
+                "appFilter: QString",
+                "phoneCanDelete: bool",
+                "unreadSyncs: bool",
+                "archivedThreads: QString",
+                "availableApps: QString",
+                "hasChatThreads: bool",
+                "currentIsChat: bool",
+                "currentAppName: QString",
+                "currentCanReply: bool",
+                "currentIsGroup: bool",
+                "hasAttachment: bool",
+                "attachmentPreview: QString",
+                "attachmentName: QString",
+                "attachmentSize: QString",
+                "attachmentError: QString",
+                "sims: QString",
+                "sim: QString",
+                "focusMessage: QString",
+                "canGroup: bool",
+            ]))
+        );
     }
 }

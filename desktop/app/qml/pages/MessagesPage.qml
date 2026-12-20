@@ -94,7 +94,6 @@ Item {
         return out
     }
 
-    readonly property var messages: { try { return JSON.parse(Messages.messages) } catch (e) { return [] } }
     readonly property var contacts: { try { return JSON.parse(PhoneCall.contacts) } catch (e) { return [] } }
     readonly property var availableApps: { try { return JSON.parse(Messages.availableApps) } catch (e) { return [] } }
     // Something Mark as read would change in `t`: a badge, a mark of unread here, or, when read
@@ -127,10 +126,10 @@ Item {
     readonly property var openThread: (MessageThreads.revision >= 0 ? MessageThreads.thread(Messages.thread) : null)
         || archivedThreads.find(t => t.id === Messages.thread) || null
     readonly property bool ready: Messages.status === "ready"
-    // Archived conversations and messages still follow their JSON via SyncModel
-    // until converted; active conversations come directly from MessageThreads.
+    // Archived conversations follow their JSON via SyncModel; active
+    // conversations and the open conversation's messages come directly from
+    // MessageThreads and MessageItems.
     SyncModel { id: archivedModel }
-    SyncModel { id: messageModel }
     // What is selected: conversations in the list, or messages in the open one.
     Selection { id: threadSel }
     Selection { id: msgSel }
@@ -153,29 +152,11 @@ Item {
     readonly property int selectedArchived: selectedThreads.filter(id => archivedIds[id] === true).length
     readonly property var selectedMessages: msgSel.inOrder(messageOrder)
     // Oldest first, as the messages are read.
-    readonly property var messageOrder: messages.map(m => m.id)
-    // The open conversation, newest first: the list runs from the bottom up, so it
-    // opens at the newest and keeps its place when older messages come in above.
-    // Each row knows the message before it, for its day and sender.
-    readonly property var messageRows: {
-        const out = []
-        for (let i = messages.length - 1; i >= 0; i--) {
-            const before = i > 0 ? messages[i - 1] : null
-            out.push(Object.assign({}, messages[i], {
-                hasPrev: before !== null,
-                prevDate: before ? before.date : 0,
-                prevSender: before ? (before.sender || "") : ""
-            }))
-        }
-        return out
-    }
+    readonly property var messageOrder: MessageItems.revision >= 0 ? MessageItems.ids() : []
     onShownArchivedThreadsChanged: archivedModel.sync(shownArchivedThreads)
     // What can no longer be seen (gone, filtered out, folded away) is no longer selected.
     onThreadOrderChanged: threadSel.prune(threadOrder)
-    onMessageRowsChanged: {
-        messageModel.sync(messageRows)
-        msgSel.prune(messageOrder)
-    }
+    onMessageOrderChanged: msgSel.prune(messageOrder)
     // Conversations matching the search box. Names (the title and the last
     // sender) also match their pinyin (search.rs); the rest only as typed.
     readonly property string query: search.text.trim()
@@ -300,7 +281,7 @@ Item {
     }
     // The text of the selected messages, oldest first.
     function textOf(ids) {
-        return messages.filter(m => ids.indexOf(m.id) >= 0 && m.body.length > 0).map(m => m.body).join("\n")
+        return MessageItems.textOf(ids)
     }
     // Deleting asks first. What is asked about is kept with the phone (and the
     // conversation) it's on: IDs repeat from phone to phone.
@@ -401,10 +382,10 @@ Item {
         })
         return out
     }
-    function openMessageMenu(source, x, y, message) {
-        const inSelection = msgSel.has(message.id)
+    function openMessageMenu(source, x, y, messageId) {
+        const inSelection = msgSel.has(messageId)
         menuKind = "message"
-        menuTargets = inSelection ? msgSel.inOrder(messageOrder) : [message.id]
+        menuTargets = inSelection ? msgSel.inOrder(messageOrder) : [messageId]
         menu.openAt(source, x, y, messageEntries(menuTargets, inSelection))
     }
     // The open conversation's own menu (its "more" button).
@@ -595,7 +576,6 @@ Item {
     onOnScreenChanged: Messages.setOnScreen(onScreen)
     Component.onCompleted: {
         archivedModel.sync(shownArchivedThreads)
-        messageModel.sync(messageRows)
         load()
         switchDraft()
         takeComposeBody()
@@ -1261,9 +1241,9 @@ Item {
             // move what's in view. Nothing has to scroll to the end, or keep a place.
             verticalLayoutDirection: ListView.BottomToTop
             boundsBehavior: Flickable.StopAtBounds
-            model: messageModel
+            model: MessageItems
             function showFocused() {
-                const index = messageModel.indexOfId(page.focusId)
+                const index = MessageItems.indexOfId(page.focusId)
                 if (index >= 0)
                     positionViewAtIndex(index, ListView.Contain)
             }
@@ -1298,16 +1278,14 @@ Item {
                 page: delegateRefs.pageItem
                 msgSel: delegateRefs.messageSelection
                 msgImagePreviewSheet: delegateRefs.imagePreviewSheet
-                required property string json
                 width: messageList.width
-                message: JSON.parse(json)
             }
             Txt {
                 anchors.centerIn: parent
                 width: Math.min(parent.width - 48, 420)
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
-                visible: page.openThread && page.messages.length === 0 && (page.ready || Messages.currentIsChat)
+                visible: page.openThread && MessageItems.count === 0 && (page.ready || Messages.currentIsChat)
                 role: "body"
                 muted: true
                 text: Messages.currentIsChat

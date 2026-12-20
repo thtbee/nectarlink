@@ -37,6 +37,8 @@ pub mod keymap;
 #[allow(unsafe_code)]
 pub mod media;
 #[allow(unsafe_code)]
+pub mod message_items;
+#[allow(unsafe_code)]
 pub mod message_threads;
 #[allow(unsafe_code)]
 pub mod messages;

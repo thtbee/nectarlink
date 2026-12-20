@@ -64,7 +64,7 @@ Item {
                 field.text = ""
             MessageThreads.search = ""
             Messages.thread = ""
-            Messages.messages = "[]"
+            MessageItems.setMessages([])
             MessageThreads.setThreads(root.threadRows(40, 20))
             wait(50)
         }
@@ -107,7 +107,7 @@ Item {
         }
 
         function test_a_conversation_opens_at_its_newest_message_and_stays_there() {
-            Messages.messages = JSON.stringify(root.messageRows(100, 0))
+            MessageItems.setMessages(root.messageRows(100, 0))
             Messages.thread = "t3"
             wait(100)
             const list = root.find(page, "messageList")
@@ -126,12 +126,14 @@ Item {
             const rows = root.messageRows(100, 0)
             rows[99].images = ["file:///nowhere.jpg"]
             rows[98].body = "changed"
-            Messages.messages = JSON.stringify(rows)
+            MessageItems.setMessages(rows)
             wait(50)
             for (let i = 0; i < 6; i++)
                 compare(list.itemAtIndex(i + 0), created[i])
+            compare(created[0].imageList.length, 1)
+            compare(created[1].body, "changed")
             const more = root.messageRows(101, 0)
-            Messages.messages = JSON.stringify(more)
+            MessageItems.setMessages(more)
             wait(50)
             compare(list.count, 101)
             const latest = list.itemAtIndex(0)
@@ -140,7 +142,7 @@ Item {
         }
 
         function test_older_messages_loaded_do_not_move_what_is_in_view() {
-            Messages.messages = JSON.stringify(root.messageRows(60, 40))
+            MessageItems.setMessages(root.messageRows(60, 40))
             Messages.thread = "t4"
             wait(100)
             const list = root.find(page, "messageList")
@@ -149,8 +151,8 @@ Item {
             const probe = list.itemAtIndex(list.indexAt(100, list.contentY + 100))
             verify(probe)
             const before = list.contentItem.mapToItem(root, 0, probe.y).y
-            const id = probe.message.id
-            Messages.messages = JSON.stringify(root.messageRows(100, 0))
+            const id = probe.messageId
+            MessageItems.setMessages(root.messageRows(100, 0))
             wait(100)
             const after = list.itemAtIndex(list.indexAt(100, list.contentY + 100))
             verify(after)
@@ -160,20 +162,20 @@ Item {
         function index_of(list, id) {
             for (let i = 0; i < list.count; i++) {
                 const item = list.itemAtIndex(i)
-                if (item && item.message.id === id)
+                if (item && item.messageId === id)
                     return i
             }
             return -1
         }
 
         function test_switching_conversations_opens_the_other_at_its_newest() {
-            Messages.messages = JSON.stringify(root.messageRows(100, 0))
+            MessageItems.setMessages(root.messageRows(100, 0))
             Messages.thread = "t1"
             wait(100)
             const list = root.find(page, "messageList")
             list.contentY -= 1500
             wait(30)
-            Messages.messages = JSON.stringify(root.messageRows(80, 1000))
+            MessageItems.setMessages(root.messageRows(80, 1000))
             let inserts = 0
             const inserted = () => inserts++
             list.model.rowsInserted.connect(inserted)
@@ -186,7 +188,7 @@ Item {
             wait(100)
             const newest = list.itemAtIndex(0)
             verify(newest)
-            compare(newest.message.id, "m1079")
+            compare(newest.messageId, "m1079")
             const bottom = list.contentItem.mapToItem(root, 0, newest.y + newest.height).y
             const view = list.mapToItem(root, 0, list.height).y
             verify(Math.abs(bottom + 8 - view) < 4)
@@ -194,7 +196,7 @@ Item {
 
         // A clicked notification's text is brought into view.
         function test_a_message_brought_into_view_by_a_notification_is_shown() {
-            Messages.messages = JSON.stringify(root.messageRows(100, 0))
+            MessageItems.setMessages(root.messageRows(100, 0))
             Messages.thread = "t3"
             wait(100)
             const list = root.find(page, "messageList")
@@ -238,6 +240,35 @@ Item {
             compare(page.openThread.id, "t2")
             field.text = ""
             compare(MessageThreads.count, 40)
+        }
+
+        // MessageItems keeps oldest-first order for selection and text copying,
+        // and updates hasPrev/prevDate/prevSender when older messages arrive.
+        function test_message_items_order_text_and_previous_metadata() {
+            const first = root.messageRows(3, 10)
+            first[0].sender = "Alice"
+            first[1].sender = "Alice"
+            first[1].body = ""
+            first[2].sender = "Bob"
+            MessageItems.setMessages(first)
+            Messages.thread = "t1"
+            wait(50)
+            compare(page.messageOrder.join(","), "m10,m11,m12")
+            compare(page.textOf(["m12", "m11", "m10"]), "text 10\ntext 12")
+            compare(MessageItems.indexOfId("m12"), 0)
+            compare(MessageItems.indexOfId("m10"), 2)
+            compare(MessageItems.get(2).hasPrev, false)
+            compare(MessageItems.get(0).prevSender, "Alice")
+
+            const older = root.messageRows(1, 9)
+            older[0].sender = "Cara"
+            MessageItems.setMessages(older.concat(first))
+            wait(50)
+            compare(MessageItems.count, 4)
+            compare(MessageItems.get(2).messageId, "m10")
+            compare(MessageItems.get(2).hasPrev, true)
+            compare(MessageItems.get(2).prevSender, "Cara")
+            compare(MessageItems.get(3).hasPrev, false)
         }
     }
 }
