@@ -616,12 +616,19 @@ impl LocalSendState {
 
             if let Some(s) = weak.upgrade() {
                 send_multicast_announcement(&s, &udp, bound_port, receiving).await;
-                if configured_port != 0 {
-                    let _ = probe_peer(&s, "127.0.0.1", configured_port).await;
-                }
-                if configured_port != LOCALSEND_DEFAULT_PORT {
-                    let _ = probe_peer(&s, "127.0.0.1", LOCALSEND_DEFAULT_PORT).await;
-                }
+                // Probed beside the reads below, not before them: a port that
+                // takes seconds to refuse (Windows retries a refused connect for
+                // about 2 s) would hold announces in the socket until then, and
+                // one read that late marks its sender heard from long after
+                // it may have gone.
+                tokio::spawn(async move {
+                    if configured_port != 0 {
+                        let _ = probe_peer(&s, "127.0.0.1", configured_port).await;
+                    }
+                    if configured_port != LOCALSEND_DEFAULT_PORT {
+                        let _ = probe_peer(&s, "127.0.0.1", LOCALSEND_DEFAULT_PORT).await;
+                    }
+                });
             }
 
             if let Some(custom) = custom_udp {
