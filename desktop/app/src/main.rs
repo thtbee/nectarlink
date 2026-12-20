@@ -53,7 +53,7 @@ pub(crate) use nectarlink_desktop_logic::icons;
 mod input_share;
 mod keymap;
 mod launch;
-mod link_change;
+pub(crate) use nectarlink_desktop_logic::link_change;
 mod links;
 mod local_api;
 mod local_contacts;
