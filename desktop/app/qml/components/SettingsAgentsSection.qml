@@ -5,4 +5,19 @@ import app.nectarlink
 // Settings, AI agents: assistants that use your devices.
 SettingsSection {
     required property Item page
+
+    settingsSection: "agents"
+    iconPath: page.category("agents").icon
+    title: page.sectionTitle("agents")
+    subtitle: page.category("agents").subtitle
+    groupLabel: page.groupLabelFor("agents")
+    onePage: page.onePage
+    shown: page.sectionShown("agents")
+    isNew: page.newSections.indexOf("agents") >= 0
+    prefetch: page.buildRest
+    onToggled: page.toggleSection("agents")
+
+    AgentsSection {
+        width: parent.width
+    }
 }
