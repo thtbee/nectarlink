@@ -22,12 +22,10 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -44,17 +42,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -74,9 +64,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -92,9 +80,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -214,10 +200,11 @@ internal fun PcMirrorView(
     var controlMode by remember(pcId) { mutableStateOf(PcControlModePrefs.get(context, pcId)) }
     val mouseActive = isFullScreen && controlMode == PcControlMode.Mouse && controlsEnabled
     val mouseSensitivity = touchpadSensitivity ?: 1f
-    var typed by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
+    val typedState: MutableState<TextFieldValue> =
+        rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
     LaunchedEffect(viewOnly, sourceSelectionTick) {
         showKeyboardBar = false
-        typed = TextFieldValue("")
+        typedState.value = TextFieldValue("")
     }
     // Pinch zoom belongs to the selected source.
     val zoomState: MutableState<PcZoom> = remember(pcId, viewOnly, sourceSelectionTick, inlineWindow) { mutableStateOf(PcZoom()) }
@@ -1451,167 +1438,15 @@ internal fun PcMirrorView(
                 // Keyboard input bar: sits below the weight(1f) video container inside the center
                 // column so side rails stay full height and opening the IME never covers the picture.
                 if (controlsEnabled && !captureFailed && showKeyboardBar) {
-                    val typePlaceholder = stringResource(R.string.remote_type_placeholder, pcName)
-                    val enterLabel = stringResource(R.string.pc_mirror_enter)
-                    val backspaceLabel = stringResource(R.string.pc_mirror_backspace)
-
-                    // Every letter reaches the PC as it's typed. The field keeps what was
-                    // typed so the keyboard can autocorrect; a correction goes over as
-                    // Backspaces and the new word.
-                    fun type(next: TextFieldValue) {
-                        if (!canSendInput) return
-                        val diff = typingDiff(typed.text, next.text)
-                        repeat(diff.backspaces) { core.sendPcMirrorInput(pcId, MirrorInputEvent.Key("backspace")) }
-                        if (diff.added.isNotEmpty()) core.sendPcMirrorInput(pcId, MirrorInputEvent.Text(diff.added))
-                        typed = next
-                    }
-
-                    fun pressEnter() {
-                        if (!canSendInput) return
-                        core.sendPcMirrorInput(pcId, MirrorInputEvent.Key("enter"))
-                        typed = TextFieldValue("")
-                    }
-
-                    fun pressBackspace() {
-                        if (!canSendInput) return
-                        val text = typed.text
-                        if (text.isEmpty()) {
-                            core.sendPcMirrorInput(pcId, MirrorInputEvent.Key("backspace"))
-                        } else {
-                            // The last character goes from the field and the PC alike.
-                            val kept = text.substring(0, text.offsetByCodePoints(text.length, -1))
-                            type(TextFieldValue(kept, TextRange(kept.length)))
-                        }
-                    }
-
-                    if (isFullScreen) {
-                        // Compact full-screen keys row: 44 dp single-line field and 40 dp visual
-                        // Enter/Backspace icons inside 48 dp touch targets.
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(Color(0xFF101216))
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            BasicTextField(
-                                value = typed,
-                                onValueChange = { type(it) },
-                                singleLine = true,
-                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
-                                cursorBrush = SolidColor(Color.White),
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                                keyboardActions = KeyboardActions(onSend = { pressEnter() }),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(44.dp)
-                                    .focusRequester(keyboardFocusRequester)
-                                    .semantics { contentDescription = typePlaceholder },
-                                decorationBox = { innerTextField ->
-                                    Box(
-                                        contentAlignment = Alignment.CenterStart,
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(10.dp))
-                                            .border(1.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(10.dp))
-                                            .padding(horizontal = 12.dp),
-                                    ) {
-                                        if (typed.text.isEmpty()) {
-                                            Text(
-                                                text = typePlaceholder,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = Color.White.copy(alpha = 0.55f),
-                                                maxLines = 1,
-                                            )
-                                        }
-                                        innerTextField()
-                                    }
-                                },
-                            )
-                            IconButton(
-                                onClick = { pressEnter() },
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .semantics { contentDescription = enterLabel },
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .background(
-                                            MaterialTheme.colorScheme.secondaryContainer,
-                                            RoundedCornerShape(10.dp),
-                                        ),
-                                ) {
-                                    Icon(
-                                        painter = painterResource(NectarIcons.KeyboardReturn),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        modifier = Modifier.size(NectarIconSize.Md),
-                                    )
-                                }
-                            }
-                            IconButton(
-                                onClick = { pressBackspace() },
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .semantics { contentDescription = backspaceLabel },
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .background(Color.White.copy(alpha = 0.10f), RoundedCornerShape(10.dp))
-                                        .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(10.dp)),
-                                ) {
-                                    Icon(
-                                        painter = painterResource(NectarIcons.Backspace),
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(NectarIconSize.Md),
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            OutlinedTextField(
-                                value = typed,
-                                onValueChange = { type(it) },
-                                placeholder = { Text(typePlaceholder) },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                                keyboardActions = KeyboardActions(onSend = { pressEnter() }),
-                                colors = OutlinedTextFieldDefaults.colors(),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .focusRequester(keyboardFocusRequester)
-                                    .semantics { contentDescription = typePlaceholder },
-                            )
-                            FilledTonalButton(
-                                onClick = { pressEnter() },
-                                modifier = Modifier.semantics { contentDescription = enterLabel },
-                            ) {
-                                Text(enterLabel)
-                            }
-                            OutlinedButton(
-                                onClick = { pressBackspace() },
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                modifier = Modifier.semantics { contentDescription = backspaceLabel },
-                            ) {
-                                Icon(
-                                    painter = painterResource(NectarIcons.Backspace),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(NectarIconSize.Md),
-                                )
-                            }
-                        }
-                    }
+                    PcMirrorKeysRow(
+                        typedState = typedState,
+                        pcId = pcId,
+                        pcName = pcName,
+                        core = core,
+                        canSendInput = canSendInput,
+                        isFullScreen = isFullScreen,
+                        keyboardFocusRequester = keyboardFocusRequester,
+                    )
                 }
 
                 // The webcam's own screen has its Full screen button, and its stream no quality choice.
