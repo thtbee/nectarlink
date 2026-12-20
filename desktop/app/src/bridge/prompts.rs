@@ -382,9 +382,15 @@ mod tests {
         assert_eq!(sorted(declared), sorted(owned(PROPERTIES)));
     }
 
-    // initialize sets nothing itself: it runs refresh, which reads the hub.
+    // App.qml raises the window from `Connections { target: Prompts }` on
+    // onRingingFromChanged and onRemotePromptDeviceIdChanged. Reading
+    // `Prompts` there makes the singleton, and the Connections attach only
+    // after initialize returns: a ring or an ask already waiting at startup
+    // that initialize set would never reach those handlers. So initialize
+    // sets nothing itself and leaves the first refresh to the subscription,
+    // which queues it (as AppController did).
     #[test]
-    fn prompts_initialize_reads_the_hub() {
+    fn prompts_shows_what_is_waiting_after_qml_connects() {
         let source = sources(SOURCES);
         assert!(initialize_sets(&source, "Prompts").is_empty());
         let body = crate::bridge::pins::fn_body(
@@ -392,6 +398,14 @@ mod tests {
             "impl cxx_qt::Initialize for qobject::Prompts",
             "initialize",
         );
-        assert!(body.contains("self.as_mut().refresh();"), "{body}");
+        let code: String = body.lines().filter(|l| !l.trim_start().starts_with("//")).collect();
+        assert!(!code.contains(".refresh()"), "initialize refreshes before QML connects:\n{body}");
+        assert!(code.contains("super::subscribe(") && code.contains("Self::refresh,"), "{body}");
+        let app =
+            std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("qml/App.qml"))
+                .unwrap();
+        let connections = &app[app.find("target: Prompts").expect("App.qml connects to Prompts")..];
+        assert!(connections.contains("function onRingingFromChanged()"));
+        assert!(connections.contains("function onRemotePromptDeviceIdChanged()"));
     }
 }
