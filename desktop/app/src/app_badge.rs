@@ -36,27 +36,20 @@ pub fn label(count: u32) -> String {
 /// How many are waiting now (from any thread).
 pub fn set_count(count: u32) {
     COUNT.store(count, Ordering::Relaxed);
-    apply(false);
+    apply();
 }
 
 /// Settings › Notifications: whether the icons show the count.
 pub fn set_enabled(on: bool) {
     ENABLED.store(on, Ordering::Relaxed);
-    apply(false);
+    apply();
 }
 
-/// Gives the icons the count again: a window or the tray they hang on was made
-/// after the last time, and starts without it.
-#[allow(dead_code)]
-pub fn reapply() {
-    apply(true);
-}
-
-fn apply(force: bool) {
+fn apply() {
     let mut last = SHOWN.lock().unwrap_or_else(|e| e.into_inner());
     // Read under the lock: whoever applies last gives the newest state.
     let now = shown(COUNT.load(Ordering::Relaxed), ENABLED.load(Ordering::Relaxed));
-    if *last != Some(now) || force {
+    if *last != Some(now) {
         *last = Some(now);
         crate::platform::badge::set(now);
     }

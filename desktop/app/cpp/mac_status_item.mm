@@ -373,7 +373,10 @@ void nl_mac_set_badge(const char *label)
 {
     @autoreleasepool {
         NSString *badge = text(label);
-        onMain(^{
+        // Always queued, even on the main thread: updates come from any thread
+        // in the order app_badge.rs gives them, and one run inline would
+        // overtake one still queued, leaving the older count on the icons.
+        dispatch_async(dispatch_get_main_queue(), ^{
             gBadge = badge;
             NSApp.dockTile.badgeLabel = badge.length > 0 ? badge : nil;
             if (gItem)
