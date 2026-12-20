@@ -155,6 +155,11 @@ pub(crate) async fn send_files(
                 });
             }
             Err(state) => {
+                // It may have gone (its LocalSend app closed): if it doesn't
+                // answer now either, it drops off the list.
+                if state == TransferState::Failed(TransferFailure::Unreachable) {
+                    shared_clone.localsend.recheck_peer(&shared_clone, peer.id);
+                }
                 final_transfer.state = state;
             }
         }

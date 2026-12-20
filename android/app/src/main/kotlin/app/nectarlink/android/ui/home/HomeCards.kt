@@ -934,10 +934,14 @@ internal fun PeerDeviceCardBody(
     }
 }
 
-/** LocalSend card body inside [HomeCardFrame]. */
+/**
+ * LocalSend card body inside [HomeCardFrame]. Paired devices that also answer LocalSend
+ * ([pairedHidden]) aren't listed: they send through NectarLink, and a line says so.
+ */
 @Composable
 internal fun LocalSendCardBody(
     peers: List<LocalSendPeer>,
+    pairedHidden: Int,
     onSendFiles: (pcId: String, uris: List<Uri>) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -951,6 +955,13 @@ internal fun LocalSendCardBody(
             peers.forEach { peer ->
                 LocalSendPeerRow(peer = peer, onSendFiles = onSendFiles)
             }
+        }
+        if (pairedHidden > 0) {
+            Text(
+                stringResource(R.string.localsend_card_paired_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

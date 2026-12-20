@@ -58,9 +58,6 @@ object InputServer {
     private const val POWER_MODE_OFF = 0
     private const val POWER_MODE_NORMAL = 2
     private const val STREAM_MUSIC = 3
-    private const val DEVICE_OUT_REMOTE_SUBMIX = 0x8000
-    private const val SUBMIX_POLL_MS = 500L
-    private const val SUBMIX_PRESS_MS = 40L
     private const val VOLUME_POLL_MS = 30L
     private const val VOLUME_SETTLE_MS = 600L
     private const val MAX_VOLUME_PRESSES = 200
@@ -1537,7 +1534,7 @@ object InputServer {
             val first = runCatching { reader.nextLine(MAX_LINE_CHARS) }.getOrNull()
             client.soTimeout = 0
             if (first != null && first.startsWith("V ")) return appWindow(client, first, reader)
-            if (first == "A") return streamDeviceAudio(client.getOutputStream(), injector)
+            if (first == "A") return streamDeviceAudio(client.getOutputStream())
             if (first == "CALL") return CallAudio.serve(client)
             if (first == "CALLCHECK") return CallAudio.check(client)
             if (first == "APPS" || (first != null && first.startsWith("APPS "))) {
@@ -1618,6 +1615,88 @@ object InputServer {
         }
     }
 
+    /** `AudioRecord.SUBMIX_FIXED_VOLUME`: locks `DEVICE_OUT_REMOTE_SUBMIX` to full fixed volume while recording. */
+    internal const val SUBMIX_FIXED_VOLUME_TAG = "fixedVolume"
+
+    /**
+     * Ways [streamDeviceAudio] tries to open a `REMOTE_SUBMIX` recorder, in order.
+     *
+     * Tagging the capture attributes with [SUBMIX_FIXED_VOLUME_TAG] lets
+     * Android's own `AudioRecord` call `IAudioService.forceRemoteSubmixFullVolume`
+     * for `DEVICE_OUT_REMOTE_SUBMIX` alone while recording (released on stop,
+     * release or process death), keeping the submix loud without pressing
+     * `KEYCODE_VOLUME_UP` or changing the phone's own speaker or ringer volume
+     * (#241, #1550).
+     */
+    internal enum class SubmixWay {
+        /** Android 12+ shell context + `REMOTE_SUBMIX` attributes with `"fixedVolume"`. */
+        SHELL_FIXED_VOLUME,
+        /** Android 12+ shell context + plain `REMOTE_SUBMIX` source. */
+        SHELL_SOURCE,
+        /** `REMOTE_SUBMIX` attributes with `"fixedVolume"` (no shell context). */
+        ATTRS_FIXED_VOLUME,
+        /** `REMOTE_SUBMIX` attributes without `"fixedVolume"` (no shell context). */
+        ATTRS_PLAIN,
+        /** Legacy `AudioRecord(REMOTE_SUBMIX, ...)` constructor. */
+        LEGACY_SOURCE,
+    }
+
+    /** Ordered `REMOTE_SUBMIX` capture attempts for [sdk]. */
+    internal fun submixWays(sdk: Int): List<SubmixWay> = buildList {
+        if (sdk >= android.os.Build.VERSION_CODES.S) {
+            add(SubmixWay.SHELL_FIXED_VOLUME)
+            add(SubmixWay.SHELL_SOURCE)
+        }
+        add(SubmixWay.ATTRS_FIXED_VOLUME)
+        add(SubmixWay.ATTRS_PLAIN)
+        add(SubmixWay.LEGACY_SOURCE)
+    }
+
+    /**
+     * Builds `AudioAttributes` for `REMOTE_SUBMIX` capture, optionally tagged
+     * with [SUBMIX_FIXED_VOLUME_TAG] so `AudioRecord` locks the remote submix
+     * itself to full fixed volume without touching any speaker or ring stream.
+     */
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
+    internal fun buildSubmixAttributes(fixedVolume: Boolean): android.media.AudioAttributes {
+        val attrBuilder = android.media.AudioAttributes.Builder()
+        attrBuilder.javaClass
+            .getMethod("setInternalCapturePreset", Int::class.javaPrimitiveType)
+            .invoke(attrBuilder, android.media.MediaRecorder.AudioSource.REMOTE_SUBMIX)
+        if (fixedVolume) {
+            attrBuilder.javaClass
+                .getMethod("addTag", String::class.java)
+                .invoke(attrBuilder, SUBMIX_FIXED_VOLUME_TAG)
+        }
+        return attrBuilder.build()
+    }
+
+    /**
+     * Tries each [SubmixWay] in [ways] until one opens and starts recording.
+     * Releases any recorder whose start fails so no submix handle leaks.
+     */
+    internal fun <R> startSubmixRecorder(
+        ways: List<SubmixWay>,
+        open: (SubmixWay) -> R?,
+        start: (R) -> Unit,
+        release: (R) -> Unit,
+        onAllFailed: (RuntimeException?) -> Unit = {},
+    ): R? {
+        var failure: RuntimeException? = null
+        for (way in ways) {
+            val rec = open(way) ?: continue
+            try {
+                start(rec)
+                return rec
+            } catch (e: RuntimeException) {
+                failure = e
+                runCatching { release(rec) }
+            }
+        }
+        onAllFailed(failure)
+        return null
+    }
+
     /**
      * Captures internal device audio at 48 kHz 16-bit stereo PCM in the
      * `shell` process (`CAPTURE_AUDIO_OUTPUT` / `REMOTE_SUBMIX`) without a
@@ -1625,7 +1704,7 @@ object InputServer {
      * socket closes.
      */
     @android.annotation.SuppressLint("MissingPermission", "PrivateApi", "DiscouragedPrivateApi", "WrongConstant")
-    private fun streamDeviceAudio(out: java.io.OutputStream, injector: Injector) {
+    private fun streamDeviceAudio(out: java.io.OutputStream) {
         val rate = 48_000
         val channelMask = android.media.AudioFormat.CHANNEL_IN_STEREO
         val encoding = android.media.AudioFormat.ENCODING_PCM_16BIT
@@ -1640,91 +1719,77 @@ object InputServer {
             .setEncoding(encoding)
             .build()
 
-        fun openRecorder(): android.media.AudioRecord? {
-            // 1. Try AudioAttributes.Builder.setInternalCapturePreset(REMOTE_SUBMIX = 8) via reflection.
-            runCatching<Unit> {
-                val attrBuilder = android.media.AudioAttributes.Builder()
-                val setPreset = attrBuilder.javaClass.getMethod(
-                    "setInternalCapturePreset",
-                    Int::class.javaPrimitiveType,
-                )
-                setPreset.invoke(attrBuilder, android.media.MediaRecorder.AudioSource.REMOTE_SUBMIX)
-                val recBuilder = android.media.AudioRecord.Builder()
-                    .setAudioFormat(format)
-                    .setBufferSizeInBytes(minBuf)
-                val setAttrs = recBuilder.javaClass.getMethod(
-                    "setAudioAttributes",
-                    android.media.AudioAttributes::class.java,
-                )
-                setAttrs.invoke(recBuilder, attrBuilder.build())
-                val rec = recBuilder.build()
-                if (rec.state == android.media.AudioRecord.STATE_INITIALIZED) return rec
-                rec.release()
+        fun buildWithAttributes(shellContext: Boolean, fixedVolume: Boolean): android.media.AudioRecord? {
+            if (shellContext && android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return null
+            val recBuilder = android.media.AudioRecord.Builder()
+                .setAudioFormat(format)
+                .setBufferSizeInBytes(minBuf)
+            if (shellContext && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                recBuilder.setContext(ShellContext.get())
             }
-            // 2. Try standard AudioRecord with REMOTE_SUBMIX (8).
-            runCatching {
-                val rec = android.media.AudioRecord(
+            val setAttrs = recBuilder.javaClass.getMethod(
+                "setAudioAttributes",
+                android.media.AudioAttributes::class.java,
+            )
+            setAttrs.invoke(recBuilder, buildSubmixAttributes(fixedVolume))
+            return recBuilder.build()
+        }
+
+        // With the shell's own context (Android 12+), as scrcpy does: without
+        // one, startRecording throws inside AudioRecord on Android 17 (#518,
+        // #1061). Fixed-volume attributes come first so the submix captures at
+        // full scale without injecting volume keys (#241, #1550).
+        // Nothing outside REMOTE_SUBMIX: any other source is the microphone,
+        // and the PC asked for what the phone plays, not what it hears.
+        fun openWay(way: SubmixWay): android.media.AudioRecord? = runCatching {
+            val rec = when (way) {
+                SubmixWay.SHELL_FIXED_VOLUME -> buildWithAttributes(shellContext = true, fixedVolume = true)
+                SubmixWay.SHELL_SOURCE -> {
+                    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) {
+                        null
+                    } else {
+                        android.media.AudioRecord.Builder()
+                            .setContext(ShellContext.get())
+                            .setAudioSource(android.media.MediaRecorder.AudioSource.REMOTE_SUBMIX)
+                            .setAudioFormat(format)
+                            .setBufferSizeInBytes(minBuf)
+                            .build()
+                    }
+                }
+                SubmixWay.ATTRS_FIXED_VOLUME -> buildWithAttributes(shellContext = false, fixedVolume = true)
+                SubmixWay.ATTRS_PLAIN -> buildWithAttributes(shellContext = false, fixedVolume = false)
+                SubmixWay.LEGACY_SOURCE -> android.media.AudioRecord(
                     android.media.MediaRecorder.AudioSource.REMOTE_SUBMIX,
                     rate,
                     channelMask,
                     encoding,
                     minBuf,
                 )
-                if (rec.state == android.media.AudioRecord.STATE_INITIALIZED) return rec
+            } ?: return@runCatching null
+            if (rec.state == android.media.AudioRecord.STATE_INITIALIZED) {
+                rec
+            } else {
                 rec.release()
+                null
             }
-            // Nothing else: any other source is the microphone, and the PC
-            // asked for what the phone plays, not what it hears.
-            return null
-        }
-
-        // 0. With the shell's own context (Android 12+), as scrcpy does: without
-        // one, startRecording throws inside AudioRecord on Android 17 (#518,
-        // #1061), which is likely the missing context and attribution.
-        fun openShellRecorder(): android.media.AudioRecord? {
-            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return null
-            return runCatching {
-                val rec = android.media.AudioRecord.Builder()
-                    .setContext(ShellContext.get())
-                    .setAudioSource(android.media.MediaRecorder.AudioSource.REMOTE_SUBMIX)
-                    .setAudioFormat(format)
-                    .setBufferSizeInBytes(minBuf)
-                    .build()
-                if (rec.state == android.media.AudioRecord.STATE_INITIALIZED) {
-                    rec
-                } else {
-                    rec.release()
-                    null
-                }
-            }.onFailure { System.err.println("device audio: no recorder with the shell's context: $it") }
-                .getOrNull()
-        }
-
-        // The first that also starts recording: the ways from before stay for
-        // phones where the shell's context doesn't help.
-        fun startRecorder(): android.media.AudioRecord? {
-            var failure: RuntimeException? = null
-            for (open in listOf(::openShellRecorder, ::openRecorder)) {
-                val rec = open() ?: continue
-                try {
-                    rec.startRecording()
-                    return rec
-                } catch (e: RuntimeException) {
-                    failure = e
-                    runCatching { rec.release() }
-                }
+        }.onFailure {
+            if (way == SubmixWay.SHELL_FIXED_VOLUME || way == SubmixWay.SHELL_SOURCE) {
+                System.err.println("device audio: no recorder with the shell's context ($way): $it")
             }
-            // Some phones can't capture the submix from here at all: the phone's
-            // sound stays off and the screen still mirrors.
-            failure?.let { System.err.println("device audio unavailable: $it") }
-            return null
-        }
+        }.getOrNull()
 
-        val recorder = startRecorder() ?: return
+        val recorder = startSubmixRecorder(
+            ways = submixWays(android.os.Build.VERSION.SDK_INT),
+            open = ::openWay,
+            start = { it.startRecording() },
+            release = { it.release() },
+            onAllFailed = { failure ->
+                // Some phones can't capture the submix from here at all: the phone's
+                // sound stays off and the screen still mirrors.
+                failure?.let { System.err.println("device audio unavailable: $it") }
+            },
+        ) ?: return
         try {
-            thread(isDaemon = true, name = "submix-volume") {
-                raiseSubmixVolume(injector) { recorder.recordingState == android.media.AudioRecord.RECORDSTATE_RECORDING }
-            }
             val buf = ByteArray(frameBytes)
             while (true) {
                 val n = recorder.read(buf, 0, buf.size)
@@ -1742,32 +1807,6 @@ object InputServer {
             runCatching { recorder.stop() }
             runCatching { recorder.release() }
         }
-    }
-
-    /**
-     * The remote submix has a volume of its own, separate from the speaker's
-     * and low by default, so the PC would barely hear anything. Raises it once,
-     * with the volume key (the volume calls are ignored from here on Android
-     * 17), and only while the sound really goes to the submix: anywhere else
-     * this would turn up the phone's speaker.
-     */
-    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
-    private fun raiseSubmixVolume(injector: Injector, recording: () -> Boolean) {
-        runCatching {
-            val read = musicStreamReader()
-            // The sound moves to the submix once something plays, which may be later.
-            while (recording() && read("getDeviceMaskForStream") and DEVICE_OUT_REMOTE_SUBMIX == 0) {
-                Thread.sleep(SUBMIX_POLL_MS)
-            }
-            val max = read("getStreamMaxVolume")
-            var presses = 0
-            while (recording() && read("getDeviceMaskForStream") and DEVICE_OUT_REMOTE_SUBMIX != 0 &&
-                read("getStreamVolume") < max && presses++ <= max
-            ) {
-                injector.pressKey(KeyEvent.KEYCODE_VOLUME_UP)
-                Thread.sleep(SUBMIX_PRESS_MS)
-            }
-        }.onFailure { System.err.println("can't raise the submix volume: $it") }
     }
 
     /**

@@ -20,8 +20,7 @@ use tokio::sync::broadcast::Receiver;
 
 const WAIT: Duration = Duration::from_secs(20);
 
-// The opt-in chaos and soak runs (all `#[ignore]`, and built only with the
-// `perf-tests` feature).
+// The opt-in chaos and soak runs (built only with the `perf-tests` feature).
 #[cfg(feature = "perf-tests")]
 mod chaos;
 

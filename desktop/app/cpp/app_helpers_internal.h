@@ -143,6 +143,13 @@ struct LinuxTrayState {
     QPointer<QAction> showIslandAction;
     bool phoneActionsEnabled = false;
     bool islandHidden = false;
+#ifdef __linux__
+    // How the icon looks, kept to draw it again when one part changes.
+    bool oneColour = false;
+    bool badge = false;
+    QString themeName;
+    QString iconPath;
+#endif
 #ifdef __APPLE__
     // The menu bar item is the native one (mac_status_item.mm), not `icon`.
     bool nativeItem = false;

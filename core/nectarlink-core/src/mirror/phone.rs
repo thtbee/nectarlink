@@ -232,6 +232,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                         resize.width,
                         resize.height,
                         resize.zoom,
+                        resize.dpi,
                     );
                 });
             }
