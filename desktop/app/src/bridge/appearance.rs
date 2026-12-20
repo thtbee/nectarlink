@@ -481,4 +481,78 @@ mod tests {
             ])
         );
     }
+
+    /// H5 measurement for phoneColors: what Appearance's refresh costs on the
+    /// UI thread. It runs on every status, devices, capabilities, ringing,
+    /// remote, toggles and queue change, and phone_colors_json works out
+    /// every phone's Material scheme from its accent again each time, then
+    /// the setter's QString and compare (QML parses it only when it differs).
+    /// The tape is what those changes mostly are: nothing here changes (a
+    /// battery level, a ring, a queued item), and every 10th a phone goes on
+    /// or offline. Also timed: the schemes alone, to see how much of the
+    /// refresh they are.
+    ///
+    /// cargo test -p nectarlink-desktop --release phone_colors_update_cost -- --ignored --nocapture
+    ///
+    /// NECTARLINK_BENCH_UPDATES (default 500) and NECTARLINK_BENCH_PHONES (2).
+    #[test]
+    #[ignore = "a measurement: run it with --ignored --nocapture"]
+    fn phone_colors_update_cost() {
+        use crate::bridge::bench::{env_or, spread, timed};
+
+        let updates = env_or("NECTARLINK_BENCH_UPDATES", 500).max(10);
+        let phones = env_or("NECTARLINK_BENCH_PHONES", 2).clamp(1, 200);
+        let mut devices: Vec<crate::state::DeviceView> = (0..phones)
+            .map(|i| {
+                let accent = 0xFF00_0000 | (0x3A_7B_D5u32.wrapping_mul(i as u32 + 1) & 0x00FF_FFFF);
+                phone_view(i as u8 + 1, &format!("Phone {i}"), Some(accent), true)
+            })
+            .collect();
+
+        let (mut refresh_ns, mut scheme_ns) = (Vec::with_capacity(updates), Vec::with_capacity(updates));
+        let (mut sent, mut bytes) = (0usize, 0usize);
+        let mut last = QString::from(&phone_colors_json(&devices));
+        for update in 0..updates {
+            if update % 10 == 9 {
+                let at = update / 10 % phones;
+                devices[at].link = match devices[at].link {
+                    LinkState::Online { .. } => LinkState::Offline { last_seen: None },
+                    _ => LinkState::Online { path: nectarlink_core::ConnectionPath::Lan, rtt_ms: 4 },
+                };
+            }
+            // Appearance::refresh_phone_colors, without the hub's read lock.
+            let ((json, changed), ns) = timed(|| {
+                let json = phone_colors_json(&devices);
+                let q = QString::from(&json);
+                let changed = q != last;
+                last = q;
+                (json, changed)
+            });
+            refresh_ns.push(ns);
+            if changed {
+                sent += 1;
+                bytes += json.len();
+            }
+            // Its schemes alone.
+            let (schemes, ns) = timed(|| {
+                devices
+                    .iter()
+                    .filter_map(|d| d.info.accent)
+                    .map(|argb| {
+                        let [_, r, g, b] = argb.to_be_bytes();
+                        crate::palette::scheme_json(material_colors::color::Rgb::new(r, g, b))
+                    })
+                    .count()
+            });
+            assert_eq!(schemes, phones);
+            scheme_ns.push(ns);
+        }
+        println!("[PERF] phone colors: {updates} refreshes, {phones} phones with an accent");
+        println!(
+            "[PERF] old  refresh: {}; {sent} of {updates} refreshes changed it, {} bytes per change",
+            spread(&mut refresh_ns),
+            bytes / sent.max(1)
+        );
+        println!("[PERF] old  schemes alone: {}", spread(&mut scheme_ns));
+    }
 }
