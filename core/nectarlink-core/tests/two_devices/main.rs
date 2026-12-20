@@ -21,11 +21,8 @@ use tokio::sync::broadcast::Receiver;
 const WAIT: Duration = Duration::from_secs(20);
 
 // The opt-in chaos and soak runs (all `#[ignore]`, and built only with the
-// `perf-tests` feature). This file is a crate root, so `mod` looks in tests/
-// itself; the path points into tests/two_devices/. Drop the `#[path]` once
-// this file becomes tests/two_devices/main.rs, where chaos.rs sits beside it.
+// `perf-tests` feature).
 #[cfg(feature = "perf-tests")]
-#[path = "two_devices/chaos.rs"]
 mod chaos;
 
 mod audio;
