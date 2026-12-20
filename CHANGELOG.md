@@ -171,6 +171,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The phone's Desk clock reads correctly in Arabic, Hebrew, Persian and Urdu.** The digits were laid out
+  right to left, so the time showed reversed. The media buttons, the hold-to-lock fill and the Customize sheet
+  now follow the reading direction too ([#1600](https://github.com/thtbee/nectarlink/issues/1600)).
 - **Typing with an input method and pasting into app windows work while the phone is locked.**
   Words from the PC's input method (such as Chinese) and pasted text could silently fail in an
   app window while the phone was locked because Android blocks clipboard reads behind the lock
