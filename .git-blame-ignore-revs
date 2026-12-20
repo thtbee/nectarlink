@@ -219,3 +219,12 @@ d5bffbab5bfc38bd2c2cd448ca15942729090a17
 be1424836de549313440a2f1d713f79dc984b95e
 # refactor(desktop): split MainWindow.qml into components/
 61ca6c37babae1d3fefe05fa32da667cbf55d7c4
+
+# refactor(desktop): split SettingsPage.qml into components/
+7522dd518b928e19d02f0cea7224850aa4df2d23
+# refactor(desktop): split SettingsPage.qml's App sections into components/
+8954e7c22629364b7f2a6f83f95c76efe86d9d54
+# refactor(desktop): split HomePage.qml's shared pieces into components/
+93ea797cf80b443518c89db9133154c896c17d7a
+# refactor(desktop): split HomePage.qml into components/
+23c09dfec8056cd62f1759c49fe997cacb85e23b
