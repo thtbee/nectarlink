@@ -207,6 +207,10 @@ struct Supervisor {
     wake: Arc<Notify>,
     /// Set with a wake for a change on this device ([`DialView::own_change`]).
     own_change: Arc<std::sync::atomic::AtomicBool>,
+    /// Set with a wake when Reconnect is turned back on
+    /// ([`Shared::wake_supervisor_for_reconnect_on`]): the wait for a redial
+    /// ends at once and the backoff starts over.
+    reconnect_on: Arc<std::sync::atomic::AtomicBool>,
     cancel: CancellationToken,
 }
 
@@ -3065,12 +3069,19 @@ impl Shared {
         }
         let wake = Arc::new(Notify::new());
         let own_change = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let reconnect_on = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let cancel = self.cancel.child_token();
         supervisors.insert(
             peer,
-            Supervisor { wake: wake.clone(), own_change: own_change.clone(), cancel: cancel.clone() },
+            Supervisor {
+                wake: wake.clone(),
+                own_change: own_change.clone(),
+                reconnect_on: reconnect_on.clone(),
+                cancel: cancel.clone(),
+            },
         );
-        tokio::spawn(maintain(Arc::downgrade(self), peer, wake, own_change, cancel));
+        let signals = DialSignals { wake, own_change, reconnect_on };
+        tokio::spawn(maintain(Arc::downgrade(self), peer, signals, cancel));
     }
 
     fn wake_supervisor(&self, peer: &DeviceId) {
@@ -3079,11 +3090,23 @@ impl Shared {
         }
     }
 
-    /// [`Self::wake_supervisor`] for a change on this device ([`DialView::own_change`]).
-    fn wake_supervisor_for_own_change(&self, peer: &DeviceId) {
+    /// [`Self::wake_supervisor`] for Reconnect turned back on: a change on
+    /// this device ([`DialView::own_change`]), and one the user asked for, so
+    /// it ends a wait for a redial whatever the cooldown on wakes, and starts
+    /// the backoff over.
+    fn wake_supervisor_for_reconnect_on(&self, peer: &DeviceId) {
         if let Some(sup) = lock(&self.supervisors).get(peer) {
             sup.own_change.store(true, std::sync::atomic::Ordering::Relaxed);
+            sup.reconnect_on.store(true, std::sync::atomic::Ordering::Relaxed);
             sup.wake.notify_one();
+        }
+    }
+
+    /// Forgets a Reconnect the supervisor hasn't acted on yet, as Reconnect
+    /// was turned off again.
+    fn forget_reconnect_on(&self, peer: &DeviceId) {
+        if let Some(sup) = lock(&self.supervisors).get(peer) {
+            sup.reconnect_on.store(false, std::sync::atomic::Ordering::Relaxed);
         }
     }
 
@@ -3382,6 +3405,58 @@ fn wake_resets(now: std::time::Instant, last_wake_reset: &mut Option<std::time::
     can_reset
 }
 
+/// [`next_dial_backoff`], unless what woke the sleep after a failed dial was
+/// Reconnect turned back on (`reconnect_on`): that starts the backoff over
+/// without using up the cooldown, which is for wakes nobody asked for.
+fn backoff_after_failed_dial(
+    backoff: Duration,
+    woken: bool,
+    reconnect_on: bool,
+    now: std::time::Instant,
+    last_wake_reset: &mut Option<std::time::Instant>,
+) -> Duration {
+    if woken && reconnect_on { BACKOFF_MIN } else { next_dial_backoff(backoff, woken, now, last_wake_reset) }
+}
+
+/// How a wait before redialing ended ([`wait_before_redial`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum RedialWait {
+    /// The wait ran out, or a wake cut it short (once per cooldown).
+    Over,
+    /// Reconnect was turned back on: dial at once, the backoff back at
+    /// [`BACKOFF_MIN`].
+    ReconnectOn,
+    /// The supervisor was cancelled.
+    Cancelled,
+}
+
+/// Waits until `deadline` before redialing after a session ended. A wake (a
+/// network change, a LAN sighting) ends it sooner, but only once per
+/// [`WAKE_BACKOFF_RESET_COOLDOWN`]: they come often enough to undo the
+/// backoff otherwise. Reconnect turned back on ends it whatever the cooldown.
+async fn wait_before_redial(
+    deadline: tokio::time::Instant,
+    signals: &DialSignals,
+    last_wake_reset: &mut Option<std::time::Instant>,
+    cancel: &CancellationToken,
+) -> RedialWait {
+    use std::sync::atomic::Ordering::Relaxed;
+    loop {
+        tokio::select! {
+            _ = tokio::time::sleep_until(deadline) => return RedialWait::Over,
+            _ = signals.wake.notified() => {
+                if signals.reconnect_on.swap(false, Relaxed) {
+                    return RedialWait::ReconnectOn;
+                }
+                if wake_resets(std::time::Instant::now(), last_wake_reset) {
+                    return RedialWait::Over;
+                }
+            }
+            _ = cancel.cancelled() => return RedialWait::Cancelled,
+        }
+    }
+}
+
 /// A session has to last this long for its end to count as the other device
 /// going away rather than the link flapping. Ending sooner backs off before
 /// the next dial, so a session that keeps dying a minute or two in (a phone's
@@ -3483,16 +3558,18 @@ fn dial_step(view: DialView) -> DialStep {
     DialStep::Dial
 }
 
-/// Keeps one paired device connected: waits while a session is alive,
-/// otherwise dials with exponential backoff. Woken early by LAN discovery.
-async fn maintain(
-    shared: Weak<Shared>,
-    peer: DeviceId,
+/// What wakes a peer's reconnect loop, and why ([`Supervisor`]).
+struct DialSignals {
     wake: Arc<Notify>,
     own_change: Arc<std::sync::atomic::AtomicBool>,
-    cancel: CancellationToken,
-) {
+    reconnect_on: Arc<std::sync::atomic::AtomicBool>,
+}
+
+/// Keeps one paired device connected: waits while a session is alive,
+/// otherwise dials with exponential backoff. Woken early by LAN discovery.
+async fn maintain(shared: Weak<Shared>, peer: DeviceId, signals: DialSignals, cancel: CancellationToken) {
     use std::sync::atomic::Ordering::Relaxed;
+    let DialSignals { wake, own_change, reconnect_on } = &signals;
     let mut backoff = BACKOFF_MIN;
     let mut lan_timeouts = 0;
     let mut last_wake_reset: Option<std::time::Instant> = None;
@@ -3503,6 +3580,12 @@ async fn maintain(
         if cancel.is_cancelled() {
             return;
         }
+        // A Reconnect turned on before this pass is answered by it: the pass
+        // waits on the session that came up, dials (which clears it again,
+        // for one turned on since), or idles with the backoff reset anyway.
+        // Cleared before looking for a session, so one turned on after the
+        // session is found still ends the wait once it closes.
+        reconnect_on.store(false, Relaxed);
         if let Some(session) = node.session(&peer) {
             lan_timeouts = 0;
             waited_for_usb = false;
@@ -3527,23 +3610,14 @@ async fn maintain(
             if purge_non_lan && let Some(n) = shared.upgrade() {
                 n.purge_non_lan_addrs(&peer);
             }
-            // Sleep with exponential backoff so we never flap in a loop. A wake
-            // (a network change, a LAN sighting) dials sooner, but only once per
-            // cooldown: they come often enough to undo the backoff otherwise.
+            // Sleep with exponential backoff so we never flap in a loop.
             let jitter = wait.mul_f64(rand::random::<f64>() * 0.2);
             let deadline = tokio::time::Instant::now() + wait + jitter;
-            loop {
-                tokio::select! {
-                    _ = tokio::time::sleep_until(deadline) => break,
-                    _ = wake.notified() => {
-                        if wake_resets(std::time::Instant::now(), &mut last_wake_reset) {
-                            break;
-                        }
-                    }
-                    _ = cancel.cancelled() => return,
-                }
-            }
-            backoff = next;
+            backoff = match wait_before_redial(deadline, &signals, &mut last_wake_reset, &cancel).await {
+                RedialWait::Over => next,
+                RedialWait::ReconnectOn => BACKOFF_MIN,
+                RedialWait::Cancelled => return,
+            };
             continue;
         }
         let usb_inbound = node.usb_tunnel_inbound(&peer);
@@ -3564,6 +3638,7 @@ async fn maintain(
         let step = dial_step(view);
         if matches!(step, DialStep::Dial | DialStep::DeferThenDial) {
             own_change.store(false, Relaxed);
+            reconnect_on.store(false, Relaxed);
         }
         let ok = match step {
             DialStep::Idle => {
@@ -3607,10 +3682,10 @@ async fn maintain(
                 if again.session(&peer).is_some() || !again.reconnects(&peer) {
                     continue;
                 }
-                dial_with_usb_interrupt(&again, peer, &wake, &mut lan_timeouts, backoff).await
+                dial_with_usb_interrupt(&again, peer, wake, &mut lan_timeouts, backoff).await
             }
             DialStep::Dial => {
-                let ok = dial_with_usb_interrupt(&node, peer, &wake, &mut lan_timeouts, backoff).await;
+                let ok = dial_with_usb_interrupt(&node, peer, wake, &mut lan_timeouts, backoff).await;
                 drop(node);
                 ok
             }
@@ -3625,7 +3700,11 @@ async fn maintain(
             _ = wake.notified() => true,
             _ = cancel.cancelled() => return,
         };
-        backoff = next_dial_backoff(backoff, woken, std::time::Instant::now(), &mut last_wake_reset);
+        // A Reconnect turned on while the dial was under way: its wake came
+        // back after the dial failed (`await_dial_with_wake`).
+        let reconnect = woken && reconnect_on.swap(false, Relaxed);
+        let now = std::time::Instant::now();
+        backoff = backoff_after_failed_dial(backoff, woken, reconnect, now, &mut last_wake_reset);
     }
 }
 
@@ -4917,8 +4996,9 @@ impl Node {
         tracing::info!(peer = %peer.short(), on, "reconnecting");
         if on {
             lock(&self.shared.dial_failures).remove(&peer);
-            self.shared.wake_supervisor_for_own_change(&peer);
+            self.shared.wake_supervisor_for_reconnect_on(&peer);
         } else {
+            self.shared.forget_reconnect_on(&peer);
             self.shared.close_handshakes(&peer);
             if let Some(session) = self.shared.session(&peer) {
                 session.close(CLOSE_NORMAL, RECONNECT_OFF);
@@ -9643,8 +9723,15 @@ mod away_tests {
         node.shared.store.upsert_peer(&peer, &DeviceInfo { name: "Phone".into(), ..info }, 1).unwrap();
         let wake = Arc::new(Notify::new());
         let cancel = node.shared.cancel.child_token();
-        lock(&node.shared.supervisors)
-            .insert(peer, Supervisor { wake: wake.clone(), own_change: Default::default(), cancel });
+        lock(&node.shared.supervisors).insert(
+            peer,
+            Supervisor {
+                wake: wake.clone(),
+                own_change: Default::default(),
+                reconnect_on: Default::default(),
+                cancel,
+            },
+        );
         Some((node, peer, wake))
     }
 
@@ -10198,6 +10285,137 @@ mod seen_on_lan_tests {
         let t3 = t0 + WAKE_BACKOFF_RESET_COOLDOWN;
         assert_eq!(next_dial_backoff(BACKOFF_MAX, true, t3, &mut last_wake_reset), BACKOFF_MIN);
         assert_eq!(last_wake_reset, Some(t3));
+    }
+
+    #[test]
+    fn reconnect_turned_on_starts_a_failed_dials_backoff_over_inside_the_cooldown() {
+        let t0 = std::time::Instant::now();
+        let mut last_wake_reset = Some(t0);
+        // Reconnect: back to the minimum, and the cooldown left as it was.
+        let after = backoff_after_failed_dial(BACKOFF_MAX, true, true, t0, &mut last_wake_reset);
+        assert_eq!(after, BACKOFF_MIN);
+        assert_eq!(last_wake_reset, Some(t0), "Reconnect doesn't use up the cooldown");
+        // Any other wake inside the cooldown doubles it, as before.
+        let t1 = t0 + Duration::from_secs(1);
+        let after = backoff_after_failed_dial(Duration::from_secs(4), true, false, t1, &mut last_wake_reset);
+        assert_eq!(after, Duration::from_secs(8));
+        // No wake, no reset.
+        let after = backoff_after_failed_dial(Duration::from_secs(4), false, false, t1, &mut last_wake_reset);
+        assert_eq!(after, Duration::from_secs(8));
+    }
+
+    fn dial_signals() -> DialSignals {
+        DialSignals {
+            wake: Default::default(),
+            own_change: Default::default(),
+            reconnect_on: Default::default(),
+        }
+    }
+
+    #[tokio::test]
+    async fn reconnect_turned_on_ends_the_wait_before_a_redial_inside_the_cooldown() {
+        use std::sync::atomic::Ordering::Relaxed;
+        let cancel = CancellationToken::new();
+        let far = tokio::time::Instant::now() + Duration::from_secs(60);
+        let now = std::time::Instant::now();
+
+        // Inside the cooldown, a plain wake (a network change, a sighting)
+        // doesn't end the wait.
+        let signals = dial_signals();
+        let mut last_wake_reset = Some(now);
+        signals.wake.notify_one();
+        let waited = tokio::time::timeout(
+            Duration::from_millis(200),
+            wait_before_redial(far, &signals, &mut last_wake_reset, &cancel),
+        )
+        .await;
+        assert!(waited.is_err(), "a plain wake inside the cooldown ended the wait: {waited:?}");
+        assert_eq!(last_wake_reset, Some(now));
+
+        // Reconnect turned on does, and starts the backoff over: once.
+        signals.reconnect_on.store(true, Relaxed);
+        signals.wake.notify_one();
+        let waited = tokio::time::timeout(
+            Duration::from_secs(5),
+            wait_before_redial(far, &signals, &mut last_wake_reset, &cancel),
+        )
+        .await;
+        assert_eq!(waited, Ok(RedialWait::ReconnectOn));
+        assert!(!signals.reconnect_on.load(Relaxed), "the Reconnect is spent");
+        assert_eq!(last_wake_reset, Some(now), "Reconnect doesn't use up the cooldown");
+
+        // The flag alone, without its wake, ends nothing: only a wake is acted on.
+        signals.reconnect_on.store(false, Relaxed);
+        let soon = tokio::time::Instant::now() + Duration::from_millis(50);
+        assert_eq!(wait_before_redial(soon, &signals, &mut last_wake_reset, &cancel).await, RedialWait::Over);
+
+        // Outside the cooldown a plain wake ends it and starts the cooldown.
+        let mut last_wake_reset = None;
+        signals.wake.notify_one();
+        let waited = tokio::time::timeout(
+            Duration::from_secs(5),
+            wait_before_redial(far, &signals, &mut last_wake_reset, &cancel),
+        )
+        .await;
+        assert_eq!(waited, Ok(RedialWait::Over));
+        assert!(last_wake_reset.is_some());
+
+        cancel.cancel();
+        assert_eq!(
+            wait_before_redial(far, &signals, &mut last_wake_reset, &cancel).await,
+            RedialWait::Cancelled
+        );
+    }
+
+    #[tokio::test]
+    async fn set_reconnect_marks_a_reconnect_for_the_supervisor_and_forgets_it_when_turned_off() {
+        use std::sync::atomic::Ordering::Relaxed;
+        let dir = tempfile::TempDir::new().unwrap();
+        let info = DeviceInfo {
+            name: "Test".into(),
+            kind: DeviceKind::Desktop,
+            os: "windows".into(),
+            os_ver: "11".into(),
+            model: None,
+            accent: None,
+            screen: None,
+            install_id: None,
+        };
+        let mut config = NodeConfig::new(dir.path().to_path_buf(), info.clone(), "0.0.0-test");
+        config.localsend_port = 0;
+        let node = Node::start(config, Arc::new(crate::config::NoopPlatform)).await.unwrap();
+        let peer = DeviceId([9; 32]);
+        node.shared.store.upsert_peer(&peer, &DeviceInfo { name: "Phone".into(), ..info }, 1).unwrap();
+        // A supervisor of the test's own, which nothing runs.
+        let signals = dial_signals();
+        lock(&node.shared.supervisors).insert(
+            peer,
+            Supervisor {
+                wake: signals.wake.clone(),
+                own_change: signals.own_change.clone(),
+                reconnect_on: signals.reconnect_on.clone(),
+                cancel: node.shared.cancel.child_token(),
+            },
+        );
+
+        node.set_reconnect(peer, false).unwrap();
+        assert!(!signals.reconnect_on.load(Relaxed));
+        node.set_reconnect(peer, true).unwrap();
+        assert!(signals.reconnect_on.load(Relaxed), "Reconnect is marked");
+        assert!(signals.own_change.load(Relaxed), "and is a change on this device");
+        assert!(
+            tokio::time::timeout(Duration::from_secs(1), signals.wake.notified()).await.is_ok(),
+            "with a wake"
+        );
+        // Off again before the supervisor got to it: nothing left to skip a backoff with.
+        node.set_reconnect(peer, false).unwrap();
+        assert!(!signals.reconnect_on.load(Relaxed), "turning it off forgets it");
+        // On while already on changes nothing.
+        node.set_reconnect(peer, true).unwrap();
+        signals.reconnect_on.store(false, Relaxed);
+        node.set_reconnect(peer, true).unwrap();
+        assert!(!signals.reconnect_on.load(Relaxed), "on while on marks nothing");
+        node.shutdown().await;
     }
 
     #[tokio::test]
