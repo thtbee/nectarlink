@@ -168,6 +168,12 @@ change things that need a step from you, and its notes say so.
   PC's Connection Doctor now include the second battery switch on XOS and HiOS (**Settings › Battery
   › Power Consumption Ranking › NectarLink › Power Consumption Behavior Control › No Restrictions**),
   which keeps NectarLink connected after the screen turns off.
+- **The PC's screen on the phone has its controls as icons under the picture.** Upright, the
+  buttons sit in a bar of icons below the PC's screen instead of a row of text, with sending the
+  phone's clipboard and full screen beside them, and nothing covers the top of the picture. Full
+  screen now turns with the phone, upright too, and a rotate button turns it the other way. A
+  zoom in full screen can fill the black beside the picture. **Screen** opens a list of the PC's
+  screens to pick one. Thanks to [@lsgrrd](https://github.com/lsgrrd).
 
 ### Fixed
 

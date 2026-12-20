@@ -413,6 +413,24 @@ class RemoteMathTest {
     }
 
     @Test
+    fun inFullScreenMousePanningKeepsAZoomTallerThanTheScreenCoveringIt() {
+        // Four times as big (2250 high) with its top at the screen's top: moving the pointer
+        // up doesn't pull the picture down and show black above it.
+        val zoom = PcMirrorMath.clampZoom(PcZoom(scale = 4f, x = 0f, y = -2f), uprightViewport, uprightScreen)
+        val panned = MouseModeMath.panToKeepPointer(zoom, PointerPos(0.5f, 0.05f), uprightViewport, uprightScreen)
+        val top = uprightViewport.top + panned.y * uprightViewport.height
+        assertEquals(0f, top, 0.01f)
+        // Nor the other way: at the PC's bottom edge the picture's bottom stays at the screen's.
+        val down = MouseModeMath.panToKeepPointer(zoom, PointerPos(0.5f, 1f), uprightViewport, uprightScreen)
+        val bottom = uprightViewport.top + (down.y + down.scale) * uprightViewport.height
+        assertEquals(2000f, bottom, 0.01f)
+        // Twice as big (1125 high) it's shorter than the screen, so it stays centred.
+        val small = PcMirrorMath.clampZoom(PcZoom(scale = 2f, x = 0f, y = 0f), uprightViewport, uprightScreen)
+        val kept = MouseModeMath.panToKeepPointer(small, PointerPos(0.5f, 0.01f), uprightViewport, uprightScreen)
+        assertEquals(small.y, kept.y, 0.001f)
+    }
+
+    @Test
     fun pinchKeepsThePointUnderTheFingersWhereItWas() {
         val focusX = 900f
         val focusY = 300f

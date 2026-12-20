@@ -42,9 +42,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -1193,11 +1195,12 @@ internal fun PcMirrorView(
     val useIconBar = controlsEnabled && !captureFailed && (!isFullScreen || (!useRails && !controlsHidden))
     val showOverlayControls = isFullScreen && controlsEnabled && !captureFailed && !controlsHidden && !useRails &&
         overlayActions.isNotEmpty() && !useIconBar
-    val hideSoundRow = normalActions.isEmpty() && !screenControls.normal.touchpadVisible
-    val hiddenActions = if (controlsEnabled && !captureFailed) {
+    // What has no button of its own goes in the ⋮ menu: the default buttons the screen
+    // controls hide and, from the card, playing the PC's sound here.
+    val menuActions = if (controlsEnabled && !captureFailed) {
         val defaults = if (isFullScreen) ScreenControls.defaultOverlay else ScreenControls.Default.normal.actions
         val hidden = defaults.filterNot { it in activeActions }.mapNotNull { buttons[it] }
-        if (!isFullScreen && hideSoundRow && soundOffered) {
+        if (!isFullScreen && soundOffered) {
             hidden + ViewerButton(stringResource(R.string.pc_mirror_sound_on_phone), selected = soundOn) { setSoundOn(!soundOn) }
         } else {
             hidden
@@ -1217,11 +1220,22 @@ internal fun PcMirrorView(
             (startActions + endActions).let {
                 if (Builtin.Monitor in buttons && Builtin.Monitor !in it) it + Builtin.Monitor else it
             }
+                // Mouse mode works only in full screen, so the card leaves its switch out.
+                .filter { isFullScreen || it != Builtin.Mode }
         }
         rails.map { buttons.getValue(it) } + listOfNotNull(
             ViewerButton(sendClipboardLabel, icon = NectarIcons.Send) { SendActivity.sendClipboardNow(context, pcId) },
             // Rotate only in full screen; the card turns to full screen by turning the phone.
             if (isFullScreen) ViewerButton(rotateLabel, icon = NectarIcons.ScreenRotation, onClick = ::rotate) else null,
+            // Full screen hides its controls from here too, as from the rails (#1308).
+            if (isFullScreen) {
+                ViewerButton(hideControlsLabel, icon = NectarIcons.VisibilityOff) {
+                    controlsHidden = true
+                    autoHiddenControls = false
+                }
+            } else {
+                null
+            },
             ViewerButton(
                 if (isFullScreen) exitFullScreenLabel else fullScreenLabel,
                 icon = NectarIcons.forFullScreen(isFullScreen),
@@ -1232,22 +1246,14 @@ internal fun PcMirrorView(
     } else {
         emptyList()
     }
-    // What has no icon of its own goes in the ⋮ menu: from the card, playing the PC's sound
-    // here; in full screen, the buttons the screen controls hide.
-    val menuActions = when {
-        isFullScreen -> hiddenActions
-        useIconBar && soundOffered ->
-            listOf(ViewerButton(stringResource(R.string.pc_mirror_sound_on_phone), selected = soundOn) { setSoundOn(!soundOn) })
-        useIconBar -> emptyList()
-        else -> hiddenActions
-    }
 
     if (showScreenPicker && showScreens) {
         AlertDialog(
             onDismissRequest = { showScreenPicker = false },
             title = { Text(switchMonitorLabel) },
             text = {
-                Column(Modifier.selectableGroup()) {
+                // Scrolls when there are more screens than fit, as in landscape or with large text.
+                Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
                     displays.forEachIndexed { index, screen ->
                         val current = index == shownScreen
                         Row(

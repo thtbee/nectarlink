@@ -391,7 +391,12 @@ internal suspend fun PointerInputScope.mouseGestures(
                             sensitivity = sensitivity,
                         )
                         setPointer(nextPointer)
-                        val nextZoom = MouseModeMath.panToKeepPointer(curZoom, nextPointer)
+                        val nextZoom = MouseModeMath.panToKeepPointer(
+                            curZoom,
+                            nextPointer,
+                            viewport,
+                            PcMirrorMath.zoomBounds(cw, ch, viewport, zoomSpills()),
+                        )
                         if (nextZoom != curZoom) {
                             setZoom(nextZoom)
                         }
