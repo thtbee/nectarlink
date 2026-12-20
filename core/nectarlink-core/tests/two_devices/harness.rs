@@ -131,7 +131,8 @@ pub(super) struct RecordingPlatform {
     pub(super) pc_audio_outputs: Mutex<Vec<String>>,
     pub(super) tasks: Mutex<Vec<nectarlink_core::TaskNotify>>,
     pub(super) storage: Mutex<Option<nectarlink_core::FolderStorage>>,
-    pub(super) storage_thumbs: Mutex<std::collections::HashMap<String, Result<Vec<u8>, nectarlink_core::StorageError>>>,
+    pub(super) storage_thumbs:
+        Mutex<std::collections::HashMap<String, Result<Vec<u8>, nectarlink_core::StorageError>>>,
     pub(super) storage_thumb_calls: Mutex<Vec<String>>,
     pub(super) pc_radio_changes: Mutex<Vec<(Option<bool>, Option<bool>)>>,
     /// What `phone_wallpaper` reads (none when unset), and how often it's read.
@@ -1322,7 +1323,11 @@ pub(super) async fn device_with(name: &'static str, kind: DeviceKind, offers: &[
 }
 
 /// Waits for the first event matching `pick`, failing the test on timeout.
-pub(super) async fn wait_for<T>(dev: &mut TestDevice, what: &str, mut pick: impl FnMut(&NodeEvent) -> Option<T>) -> T {
+pub(super) async fn wait_for<T>(
+    dev: &mut TestDevice,
+    what: &str,
+    mut pick: impl FnMut(&NodeEvent) -> Option<T>,
+) -> T {
     let deadline = tokio::time::Instant::now() + WAIT;
     loop {
         let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
