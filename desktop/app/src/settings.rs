@@ -1314,7 +1314,24 @@ pub fn save_changes(dir: &Path, base: Option<&Settings>, settings: &Settings, af
 /// Saves one change in the background, after every change handed over
 /// before it. `change` is made on the settings as they'll be once those are
 /// saved, under the writer's lock, so it must not call back into this module.
+// The app's single values are saved with `save_value_in_background` now;
+// this stays for a change that may leave the settings as planned.
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn save_in_background(dir: &Path, change: impl FnOnce(&mut Settings)) {
+    queue_change(dir, None, change);
+}
+
+/// Saves the value `change` sets for `key` (as the settings file names it)
+/// in the background, in order as [`save_in_background`] does, even when
+/// it's the value already planned: the file may hold another, edited there
+/// meanwhile, and this one is meant.
+fn save_value_in_background(dir: &Path, key: &str, change: impl FnOnce(&mut Settings)) {
+    queue_change(dir, Some(key), change);
+}
+
+/// See [`save_in_background`]; with `key`, that key's value is saved
+/// whether it changed or not.
+fn queue_change(dir: &Path, key: Option<&str>, change: impl FnOnce(&mut Settings)) {
     let store = current_store();
     if !store.keeps(dir) {
         if let Err(e) = Settings::update(dir, change) {
@@ -1326,7 +1343,13 @@ pub fn save_in_background(dir: &Path, change: impl FnOnce(&mut Settings)) {
     let base = store.planned(&writer);
     let mut changed = base.clone();
     change(&mut changed);
-    match Patch::between(&base, &changed) {
+    let patch = Patch::between(&base, &changed).and_then(|mut patch| {
+        if let Some(key) = key {
+            patch.0.insert(key.to_owned(), settings_object(&changed)?.remove(key));
+        }
+        Ok(patch)
+    });
+    match patch {
         Ok(patch) if patch.is_empty() => {}
         Ok(patch) => {
             writer.pending = std::mem::take(&mut writer.pending).then(patch);
@@ -1756,8 +1779,9 @@ pub fn remember_popups_paused(paused: bool) {
 
 /// Saves whether pop-ups are paused in `dir`.
 fn save_popups_paused(dir: &Path, paused: bool) {
-    // In order with every other save, so a toggle can't undo one in between.
-    save_in_background(dir, |settings| settings.popups_paused = paused);
+    // In order with every other save, so a toggle can't undo one in between,
+    // and always handed over, so it's saved over a value edited into the file.
+    save_value_in_background(dir, "popupsPaused", |settings| settings.popups_paused = paused);
 }
 
 pub fn sync_wifi_only() -> bool {
@@ -2147,7 +2171,7 @@ pub fn remember_phone_sound_volume(level: u8) {
 
 /// Saves how loud a phone's sound plays here in `dir`.
 fn save_phone_sound_volume(dir: &Path, level: u8) {
-    save_in_background(dir, |settings| settings.phone_sound_volume = level);
+    save_value_in_background(dir, "phoneSoundVolume", |settings| settings.phone_sound_volume = level);
 }
 
 fn default_battery_low_threshold() -> u8 {
