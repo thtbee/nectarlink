@@ -22,7 +22,7 @@ QtObject {
     property real laserY: 0
     property bool laserActive: false
     property int styleShelfWindowCalls: 0
-    function styleShelfWindow(window) { styleShelfWindowCalls++ }
+    function styleShelfWindow() { styleShelfWindowCalls++ }
     function closeMediaFlyout(fromFocusLoss) {
         closeFlyoutCalls++
         lastCloseFromFocusLoss = Boolean(fromFocusLoss)
@@ -64,6 +64,7 @@ QtObject {
     function pinClipboardHistory(id, pinned) {}
     function sendClipboard(device) {}
     // The Shelf (ShelfWindow.qml): what it was given and what it asked for.
+    property bool shelfOpen: false
     property bool shelfNoActivate: false
     property var shelfCalls: []
     function recordShelfCall(name, args) { shelfCalls = shelfCalls.concat([{ name: name, args: args }]) }
@@ -74,6 +75,10 @@ QtObject {
     function shelfPointerHeld() { return pointerHeld }
     signal shelfPressedAway()
     function refreshShelf() {}
+    // The edge hover trigger, as off Windows: no edge sample, and opening
+    // from the edge does nothing but is recorded.
+    function openShelfFromEdge() { recordShelfCall("openShelfFromEdge", []) }
+    function shelfEdgeSample() { return "" }
     function setShelfDevice(device) { recordShelfCall("setShelfDevice", [device]) }
     function dropToShelf(device, urls, text) { recordShelfCall("dropToShelf", [device, urls, text]) }
     function startShelfDrag(kind, id, text) { recordShelfCall("startShelfDrag", [kind, id, text]); return false }

@@ -6,7 +6,8 @@ import QtQuick
 // relays, and Wake-on-LAN not set up.
 QtObject {
     property bool doctorBusy: false
-    property var doctorChecks: []
+    // A JSON string, as the app's.
+    property string doctorChecks: "[]"
     property string linkTestResults: ""
     property bool linkTestBusy: false
     property bool relayCheckBusy: false
