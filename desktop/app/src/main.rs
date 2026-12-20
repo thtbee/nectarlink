@@ -114,7 +114,7 @@ mod remote;
 mod report_requests;
 mod ring_sound;
 pub(crate) use nectarlink_desktop_logic::search;
-mod section_status;
+pub(crate) use nectarlink_desktop_logic::section_status;
 mod send_to;
 mod settings;
 mod setup;

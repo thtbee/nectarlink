@@ -15,4 +15,5 @@ pub mod qr;
 pub mod quit_watchdog;
 pub mod rows;
 pub mod search;
+pub mod section_status;
 pub mod version;
