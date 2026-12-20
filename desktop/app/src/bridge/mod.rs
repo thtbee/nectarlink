@@ -12,6 +12,8 @@ pub mod agents;
 pub mod app;
 #[allow(unsafe_code)]
 pub mod appearance;
+#[cfg(test)]
+pub(crate) mod bench;
 #[allow(unsafe_code)]
 pub mod calls;
 #[allow(unsafe_code)]

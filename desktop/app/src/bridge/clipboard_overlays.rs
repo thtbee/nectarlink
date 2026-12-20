@@ -1909,4 +1909,323 @@ mod tests {
             key_sets(&[&["id", "name", "isPc", "online", "canClip"]])
         );
     }
+
+    // ---- H5 measurement (S-MODELS-HOT): what one Shelf change costs ----
+
+    /// What the Shelf shows, as compute_shelf_items_json gathers it.
+    #[derive(Clone)]
+    struct ShelfDevice {
+        id: String,
+        name: String,
+        is_pc: bool,
+        online: bool,
+        can_clip: bool,
+    }
+
+    #[derive(Clone)]
+    struct ShelfMedia {
+        id: String,
+        name: String,
+        date: i64,
+        thumb_url: String,
+        local_path: String,
+    }
+
+    #[derive(Clone)]
+    struct ShelfClip {
+        id: String,
+        kind: &'static str,
+        text: String,
+        image_data_url: String,
+        device_name: String,
+    }
+
+    #[derive(Clone)]
+    struct ShelfFile {
+        name: String,
+        path: String,
+        size: u64,
+        device_name: String,
+    }
+
+    #[derive(Clone)]
+    struct Shelf {
+        has_device: bool,
+        device_id: String,
+        device_name: String,
+        device_is_pc: bool,
+        online: bool,
+        devices: Vec<ShelfDevice>,
+        latest_photo: Option<ShelfMedia>,
+        latest_screenshot: Option<ShelfMedia>,
+        current_clip: Option<ShelfClip>,
+        recent_files: Vec<ShelfFile>,
+    }
+
+    /// The shelfItems JSON QML parsed: compute_shelf_items_json's object,
+    /// key for key, from what it gathered.
+    fn old_shelf_json(s: &Shelf) -> String {
+        let media = |m: &Option<ShelfMedia>| match m {
+            Some(m) => serde_json::json!({
+                "id": m.id,
+                "name": m.name,
+                "date": m.date,
+                "thumbUrl": m.thumb_url,
+                "localPath": m.local_path,
+            }),
+            None => serde_json::Value::Null,
+        };
+        let devices: Vec<serde_json::Value> = s
+            .devices
+            .iter()
+            .map(|d| {
+                serde_json::json!({
+                    "id": d.id,
+                    "name": d.name,
+                    "isPc": d.is_pc,
+                    "online": d.online,
+                    "canClip": d.can_clip,
+                })
+            })
+            .collect();
+        let clip = match &s.current_clip {
+            Some(c) => serde_json::json!({
+                "id": c.id,
+                "kind": c.kind,
+                "text": c.text,
+                "imageDataUrl": c.image_data_url,
+                "deviceName": c.device_name,
+                "localPath": "",
+            }),
+            None => serde_json::Value::Null,
+        };
+        let files: Vec<serde_json::Value> = s
+            .recent_files
+            .iter()
+            .map(|f| {
+                serde_json::json!({
+                    "name": f.name,
+                    "path": f.path,
+                    "size": f.size,
+                    "deviceName": f.device_name,
+                })
+            })
+            .collect();
+        serde_json::json!({
+            "hasDevice": s.has_device,
+            "deviceId": s.device_id,
+            "deviceName": s.device_name,
+            "deviceIsPc": s.device_is_pc,
+            "online": s.online,
+            "devices": devices,
+            "latestPhoto": media(&s.latest_photo),
+            "latestScreenshot": media(&s.latest_screenshot),
+            "currentClip": clip,
+            "recentFiles": files,
+        })
+        .to_string()
+    }
+
+    /// Steps 3 and 5 of compute_shelf_items_json against `dirs`, as it runs
+    /// them on every refresh: list the folders, take each file's metadata,
+    /// sort newest first, find the latest photo and screenshot, then fill the
+    /// recent files from them (here nothing came from transfers or the
+    /// timeline, so all 5 do). Returns how many files it saw.
+    fn old_downloads_scan(dirs: &[std::path::PathBuf]) -> usize {
+        let mut dl_files: Vec<(i64, u64, std::path::PathBuf, String)> = Vec::new();
+        for entries in dirs.iter().filter_map(|dir| std::fs::read_dir(dir).ok()) {
+            for e in entries.flatten() {
+                let p = e.path();
+                let Ok(meta) = e.metadata() else { continue };
+                if !meta.is_file() {
+                    continue;
+                }
+                let Some(name) = p.file_name().and_then(|n| n.to_str()).map(str::to_owned) else {
+                    continue;
+                };
+                let ts = meta
+                    .modified()
+                    .ok()
+                    .and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok())
+                    .map_or(0, |d| d.as_millis() as i64);
+                dl_files.push((ts, meta.len(), p, name));
+            }
+        }
+        dl_files.sort_by_key(|f| std::cmp::Reverse(f.0));
+        let (mut photo_ts, mut shot_ts) = (-1i64, -1i64);
+        let mut latest = Vec::new();
+        for (ts, _, p, name) in &dl_files {
+            let ext = p.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).unwrap_or_default();
+            if !matches!(ext.as_str(), "png" | "jpg" | "jpeg" | "webp") {
+                continue;
+            }
+            let is_shot = name.to_ascii_lowercase().contains("screenshot");
+            if (is_shot && *ts > shot_ts) || (!is_shot && *ts > photo_ts) {
+                if is_shot {
+                    shot_ts = *ts;
+                } else {
+                    photo_ts = *ts;
+                }
+                latest.push(crate::icons::file_url(p));
+            }
+        }
+        let mut recent = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        for (_, _, p, _) in &dl_files {
+            if recent.len() >= 5 {
+                break;
+            }
+            if !p.exists() || !p.is_file() {
+                continue;
+            }
+            let path_str = p.to_string_lossy().into_owned();
+            if !seen.insert(path_str.to_ascii_lowercase()) {
+                continue;
+            }
+            let size = std::fs::metadata(p).map_or(0, |m| m.len());
+            recent.push((path_str, size));
+        }
+        assert!(!latest.is_empty() && recent.len() == 5usize.min(dl_files.len()));
+        dl_files.len()
+    }
+
+    /// H5 measurement for S-MODELS-HOT `shelfItems`: what one change costs
+    /// the UI thread while the Shelf is open. Every clipboard, timeline,
+    /// device, status, capability and photo change (and each transfer that
+    /// saves a file) runs compute_shelf_items_json again: it lists the
+    /// Downloads folder, builds the whole object (with the current clip's
+    /// preview as a data URL), and the setter converts it to a QString and
+    /// compares it; QML then parses it all again. The tape cycles a new
+    /// clip (every NECTARLINK_BENCH_IMAGE_EVERY-th an image), a received
+    /// file, a device going on or offline, a new latest photo, and a
+    /// change the Shelf doesn't show. QML's half is in
+    /// tests/qml/bench/bench_shelf_items.qml.
+    ///
+    /// cargo test -p nectarlink-desktop --release shelf_items_update_cost -- --ignored --nocapture
+    ///
+    /// NECTARLINK_BENCH_UPDATES (default 200), NECTARLINK_BENCH_DEVICES (3),
+    /// NECTARLINK_BENCH_PREVIEW_KB (32), NECTARLINK_BENCH_IMAGE_EVERY (2) and
+    /// NECTARLINK_BENCH_DOWNLOADS (400 files in the scanned folder).
+    #[test]
+    #[ignore = "a measurement: run it with --ignored --nocapture"]
+    fn shelf_items_update_cost() {
+        use crate::bridge::bench::{Lcg, env_or, spread, timed};
+
+        let updates = env_or("NECTARLINK_BENCH_UPDATES", 200).max(5);
+        let device_count = env_or("NECTARLINK_BENCH_DEVICES", 3).max(1);
+        let preview =
+            format!("data:image/png;base64,{}", "A".repeat(env_or("NECTARLINK_BENCH_PREVIEW_KB", 32) << 10));
+        let image_every = env_or("NECTARLINK_BENCH_IMAGE_EVERY", 2).max(1);
+        let downloads = env_or("NECTARLINK_BENCH_DOWNLOADS", 400).max(1);
+
+        // A Downloads folder: photos, screenshots and other files.
+        let dir = tempfile::tempdir().unwrap();
+        for i in 0..downloads {
+            let name = match i % 4 {
+                0 => format!("Screenshot_2026{i:05}.png"),
+                1 => format!("IMG_2026{i:05}.jpg"),
+                2 => format!("report {i}.pdf"),
+                _ => format!("archive {i}.zip"),
+            };
+            std::fs::write(dir.path().join(name), b"x").unwrap();
+        }
+        let dirs = vec![dir.path().to_path_buf()];
+
+        let file = |n: usize| ShelfFile {
+            name: format!("received {n}.jpg"),
+            path: format!("C:\\Users\\someone\\Downloads\\NectarLink\\received {n}.jpg"),
+            size: 1_234_567 + n as u64,
+            device_name: "Pixel 9".into(),
+        };
+        let media = |n: usize, shot: bool| ShelfMedia {
+            id: (1000 + n).to_string(),
+            name: if shot { format!("Screenshot_{n}.png") } else { format!("PXL_{n}.jpg") },
+            date: 1_765_000_000_000 + n as i64,
+            thumb_url: format!("file:///C:/Users/someone/AppData/Local/NectarLink/thumbs/{n}.jpg"),
+            local_path: String::new(),
+        };
+        let mut shelf = Shelf {
+            has_device: true,
+            device_id: "a".repeat(64),
+            device_name: "Pixel 9".into(),
+            device_is_pc: false,
+            online: true,
+            devices: (0..device_count)
+                .map(|i| ShelfDevice {
+                    id: format!("{i:064}"),
+                    name: format!("Device {i}"),
+                    is_pc: i % 2 == 1,
+                    online: true,
+                    can_clip: true,
+                })
+                .collect(),
+            latest_photo: Some(media(0, false)),
+            latest_screenshot: Some(media(0, true)),
+            current_clip: None,
+            recent_files: (0..5).map(file).collect(),
+        };
+
+        let mut rng = Lcg(11);
+        let (mut scan_ns, mut json_ns) = (Vec::with_capacity(updates), Vec::with_capacity(updates));
+        let (mut bytes, mut sent, mut clips, mut files_seen) = (0usize, 0usize, 0usize, 0usize);
+        let mut last = QString::from(&old_shelf_json(&shelf));
+        for update in 0..updates {
+            match update % 5 {
+                0 => {
+                    clips += 1;
+                    let image = clips.is_multiple_of(image_every);
+                    shelf.current_clip = Some(ShelfClip {
+                        id: format!("clip-{clips}"),
+                        kind: if image { "image" } else { "text" },
+                        text: if image {
+                            String::new()
+                        } else {
+                            format!("copied text {clips}, a link or a note")
+                        },
+                        image_data_url: if image { preview.clone() } else { String::new() },
+                        device_name: "Pixel 9".into(),
+                    });
+                }
+                1 => {
+                    shelf.recent_files.insert(0, file(100 + update));
+                    shelf.recent_files.truncate(5);
+                }
+                2 => {
+                    let at = rng.below(shelf.devices.len());
+                    shelf.devices[at].online = !shelf.devices[at].online;
+                }
+                3 => shelf.latest_photo = Some(media(update, false)),
+                _ => {}
+            }
+
+            // Old: compute_shelf_items_json's folder scan...
+            let (seen, ns) = timed(|| old_downloads_scan(&dirs));
+            files_seen = seen;
+            scan_ns.push(ns);
+            // ...then the object, its QString, and the setter's compare.
+            let ((json, changed), ns) = timed(|| {
+                let json = old_shelf_json(&shelf);
+                let q = QString::from(&json);
+                let changed = q != last;
+                last = q;
+                (json, changed)
+            });
+            json_ns.push(ns);
+            if changed {
+                sent += 1;
+                bytes += json.len();
+            }
+        }
+        println!(
+            "[PERF] shelf items: {updates} updates, {device_count} devices, {}-byte image previews every \
+             {image_every} clips, {files_seen} files in Downloads",
+            preview.len()
+        );
+        println!("[PERF] old  Downloads scan: {}", spread(&mut scan_ns));
+        println!(
+            "[PERF] old  JSON property: {}; {sent} of {updates} updates sent, {} bytes per sent update",
+            spread(&mut json_ns),
+            bytes / sent.max(1)
+        );
+    }
 }
