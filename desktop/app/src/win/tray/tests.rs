@@ -50,3 +50,21 @@ fn a_punctuation_key_follows_the_keyboard_layout_when_it_can() {
     assert_eq!(vk_from_scan(0xBF, 0x0137), 0xBF, "Shift+7 types / on a German keyboard");
     assert_eq!(vk_from_scan(0xDB, 0x0638), 0xDB, "AltGr+8");
 }
+
+#[test]
+fn visibility_action_reconciles_hidden_preference_with_registration() {
+    assert_eq!(visibility_action(false, false), VisibilityAction::Add);
+    assert_eq!(visibility_action(true, true), VisibilityAction::Remove);
+    assert_eq!(visibility_action(true, false), VisibilityAction::Keep);
+    assert_eq!(visibility_action(false, true), VisibilityAction::Keep);
+}
+
+#[test]
+fn hidden_flag_toggles_without_a_tray_window_and_clears_anchor() {
+    let _guard = HIDDEN_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    set_hidden(true);
+    assert!(is_hidden());
+    assert_eq!(tray_anchor(), None);
+    set_hidden(false);
+    assert!(!is_hidden());
+}

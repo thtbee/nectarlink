@@ -41,6 +41,10 @@ pub fn execute(id: &str) -> Option<PaletteUiAction> {
         crate::bridge::app::toggle_notifications_pause();
         return None;
     }
+    if id == "action:show_island" {
+        crate::bridge::app::request_show_island();
+        return None;
+    }
     if id == "action:open_link" {
         crate::links::open_copied_link_on_phone();
         return None;

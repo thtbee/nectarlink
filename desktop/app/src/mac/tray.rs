@@ -98,6 +98,12 @@ fn write_tray_icon_png() -> Option<PathBuf> {
 /// Whether the menu bar icon is the one-color glyph, which macOS draws white
 /// or black to match the menu bar, rather than the coloured tile.
 static ONE_COLOUR: AtomicBool = AtomicBool::new(false);
+/// Whether the menu bar icon is hidden by preference (#1514).
+static HIDDEN: AtomicBool = AtomicBool::new(false);
+
+/// Serializes unit tests that mutate the process-wide [`HIDDEN`] flag.
+#[cfg(test)]
+pub(crate) static HIDDEN_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// The icon files in the temporary folder: the coloured tile, and the glyph.
 static COLOUR_FILE: Mutex<Option<PathBuf>> = Mutex::new(None);
@@ -144,7 +150,27 @@ fn apply_icon() {
 /// Switches the menu bar icon between the one-color glyph and the colour one.
 pub fn set_one_colour(on: bool) {
     ONE_COLOUR.store(on, Ordering::Release);
-    apply_icon();
+    if !cfg!(test) {
+        apply_icon();
+    }
+}
+
+/// Whether the menu bar icon is hidden by preference (#1514).
+pub fn is_hidden() -> bool {
+    HIDDEN.load(Ordering::Acquire)
+}
+
+/// Shows or hides the macOS menu bar icon without tearing down the Dock
+/// reopen listener or menu state.
+pub fn set_hidden(hidden: bool) {
+    HIDDEN.store(hidden, Ordering::Release);
+    if cfg!(test) {
+        return;
+    }
+    if !hidden {
+        apply_icon();
+    }
+    ffi::linux_tray_set_hidden(hidden);
 }
 
 fn parse_tray_action(action: &str) -> Option<TrayEvent> {
@@ -189,6 +215,7 @@ impl Tray {
             &labels.pause_notifications,
             &labels.show_island,
             &labels.quit,
+            is_hidden(),
         );
         apply_icon();
         let stop = Arc::new(AtomicBool::new(false));
@@ -414,5 +441,16 @@ mod tests {
         assert_eq!(anchor.monitor, (0, 0, 1512, 982));
         assert_eq!(anchor.work, (0, 37, 1512, 945));
         assert_eq!(anchor.dpr, 1.0);
+    }
+
+    #[test]
+    fn hide_menu_bar_icon_toggles_hidden_state() {
+        let _guard = HIDDEN_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        set_hidden(true);
+        assert!(is_hidden());
+        assert!(!item_in_sight());
+        assert_eq!(tray_anchor(), None);
+        set_hidden(false);
+        assert!(!is_hidden());
     }
 }

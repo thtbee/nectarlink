@@ -768,6 +768,7 @@ pub fn set_window_geometry(
 impl Settings {
     pub fn apply_runtime(&self) {
         crate::local_contacts::configure(self.local_contacts_system);
+        set_hide_tray_icon(self.hide_tray_icon);
         #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
         crate::platform::tray::set_one_colour(self.tray_one_colour);
         set_tray_left_click(&self.tray_left_click);

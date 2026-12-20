@@ -114,6 +114,7 @@ QtObject {
     property string mirrorToolbarLayout: "top"
     property bool closeToTray: true
     property bool closeChoiceMade: false
+    property bool hideTrayIcon: false
 
     // ---- Home layouts (#476) ----
     // A small stand-in for home_layout.rs: enough rules for the page's menu,

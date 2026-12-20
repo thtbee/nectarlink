@@ -26,6 +26,7 @@ pub const NEW: &[(&str, &str)] = &[
     ("clipboard-excluded-apps", "clipboard"),
     ("media-time", "sound"),
     ("tray-media", "general"),
+    ("hide-tray-icon", "general"),
     ("media-tray", "general"),
     ("tray-clicks", "general"),
     ("media-tray-clicks", "general"),
