@@ -369,6 +369,11 @@ change things that need a step from you, and its notes say so.
   access, or be removed along with another folder. Such names are now saved without the `|`, and
   folders saved by older versions load as before and keep their access. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1570](https://github.com/thtbee/nectarlink/pull/1570)).
+- **The queue count leaves out a file that's already sending.** While a queued file was being
+  sent, the sync badge, Nectar Island and the tray still counted it as waiting, and **Cancel all**
+  in the queue panel showed over an empty list. They now count only what is still to go, and
+  **Cancel all** leaves the file that's sending alone; it has its own cancel button in Transfers.
+  Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1565](https://github.com/thtbee/nectarlink/pull/1565)).
 
 ## 0.1.7 (2026-12-14)
 
