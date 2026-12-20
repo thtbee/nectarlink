@@ -913,6 +913,7 @@ impl cxx_qt::Initialize for qobject::AppController {
             Ok(tray) => {
                 tray.set_notifications_paused(crate::notifications::paused());
                 self.as_mut().rust_mut().tray = Some(tray);
+                crate::note_tray_ready();
             }
             Err(e) => tracing::warn!(error = %e, "no tray icon"),
         }

@@ -14,10 +14,11 @@
 
     Per launch it records:
       - window_ms: process start to the main window existing (an outside
-        measure that needs nothing from the app).
+        measure that needs nothing from the app). Empty with -Minimized.
       - every "[PERF] <name> <number>" line the app logs, for example
-        cold_start_first_frame_ms. If the app has no such line (it didn't at
-        the W0 base), the column is empty.
+        cold_start_first_frame_ms (the main window's first frame) or, with
+        -Minimized, cold_start_tray_ms (the tray icon up). If the app has no
+        such line (it didn't at the W0 base), the column is empty.
       - home_ws_mb / home_private_mb after -SettleSeconds on Home, and the
         app's CPU over -IdleSeconds there (percent of one core).
       - <page>_ws_mb after opening each page, and all_pages_ws_mb /
@@ -54,14 +55,18 @@
     release, manual or none.
 
 .PARAMETER Minimized
-    Start with --minimized (tray start, H9's "< 400 ms tray" budget). Pages are
-    skipped.
+    Start with --minimized (tray start, H9's "< 400 ms tray" budget). No window
+    opens, so each launch waits for the app's "[PERF] cold_start_tray_ms" line
+    instead and records it as cold_start_tray_ms. Pages are skipped.
 
 .EXAMPLE
     .\scripts\perf\desktop-startup-memory.ps1 -Exe target\debug\nectarlink-desktop.exe -OutDir $env:TEMP\nl-h9
 
 .EXAMPLE
     .\scripts\perf\desktop-startup-memory.ps1 -OutDir C:\perf\h9-release -Navigation manual -Runs 3
+
+.EXAMPLE
+    .\scripts\perf\desktop-startup-memory.ps1 -OutDir $env:TEMP\nl-h9-tray -Minimized
 #>
 [CmdletBinding(PositionalBinding = $false)]
 param(
@@ -157,13 +162,25 @@ function Measure-Launch([string]$data, [int]$index) {
             $windowMs = [math]::Round(([DateTime]::Now - $p.StartTime).TotalMilliseconds)
         }
         $perf = Read-PerfLines $log
-        $haveStart = ($perf.Keys | Where-Object { $_ -like 'cold_start*' }).Count -gt 0
+        # A tray start draws no window, so it has only the tray's line.
+        $haveStart = if ($Minimized) {
+            $perf.Contains('cold_start_tray_ms')
+        } else {
+            ($perf.Keys | Where-Object { $_ -like 'cold_start*' }).Count -gt 0
+        }
         if (($Minimized -or $null -ne $windowMs) -and $haveStart) { break }
         # Without the log line, the window is enough once a few seconds have passed.
         if ($null -ne $windowMs -and ([DateTime]::Now - $p.StartTime).TotalSeconds -gt 10) { break }
         Start-Sleep -Milliseconds 20
     }
     $row.window_ms = $windowMs
+    if ($Minimized) {
+        if (-not $perf.Contains('cold_start_tray_ms')) {
+            Write-Warning "no [PERF] cold_start_tray_ms line in $StartupTimeoutSeconds s (a build without it?); see $log"
+        }
+        # Always a column, so results.csv has it even when the first launch missed it.
+        $row.cold_start_tray_ms = $perf['cold_start_tray_ms']
+    }
     foreach ($k in $perf.Keys) { $row[$k] = $perf[$k] }
 
     Start-Sleep -Seconds $SettleSeconds

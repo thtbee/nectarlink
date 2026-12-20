@@ -244,6 +244,26 @@ pub extern "C" fn nectarlink_note_first_frame() {
     }
 }
 
+/// Whether this run started without the main window (`--minimized`, or a
+/// start that only sends, shares or runs a task), so the tray icon is the
+/// first thing it shows.
+static STARTED_MINIMIZED: AtomicBool = AtomicBool::new(false);
+
+/// Called when the tray icon is up (`bridge/app.rs`). On a start without the
+/// main window no first frame is drawn, so this is its cold start; noted once
+/// a run, and only on such a start. Logged at info in debug and release
+/// builds, with nothing but the number.
+pub(crate) fn note_tray_ready() {
+    static NOTED: AtomicBool = AtomicBool::new(false);
+    if STARTED_MINIMIZED.load(Ordering::Relaxed)
+        && !NOTED.swap(true, Ordering::Relaxed)
+        && let Some(started) = MAIN_STARTED.get()
+    {
+        // Printed as `[PERF] cold_start_tray_ms=<ms>`.
+        tracing::info!(cold_start_tray_ms = started.elapsed().as_millis(), "[PERF]");
+    }
+}
+
 fn main() -> ExitCode {
     MAIN_STARTED.get_or_init(std::time::Instant::now);
     #[cfg(windows)]
@@ -264,6 +284,7 @@ fn main() -> ExitCode {
         return code;
     }
     let options = parse_options();
+    STARTED_MINIMIZED.store(options.minimized, Ordering::Relaxed);
     #[cfg(debug_assertions)]
     if let Err(e) = dev_qml::init(options.qml_from.as_deref()) {
         eprintln!("nectarlink: {e}");

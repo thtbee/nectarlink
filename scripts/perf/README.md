@@ -172,6 +172,12 @@ existing, which needs nothing from the app. `cold_start_first_frame_ms` comes fr
 first frame. That line arrives with `W0-TOOLS`; before then, its column is empty. Any other
 `[PERF] name=<number>` line the app writes becomes a column too.
 
+A tray start (`-Minimized`) opens no window, so it has neither of those. Each launch waits instead
+for `[PERF] cold_start_tray_ms=<ms>`, which the app writes once when a start without the main
+window has its tray icon up, counted from the start of `main` like the first frame. It is the
+number for H9's tray budget, recorded as `cold_start_tray_ms`; a build without the line warns and
+leaves the column empty after `-StartupTimeoutSeconds`.
+
 Memory is sampled on Home after `-SettleSeconds`, after each page, and after the last page
 (`all_pages_ws_mb`, `all_pages_private_mb`: the H9b numbers). Idle CPU is the app's CPU time over
 `-IdleSeconds` on Home, as a percent of one core.
