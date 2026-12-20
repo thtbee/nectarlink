@@ -11,7 +11,7 @@
 //!   discovers and sends files to LocalSend peers on the network.
 
 use std::{
-    collections::{HashMap, VecDeque},
+    collections::{HashMap, HashSet, VecDeque},
     fs,
     io::ErrorKind,
     net::{IpAddr, Ipv4Addr, SocketAddr, SocketAddrV4},
@@ -95,6 +95,10 @@ const MAX_PENDING_APPROVALS: usize = 16;
 /// recently make room.
 const MAX_PEERS: usize = 256;
 const MAX_PEERS_PER_SOURCE: usize = 8;
+/// A listed peer not heard from for this long is asked for its info: it stays
+/// if it answers and drops off the list if it doesn't. Time alone never drops
+/// one, so a peer that is quiet but still reachable stays listed.
+const PEER_STALE: Duration = Duration::from_secs(60);
 /// Longest alias, model and device type kept for a peer, in characters.
 const MAX_PEER_TEXT: usize = 128;
 /// How often LocalSend broadcasts a UDP multicast announcement while active
