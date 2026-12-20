@@ -104,11 +104,11 @@ pub struct PromptsRust {
 }
 
 impl cxx_qt::Initialize for qobject::Prompts {
-    fn initialize(mut self: Pin<&mut Self>) {
-        // What's asked now: App.qml makes Prompts at startup, but a prompt
-        // may already be waiting when it does.
-        self.as_mut().refresh();
+    fn initialize(self: Pin<&mut Self>) {
         // What AppController's refresh listened to when it set these.
+        // Subscribing queues the first refresh: a ring or an ask already
+        // waiting at startup shows once App.qml's Connections on Prompts,
+        // which attach after this returns, are there to raise the window.
         super::subscribe(
             self.qt_thread(),
             Changes::STATUS
