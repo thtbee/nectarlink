@@ -1209,7 +1209,7 @@ struct Writer {
 /// key's new value, or `None` for a key the file now leaves out. Saving
 /// changes rather than whole settings keeps what others saved meanwhile.
 #[derive(Debug, Clone, Default, PartialEq)]
-struct Patch(std::collections::BTreeMap<String, Option<serde_json::Value>>);
+struct Patch(pub(in crate::settings) std::collections::BTreeMap<String, Option<serde_json::Value>>);
 
 impl Patch {
     /// The keys whose value differs between `base` and `new`.
