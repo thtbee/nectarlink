@@ -2,7 +2,8 @@
 
 use super::*;
 
-pub(super) fn thread_json(t: &SmsThread, photo: Option<&PathBuf>) -> Value {
+#[cfg(test)]
+pub(crate) fn thread_json(t: &SmsThread, photo: Option<&PathBuf>) -> Value {
     // The phone's picture of a person, else this computer's contact's.
     let local;
     let photo = match (photo, t.addresses.as_slice()) {
@@ -34,7 +35,8 @@ pub(super) fn thread_json(t: &SmsThread, photo: Option<&PathBuf>) -> Value {
     })
 }
 
-pub(super) fn chat_thread_json(
+#[cfg(test)]
+pub(crate) fn chat_thread_json(
     t: &ChatThreadRecord,
     photo: Option<&PathBuf>,
     app_icon: Option<&PathBuf>,
@@ -83,7 +85,8 @@ pub fn one_time_code(body: &str) -> Option<String> {
     nectarlink_core::otp::one_time_code(body)
 }
 
-pub(super) fn message_json(
+#[cfg(test)]
+pub(crate) fn message_json(
     m: &SmsMessage,
     pictures: &HashMap<String, PathBuf>,
     sender: Option<String>,
@@ -122,7 +125,8 @@ pub(super) fn message_json(
     })
 }
 
-pub(super) fn chat_message_json(m: &ChatMessageRecord, failed: bool) -> Value {
+#[cfg(test)]
+pub(crate) fn chat_message_json(m: &ChatMessageRecord, failed: bool) -> Value {
     let sender = if m.self_sent {
         None
     } else {

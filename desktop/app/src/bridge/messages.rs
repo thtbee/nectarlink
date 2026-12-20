@@ -282,18 +282,23 @@ impl qobject::Messages {
             return;
         }
         let last = self.rust().last.clone();
-        // Compared as values: printing both lists to compare them cost more than the update.
+        // Compared as typed rows / values: printing both lists to compare them cost more than the update.
         let differs =
             |f: fn(&messages::View) -> &serde_json::Value| last.as_ref().is_none_or(|l| f(l) != f(&view));
         self.as_mut().set_device(QString::from(&view.device.map(|d| d.to_string()).unwrap_or_default()));
         self.as_mut().set_status(QString::from(view.status.as_str()));
-        if differs(|v| &v.threads) {
-            self.as_mut().set_threads(QString::from(&view.threads.to_string()));
+        if last.as_ref().is_none_or(|l| l.threads != view.threads) {
+            let json =
+                serde_json::Value::Array(view.threads.iter().map(messages::ThreadRow::to_json).collect());
+            self.as_mut().set_threads(QString::from(&json.to_string()));
         }
         // The messages before the conversation they belong to: the page resets its list
         // when the conversation changes, and must find the new conversation's messages.
-        if differs(|v| &v.messages) {
-            self.as_mut().set_messages(QString::from(&view.messages.to_string()));
+        if last.as_ref().is_none_or(|l| l.messages != view.messages) {
+            let json = serde_json::Value::Array(
+                view.messages.iter().rev().map(messages::MessageRow::to_json).collect(),
+            );
+            self.as_mut().set_messages(QString::from(&json.to_string()));
         }
         self.as_mut().set_thread(QString::from(view.thread.as_deref().unwrap_or_default()));
         self.as_mut().set_more(view.more);
@@ -305,8 +310,11 @@ impl qobject::Messages {
         self.as_mut().set_app_filter(QString::from(&view.app_filter));
         self.as_mut().set_phone_can_delete(view.phone_can_delete);
         self.as_mut().set_unread_syncs(view.unread_syncs);
-        if differs(|v| &v.archived_threads) {
-            self.as_mut().set_archived_threads(QString::from(&view.archived_threads.to_string()));
+        if last.as_ref().is_none_or(|l| l.archived_threads != view.archived_threads) {
+            let json = serde_json::Value::Array(
+                view.archived_threads.iter().map(messages::ThreadRow::to_json).collect(),
+            );
+            self.as_mut().set_archived_threads(QString::from(&json.to_string()));
         }
         if differs(|v| &v.available_apps) {
             self.as_mut().set_available_apps(QString::from(&view.available_apps.to_string()));
