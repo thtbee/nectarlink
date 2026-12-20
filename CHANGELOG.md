@@ -176,6 +176,31 @@ change things that need a step from you, and its notes say so.
   border around it. NectarLink now asks Hyprland to float it, pin it to every workspace, drop that
   decoration and keep it at the edge and position set in Settings (top center by default), at
   every **Island size**. Thanks to [@silentone12725](https://github.com/silentone12725).
+- **A link you send to a paired device opens once.** If the connection dropped just after a link
+  reached the other device, NectarLink sent it again when they reconnected and it opened twice.
+  Now a link that already went out isn't sent again; one that never left still waits and opens
+  once the device is back.
+- **The Linux installer adds the libraries Qt needs to open a window.** With the portable
+  download on Arch, EndeavourOS and other distributions, NectarLink could stop at start with "no Qt
+  platform plugin could be initialized" because `xcb-util-cursor` and a few other X11 libraries
+  were missing. `install.sh` now installs them
+  ([#1595](https://github.com/thtbee/nectarlink/issues/1595)).
+- **App windows now match your PC's display scaling and window pixels.** With Flex mode on, phone
+  apps opened in their own PC windows render at the window's real pixels and a density matched to
+  your monitor's scaling, so text and controls look the same size as normal PC apps at 100% zoom
+  and stay proportional when capped by quality limits or moved between monitors. Ctrl+wheel zoom
+  still scales on top of that, and Flex mode off works as before
+  ([#1590](https://github.com/thtbee/nectarlink/issues/1590)).
+- **The phone's Desk clock reads correctly in Arabic, Hebrew, Persian and Urdu.** The digits were laid out
+  right to left, so the time showed reversed. The media buttons, the hold-to-lock fill and the Customize sheet
+  now follow the reading direction too ([#1600](https://github.com/thtbee/nectarlink/issues/1600)).
+- **Mirroring your phone's screen no longer raises the phone's own volume to 100%.** Elevated
+  audio capture used to send repeated volume-up key presses as soon as mirroring connected so the
+  remote submix would not sound quiet, which could turn the phone's speaker or ringtone volume from
+  0 up to 100%. It now asks Android's audio recorder for fixed full-scale submix capture instead,
+  leaving the phone's own volume where you set it
+  ([#1550](https://github.com/thtbee/nectarlink/issues/1550)).
+
 - **Typing with an input method and pasting into app windows work while the phone is locked.**
   Words from the PC's input method (such as Chinese) and pasted text could silently fail in an
   app window while the phone was locked because Android blocks clipboard reads behind the lock
@@ -369,6 +394,11 @@ change things that need a step from you, and its notes say so.
   NVIDIA card only if those can't do the job. PCs whose NVIDIA card is awake work as before
   ([#1493](https://github.com/thtbee/nectarlink/issues/1493)). Thanks to
   [@Konakonai](https://github.com/Konakonai) ([#1494](https://github.com/thtbee/nectarlink/pull/1494)).
+- **The queue count leaves out a file that's already sending.** While a queued file was being
+  sent, the sync badge, Nectar Island and the tray still counted it as waiting, and **Cancel all**
+  in the queue panel showed over an empty list. They now count only what is still to go, and
+  **Cancel all** leaves the file that's sending alone; it has its own cancel button in Transfers.
+  Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1565](https://github.com/thtbee/nectarlink/pull/1565)).
 
 ## 0.1.7 (2026-12-14)
 

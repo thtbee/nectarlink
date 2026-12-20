@@ -118,11 +118,14 @@ depends on a race may need a few tries. Once the drops end, the two get 180 s to
 - every file arrives exactly once, whole, with its BLAKE3 hash;
 - no notification reply runs twice, and every reply that reported success ran (the same promise
   `Node::request` keeps for one request, now under load);
-- every link and every clip that reported success arrived. Links and clips are at-least-once by
-  design: one whose answer was lost with its session goes into the send queue and can arrive
-  again. Those repeats are counted and printed (`link_repeats`, `clip_repeats`), not failed.
-  The send queue keeps only the newest clip, so one queued during a drop is replaced by the
-  next and never arrives: counted as `clip_replaced`, as long as a later clip arrived;
+- no link opens twice (links are at-most-once: one that already went out before its answer was
+  lost is not queued or retried; a link queued while offline whose later send hits a drop is
+  counted as `link_lost` rather than failed);
+- every clip that reported success arrived (clips are at-least-once by design: one whose answer
+  was lost with its session goes into the send queue and can arrive again, counted and printed as
+  `clip_repeats`, not failed). The send queue keeps only the newest clip, so one queued during a
+  drop is replaced by the next and never arrives: counted as `clip_replaced`, as long as a later
+  clip arrived;
 - nothing is left in either send queue or in a staging folder;
 - the runtime's live tasks come back to within 8 of a baseline taken after a warm-up drop, so no
   session outlived its connection;
@@ -149,9 +152,9 @@ A failure in either test prints the seed and a redacted dump: link states, sessi
 queue entries by kind and state, counts by outcome, file sizes and arrivals. It never includes
 device IDs, addresses or keys. File names, link addresses and clip texts are the test's own.
 
-`chaos::a_link_whose_answer_is_lost_opens_once` (same command with that name) documents the
-at-least-once behaviour of links with a hold, so it happens every time instead of by luck. It
-asserts at-most-once, so it is expected to fail until the owner chooses at-most-once for links.
+`chaos::a_link_whose_answer_is_lost_opens_once` (same command without `--ignored`) verifies with
+a hold that a link whose answer is lost with its session fails instead of entering the send queue
+and never opens a second time.
 
 ## Desktop startup and memory (H9, H9b)
 

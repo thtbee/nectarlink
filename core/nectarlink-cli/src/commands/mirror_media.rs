@@ -217,7 +217,7 @@ pub(crate) async fn mirror(cli: &Cli, node: &Node, args: MirrorArgs<'_>) -> Resu
         tokio::time::sleep(std::time::Duration::from_secs(2)).await;
         let (w, h) = dim.split_once('x').context("--resize takes WxH")?;
         let (w, h): (u32, u32) = (w.trim().parse()?, h.trim().parse()?);
-        node.mirror_resize(id, session, w, h, 100).await.context("resize not sent")?;
+        node.mirror_resize(id, session, w, h, 100, None).await.context("resize not sent")?;
         println!("Resized to {w}x{h}.");
     }
     for at in tap {

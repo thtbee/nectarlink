@@ -243,3 +243,17 @@ internal object DeskLock {
         canUnlock = device.has(UNLOCK_FROM_PHONE) && device.unlockEnabled,
     )
 }
+
+/**
+ * Direction-aware geometry helpers for the Desk clock screen (#1600):
+ * - Landscape Customize sheet slides from the `CenterEnd` edge it aligns to.
+ * - Hold-to-lock fill grows from the reading start edge.
+ */
+internal object DeskDirection {
+    /** Horizontal slide-in/out offset for the landscape Customize sheet aligned to `CenterEnd`. */
+    fun customizeSlideOffset(widthPx: Int, rtl: Boolean): Int = if (rtl) -widthPx else widthPx
+
+    /** Left edge (x) of the hold-to-lock fill rect of width [fillWidthPx] inside [totalWidthPx]. */
+    fun holdFillStartX(totalWidthPx: Float, fillWidthPx: Float, rtl: Boolean): Float =
+        if (rtl) totalWidthPx - fillWidthPx else 0f
+}
