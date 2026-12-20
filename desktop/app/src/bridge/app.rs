@@ -1368,7 +1368,7 @@ impl qobject::AppController {
         position: &QString,
     ) {
         #[cfg(target_os = "linux")]
-        if *self.on_hyprland() {
+        if *self.on_hyprland() && !*self.layer_shell_supported() {
             platform::hyprland::place_island(
                 title.to_string(),
                 width,

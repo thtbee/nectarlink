@@ -10,15 +10,14 @@
 //! rounding, dimming, animation and opacity are switched off for it: they
 //! would show as a frame around a pill that draws its own.
 //!
-//! Hyprland 0.55 and later take Lua for this (`hyprctl eval`); earlier ones
-//! take the classic dispatchers. Which one is asked once.
+//! Hyprland 0.55 and later take Lua for this (`hyprctl eval`). 0.53 and 0.54
+//! take the classic dispatchers, with `setprop` as a dispatcher and the new
+//! property names; earlier ones take `setprop` as a request of its own. Which
+//! one is asked once Hyprland answers.
 
 use std::{
-    process::Command,
-    sync::{
-        Mutex, OnceLock,
-        atomic::{AtomicU64, Ordering},
-    },
+    sync::{Condvar, Mutex, OnceLock},
+    time::Duration,
 };
 
 use serde_json::Value;
@@ -122,27 +121,42 @@ pub(crate) fn target(monitor: Monitor, width: i32, height: i32, edge: &str, posi
         _ => area_x + (area_width - width) / 2,
     };
     let y = if edge == "bottom" { monitor.y + monitor.height - bottom - height } else { monitor.y + top };
-    (x.max(monitor.x), y.max(monitor.y))
+    (x.max(area_x), y.max(monitor.y + top))
 }
 
-/// What is switched off or set for the window: Lua's property name, the
-/// classic `setprop` name and the value for each.
-const PLAIN: &[(&str, &str, &str)] = &[
-    ("no_blur", "noblur", "1"),
-    ("no_shadow", "noshadow", "1"),
-    ("border_size", "bordersize", "0"),
-    ("rounding", "rounding", "0"),
-    ("no_anim", "noanim", "1"),
-    ("no_dim", "nodim", "1"),
-    ("opacity", "alpha", "1"),
+/// What is switched off or set for the window, by its property name since
+/// Hyprland 0.53 (Lua and the `setprop` dispatcher), and the value.
+const PLAIN: &[(&str, &str)] = &[
+    ("no_blur", "1"),
+    ("no_shadow", "1"),
+    ("border_size", "0"),
+    ("rounding", "0"),
+    ("no_anim", "1"),
+    ("no_dim", "1"),
+    ("opacity", "1"),
+];
+
+/// The same for Hyprland 0.52 and earlier, by the old `setprop` names. The
+/// Island never takes focus, so the opacity of an inactive window is set too.
+const PLAIN_CLASSIC: &[(&str, &str)] = &[
+    ("noblur", "1"),
+    ("noshadow", "1"),
+    ("bordersize", "0"),
+    ("rounding", "0"),
+    ("noanim", "1"),
+    ("nodim", "1"),
+    ("alpha", "1"),
+    ("alphainactive", "1"),
 ];
 
 /// Which way Hyprland takes commands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Api {
-    /// `hyprctl eval`, Hyprland's Lua.
+    /// `hyprctl eval`, Hyprland's Lua (0.55 and later).
     Lua,
-    /// `hyprctl --batch` of the classic dispatchers.
+    /// `hyprctl --batch` of the dispatchers, `setprop` among them (0.53 and 0.54).
+    Dispatch,
+    /// `hyprctl --batch` of the dispatchers and the `setprop` request (0.52 and earlier).
     Classic,
 }
 
@@ -153,7 +167,7 @@ pub(crate) fn commands(api: Api, client: &Client, x: i32, y: i32, width: i32, he
         Api::Lua => {
             let plain: String = PLAIN
                 .iter()
-                .map(|(prop, _, value)| {
+                .map(|(prop, value)| {
                     format!(
                         "hl.dispatch(hl.dsp.window.set_prop({{ window = w, prop = '{prop}', value = '{value}' }})); "
                     )
@@ -171,7 +185,7 @@ pub(crate) fn commands(api: Api, client: &Client, x: i32, y: i32, width: i32, he
                 ),
             ]
         }
-        Api::Classic => {
+        Api::Dispatch | Api::Classic => {
             let mut steps = Vec::new();
             if !client.floating {
                 steps.push(format!("dispatch setfloating address:{a}"));
@@ -180,7 +194,15 @@ pub(crate) fn commands(api: Api, client: &Client, x: i32, y: i32, width: i32, he
             if !client.pinned {
                 steps.push(format!("dispatch pin address:{a}"));
             }
-            steps.extend(PLAIN.iter().map(|(_, prop, value)| format!("setprop address:{a} {prop} {value}")));
+            if api == Api::Dispatch {
+                steps.extend(
+                    PLAIN.iter().map(|(prop, value)| format!("dispatch setprop address:{a} {prop} {value}")),
+                );
+            } else {
+                steps.extend(
+                    PLAIN_CLASSIC.iter().map(|(prop, value)| format!("setprop address:{a} {prop} {value}")),
+                );
+            }
             steps.push(format!("dispatch resizewindowpixel exact {width} {height},address:{a}"));
             steps.push(format!("dispatch movewindowpixel exact {x} {y},address:{a}"));
             vec!["--batch".to_owned(), steps.join(" ; ")]
@@ -188,25 +210,69 @@ pub(crate) fn commands(api: Api, client: &Client, x: i32, y: i32, width: i32, he
     }
 }
 
+/// How long one `hyprctl` call may take. It answers in milliseconds; a stale
+/// instance signature or a stuck socket would otherwise hold the placement up.
+const HYPRCTL_TIMEOUT: Duration = Duration::from_secs(2);
+
 fn hyprctl(args: &[&str]) -> Option<String> {
-    let out = Command::new("hyprctl").args(args).output().ok()?;
+    let out = super::run_cmd_timeout("hyprctl", args, HYPRCTL_TIMEOUT)?;
     out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
-/// Whether this Hyprland takes Lua: only one that does has `eval`.
-fn api() -> Api {
-    static API: OnceLock<Api> = OnceLock::new();
-    *API.get_or_init(|| match hyprctl(&["eval", "return 1"]) {
-        Some(out) if out.trim() == "ok" => Api::Lua,
+/// The `(major, minor)` of Hyprland's version, from `hyprctl -j version`
+/// (its `tag`, such as `v0.54.2`, or `version` where there's one).
+pub(crate) fn parse_version(version_json: &str) -> Option<(u32, u32)> {
+    let v: Value = serde_json::from_str(version_json).ok()?;
+    let text = v["version"].as_str().or_else(|| v["tag"].as_str())?;
+    let mut parts = text.trim().trim_start_matches('v').split(['.', '-']);
+    let major = parts.next()?.parse().ok()?;
+    let minor = parts.next()?.parse().ok()?;
+    Some((major, minor))
+}
+
+/// Which API answers to a Hyprland that refused `eval`, by its version.
+pub(crate) fn api_without_lua(version: Option<(u32, u32)>) -> Api {
+    match version {
+        Some(v) if v >= (0, 53) => Api::Dispatch,
         _ => Api::Classic,
-    })
+    }
+}
+
+/// Which way this Hyprland takes commands: only one that takes Lua has `eval`.
+/// Kept once Hyprland answered; `None` while `hyprctl` doesn't, so a slow
+/// moment (such as a config reload) is asked again next time.
+fn api() -> Option<Api> {
+    static API: OnceLock<Api> = OnceLock::new();
+    if let Some(api) = API.get() {
+        return Some(*api);
+    }
+    let out = super::run_cmd_timeout("hyprctl", &["eval", "return 1"], HYPRCTL_TIMEOUT)?;
+    let answer = String::from_utf8_lossy(&out.stdout);
+    let api = if out.status.success() && answer.trim() == "ok" {
+        Api::Lua
+    } else if out.status.success() || answer.contains("unknown request") {
+        api_without_lua(hyprctl(&["-j", "version"]).as_deref().and_then(parse_version))
+    } else {
+        // `hyprctl` couldn't reach Hyprland: ask again next time.
+        return None;
+    };
+    tracing::debug!(?api, "Hyprland's command API");
+    Some(*API.get_or_init(|| api))
 }
 
 /// Whether Hyprland took every command: it answers `ok` to each one, and `error: ...` or
-/// the like to one it didn't, with `hyprctl` exiting 0 either way.
+/// the like to one it didn't, with `hyprctl` exiting 0 either way. A batch's answers
+/// come a line each, or run together (`okok`) on some versions.
 pub(crate) fn accepted(output: &str) -> bool {
     let mut lines = output.lines().map(str::trim).filter(|l| !l.is_empty()).peekable();
-    lines.peek().is_some() && lines.all(|l| l == "ok")
+    lines.peek().is_some()
+        && lines.all(|l| {
+            let mut rest = l;
+            while let Some(more) = rest.strip_prefix("ok") {
+                rest = more.trim_start();
+            }
+            rest.is_empty()
+        })
 }
 
 /// Why the Island couldn't be placed.
@@ -230,7 +296,8 @@ fn place_now(title: &str, width: i32, height: i32, edge: &str, position: &str) -
     let monitors = hyprctl(&["-j", "monitors"]).ok_or(Error::NoHyprctl)?;
     let monitor = find_monitor(&monitors, client.monitor).ok_or(Error::NoWindow)?;
     let (x, y) = target(monitor, width, height, edge, position);
-    let args = commands(api(), &client, x, y, width, height);
+    let api = api().ok_or(Error::NoHyprctl)?;
+    let args = commands(api, &client, x, y, width, height);
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let output = hyprctl(&args).ok_or(Error::NoHyprctl)?;
     if accepted(&output) {
@@ -241,38 +308,102 @@ fn place_now(title: &str, width: i32, height: i32, edge: &str, position: &str) -
     }
 }
 
-/// Places the Island's window, on a thread of its own. The Island resizes in
-/// bursts, so a request that a newer one has overtaken is dropped.
+/// One placement the Island asked for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Request {
+    pub title: String,
+    pub width: i32,
+    pub height: i32,
+    pub edge: String,
+    pub position: String,
+}
+
+/// The newest placement not yet started, and whether the worker is running.
+/// Both change under one lock, so a request is never left waiting with no worker.
+#[derive(Default)]
+pub(crate) struct Queue {
+    next: Option<Request>,
+    running: bool,
+}
+
+impl Queue {
+    /// Keeps `request` as the next one, in place of any older one not yet
+    /// started. True when a worker has to be started for it.
+    pub(crate) fn push(&mut self, request: Request) -> bool {
+        self.next = Some(request);
+        !std::mem::replace(&mut self.running, true)
+    }
+
+    /// The next placement for the worker, or `None` once there's none left,
+    /// when the worker stops.
+    pub(crate) fn pop(&mut self) -> Option<Request> {
+        let next = self.next.take();
+        self.running = next.is_some();
+        next
+    }
+
+    /// Whether a newer placement is waiting.
+    pub(crate) fn newer(&self) -> bool {
+        self.next.is_some()
+    }
+}
+
+static QUEUE: Mutex<Queue> = Mutex::new(Queue { next: None, running: false });
+/// Wakes the worker early from a wait for the window when a newer placement comes.
+static NEWER: Condvar = Condvar::new();
+
+fn queue() -> std::sync::MutexGuard<'static, Queue> {
+    QUEUE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Places the Island's window off the GUI thread. One worker does it, so a
+/// `hyprctl` that is slow to answer doesn't stack up threads. The Island
+/// resizes in bursts, so only the newest request waiting is kept.
 pub(crate) fn place_island(title: String, width: i32, height: i32, edge: String, position: String) {
-    static LATEST: AtomicU64 = AtomicU64::new(0);
-    static BUSY: Mutex<()> = Mutex::new(());
-    let mine = LATEST.fetch_add(1, Ordering::SeqCst) + 1;
     tracing::debug!(%title, width, height, %edge, %position, "placing Nectar Island on Hyprland");
-    std::thread::spawn(move || {
-        let _turn = BUSY.lock().unwrap_or_else(|e| e.into_inner());
-        if LATEST.load(Ordering::SeqCst) != mine {
-            return;
-        }
-        // The window is mapped a moment after Qt shows it: look a few times.
-        for attempt in 0..10 {
-            match place_now(&title, width, height, &edge, &position) {
-                Err(Error::NoWindow) if attempt < 9 => {
-                    std::thread::sleep(std::time::Duration::from_millis(40));
-                    if LATEST.load(Ordering::SeqCst) != mine {
-                        return;
-                    }
-                }
-                Err(e) => {
-                    tracing::debug!(error = ?e, "couldn't place Nectar Island on Hyprland");
+    let start = queue().push(Request { title, width, height, edge, position });
+    NEWER.notify_all();
+    if start {
+        std::thread::spawn(|| {
+            while let Some(request) = next_request() {
+                place_with_retries(&request);
+            }
+        });
+    }
+}
+
+/// The worker's next placement. A function of its own, so the lock is let go
+/// before placing.
+fn next_request() -> Option<Request> {
+    queue().pop()
+}
+
+/// Places the window, looking for it a few times: it is mapped a moment after
+/// Qt shows it. Gives up early for a newer request.
+fn place_with_retries(r: &Request) {
+    for attempt in 0..10 {
+        match place_now(&r.title, r.width, r.height, &r.edge, &r.position) {
+            Err(Error::NoWindow) if attempt < 9 => {
+                let waiting = queue();
+                if waiting.newer() {
                     return;
                 }
-                Ok(()) => {
-                    tracing::debug!("placed Nectar Island on Hyprland");
+                let (waiting, _) =
+                    NEWER.wait_timeout(waiting, Duration::from_millis(40)).unwrap_or_else(|e| e.into_inner());
+                if waiting.newer() {
                     return;
                 }
             }
+            Err(e) => {
+                tracing::debug!(error = ?e, "couldn't place Nectar Island on Hyprland");
+                return;
+            }
+            Ok(()) => {
+                tracing::debug!("placed Nectar Island on Hyprland");
+                return;
+            }
         }
-    });
+    }
 }
 
 #[cfg(test)]
@@ -342,6 +473,45 @@ mod tests {
         assert!(!accepted("error: attempt to index a nil value"));
         assert!(!accepted("ok\nerror: no such window"));
         assert!(!accepted("unknown request"));
+        // Some versions run a batch's answers together.
+        assert!(accepted("okokok"));
+        assert!(accepted("ok ok\n\n\nok"));
+        assert!(!accepted("okerror: no such window"));
+        assert!(!accepted("oknot"));
+    }
+
+    #[test]
+    fn the_version_picks_the_api_when_lua_isnt_there() {
+        assert_eq!(parse_version(r#"{"tag":"v0.54.2","commit":"abc"}"#), Some((0, 54)));
+        assert_eq!(parse_version(r#"{"version":"0.53.0","tag":"v0.53.0-12-gabc"}"#), Some((0, 53)));
+        assert_eq!(parse_version(r#"{"tag":"v0.52.1-b"}"#), Some((0, 52)));
+        assert_eq!(parse_version(r#"{"tag":"unknown"}"#), None);
+        assert_eq!(parse_version("not json"), None);
+        assert_eq!(api_without_lua(Some((0, 53))), Api::Dispatch);
+        assert_eq!(api_without_lua(Some((0, 54))), Api::Dispatch);
+        assert_eq!(api_without_lua(Some((1, 0))), Api::Dispatch);
+        assert_eq!(api_without_lua(Some((0, 52))), Api::Classic);
+        assert_eq!(api_without_lua(None), Api::Classic);
+    }
+
+    #[test]
+    fn one_worker_takes_only_the_newest_request() {
+        let r = |w| Request {
+            title: "T".to_owned(),
+            width: w,
+            height: 40,
+            edge: "top".to_owned(),
+            position: "center".to_owned(),
+        };
+        let mut q = Queue::default();
+        assert!(q.push(r(100)), "the first request starts the worker");
+        assert!(!q.push(r(200)), "a second one while it runs doesn't start another");
+        assert!(!q.push(r(300)));
+        assert!(q.newer());
+        assert_eq!(q.pop().map(|r| r.width), Some(300), "only the newest is placed");
+        assert!(!q.newer());
+        assert_eq!(q.pop(), None, "the worker stops once none is left");
+        assert!(q.push(r(400)), "and the next request starts it again");
     }
 
     #[test]
@@ -417,7 +587,8 @@ mod tests {
     #[test]
     fn a_window_wider_than_the_monitor_stays_on_it() {
         let m = find_monitor(MONITORS, 0).unwrap();
-        assert_eq!(target(m, 5000, 48, "top", "center").0, 0);
+        // It starts where the area the bars leave starts, not under the bar on the left.
+        assert_eq!(target(m, 5000, 48, "top", "center").0, 60);
         let second = find_monitor(MONITORS, 1).unwrap();
         assert_eq!(target(second, 360, 48, "top", "center"), (1920 + (1920 - 360) / 2, -200 + 30));
     }
@@ -454,7 +625,7 @@ mod tests {
             "dispatch setfloating address:0xab ; dispatch pin address:0xab ; \
              setprop address:0xab noblur 1 ; setprop address:0xab noshadow 1 ; setprop address:0xab bordersize 0 ; \
              setprop address:0xab rounding 0 ; setprop address:0xab noanim 1 ; setprop address:0xab nodim 1 ; \
-             setprop address:0xab alpha 1 ; \
+             setprop address:0xab alpha 1 ; setprop address:0xab alphainactive 1 ; \
              dispatch resizewindowpixel exact 300 40,address:0xab ; dispatch movewindowpixel exact 10 20,address:0xab"
         );
         c.floating = true;
@@ -462,5 +633,22 @@ mod tests {
         let placed = commands(Api::Classic, &c, 10, 20, 300, 40);
         assert!(!placed[1].contains("setfloating") && !placed[1].contains("dispatch pin"));
         assert!(placed[1].contains("movewindowpixel exact 10 20"));
+    }
+
+    #[test]
+    fn hyprland_053_and_054_set_properties_through_the_dispatcher() {
+        let c = Client { address: "0xab".to_owned(), monitor: 0, floating: true, pinned: true };
+        let args = commands(Api::Dispatch, &c, 10, 20, 300, 40);
+        assert_eq!(args[0], "--batch");
+        assert_eq!(
+            args[1],
+            "dispatch setprop address:0xab no_blur 1 ; dispatch setprop address:0xab no_shadow 1 ; \
+             dispatch setprop address:0xab border_size 0 ; dispatch setprop address:0xab rounding 0 ; \
+             dispatch setprop address:0xab no_anim 1 ; dispatch setprop address:0xab no_dim 1 ; \
+             dispatch setprop address:0xab opacity 1 ; \
+             dispatch resizewindowpixel exact 300 40,address:0xab ; dispatch movewindowpixel exact 10 20,address:0xab"
+        );
+        // No old-style request is left in it.
+        assert!(!args[1].replace("dispatch setprop", "").contains("setprop"));
     }
 }
