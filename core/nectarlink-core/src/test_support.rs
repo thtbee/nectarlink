@@ -3,6 +3,7 @@
 //! which a release build never turns on).
 
 use std::{
+    collections::HashMap,
     net::SocketAddr,
     sync::{
         Arc, Mutex,
@@ -11,6 +12,7 @@ use std::{
 };
 
 use iroh::endpoint::transports::{FourTuple, PathSelection, PathSelectionContext, PathSelector};
+use tokio::sync::oneshot;
 
 /// Keeps a connection on the path it opened on for as long as that path is
 /// open and pinned, and once unpinned moves onto another open path.
@@ -108,6 +110,58 @@ fn same_path(a: &FourTuple, b: &FourTuple) -> bool {
 
 fn same_addr(a: SocketAddr, b: SocketAddr) -> bool {
     a.ip().to_canonical() == b.ip().to_canonical() && a.port() == b.port()
+}
+
+/// Named places in the node's code where a test can stop it ([`crate::Node::hold_at`]).
+///
+/// Each hold stops the first pass through its place and no other.
+#[derive(Debug, Default)]
+pub(crate) struct Holds(Mutex<HashMap<String, Held>>);
+
+/// A held place: where to say it was reached, and what lets it go on.
+type Held = (oneshot::Sender<()>, oneshot::Receiver<()>);
+
+impl Holds {
+    /// Stops here while a test holds `place`, until it lets go.
+    pub(crate) async fn pass(&self, place: &str) {
+        let held = self.0.lock().unwrap_or_else(|e| e.into_inner()).remove(place);
+        if let Some((reached, release)) = held {
+            let _ = reached.send(());
+            // A dropped hold lets go too.
+            let _ = release.await;
+        }
+    }
+
+    pub(crate) fn hold(&self, place: &str) -> Hold {
+        let (reached_tx, reached) = oneshot::channel();
+        let (release, release_rx) = oneshot::channel();
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).insert(place.to_owned(), (reached_tx, release_rx));
+        Hold { reached: Some(reached), release: Some(release) }
+    }
+}
+
+/// A test's hold on one place in the node's code ([`crate::Node::hold_at`]).
+/// Dropping it lets the node go on.
+#[derive(Debug)]
+pub struct Hold {
+    reached: Option<oneshot::Receiver<()>>,
+    release: Option<oneshot::Sender<()>>,
+}
+
+impl Hold {
+    /// Waits until the node stops at the place.
+    pub async fn reached(&mut self) {
+        if let Some(reached) = self.reached.take() {
+            let _ = reached.await;
+        }
+    }
+
+    /// Lets the node go on.
+    pub fn release(mut self) {
+        if let Some(release) = self.release.take() {
+            let _ = release.send(());
+        }
+    }
 }
 
 #[cfg(test)]

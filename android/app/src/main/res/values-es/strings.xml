@@ -103,7 +103,7 @@
     <string name="elevated_turn_on_wireless">Activar automáticamente la depuración inalámbrica</string>
     <string name="elevated_turn_on_wireless_hint">Elevated la necesita, así que la vuelve a activar cuando la encuentra desactivada, pero solo en redes donde ya ha funcionado. Desactiva esto para activarla tú en Opciones de desarrollador.</string>
     <string name="elevated_watchdog_title">Volver a abrir NectarLink si el teléfono lo cierra</string>
-    <string name="elevated_watchdog_hint">Mientras Elevated está en marcha, vuelve a iniciar NectarLink si el teléfono lo cierra en segundo plano. Al salir o forzar la detención de NectarLink permanece apagado.</string>
+    <string name="elevated_watchdog_hint">Mientras Elevated está en marcha, vuelve a iniciar NectarLink si el teléfono lo cierra en segundo plano. Si sales de NectarLink o fuerzas su detención, permanece cerrado.</string>
     <string name="elevated_waiting">Esperando la depuración inalámbrica. Actívala en Opciones de desarrollador.</string>
     <string name="elevated_starting">Iniciando…</string>
     <string name="elevated_running">Activado: el ratón y el teclado de tu PC funcionan como una pantalla táctil y un teclado reales.</string>
@@ -248,7 +248,7 @@
     <string name="clip_image_received_from">Imagen copiada de %1$s</string>
     <string name="clip_image_save_prompt">Toca Guardar para conservar una copia en Fotos</string>
     <string name="settings_clipboard_save_images">Guardar imágenes copiadas automáticamente</string>
-    <string name="settings_clipboard_save_images_hint">Guarda una copia de las imágenes copiadas desde tu PC en Pictures/Nectarlink, para poder compartirlas en cualquier app.</string>
+    <string name="settings_clipboard_save_images_hint">Guarda una copia de las imágenes copiadas desde tu PC en Pictures/Nectarlink, para poder compartirlas en cualquier aplicación.</string>
     <string name="background_title">Mantente accesible en segundo plano</string>
     <string name="background_text">Android está pausando NectarLink para ahorrar batería, por lo que el PC no puede conectar con él. Permite que se ejecute en segundo plano.</string>
     <string name="background_on">Conexión en segundo plano permitida</string>
@@ -715,7 +715,7 @@
     <string name="webcam_direction_pc_to_phone">PC → Teléfono</string>
     <string name="webcam_pc_camera_ready">Mira la cámara web de %1$s</string>
     <string name="webcam_pc_camera_hint">La primera vez, acepta el permiso en %1$s.</string>
-    <string name="webcam_pc_camera_start">Ver cámara del PC</string>
+    <string name="webcam_pc_camera_start">Ver cámara web del PC</string>
     <string name="webcam_pc_camera_stop">Dejar de ver</string>
     <string name="webcam_camera_back">Trasera</string>
     <string name="webcam_camera_front">Frontal</string>
@@ -1631,12 +1631,12 @@
     <string name="bt_link_status_no_bluetooth">Este teléfono no tiene Bluetooth</string>
     <string name="bt_link_status_needs_permission">Necesita el permiso Dispositivos cercanos</string>
     <string name="bt_link_status_bluetooth_off">Bluetooth está desactivado</string>
-    <string name="bt_link_status_not_paired">Aún no está vinculado con un PC. Toca Vincular por Bluetooth y luego añade este teléfono en los ajustes de Bluetooth del PC</string>
+    <string name="bt_link_status_not_paired">Aún no está emparejado con un PC. Toca Emparejar por Bluetooth y luego añade este teléfono en la configuración de Bluetooth del PC</string>
     <string name="bt_link_status_ready">Listo para cuando no haya red</string>
     <string name="bt_link_status_waiting">Esperando al PC</string>
     <string name="bt_link_status_connected">Conectado por Bluetooth</string>
     <string name="bt_link_fix_turn_on">Activar Bluetooth</string>
-    <string name="bt_link_fix_pair">Vincular por Bluetooth</string>
+    <string name="bt_link_fix_pair">Emparejar por Bluetooth</string>
     <string name="settings_guide_card_body">Explora todas las funciones, comprueba sus requisitos o accede directamente a sus controles.</string>
     <string name="settings_walkthrough_body">Vuelve a abrir la guía de configuración de permisos, emparejamiento y niveles de acceso.</string>
     <string name="desk_customize">Personalizar</string>
@@ -2014,7 +2014,7 @@
     <string name="proximity_clipboard_hint">Tu portapapeles llega a %1$s automáticamente solo mientras este teléfono está cerca. Enviarlo tú mismo sigue funcionando.</string>
     <string name="proximity_level_title">A qué distancia</string>
     <string name="proximity_level_room">En la misma habitación</string>
-    <string name="proximity_level_update_pc">Actualiza NectarLink en el PC para usar Bluetooth. Mientras tanto, elige la misma red.</string>
+    <string name="proximity_level_update_pc">Actualiza NectarLink en el PC para comprobar la proximidad por Bluetooth. Mientras tanto, elige la misma red.</string>
     <string name="proximity_level_network">En la misma red</string>
     <string name="proximity_level_desk">En el escritorio</string>
     <string name="proximity_level_pc_no_bluetooth">%1$s no tiene Bluetooth, así que solo se puede comprobar la misma red.</string>
@@ -2129,7 +2129,7 @@
     <string name="settings_reset_home_all_snackbar">Inicio restablecido en todos los dispositivos</string>
     <string name="pc_mirror_choose_source">Elegir qué compartir</string>
     <string name="pc_mirror_entire_screen">Pantalla completa</string>
-    <string name="pc_mirror_camera">Cámara del PC</string>
+    <string name="pc_mirror_camera">Cámara web del PC</string>
     <string name="pc_mirror_primary_screen">Pantalla principal</string>
     <string name="pc_mirror_displays_error">No se pudieron cargar las pantallas.</string>
     <string name="pc_mirror_windows_error">No se pudieron cargar las ventanas.</string>
@@ -2153,7 +2153,7 @@
     <string name="disclosure_apps_text">NectarLink envía los nombres e iconos de las aplicaciones de este teléfono a tus PC emparejados, para que veas de qué aplicación es una notificación, abras aplicaciones desde el PC y las desinstales allí. Con Elevated, incluye las aplicaciones de los perfiles de trabajo y clonados.</string>
     <string name="disclosure_control_title">Controla este teléfono desde tu PC</string>
     <string name="disclosure_control_text">NectarLink usa el servicio de accesibilidad de Android para que un PC emparejado pueda controlar este teléfono: toques, deslizamientos, desplazamiento y escritura con el ratón y el teclado del PC, y la lectura del campo de texto en el que escribes para poner texto allí y pulsar Enviar. Solo actúa según lo que haces en el PC, nunca por su cuenta, y no recopila ni comparte lo que hay en tu pantalla. También oculta el teclado de este teléfono mientras escribes desde el PC, salvo que lo desactives en Ajustes.</string>
-    <string name="disclosure_elevated_text">Elevated da a NectarLink funciones que las aplicaciones normales no tienen. Usa la depuración inalámbrica de este teléfono, o Shizuku o root si los eliges, y solo funciona en este teléfono. Con él, NectarLink puede compartir la pantalla y el sonido sin preguntar cada vez, mostrar el puntero del PC, abrir aplicaciones en sus propias ventanas en el PC, llevar el sonido de las llamadas al PC (nunca se graba), controlar llamadas, activar o desactivar Wi-Fi, Bluetooth, zona Wi-Fi y ubicación, y ajustar el brillo y la rotación. También se da acceso a No molestar y a los ajustes del sistema. Puede leer lo que copias en este teléfono mientras NectarLink está en segundo plano, para enviarlo a tus PC. Solo vuelve a activar la depuración inalámbrica tras un reinicio si lo activas en Ajustes. Elevated lo activas tú y puedes desactivarlo en Ajustes cuando quieras. En Android 13 y versiones anteriores, Android sigue preguntando antes de cada vez que se comparte la pantalla, salvo que Elevated use root.</string>
+    <string name="disclosure_elevated_text">Elevated da a NectarLink funciones que las aplicaciones normales no tienen. Usa la depuración inalámbrica de este teléfono, o Shizuku o root si los eliges, y solo funciona en este teléfono. Con él, NectarLink puede compartir la pantalla y el sonido sin preguntar cada vez, mostrar el puntero del PC, abrir aplicaciones en sus propias ventanas en el PC, llevar el sonido de las llamadas al PC (nunca se graba), controlar llamadas, activar o desactivar Wi-Fi, Bluetooth, zona Wi-Fi y ubicación, y ajustar el brillo y la rotación. También se da acceso a No molestar y a los ajustes del sistema. Puede leer lo que copias en este teléfono mientras NectarLink está en segundo plano, para enviarlo a tus PC. Solo vuelve a activar la depuración inalámbrica tras un reinicio si lo activas en Ajustes. Elevated lo activas tú y puedes desactivarlo en Ajustes cuando quieras. En Android 13 y versiones anteriores, Android sigue preguntando cada vez que se comparte la pantalla, salvo que Elevated use root.</string>
     <string name="disclosure_elevated_pause">Si activas Assist solo mientras un PC usa el teléfono o Pausa para aplicaciones bancarias, se da acceso de uso para ver qué aplicación está abierta y desactiva y vuelve a activar su propio servicio de accesibilidad para ellas. Nunca activa uno que hayas desactivado.</string>
     <string name="disclosure_usage_title">Qué aplicación está abierta</string>
     <string name="disclosure_usage_text">Para pausar mientras una aplicación bancaria está abierta, NectarLink necesita ver qué aplicación está en primer plano. Lo comprueba solo en el teléfono y nunca lo envía a ningún sitio.</string>
@@ -2307,7 +2307,7 @@
         <item quantity="other">%1$d activados</item>
     </plurals>
     <string name="settings_device_backup">Copia de seguridad</string>
-    <string name="backup_pc_toggle">Copiar mensajes y llamadas en este PC</string>
+    <string name="backup_pc_toggle">Hacer copia de seguridad de SMS y llamadas en este PC</string>
     <string name="backup_pc_toggle_hint">Desactivado por defecto. Permite que este PC guarde una copia cifrada de tus SMS, MMS e historial de llamadas. Solo los lee: nada cambia en este teléfono.</string>
     <string name="connection_notifications_text">NectarLink muestra tu conexión, las solicitudes de tu PC y la solicitud del código de emparejamiento en las notificaciones.</string>
     <string name="clipboard_startup_title">¿Compartir lo último que copiaste al iniciar?</string>

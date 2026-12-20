@@ -253,7 +253,7 @@ internal class PhonePlatform(
         val info = runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: return false
         val label = runCatching { context.packageManager.getApplicationLabel(info).toString() }.getOrDefault(pkg)
         val pc = nameOf(pcId).ifEmpty { context.getString(R.string.your_pc).replaceFirstChar { it.titlecase() } }
-        // The PC waits 20 s for the answer (node.rs uninstall_phone_app); the ask lasts as long.
+        // The PC waits 20 s for the answer (node/api/media_stream.rs uninstall_phone_app); the ask lasts as long.
         PhoneConfirm.uninstall(context, pc, pkg, label, waitMs = UNINSTALL_WAITS * 250L)
         repeat(UNINSTALL_WAITS) {
             Thread.sleep(250)

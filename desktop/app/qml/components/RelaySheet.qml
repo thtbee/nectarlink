@@ -9,7 +9,7 @@ Sheet {
 
     property string snapshotJson: "null"
     readonly property var snapshot: JSON.parse(snapshotJson)
-    readonly property var probes: JSON.parse(AppController.relayProbes || "[]")
+    readonly property var probes: JSON.parse(Diagnostics.relayProbes || "[]")
     property string editError: ""
     readonly property var regions: [
         { key: "north_america_east", title: qsTr("North America · East") },
@@ -20,11 +20,11 @@ Sheet {
     ]
 
     function edit(url, action) {
-        const result = AppController.editRelay(url, action)
+        const result = Diagnostics.editRelay(url, action)
         switch (result) {
         case "":
             editError = ""
-            snapshotJson = AppController.relaySnapshot()
+            snapshotJson = Diagnostics.relaySnapshot()
             return true
         case "invalid":
             editError = qsTr("Enter an HTTP or HTTPS relay address without credentials, a path or a query.")
@@ -51,7 +51,7 @@ Sheet {
 
     onOpenedChanged: {
         if (opened) {
-            snapshotJson = AppController.relaySnapshot()
+            snapshotJson = Diagnostics.relaySnapshot()
             editError = ""
         }
     }
@@ -65,8 +65,8 @@ Sheet {
         interval: 2000
         repeat: true
         running: sheet.opened && sheet.visible && sheet.windowShown
-        onRunningChanged: if (running) sheet.snapshotJson = AppController.relaySnapshot()
-        onTriggered: sheet.snapshotJson = AppController.relaySnapshot()
+        onRunningChanged: if (running) sheet.snapshotJson = Diagnostics.relaySnapshot()
+        onTriggered: sheet.snapshotJson = Diagnostics.relaySnapshot()
     }
 
     Column {
@@ -139,9 +139,9 @@ Sheet {
 
         Button {
             variant: "tonal"
-            text: AppController.relayCheckBusy ? qsTr("Checking relays…") : qsTr("Check all relays")
-            enabled: sheet.snapshot !== null && !AppController.relayCheckBusy
-            onClicked: AppController.checkRelays()
+            text: Diagnostics.relayCheckBusy ? qsTr("Checking relays…") : qsTr("Check all relays")
+            enabled: sheet.snapshot !== null && !Diagnostics.relayCheckBusy
+            onClicked: Diagnostics.checkRelays()
         }
         Txt { role: "label"; text: qsTr("Custom relay address") }
         Row {
@@ -231,13 +231,13 @@ Sheet {
                                 spacing: 5
                                 StatusDot {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    online: !AppController.relayCheckBusy
+                                    online: !Diagnostics.relayCheckBusy
                                         && !!serverRow.probe && serverRow.probe.rtt_ms !== null
                                 }
                                 Txt {
                                     muted: true
                                     role: "bodySmall"
-                                    text: AppController.relayCheckBusy ? qsTr("Checking…")
+                                    text: Diagnostics.relayCheckBusy ? qsTr("Checking…")
                                           : !serverRow.probe ? qsTr("Not checked")
                                           : serverRow.probe.rtt_ms !== null ? qsTr("%1 ms").arg(serverRow.probe.rtt_ms)
                                           : serverRow.probe.timed_out ? qsTr("Timed out") : qsTr("Unreachable")

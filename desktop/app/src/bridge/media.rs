@@ -53,6 +53,9 @@ pub mod qobject {
         /// The player the tray acts on when nothing plays (#1083), as
         /// "device|player" ("local" for this PC), or "".
         #[qproperty(QString, remembered)]
+        /// True while `refresh` is applying row edits so QML listeners see
+        /// reordered sessions atomically (#1574).
+        #[qproperty(bool, updating)]
         type MediaList = super::MediaListRust;
     }
 
@@ -164,6 +167,7 @@ pub struct MediaListRust {
     can_open_app: bool,
     play_on_phone_state: QString,
     remembered: QString,
+    updating: bool,
     rows: Vec<PlayerView>,
 }
 
@@ -300,7 +304,12 @@ impl qobject::MediaList {
         let mut new: Vec<PlayerView> = core_host::host().hub.read(|s| s.media.clone());
         new.extend(media::local_views());
         let root = QModelIndex::default();
-        for edit in diff(&self.rows, &new, |r| (r.device, r.player.id.clone())) {
+        let edits = diff(&self.rows, &new, |r| (r.device, r.player.id.clone()));
+        let has_edits = !edits.is_empty();
+        if has_edits {
+            self.as_mut().set_updating(true);
+        }
+        for edit in edits {
             match edit {
                 Edit::Remove(row) => {
                     let r = row as i32;
@@ -359,7 +368,10 @@ impl qobject::MediaList {
             self.as_mut().set_remembered(remembered);
         }
         let revision = self.revision.wrapping_add(1);
-        self.set_revision(revision);
+        self.as_mut().set_revision(revision);
+        if has_edits {
+            self.set_updating(false);
+        }
     }
 
     pub fn set_play_on_phone(&self, on: bool) {

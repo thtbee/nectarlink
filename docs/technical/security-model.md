@@ -78,12 +78,12 @@ When pairing via mDNS discovery or manual IP without scanning a QR code, both de
 Every operational session connects over `ALPN_SESSION` (`"nectarlink/0"`):
 
 1. During the QUIC + TLS 1.3 handshake, `iroh` cryptographically verifies that the remote peer holds the private key for its claimed `EndpointId` (`DeviceId`).
-2. Immediately upon connection acceptance (`node.rs`), the node looks up the remote `DeviceId` in the SQLite `peers` table (`store.is_paired(&peer_id)`).
+2. Immediately upon connection acceptance (`SessionProtocol::accept` in `node/mod.rs`), the node looks up the remote `DeviceId` in the SQLite `peers` table (`store.is_paired(&peer_id)`).
 3. If the `DeviceId` is not present in `peers`, the connection is immediately terminated with application close code `CLOSE_UNPAIRED` (`1`) before any control stream or capability handler is invoked.
 
 ## Authorization and the `CapabilityMatrix`
 
-Implemented in `core/nectarlink-core/src/features.rs`. Every paired device has an independent set of 24 per-device feature toggles stored in the `peer_toggles` SQLite table (`DEVICE_TOGGLES`). These local policy settings are distinct from wire capability IDs advertised in `hello.caps` (which describe what a device can technically provide); a device also shares which of its toggles are enabled for a peer via `hello.update.allows`.
+Implemented in `core/nectarlink-core/src/features/`. Every paired device has an independent set of 24 per-device feature toggles stored in the `peer_toggles` SQLite table (`DEVICE_TOGGLES`). These local policy settings are distinct from wire capability IDs advertised in `hello.caps` (which describe what a device can technically provide); a device also shares which of its toggles are enabled for a peer via `hello.update.allows`.
 
 ### Default-On vs Opt-In Toggles
 
@@ -94,7 +94,7 @@ Implemented in `core/nectarlink-core/src/features.rs`. Every paired device has a
 
 ### Inbound Enforcement
 
-Each service's handler checks the peer's persisted toggle (`Shared::toggle_on`) before doing anything, and denies the request when it's off. `CapabilityMatrix` in `features.rs` works out what each device can offer, for the UI and for what's advertised.
+Each service's handler checks the peer's persisted toggle (`Shared::toggle_on`) before doing anything, and denies the request when it's off. `CapabilityMatrix` in `features/mod.rs` works out what each device can offer, for the UI and for what's advertised.
 
 ### Relay Restrictions (**Connect over mobile data** / `away_mode`)
 
@@ -121,12 +121,12 @@ Even when a capability toggle is enabled, sensitive operations require interacti
 
 ## File System and Path Traversal Protections
 
-- **Incoming Transfers (`core/nectarlink-core/src/transfer.rs`)**: `is_valid_file_name` and `is_valid_folder` reject separators in names, control characters, `.` and `..`. `safe_file_name` keeps only the last path component, and `storable_name` removes what Windows treats specially (`<>:"|?*`, trailing dots and spaces, reserved device names), segment by segment, so writes stay inside the download folder.
+- **Incoming Transfers (`core/nectarlink-core/src/transfer/`)**: `is_valid_file_name` and `is_valid_folder` (`nectarlink-protocol`'s `messages/file_bodies.rs`) reject separators in names, control characters, `.` and `..`. `safe_file_name` keeps only the last path component, and `storable_name` removes what Windows treats specially (`<>:"|?*`, trailing dots and spaces, reserved device names), segment by segment, so writes stay inside the download folder.
 - **Storage Browser (`android/app/.../storage/PhoneStorage.kt`)**: Resolves every requested path canonically and checks it's inside the storage root and outside the blocked folders, so symlinks can't escape. `/data`, `Android/data`, `Android/obb` and NectarLink's own folders are never exposed.
 
 ## Automatic Updates and Release Verification
 
-Implemented in `desktop/app/src/updater.rs` (`feed.rs`, `update_relay.rs`, `win/http.rs`, `linux/http.rs`), `desktop/installer/nectarlink.nsi` (the task's definition) and `android/app/src/main/kotlin/app/nectarlink/android/update/AppUpdater.kt`.
+Implemented in `desktop/app/src/updater/` (`feed.rs`, `update_relay.rs`, `win/http.rs`, `linux/http.rs`), `desktop/installer/nectarlink.nsi` (the task's definition) and `android/app/src/main/kotlin/app/nectarlink/android/update/AppUpdater.kt`.
 
 - **Endpoint**: Both apps read their channel's signed feed, `https://raw.githubusercontent.com/thtbee/nectarlink/channels/<stable|nightly>.sig.json`, written by the release and nightly workflows, with a conditional request (`If-None-Match`). There's no other source: they don't fall back to the GitHub Releases API, which would get around the signature. 0.1.6 and older read the unsigned `<channel>.json` beside it, and fell back to the API. Over HTTPS with the OS TLS stack (`WinHTTP`, `curl` on Linux, `HttpURLConnection`). Only `https://` URLs are fetched, redirects stay on HTTPS, and responses are size-capped while they are read. No device identifiers or telemetry are sent.
 - **Signatures** (`core/nectarlink-feed-signature`): the signed feed is one file holding the feed's exact text and two signatures over it (with a fixed context string and the key's name): Ed25519 and ML-DSA-65 (FIPS 204), both from aws-lc. Both must hold against a public key built into the app, so forging one takes breaking both: Ed25519 today, ML-DSA-65 against a quantum computer. Feed and signatures travel together, so a cache can't pair a new feed with an old signature. The private key is a secret of the `feed-signing` environment (`FEED_SIGNING_KEY`), which only jobs on `main` or a release tag can use and which waits for a maintainer's approval. Only the nightly and channels workflows use it, and only in the step that signs. Channels signs only sums the release workflow attested for that tag (GitHub build provenance), so files swapped into a release afterwards are never signed (0.1.6, made before attestations, is pinned to the exact sums file it was published with); the nightly workflow signs the sums it just made itself. the signing tool is built in an earlier step without it, so no build script ever sees it. The tool refuses a key the apps don't have pinned and opens what it wrote before it's published.
@@ -146,7 +146,7 @@ Implemented in `desktop/app/src/updater.rs` (`feed.rs`, `update_relay.rs`, `win/
 
 ## Localhost HTTP API Isolation
 
-Implemented in `desktop/app/src/local_api.rs`.
+Implemented in `desktop/app/src/local_api/`.
 
 - **Default State**: Disabled (`local_api_enabled: false`).
 - **Network Binding**: Binds strictly to `127.0.0.1:53320` (`DEFAULT_API_PORT`), never `0.0.0.0`.

@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: MPL-2.0
+
+use super::*;
+
+mod network_change_tests;
+
+#[cfg(test)]
+mod clipboard_expiry_tests;
+
+#[cfg(test)]
+mod sighting_tests;
+
+#[cfg(test)]
+mod seen_on_lan_tests;
+
+#[cfg(test)]
+mod dial_step_tests;
+
+#[cfg(test)]
+mod wake_tests;
+
+/// An incoming transfer whose receive attempt has ended still ends its row
+/// on Cancel, whatever the sender knows of it (#1055).
+#[cfg(test)]
+mod stuck_incoming_tests;
+
+/// Editing a clip changes what its Timeline row shows and matches.
+#[cfg(test)]
+mod clip_edit_tests;
+
+#[cfg(test)]
+mod local_capability_tests;
+
+#[cfg(test)]
+mod queue_persist_tests;
+
+#[cfg(test)]
+mod photo_mark_tests;

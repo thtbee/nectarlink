@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+pragma Singleton
+import QtQuick
+
+// Stands in for the Rust Diagnostics in QML tests: nothing checked yet, no
+// relays, and Wake-on-LAN not set up.
+QtObject {
+    property bool doctorBusy: false
+    // A JSON string, as the app's.
+    property string doctorChecks: "[]"
+    property string linkTestResults: ""
+    property bool linkTestBusy: false
+    property bool relayCheckBusy: false
+    property string relayProbes: "[]"
+    property string pcBeacon: ""
+    property string bluetoothLinkStatus: ""
+    property string wakeAdapter: ""
+    property string wakeState: "none"
+    property string dataRetentionSummary: "{}"
+    // How many times the Connection Doctor was opened.
+    property int doctorRuns: 0
+    signal doctorRequested()
+    function runDoctor() {
+        doctorRuns += 1
+        doctorRequested()
+    }
+    function doctorFix(id) {}
+    function testConnection() {}
+    property int turnOnBluetoothLinkCalls: 0
+    property int pairOverBluetoothCalls: 0
+    function turnOnBluetoothLink() { turnOnBluetoothLinkCalls++ }
+    function pairOverBluetooth() { pairOverBluetoothCalls++ }
+    function recheckBluetoothLink() {}
+    function logsUrl() { return "" }
+    function readLog(filter) { return "" }
+    // How many times Storage and privacy asked for its counts again.
+    property int refreshDataRetentionCalls: 0
+    function refreshDataRetention() { refreshDataRetentionCalls++ }
+    function relaySnapshot() { return JSON.stringify({ servers: [], home: [], routes: [] }) }
+    function editRelay(url, action) { return "" }
+    function checkRelays() {}
+    function networkInterfaces() { return "[]" }
+    function selectRelayInterface(name) { return "" }
+    function clearNotificationHistory() {}
+    function clearMessageCache() {}
+    function clearPhotoThumbnails() {}
+    function clearReceivedFileHistory() {}
+    function clearEverything() {}
+}

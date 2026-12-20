@@ -9,7 +9,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import app.nectarlink.android.core.CoreState
 import app.nectarlink.core.ClipboardHistoryEntry
 import app.nectarlink.core.ClipboardItemKind
 import app.nectarlink.core.TimelineEntry
@@ -126,7 +125,8 @@ class ClipboardSaveUiTest {
         compose.setContent {
             MaterialTheme {
                 TimelineDialog(
-                    state = CoreState(timeline = timeline),
+                    timeline = HomeTimelineSlice(entries = timeline),
+                    devices = emptyList(),
                     queryPage = { _, _, _, _ -> null },
                     onCopyClip = {},
                     onSaveClipImage = { id, mime, ts ->

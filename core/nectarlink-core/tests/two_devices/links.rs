@@ -1,0 +1,933 @@
+// SPDX-License-Identifier: MPL-2.0
+
+use super::*;
+
+/// A quiet healthy link pings once, to check the new session end to end,
+/// and then lives on QUIC's own keepalives: no ping of its own every 15 s.
+/// It stays online, and its round-trip time is known.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_quiet_session_sends_no_pings_after_the_first() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // A real quiet window, longer than the 15 s heartbeat: a ping would have gone out by now.
+    tokio::time::sleep(Duration::from_secs(21)).await;
+
+    // Still the same live session (a count needs one), with at most one
+    // more ping: a window can look empty when a keepalive arrives just
+    // after the look (about RTT / 5 s of them).
+    for (who, pings) in
+        [("PC", pc.node.heartbeat_pings(&phone_id)), ("phone", phone.node.heartbeat_pings(&pc_id))]
+    {
+        assert!((1..=2).contains(&pings), "{who} sent {pings} pings in 21 s");
+    }
+    // And neither side saw the other go offline meanwhile.
+    for (dev, peer) in [(&mut pc, phone_id), (&mut phone, pc_id)] {
+        while let Ok(event) = dev.events.try_recv() {
+            let went = matches!(event, NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if device == peer);
+            assert!(!went, "{} saw its peer go offline", dev.name);
+        }
+    }
+}
+
+/// The link test (#726) measures the round trip and both directions on the
+/// path in use, moves no more than its cap, and either side can run it again
+/// once the first is done; an unpaired or offline device can't be tested.
+#[tokio::test(flavor = "multi_thread")]
+async fn link_test_measures_round_trip_and_both_directions() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    let test = tokio::time::timeout(Duration::from_secs(30), pc.node.link_test(phone_id, false))
+        .await
+        .expect("a link test takes seconds")
+        .expect("link test runs");
+    assert_eq!(test.path, nectarlink_core::ConnectionPath::Lan);
+    assert!(test.samples > 0 && test.samples + test.lost <= 50, "{test:?}");
+    assert!(test.rtt_p50_ms > 0.0 && test.rtt_p50_ms <= test.rtt_p95_ms, "{test:?}");
+    assert_eq!(test.skipped, None, "{test:?}");
+    assert!(test.up_mbps.is_some_and(|m| m > 0.0), "{test:?}");
+    assert!(test.down_mbps.is_some_and(|m| m > 0.0), "{test:?}");
+
+    // The answering side is free again: the phone tests the PC too.
+    let back = tokio::time::timeout(Duration::from_secs(30), phone.node.link_test(pc_id, false))
+        .await
+        .expect("a link test takes seconds")
+        .expect("link test runs the other way");
+    assert_eq!(back.skipped, None, "{back:?}");
+
+    // Still connected afterwards: the test filled the link for a moment, nothing more.
+    with_timeout("ring", pc.node.ring(phone_id, true)).await.expect("ring after the test");
+
+    let stranger = nectarlink_core::DeviceId([7; 32]);
+    assert!(matches!(pc.node.link_test(stranger, false).await, Err(Error::Offline)));
+}
+
+/// USB only is a switch on the phone: its open LAN session closes, the PC's
+/// dials are refused and never show it online, and turning it off lets the
+/// PC reconnect.
+#[tokio::test(flavor = "multi_thread")]
+async fn usb_only_closes_a_lan_session_refuses_new_ones_and_lets_the_pc_back_when_turned_off() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let offline = |dev: &TestDevice| {
+        dev.node.paired_devices().unwrap().iter().all(|d| !matches!(d.link, LinkState::Online { .. }))
+    };
+    let never_online = |dev: &mut TestDevice, peer: nectarlink_core::DeviceId| {
+        while let Ok(event) = dev.events.try_recv() {
+            if let NodeEvent::LinkChanged { device, link: LinkState::Online { .. } } = event {
+                assert_ne!(device, peer, "{} showed the USB only phone online over the LAN", dev.name);
+            }
+        }
+    };
+
+    // The open session closes.
+    phone.node.set_usb_only(true);
+    assert!(phone.node.usb_only());
+    for (dev, peer) in [(&mut phone, pc_id), (&mut pc, phone_id)] {
+        wait_for(dev, "the LAN session closing", |e| match e {
+            NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == peer => Some(()),
+            _ => None,
+        })
+        .await;
+    }
+
+    // The PC dials again with its backoff (1 s, then 2 s); the phone refuses.
+    // A window of refused dials: no event marks each one.
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    assert!(offline(&pc) && offline(&phone), "still disconnected while USB only is on");
+    never_online(&mut pc, phone_id);
+    never_online(&mut phone, pc_id);
+
+    // Off again: the PC gets back in.
+    phone.node.set_usb_only(false);
+    assert!(!phone.node.usb_only());
+    wait_online(&mut phone, pc_id).await;
+    wait_online(&mut pc, phone_id).await;
+    // Both sides dial once USB only is off, so the first session can be the
+    // duplicate that closes right after it comes up. The one that stays takes
+    // over without the link going offline, so no new "online" comes: try the
+    // ring again for a moment instead of waiting for one.
+    with_timeout("ring after USB only is off", async {
+        loop {
+            match pc.node.ring(phone_id, true).await {
+                Err(Error::Offline) => tokio::time::sleep(Duration::from_millis(200)).await,
+                result => break result,
+            }
+        }
+    })
+    .await
+    .expect("ring works again");
+}
+
+/// [`start_usb_device_in`], with each connection kept on the path it opened on
+/// (the `test-support` hook): a test of the USB or Bluetooth link stays on it,
+/// not on the direct path two nodes on one machine also have.
+async fn start_pinned_usb_device_in(
+    dir: TempDir,
+    name: &'static str,
+    kind: DeviceKind,
+    offers: &[&str],
+) -> TestDevice {
+    start_usb_node(dir, name, kind, None, offers, true).await
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_bluetooth_link_carries_light_messages_only() {
+    use nectarlink_core::ConnectionPath;
+    // The phone and PC are paired, then both come back on new ports with no
+    // network discovery, so neither reaches the other any more. A Bluetooth
+    // link, which each platform pipes into the core on loopback, carries the
+    // session: a ring goes through, a phone storage listing doesn't.
+    let mut pc = device("Desktop BT", DeviceKind::Desktop).await;
+    let mut phone = start_usb_device("Pixel BT", DeviceKind::Phone, None, &["storage.read"]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+
+    let (TestDevice { node: pc_node, dir: pc_dir, .. }, TestDevice { node: phone_node, dir: phone_dir, .. }) =
+        (pc, phone);
+    pc_node.shutdown().await;
+    phone_node.shutdown().await;
+    // Each kept the other's addresses from the first session: forget them, so the
+    // link is the only way the PC knows to reach the phone.
+    drop((pc_node, phone_node));
+    for dir in [&pc_dir, &phone_dir] {
+        let db = rusqlite::Connection::open(dir.path().join("nectarlink.db")).unwrap();
+        db.execute("UPDATE peers SET last_addrs = ''", []).unwrap();
+    }
+    // Kept on the link: two nodes on one machine also reach each other
+    // directly, and QUIC would otherwise move the session there before the
+    // checks below run.
+    let mut pc = start_pinned_usb_device_in(pc_dir, "Desktop BT", DeviceKind::Desktop, &[]).await;
+    let phone = start_pinned_usb_device_in(phone_dir, "Pixel BT", DeviceKind::Phone, &["storage.read"]).await;
+    assert!(
+        pc.node.bluetooth_wanted().iter().any(|(id, name)| *id == phone_id && name == "Pixel BT"),
+        "an offline paired phone is one Bluetooth would help"
+    );
+
+    // The app opens it from its own thread, outside the node's runtime (#654).
+    let (first, again) = std::thread::scope(|s| {
+        s.spawn(|| (phone.node.start_bluetooth_listener(), phone.node.start_bluetooth_listener()))
+            .join()
+            .expect("opening the listener off the runtime doesn't panic")
+    });
+    let port = first.expect("the Bluetooth listener is up");
+    assert_eq!(again, Some(port), "it's opened once");
+    let link: SocketAddr = ("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), port).into();
+    let connected = with_timeout("connect over Bluetooth", pc.node.connect_bluetooth(link)).await;
+    assert_eq!(connected.unwrap(), phone_id);
+    let path = wait_for(&mut pc, "the phone online", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path, .. } } if *device == phone_id => {
+            Some(*path)
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(path, ConnectionPath::Bluetooth, "the session runs over the Bluetooth link");
+    assert!(pc.node.bluetooth_wanted().is_empty(), "an online phone doesn't need a link");
+    assert!(
+        matches!(pc.node.connect_bluetooth(link).await, Err(Error::Denied)),
+        "a second link to a connected phone is refused"
+    );
+
+    with_timeout("ring over Bluetooth", pc.node.ring(phone_id, true)).await.expect("a ring is light");
+    let listed = with_timeout("list storage", pc.node.storage_list(phone_id, "")).await;
+    assert!(
+        matches!(listed, Err(Error::Unsupported)),
+        "listing storage isn't sent over Bluetooth: {listed:?}"
+    );
+    // The PC's sound neither as a datagram nor queued on the control stream.
+    pc.node.set_device_toggle(phone_id, "media", true).unwrap();
+    let sound = pc.node.send_pc_audio_pcm(&phone_id, 48_000, 2, vec![0; 480]).await;
+    assert!(matches!(sound, Err(Error::Unsupported)), "the PC's sound isn't sent over Bluetooth: {sound:?}");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn link_state_follows_path_migration_without_waiting_for_heartbeat() {
+    use nectarlink_core::ConnectionPath;
+    // Start pinned on a Bluetooth link, then unpin so QUIC moves the live
+    // session onto the direct path between the two nodes. The cached link
+    // state and LinkChanged event must follow right away instead of waiting
+    // for the 7 s heartbeat.
+    let mut pc = device("Desktop Migrate", DeviceKind::Desktop).await;
+    let mut phone = start_usb_device("Pixel Migrate", DeviceKind::Phone, None, &[]).await;
+    pair_qr(&mut pc, &mut phone).await;
+
+    let (TestDevice { node: pc_node, dir: pc_dir, .. }, TestDevice { node: phone_node, dir: phone_dir, .. }) =
+        (pc, phone);
+    pc_node.shutdown().await;
+    phone_node.shutdown().await;
+    drop((pc_node, phone_node));
+    for dir in [&pc_dir, &phone_dir] {
+        let db = rusqlite::Connection::open(dir.path().join("nectarlink.db")).unwrap();
+        db.execute("UPDATE peers SET last_addrs = ''", []).unwrap();
+    }
+
+    let mut pc = start_pinned_usb_device_in(pc_dir, "Desktop Migrate", DeviceKind::Desktop, &[]).await;
+    let phone = start_pinned_usb_device_in(phone_dir, "Pixel Migrate", DeviceKind::Phone, &[]).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let (pc_addrs, phone_addrs) = tokio::join!(pc.node.direct_addrs(), phone.node.direct_addrs());
+
+    let port = phone.node.start_bluetooth_listener().expect("the Bluetooth listener is up");
+    let link = SlowLink::to(("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), port).into()).await;
+    let connected = with_timeout("connect over Bluetooth", pc.node.connect_bluetooth(link.addr)).await;
+    assert_eq!(connected.unwrap(), phone_id);
+    let path = wait_for(&mut pc, "the phone online over Bluetooth", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path, .. } } if *device == phone_id => {
+            Some(*path)
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(path, ConnectionPath::Bluetooth, "starts pinned on Bluetooth");
+    let connected_at = tokio::time::Instant::now();
+    let epoch = pc.node.session_epoch(&phone_id).expect("session epoch");
+    assert!(
+        pc.node.paired_devices().unwrap().into_iter().any(|d| {
+            d.id == phone_id && matches!(d.link, LinkState::Online { path: ConnectionPath::Bluetooth, .. })
+        }),
+        "paired_devices() starts on Bluetooth"
+    );
+    pc.node.set_device_toggle(phone_id, "media", true).unwrap();
+    let blocked = pc.node.send_pc_audio_pcm(&phone_id, 48_000, 2, vec![0; 480]).await;
+    assert!(matches!(blocked, Err(Error::Unsupported)), "heavy traffic gated on Bluetooth: {blocked:?}");
+
+    // Make the direct LAN addresses known, add latency to the Bluetooth pipe so
+    // QUIC sees a clear RTT difference, and unpin both sides concurrently.
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    pc.node.add_known_addrs(phone_id, &phone_addrs);
+    phone.node.add_known_addrs(pc_id, &pc_addrs);
+    link.set_delay(Duration::from_millis(80));
+    tokio::join!(pc.node.unpin_first_path(), phone.node.unpin_first_path());
+    with_timeout("nudge traffic after unpin", pc.node.ring(phone_id, true)).await.unwrap();
+
+    loop {
+        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+        if remaining.is_zero() {
+            panic!(
+                "timed out waiting for LinkChanged to Lan within 5 s; paired_devices link is {:?}, live path is {:?}",
+                pc.node
+                    .paired_devices()
+                    .ok()
+                    .and_then(|d| d.into_iter().find(|d| d.id == phone_id))
+                    .map(|d| d.link),
+                pc.node.link_test(phone_id, false).await.map(|t| t.path),
+            );
+        }
+        let step = remaining.min(Duration::from_millis(500));
+        match tokio::time::timeout(step, pc.events.recv()).await {
+            Ok(Ok(NodeEvent::LinkChanged { device, link })) if device == phone_id => match link {
+                LinkState::Online { path: ConnectionPath::Lan, .. } => break,
+                // An initial heartbeat RTT update before migration completes is fine.
+                LinkState::Online { path: ConnectionPath::Bluetooth, .. } => {}
+                other => panic!("unexpected link state during path migration: {other:?}"),
+            },
+            Ok(Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_))) => {}
+            Ok(Err(e)) => panic!("event stream ended: {e}"),
+            Err(_) => {
+                // Keep light traffic flowing so iroh updates path RTTs and
+                // re-evaluates path selection once the direct path is open.
+                let _ = tokio::time::timeout(Duration::from_millis(500), pc.node.ring(phone_id, true)).await;
+            }
+        }
+    }
+    let elapsed = connected_at.elapsed();
+    assert!(
+        elapsed < Duration::from_secs(6),
+        "LinkChanged to Lan took {elapsed:?}, expected well under the 7 s heartbeat"
+    );
+
+    assert_eq!(
+        pc.node.session_epoch(&phone_id),
+        Some(epoch),
+        "migrated in place on the same session without reconnecting"
+    );
+    assert!(
+        pc.node.paired_devices().unwrap().into_iter().any(|d| {
+            d.id == phone_id && matches!(d.link, LinkState::Online { path: ConnectionPath::Lan, .. })
+        }),
+        "paired_devices() updated to Lan"
+    );
+    let allowed = pc.node.send_pc_audio_pcm(&phone_id, 48_000, 2, vec![0; 480]).await;
+    assert!(allowed.is_ok(), "heavy traffic allowed after moving to Lan: {allowed:?}");
+
+    // Ending the session must not emit a trailing Online LinkChanged after Offline.
+    link.set_delay(Duration::ZERO);
+    phone.node.shutdown().await;
+    wait_for(&mut pc, "the phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    let quiet_until = tokio::time::Instant::now() + Duration::from_millis(300);
+    loop {
+        let remaining = quiet_until.saturating_duration_since(tokio::time::Instant::now());
+        match tokio::time::timeout(remaining, pc.events.recv()).await {
+            Ok(Ok(NodeEvent::LinkChanged { device, link: LinkState::Online { path, .. } }))
+                if device == phone_id =>
+            {
+                panic!("received LinkChanged Online ({path:?}) after the session ended")
+            }
+            Ok(Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_))) => {}
+            Ok(Err(_)) | Err(_) => break,
+        }
+    }
+
+    pc.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_bluetooth_link_isnt_wanted_while_only_the_cable_is() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    phone.node.shutdown().await;
+    eventually("the offline phone is one Bluetooth would help", || {
+        pc.node.bluetooth_wanted().iter().any(|(id, _)| *id == phone_id)
+    })
+    .await;
+    pc.node.set_usb_only(true);
+    assert!(pc.node.bluetooth_wanted().is_empty(), "only the cable is allowed");
+    pc.node.shutdown().await;
+}
+
+/// A loopback relay standing in for the platform's Bluetooth pipe, which can
+/// hold what it passes on for a while, as a slow link does (an idle one wakes
+/// slowly, and an answer waits behind what's already on its way).
+struct SlowLink {
+    addr: SocketAddr,
+    delay_ms: Arc<std::sync::atomic::AtomicU64>,
+}
+
+impl SlowLink {
+    async fn to(target: SocketAddr) -> SlowLink {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let delay_ms = Arc::new(std::sync::atomic::AtomicU64::new(0));
+        let delay = delay_ms.clone();
+        tokio::spawn(async move {
+            let Ok((inbound, _)) = listener.accept().await else { return };
+            let Ok(outbound) = tokio::net::TcpStream::connect(target).await else { return };
+            let _ = (inbound.set_nodelay(true), outbound.set_nodelay(true));
+            let (in_read, in_write) = inbound.into_split();
+            let (out_read, out_write) = outbound.into_split();
+            tokio::spawn(Self::carry(in_read, out_write, delay.clone()));
+            Self::carry(out_read, in_write, delay).await;
+        });
+        SlowLink { addr, delay_ms }
+    }
+
+    fn set_delay(&self, delay: Duration) {
+        self.delay_ms.store(delay.as_millis() as u64, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// Passes bytes on in order, each batch held for the delay set when it came.
+    async fn carry(
+        mut from: tokio::net::tcp::OwnedReadHalf,
+        mut to: tokio::net::tcp::OwnedWriteHalf,
+        delay_ms: Arc<std::sync::atomic::AtomicU64>,
+    ) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<(tokio::time::Instant, Vec<u8>)>();
+        let writer = tokio::spawn(async move {
+            while let Some((due, bytes)) = rx.recv().await {
+                tokio::time::sleep_until(due).await;
+                if to.write_all(&bytes).await.is_err() {
+                    return;
+                }
+            }
+        });
+        let mut buf = vec![0u8; 64 * 1024];
+        while let Ok(n) = from.read(&mut buf).await {
+            if n == 0 {
+                break;
+            }
+            let held = Duration::from_millis(delay_ms.load(std::sync::atomic::Ordering::Relaxed));
+            if tx.send((tokio::time::Instant::now() + held, buf[..n].to_vec())).is_err() {
+                break;
+            }
+        }
+        drop(tx);
+        let _ = writer.await;
+    }
+}
+
+/// A loopback relay standing in for the platform's Bluetooth pipe that can be
+/// cut, as when the phone walks out of Bluetooth range.
+struct CutLink {
+    addr: SocketAddr,
+    cut: Arc<tokio::sync::Notify>,
+}
+
+impl CutLink {
+    async fn to(target: SocketAddr) -> CutLink {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let cut = Arc::new(tokio::sync::Notify::new());
+        let cut_rx = cut.clone();
+        tokio::spawn(async move {
+            let Ok((mut inbound, _)) = listener.accept().await else { return };
+            let Ok(mut outbound) = tokio::net::TcpStream::connect(target).await else { return };
+            let _ = (inbound.set_nodelay(true), outbound.set_nodelay(true));
+            tokio::select! {
+                _ = cut_rx.notified() => {}
+                _ = tokio::io::copy_bidirectional(&mut inbound, &mut outbound) => {}
+            }
+        });
+        CutLink { addr, cut }
+    }
+
+    /// Drops both sockets: each side's tunnel ends.
+    fn cut(&self) {
+        self.cut.notify_one();
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_dropped_bluetooth_link_ends_the_session_instead_of_calling_it_the_lan() {
+    use nectarlink_core::ConnectionPath;
+    // The session runs only over a Bluetooth link. When the link goes, the
+    // session on it is closed at once; it used to be reported online over the
+    // LAN on the dead tunnel until the heartbeat gave up.
+    let mut pc = start_usb_device("Desktop BT", DeviceKind::Desktop, None, &[]).await;
+    let mut phone = start_usb_device("Pixel BT", DeviceKind::Phone, None, &[]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+
+    let (TestDevice { node: pc_node, dir: pc_dir, .. }, TestDevice { node: phone_node, dir: phone_dir, .. }) =
+        (pc, phone);
+    pc_node.shutdown().await;
+    phone_node.shutdown().await;
+    drop((pc_node, phone_node));
+    for dir in [&pc_dir, &phone_dir] {
+        let db = rusqlite::Connection::open(dir.path().join("nectarlink.db")).unwrap();
+        db.execute("UPDATE peers SET last_addrs = ''", []).unwrap();
+    }
+    let mut pc = start_pinned_usb_device_in(pc_dir, "Desktop BT", DeviceKind::Desktop, &[]).await;
+    let phone = start_pinned_usb_device_in(phone_dir, "Pixel BT", DeviceKind::Phone, &[]).await;
+
+    let port = phone.node.start_bluetooth_listener().expect("the Bluetooth listener is up");
+    let link = CutLink::to(("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), port).into()).await;
+    let connected = with_timeout("connect over Bluetooth", pc.node.connect_bluetooth(link.addr)).await;
+    assert_eq!(connected.unwrap(), phone_id);
+    let path = wait_for(&mut pc, "the phone online", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path, .. } } if *device == phone_id => {
+            Some(*path)
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(path, ConnectionPath::Bluetooth, "the session runs over the Bluetooth link");
+
+    link.cut();
+    // Well under the heartbeat's timeout, so only closing the session gets here.
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    loop {
+        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+        match tokio::time::timeout(remaining, pc.events.recv()).await {
+            Err(_) => panic!("the session on the dropped link stayed up"),
+            Ok(Ok(NodeEvent::LinkChanged { device, link })) if device == phone_id => match link {
+                LinkState::Offline { .. } | LinkState::Connecting => break,
+                // A round trip measured just before the cut.
+                LinkState::Online { path: ConnectionPath::Bluetooth, .. } => {}
+                LinkState::Online { path, .. } => {
+                    panic!("the phone was reported online over {path:?} on a dropped link")
+                }
+            },
+            Ok(Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_))) => {}
+            Ok(Err(e)) => panic!("event stream ended: {e}"),
+        }
+    }
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cable_plugged_in_under_a_bluetooth_link_moves_the_session_onto_it() {
+    use nectarlink_core::ConnectionPath;
+    // The session runs only over a Bluetooth link, then a USB tunnel opens.
+    // The Bluetooth link closes for the cable, so the session on it is closed
+    // at once and reconnects over the cable; it used to stay on the dead link,
+    // reported online over USB, until the heartbeat gave up.
+    let mut pc = start_usb_device("Desktop BT USB", DeviceKind::Desktop, None, &[]).await;
+    let mut phone = start_usb_device("Pixel BT USB", DeviceKind::Phone, None, &[]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+
+    let (TestDevice { node: pc_node, dir: pc_dir, .. }, TestDevice { node: phone_node, dir: phone_dir, .. }) =
+        (pc, phone);
+    pc_node.shutdown().await;
+    phone_node.shutdown().await;
+    drop((pc_node, phone_node));
+    for dir in [&pc_dir, &phone_dir] {
+        let db = rusqlite::Connection::open(dir.path().join("nectarlink.db")).unwrap();
+        db.execute("UPDATE peers SET last_addrs = ''", []).unwrap();
+    }
+    let mut pc = start_pinned_usb_device_in(pc_dir, "Desktop BT USB", DeviceKind::Desktop, &[]).await;
+    let phone = start_usb_node(phone_dir, "Pixel BT USB", DeviceKind::Phone, Some(0), &[], true).await;
+
+    let port = phone.node.start_bluetooth_listener().expect("the Bluetooth listener is up");
+    let link = CutLink::to(("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), port).into()).await;
+    let connected = with_timeout("connect over Bluetooth", pc.node.connect_bluetooth(link.addr)).await;
+    assert_eq!(connected.unwrap(), phone_id);
+    let path = wait_for(&mut pc, "the phone online", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path, .. } } if *device == phone_id => {
+            Some(*path)
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(path, ConnectionPath::Bluetooth, "the session runs over the Bluetooth link");
+
+    assert_eq!(usb_tunnel_from_adb(&pc, &phone).await, phone_id);
+    // Well under the heartbeat's timeout, so only closing the session gets here.
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    loop {
+        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+        match tokio::time::timeout(remaining, pc.events.recv()).await {
+            Err(_) => panic!("the session on the replaced Bluetooth link stayed up"),
+            Ok(Ok(NodeEvent::LinkChanged {
+                device,
+                link: LinkState::Offline { .. } | LinkState::Connecting,
+            })) if device == phone_id => {
+                break;
+            }
+            Ok(Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_))) => {}
+            Ok(Err(e)) => panic!("event stream ended: {e}"),
+        }
+    }
+    let path = wait_for(&mut pc, "the phone back online", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path, .. } } if *device == phone_id => {
+            Some(*path)
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(path, ConnectionPath::Usb, "the new session runs over the cable");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn unplugging_usb_while_on_lan_keeps_the_session_and_returns_to_lan() {
+    use nectarlink_core::ConnectionPath;
+    // A session already running over the LAN gets a USB tunnel plugged in and
+    // then unplugged: on_usb_tunnel_disconnected must keep the live session
+    // across network_change() and refresh the published path back to Lan.
+    let mut pc = start_usb_device("Desktop USB LAN", DeviceKind::Desktop, None, &[]).await;
+    let mut phone = start_usb_device("Pixel USB LAN", DeviceKind::Phone, Some(0), &[]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let pc_epoch = pc.node.session_epoch(&phone_id).expect("pc session");
+    let phone_epoch = phone.node.session_epoch(&pc_id).expect("phone session");
+
+    let nonce = usb_nonce();
+    assert_eq!(
+        phone.node.allow_usb_pairing(&pc_id.to_string(), &nonce),
+        Some(phone_id.to_string()),
+        "the probe names the phone"
+    );
+    let usb_port = phone.node.usb_port().expect("phone bound its USB listener");
+    let cable = CutLink::to(("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), usb_port).into()).await;
+    let connected =
+        with_timeout("connect USB tunnel", pc.node.connect_usb_tunnel(cable.addr, Some(&nonce))).await;
+    assert_eq!(connected.unwrap(), phone_id);
+
+    wait_for(&mut pc, "pc online over usb", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path: ConnectionPath::Usb, .. } }
+            if *device == phone_id =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    wait_for(&mut phone, "phone online over usb", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path: ConnectionPath::Usb, .. } }
+            if *device == pc_id =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(pc.node.session_epoch(&phone_id), Some(pc_epoch));
+    assert_eq!(phone.node.session_epoch(&pc_id), Some(phone_epoch));
+
+    cable.cut();
+    for (dev, peer, side) in [(&mut pc, phone_id, "pc"), (&mut phone, pc_id, "phone")] {
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+        loop {
+            let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+            match tokio::time::timeout(remaining, dev.events.recv()).await {
+                Ok(Ok(NodeEvent::LinkChanged { device, link })) if device == peer => match link {
+                    LinkState::Online { path: ConnectionPath::Lan, .. } => break,
+                    LinkState::Online { path: ConnectionPath::Usb, .. } => {}
+                    other => panic!("{side} dropped or hit unexpected link state on USB unplug: {other:?}"),
+                },
+                Ok(Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_))) => {}
+                Ok(Err(e)) => panic!("{side}: event stream ended: {e}"),
+                Err(_) => panic!("{side}: timed out waiting for LinkChanged back to Lan after USB unplug"),
+            }
+        }
+    }
+
+    assert_eq!(pc.node.session_epoch(&phone_id), Some(pc_epoch), "pc session survived USB unplug");
+    assert_eq!(phone.node.session_epoch(&pc_id), Some(phone_epoch), "phone session survived USB unplug");
+    assert!(
+        pc.node.paired_devices().unwrap().into_iter().any(|d| {
+            d.id == phone_id && matches!(d.link, LinkState::Online { path: ConnectionPath::Lan, .. })
+        }),
+        "pc paired_devices() returned to Lan"
+    );
+    with_timeout("ring after USB unplug", pc.node.ring(phone_id, true)).await.expect("session still works");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quick_settings_work_over_bluetooth_and_a_network_change_keeps_the_link() {
+    use nectarlink_core::{
+        ConnectionPath, PhoneToggleValue, PhoneToggles, TOGGLES_FLASHLIGHT, TOGGLES_READ, TOGGLES_SHOW,
+        ringer_modes, toggle_ids,
+    };
+    // The phone reaches the PC only over Bluetooth (#1220): the flashlight
+    // goes on from the PC, and the link stays up through a network change on
+    // either side while its round trip is longer than a quick ping waits.
+    let toggles = PhoneToggles {
+        dnd: false,
+        ringer: ringer_modes::RING.into(),
+        flashlight: Some(false),
+        volume: 50,
+        brightness: 50,
+        wifi: false,
+        bluetooth: true,
+        location: None,
+    };
+    let phone_offers = [TOGGLES_READ, TOGGLES_FLASHLIGHT];
+    let mut pc = start_usb_device("Desktop BT", DeviceKind::Desktop, None, &[TOGGLES_SHOW]).await;
+    let mut phone = start_usb_device("Pixel BT", DeviceKind::Phone, None, &phone_offers).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+
+    let (TestDevice { node: pc_node, dir: pc_dir, .. }, TestDevice { node: phone_node, dir: phone_dir, .. }) =
+        (pc, phone);
+    pc_node.shutdown().await;
+    phone_node.shutdown().await;
+    drop((pc_node, phone_node));
+    for dir in [&pc_dir, &phone_dir] {
+        let db = rusqlite::Connection::open(dir.path().join("nectarlink.db")).unwrap();
+        db.execute("UPDATE peers SET last_addrs = ''", []).unwrap();
+    }
+    // Kept on the link: two nodes on one machine also reach each other
+    // directly, and QUIC would move the session there within seconds.
+    let mut pc = start_pinned_usb_device_in(pc_dir, "Desktop BT", DeviceKind::Desktop, &[TOGGLES_SHOW]).await;
+    let phone = start_pinned_usb_device_in(phone_dir, "Pixel BT", DeviceKind::Phone, &phone_offers).await;
+    phone.node.toggles_changed(toggles).await.unwrap();
+
+    let port = phone.node.start_bluetooth_listener().expect("the Bluetooth listener is up");
+    let link = SlowLink::to(("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), port).into()).await;
+    let connected = with_timeout("connect over Bluetooth", pc.node.connect_bluetooth(link.addr)).await;
+    assert_eq!(connected.unwrap(), phone_id);
+    let path = wait_for(&mut pc, "the phone online", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path, .. } } if *device == phone_id => {
+            Some(*path)
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(path, ConnectionPath::Bluetooth, "the session runs over the Bluetooth link");
+
+    with_timeout(
+        "flashlight on over Bluetooth",
+        pc.node.set_phone_toggle(phone_id, toggle_ids::FLASHLIGHT.into(), PhoneToggleValue::Bool(true)),
+    )
+    .await
+    .expect("quick settings go over Bluetooth");
+    assert!(
+        phone
+            .platform
+            .phone_toggles
+            .lock()
+            .unwrap()
+            .contains(&(toggle_ids::FLASHLIGHT.to_owned(), PhoneToggleValue::Bool(true))),
+        "the phone switched its flashlight on"
+    );
+
+    // Still on the link, so the network change below meets a Bluetooth session
+    // (#1220's case). The link state is refreshed only with the round trip, so
+    // ask the session.
+    let before = with_timeout("the path in use", pc.node.link_test(phone_id, false)).await.map(|t| t.path);
+    assert!(
+        matches!(before, Ok(ConnectionPath::Bluetooth)),
+        "still on the link before the network change: {before:?}"
+    );
+
+    // Each way takes longer now than the 2 s ping after a network change waited.
+    link.set_delay(Duration::from_millis(1200));
+    // One side at a time, the phone first, as a phone with no network runs the
+    // check by itself (#1220): two probes at once would each hear the other's
+    // ping in time and keep the link up even without the exemption.
+    for (side, node) in [("phone", &phone.node), ("PC", &pc.node)] {
+        node.network_changed().await;
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(4);
+        loop {
+            let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+            match tokio::time::timeout(remaining, pc.events.recv()).await {
+                Err(_) => break,
+                Ok(Ok(NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } }))
+                    if device == phone_id =>
+                {
+                    panic!("a network change on the {side} closed the Bluetooth link")
+                }
+                Ok(Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_))) => {}
+                Ok(Err(e)) => panic!("event stream ended: {e}"),
+            }
+        }
+    }
+    with_timeout(
+        "flashlight off over a slow link",
+        pc.node.set_phone_toggle(phone_id, toggle_ids::FLASHLIGHT.into(), PhoneToggleValue::Bool(false)),
+    )
+    .await
+    .expect("an action waits for a slow link");
+    assert!(
+        matches!(
+            with_timeout("list storage", phone.node.storage_list(pc.node.device_id(), "")).await,
+            Err(Error::Unsupported)
+        ),
+        "what needs a stream is refused, and the link stays"
+    );
+    link.set_delay(Duration::ZERO);
+    with_timeout("ring over Bluetooth", pc.node.ring(phone_id, true)).await.expect("still connected");
+    let after = with_timeout("the path in use", pc.node.link_test(phone_id, false)).await.map(|t| t.path);
+    assert!(
+        matches!(after, Ok(ConnectionPath::Bluetooth)),
+        "on the link through the network change: {after:?}"
+    );
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_bluetooth_link_from_an_unpaired_pc_goes_nowhere() {
+    let pc = start_usb_device("Desktop BT", DeviceKind::Desktop, None, &[]).await;
+    let phone = start_usb_device("Pixel BT", DeviceKind::Phone, None, &[]).await;
+    let port = phone.node.start_bluetooth_listener().expect("the Bluetooth listener is up");
+    let link: SocketAddr = ("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), port).into();
+    assert!(matches!(pc.node.connect_bluetooth(link).await, Err(Error::NotPaired | Error::Network(_))));
+    assert!(pc.node.paired_devices().unwrap().is_empty());
+    assert!(phone.node.paired_devices().unwrap().is_empty());
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// Bytes on the control stream between `a` and `peer` so far, both ways.
+fn link_bytes(a: &TestDevice, peer: nectarlink_core::DeviceId) -> u64 {
+    a.node.link_traffic(&peer).iter().map(|k| k.sent_bytes + k.received_bytes).sum()
+}
+
+/// With a phone and two PCs all connected and everything shared (notifications
+/// with pictures, players with artwork both ways, quick settings, the
+/// wallpaper), nothing streams once they've caught up: a reported steady
+/// ~600 kbps at idle stopped the moment one of three devices disconnected.
+#[tokio::test(flavor = "multi_thread")]
+async fn three_devices_at_rest_send_next_to_nothing() {
+    use nectarlink_core::{PhoneToggles, Wallpaper, ringer_modes, wallpaper};
+    fn jpeg(fill: u8) -> Vec<u8> {
+        let mut bytes =
+            vec![0xFF, 0xD8, 0xFF, 0xC0, 0x00, 0x0B, 8, 0x03, 0x0C, 0x01, 0x68, 1, 1, 0x11, 0, 0xFF, 0xD9];
+        bytes.resize(60_000, fill);
+        bytes
+    }
+    let pc_caps = ["media.remote", nectarlink_core::TOGGLES_SHOW, "pc.links"];
+    let mut desktop = device_with("Desktop", DeviceKind::Desktop, &pc_caps).await;
+    let mut laptop = device_with("Laptop", DeviceKind::Laptop, &pc_caps).await;
+    let mut phone = device_with(
+        "Galaxy",
+        DeviceKind::Phone,
+        &[
+            wallpaper::SEND,
+            "notify.mirror",
+            "notify.reply",
+            nectarlink_core::TOGGLES_READ,
+            nectarlink_core::TOGGLES_PC_ACTIVE_OPT_IN,
+            "media.remote",
+        ],
+    )
+    .await;
+    *phone.platform.wallpaper.lock().unwrap() = Some(Wallpaper::picture(jpeg(1)));
+    pair_qr(&mut desktop, &mut phone).await;
+    pair_qr(&mut laptop, &mut phone).await;
+    pair_qr(&mut desktop, &mut laptop).await;
+    let (desktop_id, laptop_id, phone_id) =
+        (desktop.node.device_id(), laptop.node.device_id(), phone.node.device_id());
+
+    // Everything a phone and two PCs share at once.
+    let mut with_picture = note("k1", "com.chat", "Ana", true);
+    with_picture.image = Some(jpeg(3));
+    phone.node.notifications_reset(vec![with_picture, note("k2", "com.mail", "Bo", true)]).await;
+    phone.node.media_changed(vec![player("com.music", "Song", Some(("a1", jpeg(4))))]).await;
+    desktop.node.media_changed(vec![player("spotify", "Track", Some(("d1", jpeg(5))))]).await;
+    laptop.node.media_changed(vec![player("vlc", "Film", Some(("l1", jpeg(6))))]).await;
+    phone
+        .node
+        .toggles_changed(PhoneToggles {
+            dnd: false,
+            ringer: ringer_modes::RING.into(),
+            flashlight: None,
+            volume: 50,
+            brightness: 50,
+            wifi: true,
+            bluetooth: true,
+            location: None,
+        })
+        .await
+        .unwrap();
+    for pc in [&desktop, &laptop] {
+        with_timeout("watch the wallpaper", pc.node.watch_wallpaper(phone_id, true)).await.unwrap();
+        pc.node.refresh().await;
+    }
+    phone.node.refresh().await;
+    phone.node.wallpaper_changed().await;
+
+    // Settled, then a few quiet seconds.
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    let links = [(&phone, desktop_id), (&phone, laptop_id), (&desktop, laptop_id)];
+    let before: Vec<u64> = links.iter().map(|(a, peer)| link_bytes(a, *peer)).collect();
+    tokio::time::sleep(Duration::from_secs(6)).await;
+    for ((a, peer), before) in links.iter().zip(before) {
+        let moved = link_bytes(a, *peer) - before;
+        assert!(
+            moved < 4 * 1024,
+            "{} sent and got {moved} bytes in 6 quiet seconds with {peer:?}: {:?}",
+            a.name,
+            a.node.link_traffic(peer)
+        );
+    }
+}
+
+/// Two devices that kept answering each other with the same state would run
+/// at the speed of the link: past a few unchanged copies in a short while, a
+/// full-state message is left out, and a real change still goes at once.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_same_state_sent_over_and_over_is_held_to_a_few_copies() {
+    use nectarlink_core::{PhoneToggles, TOGGLES_READ, TOGGLES_SHOW, ringer_modes};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[TOGGLES_SHOW]).await;
+    let mut phone = device_with("Galaxy", DeviceKind::Phone, &[TOGGLES_READ]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let state = |volume| PhoneToggles {
+        dnd: false,
+        ringer: ringer_modes::RING.into(),
+        flashlight: None,
+        volume,
+        brightness: 50,
+        wifi: true,
+        bluetooth: true,
+        location: None,
+    };
+    for _ in 0..40 {
+        phone.node.toggles_changed(state(50)).await.unwrap();
+    }
+    phone.node.toggles_changed(state(70)).await.unwrap();
+    wait_for(&mut pc, "the changed state", |e| match e {
+        NodeEvent::PhoneToggles { device, toggles } if *device == phone_id && toggles.volume == 70 => {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    let toggles_sent = |dev: &TestDevice, peer| {
+        dev.node
+            .link_traffic(&peer)
+            .iter()
+            .find(|k| k.kind == "phone.toggles")
+            .map_or(0, |k| k.sent + k.received)
+    };
+    // Up to four copies of the unchanged state, the change, and possibly the
+    // phone's send of its current state as the new session starts, which can
+    // land after the change on a slow runner (and still be in transit when
+    // `wait_for` returns on the changed state).
+    until("every phone.toggles sent reached the PC", || {
+        toggles_sent(&pc, phone_id) == toggles_sent(&phone, pc_id)
+    })
+    .await;
+    let sent = toggles_sent(&phone, pc_id);
+    assert!(sent <= 6, "40 unchanged copies and one change went as {sent} messages");
+    assert_eq!(toggles_sent(&pc, phone_id), sent, "what went out is what came in");
+}

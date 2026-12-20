@@ -69,18 +69,18 @@ Item {
         property bool savedReduceMotion: false
 
         function initTestCase() {
-            savedReduceMotion = AppController.reduceMotion
+            savedReduceMotion = Appearance.reduceMotion
         }
 
         function init() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             flick.contentY = 0
             list.contentY = 0
             tryVerify(() => !rail.shown && !listRail.shown, 3000, "both rails at rest")
         }
 
         function cleanup() {
-            AppController.reduceMotion = savedReduceMotion
+            Appearance.reduceMotion = savedReduceMotion
         }
 
         function test_shows_while_moving_and_for_a_moment_after() {
@@ -112,7 +112,7 @@ Item {
         }
 
         function test_wheel_glides_a_view_with_its_rail_inside() {
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
             mouseWheel(list, list.width / 2, list.height / 2, 0, -120)
             verify(list.contentY > 0, "the rail's wheel scrolled the list")
             verify(listRail.shown)
