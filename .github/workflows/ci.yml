@@ -210,8 +210,11 @@ jobs:
       - name: Tests
         run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov
       # The release jobs check their builds have none of it; this shows the check finds it.
+      # The tests build only their own harness, not the app itself.
       - name: The debug build has the dev-only QML loading
-        run: python3 scripts/check-no-dev-qml.py --expect-present target/debug/nectarlink-desktop.exe
+        run: |
+          cargo build --locked -p nectarlink-desktop
+          python3 scripts/check-no-dev-qml.py --expect-present target/debug/nectarlink-desktop.exe
       - name: QML tests
         shell: pwsh
         run: ./scripts/qml-tests.ps1
