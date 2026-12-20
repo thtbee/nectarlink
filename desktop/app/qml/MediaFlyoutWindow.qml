@@ -61,7 +61,7 @@ Window {
         const h = Math.round(flyoutWin.height)
         if (w <= 0 || h <= 0)
             return
-        const pos = AppController.mediaFlyoutPosition(w, h)
+        const pos = ClipboardOverlays.mediaFlyoutPosition(w, h)
         if (pos && pos.x !== undefined) {
             flyoutWin.x = pos.x
             flyoutWin.y = pos.y
@@ -69,7 +69,7 @@ Window {
             flyoutWin.x = Screen.virtualX + Screen.desktopAvailableWidth - w - 12
             flyoutWin.y = Screen.virtualY + Screen.desktopAvailableHeight - h - 12
         }
-        AppController.positionMediaFlyout(w, h)
+        ClipboardOverlays.positionMediaFlyout(w, h)
     }
 
     function dismiss(fromFocusLoss) {
@@ -78,13 +78,13 @@ Window {
         dismissed = true
         hoverCloseTimer.stop()
         closeRequested(Boolean(fromFocusLoss))
-        AppController.closeMediaFlyout(Boolean(fromFocusLoss))
+        ClipboardOverlays.closeMediaFlyout(Boolean(fromFocusLoss))
     }
 
     function promote() {
         hoverCloseTimer.stop()
         noActivate = false
-        AppController.activateMediaFlyout()
+        ClipboardOverlays.activateMediaFlyout()
         requestActivate()
         keyRoot.forceActiveFocus()
     }
@@ -92,7 +92,7 @@ Window {
     onActiveChanged: {
         if (active)
             wasActive = true
-        else if (wasActive && !AppController.mediaFlyoutNoActivate && !dismissed)
+        else if (wasActive && !ClipboardOverlays.mediaFlyoutNoActivate && !dismissed)
             dismiss(true)
     }
 
@@ -119,23 +119,23 @@ Window {
         id: hoverCloseTimer
         interval: 420
         onTriggered: {
-            if (AppController.mediaFlyoutHover && !windowHover.hovered)
+            if (ClipboardOverlays.mediaFlyoutHover && !windowHover.hovered)
                 flyoutWin.dismiss(false)
         }
     }
 
     Connections {
-        target: AppController
+        target: ClipboardOverlays
         function onMediaFlyoutHoverLeft() {
-            if (AppController.mediaFlyoutHover && !windowHover.hovered)
+            if (ClipboardOverlays.mediaFlyoutHover && !windowHover.hovered)
                 hoverCloseTimer.restart()
         }
         function onMediaFlyoutNoActivateChanged() {
             // Clicking the tray icon promotes a hover-opened flyout. Closing
             // also clears the flag, and a dismissal must never take focus.
-            if (flyoutWin.dismissed || !AppController.mediaFlyoutOpen)
+            if (flyoutWin.dismissed || !ClipboardOverlays.mediaFlyoutOpen)
                 return
-            if (!AppController.mediaFlyoutNoActivate && flyoutWin.noActivate) {
+            if (!ClipboardOverlays.mediaFlyoutNoActivate && flyoutWin.noActivate) {
                 flyoutWin.noActivate = false
                 flyoutWin.requestActivate()
                 keyRoot.forceActiveFocus()
@@ -163,7 +163,7 @@ Window {
             onHoveredChanged: {
                 if (hovered)
                     hoverCloseTimer.stop()
-                else if (AppController.mediaFlyoutHover)
+                else if (ClipboardOverlays.mediaFlyoutHover)
                     hoverCloseTimer.restart()
             }
         }
@@ -173,7 +173,7 @@ Window {
         MouseArea {
             anchors.fill: parent
             z: 99
-            enabled: flyoutWin.noActivate || AppController.mediaFlyoutHover
+            enabled: flyoutWin.noActivate || ClipboardOverlays.mediaFlyoutHover
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
             onPressed: (mouse) => {
                 flyoutWin.promote()

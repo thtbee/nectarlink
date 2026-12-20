@@ -25,7 +25,7 @@ Row {
         text: shelfWin.shelfData.hasDevice
             ? shelfWin.shelfData.deviceName
             : qsTranslate("ShelfWindow", "No phone connected")
-        onPicked: (deviceId) => AppController.setShelfDevice(deviceId)
+        onPicked: (deviceId) => ClipboardOverlays.setShelfDevice(deviceId)
     }
 
     Rectangle {

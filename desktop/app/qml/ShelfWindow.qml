@@ -4,7 +4,7 @@ import QtQuick.Window
 import app.nectarlink
 
 // The Shelf stays lightweight by using the shared clipboard history previews
-// and is only instantiated while AppController.shelfOpen is true. It takes focus
+// and is only instantiated while ClipboardOverlays.shelfOpen is true. It takes focus
 // when it opens and closes when focus goes elsewhere. Over a full-screen app it
 // opens without focus instead (taking it can minimise a game) until a click into
 // search or an edit needs the keyboard; while it has no focus, a click outside it
@@ -106,8 +106,8 @@ Window {
         const remembered = JSON.parse(Preferences.shelfGeometry || "null")
         const candidate = remembered || [0, 0, 0, 0]
         const area = JSON.parse(edgeOpened
-            ? AppController.shelfWorkArea(0, 0, 0, 0)
-            : AppController.shelfWorkArea(...candidate))
+            ? ClipboardOverlays.shelfWorkArea(0, 0, 0, 0)
+            : ClipboardOverlays.shelfWorkArea(...candidate))
         if (area[2] <= 0 || area[3] <= 0)
             return
         const w = remembered ? remembered[2] : width
@@ -142,7 +142,7 @@ Window {
             return
         geometryTimer.stop()
         trackingGeometry = false
-        const area = JSON.parse(AppController.shelfWorkArea(x, y, width, height))
+        const area = JSON.parse(ClipboardOverlays.shelfWorkArea(x, y, width, height))
         if (!compositorPlacesWindow && area[2] > 0 && area[3] > 0)
             place(clampGeometry([x, y, width, height], area))
         Preferences.saveShelfGeometry(compositorPlacesWindow ? 0 : x,
@@ -155,7 +155,7 @@ Window {
     function fitCurrentWorkArea() {
         if (!trackingGeometry || compositorPlacesWindow || closing)
             return
-        const area = JSON.parse(AppController.shelfWorkArea(x, y, width, height))
+        const area = JSON.parse(ClipboardOverlays.shelfWorkArea(x, y, width, height))
         if (area[2] <= 0 || area[3] <= 0)
             return
         const rect = clampGeometry([x, y, width, height], area)
@@ -188,7 +188,7 @@ Window {
 
     function copyHistoryClip(id) {
         cancelAutoClose()
-        if (AppController.copyClipboardHistory(id) && controls.closeOnCopy && !keepOpen)
+        if (ClipboardOverlays.copyClipboardHistory(id) && controls.closeOnCopy && !keepOpen)
             dismiss()
     }
 
@@ -199,10 +199,10 @@ Window {
             if (clipId.length > 0)
                 copyHistoryClip(clipId)
             else
-                AppController.activateShelfItem("clip", "copy", "")
+                ClipboardOverlays.activateShelfItem("clip", "copy", "")
             return
         }
-        const outcome = AppController.pasteClipboardHistory(clipId)
+        const outcome = ClipboardOverlays.pasteClipboardHistory(clipId)
         if (outcome === "pasted" && !keepOpen)
             dismiss()
         else if (outcome === "copied" && controls.closeOnCopy && !keepOpen)
@@ -236,7 +236,7 @@ Window {
     readonly property bool canReorder: visiblePinnedClips.length > 1
     // The clips as plain objects, read again whenever the model's rows change.
     readonly property var history: ClipboardHistory.revision >= 0 ? ClipboardHistory.items() : []
-    readonly property var historyPolicy: JSON.parse(AppController.clipboardHistoryPolicy || "{}")
+    readonly property var historyPolicy: JSON.parse(ClipboardOverlays.clipboardHistoryPolicy || "{}")
 
     // Where a clip came from, worded as Home words it (#1280): the device it
     // came from, or the devices this PC sent it to. The bare name read as
@@ -297,7 +297,7 @@ Window {
     }
 
     function syncOutsideWatch() {
-        AppController.setShelfWatchingOutside(watchOutside)
+        ClipboardOverlays.setShelfWatchingOutside(watchOutside)
     }
 
     function activate() {
@@ -338,7 +338,7 @@ Window {
     function pressedAway() {
         if (closing || heldAway || keepOpen || nativeDragActive || nativeFocusGrabSupported)
             return
-        if (AppController.shelfPointerHeld()) {
+        if (ClipboardOverlays.shelfPointerHeld()) {
             droppedWhileHeld = false
             heldAway = true
         } else {
@@ -349,7 +349,7 @@ Window {
     // While the press is held, and while a drag is still over it (the drop
     // lands just after the button comes up), nothing changes.
     function checkHeldAway() {
-        if (!heldAway || AppController.shelfPointerHeld() || shelfDropArea.containsDrag || deviceDropHover)
+        if (!heldAway || ClipboardOverlays.shelfPointerHeld() || shelfDropArea.containsDrag || deviceDropHover)
             return
         heldAway = false
         if (active || keepOpen)
@@ -383,7 +383,7 @@ Window {
         closing = true
         saveGeometry()
         commitPendingSend()
-        AppController.closeShelf()
+        ClipboardOverlays.closeShelf()
     }
 
     function startClipDrag(clip) {
@@ -412,7 +412,7 @@ Window {
             return
         }
         try {
-            AppController.startShelfDrag(kind, id, text)
+            ClipboardOverlays.startShelfDrag(kind, id, text)
         } finally {
             nativeDragActive = false
             draggingClip = null
@@ -431,13 +431,13 @@ Window {
         if (visibleBeforeId === (currentNext ? currentNext.id : ""))
             return
         if (visibleBeforeId.length > 0) {
-            AppController.movePinnedClipboardHistory(movedId, visibleBeforeId)
+            ClipboardOverlays.movePinnedClipboardHistory(movedId, visibleBeforeId)
             return
         }
         const lastVisible = visible[visible.length - 1]
         const lastAllIndex = pinnedClips.findIndex(clip => clip.id === lastVisible.id)
         const afterLast = lastAllIndex >= 0 ? pinnedClips[lastAllIndex + 1] : null
-        AppController.movePinnedClipboardHistory(movedId, afterLast ? afterLast.id : "")
+        ClipboardOverlays.movePinnedClipboardHistory(movedId, afterLast ? afterLast.id : "")
     }
 
     function moveClip(clipId, offset) {
@@ -527,7 +527,7 @@ Window {
             ids = [String(shelfData.deviceId)]
         if (ids.length === 0 && !shelfData.hasDevice) {
             // Nothing to send to: the app says no phone is paired yet.
-            AppController.dropToShelf("", cleanUrls, cleanText)
+            ClipboardOverlays.dropToShelf("", cleanUrls, cleanText)
             return
         }
         if (undoPending) {
@@ -583,12 +583,12 @@ Window {
         undoProgress = 0.0
         if (clipId.length > 0) {
             for (let i = 0; i < ids.length; i++)
-                AppController.sendClipboardHistory(ids[i], clipId)
+                ClipboardOverlays.sendClipboardHistory(ids[i], clipId)
             justDropped = destinations.length > 0
             dropConfirmTimer.restart()
         } else if (urls.length > 0 || text.trim().length > 0) {
             for (let i = 0; i < ids.length; i++)
-                AppController.dropToShelf(ids[i], urls, text)
+                ClipboardOverlays.dropToShelf(ids[i], urls, text)
             justDropped = destinations.length > 0
             dropConfirmTimer.restart()
         }
@@ -614,7 +614,7 @@ Window {
     }
 
     readonly property var shelfData: {
-        if (!AppController.shelfItems || AppController.shelfItems === "") {
+        if (!ClipboardOverlays.shelfItems || ClipboardOverlays.shelfItems === "") {
             return ({
                 hasDevice: false,
                 deviceName: "",
@@ -626,7 +626,7 @@ Window {
             })
         }
         try {
-            return JSON.parse(AppController.shelfItems)
+            return JSON.parse(ClipboardOverlays.shelfItems)
         } catch (e) {
             return ({
                 hasDevice: false,
@@ -654,8 +654,8 @@ Window {
 
     Component.onCompleted: {
         restoreGeometry()
-        noActivate = AppController.shelfNoActivate
-        AppController.styleShelfWindow()
+        noActivate = ClipboardOverlays.shelfNoActivate
+        ClipboardOverlays.styleShelfWindow()
         visible = true
         Qt.callLater(() => { trackingGeometry = true })
         if (!noActivate)
@@ -667,7 +667,7 @@ Window {
 
     onVisibleChanged: {
         if (visible) {
-            Qt.callLater(() => AppController.styleShelfWindow())
+            Qt.callLater(() => ClipboardOverlays.styleShelfWindow())
         } else {
             if (historyList) {
                 historyList.draggingId = ""
@@ -691,7 +691,7 @@ Window {
     onKeepOpenChanged: {
         if (keepOpen)
             cancelAutoClose()
-        AppController.styleShelfWindow()
+        ClipboardOverlays.styleShelfWindow()
     }
     onNativeDragActiveChanged: {
         if (nativeDragActive)
@@ -701,7 +701,7 @@ Window {
                 if (visible && !active)
                     pressedAway()
             })
-        AppController.styleShelfWindow()
+        ClipboardOverlays.styleShelfWindow()
     }
 
     onActiveChanged: {
@@ -714,11 +714,11 @@ Window {
             keptByDrop = false
             cancelAutoClose()
             if (nativeFocusGrabSupported)
-                AppController.styleShelfWindow()
+                ClipboardOverlays.styleShelfWindow()
         } else if (wasActive && keepOpen && visible) {
             Qt.callLater(() => {
                 if (shelfWin.visible && !shelfWin.active)
-                    AppController.noteShelfTarget()
+                    ClipboardOverlays.noteShelfTarget()
             })
         } else if (wasActive && !keepOpen && !nativeDragActive && !nativeFocusGrabSupported) {
             Qt.callLater(() => {
@@ -729,7 +729,7 @@ Window {
     }
 
     Connections {
-        target: AppController
+        target: ClipboardOverlays
         function onShelfPressedAway() { shelfWin.pressedAway() }
     }
 
@@ -955,18 +955,18 @@ Window {
                         IconButton {
                             iconPath: Icons.refresh
                             label: qsTr("Refresh Shelf")
-                            onClicked: AppController.refreshShelf()
+                            onClicked: ClipboardOverlays.refreshShelf()
                         }
 
                         IconButton {
                             objectName: "shelfIncognito"
                             iconPath: Icons.eyeOff
                             tonal: Boolean(shelfWin.historyPolicy.incognito)
-                            enabled: Boolean(AppController.clipboardHistoryPolicy)
+                            enabled: Boolean(ClipboardOverlays.clipboardHistoryPolicy)
                             label: qsTr("Incognito mode")
                             Accessible.checkable: true
                             Accessible.checked: Boolean(shelfWin.historyPolicy.incognito)
-                            onClicked: AppController.applyClipboardHistoryPolicy(
+                            onClicked: ClipboardOverlays.applyClipboardHistoryPolicy(
                                 !shelfWin.historyPolicy.incognito, shelfWin.historyPolicy.items,
                                 shelfWin.historyPolicy.seconds)
                         }
@@ -1222,7 +1222,7 @@ Window {
                                                     : modelData.emptyText
                                                 Accessible.onPressAction: {
                                                     if (mediaCard.hasItem)
-                                                        AppController.activateShelfItem(modelData.slotKind, "open", mediaCard.targetRef)
+                                                        ClipboardOverlays.activateShelfItem(modelData.slotKind, "open", mediaCard.targetRef)
                                                 }
 
                                                 onPressed: (mouse) => {
@@ -1286,7 +1286,7 @@ Window {
 
                                                 onClicked: {
                                                     if (!dragged && mediaCard.hasItem) {
-                                                        AppController.activateShelfItem(
+                                                        ClipboardOverlays.activateShelfItem(
                                                             modelData.slotKind,
                                                             "open",
                                                             mediaCard.targetRef
@@ -1325,7 +1325,7 @@ Window {
                                                     height: 24
                                                     iconPath: Icons.copy
                                                     label: qsTr("Copy")
-                                                    onClicked: AppController.activateShelfItem(
+                                                    onClicked: ClipboardOverlays.activateShelfItem(
                                                         modelData.slotKind,
                                                         "copy",
                                                         mediaCard.targetRef
@@ -1337,7 +1337,7 @@ Window {
                                                     height: 24
                                                     iconPath: Icons.openExternal
                                                     label: qsTr("Open")
-                                                    onClicked: AppController.activateShelfItem(
+                                                    onClicked: ClipboardOverlays.activateShelfItem(
                                                         modelData.slotKind,
                                                         "open",
                                                         mediaCard.targetRef
@@ -1586,7 +1586,7 @@ Window {
                                                     if (historyRow.clip.id)
                                                         shelfWin.copyHistoryClip(historyRow.clip.id)
                                                     else
-                                                        AppController.activateShelfItem("clip", "copy", "")
+                                                        ClipboardOverlays.activateShelfItem("clip", "copy", "")
                                                 }
                                             }
                                             IconButton {
@@ -1947,7 +1947,7 @@ Window {
 
                                             Accessible.role: Accessible.Button
                                             Accessible.name: modelData.name
-                                            Accessible.onPressAction: AppController.activateShelfItem("file", "open", modelData.path)
+                                            Accessible.onPressAction: ClipboardOverlays.activateShelfItem("file", "open", modelData.path)
 
                                             onPressed: (mouse) => {
                                                 pressX = mouse.x
@@ -2006,7 +2006,7 @@ Window {
 
                                             onClicked: {
                                                 if (!dragged)
-                                                    AppController.activateShelfItem("file", "open", modelData.path)
+                                                    ClipboardOverlays.activateShelfItem("file", "open", modelData.path)
                                             }
 
                                             Row {
@@ -2071,7 +2071,7 @@ Window {
                                                 height: 28
                                                 iconPath: Icons.openExternal
                                                 label: qsTr("Open file")
-                                                onClicked: AppController.activateShelfItem("file", "open", modelData.path)
+                                                onClicked: ClipboardOverlays.activateShelfItem("file", "open", modelData.path)
                                             }
 
                                             IconButton {
@@ -2079,7 +2079,7 @@ Window {
                                                 height: 28
                                                 iconPath: Icons.folder
                                                 label: qsTr("Show in folder")
-                                                onClicked: AppController.activateShelfItem("file", "reveal", modelData.path)
+                                                onClicked: ClipboardOverlays.activateShelfItem("file", "reveal", modelData.path)
                                             }
                                         }
                                     }
@@ -2353,7 +2353,7 @@ Window {
                         clearSheet.open()
                     }
                     else
-                        AppController.clearClipboardHistoryRange(Number(key))
+                        ClipboardOverlays.clearClipboardHistoryRange(Number(key))
                 }
             }
 
@@ -2365,7 +2365,7 @@ Window {
                         return
                     switch (key) {
                     case "pin":
-                        AppController.pinClipboardHistory(clip.id, !clip.pinned)
+                        ClipboardOverlays.pinClipboardHistory(clip.id, !clip.pinned)
                         break
                     case "edit":
                         shelfWin.promote()
@@ -2375,7 +2375,7 @@ Window {
                         break
                     case "up": shelfWin.moveClip(clip.id, -1); break
                     case "down": shelfWin.moveClip(clip.id, 1); break
-                    case "delete": AppController.deleteClipboardHistory(clip.id); break
+                    case "delete": ClipboardOverlays.deleteClipboardHistory(clip.id); break
                     }
                 }
             }

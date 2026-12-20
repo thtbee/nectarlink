@@ -674,7 +674,7 @@ Item {
             verify(sheet !== null && clear !== null)
             const pinned = { id: "c1", kind: "text", text: "keep me", pinned: true, timestamp: 1, incoming: false }
             const recent = { id: "c2", kind: "text", text: "old", pinned: false, timestamp: 2, incoming: false }
-            AppController.shelfCalls = []
+            ClipboardOverlays.shelfCalls = []
             try {
                 ClipboardHistory.setClips([pinned])
                 sheet.open()
@@ -687,11 +687,11 @@ Item {
                 sheet.open()
                 tryVerify(() => sheet.opened && clear.visible, 2000, "an unpinned clip can be cleared")
                 clear.clicked()
-                const names = AppController.shelfCalls.map(call => call.name)
+                const names = ClipboardOverlays.shelfCalls.map(call => call.name)
                 compare(names, ["clearUnpinned"], "clears what isn't pinned, never the pins")
             } finally {
                 ClipboardHistory.setClips([])
-                AppController.shelfCalls = []
+                ClipboardOverlays.shelfCalls = []
             }
         }
 
@@ -716,7 +716,7 @@ Item {
             verify(sheet !== null)
             const textClip = { id: "c1", kind: "text", text: "copy me", pinned: false, timestamp: 1, incoming: true }
             const imgClip = { id: "c2", kind: "image", text: "", imageDataUrl: "", pinned: false, timestamp: 2, incoming: false }
-            AppController.shelfCalls = []
+            ClipboardOverlays.shelfCalls = []
             try {
                 ClipboardHistory.setClips([textClip, imgClip])
                 sheet.open()
@@ -727,18 +727,18 @@ Item {
                 waitForRendering(textArea)
 
                 mouseClick(imgArea)
-                compare(AppController.shelfCalls.length, 0)
+                compare(ClipboardOverlays.shelfCalls.length, 0)
 
                 doubleTap(textArea)
                 doubleTap(imgArea)
                 compare(
-                    AppController.shelfCalls.filter(c => c.name === "copyClip").map(c => c.args),
+                    ClipboardOverlays.shelfCalls.filter(c => c.name === "copyClip").map(c => c.args),
                     [["c1"], ["c2"]]
                 )
             } finally {
                 sheet.close()
                 ClipboardHistory.setClips([])
-                AppController.shelfCalls = []
+                ClipboardOverlays.shelfCalls = []
             }
         }
 

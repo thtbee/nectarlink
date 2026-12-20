@@ -662,7 +662,7 @@ Item {
 
     readonly property var clipboardPolicy: {
         try {
-            return JSON.parse(AppController.clipboardHistoryPolicy || "{}")
+            return JSON.parse(ClipboardOverlays.clipboardHistoryPolicy || "{}")
         } catch (e) {
             return ({})
         }
@@ -674,9 +674,9 @@ Item {
     function pickClipboardLimits(items, seconds) {
         if (items === clipboardPolicy.items && seconds === clipboardPolicy.seconds)
             return
-        const doomed = AppController.clipboardHistoryPolicyRemoves(items, seconds)
+        const doomed = ClipboardOverlays.clipboardHistoryPolicyRemoves(items, seconds)
         const apply = () => {
-            AppController.applyClipboardHistoryPolicy(Boolean(page.clipboardPolicy.incognito), items, seconds)
+            ClipboardOverlays.applyClipboardHistoryPolicy(Boolean(page.clipboardPolicy.incognito), items, seconds)
             Diagnostics.refreshDataRetention()
         }
         if (doomed === 0) {
@@ -2654,7 +2654,7 @@ Item {
                     width: parent.width
                     // Nothing is saved with history off, so its limits wait for it.
                     readonly property bool historyOn: Preferences.clipboardHistory
-                        && Boolean(AppController.clipboardHistoryPolicy)
+                        && Boolean(ClipboardOverlays.clipboardHistoryPolicy)
                     Column {
                         width: parent.width
                         Txt { text: qsTr("Clipboard history"); role: "label"; muted: true; bottomPadding: 4 }
@@ -2669,7 +2669,7 @@ Item {
                                 label: qsTr("Incognito mode")
                                 enabled: clipboardHistoryControls.historyOn
                                 checked: Boolean(page.clipboardPolicy.incognito)
-                                onToggled: (on) => AppController.applyClipboardHistoryPolicy(on,
+                                onToggled: (on) => ClipboardOverlays.applyClipboardHistoryPolicy(on,
                                     page.clipboardPolicy.items, page.clipboardPolicy.seconds)
                             }
                         }
@@ -5883,7 +5883,7 @@ Item {
                                             qsTr("Clear clipboard history?"),
                                             qsTr("Deletes the clips kept on this PC. Pinned clips and what's on the clipboard now stay."),
                                             () => {
-                                                AppController.clearUnpinnedClipboardHistory()
+                                                ClipboardOverlays.clearUnpinnedClipboardHistory()
                                                 Diagnostics.refreshDataRetention()
                                             })
                                     }

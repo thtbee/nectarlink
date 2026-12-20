@@ -1938,7 +1938,7 @@ Item {
                     case "mirror": Mirror.start(home.deviceId); break
                     case "sendFiles": home.pickFiles(); break
                     case "sendFolder": home.pickFolder(); break
-                    case "sendClipboard": AppController.sendClipboard(home.deviceId); break
+                    case "sendClipboard": ClipboardOverlays.sendClipboard(home.deviceId); break
                     case "findPhone": Prompts.ring(home.deviceId, !home.ringing); break
                     case "continuity": HomeDiscovery.startContinuityCamera("photo"); break
                     case "webcam":
@@ -2600,8 +2600,8 @@ Item {
                 controller: arrange
                 readonly property var previewItems: {
                     try {
-                        return AppController.timelinePreview.length > 0
-                            ? JSON.parse(AppController.timelinePreview) : []
+                        return ClipboardOverlays.timelinePreview.length > 0
+                            ? JSON.parse(ClipboardOverlays.timelinePreview) : []
                     } catch (e) {
                         return []
                     }
@@ -2998,7 +2998,7 @@ Item {
                     variant: "text"
                     size: "sm"
                     text: qsTr("Clear history")
-                    onClicked: AppController.clearUnpinnedClipboardHistory()
+                    onClicked: ClipboardOverlays.clearUnpinnedClipboardHistory()
                 }
             }
             Txt {
@@ -3110,7 +3110,7 @@ Item {
                                 anchors.top: parent.top
                                 anchors.bottom: parent.bottom
                                 TapHandler {
-                                    onDoubleTapped: AppController.copyClipboardHistory(clipRow.clipId)
+                                    onDoubleTapped: ClipboardOverlays.copyClipboardHistory(clipRow.clipId)
                                 }
                             }
 
@@ -3202,24 +3202,24 @@ Item {
                                     label: qsTr("Send to phone")
                                     onClicked: {
                                         clipboardSheet.close()
-                                        AppController.sendClipboardHistory(page.currentDeviceId, clipRow.clipId)
+                                        ClipboardOverlays.sendClipboardHistory(page.currentDeviceId, clipRow.clipId)
                                     }
                                 }
                                 IconButton {
                                     iconPath: Icons.copy
                                     label: qsTr("Copy")
-                                    onClicked: AppController.copyClipboardHistory(clipRow.clipId)
+                                    onClicked: ClipboardOverlays.copyClipboardHistory(clipRow.clipId)
                                 }
                                 IconButton {
                                     iconPath: Icons.pin
                                     iconColor: clipRow.pinned ? Theme.primary : Theme.surfaceContentVariant
                                     label: clipRow.pinned ? qsTr("Unpin") : qsTr("Pin")
-                                    onClicked: AppController.pinClipboardHistory(clipRow.clipId, !clipRow.pinned)
+                                    onClicked: ClipboardOverlays.pinClipboardHistory(clipRow.clipId, !clipRow.pinned)
                                 }
                                 IconButton {
                                     iconPath: Icons.trash
                                     label: qsTr("Delete")
-                                    onClicked: AppController.deleteClipboardHistory(clipRow.clipId)
+                                    onClicked: ClipboardOverlays.deleteClipboardHistory(clipRow.clipId)
                                 }
                             }
                         }
@@ -3365,7 +3365,7 @@ Item {
                 subtitle: ""
                 iconPath: Icons.clipboard
                 feature: pcHome.feature("pc.clipboard")
-                onClicked: AppController.sendClipboard(pcHome.deviceId)
+                onClicked: ClipboardOverlays.sendClipboard(pcHome.deviceId)
             }
             ActionTile {
                 width: pcActions.tileWidth

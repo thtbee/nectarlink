@@ -108,7 +108,7 @@ Item {
             NotificationList.reset()
             island.lastNotificationAlertRevision = 0
             AppController.highlightTarget = ""
-            AppController.openNowPlayingCalls = 0
+            ClipboardOverlays.openNowPlayingCalls = 0
             AppController.featureStates = ({})
             AppController.notificationsPaused = false
             Preferences.nectarIslandEdge = "top"
@@ -1512,7 +1512,7 @@ Item {
         }
 
         function test_layer_shell_enables_bottom_edge_and_clears_kept_for_minutes() {
-            const callsBefore = AppController.styleShelfWindowCalls
+            const callsBefore = ClipboardOverlays.styleShelfWindowCalls
             island.keptForMinutes = true
             island.layerShellActive = true
             try {
@@ -1521,11 +1521,11 @@ Item {
 
                 Preferences.nectarIslandEdge = "bottom"
                 compare(island.atBottom, true, "layer-shell honors bottom edge even on Wayland")
-                verify(AppController.styleShelfWindowCalls > callsBefore, "re-syncs layer-shell anchors on edge change")
+                verify(ClipboardOverlays.styleShelfWindowCalls > callsBefore, "re-syncs layer-shell anchors on edge change")
 
-                const afterEdge = AppController.styleShelfWindowCalls
+                const afterEdge = ClipboardOverlays.styleShelfWindowCalls
                 Preferences.nectarIslandPosition = "right"
-                verify(AppController.styleShelfWindowCalls > afterEdge, "re-syncs layer-shell anchors on position change")
+                verify(ClipboardOverlays.styleShelfWindowCalls > afterEdge, "re-syncs layer-shell anchors on position change")
             } finally {
                 island.layerShellActive = false
                 Preferences.nectarIslandEdge = "top"
@@ -1873,14 +1873,14 @@ Item {
 
         function test_answering_a_call_over_a_window_claims_when_pointer_is_on_pill_and_collapses_when_away() {
             underAWindow()
-            const callsBefore = AppController.styleShelfWindowCalls
+            const callsBefore = ClipboardOverlays.styleShelfWindowCalls
             ring(true)
             try {
                 verify(!island.yielding)
                 verify(island.expanded)
                 verify(!passesClicks())
                 if (!island.onWayland)
-                    tryVerify(() => AppController.styleShelfWindowCalls > callsBefore, 1000)
+                    tryVerify(() => ClipboardOverlays.styleShelfWindowCalls > callsBefore, 1000)
 
                 // Answered while pointer is away: steps aside and collapses.
                 AppController.pointerInsideForTest = false
@@ -1931,7 +1931,7 @@ Item {
             island.runMenuAction("media:next")
             compare(MediaList.lastCommands[1].action, "next")
             island.runMenuAction("media:openNowPlaying")
-            compare(AppController.openNowPlayingCalls, 1)
+            compare(ClipboardOverlays.openNowPlayingCalls, 1)
             island.runMenuAction("media:phoneSoundOnPc")
             compare(MediaList.lastPhoneSound.device, "phone1")
             compare(MediaList.lastPhoneSound.on, true)

@@ -73,7 +73,7 @@ fn read_inputs() -> PaletteInputs {
 
     let preferred = with_state(|s| s.preferred_device);
     let primary = primary_device(&devices, preferred);
-    let shelf_open = crate::bridge::app::is_shelf_open();
+    let shelf_open = crate::bridge::clipboard_overlays::is_shelf_open();
     let handoff = crate::links::handoff_from_clipboard();
     let notifications_paused = crate::notifications::paused();
     let (typing_active, webcam_streaming) = match &primary {

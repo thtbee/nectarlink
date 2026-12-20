@@ -60,7 +60,7 @@ Sheet {
                 text: qsTranslate("HomePage", "Save")
                 enabled: editText.text.trim().length > 0
                 onClicked: {
-                    AppController.editClipboardHistoryText(shelfWin.selectedClip.id, editText.text)
+                    ClipboardOverlays.editClipboardHistoryText(shelfWin.selectedClip.id, editText.text)
                     editSheet.close()
                 }
             }

@@ -335,7 +335,7 @@ fn bump_home_summary() {
             object.as_mut().set_home_summary_revision(rev);
         });
     }
-    super::app::refresh_shelf_items();
+    super::clipboard_overlays::refresh_shelf_items();
 }
 
 /// Lets go of the summaries while the window is closed to the tray.
@@ -443,7 +443,7 @@ pub(crate) fn update_home_calls(device: DeviceId, entries: &[nectarlink_core::Ca
 pub(crate) fn on_home_event(event: &nectarlink_core::NodeEvent) {
     use nectarlink_core::NodeEvent;
     let watched = home_store(|s| s.watched);
-    let shelf_active = super::app::is_shelf_open();
+    let shelf_active = super::clipboard_overlays::is_shelf_open();
     match event {
         NodeEvent::LinkChanged { device, link: LinkState::Online { .. } } if watched == Some(*device) => {
             // A new connection reads it all again; another path on the same

@@ -12,7 +12,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Agents", "Runs steps that include a command"), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "Shuts down the PC"), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "Tile"), // desktop/app/src/agents.rs
-    QT_TRANSLATE_NOOP("App", "Already on clipboard."), // desktop/app/src/bridge/app.rs
+    QT_TRANSLATE_NOOP("App", "Already on clipboard."), // desktop/app/src/bridge/clipboard_overlays.rs
     QT_TRANSLATE_NOOP("App", "Cancel transfer"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Cleared all local history and caches"), // desktop/app/src/bridge/diagnostics.rs
     QT_TRANSLATE_NOOP("App", "Command palette"), // desktop/app/src/bridge/app.rs
@@ -32,7 +32,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("App", "NectarLink · no devices paired"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "NectarLink · not connected"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "No paired phone is connected."), // desktop/app/src/bridge/app.rs
-    QT_TRANSLATE_NOOP("App", "No phone is paired yet."), // desktop/app/src/bridge/app.rs
+    QT_TRANSLATE_NOOP("App", "No phone is paired yet."), // desktop/app/src/bridge/clipboard_overlays.rs
     QT_TRANSLATE_NOOP("App", "Now playing"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Open NectarLink"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Open copied link on phone"), // desktop/app/src/bridge/app.rs
@@ -41,22 +41,22 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("App", "Resume phone notifications"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Scan document with phone"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Send cancelled"), // desktop/app/src/bridge/app.rs
-    QT_TRANSLATE_NOOP("App", "Sending to %1…"), // desktop/app/src/bridge/app.rs
-    QT_TRANSLATE_NOOP("App", "Sent text to %1."), // desktop/app/src/bridge/app.rs
+    QT_TRANSLATE_NOOP("App", "Sending to %1…"), // desktop/app/src/bridge/clipboard_overlays.rs
+    QT_TRANSLATE_NOOP("App", "Sent text to %1."), // desktop/app/src/bridge/clipboard_overlays.rs
     QT_TRANSLATE_NOOP("App", "Show Nectar Island"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Some history couldn't be cleared. Try again."), // desktop/app/src/bridge/diagnostics.rs
     QT_TRANSLATE_NOOP("App", "Some messages couldn't be cleared. Try again."), // desktop/app/src/bridge/diagnostics.rs
     QT_TRANSLATE_NOOP("App", "Take photo with phone"), // desktop/app/src/bridge/app.rs
-    QT_TRANSLATE_NOOP("App", "That file is no longer in its saved location."), // desktop/app/src/bridge/app.rs
-    QT_TRANSLATE_NOOP("App", "The photo couldn't be copied to the clipboard."), // desktop/app/src/bridge/app.rs
+    QT_TRANSLATE_NOOP("App", "That file is no longer in its saved location."), // desktop/app/src/bridge/clipboard_overlays.rs
+    QT_TRANSLATE_NOOP("App", "The photo couldn't be copied to the clipboard."), // desktop/app/src/bridge/clipboard_overlays.rs
     QT_TRANSLATE_NOOP("App", "The received file history couldn't be cleared. Try again."), // desktop/app/src/bridge/diagnostics.rs
     QT_TRANSLATE_NOOP("App", "The update couldn't be installed. Try again."), // desktop/app/src/bridge/updater.rs
-    QT_TRANSLATE_NOOP("App", "This PC"), // desktop/app/src/bridge/app.rs
+    QT_TRANSLATE_NOOP("App", "This PC"), // desktop/app/src/bridge/clipboard_overlays.rs
     QT_TRANSLATE_NOOP("App", "Toggle Shelf"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Undo"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Wi-Fi %1/4"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Your phone"), // desktop/app/src/bridge/app.rs
-    QT_TRANSLATE_NOOP("App", "your phone"), // desktop/app/src/bridge/app.rs
+    QT_TRANSLATE_NOOP("App", "your phone"), // desktop/app/src/bridge/clipboard_overlays.rs
     QT_TRANSLATE_NOOP("Apps", "Added %1 to your app menu."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Added %1 to your desktop."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Cleared %1's storage."), // desktop/app/src/bridge/mirror.rs

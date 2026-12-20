@@ -39,9 +39,9 @@ Sheet {
                 text: qsTranslate("ShelfWindow", "Clear all history")
                 onClicked: {
                     if (clearSheet.removePinned)
-                        AppController.clearClipboardHistory()
+                        ClipboardOverlays.clearClipboardHistory()
                     else
-                        AppController.clearUnpinnedClipboardHistory()
+                        ClipboardOverlays.clearUnpinnedClipboardHistory()
                     clearSheet.close()
                 }
             }

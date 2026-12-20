@@ -1061,7 +1061,7 @@ mod tests {
         assert!(!can_copy_pdf);
     }
 
-    // What Home's Timeline card reads from AppController.timelinePreview:
+    // What Home's Timeline card reads from ClipboardOverlays.timelinePreview:
     // field names, types and kind names stay put.
     #[test]
     fn preview_rows_keep_the_shape_qml_reads() {

@@ -1081,7 +1081,7 @@ Window {
             MediaList.command(mediaDeviceId, mediaPlayerId, "next", 0)
         } else if (key === "media:openNowPlaying") {
             closePanel()
-            AppController.openNowPlaying()
+            ClipboardOverlays.openNowPlaying()
         } else if (key === "media:phoneAsSpeaker") {
             Preferences.streamPcAudioToPhone = !Preferences.streamPcAudioToPhone
         } else if (key === "media:phoneSoundOnPc") {
@@ -1386,7 +1386,7 @@ Window {
                 restorePosition()
                 Qt.callLater(restorePosition)
             }
-            Qt.callLater(() => AppController.styleShelfWindow())
+            Qt.callLater(() => ClipboardOverlays.styleShelfWindow())
             if (!Theme.reduceMotion) {
                 dropInAnim.restart()
                 transitionSettle.restart()
@@ -1401,7 +1401,7 @@ Window {
             Qt.callLater(() => {
                 if (islandWin.visible && islandWin.anchoredPosition) {
                     islandWin.restorePosition()
-                    AppController.styleShelfWindow()
+                    ClipboardOverlays.styleShelfWindow()
                 }
             })
         }
@@ -1432,7 +1432,7 @@ Window {
         islandReady = true
         if (anchoredPosition && !onPrimaryScreen())
             screen = primaryScreen
-        AppController.styleShelfWindow()
+        ClipboardOverlays.styleShelfWindow()
         lastNotificationAlertRevision = NotificationList.alertRevision
         AppController.setIslandTakesAlerts(takesAlerts)
         pushMenuBar()
@@ -1443,7 +1443,7 @@ Window {
                 islandWin.refreshWorkArea()
                 islandWin.restorePosition()
             }
-            AppController.styleShelfWindow()
+            ClipboardOverlays.styleShelfWindow()
         })
     }
 
@@ -1451,7 +1451,7 @@ Window {
         target: Preferences
         function onNectarIslandChanged() {
             if (Preferences.nectarIsland) {
-                Qt.callLater(() => AppController.styleShelfWindow())
+                Qt.callLater(() => ClipboardOverlays.styleShelfWindow())
             }
         }
         function onNectarIslandPcMediaChanged() { islandWin.recomputeMedia() }
@@ -1675,13 +1675,13 @@ Window {
     y: positionRevision >= 0 ? targetY : targetY
     onPositionChanged: {
         if (layerShellActive)
-            AppController.styleShelfWindow()
+            ClipboardOverlays.styleShelfWindow()
         if (visible && hasActivity && !Theme.reduceMotion && !onWayland)
             transitionSettle.restart()
     }
     onAtBottomChanged: {
         if (layerShellActive)
-            AppController.styleShelfWindow()
+            ClipboardOverlays.styleShelfWindow()
         if (visible && hasActivity && !Theme.reduceMotion) {
             transitionSettle.restart()
             Qt.callLater(() => {

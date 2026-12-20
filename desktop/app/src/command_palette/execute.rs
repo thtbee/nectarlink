@@ -22,7 +22,7 @@ pub fn execute(id: &str) -> Option<PaletteUiAction> {
     }
 
     if id == "action:toggle_shelf" {
-        crate::bridge::app::toggle_shelf_from_anywhere();
+        crate::bridge::clipboard_overlays::toggle_shelf_from_anywhere();
         return None;
     }
     if id == "action:continuity_photo" {
